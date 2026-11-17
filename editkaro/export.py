@@ -129,8 +129,14 @@ def make_copies(pdir, timeline, codec, used_only):
         dst = copy_path(pdir, mid, m, codec, used_only)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.exists() and m.get('edit_copy') == str(dst):
-            print(f'   {dst.name} is already there')
-            continue
+            # a full copy holds everything; a kept-parts copy only what was kept when it was made: after a
+            # `keep`, a piece may lie outside it, and then the copy is made again
+            pieces = [it for it in timeline['tracks']['V1'] if it['media'] == mid]
+            if not used_only or all(copy_time(m, it['src_in']) is not None and copy_time(m, it['src_out']) is not None
+                                    for it in pieces):
+                print(f'   {dst.name} is already there')
+                continue
+            print(f'   {dst.name} lacks a piece that was brought back: making it again')
         t = time.time()
         print(f"-> edit copy of {Path(m['path']).name} ({codec}{', kept parts only' if used_only else ''}) ...", flush=True)
         tmp = dst.with_name(dst.stem + '.tmp.mov')

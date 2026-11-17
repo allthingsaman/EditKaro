@@ -138,6 +138,13 @@ class Restarts(unittest.TestCase):
         self.assertLess(g['takes']['A']['range'][1], 1.9)
         self.assertEqual(g['takes']['B']['range'][0], 1.9)
 
+    def test_quoted_phrase_is_not_a_restart(self):
+        # found on the owner's voice sample: a phrase repeated on purpose, the second time shorter
+        words = (line('agar main bolna chahta hoon ki mujhe is application mein kuchh changes karne hain, to main kahoonga',
+                      0.0, end='')
+                 + line('ki mujhe is application mein kuchh changes karne hain', 6.0))
+        self.assertEqual([g for g in find_groups(words) if g['kind'] in ('RESTART', 'RETAKE')], [])
+
     def test_finished_sentence_is_not_a_restart(self):
         words = line('Ravan ne kaha', 0.0) + line('Ravan ne phir socha', 2.0)
         self.assertEqual([g for g in find_groups(words) if g['kind'] == 'RESTART'], [])
@@ -441,6 +448,38 @@ class Media(unittest.TestCase):
             self.assertTrue(vfr, why)
             cfr, why = ingest.vfr_check(d / 'a.mp4', probe(d / 'a.mp4'))
             self.assertFalse(cfr, why)
+
+    def test_used_only_copy_maps_to_the_same_frames(self):
+        import numpy as np
+        from editkaro import export
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            src = d / 'raw.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=25:d=40', '-f', 'lavfi',
+                            '-i', 'sine=f=300:d=40:sample_rate=48000', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+                            '-c:a', 'aac', str(src)], check=True)
+            t = tiny_timeline(src)
+            t['width'], t['height'] = 320, 240
+            t['media']['m1'].update(duration=40.0, width=320, height=240)
+            t['tracks']['V1'] = [{'media': 'm1', 'src_in': 2.0, 'src_out': 5.0, 'rec_in': 0.0, 'rec_f': 0, 'len_f': 75},
+                                 {'media': 'm1', 'src_in': 25.0, 'src_out': 30.0, 'rec_in': 3.0, 'rec_f': 75, 'len_f': 125}]
+            (d / 'resolve').mkdir()
+            export.make_copies(d, t, 'dnxhr_lb', True)
+            m = t['media']['m1']
+            self.assertEqual(len(m['edit_copy_map']), 2)                 # [0, 7] and [23, 32]: the gap is left out
+            at = export.copy_time(m, 26.0)
+            self.assertAlmostEqual(at, 7.0 + 3.0, places=3)
+
+            def frame(path, sec):
+                r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1',
+                                    '-vf', 'format=gray', '-f', 'rawvideo', '-'], capture_output=True)
+                return np.frombuffer(r.stdout, np.uint8).astype(float)
+            same = np.abs(frame(src, 26.0) - frame(m['edit_copy'], at)).mean()
+            other = np.abs(frame(src, 26.0) - frame(m['edit_copy'], at + 0.4)).mean()
+            self.assertLess(same, 3.0)                                  # the same picture (DNxHR is a little lossy)
+            self.assertGreater(other, same * 2)
+            path, a, b, fps, dur = export.media_for(t, t['tracks']['V1'][1], True)
+            self.assertEqual((path, round(a, 3), round(b, 3)), (m['edit_copy'], 9.0, 14.0))   # 7 s of span 1, then 25-23
 
     def test_click_detector(self):
         import numpy as np

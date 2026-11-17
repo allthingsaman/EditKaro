@@ -122,7 +122,12 @@ def check(pdir):
     tl_fps = rate(timeline['fps'])
     frame = float(1 / tl_fps)
     srcs = project.get('sources') or []
-    built = (pdir / 'timeline.json').stat().st_mtime
+    # when `cut` built the timeline (not the file's date: `export --make-copies` writes timeline.json too)
+    from datetime import datetime
+    try:
+        built = datetime.fromisoformat(timeline['built']).timestamp()
+    except (KeyError, ValueError):
+        built = (pdir / 'timeline.json').stat().st_mtime
 
     # 1. no cut inside a kept word
     inside = []
@@ -192,7 +197,8 @@ def check(pdir):
             if abs(dur - timeline['duration']) > frame + 1e-3:
                 fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"]:.3f} s')
             else:
-                ok.append(f'timeline.otio reads back ({len(list(t.find_clips()))} clips, {fmt_ts(dur)})')
+                ok.append(f'timeline.otio reads back ({len(list(t.tracks[0].find_clips()))} clips with their sound, '
+                          f'{fmt_ts(dur)})')
             if clean.exists():
                 v, _ = stream_lengths(clean)
                 if v is not None and abs(v - dur) > frame + 1e-3:

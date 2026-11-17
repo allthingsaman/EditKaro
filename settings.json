@@ -7,10 +7,10 @@
   "pad": 0.25,
   "cut_fillers": true,
   "retake_window": 180,
-  "jump_zoom": false,
+  "jump_zoom": true,
   "jump_zoom_scale": 1.08,
   "resolve_copies": "auto",
-  "edit_copy_codec": "dnxhr_lb",
+  "edit_copy_codec": "dnxhr_sq",
   "edit_copy_used_only": false,
   "encoder": "auto"
 }

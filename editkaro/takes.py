@@ -312,7 +312,14 @@ def find_restarts(words, keys, cues):
                 odd = len(extra) - got
                 if odd > (0 if k == 2 else 1):
                     continue
-                found = {'A': [i0, j0 - 1], 'B': [j0, sentence_end_after(words, pos[q + k - 1])], 'k': k}
+                # ... and the new attempt goes further than the stopped one. "ki mujhe changes karne hain, to main
+                # kahoonga ki mujhe changes karne hain." repeats a phrase on purpose (a quote): the "new
+                # attempt" says less, not more.
+                j1 = sentence_end_after(words, pos[q + k - 1])
+                said = lambda x0, x1: sum(1 for x in range(x0, x1 + 1) if keys[x] and not chatty(words[x]))
+                if said(j0, j1) <= said(i0, j0 - 1):
+                    continue
+                found = {'A': [i0, j0 - 1], 'B': [j0, j1], 'k': k}
                 break
             if found:
                 break
@@ -711,7 +718,7 @@ def run(pdir, quiet=False):
     data['tokens'], data['parts'] = tokens, parts
     save_json(pdir / 'takes.json', data)
     if not quiet:
-        print(f"-> {len(groups)} group(s): " + ', '.join(f'{v} {k.lower()}' for k, v in counts.items() if v))
+        print(f"-> {len(groups)} group(s)" + (': ' + ', '.join(f'{v} {k.lower()}' for k, v in counts.items() if v) if groups else ': nothing to decide'))
         print(f"   pauses: {data['pauses']['count']} to shorten ({fmt_ts(data['pauses']['saved'])} saved)")
         print(f"   takes.txt: about {tokens} tokens")
         if parts:

@@ -31,11 +31,13 @@ DEFAULT_SETTINGS = {
     'pad': 0.25,                 # seconds of quiet kept around the words where a pause is shortened
     'cut_fillers': True,         # "um" / "uh" sounds inside a shortened pause go too (never real words)
     'retake_window': 180,        # a line said again within this many seconds counts as a possible retake
-    'jump_zoom': False,          # clean.mp4 only: a subtle zoom-in on every other piece hides the jumps
+    'jump_zoom': True,           # clean.mp4 only: a subtle zoom-in on every other piece hides the jumps (on: the
+                                 # owner's choice, 2026-11-17)
                                  # (the Resolve timeline always gets plain cuts)
     'jump_zoom_scale': 1.08,     # how far that zoom goes in (1.08 = 8 % closer)
     'resolve_copies': 'auto',    # edit copies for DaVinci Resolve: auto (Linux: yes, Windows/macOS: no) | yes | no
-    'edit_copy_codec': 'dnxhr_lb',  # dnxhr_lb | dnxhr_sq | dnxhr_hq | prores_proxy | prores_lt | prores_422
+    'edit_copy_codec': 'dnxhr_sq',  # dnxhr_sq (the owner's choice, 2026-11-17: YouTube-grade) | dnxhr_lb | dnxhr_hq |
+                                    # prores_proxy | prores_lt | prores_422
     'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
                                     # removed take can't be brought back in Resolve without the full copy
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
