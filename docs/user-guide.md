@@ -72,7 +72,9 @@ Full steps with pictures-in-words: [resolve.md](resolve.md), "Importing EditKaro
    - **red**: something was removed here (hover to read what);
    - **yellow**: unsure, please check.
 5. Move between markers, fix what you like, add your GIFs and memes on track V2 above your face, then
-   render for YouTube (Deliver page).
+   render for YouTube (Deliver page). On Linux the free Resolve can't make an MP4: you render a .mov
+   and one ffmpeg command turns it into the YouTube file ([resolve.md](resolve.md), section 8.2; or ask
+   Claude to run it for you).
 
 ## Things to know
 - **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file?

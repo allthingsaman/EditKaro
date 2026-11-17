@@ -59,6 +59,11 @@ section, never rewritten, so the history stays readable.
 - **DaVinci Resolve 21's official minimum is 32 GB of memory** (and 4 GB of graphics memory). Your
   laptop has 14 GB. Many people run the free version on 16 GB for 1080p video; it may be slow. You
   decided to try it (above).
+- **The free Resolve on Linux can't export H.264 (normal MP4) at all**: Blackmagic's list says that
+  needs the paid Studio version *and* an NVIDIA card. So on Linux you render a high-quality .mov
+  (DNxHR SQ) from Resolve and turn it into the YouTube MP4 with one ffmpeg command, which also evens
+  the sound to YouTube's loudness ([resolve.md](resolve.md), "Make the video for YouTube"). On Windows,
+  Resolve's YouTube preset works directly.
 - **Timeline paths:** the .otio file writes your video paths as `file:///...` addresses (the form shown
   to work in Resolve 21.1). If Resolve shows your clips as offline, see [resolve.md](resolve.md).
 - **The Final Cut Pro 7 XML** is written by EditKaro itself: the ready-made writer left out the
