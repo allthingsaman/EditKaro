@@ -1,0 +1,32 @@
+"""EditKaro's own tests.
+
+    python run.py test           the fast tests (seconds: no speech model, no internet)
+    python run.py test --full    also a tiny made-up video from start to end: ingest (without speech),
+                                 takes, cut, render, export and qa (about a minute; needs ffmpeg)
+
+Run them after changing the code. (The runner is copied from ClipKaro's clipper/selftest.py.)
+"""
+import argparse
+import sys
+import unittest
+
+from .common import ROOT
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--full', action='store_true', help='also run the tiny video from start to end')
+    ap.add_argument('-k', default=None, help='only tests whose name contains this')
+    a = ap.parse_args()
+    loader = unittest.defaultTestLoader
+    if a.k:
+        loader.testNamePatterns = [f'*{a.k}*']
+    suite = loader.discover(str(ROOT / 'tests'), pattern='test_editkaro.py', top_level_dir=str(ROOT))
+    if a.full:
+        suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
+    sys.exit(0 if result.wasSuccessful() else 1)
+
+
+if __name__ == '__main__':
+    main()

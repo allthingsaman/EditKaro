@@ -1,0 +1,80 @@
+# your videos and results never get committed
+output/*
+!output/.gitkeep
+
+# videos, audio and subtitles anywhere in the repo (they are yours, not part of the project)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4v
+*.avi
+*.mxf
+*.flv
+*.wmv
+*.mts
+*.m2ts
+*.srt
+*.vtt
+*.ass
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.flac
+*-sample.*
+*voice-sample*
+
+# DaVinci Resolve timelines made from your videos (they hold your file paths)
+*.otio
+*.drp
+*.fcpxml
+
+# your memes, GIFs, music, sound effects, logo (later phases): yours, not part of the project
+assets/*
+!assets/README.txt
+memes/
+gifs/
+music/
+sounds/
+brand/
+styles/*/downloads/
+
+# unfinished downloads (yt-dlp) and converted models
+*.part
+*.ytdl
+*-ct2/
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.cache/
+*.log
+
+# personal Claude Code settings (the shared skill in .claude/skills/ IS committed)
+.claude/settings.local.json
+
+# secrets, cookies
+.env
+*.cookies
+cookies*.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

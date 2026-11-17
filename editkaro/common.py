@@ -1,0 +1,302 @@
+"""Shared helpers: paths, json, settings, text helpers (incl. Hindi), ffmpeg/ffprobe wrappers.
+
+Copied from ClipKaro's clipper/common.py (same owner, MIT licence) and adapted for EditKaro:
+EditKaro's settings, a fuller `probe` (exact frame rate, codecs, audio tracks), and `sound_key` from
+ClipKaro's clipper/asrbench.py (compare Hindi and Roman spellings by sound).
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT = Path(os.environ.get('EDITKARO_OUTPUT') or (ROOT / 'output'))
+DATA = ROOT / 'data'
+CACHE = Path(os.environ.get('EDITKARO_CACHE', Path.home() / '.cache' / 'editkaro'))
+
+# settings.json at the repo root holds the owner's defaults (all optional). Every key has a comment
+# saying what it does; docs/usage.md lists them in plain words.
+DEFAULT_SETTINGS = {
+    'language': 'auto',          # auto | hinglish | en | hi   (only Hindi, Hinglish and English are supported)
+    'model': 'auto',             # speech model: auto | large-v3-turbo | large-v3 | medium | small | ...
+    'hinglish_model': 'auto',    # Hindi / Hinglish: auto (the Hinglish model on an NVIDIA card, large-v3-turbo
+                                 # otherwise), or a model name
+    'device': 'auto',            # auto (NVIDIA GPU if usable, else CPU) | cuda | cpu
+    'max_pause': 0.6,            # pauses longer than this (seconds) are shortened in the clean cut
+    'pad': 0.25,                 # seconds of quiet kept around the words where a pause is shortened
+    'cut_fillers': True,         # "um" / "uh" sounds inside a shortened pause go too (never real words)
+    'retake_window': 180,        # a line said again within this many seconds counts as a possible retake
+    'jump_zoom': False,          # clean.mp4 only: a subtle zoom-in on every other piece hides the jumps
+                                 # (the Resolve timeline always gets plain cuts)
+    'jump_zoom_scale': 1.08,     # how far that zoom goes in (1.08 = 8 % closer)
+    'resolve_copies': 'auto',    # edit copies for DaVinci Resolve: auto (Linux: yes, Windows/macOS: no) | yes | no
+    'edit_copy_codec': 'dnxhr_lb',  # dnxhr_lb | dnxhr_sq | dnxhr_hq | prores_proxy | prores_lt | prores_422
+    'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
+                                    # removed take can't be brought back in Resolve without the full copy
+    'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
+}
+
+# filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
+# Hinglish "matlab", "toh", "na", "like", "basically" are NOT here: they are real words most of the time,
+# and EditKaro never drops a real word by itself (Claude may, in cut.json, with a reason).
+FILLERS = {'um', 'uh', 'umm', 'uhh', 'uhm', 'hmm', 'hm', 'mm', 'er', 'erm', 'ah', 'aa', 'aah',
+           'उम्म', 'उम', 'अं', 'हम्म', 'उह', 'उंह', 'आ', 'अ'}
+SENT_END = '.?!।॥'                 # sentence ends, incl. the Hindi danda
+_CLOSERS = '"\'”’)]»'
+
+
+def die(msg):
+    print(f'ERROR: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+def settings():
+    s = dict(DEFAULT_SETTINGS)
+    try:
+        s.update(load_json(ROOT / 'settings.json', {}) or {})
+    except (ValueError, OSError) as e:
+        print(f'   ! settings.json ignored ({e})')
+    return s
+
+
+def is_sentence_end(word):
+    """True when a transcript word ends a sentence: '.', '?', '!' or the Hindi danda '।'."""
+    return word.strip().rstrip(_CLOSERS)[-1:] in SENT_END
+
+
+def has_devanagari(text):
+    return any('ऀ' <= c <= 'ॿ' for c in text or '')
+
+
+def norm_token(text):
+    """Comparable form of a word: lower case, letters + Hindi vowel signs + digits only, and one
+    spelling for nukta letters (ज़ = ज). 'करेंगे।' -> 'करेंगे', 'Business,' -> 'business'."""
+    t = unicodedata.normalize('NFC', text or '').lower().replace('़', '')
+    return ''.join(c for c in t if unicodedata.category(c)[0] in 'LMN' or c in "$%'")
+
+
+def slugify(text, maxlen=50):
+    text = unicodedata.normalize('NFC', text)
+    # keep letters, digits and combining marks (Hindi vowel signs), drop punctuation
+    text = ''.join(c for c in text if unicodedata.category(c)[0] in 'LMN' or c in ' \t_-').strip().lower()
+    text = re.sub(r'[\s_-]+', '-', text)
+    return text[:maxlen].strip('-') or 'video'
+
+
+# ---------------- comparing words by sound (from ClipKaro's clipper/asrbench.py) ----------------
+# Hinglish is written both in Devanagari and in Roman letters, and Roman Hindi has no fixed spelling.
+# Two takes of one line can come back as "kya" and "क्या": the retake finder compares sounds, not letters.
+
+_CONS = {'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+         'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+         'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh',
+         'ष': 'sh', 'स': 's', 'ह': 'h', 'क़': 'q', 'ख़': 'kh', 'ग़': 'g', 'ज़': 'z', 'फ़': 'f', 'ड़': 'r', 'ढ़': 'rh',
+         'य़': 'y', 'ळ': 'l'}
+_VOW = {'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+        'ऋ': 'ri', 'ऑ': 'o', 'ऍ': 'e'}
+_MATRA = {'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ृ': 'ri',
+          'ॉ': 'o', 'ॅ': 'e'}
+_NUKTA = '़'
+_SAME = {'yah': 'ye', 'yeh': 'ye', 'vah': 'vo', 'voh': 'vo', 'woh': 'vo', 'wo': 'vo', 'nahin': 'nahi',
+         'nahee': 'nahi', 'naheen': 'nahi', 'naheem': 'nahi'}   # everyday words with several spellings
+
+
+def roman(word):
+    """Devanagari -> plain Roman (k, kh, aa ...), the inherent 'a' dropped at the end of a word."""
+    word = word.replace('क' + _NUKTA, 'क़').replace('ज' + _NUKTA, 'ज़').replace('फ' + _NUKTA, 'फ़') \
+        .replace('ड' + _NUKTA, 'ड़').replace('ढ' + _NUKTA, 'ढ़').replace(_NUKTA, '')
+    out, i = [], 0
+    while i < len(word):
+        ch = word[i]
+        nxt = word[i + 1] if i + 1 < len(word) else ''
+        if ch in _CONS:
+            out.append(_CONS[ch])
+            if nxt in _MATRA:
+                out.append(_MATRA[nxt])
+                i += 1
+            elif nxt == '्':
+                i += 1
+            elif nxt and (nxt in _CONS or nxt in 'ंँ'):
+                out.append('a')
+            else:
+                out.append('a#')                       # an inherent 'a' at the end: dropped below
+        elif ch in _VOW:
+            out.append(_VOW[ch])
+        elif ch in 'ंँ':
+            out.append('n')
+        elif ch == 'ः':
+            out.append('h')
+        elif ch in _MATRA:
+            out.append(_MATRA[ch])
+        else:
+            out.append(ch)
+        i += 1
+    s = ''.join(out)
+    return re.sub(r'a#$', '', s).replace('a#', 'a')
+
+
+def sound_key(word):
+    """A spelling-free key, so one spoken word matches however it is written: "kyaa", "kya" and "क्या";
+    "uska" and "उसका" (Hindi drops the inner a); "mein" and "में"; "ye" and "यह"."""
+    w = roman(word.lower()) if re.search('[ऀ-ॿ]', word or '') else (word or '').lower()
+    w = re.sub(r'[^a-z0-9]', '', w)
+    w = _SAME.get(w, w)
+    for a, b in (('aa', 'a'), ('ee', 'i'), ('ii', 'i'), ('oo', 'u'), ('ai', 'e'), ('ei', 'e'), ('ae', 'e'),
+                 ('au', 'o'), ('ou', 'o'), ('w', 'v'), ('z', 'j'), ('q', 'k'), ('ph', 'f'), ('ck', 'k'), ('c', 'k')):
+        w = w.replace(a, b)
+    w = w[:1] + w[1:].replace('h', '')                 # kh/bh/th -> k/b/t (aspiration is spelt either way)
+    w = w[:1] + w[1:].replace('a', '')                 # the short a inside a word comes and goes in spelling
+    if len(w) > 2 and w[-1] in 'nm' and w[-2] in 'eiou':
+        w = w[:-1]                                     # a nasal ending: "mein" / "में", "nahin" / "nahi"
+    w = re.sub(r'(.)\1+', r'\1', w)                    # doubled letters
+    return _SAME.get(w, w)
+
+
+# ---------------- pictures (Phase 2+; kept here so every step uses the safe versions) ----------------
+
+def open_video(path):
+    """cv2.VideoCapture for a video file. On Windows it goes through OpenCV's FFmpeg reader, which
+    understands paths with Hindi (or any non-English) letters; Windows' other readers don't."""
+    import cv2
+    if os.name == 'nt':
+        cap = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG)
+        if cap.isOpened():
+            return cap
+    return cv2.VideoCapture(str(path))
+
+
+def imread(path, flags=None):
+    """cv2.imread that also works on Windows with non-English letters in the path. None when the file
+    is missing or not a picture."""
+    import cv2
+    import numpy as np
+    try:
+        data = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    if not data.size:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR if flags is None else flags)
+
+
+def imwrite(path, img, params=()):
+    """cv2.imwrite that also works on Windows with non-English letters in the path. -> True when written."""
+    import cv2
+    ok, buf = cv2.imencode(Path(path).suffix or '.png', img, list(params))
+    if ok:
+        buf.tofile(str(path))
+    return bool(ok)
+
+
+# ---------------- files ----------------
+
+def load_json(path, default=None):
+    path = Path(path)
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def save_json(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(path)                   # never a half-written file, even if the step is stopped
+
+
+def project_dir(name_or_path):
+    """Accepts a project folder name (inside output/) or a path."""
+    p = Path(name_or_path)
+    if p.is_dir() and (p / 'project.json').exists():
+        return p.resolve()
+    q = OUTPUT / name_or_path
+    if (q / 'project.json').exists():
+        return q
+    die(f'project not found: {name_or_path}  (look inside {OUTPUT})')
+
+
+def need(tool):
+    if not shutil.which(tool):
+        die(f'{tool} is not installed or not on PATH. Run: python install.py')
+
+
+def run(cmd, quiet=True, check=True):
+    """Run a command; on failure print the tail of stderr."""
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True,
+                       encoding='utf-8', errors='replace')
+    if check and r.returncode != 0:
+        tail = '\n'.join((r.stderr or r.stdout).strip().splitlines()[-25:])
+        die(f'command failed: {" ".join(str(c) for c in cmd[:6])} ...\n{tail}')
+    if not quiet and r.stdout:
+        print(r.stdout)
+    return r
+
+
+def ffmpeg(*args):
+    need('ffmpeg')
+    return run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *args])
+
+
+def rate(text, default='25/1'):
+    """'30000/1001' -> Fraction(30000, 1001); '0/0' or junk -> the default."""
+    try:
+        f = Fraction(str(text or default))
+        return f if f > 0 else Fraction(default)
+    except (ValueError, ZeroDivisionError):
+        return Fraction(default)
+
+
+def rate_str(f):
+    f = Fraction(f)
+    return f'{f.numerator}/{f.denominator}'
+
+
+def probe(path):
+    """What EditKaro needs to know about a video file: duration, exact frame rates, size (after
+    rotation), codecs, and its audio tracks."""
+    need('ffprobe')
+    r = run(['ffprobe', '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path])
+    info = json.loads(r.stdout)
+    streams = info.get('streams') or []
+    v = next((s for s in streams if s.get('codec_type') == 'video'
+              and not (s.get('disposition') or {}).get('attached_pic')), None)
+    audio = [s for s in streams if s.get('codec_type') == 'audio']
+    out = {'duration': float((info.get('format') or {}).get('duration') or 0),
+           'format': (info.get('format') or {}).get('format_name'),
+           'audio': [{'index': k, 'codec': a.get('codec_name'), 'channels': int(a.get('channels') or 0),
+                      'sample_rate': int(a.get('sample_rate') or 0),
+                      'title': ((a.get('tags') or {}).get('title') or (a.get('tags') or {}).get('handler_name') or '')}
+                     for k, a in enumerate(audio)]}
+    if v:
+        rot = 0
+        for sd in v.get('side_data_list', []) or []:
+            rot = int(sd.get('rotation', 0) or 0)
+        rot = rot or int((v.get('tags') or {}).get('rotate', 0) or 0)
+        w, h = int(v['width']), int(v['height'])
+        if abs(rot) in (90, 270):
+            w, h = h, w
+        r_rate, a_rate = rate(v.get('r_frame_rate')), rate(v.get('avg_frame_rate'), v.get('r_frame_rate') or '25/1')
+        out.update(width=w, height=h, rotation=rot, codec=v.get('codec_name'), pix_fmt=v.get('pix_fmt'),
+                   r_frame_rate=rate_str(r_rate), avg_frame_rate=rate_str(a_rate),
+                   fps=float(a_rate), nb_frames=int(v.get('nb_frames') or 0),
+                   start_time=float(v.get('start_time') or 0.0))
+    return out
+
+
+def fmt_ts(t):
+    m, s = divmod(max(0.0, t), 60)
+    h, m = divmod(int(m), 60)
+    return f'{h}:{m:02d}:{s:04.1f}' if h else f'{m}:{s:04.1f}'
+
+
+def fmt_size(n_bytes):
+    for unit in ('B', 'KB', 'MB', 'GB', 'TB'):
+        if abs(n_bytes) < 1000 or unit == 'TB':
+            return f'{n_bytes:.0f} {unit}' if unit in ('B', 'KB') else f'{n_bytes:.1f} {unit}'
+        n_bytes /= 1000.0

@@ -1,0 +1,57 @@
+# Retake cues: words you say to yourself when you mess up a line and start again.
+# One phrase per line, in any spelling (Roman or Devanagari both work: they are compared by sound).
+# Add your own! A cue alone is not proof: Claude still reads what was said around it and decides.
+# Lines starting with # are notes.
+
+# Hinglish / Hindi
+ek baar phir se
+ek aur baar
+phir se
+phir se karte hain
+dobara
+dubara
+ruko
+ruk
+ruko ruko
+ek second
+ek minute
+galat bola
+galat ho gaya
+nahi nahi
+nahin nahin
+chalo phir se
+chalo
+haan toh
+kya bol raha tha
+kya bola maine
+shuru se
+start se
+firse
+फिर से
+एक बार फिर से
+दोबारा
+रुको
+गलत बोला
+नहीं नहीं
+चलो
+
+# English
+wait
+wait wait
+cut
+sorry
+let me redo
+let me redo that
+let me do that again
+let me start again
+let me start over
+one more time
+once more
+again
+take two
+retake
+start over
+from the top
+hold on
+no no
+okay again

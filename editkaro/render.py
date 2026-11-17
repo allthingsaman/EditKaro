@@ -1,0 +1,258 @@
+"""Step 5: clean.mp4, a preview of the clean cut that anyone can watch.
+
+    python run.py render <project>
+    options: --jump-zoom / --no-jump-zoom   (default: settings.json "jump_zoom")
+             --encoder auto|nvenc|x264      --size 1080 (a smaller preview of a 4K recording)
+
+Same picture size and frame rate as your recording; H.264 picture (the NVIDIA encoder when it works)
+and AAC sound evened to -14 LUFS (YouTube's loudness) with a peak limiter. Always made from your
+original files (never from the Resolve edit copies).
+
+"jump zoom": a jump cut is a cut inside one continuous shot of you, so the picture jumps a little. A
+subtle zoom-in on every other piece hides the jump. It is only in clean.mp4: the Resolve timeline
+always gets plain cuts (add zooms there if you like).
+
+How (memory stays small for any length): the picture is made in chunks of pieces, each one ffmpeg run
+that picks the kept frames by number (frame-exact); the sound is cut sample-exact in Python with a
+short fade at every join, then evened and limited once. Audio fades and the loudness chain come from
+ClipKaro's cut.piece_fades and edit.mix_audio / encode_audio (same owner, MIT).
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from fractions import Fraction
+
+import numpy as np
+
+from .common import die, ffmpeg, fmt_ts, load_json, project_dir, rate, settings
+
+CHUNK_S = 150.0          # source seconds one ffmpeg run reads at most (decoding is the cost, memory stays small)
+CHUNK_PIECES = 60        # ... and at most this many pieces (the frame-picking expression stays short)
+SR = 48000
+AAC_RATE = '192k'
+LIMIT_DB, MAX_PEAK_DB = -2.0, -1.2    # the limiter's ceiling; the highest true peak allowed after AAC
+LUFS = -14.0
+ZOOM_Y = 0.40            # the zoom centres a little above the middle: faces sit in the upper half
+
+# (from ClipKaro's edit.py: the NVIDIA encoder at -cq 23 matched libx264 -crf 18 in picture quality, 3x faster)
+X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18']
+NVENC = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', '23', '-b:v', '0',
+         '-spatial-aq', '1', '-temporal-aq', '1', '-bf', '3', '-b_ref_mode', 'middle']
+_ENCODER = {}
+
+
+def video_encoder(want='auto', height=1080):
+    """(ffmpeg arguments, name): auto = the NVIDIA encoder if a test encode works, else libx264."""
+    want = str(os.environ.get('EDITKARO_ENCODER') or want or 'auto').lower()
+    if want not in _ENCODER:
+        ok = False
+        if want in ('auto', 'nvenc'):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=30:d=0.2',
+                                '-c:v', 'h264_nvenc', '-f', 'null', '-'], capture_output=True)
+            ok = r.returncode == 0
+        _ENCODER[want] = (NVENC, 'h264_nvenc') if ok else (X264, 'libx264')
+    args, name = _ENCODER[want]
+    if name == 'libx264' and height > 1200:
+        args = [a if a != 'medium' else 'fast' for a in args]     # 4K on the processor: a faster preset
+    return args, name
+
+
+def chunks(items, timeline):
+    """Consecutive pieces of one file, at most CHUNK_S seconds of it and CHUNK_PIECES pieces each."""
+    out = []
+    for it in items:
+        if out and out[-1][-1]['media'] == it['media'] and it['src_out'] - out[-1][0]['src_in'] <= CHUNK_S \
+                and len(out[-1]) < CHUNK_PIECES and it['src_in'] >= out[-1][-1]['src_out'] - 1e-6:
+            out[-1].append(it)
+        else:
+            out.append([it])
+    return out
+
+
+def zoom_flags(items, on):
+    """True for every other piece (the zoomed ones), when jump zoom is on. Two pieces from one take
+    joined by a removal or a shortened pause are a jump cut: alternate wide and close."""
+    return [bool(on) and k % 2 == 1 for k in range(len(items))]
+
+
+def frames_expr(ranges):
+    return '+'.join(f'between(n,{a},{b})' for a, b in ranges)
+
+
+def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path):
+    """One chunk of pieces -> an H.264 file with exactly sum(len_f) frames."""
+    t0 = chunk[0]['src_in']
+    t1 = chunk[-1]['src_out']
+    sel, zsel, n = [], [], 0
+    for it, z in zip(chunk, zooms):
+        r = int(round(Fraction(it['src_in'] - t0).limit_denominator(100000) * tl_fps))
+        sel.append((r, r + it['len_f'] - 1))
+        if z:
+            zsel.append((n, n + it['len_f'] - 1))
+        n += it['len_f']
+    vf = [f'fps={tl_fps.numerator}/{tl_fps.denominator}', f"select='{frames_expr(sel)}'", 'setpts=N/FRAME_RATE/TB',
+          f'scale={W}:{H}:force_original_aspect_ratio=decrease', f'pad={W}:{H}:(ow-iw)/2:(oh-ih)/2']
+    if zsel:
+        z = f'if({frames_expr(zsel)},{scale},1)'
+        vf += [f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame",
+               f"crop={W}:{H}:'(iw-{W})/2':'(ih-{H})*{ZOOM_Y}'"]
+    vf += ['format=yuv420p']
+    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{t0:.6f}', '-t', f'{t1 - t0 + 0.5:.6f}',
+           '-i', src, '-map', '0:v:0', '-an', '-vf', ','.join(vf), '-frames:v', str(n),
+           '-r', f'{tl_fps.numerator}/{tl_fps.denominator}', *enc_args, '-video_track_timescale', '90000', str(out_path)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        die('video render failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-12:]))
+    return n
+
+
+def read_audio(src, t0, t1, track=0):
+    """Stereo 48 kHz float32 samples of a file's sound between t0 and t1 (source seconds)."""
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t0:.6f}', '-t', f'{t1 - t0:.6f}', '-i', src,
+                        '-map', f'0:a:{track}', '-vn', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'],
+                       capture_output=True)
+    x = np.frombuffer(r.stdout, np.float32)
+    return x[:len(x) // 2 * 2].reshape(-1, 2)
+
+
+def fade(x, f_in, f_out):
+    """Quarter-sine fades in and out (seconds) on a block of samples."""
+    n = len(x)
+    if not n:
+        return x
+    x = x.copy()
+    a = min(n, int(round(f_in * SR)))
+    if a > 1:
+        x[:a] *= np.sin(np.linspace(0, np.pi / 2, a, dtype=np.float32))[:, None]
+    b = min(n, int(round(f_out * SR)))
+    if b > 1:
+        x[-b:] *= np.cos(np.linspace(0, np.pi / 2, b, dtype=np.float32))[:, None]
+    return x
+
+
+def write_voice(timeline, out_wav):
+    """The kept sound, cut to the sample at the timeline's frames, with fades: a raw stereo wav."""
+    import soundfile as sf
+    tl_fps = rate(timeline['fps'])
+    media = timeline['media']
+    items = timeline['tracks']['A1']
+    with sf.SoundFile(str(out_wav), 'w', samplerate=SR, channels=2, subtype='FLOAT') as out:
+        for ch in chunks(items, timeline):
+            src = media[ch[0]['media']]['path']
+            t0, t1 = ch[0]['src_in'], ch[-1]['src_out']
+            x = read_audio(src, t0, t1 + 0.05)
+            for it in ch:
+                s0 = int(round(Fraction(it['rec_f']) / tl_fps * SR))
+                s1 = int(round(Fraction(it['rec_f'] + it['len_f']) / tl_fps * SR))
+                a = int(round((it['src_in'] - t0) * SR))
+                piece = x[a:a + (s1 - s0)]
+                if len(piece) < s1 - s0:                    # sound shorter than the picture: silence
+                    piece = np.concatenate([piece, np.zeros((s1 - s0 - len(piece), 2), np.float32)])
+                out.write(fade(piece, it.get('fade_in', 0.01), it.get('fade_out', 0.03)))
+    return out_wav
+
+
+def true_peak(path):
+    """The true peak (dBFS) of a file's sound, or None. (ClipKaro's edit.true_peak)"""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-af',
+                        'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True)
+    m = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', r.stderr)
+    return float(m[-1]) if m and m[-1] != '-inf' else None
+
+
+def encode_audio(voice_wav, out_m4a, duration):
+    """The voice evened to -14 LUFS and limited, as AAC. The AAC encoder can add 2-3 dB of peak to
+    harsh sound, so the encoded peak is measured, and when it's too high the limiter goes that much
+    lower and it is encoded again (at most 3 tries). (ClipKaro's edit.mix_audio / encode_audio.)"""
+    limit = LIMIT_DB
+    for _ in range(3):
+        chain = ('highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,'
+                 f'loudnorm=I={LUFS}:TP=-1.5:LRA=11,aresample={SR},'
+                 f'alimiter=limit={10 ** (limit / 20):.4f}:attack=5:release=50:level=false:latency=true,'
+                 f'atrim=0:{duration:.6f}')
+        ffmpeg('-i', voice_wav, '-af', chain, '-c:a', 'aac', '-b:a', AAC_RATE, out_m4a)
+        peak = true_peak(out_m4a)
+        if peak is None or peak <= MAX_PEAK_DB:
+            break
+        limit -= peak - MAX_PEAK_DB + 0.3
+    return out_m4a
+
+
+def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
+    cfg = settings()
+    timeline = load_json(pdir / 'timeline.json')
+    if not timeline:
+        die(f'no timeline.json in {pdir.name}: run `python run.py cut {pdir.name}` first')
+    items = timeline['tracks']['V1']
+    if not items:
+        die('the timeline is empty')
+    for m in timeline['media'].values():
+        if not os.path.exists(m['path']):
+            die(f"the original file is gone: {m['path']}\nPut it back at that path (EditKaro never copies or moves it).")
+    tl_fps = rate(timeline['fps'])
+    W, H = timeline['width'], timeline['height']
+    if size and H > size:
+        W, H = int(round(W * size / H / 2)) * 2, size
+    zoom_on = cfg.get('jump_zoom', False) if jump_zoom is None else jump_zoom
+    scale = float(cfg.get('jump_zoom_scale', 1.08))
+    enc_args, enc_name = video_encoder(encoder or cfg.get('encoder', 'auto'), H)
+    work = pdir / '.render'
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir()
+    t_start = time.time()
+    duration = float(Fraction(timeline['frames']) / tl_fps)
+    if not quiet:
+        print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}"
+              + (', jump zoom' if zoom_on else ''), flush=True)
+    zooms = zoom_flags(items, zoom_on)
+    parts, done, last_print = [], 0, time.time()
+    k = 0
+    for n, ch in enumerate(chunks(items, timeline)):
+        src = timeline['media'][ch[0]['media']]['path']
+        out = work / f'v{n:04d}.mp4'
+        video_chunk(src, ch, zooms[k:k + len(ch)], tl_fps, W, H, scale, enc_args, out)
+        k += len(ch)
+        parts.append(out)
+        done += sum(it['len_f'] for it in ch)
+        if not quiet and time.time() - last_print > 15:
+            print(f'   picture {done / max(1, timeline["frames"]):5.0%}  ({fmt_ts(done / float(tl_fps))} / {fmt_ts(duration)})',
+                  flush=True)
+            last_print = time.time()
+    lst = work / 'list.txt'
+    lst.write_text(''.join(f"file '{p.name}'\n" for p in parts), encoding='utf-8')
+    video = work / 'video.mp4'
+    ffmpeg('-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', video)
+    if not quiet:
+        print('   sound: cutting, fading, evening to -14 LUFS ...', flush=True)
+    voice = write_voice(timeline, work / 'voice.wav')
+    audio = encode_audio(voice, work / 'audio.m4a', duration)
+    out = pdir / 'clean.mp4'
+    tmp = pdir / 'clean.tmp.mp4'
+    ffmpeg('-i', video, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', '-movflags', '+faststart', tmp)
+    tmp.replace(out)
+    shutil.rmtree(work, ignore_errors=True)
+    if not quiet:
+        print(f'-> {out}  ({time.time() - t_start:.0f}s)')
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    z = ap.add_mutually_exclusive_group()
+    z.add_argument('--jump-zoom', dest='jump_zoom', action='store_true', default=None)
+    z.add_argument('--no-jump-zoom', dest='jump_zoom', action='store_false')
+    ap.add_argument('--encoder', default=None, help='auto, nvenc or x264 (default: settings.json)')
+    ap.add_argument('--size', type=int, default=None, help='picture height for a smaller preview, e.g. 1080')
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    render(pdir, a.jump_zoom, a.encoder, a.size)
+    print(f'next: python run.py export {pdir.name}   then   python run.py qa {pdir.name}')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

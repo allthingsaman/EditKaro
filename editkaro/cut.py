@@ -1,0 +1,441 @@
+"""Step 4: check Claude's decisions (cut.json) and build the clean timeline.
+
+    python run.py cut <project> --check     check cut.json: prints every problem, cuts nothing
+    python run.py cut <project>             build timeline.json and review.md (refuses while there are problems)
+    python run.py cut <project> --merge     join the helper agents' takes-parts/part-NN.json into cut.json first
+
+What the check looks at:
+  * every group in takes.json is decided; every take label and range exists and makes sense;
+  * nothing kept is also removed (a decision that keeps B must not remove B);
+  * "SAID ONCE" protection: a removal may not take out words that are not said again (nearly the same)
+    somewhere that stays, within the retake window. When that is on purpose (you talking to yourself,
+    setup chatter), the decision must say why: "said_once_ok": "<why>" (extra_removals: their reason).
+    A wrong removal is worse than a missed one: you can delete a leftover in Resolve in a second, but a
+    lost line you may never notice.
+
+Building: the removals are snapped to whole words (a word half inside a removal goes, the rest stay
+whole), long pauses are shortened (settings max_pause / pad), the dead air before the first and
+after the last word goes, every edge is snapped to the frame grid, and every join gets a short sound
+fade so nothing clicks. Then:
+  timeline.json   the clean timeline (docs/architecture.md describes it)
+  review.md       every removal, numbered (#1, #2 ...), unsure ones first: `keep` and `remove` use these numbers
+"""
+import argparse
+import difflib
+import json
+import shutil
+import sys
+from datetime import datetime
+from fractions import Fraction
+
+from .common import (FILLERS, die, fmt_ts, load_json, norm_token, project_dir, rate, rate_str, save_json, settings,
+                     sound_key)
+from . import timeline as tl
+
+TIMELINE_V = 1
+SAID_ONCE_COVER = 0.60    # share of a removal's words (by sound, in order) that must be found again in
+                          # what stays nearby, for it to count as "said again"
+SAID_ONCE_SMALL = 2       # a removal of at most this many real words (a stutter) needs no check
+LONG_REMOVAL_S = 60.0     # a single removal longer than this gets a warning (check it)
+SAMPLE_RATE = 48000
+COLORS = {'removal': 'red', 'unsure': 'yellow', 'gif': 'blue', 'broll': 'purple'}   # the meaning of each colour
+
+
+# ---------------------------------------------------------------- reading the decisions
+
+def load_cut(pdir):
+    path = pdir / 'cut.json'
+    if not path.exists():
+        return None, [f'no cut.json in {pdir.name}: Claude writes it after reading takes.txt (see the edit-video skill)']
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except ValueError as e:
+        return None, [f'cut.json is not valid JSON: {e}']
+    if not isinstance(data, dict):
+        return None, ['cut.json must be an object with "decisions"']
+    return data, []
+
+
+def parse_range(x, total):
+    """[a, b] in recording seconds -> (a, b) or None."""
+    try:
+        a, b = float(x[0]), float(x[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not (0 <= a < b <= total + 0.5):
+        return None
+    return a, min(b, total)
+
+
+def cue_keys():
+    from .takes import load_cues
+    return {k for cue in load_cues() for k in cue}
+
+
+def removals_of(cut, takes, total):
+    """Every removal the decisions ask for, with where it came from. -> (removals, errors, warnings).
+    A removal: {range, kind, group, label, reason, sure, said_once_ok, text}."""
+    groups = {g['id']: g for g in takes.get('groups', [])}
+    out, errors, warns = [], [], []
+    decided = set()
+    for d in cut.get('decisions') or []:
+        gid = d.get('group')
+        g = groups.get(gid)
+        if not g:
+            errors.append(f'decision for {gid!r}: there is no such group in takes.json')
+            continue
+        if gid in decided:
+            errors.append(f'{gid} is decided twice')
+        decided.add(gid)
+        if 'sure' not in d:
+            warns.append(f'{gid}: no "sure" given (taken as sure)')
+        keep, remove = d.get('keep'), d.get('remove')
+        labels = {**g.get('takes', {}), **g.get('options', {})}
+        if keep not in (None, 'all') and not isinstance(keep, list):
+            errors.append(f'{gid}: "keep" must be a list of take labels (or "all")')
+            continue
+        for lb in keep if isinstance(keep, list) else []:
+            if lb not in g.get('takes', {}):
+                errors.append(f'{gid}: keeps take {lb!r}, which the group does not have ({", ".join(g["takes"]) or "no takes"})')
+        items = []
+        if remove is not None:
+            for x in remove if isinstance(remove, list) else [remove]:
+                if isinstance(x, str):
+                    if x not in labels:
+                        errors.append(f'{gid}: removes {x!r}, which the group does not have ({", ".join(labels) or "-"})')
+                        continue
+                    items.append((x, labels[x]['range']))
+                else:
+                    r = parse_range(x, total)
+                    if not r:
+                        errors.append(f'{gid}: remove range {x!r} is not [start, end] inside the recording')
+                        continue
+                    items.append((None, list(r)))
+        elif isinstance(keep, list) and g.get('takes'):
+            items = [(lb, t['range']) for lb, t in g['takes'].items() if lb not in keep]
+        kept_ranges = [t['range'] for lb, t in g.get('takes', {}).items() if isinstance(keep, list) and lb in keep]
+        for lb, r in items:
+            for kr in kept_ranges:
+                ov = tl.overlap(r[0], r[1], kr[0], kr[1])
+                if ov >= 0.5 * (kr[1] - kr[0]):
+                    errors.append(f'{gid}: removes {lb or r} but also keeps a take there ({fmt_ts(kr[0])}): '
+                                  'remove only the takes that go')
+            out.append({'range': [float(r[0]), float(r[1])], 'kind': g['kind'].lower(), 'group': gid, 'label': lb,
+                        'reason': d.get('reason', ''), 'sure': bool(d.get('sure', True)),
+                        'said_once_ok': d.get('said_once_ok')})
+        if not items and d.get('sure') is False:
+            out.append({'range': list(g['range']), 'kind': 'unsure-kept', 'group': gid, 'label': None,
+                        'reason': d.get('reason', ''), 'sure': False, 'keep_only': True})
+    missing = [gid for gid in groups if gid not in decided]
+    if missing:
+        errors.append(f'{len(missing)} group(s) not decided: {", ".join(missing[:15])}'
+                      + (' ...' if len(missing) > 15 else '') + ' (decide every group; "keep": "all" leaves one as it is)')
+    for k, x in enumerate(cut.get('extra_removals') or []):
+        r = parse_range(x.get('range') if isinstance(x, dict) else None, total)
+        if not r:
+            errors.append(f'extra_removals[{k}]: "range" must be [start, end] inside the recording')
+            continue
+        if not (x.get('reason') or '').strip():
+            errors.append(f'extra_removals[{k}] {fmt_ts(r[0])}: give a reason (why it goes)')
+        out.append({'range': list(r), 'kind': 'extra', 'group': None, 'label': None, 'reason': x.get('reason', ''),
+                    'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None})
+    for k, x in enumerate(cut.get('manual_removals') or []):
+        r = parse_range(x.get('range'), total)
+        if not r:
+            errors.append(f'manual_removals[{k}]: bad range')
+            continue
+        out.append({'range': list(r), 'kind': 'manual', 'group': None, 'label': None,
+                    'reason': x.get('reason', 'removed by hand'), 'sure': True, 'said_once_ok': 'removed by hand'})
+    for k, x in enumerate(cut.get('keep_pauses') or []):
+        if not parse_range(x.get('range') if isinstance(x, dict) else None, total):
+            errors.append(f'keep_pauses[{k}]: "range" must be [start, end] inside the recording')
+    return out, errors, warns
+
+
+def is_restored(r, restored):
+    """A removal the owner brought back with `keep`."""
+    a, b = r['range']
+    return any(tl.overlap(a, b, x['range'][0], x['range'][1]) >= 0.5 * max(1e-3, b - a) for x in restored or [])
+
+
+# ---------------------------------------------------------------- "said once" protection
+
+def must_cover(words, idx, cues):
+    """The words of a removal that need to be said again elsewhere: real words, not fillers, not cue
+    words ("phir se", "wait"), not words the recogniser was unsure of."""
+    out = []
+    for i in idx:
+        w = words[i]
+        t = norm_token(w['w'])
+        if not t or t in FILLERS or w.get('unsure') or w.get('p', 1.0) < 0.3:
+            continue
+        k = sound_key(t)
+        if k and k not in cues:
+            out.append(k)
+    return out
+
+
+def coverage(need, kept_keys):
+    """Share of `need` (in order) found again in a stretch of kept words: the best window."""
+    if not need:
+        return 1.0
+    n = len(need)
+    width = 2 * n + 4
+    best = 0
+    for s in range(0, max(1, len(kept_keys) - width + 1), max(1, n // 2)):
+        win = kept_keys[s:s + width]
+        sm = difflib.SequenceMatcher(None, need, win, autojunk=False)
+        best = max(best, sum(m.size for m in sm.get_matching_blocks()))
+        if best == n:
+            break
+    return best / n
+
+
+def said_once(words, removals, window, cues):
+    """For each removal (index): (share said again, the words that need it). The kept words are those
+    no active removal takes out."""
+    gone = tl.removed_mask(words, [r['range'] for r in removals if not r.get('keep_only')])
+    keys = [sound_key(norm_token(w['w'])) for w in words]
+    out = {}
+    for k, r in enumerate(removals):
+        if r.get('keep_only'):
+            continue
+        a, b = r['range']
+        idx = [i for i, w in enumerate(words) if gone[i] and tl.overlap(w['s'], w['e'], a, b) >= 0.5 * max(1e-3, w['e'] - w['s'])]
+        need = must_cover(words, idx, cues)
+        if len(need) <= SAID_ONCE_SMALL:
+            out[k] = (1.0, need)
+            continue
+        near = [keys[i] for i, w in enumerate(words) if not gone[i] and keys[i] and a - window <= w['s'] <= b + window]
+        out[k] = (coverage(need, near), need)
+    return out
+
+
+def check(pdir, project, words, takes, cut, cfg):
+    """-> (removals, errors, warnings) for cut.json."""
+    total = project.get('duration') or words[-1]['e']
+    removals, errors, warns = removals_of(cut, takes, total)
+    restored = cut.get('restored') or []
+    active = [r for r in removals if not is_restored(r, restored)]
+    cues = cue_keys()
+    cov = said_once(words, active, float(cfg.get('retake_window', 180)), cues)
+    for k, r in enumerate(active):
+        if r.get('keep_only'):
+            continue
+        share, need = cov.get(k, (1.0, []))
+        r['said_again'] = round(share, 2)
+        a, b = r['range']
+        if share < SAID_ONCE_COVER and not (r.get('said_once_ok') or '').strip():
+            text = ' '.join(w['w'] for w in words if w['s'] >= a - 0.05 and w['e'] <= b + 0.05)
+            where = f"{r['group']} {r['label'] or ''}".strip() if r['group'] else r['kind']
+            errors.append(f'SAID ONCE: {where} {fmt_ts(a)}-{fmt_ts(b)} removes words not said again nearby '
+                          f'(only {share:.0%} found again): "{text[:160]}". Keep them, or add '
+                          '"said_once_ok": "<why>" to the decision if they are truly not for the viewer.')
+        if b - a > LONG_REMOVAL_S:
+            warns.append(f"a long removal: {fmt_ts(a)}-{fmt_ts(b)} ({b - a:.0f} s, {r['group'] or r['kind']}): check it")
+    spans = sorted((r['range'][0], r['range'][1], r['group'] or r['kind']) for r in active if not r.get('keep_only'))
+    for (a, b, x), (c, d, y) in zip(spans, spans[1:]):
+        if c < b - 0.05 and x != y:
+            warns.append(f'removals of {x} and {y} overlap at {fmt_ts(c)} (they are joined)')
+    return removals, errors, warns
+
+
+# ---------------------------------------------------------------- building
+
+def build(pdir, project, words, takes, cut, cfg, removals):
+    total = project['duration']
+    sources = project['sources']
+    tl_fps = rate(project['fps'])
+    pad_out, pad_in = tl.pads(cfg)
+    restored = cut.get('restored') or []
+    for r in removals:
+        r['restored'] = is_restored(r, restored)
+    real = [r for r in removals if not r.get('keep_only')]
+    active = [r for r in real if not r['restored']]
+    regions = tl.removal_regions(words, active, total, pad_out, pad_in)
+    gone = tl.removed_mask(words, [r['range'] for r in active])
+    # the dead air at both ends: numbered removals too, so `keep` can bring them back
+    for a, b, which in tl.head_tail(words, gone, total):
+        r = {'range': [a, b], 'kind': 'dead air', 'group': None, 'label': which,
+             'reason': 'silence before the first word' if which == 'head' else 'silence after the last word',
+             'sure': True}
+        r['restored'] = is_restored(r, restored)
+        real.append(r)
+        if not r['restored']:
+            active.append(r)
+            regions.append([a, b, len(active) - 1])
+    sounds = load_json(pdir / 'sounds.json', {}) or {}
+    protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
+    keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
+    pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p)
+    final = tl.drop_slivers(tl.merge_cuts([[a, b, 'removal'] for a, b, _ in regions]) + pauses, total)
+    pauses = [c for c in final if c[2] in ('pause', 'filler')]
+    cuts = tl.merge_cuts(final)
+    stretches = tl.kept_stretches(cuts, total)
+    pieces = tl.snap_pieces(stretches, sources, words)
+    n_frames = tl.rec_map(pieces, tl_fps, sources)
+    fades = tl.piece_fades(pieces, words)
+
+    # numbers: every removal (also restored ones) in time order, so the numbers stay put after a `keep`
+    real.sort(key=lambda r: r['range'][0])
+    for n, r in enumerate(real, 1):
+        r['num'] = n
+        a, b = r['range']
+        r['text'] = ' '.join(w['w'] for w, g in zip(words, gone) if g and tl.overlap(w['s'], w['e'], a, b) > 0)
+        reg = [x for x in regions if x[2] is not None and active[x[2]] is r] if not r['restored'] else []
+        r['cut'] = [min(x[0] for x in reg), max(x[1] for x in reg)] if reg else None
+        r['clean_at'] = round(tl.clean_time(pieces, (r['cut'] or r['range'])[0], tl_fps), 2)
+
+    media = {}
+    for k, s in enumerate(sources):
+        media[f'm{k + 1}'] = {'path': s['path'], 'edit_copy': None, 'duration': s['duration'], 'fps': s['fps'],
+                              'kind': 'raw', 'part': k, 'vfr': s.get('vfr', False), 'width': s['width'],
+                              'height': s['height'], 'audio_tracks': s.get('audio_tracks', 1)}
+    old = load_json(pdir / 'timeline.json', {}) or {}
+    for mid, m in (old.get('media') or {}).items():           # edit copies made earlier stay known
+        if mid in media and m.get('path') == media[mid]['path'] and m.get('edit_copy'):
+            media[mid]['edit_copy'] = m['edit_copy']
+            media[mid]['edit_copy_map'] = m.get('edit_copy_map')
+    v1, a1 = [], []
+    for p, (f_in, f_out) in zip(pieces, fades):
+        mid = f"m{p['part'] + 1}"
+        inside = [w for w in words if w['e'] > p['a'] and w['s'] < p['b']]
+        note = (inside[0]['w'] + ' ... ' + inside[-1]['w']) if len(inside) > 1 else (inside[0]['w'] if inside else '')
+        base = {'media': mid, 'src_in': p['src_in'], 'src_out': p['src_out'], 'rec_in': p['rec_in'],
+                'in_f': p['f_in'], 'out_f': p['f_out'], 'rec_f': p['rec_f'], 'len_f': p['len_f'],
+                'rec_range': [p['a'], p['b']]}
+        v1.append({**base, 'note': note[:80]})
+        a1.append({**base, 'fade_in': f_in, 'fade_out': f_out})
+
+    markers, used = [], set()
+
+    def add_marker(t, color, name, note, kind, num=None):
+        f = int(round(Fraction(t).limit_denominator(100000) * tl_fps))
+        f = min(max(0, f), max(0, n_frames - 1))
+        while f in used:                                   # Resolve keeps one marker per frame
+            f += 1
+        used.add(f)
+        markers.append({'at': round(float(Fraction(f) / tl_fps), 4), 'frame': f, 'color': color, 'name': name,
+                        'note': note, 'kind': kind, 'num': num})
+
+    for r in real:
+        if r['restored']:
+            continue
+        unsure = not r.get('sure', True)
+        what = r['group'] or r['kind']
+        add_marker(r['clean_at'], COLORS['unsure'] if unsure else COLORS['removal'],
+                   f"{'check' if unsure else 'cut'} #{r['num']}",
+                   f"{'UNSURE, please check. ' if unsure else ''}removed ({what}): \"{r['text'][:120]}\""
+                   + (f" - {r['reason']}" if r.get('reason') else ''), 'removal', r['num'])
+    for r in removals:
+        if r.get('keep_only'):
+            at = tl.clean_time(pieces, r['range'][0], tl_fps)
+            add_marker(at, COLORS['unsure'], f"check {r['group']}",
+                       f"UNSURE, kept: {r['group']} - {r.get('reason', '')}", 'unsure-kept')
+    markers.sort(key=lambda m: m['frame'])
+
+    removed = []
+    for r in real:
+        if r['restored'] or not r['cut']:
+            continue
+        for p in tl.snap_pieces([r['cut']], sources, []):
+            removed.append({'num': r['num'], 'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
+                            'in_f': p['f_in'], 'out_f': p['f_out'], 'name': f"#{r['num']} {r['group'] or r['kind']}",
+                            'note': r['text'][:200]})
+
+    pause_n = sum(1 for c in pauses if c[2] == 'pause')
+    saved_pause = sum(c[1] - c[0] for c in pauses)
+    timeline = {
+        'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
+        'sample_rate': SAMPLE_RATE, 'media': media,
+        'tracks': {'V1': v1, 'V2': [], 'V3': [], 'A1': a1, 'A2': [], 'A3': []},
+        'markers': markers, 'removed': removed,
+        'frames': n_frames, 'duration': round(float(Fraction(n_frames) / tl_fps), 4),
+        'built': datetime.now().isoformat(timespec='seconds'),
+        'stats': {'raw': total, 'clean': round(float(Fraction(n_frames) / tl_fps), 2), 'pieces': len(pieces),
+                  'pauses': pause_n, 'pause_saved': round(saved_pause, 1),
+                  'fillers': sum(1 for c in pauses if c[2] == 'filler')},
+    }
+    return timeline, real
+
+
+def merge_parts(pdir):
+    """takes-parts/part-NN.json (one per helper agent) -> cut.json."""
+    files = sorted((pdir / 'takes-parts').glob('part-*.json'))
+    if not files:
+        die('no takes-parts/part-NN.json to merge')
+    out = {'decisions': [], 'extra_removals': [], 'keep_pauses': [], 'notes': ''}
+    for f in files:
+        d = load_json(f, {}) or {}
+        out['decisions'] += d.get('decisions') or []
+        out['extra_removals'] += d.get('extra_removals') or []
+        out['keep_pauses'] += d.get('keep_pauses') or []
+        if d.get('notes'):
+            out['notes'] += f"[{f.stem}] {d['notes']}\n"
+    old = load_json(pdir / 'cut.json')
+    if old:
+        out['restored'] = old.get('restored') or []
+        out['manual_removals'] = old.get('manual_removals') or []
+        shutil.copy2(pdir / 'cut.json', pdir / 'cut.before-merge.json')
+    save_json(pdir / 'cut.json', out)
+    print(f'-> joined {len(files)} part(s) into cut.json: {len(out["decisions"])} decision(s)')
+
+
+def load_all(pdir):
+    project = load_json(pdir / 'project.json', {}) or {}
+    words = load_json(pdir / 'transcript' / 'words.json')
+    takes = load_json(pdir / 'takes.json')
+    if not words:
+        die(f'no transcript in {pdir.name}: run transcribe first')
+    if not takes:
+        die(f'no takes.json in {pdir.name}: run `python run.py takes {pdir.name}` first')
+    return project, words, takes
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    ap.add_argument('--check', action='store_true', help='only check cut.json, build nothing')
+    ap.add_argument('--merge', action='store_true', help="join the helper agents' takes-parts/part-NN.json first")
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    if a.merge:
+        merge_parts(pdir)
+    project, words, takes = load_all(pdir)
+    cfg = settings()
+    cut, errors = load_cut(pdir)
+    if cut is None:
+        for e in errors:
+            print(f'   PROBLEM  {e}')
+        sys.exit(1)
+    removals, errors, warns = check(pdir, project, words, takes, cut, cfg)
+    n_dec = len(cut.get('decisions') or [])
+    print(f"-> cut.json: {n_dec} decision(s) for {len(takes.get('groups', []))} group(s), "
+          f"{len([r for r in removals if not r.get('keep_only')])} removal(s)")
+    for w in warns:
+        print(f'   warning  {w}')
+    for e in errors:
+        print(f'   PROBLEM  {e}')
+    if errors:
+        print(f'-> {len(errors)} problem(s): fix cut.json, then run  python run.py cut {pdir.name} --check  again')
+        sys.exit(1)
+    if a.check:
+        print('-> cut.json is fine. next: python run.py cut ' + pdir.name)
+        return
+    timeline, numbered = build(pdir, project, words, takes, cut, cfg, removals)
+    save_json(pdir / 'timeline.json', timeline)
+    save_json(pdir / 'removals.json', [{k: r.get(k) for k in ('num', 'range', 'cut', 'kind', 'group', 'label', 'text',
+                                                              'reason', 'sure', 'restored', 'clean_at', 'said_again')}
+                                       for r in numbered])
+    from . import review
+    path = review.write(pdir, project, words, takes, cut, timeline, numbered)
+    s = timeline['stats']
+    gone = s['raw'] - s['clean']
+    print(f"-> clean timeline: {fmt_ts(s['raw'])} -> {fmt_ts(s['clean'])} ({gone / max(1e-6, s['raw']):.0%} removed), "
+          f"{s['pieces']} pieces, {len(timeline['markers'])} marker(s)")
+    print(f"-> {pdir / 'timeline.json'}\n-> {path}")
+    print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
+
+
+if __name__ == '__main__':
+    main()

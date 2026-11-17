@@ -1,0 +1,109 @@
+"""EditKaro's single entry point. Always runs inside the project's .venv (made by install.py).
+(Copied from ClipKaro's run.py and adapted: same launcher, EditKaro's commands.)
+
+    python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
+    python run.py transcribe <project>         words with times + sound events (ingest runs it)
+    python run.py takes <project>              find the retakes, restarts, fumbles, cues and dead air
+       (Claude reads takes.txt and writes cut.json, as the edit-video skill says)
+    python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
+    python run.py cut <project>                build timeline.json and review.md
+    python run.py render <project>             clean.mp4 (a preview anyone can watch)
+    python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
+    python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
+    python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
+    python run.py qa <project>                 automatic checks of the result
+    python run.py find <project> "exact phrase"    word-accurate time of a phrase
+    python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
+    python run.py gpu [model]                  check that transcription runs on the NVIDIA GPU
+    python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
+
+Run `python run.py <command> -h` for the options of each step. Defaults live in settings.json.
+On macOS and Linux, type python3 if python isn't found.
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PY = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+
+COMMANDS = {
+    'ingest': 'editkaro.ingest',
+    'transcribe': 'editkaro.transcribe',
+    'takes': 'editkaro.takes',
+    'cut': 'editkaro.cut',
+    'render': 'editkaro.render',
+    'export': 'editkaro.export',
+    'keep': 'editkaro.edits',
+    'remove': 'editkaro.edits',
+    'qa': 'editkaro.qa',
+    'find': 'editkaro.find',
+    'fixword': 'editkaro.fixword',
+    'gpu': 'editkaro.gpu',
+    'test': 'editkaro.selftest',
+}
+# commands that share one module get their own name as the first argument
+SUBCOMMAND = {'keep', 'remove'}
+
+
+def with_nvidia_libs(env):
+    """Linux: the CUDA libraries from `install.py` live inside .venv; the loader only reads
+    LD_LIBRARY_PATH when a process starts, so set it for the child process."""
+    if sys.platform.startswith('linux'):
+        import glob
+        dirs = sorted(glob.glob(str(ROOT / '.venv' / 'lib' / 'python3*' / 'site-packages' / 'nvidia' / '*' / 'lib')))
+        if dirs:
+            env['LD_LIBRARY_PATH'] = os.pathsep.join(dirs + ([env['LD_LIBRARY_PATH']] if env.get('LD_LIBRARY_PATH') else []))
+    return env
+
+
+def find_ffmpeg():
+    """Windows: winget puts ffmpeg on the PATH of NEW terminals only, so find it for this one too.
+    macOS: Homebrew's plain "ffmpeg" has no libass, so EditKaro uses "ffmpeg-full", which Homebrew
+    keeps off the PATH: put it first. A background app on a Mac may not see Homebrew's folder at all:
+    add it when ffmpeg isn't found otherwise."""
+    import glob
+    import shutil
+    if sys.platform == 'darwin':
+        for d in ('/opt/homebrew/opt/ffmpeg-full/bin', '/usr/local/opt/ffmpeg-full/bin'):
+            if os.path.isfile(os.path.join(d, 'ffmpeg')):
+                os.environ['PATH'] = d + os.pathsep + os.environ.get('PATH', '')
+                return
+        if not shutil.which('ffmpeg'):
+            for d in ('/opt/homebrew/bin', '/usr/local/bin'):
+                if os.path.isfile(os.path.join(d, 'ffmpeg')):
+                    os.environ['PATH'] = os.environ.get('PATH', '') + os.pathsep + d
+                    return
+        return
+    if os.name != 'nt' or shutil.which('ffmpeg'):
+        return
+    local = os.environ.get('LOCALAPPDATA', '')
+    places = [os.path.join(local, 'Microsoft', 'WinGet', 'Links'),
+              os.path.join(os.environ.get('ProgramFiles', ''), 'WinGet', 'Links')]
+    places += glob.glob(os.path.join(local, 'Microsoft', 'WinGet', 'Packages', 'Gyan.FFmpeg*', '*', 'bin'))
+    for d in places:
+        if os.path.isfile(os.path.join(d, 'ffmpeg.exe')):
+            os.environ['PATH'] = d + os.pathsep + os.environ.get('PATH', '')
+            return
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        print(__doc__)
+        sys.exit(1)
+    if not PY.exists():
+        print('First run setup:  python install.py   (python3 on macOS / Linux)')
+        sys.exit(1)
+    find_ffmpeg()
+    # UTF-8 everywhere: Hindi titles and words appear in file names, transcripts and reports
+    env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1', PYTHONUNBUFFERED='1', HF_HUB_DISABLE_XET='1',
+               HF_HUB_DISABLE_SYMLINKS_WARNING='1', HF_HUB_VERBOSITY='error')
+    name = sys.argv[1]
+    extra = [name] if name in SUBCOMMAND else []
+    cmd = [str(PY), '-m', COMMANDS[name], *extra, *sys.argv[2:]]
+    sys.exit(subprocess.run(cmd, cwd=ROOT, env=with_nvidia_libs(env)).returncode)
+
+
+if __name__ == '__main__':
+    main()

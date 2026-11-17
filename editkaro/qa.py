@@ -1,0 +1,257 @@
+"""Step 7: the automatic check of the result, before you watch it.
+
+    python run.py qa <project>
+
+Like an editor watching the export before handing it over, but done by code:
+  FAIL (fix before showing it to anyone):
+    * a cut inside a kept word (0.12 s or more into it: Whisper's word times are +-0.1 s);
+    * a click at a join (a sudden jump in the sound right at a cut);
+    * picture and sound of clean.mp4 not the same length;
+    * loudness 3 dB or more off -14 LUFS, or peaks above -1 dBTP;
+    * a black stretch (0.3 s or more) in clean.mp4;
+    * timeline.otio doesn't read back, or its length differs from clean.mp4 by more than a frame;
+    * timeline.xml doesn't parse;
+    * the marker count doesn't match the removals (+ unsure decisions);
+    * a file the Resolve timeline points at is missing;
+    * clean.mp4 or the Resolve files are older than timeline.json (made from an older cut).
+  check (look at it): loudness 1.5 dB off; a removal much longer than usual; a very short piece.
+Writes output/<project>/qa.txt. Exit status 1 when anything FAILs.
+(The report style and the loudness, peak and black checks come from ClipKaro's clipper/qa.py.)
+"""
+import argparse
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+import numpy as np
+
+from .common import die, fmt_ts, load_json, project_dir, rate
+from .timeline import INSIDE
+
+LUFS_TARGET, LUFS_CHECK, LUFS_FAIL, MAX_TP = -14.0, 1.5, 3.0, -1.0
+CLICK_RATIO = 12.0       # a jump in the sound this many times bigger than the sound's usual step around it ...
+CLICK_MIN = 0.08         # ... and at least this big (full scale = 1.0) is a click
+SR = 48000
+
+
+def media_stats(path):
+    """Loudness, true peak and black stretches of clean.mp4 in one ffmpeg pass (the picture scaled
+    down first: black is black at any size, and a small picture is much faster to check)."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path),
+                        '-vf', 'scale=320:-2,blackdetect=d=0.3:pix_th=0.10',
+                        '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True)
+    err = r.stderr
+    lufs = re.findall(r'I:\s+(-?[\d.]+) LUFS', err)
+    peak = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', err)
+    black = [(float(a), float(b)) for a, b in re.findall(r'black_start:([\d.]+) black_end:([\d.]+)', err)]
+    return {'lufs': float(lufs[-1]) if lufs else None,
+            'peak': float(peak[-1]) if peak and peak[-1] != '-inf' else None, 'black': black}
+
+
+def stream_lengths(path):
+    """(picture seconds, sound seconds) of a file."""
+    r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'csv=p=0',
+                        str(path)], capture_output=True, text=True)
+    v = a = None
+    for ln in r.stdout.split():
+        kind, _, d = ln.partition(',')
+        try:
+            d = float(d)
+        except ValueError:
+            continue
+        if kind == 'video':
+            v = d
+        elif kind == 'audio':
+            a = d
+    return v, a
+
+
+def clicks(path, joins, block=60.0):
+    """Joins (clean seconds) where the sound jumps suddenly: the file's sound read in blocks, mono."""
+    found = []
+    joins = sorted(joins)
+    t0 = 0.0
+    k = 0
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(path), '-vn', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
+                         stdout=subprocess.PIPE)
+    carry = np.zeros(0, np.float32)
+    while k < len(joins):
+        buf = p.stdout.read(int(block * SR) * 4)
+        if not buf:
+            break
+        x = np.concatenate([carry, np.frombuffer(buf[:len(buf) // 4 * 4], np.float32)])
+        end = t0 + len(x) / SR
+        while k < len(joins) and joins[k] < end - 0.06:
+            c = int(round((joins[k] - t0) * SR))
+            win = x[max(0, c - 2400):c + 2400]            # +-50 ms
+            if len(win) > 200:
+                d = np.abs(np.diff(win))
+                mid = len(win) // 2
+                near = d[max(0, mid - 48):mid + 48]        # +-1 ms around the join
+                rest = np.concatenate([d[:max(0, mid - 96)], d[mid + 96:]])
+                usual = float(np.percentile(rest, 99)) if len(rest) else 0.0
+                if near.size and near.max() >= CLICK_MIN and near.max() > CLICK_RATIO * max(usual, 1e-4):
+                    found.append(joins[k])
+            k += 1
+        keep = int(0.1 * SR)                               # keep a little, so a join near a block edge is seen whole
+        carry = x[-keep:]
+        t0 = end - len(carry) / SR
+    p.stdout.close()
+    p.kill()
+    p.wait()
+    return found
+
+
+def path_of_url(url):
+    if url.startswith('file:'):
+        return unquote(urlparse(url).path)
+    return url
+
+
+def check(pdir):
+    project = load_json(pdir / 'project.json', {}) or {}
+    timeline = load_json(pdir / 'timeline.json')
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    removals = load_json(pdir / 'removals.json') or []
+    if not timeline:
+        die(f'no timeline.json in {pdir.name}: run cut first')
+    fail, look, ok = [], [], []
+    tl_fps = rate(timeline['fps'])
+    frame = float(1 / tl_fps)
+    srcs = project.get('sources') or []
+    built = (pdir / 'timeline.json').stat().st_mtime
+
+    # 1. no cut inside a kept word
+    inside = []
+    for it in timeline['tracks']['V1']:
+        part = timeline['media'][it['media']]['part']
+        off = srcs[part]['offset'] if part < len(srcs) else 0.0
+        for edge, side in ((it['src_in'] + off, 'starts'), (it['src_out'] + off, 'ends')):
+            w = next((w for w in words if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
+            if w:
+                inside.append(f"a piece {side} inside the word \"{w['w']}\" at {fmt_ts(w['s'])}")
+    (fail.extend(inside[:5]) if inside else ok.append('no cut inside a word'))
+
+    # 2. clean.mp4
+    clean = pdir / 'clean.mp4'
+    if not clean.exists():
+        fail.append(f'no clean.mp4: python run.py render {pdir.name}')
+    else:
+        if clean.stat().st_mtime < built - 1:
+            fail.append(f'clean.mp4 is older than timeline.json: python run.py render {pdir.name}')
+        v, a = stream_lengths(clean)
+        if v is None or a is None:
+            fail.append('clean.mp4 has no picture or no sound')
+        else:
+            want = timeline['duration']
+            if abs(v - a) > frame + 0.05:
+                fail.append(f'picture {v:.2f} s and sound {a:.2f} s are not the same length')
+            elif abs(v - want) > frame + 1e-3:
+                fail.append(f'clean.mp4 is {v:.3f} s, the timeline {want:.3f} s (more than a frame apart)')
+            else:
+                ok.append(f'picture and sound the same length ({fmt_ts(v)}, timeline +-1 frame)')
+        ms = media_stats(clean)
+        if ms['lufs'] is None:
+            fail.append('could not measure the loudness')
+        elif abs(ms['lufs'] - LUFS_TARGET) > LUFS_FAIL:
+            fail.append(f"loudness {ms['lufs']:.1f} LUFS (should be about {LUFS_TARGET:.0f})")
+        elif abs(ms['lufs'] - LUFS_TARGET) > LUFS_CHECK:
+            look.append(f"loudness {ms['lufs']:.1f} LUFS, a little off {LUFS_TARGET:.0f}")
+        else:
+            ok.append(f"loudness {ms['lufs']:.1f} LUFS")
+        if ms['peak'] is not None and ms['peak'] > MAX_TP:
+            fail.append(f"peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
+        elif ms['peak'] is not None:
+            ok.append(f"peaks {ms['peak']:.1f} dBFS")
+        if ms['black']:
+            fail.append(f"black picture at {', '.join(f'{fmt_ts(x)}-{fmt_ts(y)}' for x, y in ms['black'][:3])}")
+        else:
+            ok.append('no black frames')
+        joins = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+        bad = clicks(clean, joins)
+        if bad:
+            fail.append(f"a click at {len(bad)} join(s): {', '.join(fmt_ts(t) for t in bad[:5])}")
+        else:
+            ok.append(f'no clicks at the {len(joins)} joins')
+
+    # 3. the Resolve files
+    rdir = pdir / 'resolve'
+    otio_path, xml_path = rdir / 'timeline.otio', rdir / 'timeline.xml'
+    if not otio_path.exists() or not xml_path.exists():
+        fail.append(f'no Resolve files: python run.py export {pdir.name}')
+    else:
+        if min(otio_path.stat().st_mtime, xml_path.stat().st_mtime) < built - 1:
+            fail.append(f'the Resolve files are older than timeline.json: python run.py export {pdir.name}')
+        try:
+            import opentimelineio as otio
+            t = otio.adapters.read_from_file(str(otio_path))
+            dur = t.duration().to_seconds()
+            if abs(dur - timeline['duration']) > frame + 1e-3:
+                fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"]:.3f} s')
+            else:
+                ok.append(f'timeline.otio reads back ({len(list(t.find_clips()))} clips, {fmt_ts(dur)})')
+            if clean.exists():
+                v, _ = stream_lengths(clean)
+                if v is not None and abs(v - dur) > frame + 1e-3:
+                    fail.append(f'timeline.otio ({dur:.3f} s) and clean.mp4 ({v:.3f} s) differ by more than a frame')
+            n_mark = len(t.tracks.markers)
+            missing = sorted({path_of_url(c.media_reference.target_url) for c in t.find_clips()
+                              if not Path(path_of_url(c.media_reference.target_url)).exists()})
+            if missing:
+                fail.append(f"the timeline points at file(s) that don't exist: {', '.join(missing[:3])}")
+            else:
+                ok.append('every file the timeline points at exists')
+        except Exception as e:
+            fail.append(f'timeline.otio does not read back: {type(e).__name__}: {e}')
+            n_mark = None
+        try:
+            root = ET.parse(xml_path).getroot()
+            items = root.findall('.//video/track/clipitem')
+            if len(items) != len(timeline['tracks']['V1']):
+                fail.append(f"timeline.xml has {len(items)} video clips, the timeline {len(timeline['tracks']['V1'])}")
+            else:
+                ok.append(f'timeline.xml parses ({len(items)} clips)')
+        except ET.ParseError as e:
+            fail.append(f'timeline.xml does not parse: {e}')
+        active = [r for r in removals if not r.get('restored')]
+        unsure_kept = [m for m in timeline['markers'] if m['kind'] == 'unsure-kept']
+        want = len(active) + len(unsure_kept)
+        if len(timeline['markers']) != want:
+            fail.append(f"{len(timeline['markers'])} markers, but {len(active)} removals + {len(unsure_kept)} unsure")
+        elif n_mark is not None and n_mark != want:
+            fail.append(f'timeline.otio has {n_mark} markers, expected {want}')
+        else:
+            ok.append(f'{want} markers = {len(active)} removals + {len(unsure_kept)} unsure decisions')
+
+    # 4. things to look at
+    for r in removals:
+        a, b = r['range']
+        if not r.get('restored') and b - a > 60 and r['kind'] != 'dead air':
+            look.append(f"removal #{r['num']} is {b - a:.0f} s long ({fmt_ts(a)}): on purpose?")
+    short = [it for it in timeline['tracks']['V1'] if it['len_f'] * frame < 0.3]
+    if short:
+        look.append(f'{len(short)} piece(s) shorter than 0.3 s (first at {fmt_ts(short[0]["rec_in"])} in the clean video)')
+    return fail, look, ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    fail, look, ok = check(pdir)
+    state = 'FAIL' if fail else 'check' if look else 'ok'
+    head = f'# Quality check of {pdir.name}: {state} ({len(fail)} to fix, {len(look)} to look at)'
+    rows = [head, ''] + [f'FAIL   {x}' for x in fail] + [f'check  {x}' for x in look] + [f'ok     {x}' for x in ok]
+    (pdir / 'qa.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+    for r in rows:
+        print(r if r.startswith('#') else '   ' + r)
+    print(f"-> {pdir / 'qa.txt'}")
+    sys.exit(1 if fail else 0)
+
+
+if __name__ == '__main__':
+    main()

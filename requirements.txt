@@ -1,0 +1,7 @@
+# EditKaro, Phase 1 (the clean cut). Kept small: later phases add their parts behind install.py flags.
+faster-whisper>=1.1.0        # speech to text with word times (MIT); brings onnxruntime (sound events, VAD)
+soundfile>=0.12              # reading and writing audio (BSD)
+numpy>=1.26
+rapidfuzz>=3.9               # fuzzy matching of repeated lines (MIT)
+opentimelineio>=0.17         # the DaVinci Resolve timeline (.otio) (Apache 2.0)
+yt-dlp[default]>=2025.10.0   # only for testing with public YouTube videos (Unlicense)
