@@ -1,0 +1,115 @@
+---
+name: edit-video
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro. It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds a clean preview (clean.mp4), a review report and a DaVinci Resolve timeline the owner finishes. Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+---
+
+# Edit Video (Phase 1: the clean cut)
+
+**You (Claude) are the editor who decides; the scripts do the mechanics.** You read compact text
+(`takes.txt`) and write your decisions (`cut.json`); Python transcribes, finds the problems, cuts,
+renders and exports. Everything runs locally and free.
+
+All commands run from the repo root: `python3 run.py ...` on Linux/macOS, `python run.py ...` on
+Windows. It always uses the repo's own `.venv`.
+
+**The one rule above all: never lose what the owner said.** Keep every line said only once. When you
+are unsure, keep it and mark it `"sure": false`. A wrong removal is worse than a missed one: the owner
+deletes a leftover in Resolve in a second, but may never notice a lost line.
+
+## 0. Setup (first time only)
+If `.venv/` doesn't exist, run `python install.py` (`python3` on Linux; on a Mac `python3.13 install.py`).
+If it prints a command with `sudo` or one the owner must run, show it in ONE block and wait for "done".
+**Never run `sudo` yourself.**
+
+## 1. Start the project
+The owner says "edit this video: <path>", or gives several files ("part 2 comes after part 1"): pass
+them **in recording order**. Pick a short name (`--name ramayana-review`).
+```
+python3 run.py ingest "<file 1>" ["<file 2>" ...] --name <project>
+```
+It probes the files, checks for a variable frame rate, writes the 16 kHz sound and **transcribes**
+(the heavy part: about 1-2 minutes per 10 minutes of video on the NVIDIA GPU, much longer on a CPU).
+**Run it in the background** and give a short progress update every few minutes. Run **one heavy job
+at a time** (the laptop has 14 GB of memory; a past session crashed it by running several): never
+start render, export --make-copies or another ingest while one is running.
+
+Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
+
+## 2. Find the problems
+```
+python3 run.py takes <project>
+```
+It prints the number of groups and the size of `takes.txt` in tokens.
+- **Up to ~15k tokens** (most videos under an hour): read `output/<project>/takes.txt` yourself.
+- **Longer**: it also writes `takes-parts/part-NN.txt`. Start one **`editkaro-take-decider`** helper
+  agent per part, **all at once** (in one message), each with its part file. Each writes
+  `takes-parts/part-NN.json`. Then join them: `python3 run.py cut <project> --merge` (that also checks).
+
+## 3. Decide: write cut.json
+Read `references/deciding-takes.md` first (the rules, with examples). Then write
+`output/<project>/cut.json`, deciding **every** group:
+```json
+{"decisions": [
+   {"group": "G7", "keep": ["B"], "reason": "A stops halfway; B is complete", "sure": true},
+   {"group": "G9", "remove": ["X"], "reason": "talking to himself: 'ruko, phir se'", "sure": true,
+    "said_once_ok": "not for the viewer"},
+   {"group": "G12", "keep": "all", "reason": "said twice on purpose, for emphasis", "sure": false}],
+ "extra_removals": [{"range": [1.2, 9.8], "reason": "setup chatter before the intro: 'recording on hai?'", "sure": true}],
+ "keep_pauses": [{"range": [612.0, 613.4], "reason": "dramatic pause before the reveal"}],
+ "notes": "anything the owner should know (one or two sentences)"}
+```
+Then check it, fix every PROBLEM it prints, and check again until it is clean:
+```
+python3 run.py cut <project> --check
+```
+"SAID ONCE" means a removal takes out words not said again nearby. Usually that is your mistake: keep
+them. Only when they are truly not for the viewer (talking to himself or to someone in the room,
+setup chatter) add `"said_once_ok": "<why>"` to that decision.
+
+## 4. Build, render, export, check
+```
+python3 run.py cut <project>          # timeline.json + review.md
+python3 run.py render <project>       # clean.mp4 (background for long videos: about 1/3 of the video's length)
+python3 run.py export <project>       # resolve/timeline.otio, timeline.xml, removed.otio
+python3 run.py qa <project>           # FAIL / check / ok
+```
+Fix any FAIL (it says how) before showing the owner. `render` uses the jump zoom setting from
+settings.json (on: a subtle zoom on every other piece of clean.mp4; the Resolve timeline always gets
+plain cuts).
+
+**Edit copies (Linux).** The free DaVinci Resolve on Linux can't read normal phone/camera files, so
+`export` prints the size of the "edit copies" Resolve needs (DNxHR SQ by default, the owner's choice).
+They are big. **Ask before making them**, with the size and the free disk space it printed:
+"The copies for Resolve need about 38 GB; you have 46 GB free. Make them now? (Or kept parts only:
+about 26 GB, but then removed takes can't be dragged back in Resolve.)" On yes:
+`python3 run.py export <project> --make-copies` (add `--used-only` for kept parts only). It's a heavy
+job: background, alone. On Windows/macOS no copies are needed (`export <project> --originals`).
+
+## 5. Report to the owner (short, plain words)
+- raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;
+- the **unsure** items (yellow markers) and the "please check by watching" list, with clean-video times;
+- where the files are: `clean.mp4`, `review.md`, `resolve/timeline.otio` (and how to import it:
+  `docs/resolve.md`, "Importing EditKaro's timeline");
+- how to change anything: "keep #12" brings a removal back; "remove 3:12-3:15" takes something out.
+Don't paste review.md; point to it.
+
+## 6. Changes after that
+| The owner says | You run |
+|---|---|
+| "keep #12" / "bring back 4 and 7" | `python3 run.py keep <project> 12` (or `4,7`) |
+| "remove 3:12 to 3:15" (in the RAW recording) | `python3 run.py remove <project> 3:12-3:15` |
+| "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
+| "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
+| "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
+| "make the Resolve copies" | step 4, edit copies |
+After `keep` / `remove`: `cut`, `render`, `export`, `qa` again (one at a time).
+
+When the owner corrects a decision in a way that is a pattern ("never cut my 'toh dosto'"), offer to
+add it to "My preferences" in CLAUDE.md, in his own words.
+
+## Never
+- never change the order of what was said; never cut inside a word (the scripts enforce both);
+- never run `sudo`, never push, never use `gh`; commit only when asked, locally;
+- never commit or upload the owner's footage or anything in `output/`;
+- never start a long job (render of a long video, edit copies, re-transcription) the owner didn't ask for,
+  except the steps of this workflow he started by asking for an edit.

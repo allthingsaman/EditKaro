@@ -26,7 +26,7 @@ import math
 import re
 from pathlib import Path
 
-from .common import (DATA, FILLERS, die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
+from .common import (DATA, FILLERS, ROOT, die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
                      save_json, settings, sound_key)
 from . import timeline as tl
 
@@ -672,6 +672,10 @@ def write(pdir, project, data):
         old.unlink()
     tokens = est_tokens(text)
     parts = []
+    try:
+        where = pdir.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        where = pdir.resolve().as_posix()
     if tokens > TOKEN_CAP and len(body) > 1:
         n = math.ceil(tokens / TOKEN_CAP)
         per = math.ceil(len(body) / n)
@@ -686,7 +690,7 @@ def write(pdir, project, data):
             if k > 0:                            # HEAD / TAIL belong to the first / last part only
                 head = [h for h in head if not h.startswith(('[HEAD]', '  L', '  ->', '[TAIL]'))]
             txt = '\n'.join(head + ['\n\n'.join(group_text(g) for g in chunk), '',
-                                    f'TASK: decide groups {chunk[0]["id"]}-{chunk[-1]["id"]}; write takes-parts/{name}.json '
+                                    f'TASK: decide groups {chunk[0]["id"]}-{chunk[-1]["id"]}; write {where}/takes-parts/{name}.json '
                                     f'in the cut.json format (decisions for these groups only'
                                     + ('; extra_removals for the HEAD/TAIL chatter' if k in (0, n - 1) else '') + ').'])
             (parts_dir / f'{name}.txt').write_text(txt, encoding='utf-8')

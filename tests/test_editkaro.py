@@ -194,6 +194,43 @@ class Cues(unittest.TestCase):
         self.assertIn(tuple(sound_key(t) for t in 'ek baar phir se'.split()), cues)
 
 
+class LongFootage(unittest.TestCase):
+    def test_takes_split_into_parts_and_merged_back(self):
+        words, t = [], 0.0
+        for k in range(12):                                   # 12 retakes, far apart
+            words += line(f'Scene number {k} mein Ravan ne kuch kiya aur', t, end='')
+            words += line(f'Scene number {k} mein Ravan ne kuch kiya aur sab badal gaya', t + 4.0)
+            t += 30.0
+        project = {'title': 'long', 'duration': t, 'name': 'long'}
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            groups, _ = takeslib.build(pdir, project, words, numbered(words), {}, CFG)
+            self.assertEqual(len([g for g in groups if g['kind'] in ('RETAKE', 'RESTART')]), 12)
+            data = {'groups': groups, 'counts': {'RETAKE': 12}, 'lines': 24, 'max_pause': 0.6,
+                    'pauses': takeslib.pause_info(words, CFG, {}),
+                    'head_tail': takeslib.head_tail_info(words, numbered(words), t)}
+            old = takeslib.TOKEN_CAP
+            takeslib.TOKEN_CAP = 600
+            try:
+                _, parts = takeslib.write(pdir, project, data)
+            finally:
+                takeslib.TOKEN_CAP = old
+            self.assertGreater(len(parts), 1)
+            seen = [gid for p in parts for gid in p['groups']]
+            self.assertEqual(seen, [g['id'] for g in groups])        # every group in exactly one part
+            first = (pdir / 'takes-parts' / f"{parts[0]['name']}.txt").read_text()
+            self.assertIn('TASK:', first)
+            self.assertIn('[HEAD]', first)
+            for p in parts:
+                dec = [{'group': gid, 'keep': ['B'], 'reason': 'x', 'sure': True} for gid in p['groups']]
+                (pdir / 'takes-parts' / f"{p['name']}.json").write_text(json.dumps({'decisions': dec}))
+            cutlib.merge_parts(pdir)
+            merged = json.loads((pdir / 'cut.json').read_text())
+            self.assertEqual(len(merged['decisions']), 12)
+            _, errors, _ = cutlib.check(pdir, project, words, {'groups': groups}, merged, CFG)
+            self.assertEqual(errors, [])
+
+
 class SaidOnce(unittest.TestCase):
     def setUp(self):
         self.words = (line('Ravan ne Sita ko uthaya aur', 0.0, end='')
