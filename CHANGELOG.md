@@ -23,6 +23,6 @@ The first version: a raw talking-head recording in, a clean first cut and a DaVi
   written directly), removed.otio, edit copies for Resolve on Linux (DNxHR SQ by default; six formats;
   size measured and shown first; kept-parts-only option).
 - **keep / remove**, **qa** (cut words, clicks, lengths, loudness, black frames, the Resolve files),
-  **find**, **fixword**, **gpu**, **test** (46 fast tests + a start-to-end test).
+  **find**, **fixword**, **gpu**, **test** (47 fast tests + a start-to-end test).
 - The `edit-video` skill, its decision rules, and the `editkaro-take-decider` helper agent.
 - Docs for all five phases.

@@ -1,6 +1,6 @@
 # Phase 1: the clean cut
 
-> **Status: built (2026-11-17).** Tested on made-up video (46 fast tests + one start-to-end test) and on
+> **Status: built (2026-11-17).** Tested on made-up video (47 fast tests + one start-to-end test) and on
 > your Hinglish voice sample with one retake spliced in. The test on your raw Ramayana footage waits
 > for the file. This page is the spec as built; where the build changed the first plan, it says so.
 

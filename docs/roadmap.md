@@ -15,7 +15,7 @@ committed, tried on your real footage) before the next one starts.
 - Commands: `ingest`, `transcribe`, `takes`, `cut` (and `--check`), `render`, `export` (with edit copies),
   `keep`, `remove`, `qa`, `find`, `fixword`, `gpu`, `test` ([usage.md](usage.md)).
 - The `edit-video` skill that Claude follows, its decision rules, and a helper agent for long footage.
-- 46 fast tests and one start-to-end test pass (`python run.py test --full`).
+- 47 fast tests and one start-to-end test pass (`python run.py test --full`).
 - Tried on your Hinglish voice sample (2:36) with one retake spliced in: the retake was found and
   removed, plus one real tiny stumble that was rightly kept; clean.mp4, the Resolve files and edit
   copies were made, and the quality check passed. GPU transcription took 40 seconds.

@@ -93,6 +93,15 @@ class Retakes(unittest.TestCase):
         self.assertEqual(len(groups), 1, groups)
         self.assertIn('रावण', groups[0]['takes']['A']['text'])
 
+    def test_words_before_the_repeat_are_not_in_the_take(self):
+        words = (line('Ye movie bahut achhi hai lekin Ravan ne Sita ko uthaya aur phir Lanka', 0.0, end='')
+                 + line('Ravan ne Sita ko uthaya aur phir Lanka le gaya', 6.0)
+                 + line('Yahin se kahani shuru hoti hai', 10.0))
+        groups = [g for g in find_groups(words) if g['kind'] in ('RETAKE', 'RESTART')]
+        self.assertEqual(len(groups), 1, groups)
+        a = groups[0]['takes']['A']['text']
+        self.assertTrue(a.startswith('Ravan'), a)                     # "Ye movie bahut achhi hai lekin" stays
+
     def test_three_takes_one_group(self):
         words = (line('Ye movie ka sabse bada problem hai', 0.0, end='')
                  + line('Ye movie ka sabse bada problem', 4.0, end='')

@@ -216,7 +216,10 @@ def find_retakes(words, lines, keys, window):
             b0 = later[blocks[0].b]
             b_last = later[blocks[-1].b + blocks[-1].size - 1]
             b1 = sentence_end_after(words, b_last)
-            pairs.append({'i': i, 'j': j, 'A': [li['i0'], li['i1']], 'B': [b0, b1], 'score': round(score, 2)})
+            # the earlier take starts where the repeated words start, when real words come before them
+            # (they were said once and must not ride along with the take)
+            a0 = li['i0'] if all(chatty(words[x]) for x in pos[:blocks[0].a]) else pos[blocks[0].a]
+            pairs.append({'i': i, 'j': j, 'A': [a0, li['i1']], 'B': [b0, b1], 'score': round(score, 2)})
             break                       # the nearest later take of this line; the next one chains from it
     return pairs
 

@@ -1,0 +1,568 @@
+# Research notes: what was checked, what was chosen, and why
+
+Written 2026-11-17. This page collects the facts EditKaro's design rests on. Each topic says what
+was found, where it came from (with a link and a date or version), and what EditKaro chose.
+
+You don't need to read this to use EditKaro. It is here so that you (or Claude, later) can check
+why something was done a certain way, and re-check it when programs change.
+
+Words like codec, marker or timeline are explained in [glossary.md](glossary.md).
+
+**Short version**
+
+- The free DaVinci Resolve on Linux can't read normal phone video (H.264/H.265 picture, AAC sound).
+  EditKaro therefore makes edit copies in DNxHR SQ with PCM sound on Linux.
+- Resolve installs best on Fedora 43 inside a "box" (davincibox). The NVIDIA card reaches the box
+  through the NVIDIA Container Toolkit.
+- The timeline goes to Resolve as an OTIO file first, and as an FCP 7 XML file second.
+- Retakes are found by matching sentences by how they sound. EditKaro does not depend on the speech
+  engine writing down every "umm".
+- Tenor's GIF service is closed. GIPHY works on a free, rate-limited key.
+
+**Contents**
+
+1. [Free DaVinci Resolve on Linux: which files it can read](#1-free-davinci-resolve-on-linux-which-files-it-can-read)
+2. [Installing Resolve on Fedora 43](#2-installing-resolve-on-fedora-43)
+3. [Getting the timeline into Resolve: OTIO and FCP 7 XML](#3-getting-the-timeline-into-resolve-otio-and-fcp-7-xml)
+4. [Python packages: versions and licences](#4-python-packages-versions-and-licences)
+5. [Making the speech engine keep "umm", stutters and false starts](#5-making-the-speech-engine-keep-umm-stutters-and-false-starts)
+6. [Matching repeated sentences](#6-matching-repeated-sentences)
+7. [GIF services](#7-gif-services)
+8. [Sound-event class numbers (YAMNet)](#8-sound-event-class-numbers-yamnet)
+9. [Open questions: to test by hand](#9-open-questions-to-test-by-hand)
+
+---
+
+## 1. Free DaVinci Resolve on Linux: which files it can read
+
+### What was found
+
+**Current version.** DaVinci Resolve 21.2 came out on 4 Nov 2026 (updated 9 Nov 2026). Its only
+Linux change is an ACES 2.0 fix. Its HE-AAC sound fix is for Windows only.
+Source: [newsshooter, 4 Nov 2026](https://www.newsshooter.com/2026/11/04/blackmagic-design-davinci-resolve-21-2/).
+
+**Blackmagic's official codec list.** "DaVinci Resolve 21.1 Supported Formats and Codecs", dated
+September 2026, has a "Rocky Linux 8.6 (CUDA)" section. That section is the Linux answer.
+Source: [Resolve 21 codec list (PDF)](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_21_Supported_Codec_List.pdf).
+The Resolve 20 list (July 2025) gives the same Linux answers:
+[Resolve 20 codec list (PDF)](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_20_Supported_Codec_List.pdf).
+
+What the Linux section says:
+
+| Format | Can Resolve on Linux read it? | Can it write it? |
+|---|---|---|
+| H.264 (mov, mp4, mkv, mxf) | **Studio (paid) only** | Studio **and** an NVIDIA card only |
+| H.265 / HEVC (mov, mp4, mkv, mxf) | **Studio only** | Studio and NVIDIA only |
+| Apple ProRes (mov, mkv, mxf) | Yes, every kind (Proxy, LT, 422, HQ, 4444, XQ) | Yes: 422, 422 HQ, 422 LT, 422 Proxy, 4444, 4444 XQ |
+| Avid DNxHR (mov, mxf) | Yes | Yes: LB, SQ, HQ, HQX, 444 |
+| AV1 (mov, mp4, mkv) | "Yes, GPU accelerated (Nvidia graphics)" | NVIDIA only |
+| GIF | Yes | Yes |
+| WAV / AIFF (PCM sound) | Yes | WAV: yes |
+| **AAC / M4A sound** | **No** (in both free and Studio) | No |
+| MP3, FLAC, Opus, AC-3 sound | Yes | MP3 and FLAC only |
+| Sound inside mov / mxf / mp4 | "All decodable audio formats listed above" | PCM, MP3, FLAC |
+
+A footnote adds: "Encoding video resolutions >= 4K is only supported with DaVinci Resolve Studio."
+
+So, for your phone recordings:
+
+- **The picture (H.264 or H.265) can't be read by the free version on Linux.** This is confirmed by
+  both lists.
+- **The sound (AAC) can't be read on Linux at all.** It is confirmed too. A file with AAC sound opens,
+  but plays silent.
+- **ProRes and DNxHR in a .mov, with PCM sound, can be read.** This is confirmed.
+
+On Windows and macOS, Resolve also reads "most formats natively supported by the operating system"
+(same PDF, notes). That is why no copies are needed there.
+
+**Resolve 21's minimum computer** (Blackmagic readme, updated 3 Jun 2026,
+[link](https://www.blackmagicdesign.com/us/support/content/readme/2cda7ec076ea4b25aaa007fc68a5cbfc)):
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| System | Rocky Linux 8.6 | Windows 10 Creators Update | macOS 15, Apple Silicon |
+| Memory (RAM) | **32 GB** | 16 GB (32 GB with Fusion) | 8 GB (16 GB with Fusion) |
+| Graphics card | 4 GB of video memory; CUDA 12.8 or OpenCL 1.2 | 4 GB of video memory | Apple Silicon |
+| NVIDIA driver | Studio driver 580.119.02 or newer | Studio driver 581.57 or newer | n/a |
+
+**How big the edit copies get.** ProRes figures are Apple's own targets
+([Apple ProRes White Paper, April 2022, appendix](https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf)).
+Each cell is megabits per second / gigabytes per hour:
+
+| | 1080p 25 fps | 1080p 30 fps | 4K (UHD) 25 fps | 4K (UHD) 30 fps |
+|---|---|---|---|---|
+| ProRes 422 Proxy | 38 / 17 | 45 / 20 | 151 / 68 | 182 / 82 |
+| ProRes 422 LT | 85 / 38 | 102 / 46 | 342 / 154 | 410 / 185 |
+| ProRes 422 | 122 / 55 | 147 / 66 | 492 / 221 | 589 / 265 |
+| ProRes 422 HQ | 184 / 83 | 220 / 99 | 737 / 332 | 884 / 398 |
+
+DNxHR figures are **worked out, not copied**. The 23.976 fps rates (1080p: LB 34, SQ 110,
+HQ 166 Mb/s; UHD: 137, 441, 666 Mb/s) come from
+[The Post Flow's cheat sheet (Aug 2026, citing Avid)](https://thepostflow.com/filmmaker-resources/codec-bitrate-cheat-sheet/).
+They were scaled to 25 and 30 fps. GB per hour = Mb/s × 0.45. The 30 fps results match a second
+table ([thepostflow ?p=7919](https://thepostflow.com/?p=7919)). Avid's own page could not be opened.
+
+| | 1080p 25 fps | 1080p 30 fps | 4K (UHD) 25 fps | 4K (UHD) 30 fps |
+|---|---|---|---|---|
+| DNxHR LB | ~36 / 16 | ~43 / 19 | ~143 / 64 | ~171 / 77 |
+| DNxHR SQ | ~115 / 52 | ~138 / 62 | ~460 / 207 | ~551 / 248 |
+| DNxHR HQ (and HQX) | ~173 / 78 | ~208 / 93 | ~694 / 312 | ~833 / 375 |
+
+**Measured by EditKaro (2026-11-17).** A DNxHR SQ edit copy of a 2 min 38 s, 720p, 30 fps test
+recording was 1.29 GB. That is about 29 GB per hour at 720p30. It took 7 seconds on your laptop.
+
+### What was chosen, and why
+
+- **On Linux, EditKaro makes edit copies:** DNxHR SQ picture with PCM sound (16-bit, 48 kHz) in a
+  .mov, at a constant frame rate. You chose DNxHR SQ on 2026-11-17 as "YouTube-grade": on Linux the
+  final video is rendered from these copies, so their quality is the final quality.
+- **Other formats stay available** (`--codec`): DNxHR LB/HQ and ProRes Proxy/LT/422.
+  `export <project> --estimate` measures all six on your own footage.
+- **On Windows and macOS no copies are made**, unless the recording has a variable frame rate.
+  Resolve drifts out of sync on that, so it gets constant-frame-rate copies on every system.
+- **Never AAC, H.264 or H.265 in the Linux hand-off.**
+
+---
+
+## 2. Installing Resolve on Fedora 43
+
+### What was found
+
+**davincibox** ([github.com/zelikos/davincibox](https://github.com/zelikos/davincibox)) puts
+Resolve and the parts it needs in a container (a "box"). The box runs on top of Fedora without
+changing Fedora itself.
+
+- **It is maintained.** The latest release, v3.3.0 (14 May 2026), moved the box to Fedora 44 and
+  changed how the NVIDIA card is passed in (`--device`, a method called CDI).
+- Commits continue to 12 Sep 2026. Since 29 Aug 2026 it is also mirrored at
+  [codeberg.org/zelikos/davincibox](https://codeberg.org/zelikos/davincibox) (issue #278); the
+  GitHub copy stays.
+- 53 issues were open on 2026-11-17.
+- The author has no NVIDIA card, so NVIDIA support is tested by users.
+
+**What it needs** (README and `setup.sh`, read 2026-11-17):
+
+- podman, plus distrobox or toolbox. `setup.sh` prefers distrobox when both exist.
+- `lshw`, which `setup.sh` uses to spot an NVIDIA card.
+- Your user in the `render` and `video` groups.
+- For NVIDIA, the NVIDIA Container Toolkit on Fedora itself. You may also need an SELinux setting,
+  or Resolve says "Unsupported GPU processing mode".
+- With an NVIDIA card, `setup.sh` runs
+  `distrobox create -n davincibox --additional-flags "--device nvidia.com/gpu=all" -i ghcr.io/zelikos/davincibox:latest`.
+
+**Supporting facts:**
+
+- Fedora 43 ships distrobox 1.8.2.5
+  ([packages.fedoraproject.org](https://packages.fedoraproject.org/pkgs/distrobox/distrobox/)).
+  Issue #268 reports that a newer, rewritten distrobox "1.0.0" breaks `setup.sh`. Fedora's is the
+  classic one.
+- NVIDIA Container Toolkit is at version 1.20.1-1. Since 1.18, a service called
+  `nvidia-cdi-refresh` describes the card to containers automatically, at install, after driver
+  updates and after each restart. Sources:
+  [install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+  [CDI guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html).
+- The NVIDIA driver comes from RPM Fusion
+  ([NVIDIA how-to, edited 14 Nov 2026](https://rpmfusion.org/Howto/NVIDIA);
+  [Secure Boot how-to](https://rpmfusion.org/Howto/Secure%20Boot)).
+- On Fedora 43, GNOME is Wayland-only, so Resolve runs through XWayland
+  ([if-not-true-then-false](https://www.if-not-true-then-false.com/2015/fedora-nvidia-guide/7/)).
+
+**Your laptop on 2026-11-17** (checked with read-only commands):
+
+- NVIDIA RTX 3050 Laptop, 4 GB of video memory. Driver 580.178.04 from RPM Fusion, newer than the
+  580.119.02 that Resolve 21 needs.
+- Secure Boot is off.
+- podman 5.8.9 and toolbox 0.3 are installed. distrobox, lshw and the NVIDIA Container Toolkit are
+  not.
+- The SELinux setting `container_use_devices` is off.
+- 14 GB of memory. About 42–46 GB free on the home drive.
+
+**Known davincibox problems** (open issues, 2026-11-17):
+
+- #258 (Apr 2026): sound broke after a WirePlumber update on Fedora 43.
+- #280 (Oct 2026): Fairlight records silence. The fix is `alsa-plugins-pulseaudio` inside the box.
+- #154 (pinned): CUDA stops working after the box restarts.
+- #239 (Jan 2026): black, invisible screen with NVIDIA driver 590.48 on an RTX 4070.
+- #268: "unresolvable CDI devices". The fix is to regenerate the card description.
+- #262: spotting the card with lshw is fragile. If `setup.sh` doesn't print "Nvidia GPU detected.",
+  use the manual steps.
+
+**Other routes, and why not:**
+
+- **Installing Resolve straight onto Fedora 43** breaks in several known ways:
+  - Resolve 20.2.2 crashed on Fedora's Python 3.14
+    ([Fedora discussion, Oct 2025](https://discussion.fedoraproject.org/t/davinci-resolve-studio-20-no-start-on-fedora-linux-43/170919)).
+  - The installer wrongly reports zlib missing
+    ([Apr 2026](https://discussion.fedoraproject.org/t/problem-installing-davinci-resolve/186294)).
+  - Resolve's own GLib files have to be moved aside after every update
+    ([community guide for Resolve 21](https://techstoriesindia.com/davinci-resolve-21-ubuntu-25-10-install-fix-libpango-g-once-init-leave-pointer/)).
+- **A Flatpak installer**, [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak),
+  is very active (commits on 13 Nov 2026). It downloads Resolve from Blackmagic on first run. Its
+  NVIDIA behaviour was not checked. It is plan B.
+
+### What was chosen, and why
+
+- **davincibox with distrobox**, the RPM Fusion NVIDIA driver (already installed), and the NVIDIA
+  Container Toolkit with CDI. It is the maintained route, and it doesn't fight Fedora's newer system
+  parts.
+- **You chose Resolve on 2026-11-17 knowing about the 32 GB minimum** (your laptop has 14 GB).
+  Kdenlive is the named backup ([editors.md](editors.md)).
+- **The install commands are in [resolve.md](resolve.md), in one block for you to run.** Claude never
+  runs `sudo` for you.
+
+---
+
+## 3. Getting the timeline into Resolve: OTIO and FCP 7 XML
+
+### What was found
+
+**History.**
+- Resolve 18.5 (Apr 2023) added OpenTimelineIO (OTIO) import and export
+  ([readme](https://www.blackmagicdesign.com/us/support/content/readme/9576186159cb49dfa8543673859d312d)).
+- Resolve 18.6.5 (Feb 2024) added clip markers and compound clips in OTIO, per the release notes
+  copied on the [Blackmagic forum](https://forum.blackmagicdesign.com/viewtopic.php?p=1019172).
+- No OTIO changes were found in the notes for 19, 20 or 21.x.
+- Resolve 21 added FCPXML 12 import and export (21 readme above).
+
+**The best hands-on test found** is a public test report on GitHub
+([pull request, 8 Oct 2026](https://github.com/jelloshooter848/ReCut/pull/83)). It used Resolve
+21.1.0 free on macOS. Its OTIO writer source was also read.
+
+| Item | What happened when the OTIO file came into Resolve 21.1 |
+|---|---|
+| Markers on the timeline itself (the Stack) | Became markers on the timeline ruler, with name, length and colour (RED→Red, BLUE→Blue) |
+| Marker note | Not read from OTIO's `comment`. Resolve keeps notes in `metadata["Resolve_OTIO"]["Note"]` |
+| Tracks | Kept exactly (V1–V3, A1–A3) |
+| Gaps | Black |
+| Sound crossfade | Came through |
+| Drop-frame 29.97 | Read as non-drop. Positions were right; only the time display was wrong |
+| Media paths | Online. The paths were written as `file:///` URLs with special characters %-encoded. Spaces were not tested |
+| The same test as FCPXML | Worse: doubled sound, and markers missing in the first run |
+| The same test as EDL | Media offline, no markers |
+
+**Marker colour names** ([OTIO wiki "Editorial File Format Notes", edited 23 Jun 2026](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/wiki/Editorial-File-Format-Notes)):
+
+- These carry over one-to-one: Blue, Cyan, Green, Yellow, Red, Pink, Purple.
+- Lavender↔MAGENTA, Cocoa↔BLACK, Cream↔WHITE.
+- Resolve-only colours (Fuchsia, Rose, Sky, Mint, Lemon, Sand) leave Resolve as GREEN.
+- **ORANGE comes into Resolve as Green.**
+- OTIO's colour names are PINK, RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, MAGENTA, BLACK,
+  WHITE (`marker.h` in OTIO 0.18.1).
+
+**How to write a file's location (`target_url`) is not settled.**
+- OTIO's own helper `url_utils.url_from_filepath()` (0.18.1) writes `file:///path` *without*
+  %-encoding (source code read).
+- The macOS test above used %-encoded `file:///` URLs, and the media came online.
+- A reply in an Adobe forum claims there should be no `file://` at all
+  ([thread](https://community.adobe.com/t5/premiere-pro-beta-discussions/now-in-beta-otio-import-and-export/m-p/14985932)).
+- Kdenlive's examples use plain `C:/...` paths
+  ([KDE discuss, May 2025](https://discuss.kde.org/t/cant-open-file-when-re-importing-otio-timeline/34746)).
+- Nothing was found about Resolve on Linux with spaces or Hindi letters in the path.
+
+**Other import facts:**
+
+- **Relinking.** The import dialog's "Automatically import source clips into media pool" finds the
+  media by its stored paths
+  ([Larry Jordan, 5 Oct 2024](https://larryjordan.com/articles/sending-sequences-between-adobe-premiere-pro-and-davinci-resolve/)).
+  Offline clips can be fixed with Relink.
+- **Several timelines in one file.** For FCP 7 XML with several sequences, Resolve asks you to pick
+  **one** (Resolve 18.6 manual, seen as a search snippet). For OTIO, nothing was found.
+- **FCP 7 XML markers.** No reliable source confirms that Resolve reads marker colours from FCP 7
+  XML. One forum post (could not be opened, 403) says timeline markers from Premiere XML do come in.
+- **Switched-off (disabled) clips.** Unconfirmed in both formats.
+- **Scripting is no longer an option on the free version.** Since 21.1, outside scripting and the
+  built-in AI server are Studio only; the free version keeps scripting from its own console only
+  ([Digital Production, 8 Sep 2026](https://digitalproduction.com/2026/09/08/resolve-21-1-adds-mcp-and-finally-gets-presets/)).
+  So a file is the right way to hand over a timeline.
+
+**Kdenlive as a backup:**
+- Latest is 26.08.3 (7 Nov 2026) ([linuxiac](https://linuxiac.com/?p=222640)).
+- Its OTIO import and export was rewritten in 25.04.0 (28 Apr 2025). It imports and exports markers
+  and guides, handles gaps and colour clips, and does not carry effects or transitions
+  ([release notes](https://kdenlive.org/news/releases/25.04.0/)).
+- [Bug 503692](https://bugs.kde.org/show_bug.cgi?id=503692) is still open (updated 29 Jul 2026).
+  One report (23 Jun 2026) says a Resolve-made OTIO put clips only in Kdenlive's bin, not on the
+  timeline.
+
+**EditKaro's own check of the official FCP 7 XML writer** (otio-fcp-adapter 1.0.0, 2026-11-17).
+Its output had:
+- no marker colour or note;
+- a `<pathurl>` that was not a file URL;
+- an empty `<format>` (no picture size or sound format);
+- a duplicated `<rate>`;
+- picture and sound not linked together.
+
+Reading its source agrees: it writes only `<name>`, `<in>` and `<out>` for a marker.
+
+### What was chosen, and why
+
+- **`resolve/timeline.otio` is the main way in.** It holds V1 (picture) and A1 (sound). The timeline
+  starts at 00:00:00:00, so its times match `clean.mp4` and `review.md`.
+- **Media paths are %-encoded `file:///` URLs.** That is the form a test showed coming online in
+  Resolve 21.1. If Resolve shows clips offline, `EDITKARO_OTIO_PATHS=plain` writes plain paths
+  instead.
+- **Markers sit on the timeline itself (the Stack)**, so they land on the ruler. Each has a colour
+  and its note twice: in `comment` and in `metadata["Resolve_OTIO"]["Note"]`. Colours used: red =
+  removed, yellow = unsure, blue = GIF slot, purple = B-roll still needed. ORANGE is never used.
+- **`resolve/timeline.xml` (FCP 7 XML) is the second way in.** EditKaro writes it itself; it does not
+  use otio-fcp-adapter, which is therefore not a dependency. The file carries markers with a
+  `<comment>` and a `<color>` element; whether Resolve reads that colour is unconfirmed.
+- **`resolve/removed.otio`** is a second timeline with every removed piece in order, 1 s apart. Each
+  piece has a red marker named "#N ...", so a piece can be copied back by hand.
+- **Restoring a piece:** `python3 run.py keep <project> N` (or telling Claude "keep #N"), then cut,
+  render and export again. In Resolve, removed.otio does the same by hand.
+
+---
+
+## 4. Python packages: versions and licences
+
+### What was found
+
+Checked on PyPI on 2026-11-17 (each package's JSON page, `https://pypi.org/pypi/<name>/json`).
+
+| Package | Latest (date) | Licence | Ready-made packages ("wheels") |
+|---|---|---|---|
+| opentimelineio | 0.18.1 (2025-11-09) | Apache-2.0 | Python 3.9–3.13 only. **None for 3.14** |
+| opentimelineio-plugins | 0.18.1 (2025-11-09) | Apache-2.0 | Pulls in otio-fcp-adapter and others |
+| otio-fcp-adapter | 1.0.0 (2023-07-07) | Apache-2.0 | Pure Python |
+| rapidfuzz | 3.14.6 (2026-08-30) | MIT | Python 3.11+, including 3.14 |
+| faster-whisper | 1.2.1 (2025-10-31) | MIT | Pure Python. Its GitHub is active (commit 12 Nov 2026) |
+| ctranslate2 (used by faster-whisper) | 4.9.0 (2026-11-10) | MIT | Python 3.9–3.15 |
+| onnxruntime | 1.32.0 (2026-11-13) | MIT | Python 3.11–3.14 |
+| av (PyAV) | 19.0.2 (2026-10-21) | BSD-3-Clause | Python 3.12+ |
+| sherpa-onnx | 2.0.1 (2026-10-26) | Apache-2.0 | Python 3.7–3.15 |
+| scenedetect | 0.7.3 (2026-11-08) | BSD-3-Clause | Pure Python; OpenCV is installed separately |
+| rapidocr | 3.10.0 (2026-10-08) | Apache-2.0 | Pure Python. The older `rapidocr-onnxruntime` 1.4.4 stops below Python 3.13 |
+| open-clip-torch | 4.2.2 (2026-11-10) | MIT (the code; model weights have their own licences) | Needs PyTorch |
+| fastembed | 0.9.1 (2026-10-24) | Apache-2.0 | Image model CLIP ViT-B/32 (MIT) in ONNX; no SigLIP ([model list](https://qdrant.github.io/fastembed/examples/Supported_Models/)) |
+| crisperwhisper | 2.1.0 (2026-11-10) | MIT code; the model weights are **non-commercial** | see topic 5 |
+
+**OpenTimelineIO and Python 3.14:**
+- Issue [#1968](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/issues/1968) "Build wheels
+  for python 3.14" is still open; the last request was 29 Oct 2026.
+- Python 3.14 was added to OTIO's tests (#2032, closed 13 Sep 2026), and a macOS 3.14 crash was fixed
+  (#2041). Neither has been released yet.
+- Since 0.17, the core package only reads and writes OTIO's own formats. Other formats (FCP 7 XML and
+  so on) are separate packages
+  ([0.17.0 release notes](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/releases)).
+
+**otio-fcp-adapter** ([repo](https://github.com/OpenTimelineIO/otio-fcp-adapter), source read):
+- Its format name is `fcp_xml`. It registers itself through `plugin_manifest.json` and the entry point
+  group `opentimelineio.plugins`.
+- It writes markers with name, in and out only. Colour or note go out only if you put them in
+  `marker.metadata["fcp_xml"]`.
+- It reads `<enabled>` but never writes it.
+- Fixes from Oct 2025 and Apr 2026 sit on GitHub and are not on PyPI yet.
+
+**A light image-matching model.**
+[onnx-community/siglip2-base-patch16-224-ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX)
+runs on onnxruntime without PyTorch. Its original weights, google/siglip2-base-patch16-224, are
+Apache-2.0. With PyTorch, open_clip covers both SigLIP and CLIP.
+
+**Found while building EditKaro (2026-11-17):**
+- On your laptop, `pip` built opentimelineio 0.18.1 from source for Python 3.14.8 without trouble.
+  It needs a C++ compiler.
+- `install.py` now warns on Python 3.14 that this build will happen. If it fails, it suggests Python
+  3.13.
+- The installed versions are opentimelineio 0.18.1, rapidfuzz 3.14.6 and faster-whisper 1.2.1.
+
+### What was chosen, and why
+
+- **requirements.txt keeps the list short:** faster-whisper, soundfile, numpy, rapidfuzz,
+  opentimelineio and yt-dlp. All are MIT, BSD, Apache-2.0 or Unlicense.
+- **otio-fcp-adapter is not used** (topic 3).
+- **Python 3.14 is allowed, with 3.13 as the fallback.**
+- For later phases: scene detection (scenedetect), on-screen text (rapidocr) and image matching
+  (ONNX SigLIP2) are the candidates. They are not installed yet.
+
+---
+
+## 5. Making the speech engine keep "umm", stutters and false starts
+
+### What was found
+
+**Priming with a prompt works a little, and can backfire.**
+
+- OpenAI's guide lists "Preserving punctuation, capitalization, and filler words" as a use for a
+  prompt. On whisper-1, prompts are limited to 224 tokens
+  ([OpenAI docs](https://developers.openai.com/api/docs/guides/speech-to-text)).
+- The example prompt "Umm, let me think like, hmm... Okay, here's what I'm, like, thinking." is quoted
+  as OpenAI's own in [openai/whisper discussion #1174](https://github.com/openai/whisper/discussions/1174)
+  (31 Mar 2023). The current OpenAI page no longer shows it.
+- In the same discussion (Apr 2024), one user found long, filler-heavy prompts reliable **only on the
+  tiny model**; bigger models kept fewer fillers. One stray space in the prompt shifted the times by
+  about 15 s.
+- A study on Whisper large-v3 ([arXiv 2503.06924](https://arxiv.org/html/2503.06924v2), Mar 2025):
+  - Fillers caught rose from 0.025 to 0.408 with a prompt.
+  - The prompts "um, uh" and "include filler words um uh" caused made-up text and loops.
+  - The best prompt was "man woman suitcase city um uh".
+
+**How faster-whisper 1.2.1 really uses a prompt** (from its
+[source code](https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py)):
+
+- In the normal one-after-another mode with `condition_on_previous_text=False`, the prompt is dropped
+  after the first window. So **`initial_prompt` only primes the first 30 seconds.**
+- **`hotwords`** is placed in front of **every** window, as long as no `prefix` is set.
+- The batched mode (`BatchedInferencePipeline`) sends `initial_prompt` with **every** chunk.
+- `suppress_tokens` defaults to `[-1]`, which blocks a set of symbols. It does not block words such
+  as "um". Setting it empty only lets symbols through.
+
+**Models built for word-for-word ("verbatim") text.**
+CrisperWhisper ([GitHub](https://github.com/nyrahealth/CrisperWhisper), updated 11 Nov 2026):
+- It writes fillers, repeats, stutters and cut-off words, or a clean version, as you choose. Word
+  times are accurate to about 30 ms on read speech.
+- Version 2.0 claims "most Whisper languages". It was tested on 10, but only English and German had
+  human-checked test sets, and the model page tags only English and German. **Hindi is unconfirmed.**
+- **Its weights are for non-commercial research only.** The code is MIT, the paid "Pro" models are
+  commercial only, and the older 1.0 weights are CC-BY-NC-4.0.
+
+**Hindi and Hinglish.**
+No model was found that writes Hindi or Hinglish word for word, fillers included. The nearest
+resources are:
+- a Hinglish model, [shunyalabs/zero-stt-hinglish](https://huggingface.co/shunyalabs/zero-stt-hinglish);
+- a gated speech corpus with a Hindi word-for-word field,
+  [Vaani-Atypical-Speech-Corpus](https://huggingface.co/datasets/ARTPARK-IISc/Vaani-Atypical-Speech-Corpus);
+- the DISCO disfluency set (English and Hindi, EMNLP 2023).
+
+### What was chosen, and why
+
+- **EditKaro has a "verbatim" option. It is OFF by default.** When it is on:
+  - the Hinglish path primes with `hotwords`, which reach every window;
+  - the batched English path uses `initial_prompt`, which reaches every chunk.
+- **It stays off until it is measured on your own footage.** EditKaro's rule is: no switch is turned
+  on without a measured gain. The study above shows prompts can cause made-up text and loops.
+- **Finding retakes does not depend on it.** Retakes are found by matching sentences by how they sound
+  (topic 6). That works even when the speech engine tidies away a stutter.
+- **CrisperWhisper is not used.** Its licence is non-commercial, and its Hindi support is unknown.
+
+---
+
+## 6. Matching repeated sentences
+
+### What was found
+
+Sources: rapidfuzz 3.14.6 [fuzz docs](https://rapidfuzz.github.io/RapidFuzz/Usage/fuzz.html),
+[process docs](https://rapidfuzz.github.io/RapidFuzz/Usage/process.html), and its CHANGELOG.
+
+- **`token_set_ratio`** gives 100 when one sentence's words are all inside the other's, "regardless of
+  extra content". It is good for spotting a false start, but too easy to max out for short lines.
+- **`partial_ratio`** finds the best place for the shorter text inside the longer one. That place is
+  exact only for texts up to 64 characters. `partial_ratio_alignment` says where the match is.
+- **Since version 3.0, nothing is cleaned by default (`processor=None`).** Pass
+  `processor=utils.default_process` to lowercase and drop punctuation.
+- **`process.cdist(...)`** scores every pair at once and returns a number table. `workers=-1` uses
+  every core.
+- Word-level comparison works too: scorers accept lists of words.
+- A fix not yet released (#494) stops a score exactly equal to the cut-off being rejected by rounding.
+
+### What was chosen, and why
+
+**Honestly: EditKaro's retake finder does not use rapidfuzz in the end.**
+
+- Each word is turned into a "sound key", a short code of how the word sounds. Then Python's own
+  `difflib` (its matching blocks) lines up two sentences **in order**, much like finding the longest
+  common run of words.
+- Word order matters for a retake ("aaj main" then "aaj main yeh"), and this in-order match follows
+  it.
+- **rapidfuzz stays in requirements.txt** for later phases. It is installed, but Phase 1 doesn't use
+  it.
+
+**A catch found while building.** Sound keys collide on short words: "kaha" and "ka" both become
+"k". So the checks on small words use a second key form that keeps the vowels.
+
+---
+
+## 7. GIF services
+
+### What was found
+
+- **Tenor's service for apps closed on 30 June 2026. This is confirmed.** New sign-ups stopped in
+  January 2026. Tenor still works inside Google's own apps.
+  Sources: [9to5Google, 30 Jun 2026](https://9to5google.com/2026/06/30/google-tenor-api-gif-updates/),
+  [Shacknews](https://www.shacknews.com/article/149852/google-tenor-api-service-discontinued-twitter-discord-whatsapp-bluesky).
+- **GIPHY: every key starts as a free "beta" key**, limited to 100 calls an hour and 50 results per
+  search ([developers.giphy.com/docs/api](https://developers.giphy.com/docs/api), read 2026-11-17).
+  - "Powered By GIPHY" must be shown.
+  - A bigger "production" key needs an application, after which GIPHY contacts you about price.
+  - No public price list exists.
+
+### What was chosen, and why
+
+- GIFs and memes are a Phase 3 feature, and optional.
+- EditKaro will use a free GIPHY beta key (enough for one creator) or your own local folder of GIFs.
+- Nothing will depend on Tenor.
+- See [assets-and-copyright.md](assets-and-copyright.md) for the copyright side.
+
+---
+
+## 8. Sound-event class numbers (YAMNet)
+
+EditKaro listens for coughs, claps, door knocks and similar sounds with a small sound-event model
+(YAMNet). It refers to sounds by number. The numbers were checked against the official class list,
+[yamnet_class_map.csv](https://github.com/tensorflow/models/blob/master/research/audioset/yamnet/yamnet_class_map.csv)
+(521 classes), on 2026-11-17:
+
+| Number | Sound |
+|---|---|
+| 13, 15, 16, 17, 18 | Laughter, Giggle, Snicker, Belly laugh, Chuckle |
+| 42 / 43 / 44 | Cough / Throat clearing / Sneeze |
+| 56 / 57 / 58 | Hands / Finger snapping / Clapping |
+| 69 / 70 | Dog / Bark |
+| 132 | Music |
+| 302 | Vehicle horn |
+| 348 / 349 | Door / Doorbell |
+| 352 / 353 | Slam / Knock |
+| 382 | Alarm |
+| 383 / 384 / 385 | Telephone / Telephone bell ringing / Ringtone |
+| 428 | Burst, pop |
+| 460 / 461 / 462 | Bang / Slap, smack / Whack, thwack |
+
+Number 14 is "Baby laughter". It is not in EditKaro's laughter list.
+
+---
+
+## 9. Open questions: to test by hand
+
+These could not be confirmed from any source. They need a real try on your laptop or in Resolve.
+Tick them off in this file as they are tested.
+
+**Resolve on your laptop**
+- [ ] Does Resolve 21.x (free, in davincibox) bring `timeline.otio` in with media online? Test with
+      %-encoded `file:///` paths that have **spaces and Hindi letters** in them.
+- [ ] Do marker colours and notes show on the ruler on Linux, as they did on macOS?
+- [ ] Does the timeline really start at 00:00:00:00, so its times match clean.mp4?
+- [ ] When `timeline.otio` comes into a new project, does Resolve ask about the frame rate? Does it
+      pick it up by itself?
+- [ ] Is a 29.97 fps recording shown with the right timecode (drop-frame was read as non-drop in the
+      macOS test)?
+- [ ] Does Resolve run steadily with 14 GB of memory on a 20–30 minute 1080p timeline?
+- [ ] On the Deliver page of free Resolve on Linux, are H.264 and H.265 really missing? The codec
+      list says "Studio and NVIDIA", which means both are needed.
+- [ ] Does the "≥ 4K is Studio only" footnote block a UHD (3840×2160) render in the free version?
+      Your 1080p work isn't affected.
+- [ ] Which keys do Ripple Delete and Paste Insert use in Resolve 21 on Linux? Guides disagree.
+- [ ] When `removed.otio` is imported next to `timeline.otio`, does Resolve add the media to the Media
+      Pool a second time? It would be harmless, but untidy.
+
+**The FCP 7 XML file**
+- [ ] Does Resolve read the `<color>` of markers in `timeline.xml`? Does it read `<comment>`?
+- [ ] Does a stereo recording on a single sound track in the XML come in as one stereo track, or as
+      two mono ones?
+
+**davincibox and the NVIDIA card**
+- [ ] Is the SELinux setting `container_use_devices` needed on Fedora 43? distrobox already relaxes
+      SELinux labels for its boxes.
+- [ ] Does `lshw` spot the NVIDIA card without root, so `setup.sh` prints "Nvidia GPU detected."?
+- [ ] Does CUDA keep working after a box restart (issue #154)?
+
+**Speech and matching**
+- [ ] Does the "verbatim" option catch more retakes or fillers on your own Hinglish footage, without
+      made-up text? Measure before switching it on.
+- [ ] Does CrisperWhisper 2.x handle Hindi? Not needed now; its licence rules it out anyway.
+
+**Not needed now, noted for later**
+- [ ] Can free Resolve on Linux read AV1 without Studio? Its writing needs an RTX 40-series or newer
+      card; your RTX 3050 can't.
+- [ ] YouTube accepts DNxHR and ProRes uploads
+      ([YouTube help](https://support.google.com/youtube/troubleshooter/2888402)). Is a direct upload
+      practical at about 62 GB per hour?
