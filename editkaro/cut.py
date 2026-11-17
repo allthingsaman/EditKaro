@@ -196,17 +196,21 @@ def said_once(words, removals, window, cues):
     no active removal takes out."""
     gone = tl.removed_mask(words, [r['range'] for r in removals if not r.get('keep_only')])
     keys = [sound_key(norm_token(w['w'])) for w in words]
+    starts = [w['s'] for w in words]
     out = {}
     for k, r in enumerate(removals):
         if r.get('keep_only'):
             continue
         a, b = r['range']
-        idx = [i for i, w in enumerate(words) if gone[i] and tl.overlap(w['s'], w['e'], a, b) >= 0.5 * max(1e-3, w['e'] - w['s'])]
+        lo, hi = tl.word_range(words, a, b, starts)
+        idx = [i for i in range(lo, hi) if gone[i] and
+               tl.overlap(words[i]['s'], words[i]['e'], a, b) >= 0.5 * max(1e-3, words[i]['e'] - words[i]['s'])]
         need = must_cover(words, idx, cues)
         if len(need) <= SAID_ONCE_SMALL:
             out[k] = (1.0, need)
             continue
-        near = [keys[i] for i, w in enumerate(words) if not gone[i] and keys[i] and a - window <= w['s'] <= b + window]
+        lo, hi = tl.word_range(words, a - window, b + window, starts)
+        near = [keys[i] for i in range(lo, hi) if not gone[i] and keys[i]]
         out[k] = (coverage(need, near), need)
     return out
 
@@ -278,10 +282,12 @@ def build(pdir, project, words, takes, cut, cfg, removals):
 
     # numbers: every removal (also restored ones) in time order, so the numbers stay put after a `keep`
     real.sort(key=lambda r: r['range'][0])
+    starts = [w['s'] for w in words]
     for n, r in enumerate(real, 1):
         r['num'] = n
         a, b = r['range']
-        r['text'] = ' '.join(w['w'] for w, g in zip(words, gone) if g and tl.overlap(w['s'], w['e'], a, b) > 0)
+        lo, hi = tl.word_range(words, a, b, starts)
+        r['text'] = ' '.join(words[i]['w'] for i in range(lo, hi) if gone[i] and tl.overlap(words[i]['s'], words[i]['e'], a, b) > 0)
         reg = [x for x in regions if x[2] is not None and active[x[2]] is r] if not r['restored'] else []
         r['cut'] = [min(x[0] for x in reg), max(x[1] for x in reg)] if reg else None
         r['clean_at'] = round(tl.clean_time(pieces, (r['cut'] or r['range'])[0], tl_fps), 2)
@@ -299,7 +305,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     v1, a1 = [], []
     for p, (f_in, f_out) in zip(pieces, fades):
         mid = f"m{p['part'] + 1}"
-        inside = [w for w in words if w['e'] > p['a'] and w['s'] < p['b']]
+        lo, hi = tl.word_range(words, p['a'], p['b'], starts)
+        inside = [w for w in words[lo:hi] if w['e'] > p['a'] and w['s'] < p['b']]
         note = (inside[0]['w'] + ' ... ' + inside[-1]['w']) if len(inside) > 1 else (inside[0]['w'] if inside else '')
         base = {'media': mid, 'src_in': p['src_in'], 'src_out': p['src_out'], 'rec_in': p['rec_in'],
                 'in_f': p['f_in'], 'out_f': p['f_out'], 'rec_f': p['rec_f'], 'len_f': p['len_f'],

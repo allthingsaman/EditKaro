@@ -181,8 +181,10 @@ def sentence_end_after(words, i, limit=SENTENCE_MAX_WORDS, stop=None):
 
 def find_retakes(words, lines, keys, window):
     """Line pairs said again: [(line i, word span of the earlier take, word span of the later take, score)]."""
+    import bisect
     pairs = []
     lk = [content_positions(keys, ln['i0'], ln['i1']) for ln in lines]
+    cpos = [i for i, k in enumerate(keys) if k]           # every content word, for a fast "next n words"
     for i, li in enumerate(lines):
         pos = lk[i]
         if len(pos) < MIN_LINE_TOKENS:
@@ -194,7 +196,8 @@ def find_retakes(words, lines, keys, window):
             if lj['s'] - li['e'] > window:
                 break
             # the later take: from line j on, as many words as the earlier one plus a few
-            later = [p for p in range(lj['i0'], len(words)) if keys[p]][:len(a) + LOOKAHEAD_EXTRA]
+            c0 = bisect.bisect_left(cpos, lj['i0'])
+            later = cpos[c0:c0 + len(a) + LOOKAHEAD_EXTRA]
             if not later or keys[later[0]] not in aset and len(aset & {keys[p] for p in later[:4]}) == 0:
                 continue
             b = [keys[p] for p in later]
@@ -325,7 +328,8 @@ def find_restarts(words, keys, cues):
                 break
         if found:
             out.append(found)
-            p = pos.index(found['B'][0]) if found['B'][0] in pos else p + 1
+            import bisect
+            p = max(p + 1, bisect.bisect_left(pos, found['B'][0]))
         else:
             p += 1
     return out

@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlparse
 import numpy as np
 
 from .common import die, fmt_ts, load_json, project_dir, rate
-from .timeline import INSIDE
+from .timeline import INSIDE, word_range
 
 LUFS_TARGET, LUFS_CHECK, LUFS_FAIL, MAX_TP = -14.0, 1.5, 3.0, -1.0
 CLICK_RATIO = 12.0       # a jump in the sound this many times bigger than the sound's usual step around it ...
@@ -131,11 +131,13 @@ def check(pdir):
 
     # 1. no cut inside a kept word
     inside = []
+    starts = [w['s'] for w in words]
     for it in timeline['tracks']['V1']:
         part = timeline['media'][it['media']]['part']
         off = srcs[part]['offset'] if part < len(srcs) else 0.0
         for edge, side in ((it['src_in'] + off, 'starts'), (it['src_out'] + off, 'ends')):
-            w = next((w for w in words if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
+            lo, hi = word_range(words, edge, edge, starts)
+            w = next((w for w in words[lo:hi] if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
             if w:
                 inside.append(f"a piece {side} inside the word \"{w['w']}\" at {fmt_ts(w['s'])}")
     (fail.extend(inside[:5]) if inside else ok.append('no cut inside a word'))

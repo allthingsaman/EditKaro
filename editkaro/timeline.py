@@ -10,6 +10,7 @@ start and end on the same frame and DaVinci Resolve keeps them linked and in syn
 The pause rules come from ClipKaro's clipper/cut.py (`jump_pieces`, `snap_range`, `join_fade`,
 `piece_fades`; same owner, MIT), with EditKaro's values for long videos (slightly more air).
 """
+import bisect
 from fractions import Fraction
 
 from .common import FILLERS, norm_token, rate
@@ -41,14 +42,32 @@ def overlap(a, b, c, d):
     return max(0.0, min(b, d) - max(a, c))
 
 
+MAX_WORD = 5.0         # no word lasts longer (a guard for the fast word lookup below)
+
+
+def word_range(words, a, b, starts=None):
+    """(first, last + 1) indexes of the words that touch [a, b]: a fast lookup for long recordings.
+    starts: [w['s'] for w in words] (made once and passed in when called many times)."""
+    starts = starts if starts is not None else [w['s'] for w in words]
+    i = bisect.bisect_left(starts, a - MAX_WORD)
+    j = bisect.bisect_right(starts, b)
+    while i < j and words[i]['e'] <= a:
+        i += 1
+    return i, j
+
+
 # ---------------------------------------------------------------- removals -> regions to cut
 
 def removed_mask(words, ranges):
     """[bool per word]: True when at least half of the word lies inside one of the ranges."""
-    out = []
-    for w in words:
-        d = max(1e-3, w['e'] - w['s'])
-        out.append(any(overlap(w['s'], w['e'], a, b) >= 0.5 * d for a, b in ranges))
+    out = [False] * len(words)
+    starts = [w['s'] for w in words]
+    for a, b in ranges:
+        lo, hi = word_range(words, a, b, starts)
+        for i in range(lo, hi):
+            w = words[i]
+            if overlap(w['s'], w['e'], a, b) >= 0.5 * max(1e-3, w['e'] - w['s']):
+                out[i] = True
     return out
 
 
@@ -68,10 +87,13 @@ def removal_regions(words, removals, total, pad_out, pad_in):
     pad_out of air after the kept word before, and pad_in before the kept word after. A removal with
     no word inside (a cough, dead air) is cut as given, but never into a kept word."""
     gone = removed_mask(words, [r['range'] for r in removals])
+    starts = [w['s'] for w in words]
     out = []
     for k, r in enumerate(removals):
         a, b = r['range']
-        inside = [i for i, w in enumerate(words) if gone[i] and overlap(w['s'], w['e'], a, b) >= 0.5 * max(1e-3, w['e'] - w['s'])]
+        lo, hi = word_range(words, a, b, starts)
+        inside = [i for i in range(lo, hi) if gone[i] and
+                  overlap(words[i]['s'], words[i]['e'], a, b) >= 0.5 * max(1e-3, words[i]['e'] - words[i]['s'])]
         if inside:
             i0, i1 = inside[0], inside[-1]
             lo_w, hi_w = words[i0]['s'], words[i1]['e']
@@ -90,7 +112,8 @@ def removal_regions(words, removals, total, pad_out, pad_in):
         else:
             # no word inside (a cough, dead air): the range as given, moved off any word it touches
             start, end = a, b
-            for w in words:
+            lo, hi = word_range(words, a - 1, b + 1, starts)
+            for w in words[lo:hi]:
                 if w['s'] - INSIDE < start < w['e']:
                     start = w['e'] + EDGE_GAP
                 if w['s'] < end < w['e'] + INSIDE:
@@ -123,16 +146,19 @@ def pause_cuts(words, gone, regions, cfg, protect=(), keep=()):
     pad_out, pad_in = pads(cfg)
     max_pause = float(cfg.get('max_pause', 0.6))
     cut_fillers = bool(cfg.get('cut_fillers', True))
-    blocked = [(a, b) for a, b, *_ in regions]
+    blocked = sorted((a, b) for a, b, *_ in regions)
+    block_starts = [a for a, _ in blocked]
     kept = [i for i, g in enumerate(gone) if not g]
     core = [i for i in kept if not is_filler(words[i])]
     out = []
     for i, j in zip(core, core[1:]):
         a, b = words[i], words[j]
-        if any(x < b['s'] and a['e'] < y for x, y in blocked):
+        k = bisect.bisect_left(block_starts, b['s'])
+        if any(x < b['s'] and a['e'] < y for x, y in blocked[max(0, k - 3):k + 1]):
             continue                                   # a removal is between them: it decides the join
-        fill = [words[k] for k in kept if i < k < j and is_filler(words[k])] if cut_fillers else []
-        others = [words[k] for k in kept if i < k < j and not is_filler(words[k])]
+        between = [k for k in range(i + 1, j) if not gone[k]]
+        fill = [words[k] for k in between if is_filler(words[k])] if cut_fillers else []
+        others = [words[k] for k in between if not is_filler(words[k])]
         if others:
             continue
         gap = b['s'] - a['e']
@@ -232,13 +258,15 @@ def snap_pieces(stretches, sources, words):
     [{"part", "f_in", "f_out", "src_in", "src_out", "a", "b"}] (f_* in that file's frames). An edge that
     rounding would push into a kept word moves out by one frame instead."""
     out = []
+    starts = [w['s'] for w in words]
     for a, b, k in split_at_parts(stretches, sources):
         src = sources[k]
         fps = rate(src['fps'])
         off = src['offset']
         last = to_frame(src['duration'], fps)
         f_in, f_out = to_frame(a - off, fps), min(last, to_frame(b - off, fps))
-        for w in words:
+        near = [words[i] for x in (a, b) for i in range(*word_range(words, x - 0.5, x + 0.5, starts))]
+        for w in near:
             if w.get('part', k) != k:
                 continue
             ws, we = w['s'] - off, w['e'] - off
@@ -271,8 +299,10 @@ def piece_fades(pieces, words):
     """(fade_in, fade_out) per piece: click-free joins, each fade kept inside the quiet before the first
     word / after the last word of the piece, so a fade never touches speech (ClipKaro's piece_fades)."""
     out = []
+    starts = [w['s'] for w in words]
     for k, p in enumerate(pieces):
-        inside = [w for w in words if w['e'] > p['a'] and w['s'] < p['b']]
+        lo, hi = word_range(words, p['a'], p['b'], starts)
+        inside = [w for w in words[lo:hi] if w['e'] > p['a'] and w['s'] < p['b']]
         first_s = inside[0]['s'] if inside else p['b']
         last_e = inside[-1]['e'] if inside else p['a']
         f_in, f_out = 0.01, 0.03
