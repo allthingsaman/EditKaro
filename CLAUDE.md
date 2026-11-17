@@ -1,0 +1,58 @@
+# EditKaro
+
+This repo edits a raw talking-head recording (one long take, mistakes and all) into a clean first
+cut, and hands it to DaVinci Resolve for finishing. When the user gives a raw video (or several parts
+in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
+`edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
+
+Status: **Phase 1 (the clean cut) is built.** Phases 2-5 (style card, B-roll, polish, review studio)
+are documented in `docs/phase-*.md`, not built: don't build them unless the owner asks for that phase.
+
+## The owner's standing rules (always)
+1. **Research online first.** Before choosing a library or model, or when a problem forces a choice,
+   look up the current best options. Then decide, and write down why (`docs/research.md`).
+2. **Ask before changing behaviour.** Once something works, any change to what it does needs a short
+   plain-words plan first (what changes, why, the way back, the cost). Wait for his yes.
+3. **Never run `sudo` yourself.** Give the owner the exact commands in one block; he runs them and
+   says "done".
+4. **Git: commit locally only.** The owner creates the GitHub repo and pushes himself. Never use `gh`,
+   never push, and **never add an AI co-author line** ("Co-Authored-By") to commits.
+5. **Do only what was asked.** No long jobs (re-renders, big downloads, edit copies) without his go-ahead.
+6. **One heavy job at a time** (14 GB RAM: transcription, rendering, edit copies, model inference).
+   Run long steps in the background, with progress updates.
+7. **Languages: Hindi, Hinglish and English only.** Never download models or packages for others.
+8. **Never lose what he said:** when unsure, keep it and flag it (`"sure": false`).
+9. **Warn, never block** (copyright, risky choices): he decides.
+10. **Simple words** in every doc and message: he is a creator, not an editor and not a programmer.
+11. **No other product or open-source project names in the user docs** as competitors or
+    inspiration; comparisons stay in chat. Tools EditKaro actually uses (DaVinci Resolve, ffmpeg, the
+    libraries) and the editor comparison in `docs/editors.md` are fine.
+12. **Never commit or upload** his footage, his assets, or anything in `output/`.
+
+## Project rules
+- **Asked to install / set up this repo?** `python install.py` (`python3` on Linux; on a Mac
+  `python3.13 install.py`, Homebrew's default Python is too new). Details: `docs/installation.md`.
+  On Windows, keep the folder out of OneDrive-synced folders (videos and edit copies are many GB).
+- Run everything through `python run.py <command>` (`python3` on macOS/Linux) from the repo root: it
+  uses `.venv`, UTF-8 mode, finds ffmpeg and the NVIDIA libraries.
+- Results go to `output/<project>/` (git-ignored). Every step reads and writes plain JSON/text there.
+- The owner's defaults are in `settings.json` (`docs/usage.md` explains each key).
+- **Claude usage matters** (the owner pays for his plan, and ClipKaro already uses a lot): read
+  `takes.txt`, not the raw transcript; for long recordings use the `editkaro-take-decider` helpers on
+  `takes-parts/`; never paste big files into the chat.
+- After changing code: `python run.py test` (fast) and add a test for what changed; `python run.py
+  test --full` before telling the owner something works. Record changes in `CHANGELOG.md`.
+- Keep the docs (`docs/`, start at `docs/README.md`) in sync with behaviour and options, in simple words.
+- Code copied from ClipKaro says so at the top of the file. Don't import across the two repos:
+  EditKaro stands alone.
+- When the owner asks to add something to his preferences, add it as a new line under "My
+  preferences" below, in his own words.
+
+## My preferences
+The personal wishes of whoever uses this copy of EditKaro. Claude follows them every time, unless a
+message says otherwise. Change them freely, or ask Claude: "add to my preferences: ...".
+Examples: "never cut my intro 'Namaste dosto'", "keep pauses shorter", "my videos are in Hinglish".
+
+- My videos are usually in Hinglish (Hindi + English), recorded in one long take.
+- I finish my edits in DaVinci Resolve on Fedora (edit copies: DNxHR SQ).
+- clean.mp4 gets the jump zoom (a subtle zoom on every other piece).

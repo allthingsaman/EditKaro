@@ -1,0 +1,826 @@
+# Phase 3: B-roll
+
+> **Status: planned, not built yet (documented 2026-11-17).**
+> This page is the build spec for Phase 3, the hardest phase. Library versions are confirmed when the
+> phase is built.
+
+- **Commands:** `python run.py plan <project>` and `python run.py find <project>`
+- **Build time:** about 1-2 weeks
+- **Helper agents:** `.claude/agents/editkaro-broll-planner.md` (reads one part of the transcript and
+  plans it) and `.claude/agents/editkaro-asset-judge.md` (looks at contact sheets and picks clips)
+- Editing words (B-roll, V2, marker, contact sheet, handle ...) are explained in `glossary.md`.
+  Sources, licences and Content ID are explained in `assets-and-copyright.md`.
+
+> **A name to settle when building.** Phase 1 already has `python run.py find <project> "exact phrase"`
+> (it finds where a phrase was said). Two choices: `find <project>` with no phrase runs the asset search
+> and `find <project> "<phrase>"` stays the phrase search; or the asset search gets its own name (for
+> example `python run.py broll <project>`). This page writes `find`, as in the brief; the choice is made
+> with you when Phase 3 starts.
+
+---
+
+## 1. The goal in plain words
+
+When you name something, the viewer should **see** it.
+
+> You say: "Take the new Batman movie, usme bhi yahi hua tha."
+> For three seconds the viewer sees Batman walking in the rain, from the official trailer, while your
+> voice continues. Then your face is back.
+
+Phase 3 does this through the whole video:
+
+- **Illustrate what you talk about:** a clip from the film you review, a clip of a film you mention,
+  a poster or a still, a painting, a stock shot of a generic thing.
+- **Cover moments where your face doesn't look good:** eyes closed, looking down at notes, out of
+  frame, out of focus. These get B-roll when something fitting exists.
+- **Leave GIF slots:** where a meme or reaction GIF would fit, a blue marker and a to-do line say what
+  kind ("a facepalm GIF, 1.5 s"). You add it in Resolve. A file from your own meme folder is placed
+  only when it clearly fits.
+- **Never guess.** If EditKaro can't find the right picture, or the match is weak, it places nothing.
+  It puts a purple marker at that spot and a line on your to-do list: "I couldn't find X: please add it
+  at 4:31." A missing picture costs you a minute; a wrong picture (the wrong film, the wrong
+  character) can embarrass you in front of your viewers.
+
+**What you get:**
+- the B-roll on track V2 of your Resolve timeline, at full quality, every clip editable;
+- an MP4 preview where the B-roll plays, and a labelled **placeholder card** shows wherever you still
+  have to add something;
+- `todo.md`: every missing clip and GIF slot, with times and what to add;
+- `credits.md`: every asset used, its source, licence and times.
+
+---
+
+## 2. Inputs and outputs
+
+### 2.1 Inputs
+
+| Input | Where it comes from |
+|---|---|
+| The clean timeline and transcript | Phase 1: `timeline.json`, `transcript/words.json` (`cut` must have run) |
+| The style card | Phase 2: `styles/movie-review/style.json` (without it, built-in defaults are used and the review report says so) |
+| The film you review | `project.json` → `"film"`: title and year (Claude asks you once if the transcript doesn't make it clear) |
+| Your copy of the film (optional) | a file path you give; read in place, never copied |
+| Subtitle files (optional) | `.srt` files you give, for the film you review or a film you mention |
+| Your meme and GIF folder (optional) | `settings.json` → `"meme_folder"` (one folder per emotion, see section 3.7) |
+| Your rules | `rules.md` (from Phase 5, once it exists) |
+| API keys | TMDB, Pexels, Pixabay: free keys, kept in a private file outside git; asked for the first time they are needed |
+
+### 2.2 Outputs
+
+```
+output/<project>/
+  broll/
+    face.json             stretches where your face doesn't look good (code)
+    plan-input.txt        what the planner reads (code)
+    parts/plan-part-NN.txt, plan-part-NN.json   (long videos: one part per helper)
+    finds.json            the candidates found for every plan item (code)
+    sheets/S01.jpg ...    contact sheets for the asset judge (code)
+    judge-input.txt       the text that goes with the sheets (code)
+  plan.json               the B-roll plan (Claude)
+  picks.json              the chosen candidate and trim for each item (Claude)
+  todo.md                 the manual to-do list
+  credits.md              every asset used (see assets-and-copyright.md, section 7)
+  timeline.json           now with V2 and blue/purple markers
+  preview.mp4             the preview with B-roll and placeholder cards (see section 3.10)
+  resolve/timeline.otio, resolve/timeline.xml   now with V2 and the new markers
+  resolve/candidates.otio the weak matches, so you can drag one in if you like it
+  resolve/media/          Linux edit copies of the used asset pieces
+  review.md               gains a "B-roll" section
+```
+
+The **asset library** (shared by all projects) lives outside the project: see section 3.9.
+
+### 2.3 Timeline tracks and markers this phase fills
+
+| Track or marker | What Phase 3 puts there |
+|---|---|
+| **V2** (B-roll) | every placed clip, still and meme, at full quality |
+| V1 and A1 | changed only by **inserts** (a film clip that plays with its own sound between two of your lines, which adds time; see section 2.6). The clip's sound goes on A1, where your voice is silent at that moment |
+| **Blue markers** | GIF slots, with a length |
+| **Purple markers** | B-roll still needed: nothing found, or only a weak match |
+| Yellow markers | B-roll that was placed although the planner marked it unsure ("is a meme right here?") |
+| Red markers | unchanged, from Phase 1 |
+
+Proposed extra marker fields (to agree with the Phase 1 format when building): `"id"` (P12, G3),
+`"dur"` (the length of the missing piece, so Resolve shows the marker as a span), and `"by"`
+(`"cut"`, `"broll"`, `"polish"`), so each step replaces only its own markers when it runs again.
+
+### 2.4 `broll/face.json` (code)
+
+```json
+{
+  "version": 1,
+  "sampled_fps": 4,
+  "reference": {"sharpness": 182.0, "face_height": 0.38, "brightness": 121.0},
+  "stretches": [
+    {"id": "F7", "part": 1, "src": [1531.00, 1534.40], "clean": [612.40, 615.80],
+     "why": ["looking_down"], "worst": 0.81, "note": "looking down for 3.4 s (notes?)"},
+    {"id": "F9", "part": 1, "src": [2010.20, 2012.40], "clean": [700.00, 702.20],
+     "why": ["eyes_closed", "blur"], "worst": 0.66, "note": "eyes closed 0.9 s, then blurred"}
+  ]
+}
+```
+
+`reference` holds this video's own typical values; problems are measured against them, not against a
+fixed number, because lighting and cameras differ.
+
+### 2.5 `broll/plan-input.txt` (what the planner reads)
+
+```
+FILM: Ramayana (2026), the film you review. Your copy: none. Subtitles: none.
+STYLE movie-review: face 35 % (28-45); named film -> 2-4 s within 0.5 s; movie clips 2-5 s;
+  memes ~0.8/min, on jokes; longest face stretch ~12 s.
+RULES: R2 no memes during serious story parts. R3 prefer the official trailer over song videos.
+FACE (cover if possible): F7 10:12.4-10:15.8 looking down | F9 11:40.0-11:42.2 eyes closed, blur
+LINES (clean time | raw time)
+L101  5:12.4-5:16.0 | 20:31.4  "Take the new Batman movie, usme bhi yahi hua tha."
+L102  5:16.0-5:21.3 | 20:35.0  "Hero ka introduction hi itna late aata hai ki..."
+L103  5:21.3-5:24.9 | 20:40.3  "VFX dekh ke toh main hi confuse ho gaya."
+```
+
+One line per sentence, with clean and raw times, exactly like Phase 1's `transcript.txt`. Long videos
+are split into parts of about 20 minutes (with a little overlap), one per planner helper.
+
+### 2.6 `plan.json` (Claude's plan)
+
+```json
+{
+  "version": 1,
+  "project": "ramayana-review",
+  "made": "2026-12-08",
+  "style": "movie-review",
+  "film": {"title": "Ramayana", "year": 2026, "tmdb_id": null, "own_copy": null, "subtitles": null},
+  "items": [
+    {
+      "id": "P12",
+      "type": "broll",
+      "anchor": {"line": "L101", "words": [5123, 5126], "say": "the new Batman movie", "src": 1231.42},
+      "lag": 0.3,
+      "dur": 3.0,
+      "dur_range": [2.0, 4.0],
+      "layout": "full",
+      "sound": "off",
+      "kind": "movie_clip",
+      "what": "The Batman (2022): Batman walking in the rain",
+      "subject": {"type": "referenced_film", "title": "The Batman", "year": 2022},
+      "look_for": ["a man in a dark bat costume walking in heavy rain at night",
+                   "Batman in the rain in a dark city street"],
+      "also_ok": "any shot of Batman in costume from this film",
+      "dialogue": null,
+      "search": ["The Batman 2022 rain scene", "The Batman official trailer"],
+      "sources": ["youtube_scene", "trailer", "tmdb"],
+      "priority": 1,
+      "covers": [],
+      "reason": "named film; the card says named films get 2-4 s within 0.5 s",
+      "sure": true
+    },
+    {
+      "id": "P13",
+      "type": "insert",
+      "anchor": {"line": "L118", "words": [5410, 5418], "say": "aur teaser mein Ravan kehta hai", "src": 1302.10},
+      "position": "after",
+      "dur": 4.0,
+      "dur_range": [3.0, 5.0],
+      "layout": "full",
+      "sound": "on",
+      "kind": "movie_clip",
+      "what": "Ramayana (2026) teaser: Ravan speaking his line",
+      "subject": {"type": "reviewed_film", "title": "Ramayana", "year": 2026},
+      "look_for": ["a powerful king with a crown speaking angrily, close-up"],
+      "also_ok": null,
+      "dialogue": "<the line, as you quoted it>",
+      "search": ["Ramayana official teaser"],
+      "sources": ["own_copy", "trailer"],
+      "priority": 2,
+      "covers": [],
+      "reason": "you introduce the line; the card shows these channels let the film speak here",
+      "sure": true
+    },
+    {
+      "id": "G3",
+      "type": "gif_slot",
+      "anchor": {"line": "L103", "words": [5140, 5144], "say": "VFX dekh ke toh", "src": 1239.70},
+      "lag": 0.2,
+      "dur": 1.5,
+      "layout": "full",
+      "emotion": "facepalm",
+      "gif_kind": "reaction GIF",
+      "describe": "a facepalm GIF",
+      "from_folder": true,
+      "priority": 2,
+      "reason": "joke about the weak VFX",
+      "sure": true
+    },
+    {
+      "id": "P14",
+      "type": "face_cover",
+      "face": "F7",
+      "anchor": {"line": "L152", "words": [6301, 6318], "say": "jungle mein jab woh jaate hain", "src": 1531.00},
+      "lag": 0.0,
+      "dur": 3.4,
+      "dur_range": [3.0, 4.0],
+      "layout": "full",
+      "sound": "off",
+      "kind": "movie_clip",
+      "what": "Ramayana (2026) trailer: Ram and Sita walking in the forest",
+      "subject": {"type": "reviewed_film", "title": "Ramayana", "year": 2026},
+      "look_for": ["a man and a woman in ancient Indian clothes walking in a forest"],
+      "also_ok": "any calm forest shot from this film",
+      "dialogue": null,
+      "search": ["Ramayana official trailer"],
+      "sources": ["own_copy", "trailer", "wikimedia"],
+      "priority": 2,
+      "covers": ["F7"],
+      "reason": "you look down at your notes for 3.4 s; the line is about the forest exile",
+      "sure": true
+    },
+    {
+      "id": "K2",
+      "type": "keep_face",
+      "anchor": {"line": "L200", "words": [8010, 8090], "say": "mera final verdict yeh hai", "src": 2101.50},
+      "dur": 14.0,
+      "reason": "your verdict: the viewer should see your face, even past the card's 12 s"
+    }
+  ],
+  "skipped": [{"line": "L160", "why": "serious story part: rule R2, no memes here"}],
+  "notes": "two lines name films I could not identify (L171, L188): listed for you to check"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | `P` = picture, `G` = GIF slot, `K` = keep the face; numbered through the video |
+| `type` | `broll` (over your voice), `insert` (plays between two lines with its own sound; adds time), `gif_slot`, `face_cover`, `keep_face` |
+| `anchor` | the words it belongs to: line number, word numbers in `words.json`, the words themselves, and their raw time. Items are tied to **words, not seconds**, so they stay in place when the clean cut changes |
+| `lag` | seconds from the first anchor word to the picture (negative = before); the card's target if left out |
+| `position` | inserts only: `before` or `after` the anchor line |
+| `dur`, `dur_range` | the wished length, and what is acceptable |
+| `layout` | `full` (B-roll fills the frame) or `side` (a smaller picture beside your face) |
+| `sound` | `off` (default: your voice continues) or `on` (inserts only) |
+| `kind` | `movie_clip`, `still`, `poster`, `stock`, `art`, `screenshot`, `text_card` |
+| `what` | what the viewer should see, in plain words; this is what the judge checks against |
+| `subject` | what it is about: `reviewed_film`, `referenced_film`, `person`, `art`, `place`, `thing`, with title and year for films |
+| `look_for` | 1-3 short **English** descriptions of the picture, for the image-text model |
+| `also_ok` | a looser description the planner accepts if the exact moment can't be found; `null` = only the exact moment |
+| `dialogue` | a line to search for in subtitles (only when you quoted it or a subtitle file exists) |
+| `search` | search phrases for YouTube and the image APIs |
+| `sources` | the order to try (defaults by subject; see section 3.4) |
+| `priority` | 1 = must (a named film), 2 = good, 3 = nice to have |
+| `covers` | face stretches this item also hides |
+| `emotion`, `gif_kind`, `describe`, `from_folder` | GIF slots: the feeling, the kind of GIF, the to-do text, and whether your folder may fill it |
+| `face` | face covers: the face stretch it answers |
+| `reason`, `sure` | why, in one line; `sure: false` places it with a yellow marker so you check |
+
+### 2.7 `broll/finds.json` (code)
+
+```json
+{
+  "P12": {
+    "status": "strong",
+    "tried": [
+      {"source": "youtube_scene", "query": "The Batman 2022 rain scene", "results": 8, "kept": 3},
+      {"source": "trailer", "query": "The Batman official trailer", "results": 5, "kept": 1}
+    ],
+    "candidates": [
+      {"c": "C1", "asset": "yt:Xa1bC2dE3f", "title": "The Batman - Main Trailer", "official": true,
+       "in": 61.80, "out": 64.80, "shot": [60.92, 66.30], "score": 0.31, "z": 3.6, "subs": false,
+       "text_area": 0.0},
+      {"c": "C2", "asset": "yt:Pq9Rs8Tu7Vw", "title": "Batman rain scene HD", "official": false,
+       "in": 12.40, "out": 15.40, "shot": [11.90, 16.00], "score": 0.29, "z": 2.9, "subs": false,
+       "text_area": 0.04}
+    ],
+    "suggest": "C1",
+    "sheet": "broll/sheets/S04.jpg"
+  },
+  "P18": {"status": "none", "tried": [{"source": "trailer", "query": "Ramayana official trailer", "results": 4, "kept": 2}],
+          "candidates": [], "suggest": null, "sheet": null}
+}
+```
+
+`status` is `strong`, `weak` or `none` (section 3.5, step 9). `z` says how far a shot stands out from the
+rest of its source (section 3.5, step 6).
+
+### 2.8 `picks.json` (Claude's choices)
+
+```json
+{
+  "picks": [
+    {"item": "P12", "pick": "C1", "in": 62.10, "out": 65.10, "sure": true, "why": "Batman walking in rain, clear"},
+    {"item": "P14", "pick": "C4", "sure": true, "why": "no forest shot in the trailer; the public-domain painting of Ram and Sita in the forest fits"},
+    {"item": "P22", "pick": null, "why": "C1 may be Hanuman, but the face is hidden; not sure"},
+    {"item": "G3", "pick": "M2", "sure": true, "why": "your facepalm/02.gif fits the joke"}
+  ],
+  "quick_check": {"ok": ["P15", "P16", "P19"], "reject": [{"item": "P21", "why": "shows the wrong character"}]},
+  "notes": ""
+}
+```
+
+A pick with `sure: false`, or `pick: null`, is treated as **not found**: purple marker, to-do line.
+
+### 2.9 The asset library index (`~/.cache/editkaro/assets/index.json`)
+
+```json
+{
+  "version": 1,
+  "assets": {
+    "yt:Xa1bC2dE3f": {
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=Xa1bC2dE3f",
+      "title": "The Batman - Main Trailer",
+      "channel": "<the studio's official channel>",
+      "official": true,
+      "film": {"title": "The Batman", "year": 2022, "tmdb_id": 414906},
+      "kind": "trailer",
+      "licence": "studio copyright; used as short review clips",
+      "duration": 172.6, "fps": "24000/1001", "width": 1920, "height": 1080,
+      "shots": "yt/Xa1bC2dE3f/shots.json",
+      "fingerprints": {"model": "<siglip model name>", "file": "yt/Xa1bC2dE3f/frames.npy"},
+      "subtitles": null,
+      "pieces": [{"in": 59.8, "out": 68.3, "path": "yt/Xa1bC2dE3f/piece-59.8-68.3.mp4", "height": 1080}],
+      "fetched": "2026-12-08",
+      "expires": null,
+      "used": [{"project": "ramayana-review", "item": "P12", "in": 62.10, "out": 65.10, "date": "2026-12-08"}],
+      "in_use": true
+    },
+    "tmdb:414906:backdrop:abc.jpg": {
+      "source": "tmdb", "url": "https://www.themoviedb.org/movie/414906", "title": "The Batman (backdrop)",
+      "licence": "studio image via TMDB API: credit TMDB; non-commercial terms (see assets-and-copyright.md)",
+      "file": "tmdb/414906/backdrop-abc.jpg", "fetched": "2026-12-08", "expires": "2027-06-08", "used": []
+    },
+    "wikimedia:Ram_and_Sita_painting.jpg": {
+      "source": "wikimedia", "url": "https://commons.wikimedia.org/wiki/File:...", "title": "Ram and Sita in the forest",
+      "author": "Raja Ravi Varma", "licence": "Public domain", "credit_line": "Raja Ravi Varma, public domain",
+      "file": "wikimedia/Ram_and_Sita_painting.jpg", "fetched": "2026-12-08", "expires": null, "used": []
+    },
+    "mine:facepalm/02.gif": {
+      "source": "your_folder", "path": "/home/you/memes/facepalm/02.gif", "emotion": "facepalm",
+      "licence": "your folder, licence unknown", "duration": 1.8,
+      "fingerprints": {"model": "<siglip model name>", "file": "mine/facepalm-02.npy"}, "caption": "", "used": []
+    }
+  }
+}
+```
+
+### 2.10 What Phase 3 adds to `timeline.json`
+
+```json
+{
+  "media": {
+    "a7": {"path": "/home/you/.cache/editkaro/assets/yt/Xa1bC2dE3f/piece-59.8-68.3.mp4",
+           "edit_copy": "/abs/output/ramayana-review/resolve/media/a7.mov",
+           "duration": 8.5, "fps": "24000/1001", "kind": "asset", "asset": "yt:Xa1bC2dE3f", "offset": 59.8},
+    "a9": {"path": "/home/you/.cache/editkaro/assets/wikimedia/Ram_and_Sita_painting.jpg",
+           "edit_copy": null, "duration": null, "fps": null, "kind": "still", "asset": "wikimedia:Ram_and_Sita_painting.jpg"}
+  },
+  "tracks": {
+    "V2": [
+      {"media": "a7", "src_in": 2.294, "src_out": 5.297, "rec_in": 312.60, "plan": "P12", "layout": "full",
+       "label": "P12 The Batman: Batman in the rain"},
+      {"media": "a9", "src_in": 0.0, "src_out": 3.40, "rec_in": 612.40, "still": true, "plan": "P14",
+       "layout": "full", "label": "P14 Ram and Sita (painting)"}
+    ]
+  },
+  "markers": [
+    {"at": 321.84, "dur": 1.5, "color": "blue", "name": "G3 GIF slot",
+     "note": "a facepalm GIF, about 1.5 s (the joke about the VFX)", "id": "G3", "by": "broll"},
+    {"at": 371.00, "dur": 3.0, "color": "purple", "name": "P18 B-roll needed",
+     "note": "I couldn't find: Ramayana (2026), Hanuman's leap. Tried the official trailer and 2 teasers. Please add 3 s on V2.",
+     "id": "P18", "by": "broll"}
+  ]
+}
+```
+
+- `src_in` / `src_out` are times inside the piece, snapped to **the asset's own frame grid**; `rec_in`
+  is snapped to **the timeline's frame grid**. `offset` maps piece time back to the original source
+  (for `credits.md`).
+- A still has no frame rate; its length is a whole number of timeline frames.
+
+### 2.11 `todo.md`
+
+```markdown
+# To do by hand: ramayana-review (Phase 3, 2026-12-08)
+
+2 pictures missing, 1 weak match, 3 GIF slots. Each line also has a marker in Resolve.
+Times: clean video (raw recording).
+
+## B-roll I couldn't find (purple markers)
+- [ ] P18 at 6:11.0 (raw 22:47.3), 3 s, must-have: Ramayana (2026), Hanuman's leap across the sea.
+      Tried: the official trailer and 2 teasers; nothing showed it. Please add a clip on V2.
+- [ ] P22 at 7:02.4 (raw 25:10.8), 2.5 s: only a weak match. My best guess is in the "candidates"
+      timeline (teaser 1:12.0-1:14.5); I'm not sure it shows Hanuman.
+
+## GIF slots (blue markers)
+- [ ] G3 at 5:21.8, 1.5 s: a facepalm GIF (the joke about the VFX).
+- [ ] G5 at 9:12.0, 2 s: a slow clap (sarcastic praise of the dialogue).
+
+## Optional: face moments with nothing to cover them
+- [ ] F9 at 11:40.0, 2.2 s: eyes closed, then blurred. Cover it if you have something.
+```
+
+---
+
+## 3. The steps
+
+### 3.1 Commands
+
+```
+python run.py plan <project>              # face check + plan-input.txt (+ parts for long videos)
+   (Claude, broll-planner helpers: read the parts -> plan.json)
+python run.py plan <project> --check      # check plan.json: anchors exist, fields valid, no clashes
+python run.py find <project>              # search, download small, score, contact sheets -> finds.json
+   (Claude, asset-judge helpers: look at the sheets -> picks.json)
+python run.py find <project> --place      # check picks, fetch full-quality pieces, lay V2 + markers,
+                                          #   write todo.md and credits.md
+python run.py render <project>            # the preview, with B-roll and placeholder cards
+python run.py export <project>            # Resolve files with V2, markers, candidates.otio
+python run.py qa <project>
+python run.py find --library              # the asset library: size, counts, expired items
+python run.py find --library --clean      # remove expired and over-the-limit items
+```
+
+`find` is the long step (downloads and image scoring). It runs in the background, one heavy job at a
+time, with progress lines.
+
+### 3.2 What happens, in order
+
+1. **Face check** (`plan`, code): your kept footage is read at 360p, 4 frames a second, through ffmpeg
+   (never held in memory). Stretches where your face doesn't look good go into `face.json`
+   (section 3.3).
+2. **Planner input** (`plan`, code): the clean transcript with clean and raw times, the style card in
+   two lines, your rules, the face stretches; split into parts of about 20 minutes for long videos.
+3. **The plan** (Claude): one planner helper per part writes its items; code joins them into
+   `plan.json` and numbers them. The planner follows these rules (they go in the skill):
+   - aim for the card's face share and B-roll lag, but keep your face where it matters (your verdict,
+     a strong emotion, a direct appeal to viewers): a `keep_face` item says why;
+   - every named film, character or person gets a priority-1 item the first time, priority 2-3 later;
+   - `what` must be specific and visual; `look_for` in short English picture words;
+   - never invent a scene that may not exist: if unsure the moment exists, describe what a trailer
+     would show and fill `also_ok`;
+   - memes only where the card puts them (jokes, sarcasm, shock) and never against `rules.md`;
+   - face covers get priority 2 and, when possible, a picture that fits the words at that moment;
+   - when unsure about an item, `sure: false` (it is placed with a yellow marker for you to check).
+4. **Plan check** (`plan --check`, code): every anchor's words exist and are kept in the clean cut;
+   lengths within range; no two priority-1 items on top of each other; GIF slot fields complete.
+5. **Search** (`find`, code): for each item, the sources in order (section 3.4). The asset library is
+   searched first; a source already fingerprinted there is reused without downloading.
+6. **Find the moment** (`find`, code): inside each long source, the best shots for the item
+   (section 3.5). Result: up to 6 candidates per item, with a strength: strong, weak or none.
+7. **Contact sheets** (`find`, code): items that need a choice get a sheet; strong items from an
+   official source go on shared "quick check" sheets; items with nothing found get no sheet.
+8. **The judge** (Claude): asset-judge helpers look at the sheets, in parallel, and write their picks;
+   code joins them into `picks.json`.
+9. **Place** (`find --place`, code): picks are checked; the full-quality pieces are fetched (with 2 s
+   handles); everything is laid on V2 by the placing rules (section 3.8); blue and purple markers are
+   added; `todo.md`, `credits.md` and the "B-roll" section of `review.md` are written.
+10. **Render, export, qa** (Phase 1's commands, extended): the preview with placeholder cards; V2 and
+    the markers in the Resolve files; `candidates.otio`; Linux edit copies of the used pieces.
+
+**After a change to the clean cut** (`keep`, `remove`, then `cut`): run `find <project> --place`
+again. Items are tied to words, so they move with them. No new search and no Claude usage is needed.
+Items whose words were removed are dropped and listed in the report.
+
+### 3.3 Face quality: how it is measured
+
+| Problem | How it is measured | Flagged when |
+|---|---|---|
+| Eyes closed | eye openness from face landmarks (a landmark model: to research, section 5) | closed for more than 0.5 s (a normal blink is 0.1-0.4 s) |
+| Looking down or away | head angle from YuNet's five face points (eyes, nose, mouth corners) | down or away for more than 1.0 s |
+| Out of frame | no face found, or the face box cut by the frame edge | more than 0.5 s |
+| Out of focus or blurred | sharpness of the face area, against this video's typical value | below 50 % of it for more than 1.0 s |
+| Too far away | face height, against this video's typical value | below 60 % of it for more than 1.0 s |
+| Too dark | face brightness, against this video's typical value | below 60 % of it for more than 1.0 s |
+| Odd expression | hard to measure reliably | not automatic at first; optionally Claude looks at one sheet of the 20 worst-scored moments; your Phase 5 corrections teach the rest |
+
+Flags less than 0.5 s apart are joined; stretches shorter than 0.8 s are dropped (a cover that short
+looks jumpy). Only the parts kept in the clean cut are checked. Every threshold sits in one place in
+the code, with a comment saying why.
+
+### 3.4 Where assets come from, in order
+
+| Subject | Example | Tried in this order |
+|---|---|---|
+| The film you review | "Ramayana" | your copy (if given) → its official trailers, teasers, songs and clips on YouTube → TMDB backdrops → nothing: purple marker |
+| A film or show you mention | "the new Batman" | a YouTube video of that exact scene → its official trailer → TMDB backdrops or poster → purple |
+| A person (actor, director) | the film's lead actor | Wikimedia Commons photo → TMDB profile photo → purple |
+| Art, myth, history | "Ravan's ten heads" | Wikimedia Commons (public-domain paintings) → the reviewed film's trailer → purple |
+| A place or a thing | "a packed cinema hall" | Pexels or Pixabay → Wikimedia Commons → purple |
+| A reaction (GIF slot) | facepalm | your meme folder, on a clear match only → otherwise a blue marker |
+
+Rules for YouTube results:
+- **Official first.** A result counts as official when its channel is in `data/official_channels.txt`
+  (studios and music labels; you can add names) or YouTube marks the channel as verified and the title
+  says "Official". Unofficial uploads (fan edits, reaction videos, re-uploads) are used only when
+  nothing official fits, and get a warning.
+- **Avoid other creators' videos.** Results that look like someone else's review or reaction
+  (a face in the corner, a channel logo on screen, words like "review" or "reaction" in the title) are
+  skipped.
+- **Downloads stay small.** For searching: 360p only. For the timeline: only the used piece plus 2 s
+  handles, at full quality (up to your video's height), with yt-dlp's section download.
+
+### 3.5 Finding the moment inside a long source
+
+A trailer is 2-3 minutes of 100+ shots; your copy of a film is 2-3 hours. The moment finder narrows
+that down to a few candidates for Claude to choose from:
+
+1. **A small copy.** YouTube sources at 360p. Your own copy is read in place at 360p through ffmpeg;
+   it is never copied.
+2. **Shots.** The shot detector splits the source into shots (shortest shot 0.4 s, because trailers
+   cut very fast and flash a lot).
+3. **Sample frames.** Three frames per shot (at 15 %, 50 % and 85 % of it); one frame a second inside
+   shots longer than 4 s. Near-black frames (fades) and frames mostly covered by text (title cards such
+   as "COMING SOON", found with OCR) are skipped unless the item wants text.
+4. **Image fingerprints.** The image-text model (SigLIP or CLIP) turns each frame into a fingerprint,
+   in batches on the GPU (or the CPU). Fingerprints and shots are saved in the asset library under the
+   source and the model's name, so **each source is processed once, ever**. A full film is about
+   3,000-9,000 frames: minutes on the GPU, up to about half an hour on the CPU, once.
+5. **Text fingerprints.** Each `look_for` description (and `also_ok`) is turned into a fingerprint by
+   the same model.
+6. **Scores.** Each frame gets a similarity score with each description; a shot's score is its best
+   frame's. Raw scores differ between sources, so the code also computes `z`: how far a shot stands out
+   from the typical shot of the same source (its score minus the source's middle score, divided by the
+   usual spread).
+7. **Dialogue (optional).** When you give a subtitle file, or a source has subtitles, the item's
+   `dialogue` is searched in them with fuzzy matching (rapidfuzz), comparing Hindi and Roman spellings
+   by sound (Phase 1's `sound_key`). A hit lifts the shots that overlap that subtitle.
+8. **Candidates.** The best 6 shots across all sources tried for the item, at least 2 s apart. Each
+   gets a suggested trim: the item's length, centred on the best frame, kept inside the shot. If the
+   shot is too short, it continues into the next shot only when that one also matches; it never loops.
+9. **Strength.** `strong`, `weak` or `none`. Starting values: strong = `z` of 3 or more and clearly
+   ahead of the second-best; weak = `z` of 2 or more; otherwise none. These are **calibrated** before
+   Phase 3 is called done: about 30 items from your Ramayana video are labelled by hand, and the
+   thresholds are set so that "strong" is almost never wrong.
+10. **The judge's sheet.** One sheet holds up to 3 items. Each item has a header ("P12 at 5:12.6, 3 s:
+    The Batman (2022), Batman walking in the rain; you say: 'the new Batman movie'") and up to 4
+    candidates, each shown as two thumbnails (start and end of the trim) with a label: source title,
+    official or not, source time, `z`, subtitle hit.
+11. **Quick check sheets.** Strong items from official sources show one thumbnail each, 12 items per
+    sheet; the judge confirms or rejects each in one word.
+12. **The judge's pick.** One candidate and a trim inside it, or `none`. It checks the picture shows
+    **what the item says** (or what `also_ok` allows) and is from **the right film**.
+
+Stills work the same way: TMDB's images for a film (often 20-100 posters and backdrops) and Wikimedia
+results are fingerprinted and scored; the sheet shows the best 8.
+
+### 3.6 The never-guess rule
+
+- **Weak or none means nothing is placed.** No "close enough" clip ever goes on V2.
+- Instead, at the item's spot:
+  - a **purple marker** with the item's length and a note (what was wanted, what was tried);
+  - a **line in `todo.md`**, with clean and raw times;
+  - a **placeholder card** in the MP4 preview;
+  - for weak matches, the best candidate goes into **`resolve/candidates.otio`**, a second timeline,
+    named "P22 weak: <source title>", so you can drag it in if you like it.
+- **The wrong film is the worst mistake.** A candidate from an unofficial source must clearly show the
+  right film; any doubt makes it weak. The judge's `sure: false` also makes it weak.
+- Claude never lowers its bar to fill a gap. If the planner allows a looser picture, it says so in
+  `also_ok` up front, not after the search failed.
+- The counts (placed, weak, missing) are at the top of `todo.md` and of the "B-roll" section of
+  `review.md`.
+
+### 3.7 GIF slots and your meme folder
+
+- **Your folder** (`settings.json` → `"meme_folder"`): one folder per emotion, for example `facepalm/`,
+  `shocked/`, `laughing/`, `slow-clap/`, `cringe/`, `angry/`, `sad/`, `confused/`, `mind-blown/`,
+  `celebrate/`. A new folder is a new emotion. `.gif`, `.mp4`, `.webm`, `.png`, `.jpg` all work.
+- **Indexing:** each file gets a fingerprint (its middle frame), its caption text (OCR) and its length,
+  stored in the asset library under `mine:`. Your files are read in place, never copied or uploaded.
+- **A clear match** places the file itself: the slot's emotion has a folder with files; the best file
+  stands clearly ahead of the others for the slot's `describe`; and it hasn't been used in this video
+  (and preferably not in your last 3 videos). It goes on V2 (a GIF is turned into a short video copy
+  first, so Resolve's GIF support doesn't matter), and `review.md` lists it under "placed from your
+  folder" so you can swap it.
+- **Anything else** is a GIF slot: a blue marker with the slot's length, a `todo.md` line, and a small
+  placeholder card in the preview.
+- **Length:** the card's meme length (usually 1-2.5 s); a GIF may loop to fill it; a video never loops.
+
+### 3.8 Placing on the timeline
+
+- **Start** = the first anchor word's start + `lag` (the card's target if not given), on the frame grid.
+- **End**: within `dur_range`, nudged by up to 0.3 s to land in a gap between words.
+- **Hide jump cuts:** if a cut on V1 (from Phase 1) is within 0.5 s of a B-roll's edge, the B-roll is
+  stretched to cover it.
+- **No B-roll shorter than 1.0 s,** and no glimpse of your face shorter than 0.8 s between two B-rolls
+  (they are joined, or one is extended).
+- **No overlaps on V2.** If two items collide, the higher priority wins; the other moves or is listed.
+- **Inserts** go only at a sentence end. Everything after them moves later; the clip's own sound goes
+  on A1 for that stretch.
+- **Length limit:** movie clips longer than `max_movie_clip` (settings; default 8 s) get a warning in
+  the review report. Never a refusal.
+- **Shape:** a source that isn't 16:9 is shown whole over a blurred, enlarged copy of itself in the MP4;
+  in Resolve it comes in at its own shape (black bars), which you can change.
+- **Frame rates:** a 23.976 fps trailer in a 25 fps video keeps its own speed. Its in and out points
+  sit on its own frame grid; its place on the timeline sits on the timeline's grid. The render repeats
+  frames as needed; it never speeds up or slows down a clip.
+- **Side pictures** (`layout: side`) are drawn as a box beside your face in the MP4. In Resolve they
+  need a size and a position; whether those survive the import is tested in Phase 4. Until then they
+  come into Resolve full-size, with "SIDE" in the clip's name.
+
+### 3.9 The asset cache (the asset library)
+
+- **Where:** `~/.cache/editkaro/assets` (Windows: `%LOCALAPPDATA%\editkaro\assets`), or the folder in
+  `settings.json` → `"asset_library"`. Shared by all your projects.
+- **Layout:** `index.json` (section 2.9), then one folder per source: `yt/<id>/`, `tmdb/<movie id>/`,
+  `wikimedia/`, `pexels/`, `pixabay/`, `mine/` (fingerprints of your own files only).
+- **What is kept:** shots, fingerprints and subtitles of every source searched (small); the
+  full-quality pieces used. The 360p search copies are deleted once fingerprinted (they can be
+  downloaded again if a new piece is needed).
+- **Reuse:** a film already in the library is searched there first, with no download. Your next video
+  about the same film costs much less time.
+- **Size limit:** `settings.json` → `"asset_cache_gb"` (default 30). Over the limit, the oldest unused
+  items go first; items used by a project that isn't finished are never removed.
+- **Expiry:** TMDB items expire 6 months after download (TMDB's terms); Pixabay searches are cached for
+  24 hours (Pixabay's API rules).
+- **Privacy:** never committed to git, never uploaded.
+
+### 3.10 Export: Resolve and the MP4 preview
+
+- **Resolve (`export`):**
+  - **V2 at full quality:** clips point at the full-quality pieces, your own film copy, or the stock
+    originals, never at a 360p search copy. Each clip is named by its label ("P12 The Batman: Batman in
+    the rain") and has 2 s handles, so you can slide or lengthen it.
+  - **Linux:** edit copies of the used pieces, as in Phase 1 (DNxHR or ProRes in .mov, PCM sound,
+    constant frame rate). Pieces are short, so these copies are small. Stills are used as they are
+    (PNG or JPG; to test that Resolve on Linux imports both).
+  - **Markers:** blue GIF slots and purple missing B-roll, each with its length and its to-do note.
+    To test: that marker lengths and colours survive both the OTIO and the FCP 7 XML import.
+  - **`candidates.otio`:** the weak matches, like Phase 1's `removed.otio`.
+- **The MP4 preview (`render`):**
+  - full B-roll replaces your picture; side B-roll sits in a box beside your face;
+  - a missing B-roll shows a **purple-bordered placeholder card**, full frame: "ADD B-ROLL: Ramayana
+    (2026), Hanuman's leap, 3 s (P18)";
+  - a GIF slot shows a **small blue-bordered card** at the side, so your face stays visible: "GIF:
+    facepalm, 1.5 s (G3)";
+  - cards are drawn as images (Pillow, with a font that has Hindi letters) and laid over the video.
+  - Proposal, to decide when building: `render` writes `preview.mp4` with every track, and `clean.mp4`
+    stays the plain clean cut, so you can compare both.
+- **`review.md`** gains a "B-roll" section: counts (placed, reused from the library, weak, missing, GIF
+  slots, placed from your folder), the film footage totals and copyright warnings
+  (see `assets-and-copyright.md`, section 6), and links to `todo.md` and `credits.md`.
+- **`qa`** adds: every V2 clip's file exists and has the needed length (with handles); no V2 overlaps;
+  every purple and blue marker has a `todo.md` line; every placed asset is in `credits.md`.
+
+---
+
+## 4. What Claude decides and what code does
+
+| Claude decides (judgment) | Code does (mechanics) |
+|---|---|
+| **Where** B-roll goes, and where your face stays (`keep_face`) | Face-quality check; planner input; splitting into parts |
+| **What** each picture should show (`what`, `look_for`, `also_ok`), and its priority | Checks the plan: anchors, lengths, clashes |
+| Which moments are jokes that deserve a GIF slot, and which emotion | Searches YouTube and the APIs in the set order; prefers official sources |
+| Which film or person a line refers to (and asks you when it can't tell) | Downloads small copies; detects shots; fingerprints frames; scores; reads subtitles |
+| Inserts: when the film itself should speak | Picks up to 6 candidates and suggests trims; rates strong, weak or none |
+| **The pick** from each contact sheet, and the trim; or "none" | Makes contact sheets and quick-check sheets |
+| Whether a quick-check item is right | Fetches full-quality pieces with handles; places on V2 by the rules; frame grids |
+| | Purple and blue markers, placeholder cards, `todo.md`, `credits.md`, `candidates.otio`, warnings |
+| | The asset library: reuse, size limit, expiry |
+
+Claude never watches video and never sees a whole source: only text and contact sheets.
+
+---
+
+## 5. Libraries (to research first)
+
+Versions are confirmed when the phase is built, and recorded in `docs/research.md` with the date. For
+each candidate, check: the licence; the download and memory size; that it fits **14 GB RAM and a 4 GB
+NVIDIA RTX 3050 laptop GPU**; that it has a **CPU fallback**; and that it installs on **Windows, macOS
+and Linux** with Python 3.10-3.14.
+
+| Library, model or service | Used for | What to check |
+|---|---|---|
+| SigLIP / CLIP runtime | image and text fingerprints (the moment finder, the meme folder) | see `research.md`. Also: the same model as Phase 2; English descriptions only (no other languages needed); half-precision on the 4 GB GPU; speed on CPU |
+| `scenedetect` | shots inside sources | see `research.md`; settings for very fast trailer cuts |
+| `rapidfuzz` | subtitle search | see `research.md` (already used in Phase 1) |
+| `rapidocr` | skipping title cards; meme captions | see `research.md` |
+| `opentimelineio` + FCP 7 adapter | V2, stills, marker lengths in the Resolve files | see `research.md` |
+| yt-dlp | YouTube search (`ytsearchN:`), small downloads, section downloads of pieces | already used; `--js-runtimes node` (ClipKaro's lesson); keep it updated |
+| TMDB API | finding the film (id, year), posters, backdrops | free key; terms and the 6-month cache limit (`assets-and-copyright.md`) |
+| Wikimedia Commons API | public-domain and openly licensed pictures | no key; read each file's licence and author from its metadata |
+| Pexels API, Pixabay API | stock video and photos | free keys; rate limits (Pexels 200 an hour; Pixabay 100 a minute, 24-hour cache) |
+| A face-landmark model for eye openness | "eyes closed" in the face check | candidates: OpenCV's facial-landmark models, MediaPipe's face landmarker. Check licence, size, CPU speed, and wheels for all three systems |
+| YuNet (OpenCV) | faces and head angle | already used in ClipKaro |
+| An HTTP client | the APIs | prefer what is already installed; add nothing big |
+| Pillow, numpy | contact sheets, placeholder cards; similarity search | already used. A few thousand fingerprints per source need no search database: plain numpy is enough |
+
+---
+
+## 6. Risks
+
+| Risk | What could go wrong | What we do |
+|---|---|---|
+| The wrong film or character | a fan edit of another film, a look-alike scene | official sources first; the judge checks the film; any doubt = weak = purple |
+| Many purple markers at first | the bar is high, so you have more to add by hand | measure the hit rate on the Ramayana video; improve search phrases and sources; never lower the bar silently |
+| The image model doesn't know names | "Ravan in the 2026 Ramayana" means nothing to it | the planner writes picture words ("a king with a golden crown"); subtitles and the right source do the rest |
+| YouTube changes or blocks | searches or downloads fail | keep yt-dlp updated; a failed source is listed in `todo.md`, never guessed |
+| YouTube's terms and Content ID | downloading is against YouTube's terms; clips can be claimed | your decision; short clips; warnings; `credits.md` (`assets-and-copyright.md`) |
+| TMDB and a monetised channel | TMDB's free API is for non-commercial use | a one-time warning; you decide; other still sources exist |
+| Spoilers | your own film copy holds the ending | the planner avoids shots from the last third of your copy unless you say the review has spoilers (a preference in `CLAUDE.md`) |
+| Out of sync after a re-cut | B-roll stuck at old times | items are tied to words; `find --place` re-places them with no new search |
+| Frame rates and shapes | 23.976 fps clips in a 25 fps edit; vertical clips | own frame grid per clip; no speed change; blurred fill in the MP4 |
+| Disk space | trailers, pieces and Linux edit copies add up | small search copies deleted after fingerprinting; library size limit; sizes shown before big downloads |
+| Memory and heat | image scoring of a full film on a 14 GB laptop | batches; one heavy job at a time; background with progress; fingerprints saved once |
+| Too much B-roll | the face disappears; the video feels cold | `keep_face` items; the card's ranges; Phase 4's style check; your rules |
+| Claude usage | many contact sheets | 3 items per sheet; quick-check sheets; no sheets for "none" (section 7) |
+
+---
+
+## 7. Claude usage
+
+A rough estimate per **hour of clean footage**, to be measured on the first real run:
+
+| Step | Tokens |
+|---|---|
+| Planner input (one line per sentence, ~600 lines, plus card, rules and face notes) | ~30,000 |
+| Planner output (`plan.json` parts: ~100-150 items) | ~15,000 |
+| Judge: ~25 contact sheets (3 items each, ~1,600 tokens per image) | ~40,000 |
+| Judge: ~5 quick-check sheets (12 items each) | ~8,000 |
+| Judge text and output (`judge-input.txt`, `picks.json`) | ~15,000 |
+| Helper overhead (instructions per helper) | ~15,000 |
+| **Total** | **about 100,000-200,000 tokens per hour of clean footage** |
+
+How it is kept low:
+
+- **Compact text:** one line per sentence; items tied to word numbers, not long JSON dumps.
+- **Contact sheets, never video:** small thumbnails, 3 items per sheet; strong official matches on
+  quick-check sheets with one thumbnail each.
+- **No Claude for "none":** items with nothing found go straight to `todo.md`.
+- **Helper agents read parts in parallel:** about 20 minutes of transcript each for the planner, a few
+  sheets each for the judge, so no single reading is long.
+- **The library:** sources already fingerprinted cost nothing to search again.
+- **Re-placing after a re-cut costs nothing:** `find --place` uses the saved plan and picks.
+
+---
+
+## 8. Time estimate
+
+**Building it: about 1-2 weeks.**
+
+| Part | Days |
+|---|---|
+| Planner input, parts, the planner helper, `plan --check` | 1 |
+| Face-quality check | 1 |
+| Asset library; yt-dlp search and section downloads; TMDB, Wikimedia, Pexels and Pixabay clients | 2 |
+| Moment finder: shots, frame sampling, fingerprints, scores, subtitles, candidates, strength | 2 |
+| Contact sheets, quick-check sheets, the judge helper, `picks.json` | 1 |
+| Placing on V2, inserts, re-placing after a re-cut, the meme folder | 1 |
+| Export (V2, marker lengths, `candidates.otio`, Linux copies), placeholder cards, `todo.md`, `credits.md`, `review.md`, `qa` | 1.5 |
+| Tests, threshold calibration on the Ramayana video, docs | 1.5 |
+
+**Running it on your laptop** (a 30-minute review, first time): face check 2-3 min; `find` 30-45 min
+(mostly downloads, then 5-10 min of image scoring on the GPU); placing and the preview render 10-15 min.
+A second video about the same film is much faster (the library is reused).
+
+---
+
+## 9. Tests
+
+All tests run without internet and without the speech model: the YouTube and API answers are saved
+examples, and a fake scorer can stand in for the image model.
+
+- **The plan check:** every field validated; anchors exist and are kept; lengths in range; GIF slot
+  fields complete; clashing priority-1 items reported.
+- **Re-cut safety:** a plan, then `keep` / `remove` and `cut`, then `--place`: items move with their
+  words; items whose words were removed are dropped and reported.
+- **Face rules** (fake detector output): eyes closed for 0.3 s is not flagged, 0.7 s is; flags 0.4 s
+  apart are joined; stretches under 0.8 s are dropped; values are relative to the video's own.
+- **The moment finder** (a made-up source of coloured shots and a fake scorer): the right shots are
+  found; `z` is computed right; candidates are at least 2 s apart; trims stay inside shots; nothing
+  loops.
+- **Subtitles:** a saved `.srt`; a line found when spelled in Devanagari or in Roman letters.
+- **Never guess:** a weak and a "none" item give no V2 clip, a purple marker with the right length, a
+  `todo.md` line; the weak one is in `candidates.otio`; the preview frame at that time shows the
+  placeholder card (a pixel colour check).
+- **GIF slots:** no clear match gives a blue marker and a to-do line; a clear match is placed; the
+  same file is never used twice in one video.
+- **Source order and official-first** with saved search results; other creators' videos skipped.
+- **API clients** with saved answers: Wikimedia licence and author read; TMDB expiry set to 6 months;
+  Pixabay's 24-hour cache honoured; rate limits respected (with a fake clock).
+- **The library:** a second run downloads nothing; the size limit removes the oldest unused items and
+  never one that is in use.
+- **The timeline:** V2 times on the right frame grids (mixed 23.976 and 25 fps); no V2 overlaps; the
+  jump-cut cover rule; no B-roll under 1.0 s; no face glimpse under 0.8 s; inserts shift what follows.
+- **Export:** the OTIO round trip has the V2 clips, their names, and markers with colours and lengths;
+  the XML parses and has two video tracks; Linux edit copies of pieces are made.
+- **`credits.md`:** one line per asset with URL, licence and times, and the description block.
+- **End-to-end (`test --full`):** a tiny made-up video, a made-up "trailer" in a temporary asset
+  library, a scripted `plan.json` and `picks.json`: V2 is filled; the preview shows the trailer's
+  colour at the right time and a placeholder card for a missing item; `export` and `qa` pass.
+
+---
+
+## 10. Done when
+
+- Your Ramayana review has gone through `plan` → `find` → judge → `find --place` → `render` → `export`
+  → `qa`.
+- **Every priority-1 item is either placed or has a purple marker and a `todo.md` line.** Nothing is
+  dropped silently.
+- You have watched the preview and judged the placed B-roll: **at least 7 in 10 right, and no clip
+  from the wrong film.**
+- The strong/weak thresholds are calibrated on about 30 hand-labelled items, and the numbers are in
+  `research.md`.
+- In Resolve (checked by you on Fedora): V2 at full quality, blue and purple markers with their lengths
+  and notes, and `candidates.otio` imports.
+- `credits.md` is complete; the copyright warnings are in `review.md`.
+- A second run on the same project reuses the library with no downloads.
+- Every test passes; `usage.md`, `user-guide.md`, `roadmap.md` and `CHANGELOG.md` are updated; the work
+  is committed locally.

@@ -1,0 +1,181 @@
+# How EditKaro is built
+
+For Claude, other AI helpers, and anyone reading the code. The owner's guide is
+[user-guide.md](user-guide.md).
+
+## 1. The shape
+- **One entry point:** `python run.py <command>` (`python3` on macOS/Linux). `run.py` always runs the
+  step inside `.venv` with Python's UTF-8 mode on (`PYTHONUTF8=1`: Hindi words and file names are
+  everywhere), finds ffmpeg (Windows' winget folder, Homebrew's `ffmpeg-full`), and puts the NVIDIA
+  libraries from `.venv` on the Linux library path. Copied from ClipKaro.
+- **One folder per video:** `output/<project>/` (git-ignored). Every step reads and writes plain JSON
+  and text there, so any step can be re-run, done by hand, or inspected.
+- **Claude decides, code does the mechanics.** The skill `.claude/skills/edit-video/SKILL.md` drives
+  the workflow; Claude's only output is `cut.json`. Helper agents live in `.claude/agents/`
+  (`editkaro-take-decider` for long footage; later a style analyst, a B-roll planner, an asset judge).
+- **Settings and setup:** `settings.json` (the owner's defaults; `editkaro/common.py`
+  `DEFAULT_SETTINGS` explains every key), `install.py` (safe to re-run).
+- **Tests from day one:** `run.py test` (fast) and `run.py test --full` (a drawn video, start to end).
+
+## 2. The pipeline, all phases (✅ = built in Phase 1)
+```
+raw video(s)
+  ✅ ingest       probe, order the parts, VFR check, 16 kHz sound            -> project.json, audio16k.wav
+  ✅ transcribe   words with times, sound events, tidy                         -> transcript/, sounds.json
+  ✅ takes        candidate problems: retakes, restarts, fumbles, cues, dead air -> takes.json, takes.txt
+  ✅ (Claude)     which take stays, what goes, and why                         -> cut.json
+  ✅ cut          check the decisions, tighten pauses, build the timeline      -> timeline.json, review.md
+  ✅ render       the preview                                                  -> clean.mp4
+  ✅ export       OTIO + FCP 7 XML for Resolve, removed pieces, edit copies     -> resolve/
+  ✅ qa           automatic checks                                             -> qa.txt
+     style        (Phase 2) a style card from reference channels  -> styles/<niche>/style.json + style.md
+     plan         (Phase 3) B-roll, GIF slots, face-cover moments  -> plan.json
+     find/broll   (Phase 3) clips and images for the plan          -> assets/, credits.md
+     polish       (Phase 4) zooms, sound effects, music, text, picture motion
+     studio       (Phase 5) a local review page; corrections become rules
+```
+
+## 3. Times
+- **Recording time**: seconds from the start of the first file, as if all parts were one file (part 2
+  starts where part 1 ends). Words, takes, cut.json, `remove` use it.
+- **Source time**: seconds inside one file. Timeline pieces use it (`src_in`, `src_out`), always on
+  that file's **frame grid** (whole frames; the exact frame rate is kept as a fraction, e.g. 30000/1001).
+- **Clean time**: seconds in clean.mp4 and in the Resolve timeline (`rec_in`; markers' `at`).
+- `editkaro/timeline.py` converts between them (`part_of`, `split_at_parts`, `snap_pieces`, `rec_map`,
+  `clean_time`).
+
+## 4. The file formats
+
+### project.json
+```json
+{"name": "ramayana-review", "title": "ramayana raw", "created": "2026-11-17T10:00:00",
+ "duration": 2291.4, "fps": "25/1", "width": 1920, "height": 1080, "vfr": false,
+ "language": "hinglish", "asr_model": "Hub84/faster-whisper-hinglish-prime", "asr_device": "cuda", "verbatim": false,
+ "sources": [{"path": "/abs/raw/part1.mp4", "name": "part1.mp4", "offset": 0.0, "duration": 2291.4,
+              "width": 1920, "height": 1080, "rotation": 0, "codec": "h264", "pix_fmt": "yuv420p",
+              "r_frame_rate": "25/1", "avg_frame_rate": "25/1", "fps": "25/1", "vfr": false,
+              "vfr_check": {"rate_diff": 0.0, "odd_steps": 0.0, "sampled_steps": 747},
+              "audio_codec": "aac", "audio_tracks": 1, "sample_rate": 48000, "mic_track": null, "size": 1734000000}]}
+```
+
+### transcript/words.json
+`[{"w": "Ravan", "s": 192.4, "e": 192.71, "p": 0.97, "part": 0}, {"w": "nahi", ..., "unsure": true}, ...]`
+(`s`/`e` recording seconds, `p` confidence 0-1, `unsure` when the speech model was guessing.)
+
+### sounds.json
+`{"v": 1, "model": true, "clap": [[s, e, score]], "cough": [...], "laughter": [...], "noise": [[s, e, score, "door"]], "music": [[s, e]]}`
+
+### takes.json
+```json
+{"v": 1, "lines": 612, "max_pause": 0.6, "tokens": 9400, "parts": [],
+ "counts": {"RETAKE": 31, "RESTART": 12, "CUE": 4, "FUMBLE": 18, "UNCLEAR": 2},
+ "pauses": {"count": 312, "fillers": 4, "saved": 291.0, "longest": [[1802.3, 14.2]]},
+ "head_tail": {"silence_before": 2.1, "silence_after": 4.0, "head": [{"n": 1, "range": [2.1, 4.8], "text": "..."}], "tail": [...]},
+ "groups": [{"id": "G7", "kind": "RETAKE", "range": [192.4, 208.6], "span": [812, 840], "lines": [44, 45],
+             "takes": {"A": {"range": [192.4, 199.8], "words": [812, 825], "text": "...", "notes": ["no sentence end", "then 1.8 s pause"]},
+                       "B": {"range": [201.0, 208.6], "words": [826, 840], "text": "...", "notes": ["complete", "+2 dB louder"]}},
+             "options": {}, "notes": ["cue 'nahi nahi' at 3:19.9"], "hint": "keep B (the last complete take)",
+             "before": "Ab baat karte hain kahani ki.", "after": "Aur yahin se..."},
+            {"id": "G8", "kind": "FUMBLE", "what": "\"ki\" said 3 times", "takes": {},
+             "options": {"X": {"range": [230.1, 230.5], "words": [901, 902], "text": "ki ki"}}, "...": "..."}]}
+```
+
+### cut.json
+See [phase-1-clean-cut.md](phase-1-clean-cut.md#34-claude-decides-cutjson). Keys: `decisions` (group,
+keep, remove, reason, sure, said_once_ok), `extra_removals`, `keep_pauses`, `notes`, and from the
+owner's commands `restored` and `manual_removals`.
+
+### timeline.json: one canonical timeline, many outputs
+Every renderer and exporter reads this one file. It is designed for all phases now; Phase 1 fills V1,
+A1 and the markers.
+```json
+{
+  "version": 1,
+  "fps": "25/1", "width": 1920, "height": 1080, "sample_rate": 48000,
+  "frames": 48210, "duration": 1928.4, "built": "2026-11-17T10:20:00",
+  "media": {
+    "m1": {"path": "/abs/raw/part1.mp4", "edit_copy": "/abs/output/x/resolve/media/part1.dnxhr_sq.mov",
+           "edit_copy_codec": "dnxhr_sq", "edit_copy_map": null,
+           "duration": 2291.4, "fps": "25/1", "kind": "raw", "part": 0, "vfr": false,
+           "width": 1920, "height": 1080, "audio_tracks": 1}
+  },
+  "tracks": {
+    "V1": [{"media": "m1", "src_in": 12.36, "src_out": 20.12, "rec_in": 0.0,
+            "in_f": 309, "out_f": 503, "rec_f": 0, "len_f": 194, "rec_range": [12.36, 20.12], "note": "Namaste ... dosto"}],
+    "V2": [], "V3": [],
+    "A1": [{"media": "m1", "src_in": 12.36, "src_out": 20.12, "rec_in": 0.0,
+            "in_f": 309, "out_f": 503, "rec_f": 0, "len_f": 194, "rec_range": [12.36, 20.12],
+            "fade_in": 0.01, "fade_out": 0.03}],
+    "A2": [], "A3": []
+  },
+  "markers": [
+    {"at": 7.76, "frame": 194, "color": "red", "name": "cut #4", "kind": "removal", "num": 4,
+     "note": "removed (G7): \"Ravan ne Sita ko uthaya aur... nahi\" - A stops halfway"}
+  ],
+  "removed": [{"num": 4, "media": "m1", "src_in": 192.36, "src_out": 200.84, "in_f": 4809, "out_f": 5021,
+               "name": "#4 G7", "note": "Ravan ne Sita ko uthaya aur... nahi"}],
+  "stats": {"raw": 2291.4, "clean": 1928.4, "pieces": 655, "pauses": 290, "pause_saved": 271.2, "fillers": 4}
+}
+```
+- **Tracks:** V1 your camera (A-roll); V2 B-roll (Phase 3); V3 text and overlays (Phase 4); A1 your
+  voice; A2 music (Phase 4); A3 sound effects (Phase 4).
+- **Times** in seconds, snapped to the source's frame grid, plus the exact frame numbers (`in_f`,
+  `out_f` in the file's frames; `rec_f`, `len_f` in timeline frames). V1 and A1 items of one piece have
+  the same frames, so Resolve keeps picture and sound linked.
+- **Edit copies:** `edit_copy` is filled when the Resolve copies exist; the exporters point at them,
+  the renderer always uses the originals. `edit_copy_map` (kept-parts-only copies): `[[orig_a, orig_b,
+  copy_a], ...]`, every time inside a kept stretch maps to `copy_a + (t - orig_a)`.
+- **Markers** (one per frame at most: Resolve keeps one marker per frame) and their colours:
+
+| Colour | Meaning | From |
+|---|---|---|
+| red | removed (a retake, a stumble, dead air ...) | Phase 1 |
+| yellow | unsure: please check | Phase 1 |
+| blue | GIF slot | Phase 3 |
+| purple | B-roll still needed | Phase 3 |
+
+### removals.json
+Every removal in time order, numbered as in review.md: `[{"num", "range", "cut", "kind", "group",
+"label", "text", "reason", "sure", "restored", "clean_at", "said_again"}]`. `keep` reads it.
+
+## 5. The code map (`editkaro/`)
+| Module | What it does | From ClipKaro |
+|---|---|---|
+| `common.py` | settings, paths, json, `norm_token`, `is_sentence_end`, `has_devanagari`, `sound_key`, `roman`, `imread`/`imwrite`/`open_video`, `ffmpeg`, `probe` (exact frame rates, codecs, sound tracks), `fmt_ts` | `common.py`, `asrbench.sound_key` |
+| `ingest.py` | files in order, VFR check, timeline frame rate, `audio16k.wav`, YouTube links for tests | `fetch.local_source`, `download` ideas |
+| `transcribe.py` | language, model choice, transcription in pieces, repairs, words with parts, transcript.txt; verbatim option | `fetch.py` (most of it, copied) |
+| `sound.py` | YAMNet sound events in 60 s blocks | `sound.py`, `speakers.model_file` |
+| `tidy.py` | made-up words during laughter/noise, loops → unsure | `tidy.py` |
+| `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
+| `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
+| `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |
+| `review.py` | review.md | new |
+| `edits.py` | `keep`, `remove` | new |
+| `render.py` | clean.mp4: chunked frame-exact picture, sample-exact sound, loudness, jump zoom | `edit.video_encoder`, `mix_audio`, `encode_audio`, `true_peak` |
+| `export.py` | timeline.otio, timeline.xml (FCP 7, written directly), removed.otio, edit copies, size estimates | new |
+| `qa.py` | the automatic checks | `qa.media_stats` ideas, the report style |
+| `find.py`, `fixword.py` | phrase search (also by sound), fixing a misheard word | `find.py`, `fixword.py` |
+| `gpu.py`, `models.py` | the NVIDIA self-test, robust model downloads (cache shared with ClipKaro) | copied |
+| `selftest.py` | the test runner | copied |
+
+Files copied from ClipKaro say so at the top. EditKaro never imports ClipKaro: it stands alone.
+
+Other files: `data/retake_cues.txt` (the cue phrases, the owner can add), `tests/test_editkaro.py`,
+`tests/test_end_to_end.py`, `.claude/skills/edit-video/` (+ `references/deciding-takes.md`),
+`.claude/agents/editkaro-take-decider.md`.
+
+## 6. Design rules
+1. **Never lose what was said.** Whole words decide removals; the "said once" check; unsure = keep
+   and mark; every removal numbered with a one-command way back.
+2. **Order never changes.** The timeline is the recording minus the removals, in order.
+3. **Frame-exact and sample-exact.** Every edge on its file's frame grid; sound cut to the sample;
+   picture and sound of a piece share their frames.
+4. **Memory stays flat.** Sound is read in blocks; the picture is rendered and copied in chunks; long
+   transcriptions go in pieces. One heavy job at a time.
+5. **Plain files between steps.** Any step can be re-run or done by hand; nothing hidden.
+6. **Thresholds in one place, with the reason** (top of `takes.py`, `timeline.py`, `cut.py`, `qa.py`).
+7. **Compact text for Claude.** Claude reads takes.txt (about 100 tokens per group), not the transcript.
+8. **Warn, never block** on the owner's choices (copyright, disk space); refuse only what would lose
+   his words without a reason.
+9. **Works on Windows, macOS and Linux:** UTF-8 everywhere, safe picture I/O for Hindi paths, ffmpeg
+   found where installers put it, paths written as URLs for Resolve.

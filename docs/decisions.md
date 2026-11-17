@@ -1,0 +1,80 @@
+# Decisions
+
+Your decisions about EditKaro, dated, with the reason. New answers are added at the bottom of each
+section, never rewritten, so the history stays readable.
+
+## The starting decisions (2026-11-17)
+
+1. **Editor: DaVinci Resolve (the free version).**
+   - It runs on Windows, macOS and Linux. You use Fedora Linux and Windows.
+   - It is free but **not open source** (the paid version is called Resolve Studio).
+   - It opens timelines from other programs: **OpenTimelineIO (.otio)**, **Final Cut Pro 7 XML**,
+     FCPXML, EDL and AAF (File → Import → Timeline; .otio since version 18.5).
+   - You have never used an editor before, so the docs explain Resolve in simple words
+     ([resolve.md](resolve.md)): importing the timeline, moving a cut, deleting a clip, adding a GIF,
+     rendering.
+   - **The Linux catch:** the free Resolve on Linux can't read normal phone and camera video (H.264 /
+     H.265 picture) or AAC sound. So on Linux, EditKaro makes **edit copies** in a format Resolve
+     reads (DNxHR or ProRes picture in .mov, with PCM sound). On Windows and macOS no copies are needed.
+   - Resolve's official Linux system is Rocky Linux. On Fedora it runs inside a container
+     ("davincibox"); the current way is in [resolve.md](resolve.md) (researched 2026-11-17).
+   - CapCut was considered and rejected: no Linux version, and no way to import a timeline from
+     another program.
+   - Kdenlive (open source, made for Linux, opens phone video directly) is the backup if Resolve on
+     Fedora proves impossible. It imports .otio timelines (checked, see [research.md](research.md)).
+2. **Footage.** Usually one long file per video, with all takes in it. Sometimes several files; you
+   then say their order ("part 2 comes after part 1"). EditKaro treats several files as one continuous
+   recording.
+3. **Movie clips and references (Phase 3).**
+   - The film being reviewed (e.g. Ramayana): its official trailers, teasers, songs and clips from
+     YouTube, or your own copy if you give one.
+   - A film or show you mention (e.g. "the new Batman"): a YouTube search for that exact moment, else
+     its official trailer, and the matching moment inside it.
+   - When something can't be found or the match is weak: **no guessing**. It goes on a manual to-do
+     list in the review ("I couldn't find X: please add it at 4:31"), with a marker in Resolve.
+4. **Memes and GIFs: you add them by hand** in Resolve.
+   - EditKaro places **GIF slots**: a marker plus a to-do line saying what kind fits ("a facepalm GIF",
+     "shocked reaction", "slow clap") and for how long.
+   - You will also give a folder of general GIFs and memes; EditKaro may place those itself when one
+     clearly fits.
+   - There is no free GIF service anymore: Google shut down Tenor's API on 30 June 2026, and GIPHY's
+     API is paid. EditKaro builds on neither.
+5. **Style references (Phase 2)**, first niche movie review / movie explanation (Hindi/Hinglish):
+   PJ Explained, BNF TV and Comicverse on YouTube (you wrote "PJX Bin" and "VNF TV": the exact channels
+   are confirmed with you before anything is downloaded). Their latest 2-3 videos each. Other niches
+   (gaming, tech) come later with their own channels.
+6. **Name:** EditKaro (the family: ClipKaro, PostKaro, EditKaro).
+7. **Order:** Phase 1 first, tested on your raw Ramayana footage.
+8. **Languages:** Hindi, Hinglish and English only. Nothing is downloaded for other languages.
+
+## Answers to the Phase 1 questions (2026-11-17)
+| Question | Your answer | What it changed |
+|---|---|---|
+| Edit-copy quality for Resolve on Linux | **DNxHR SQ** ("good", YouTube-grade). About 52 GB per hour of 1080p at 25 fps (about 4x that for 4K); kept-parts-only copies are about a third smaller. | settings.json `"edit_copy_codec": "dnxhr_sq"`. EditKaro shows the size and asks before making copies. |
+| Jump zoom in clean.mp4 | **On** | settings.json `"jump_zoom": true`: every other piece of clean.mp4 is 8 % closer, which hides the jump. The Resolve timeline always has plain cuts. |
+| Where you finish the edit, knowing Resolve 21 asks for 32 GB of memory and your laptop has 14 GB | **Resolve on Fedora** (via davincibox); Kdenlive if it is too slow | [resolve.md](resolve.md) has the Fedora steps and the tips for a smaller computer |
+| Your raw Ramayana footage | **not ready yet** | Phase 1 was tested on a made-up video and on your Hinglish voice sample (with one retake spliced in). The real test waits for the file. |
+
+## What the research changed (2026-11-17)
+- **DaVinci Resolve 21's official minimum is 32 GB of memory** (and 4 GB of graphics memory). Your
+  laptop has 14 GB. Many people run the free version on 16 GB for 1080p video; it may be slow. You
+  decided to try it (above).
+- **Timeline paths:** the .otio file writes your video paths as `file:///...` addresses (the form shown
+  to work in Resolve 21.1). If Resolve shows your clips as offline, see [resolve.md](resolve.md).
+- **The Final Cut Pro 7 XML** is written by EditKaro itself: the ready-made writer left out the
+  marker notes, the picture size and the link between picture and sound.
+- **Python 3.14:** the timeline library has no ready-made package for 3.14 yet. On your Fedora laptop
+  it built itself; on Windows or a Mac use Python 3.12 or 3.13 ([installation.md](installation.md)).
+- **Keeping "um" and stutters in the transcript:** a "verbatim" option exists but is **off** until it is
+  measured on your own footage (your rule: no switch without a measured gain; research found such
+  prompts can make the speech model loop). EditKaro finds retakes without it.
+
+## Open questions
+| Question | When | Status |
+|---|---|---|
+| The path of your raw Ramayana footage (one file, or several in order) | now | waiting for you |
+| The exact reference channels ("PJX Bin" = PJ Explained? "VNF TV" = BNF TV?) | before Phase 2 downloads anything | to confirm |
+| Phase 3's command name: `find <project>` (next to `find <project> "phrase"`) or its own name such as `broll` | when Phase 3 starts | to decide with you |
+| Does the "verbatim" option catch more of your fumbles on your footage, without loops? | after the first real video | to measure |
+| Full edit copies or kept parts only, for each video (disk space: about 46 GB free) | each video, when `export` shows the size | you decide each time |
+| Does Resolve on Fedora import the .otio with media online and coloured markers? Is it fast enough on 14 GB? | your first import | to check by hand |

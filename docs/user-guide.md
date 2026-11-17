@@ -1,0 +1,96 @@
+# User guide: from your raw recording to DaVinci Resolve
+
+For you, the creator. No editing or programming knowledge needed. Words in **bold** that you don't
+know are in the [glossary](glossary.md).
+
+## What you'll have at the end
+- `clean.mp4`: your video with the bad takes, stumbles and long pauses taken out. Watch it anywhere.
+- `review.md`: a list of everything that was taken out, numbered, with a one-line way to bring any of
+  it back. The unsure ones are at the top.
+- A **timeline** for DaVinci Resolve: the same edit, but every cut is editable, with a coloured
+  **marker** at each one. There you add your GIFs, memes and anything else, and render the final video.
+
+Nothing is ever deleted from your original recording: EditKaro only reads it.
+
+## Before the first video (once)
+1. EditKaro is set up (see [installation.md](installation.md); Claude can do it: "install this repo").
+2. DaVinci Resolve is installed (see [resolve.md](resolve.md); on Fedora it needs a few commands you
+   run yourself).
+3. Recording tip: when you mess up a line, **pause for a second, then say the whole sentence again
+   from its start**. Saying "ek baar phir se" or clapping once before the retake helps too. EditKaro
+   finds retakes without these, but they make it surer.
+
+## Step 1. Give Claude your video
+Open Claude Code in the EditKaro folder and type:
+
+> edit this video: /home/amanu/Videos/ramayana raw.mp4
+
+Several files? Say their order:
+
+> edit these, part 1 first: /home/amanu/Videos/ram1.mp4 /home/amanu/Videos/ram2.mp4
+
+Put a path in quotes if it has spaces. Tip: in the Files app, right-click the video → "Copy" and paste
+it into Claude Code: the path comes with it.
+
+## Step 2. Wait (Claude keeps you posted)
+Claude runs the steps one at a time (your laptop has 14 GB of memory; running heavy jobs together can
+crash it). For a 40-minute video, roughly:
+- writing down your words: 10-15 minutes on your NVIDIA card;
+- finding the retakes and deciding: a few minutes;
+- making clean.mp4: 10-15 minutes.
+
+## Step 3. Edit copies (only on Linux, only the first time per video)
+The free DaVinci Resolve on Linux can't open normal phone and camera videos. So EditKaro makes **edit
+copies** Resolve can open. They are big. Claude tells you the size and your free disk space and asks
+first, for example:
+
+> The copies for Resolve need about 35 GB; you have 46 GB free. Make them now?
+
+- **Yes**: the whole recording is copied (DNxHR SQ, your choice: good enough to render the final video from).
+- **Kept parts only**: smaller (about a third less), but then a removed take can't be dragged back
+  inside Resolve (bringing it back with "keep #N" still works; the copy is then made again).
+- On Windows, no copies are needed at all.
+
+## Step 4. Check the result (10 minutes)
+1. Open `output/<project>/review.md` (any text editor; in VS Code press Ctrl+Shift+V for a nicer view).
+   - The top says how long the raw video was, how long the clean one is, and what was removed.
+   - **"Unsure: please check these first"**: the few things EditKaro wasn't sure about.
+   - **"Please check by watching"**: the 3-5 cuts most worth a look, with their time in clean.mp4.
+2. Watch `clean.mp4` at those times. Listen: is anything you meant to say missing? Does a join sound odd?
+3. Something wrong? Tell Claude:
+   - "keep #12": removal number 12 comes back;
+   - "remove 3:12 to 3:15": that bit goes (time in your raw recording; review.md shows both times);
+   - "that word is wrong: X should be Y".
+   Claude makes the video again.
+
+## Step 5. Open it in DaVinci Resolve
+Full steps with pictures-in-words: [resolve.md](resolve.md), "Importing EditKaro's timeline". In short:
+1. Open Resolve, make a new project.
+2. File → Import → Timeline → pick `output/<project>/resolve/timeline.otio`.
+3. Tick "Automatically import source clips into media pool" → OK.
+4. Your edit appears: your video on track V1, your voice on A1, and coloured markers on the ruler:
+   - **red**: something was removed here (hover to read what);
+   - **yellow**: unsure, please check.
+5. Move between markers, fix what you like, add your GIFs and memes on track V2 above your face, then
+   render for YouTube (Deliver page).
+
+## Things to know
+- **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file?
+  Put it back, or tell Claude the new path.
+- **Disk space:** edit copies are tens of GB per hour of video. Delete a project's `resolve/media/`
+  folder when the video is published (you can always make the copies again).
+- **The jump zoom:** clean.mp4 zooms in a little on every other piece, which hides the jumps
+  (your choice). The Resolve timeline has plain cuts: add zooms there if you like.
+- **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models
+  the first time.
+- **Your preferences:** tell Claude "add to my preferences: ..." and it will follow it every time
+  (they live in CLAUDE.md under "My preferences").
+
+## If something goes wrong
+| What you see | What to do |
+|---|---|
+| Claude says the GPU can't be used | it still works, slower. Ask Claude to run `python3 run.py gpu` and follow what it says |
+| A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line, so it learns the pattern |
+| Resolve shows red "media offline" clips | [resolve.md](resolve.md), "If the clips are offline" |
+| Resolve plays slowly | [resolve.md](resolve.md), troubleshooting (lower the playback resolution) |
+| The sound drifts out of sync in Resolve | the video has a variable frame rate: use the edit copies (Claude makes them) |
