@@ -13,6 +13,24 @@ the fixes before the release. This list grows with each phase.
 
 ---
 
+## Test right now, without your own video
+
+A finished test project is ready: **anurag-films**, a public 5:37 Hinglish conversation with Anurag Kashyap about
+break-up films (its video is in `~/Videos/EditKaro tests/`), taken through every phase. It can't test Phase 1's
+retakes (a published video has none left), but it tests everything after:
+
+1. **Watch the edit:** `output/anurag-films/preview.mp4`: B-roll (the 3-film montage at 0:06), punch-ins (1:01, 1:57),
+   film titles, Manav Kaul's picture in a box (2:03), a dip to black (2:28), purple cards where B-roll is missing.
+2. **Read** `todo.md` (what's still missing and why), `credits.md`, `style-check.txt`.
+3. **Review it in the studio:** tell Claude "let me review anurag-films" (or `python3 run.py studio anurag-films`):
+   play, approve, swap, remove a few things, Apply, Undo.
+4. **Open it in Resolve:** Edit page, **Workspace → Scripts → EditKaro** (the edit copies are made). Check the
+   punch-ins are centred on his face, the tracks, the markers.
+5. Note what feels off under each phase below; those notes become the fixes before the release.
+
+For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
+phir se"). Then "edit this video: <path>".
+
 ## Before you start
 
 - **Record a raw video** on the Galaxy S25 (Pro Video: 4K, 24 fps, shutter 1/50, 1x lens, HDR10+ off; a clip-on
