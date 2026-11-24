@@ -40,6 +40,9 @@ For every item: official trailers and scenes on YouTube (other creators' reviews
 Wikimedia Commons pictures, TMDB stills, stock clips, the owner's meme folder; each source's frames are fingerprinted
 once (the asset library) and the best moments found. It writes `broll/finds.json`, contact sheets and
 `broll/judge-NN.txt`. Tell the owner how many items and roughly how long (a few minutes per new trailer).
+An interrupted search goes on where it stopped; a search with nothing new keeps the judges' answers.
+`--again` (or `--again P6,P8`) searches again, e.g. after a better search phrase in plan.json; the judges then look
+again (the candidates are renumbered).
 
 ## 3. Judge
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes

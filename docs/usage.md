@@ -113,6 +113,7 @@ in all) into `~/.cache/editkaro/models`.
 python run.py broll <project> --plan     # face check + the planner's input (Claude plans: plan.json)
 python run.py broll <project> --check    # the plan's words are found and kept; fields; clashes
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
+python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio

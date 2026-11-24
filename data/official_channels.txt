@@ -40,6 +40,14 @@ SonyLIV
 ZEE5
 JioCinema
 
+# Licensed trailer and scene channels (Fandango: studio clips and trailers posted with permission)
+Movieclips
+Movieclips Trailers
+Movieclips Classic Trailers
+Rotten Tomatoes Trailers
+Rotten Tomatoes Classic Trailers
+Rotten Tomatoes Indie
+
 # Indian studios and music labels
 T-Series
 Zee Music Company

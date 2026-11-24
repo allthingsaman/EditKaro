@@ -31,6 +31,28 @@ def _font(size):
     return ImageFont.load_default(size=size)
 
 
+def _wrap(d, text, font, width):
+    lines, cur = [], ''
+    for wd in text.split():
+        trial = (cur + ' ' + wd).strip()
+        if d.textlength(trial, font=font) > width and cur:
+            lines.append(cur)
+            cur = wd
+        else:
+            cur = trial
+    return lines + [cur]
+
+
+def card_text(mk):
+    """What a placeholder card says: what to add, how long, its id; never the long reason (that is in todo.md)."""
+    what = mk.get('what') or mk['note'].split('. ')[0].replace("I couldn't place: ", '').replace('GIF: ', '')
+    if mk['color'] == 'blue':
+        return f"GIF: {what} ({mk.get('id')})"
+    dur = float(mk.get('dur') or 0)
+    tail = '. A likely match is in candidates.otio' if mk.get('waiting') else ''
+    return f"ADD B-ROLL ({mk.get('id')}, {dur:.1f} s): {what}{tail}"
+
+
 def card(path, text, W, H, color, small=False):
     """A placeholder card as a PNG: full frame (missing B-roll) or a small box (a GIF slot)."""
     from PIL import Image, ImageDraw
@@ -43,19 +65,20 @@ def card(path, text, W, H, color, small=False):
     d = ImageDraw.Draw(img)
     b = max(6, w // 80)
     d.rectangle([b // 2, b // 2, w - b // 2, h - b // 2], outline=color + (255,), width=b)
-    font = _font(max(18, h // (9 if small else 14)))
-    words, lines, cur = text.split(), [], ''
-    for wd in words:
-        trial = (cur + ' ' + wd).strip()
-        if d.textlength(trial, font=font) > w * 0.86 and cur:
-            lines.append(cur)
-            cur = wd
-        else:
-            cur = trial
-    lines.append(cur)
+    most = 5 if small else 6
+    size = max(18, h // (9 if small else 14))
+    while True:                                         # smaller letters until it fits; past the smallest, cut short
+        font = _font(size)
+        lines = _wrap(d, text, font, w * 0.86)
+        if len(lines) <= most or size <= 16:
+            break
+        size = int(size * 0.85)
+    if len(lines) > most:
+        lines = lines[:most]
+        lines[-1] = lines[-1].rstrip(' .,') + ' ...'
     lh = font.size * 1.3
     y = (h - lh * len(lines)) / 2
-    for ln in lines[:6]:
+    for ln in lines:
         d.text(((w - d.textlength(ln, font=font)) / 2, y), ln, font=font, fill=(255, 255, 255, 255))
         y += lh
     img.save(path)
@@ -85,9 +108,7 @@ def overlays(timeline, work):
         t1 = t0 + float(mk.get('dur') or 2.0)
         png = work / f'card-{k:03d}.png'
         small = mk['color'] == 'blue'
-        what = mk['note'].split('. Tried')[0].replace("I couldn't place: ", '').replace('GIF: ', '')
-        text = (f"GIF: {what} ({mk.get('id')})" if small else f"ADD B-ROLL: {what} ({mk.get('id')})")
-        w, h = card(png, text, W, H, BLUE if small else PURPLE, small)
+        w, h = card(png, card_text(mk), W, H, BLUE if small else PURPLE, small)
         x, y = (W - w - W // 30, H // 20) if small else (0, 0)
         out.append(('card', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(png)], t0, t1,
                     f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', x, y))

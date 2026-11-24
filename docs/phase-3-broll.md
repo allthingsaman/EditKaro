@@ -1,6 +1,7 @@
 # Phase 3: B-roll
 
-> **Status: being built (24 Nov 2026): the code is written and tested offline; the trial on a real video is next**
+> **Status: built (0.3.0, 24 Nov 2026), tried on a public 5:37 Hinglish conversation (12 B-rolls placed, all from the
+> right film or person). Not built yet: inserts (a clip with its own sound) and "eyes closed" in the face check.**
 > (`editkaro/broll.py`, `assets.py`, `moments.py`, `facecheck.py`, `preview.py`, and V2 in
 > `export.py` / `qa.py`; the `broll` skill; the `editkaro-broll-planner` and `editkaro-asset-judge` helpers).
 > Built as planned, with these differences:
@@ -317,7 +318,8 @@ rest of its source (section 3.5, step 6).
   "picks": [
     {"item": "P12", "pick": "C1", "in": 62.10, "out": 65.10, "sure": true, "why": "Batman walking in rain, clear"},
     {"item": "P14", "pick": "C4", "sure": true, "why": "no forest shot in the trailer; the public-domain painting of Ram and Sita in the forest fits"},
-    {"item": "P22", "pick": null, "why": "C1 may be Hanuman, but the face is hidden; not sure"},
+    {"item": "P22", "pick": null, "why": "C1 and C2 show Ravan, not Hanuman: wrong character"},
+    {"item": "P23", "pick": "C2", "sure": false, "why": "looks like the right scene, but an unofficial upload"},
     {"item": "G3", "pick": "M2", "sure": true, "why": "your facepalm/02.gif fits the joke"}
   ],
   "quick_check": {"ok": ["P15", "P16", "P19"], "reject": [{"item": "P21", "why": "shows the wrong character"}]},
@@ -325,7 +327,11 @@ rest of its source (section 3.5, step 6).
 }
 ```
 
-A pick with `sure: false`, or `pick: null`, is treated as **not found**: purple marker, to-do line.
+`pick: null` means nothing fits (the wrong film, person, character or scene): a purple marker and a to-do line
+with the judge's reason. A pick with `sure: false` means probably right but not certain: it is never placed; it
+waits in `resolve/candidates.otio` (the judge's own choice and trim), with a purple marker and a to-do line saying
+why the judge wasn't sure. A new search (`--again`) renumbers the candidates, so it removes the old answers and the
+judges look again; a search that finds nothing new keeps them.
 
 ### 2.9 The asset library index (`~/.cache/editkaro/assets/index.json`)
 
@@ -517,10 +523,18 @@ the code, with a comment saying why.
 | A reaction (GIF slot) | facepalm | your meme folder, on a clear match only → otherwise a blue marker |
 
 Rules for YouTube results:
+- **It must name the film.** A result counts only when its title names the film (or the person): the
+  name's words in order (a leading "The" may be missing; a long name may differ a little in spelling, "Akele
+  Ham Akele Tum"), not as the end of a longer title ("The War of the Roses" is not "The Roses"), and no other
+  year in it (a 1989 trailer is not the 2025 film). Pictures of a person need the person's full name in the
+  file's title. (The first real trial, 24 Nov 2026, found official trailers of other films for a search:
+  "Regretting You" for The Roses, "The Revolutionaries" for Revolutionary Road.)
 - **Official first.** A result counts as official when its channel is in `data/official_channels.txt`
-  (studios and music labels; you can add names) or YouTube marks the channel as verified and the title
-  says "Official". Unofficial uploads (fan edits, reaction videos, re-uploads) are used only when
-  nothing official fits, and get a warning.
+  (studios, music labels, and the licensed clip channels Movieclips and Rotten Tomatoes Trailers; you can
+  add names) or YouTube marks the channel as verified and the title says "Official". Unofficial uploads
+  (fan edits, reaction videos, re-uploads) are used only when nothing official fits, and get a warning.
+- A **person** item that wants footage (an interview, a documentary) also searches YouTube, with the same
+  name check.
 - **Avoid other creators' videos.** Results that look like someone else's review or reaction
   (a face in the corner, a channel logo on screen, words like "review" or "reaction" in the title) are
   skipped.
@@ -578,8 +592,9 @@ results are fingerprinted and scored; the sheet shows the best 8.
   - a **purple marker** with the item's length and a note (what was wanted, what was tried);
   - a **line in `todo.md`**, with clean and raw times;
   - a **placeholder card** in the MP4 preview;
-  - for weak matches, the best candidate goes into **`resolve/candidates.otio`**, a second timeline,
-    named "P22 weak: <source title>", so you can drag it in if you like it.
+  - for a pick the judge wasn't sure of, that candidate goes into **`resolve/candidates.otio`**, a second
+    timeline, named "P22 weak: <source title>", so you can drag it in if you like it (items nobody judged:
+    the best-matching candidate). What the judge rejected never goes there.
 - **The wrong film is the worst mistake.** A candidate from an unofficial source must clearly show the
   right film; any doubt makes it weak. The judge's `sure: false` also makes it weak.
 - Claude never lowers its bar to fill a gap. If the planner allows a looser picture, it says so in
@@ -610,8 +625,12 @@ results are fingerprinted and scored; the sheet shows the best 8.
 - **Hide jump cuts:** if a cut on V1 (from Phase 1) is within 0.5 s of a B-roll's edge, the B-roll is
   stretched to cover it.
 - **No B-roll shorter than 1.0 s,** and no glimpse of your face shorter than 0.8 s between two B-rolls
-  (they are joined, or one is extended).
-- **No overlaps on V2.** If two items collide, the higher priority wins; the other moves or is listed.
+  (they are joined, or one is extended). A film named in passing (the plan asks 0.8 s) gets 1 s when its
+  shot is long enough: a piece may use its whole shot in the source, around the judge's trim.
+- **No overlaps on V2.** Higher priority is placed first, then in time order. An item that collides starts
+  where the one before it ends (at most 0.6 s late, so the picture still meets its words; it keeps at least
+  1 s) and ends where the next one begins: three films named in a row become a quick montage. When that
+  leaves less than 1 s, it is listed in `todo.md` with the reason.
 - **Inserts** go only at a sentence end. Everything after them moves later; the clip's own sound goes
   on A1 for that stretch.
 - **Length limit:** movie clips longer than `max_movie_clip` (settings; default 8 s) get a warning in

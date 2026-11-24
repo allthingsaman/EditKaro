@@ -863,6 +863,75 @@ class BrollMoments(unittest.TestCase):
         self.assertEqual(len([t for t in times if t[1] == 2]), 7)            # a long shot: one a second too (9.0 once)
 
 
+class BrollSourceNames(unittest.TestCase):
+    """A search result counts only when its title names the film or person (the real trial, 24 Nov 2026: official
+    trailers of other films came back for a search: "Regretting You" for The Roses, The Roses (2025) for The War of
+    the Roses (1989), "The Revolutionaries" for Revolutionary Road, a photo of someone else for a writer)."""
+
+    def test_titles(self):
+        from editkaro.assets import names_it
+        yes = [('THE ROSES | Official Trailer | Searchlight Pictures', 'The Roses', 2025),
+               ('The War of the Roses (1989) Trailer #1 | Danny DeVito', 'The War of the Roses', 1989),
+               ('War of the Roses - chandelier scene', 'The War of the Roses', 1989),
+               ('Revolutionary Road (7/8) Movie CLIP - Shell of a Woman (2008) HD', 'Revolutionary Road', 2008),
+               ('Akele Ham Akele Tum Full Movie', 'Akele Hum Akele Tum', 1995),
+               ('Kramer versus Kramer trailer', 'Kramer vs. Kramer', 1979),
+               ('Scarlett Johansson and Adam Driver in Marriage Story l Netflix', 'Marriage Story', 2019),
+               ('Kennedy | Official Trailer | Anurag Kashyap | Premieres 20th Feb on ZEE5', 'Kennedy', 2023),
+               ('Vinod-kumar-shukla-aankh-band-kar-lene-se 1650620989.jpg', 'Vinod Kumar Shukla', None)]
+        no = [('The War of the Roses (1989) Trailer #1', 'The Roses', 2025),            # a longer title, another year
+              ('THE ROSES | Official Trailer | Searchlight Pictures', 'The War of the Roses', 1989),
+              ('Regretting You | Official Trailer (2025)', 'The Roses', 2025),
+              ('The Revolutionaries - Official Trailer | Bhuvan Bam', 'Revolutionary Road', 2008),
+              ('Marriage Story (2024) Official Trailer', 'Marriage Story', 2019),
+              ('Prafull Shiledar.JPG', 'Vinod Kumar Shukla', None),
+              ('Sudha Shukla.jpg', 'Vinod Kumar Shukla', None)]
+        for title, name, year in yes:
+            self.assertTrue(names_it(title, name, year), title)
+        for title, name, year in no:
+            self.assertFalse(names_it(title, name, year), title)
+
+    def test_a_missing_channel_is_looked_up(self):
+        """yt-dlp's quick search sometimes prints the channel as NA: an official Movieclips scene then looked
+        unofficial (the real trial). The channel is looked up instead."""
+        import subprocess
+        from unittest import mock
+        from editkaro import assets
+        found = ('aaa\tThe War of the Roses (2/5) Movie CLIP - The Dinner Party (1989) HD\tNA\t120\tNA\n'
+                 'bbb\tWar of the Roses fan edit\tSomeone\t60\tFalse\n')
+        calls = []
+
+        def fake(*args, timeout=900):
+            calls.append(args)
+            out = 'Movieclips\tTrue\n' if '--skip-download' in args else found
+            return subprocess.CompletedProcess(args, 0, out, '')
+        with mock.patch.object(assets, 'ytdlp', fake), mock.patch.object(assets, 'index', return_value={'assets': {}}):
+            hits = assets.youtube_search('The War of the Roses 1989 scene')
+        self.assertEqual([(h['id'], h['channel'], h['official']) for h in hits], [('aaa', 'Movieclips', True)])
+        self.assertEqual(sum('--skip-download' in c for c in calls), 1)          # one look, only for the missing one
+
+
+class BrollPreviewCards(unittest.TestCase):
+    def test_a_card_says_what_to_add_and_fits(self):
+        """The real trial: the judge's long reasons made the cards overflow (the first line cut off at the top)."""
+        import numpy as np
+        from PIL import Image
+        from editkaro import preview
+        mk = {'id': 'P6', 'color': 'purple', 'dur': 3.0, 'what': "Marriage Story (2019): Charlie and Nicole's big fight",
+              'waiting': True, 'note': "I couldn't place: ... A likely match waits (the judge wasn't sure: " + 'x ' * 200}
+        self.assertEqual(preview.card_text(mk), "ADD B-ROLL (P6, 3.0 s): Marriage Story (2019): Charlie and Nicole's "
+                                                "big fight. A likely match is in candidates.otio")
+        self.assertEqual(preview.card_text({'id': 'G1', 'color': 'blue', 'what': 'a facepalm GIF', 'note': ''}),
+                         'GIF: a facepalm GIF (G1)')
+        with tempfile.TemporaryDirectory() as d:
+            png = Path(d) / 'c.png'
+            preview.card(png, 'ADD B-ROLL: ' + 'a very long description of the wanted shot ' * 12, 640, 360, preview.PURPLE)
+            img = np.asarray(Image.open(png).convert('RGB'))
+        white = np.where((img > 200).all(axis=2).any(axis=1))[0]
+        self.assertGreater(white.min(), 8)                                      # nothing cut off at the top
+        self.assertLess(white.max(), 360 - 8)
+
+
 class BrollFaces(unittest.TestCase):
     def test_face_rules(self):
         from editkaro import facecheck as fc
@@ -893,15 +962,76 @@ class BrollPlacing(unittest.TestCase):
                   {'id': 'P2', 'priority': 2, 't0': 3.0, 't1': 6.0, 'min': 2.0, 'max': 4.0},      # clashes with P1
                   {'id': 'P3', 'priority': 2, 't0': 10.0, 't1': 13.0, 'min': 2.0, 'max': 4.0},
                   {'id': 'P4', 'priority': 2, 't0': 13.5, 't1': 16.0, 'min': 2.0, 'max': 4.0},    # 0.3 s of face before
-                  {'id': 'P5', 'priority': 2, 't0': 30.0, 't1': 30.6, 'min': 1.0, 'max': 2.0},    # too short
-                  {'id': 'P6', 'priority': 1, 't0': 40.0, 't1': 43.0, 'min': 2.0, 'max': 4.0}]    # a keep-face zone
+                  {'id': 'P5', 'priority': 2, 't0': 30.0, 't1': 30.6, 'min': 1.0, 'max': 2.0,
+                   'cand_len': 0.6},                                                             # its piece is too short
+                  {'id': 'P6', 'priority': 1, 't0': 40.0, 't1': 43.0, 'min': 2.0, 'max': 4.0},    # a keep-face zone
+                  {'id': 'P7', 'priority': 2, 't0': 3.8, 't1': 6.5, 'min': 2.0, 'max': 4.0},      # 0.3 s into P1
+                  # three films named in a row, 0.8 s each: a quick montage, 1 s each
+                  {'id': 'P8', 'priority': 1, 't0': 60.0, 't1': 60.8, 'min': 0.8, 'max': 1.5, 'cand_len': 6.0},
+                  {'id': 'P9', 'priority': 1, 't0': 60.8, 't1': 61.6, 'min': 0.8, 'max': 1.5, 'cand_len': 6.0},
+                  {'id': 'P10', 'priority': 2, 't0': 61.7, 't1': 63.0, 'min': 1.0, 'max': 2.0, 'cand_len': 6.0},
+                  {'id': 'P11', 'priority': 2, 't0': 70.0, 't1': 70.8, 'min': 0.8, 'max': 1.5},  # a picture: any length
+                  # floating point: 8.2 - 7.2 is just under 1 s (the real trial lost a film to this)
+                  {'id': 'P12', 'priority': 1, 't0': 30.3, 't1': 31.1, 'min': 0.8, 'max': 1.0, 'cand_len': 6.0},
+                  {'id': 'P13', 'priority': 1, 't0': 31.2, 't1': 32.0, 'min': 0.8, 'max': 1.0, 'cand_len': 6.0}]
+        gaps = np.append(gaps, [31.3, 32.3])
         placed, missed = broll.lay_out(wanted, [(39.0, 50.0)], [16.3], gaps, 100.0)
         got = {p[0]: (p[1], p[2]) for p in placed}
         self.assertEqual(got['P1'], (1.0, 4.1))                                # ends in the gap between words
-        self.assertNotIn('P2', got)
+        self.assertNotIn('P2', got)                                            # would start 1.1 s late: too late
+        self.assertEqual(got['P7'], (4.1, 6.5))                                # starts where P1 ends
         self.assertEqual(got['P3'][1], 13.5)                                   # no 0.3 s face glimpse: joined to P4
         self.assertAlmostEqual(got['P4'][1], 16.34)                            # covers the jump cut at 16.3
+        self.assertEqual(got['P8'], (60.0, 61.0))                              # lengthened to 1 s
+        self.assertEqual(got['P9'], (61.0, 62.0))                              # right after it, still 1 s
+        self.assertEqual(got['P10'][0], 62.0)                                  # 0.3 s late, after P9
+        self.assertEqual(got['P11'], (70.0, 71.0))
+        self.assertEqual(got['P12'], (30.3, 31.3))                             # ends in the gap at 31.3
+        self.assertEqual(got['P13'], (31.3, 32.3))                             # exactly 1 s after it
         self.assertEqual({m for m, _ in missed}, {'P2', 'P5', 'P6'})
+
+    def test_a_piece_stays_inside_its_shot(self):
+        from editkaro import broll
+        c = {'c': 'C1', 'in': 10.0, 'out': 10.8, 'shot': [8.0, 14.0]}
+        self.assertEqual(broll.piece_room(c, 10.0, 10.8), 6.0)
+        self.assertAlmostEqual(broll.piece_start(c, 10.0, 10.8, 3.0), 8.9)     # around the judge's trim
+        self.assertAlmostEqual(broll.piece_start(c, 13.0, 14.0, 3.0), 11.0)    # not past the shot's end
+        self.assertAlmostEqual(broll.piece_start(c, 8.0, 8.5, 3.0), 8.0)       # not before its start
+        self.assertEqual(broll.piece_room({'still': True}, 0, 1), 1e9)
+
+    def test_credits_name_the_films(self):
+        from editkaro import broll
+        self.assertEqual(broll.film_name({'subject': {'type': 'referenced_film', 'title': 'Kennedy', 'year': 2023}}),
+                         'Kennedy (2023)')
+        self.assertIsNone(broll.film_name({'subject': {'type': 'person', 'title': 'Manav Kaul'}}))
+        yt = {'licence': 'studio copyright', 'url': 'u', 'official': True}
+        credits = [{**yt, 'item': 'P2', 'asset': 'yt:b', 'title': 'Kennedy | Official Trailer | Premieres 20th Feb on ZEE5',
+                    'clean': [9.0, 11.0], 'source_time': [18.4, 20.4], 'film': 'Kennedy (2023)'},
+                   {**yt, 'item': 'P1', 'asset': 'yt:a', 'title': 'Marriage Story | Official Trailer | Netflix',
+                    'clean': [6.0, 7.1], 'source_time': [68.3, 69.4], 'film': 'Marriage Story (2019)'},
+                   {**yt, 'item': 'P3', 'asset': 'yt:b', 'title': 'Kennedy | Official Trailer', 'clean': [20.0, 22.0],
+                    'source_time': [30.0, 32.0], 'film': 'Kennedy (2023)'}]
+        with tempfile.TemporaryDirectory() as d:
+            broll.write_credits(Path(d), credits)
+            text = (Path(d) / 'credits.md').read_text()
+        self.assertIn('Clips used for review and commentary: Marriage Story (2019), Kennedy (2023). All rights', text)
+        self.assertIn('(source 1:08.3-1:09.4)', text)                           # the stretch really used
+
+    def test_the_judges_verdicts(self):
+        from editkaro import broll
+        find = {'candidates': [{'c': 'C1', 'in': 1.0, 'out': 2.0}, {'c': 'C2', 'in': 5.0, 'out': 6.0}]}
+        picks = {'picks': [{'item': 'A', 'pick': 'C2', 'sure': True, 'in': 5.2, 'out': 6.2},
+                           {'item': 'B', 'pick': 'C1', 'sure': False, 'why': 'an unofficial upload'},
+                           {'item': 'C', 'pick': None, 'why': 'the wrong couple'}],
+                 'quick_check': {'ok': ['D'], 'reject': [{'item': 'E', 'why': 'another film'}]}}
+        v = {i: broll.verdict({'id': i}, find, picks) for i in 'ABCDEF'}
+        self.assertEqual((v['A']['state'], v['A']['cand']['c'], v['A']['in']), ('pick', 'C2', 5.2))
+        self.assertEqual((v['B']['state'], v['B']['why']), ('unsure', 'an unofficial upload'))
+        self.assertEqual((v['C']['state'], v['C']['why']), ('rejected', 'the wrong couple'))
+        self.assertEqual((v['D']['state'], v['D']['cand']['c']), ('pick', 'C1'))
+        self.assertEqual((v['E']['state'], v['E']['why']), ('rejected', 'another film'))
+        self.assertEqual(v['F']['state'], 'unjudged')
+        self.assertEqual(broll.verdict({'id': 'A'}, {'candidates': []}, picks)['state'], 'nothing')
 
     def test_words_found_for_an_anchor(self):
         from editkaro import broll
@@ -939,6 +1069,8 @@ class BrollExport(unittest.TestCase):
             xml = export.fcp7_xml(t, 'test', False)
             root = ET.fromstring(xml.split('\n', 2)[2])
             self.assertEqual(len(root.findall('.//video/track')), 2)
+            # qa counts the clips per track (V1, then V2); the real trial's qa once counted them all against V1
+            self.assertEqual([len(tr.findall('clipitem')) for tr in root.findall('.//video/track')], [1, 2])
             self.assertEqual(root.find('.//marker/out').text, str(375 + 75))
 
 
@@ -1009,7 +1141,7 @@ class BrollPlaceProject(unittest.TestCase):
                  'P3': {'status': 'none', 'tried': [{'source': 'youtube'}], 'candidates': [], 'what': 'something never found'}}
         (pdir / 'broll' / 'finds.json').write_text(json.dumps(finds))
         (pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
-            {'item': 'P1', 'pick': None, 'why': 'not sure it is Ram'},
+            {'item': 'P1', 'pick': 'C1', 'sure': False, 'why': 'not sure it is Ram'},
             {'item': 'P2', 'pick': 'C1', 'sure': True, 'why': 'the Taj Mahal, clear'}], 'quick_check': {'ok': [], 'reject': []}}))
         return pdir
 
@@ -1036,6 +1168,8 @@ class BrollPlaceProject(unittest.TestCase):
             todo = (pdir / 'todo.md').read_text()
             for iid in ('P1', 'G1', 'P3'):
                 self.assertIn(f'{iid} at', todo)
+            self.assertIn("the judge wasn't sure: not sure it is Ram", todo)               # every line says why
+            self.assertIn('Nothing found (tried: youtube)', todo)
             self.assertIn('- P2 at', (pdir / 'credits.md').read_text())
             # the owner removes line 2's stretch; after the re-cut, --place again: P2's words are gone
             pdir2 = self.project(Path(d) / 'again', cut_out=(6.5, 12.5))

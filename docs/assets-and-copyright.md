@@ -42,6 +42,12 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 | 5 | **Your own meme and GIF folder** | reaction memes and GIFs, sorted by emotion | read from your folder | none |
 | — | **Music and sound effects** (Phase 4) | only from your own folders (`music/<mood>/`, `sounds/<mood>/`) | read from your folders | none |
 
+**Which YouTube videos count as official:** the studios', streaming services' and music labels' own channels, and
+the licensed clip channels that post studio scenes and trailers with permission (Movieclips, Movieclips Classic
+Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. A
+video only counts for a film when its title names that film (and no other year): an official trailer of another
+film never stands in.
+
 EditKaro keeps every asset it downloads in its **asset library** (by default `~/.cache/editkaro/assets`,
 or the folder named in `settings.json`), with its source URL, title, licence and where it was used, so
 the same trailer is not downloaded twice. The library is never committed to git or uploaded anywhere.

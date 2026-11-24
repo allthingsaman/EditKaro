@@ -218,11 +218,14 @@ def check(pdir):
             n_mark = None
         try:
             root = ET.parse(xml_path).getroot()
-            items = root.findall('.//video/track/clipitem')
-            if len(items) != len(timeline['tracks']['V1']):
-                fail.append(f"timeline.xml has {len(items)} video clips, the timeline {len(timeline['tracks']['V1'])}")
+            tracks = root.findall('.//video/track')         # V1, then V2 (B-roll) when there is any
+            got = [len(t.findall('clipitem')) for t in tracks]
+            want = [len(timeline['tracks']['V1'])] + ([len(timeline['tracks']['V2'])] if timeline['tracks'].get('V2') else [])
+            if got != want:
+                fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
+                            f"the timeline {' + '.join(map(str, want))}")
             else:
-                ok.append(f'timeline.xml parses ({len(items)} clips)')
+                ok.append(f"timeline.xml parses ({' + '.join(map(str, got))} clips)")
         except ET.ParseError as e:
             fail.append(f'timeline.xml does not parse: {e}')
         active = [r for r in removals if not r.get('restored')]

@@ -95,6 +95,18 @@ section, never rewritten, so the history stays readable.
 - **Phase 3's command is `broll`** (Claude's choice: `find` already finds words in the transcript, and ClipKaro
   uses `broll` for the same job).
 
+- **A search result must name the film (24 Nov, the first B-roll trial).** YouTube returned official trailers of
+  other films for a search ("Regretting You" for The Roses, "The Revolutionaries" for Revolutionary Road, The Roses
+  (2025) for The War of the Roses (1989)). Now a result counts only when its title names the film and no other year;
+  a person's picture needs the full name. Left to the judge: a different film with the same name and no year in its
+  title (a Malayalam "Marriage Story"); the judges rejected it every time.
+- **Licensed clip channels count as official (24 Nov):** Movieclips, Movieclips Classic Trailers, Rotten Tomatoes
+  Trailers (they post studio scenes and trailers with permission). Their small corner logo stays; say if you mind.
+- **Letterboxed trailers keep their black bands (24 Nov),** as review channels show them in a 16:9 video; zooming
+  to fill would cut the sides. Easy to change if you prefer.
+- **The judge's two "no" answers (24 Nov):** `pick: null` = nothing fits (the wrong film or person); a pick with
+  `"sure": false` = probably right, so it waits in `candidates.otio` for you, never on the timeline.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

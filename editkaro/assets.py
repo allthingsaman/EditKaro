@@ -82,6 +82,43 @@ def is_official(channel, title, verified=False):
     return bool(verified) and 'official' in (title or '').lower()
 
 
+YEAR = re.compile(r'\b(19[2-9]\d|20[0-4]\d)\b')
+FUZZY_FROM = 12               # names this long may differ a little in spelling ("Akele Ham Akele Tum")
+
+
+def _norm(s):
+    import unicodedata
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower().replace('&', ' and ')
+    s = re.sub(r'\bversus\b', 'vs', s)
+    return ' '.join(re.sub(r'[^a-z0-9]+', ' ', s).split())
+
+
+def names_it(title, name, year=None):
+    """True when a video's or picture's title names this film or person: the name's words in order (a leading "the"
+    may be missing; a long name may differ a little in spelling), not as the end of a longer title ("The War of the
+    Roses" does not name "The Roses"), and no other year in it (a 1989 upload is not the 2025 film)."""
+    import difflib
+    t, n = _norm(title).split(), _norm(name).split()
+    if not t or not n:
+        return False
+    names = [n] + ([n[1:]] if n[0] == 'the' and len(n) > 2 else [])
+    found = False
+    for nm in names:
+        k, want = len(nm), ' '.join(nm)
+        for i in range(len(t) - k + 1):
+            win = ' '.join(t[i:i + k])
+            same = win == want or (len(want) >= FUZZY_FROM and difflib.SequenceMatcher(None, win, want).ratio() >= 0.85)
+            if same and not (i and t[i - 1] in ('of', 'the') and nm[0] != 'the'):
+                found = True
+                break
+        if found:
+            break
+    if not found:
+        return False
+    years = [int(y) for y in YEAR.findall(_norm(title))]
+    return not (year and years and all(abs(y - int(year)) > 1 for y in years))
+
+
 def _get(url, params=None, headers=None, timeout=30):
     if params:
         url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
@@ -114,12 +151,26 @@ def youtube_search(query, n=8, max_len=900):
             continue
         if not 15 <= dur <= max_len:
             continue
+        if channel in ('', 'NA'):               # the quick search sometimes leaves the channel out
+            channel, ver = channel_of(vid)
         official = is_official(channel, title, ver == 'True')
         if not official and NOT_OTHERS.search(title or ''):
             continue
         out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official})
     out.sort(key=lambda x: not x['official'])
     return out
+
+
+def channel_of(vid):
+    """(channel, 'True' if verified) of a YouTube video the quick search gave without its channel: what the library
+    already knows, or one look at the video's page."""
+    a = index()['assets'].get(f'yt:{vid}') or {}
+    if a.get('channel') not in (None, '', 'NA'):
+        return a['channel'], 'True' if a.get('verified') else ''
+    r = ytdlp('--skip-download', '--print', '%(channel)s\t%(channel_is_verified)s',
+              f'https://www.youtube.com/watch?v={vid}', timeout=120)
+    ch, ver = (((r.stdout or '').strip().splitlines() or [''])[-1].split('\t') + ['', ''])[:2]
+    return ('' if ch == 'NA' else ch), ver
 
 
 def search_copy(vid):

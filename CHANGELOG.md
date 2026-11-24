@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.0 (2026-11-24): Phase 3, B-roll
+When you name a film, a person or a place, the viewer sees it: on track V2 of the Resolve timeline, never guessed.
+
+- **broll** (`python run.py broll <project>`): `--plan` checks where your face could be covered (turned away, out of
+  frame, blurred; YuNet landmarks at 4 frames a second) and writes the planner's input; `--check` checks the plan's
+  words against the clean cut; the search finds official trailers, teasers and licensed scenes on YouTube (other
+  creators' reviews and reactions skipped; a result must name the film, and no other year), Wikimedia Commons
+  pictures (a person's need the full name), TMDB stills and Pexels / Pixabay stock video with your free keys, and your
+  meme folder; each source's frames are fingerprinted once (SigLIP 2) into the asset library, shared by all projects,
+  and the best moments found; contact sheets for the judge. `--again [P6,P8]` searches again. `--place` lays the
+  chosen pieces on V2 at full quality (only the piece plus 2 s handles is downloaded): the end in a gap between
+  words, jump cuts covered, at least 1 s, no glimpse of your face under 0.8 s, films named in a row as a quick
+  montage. Purple markers and `todo.md` (with the reason) for what wasn't found, blue markers for GIF slots, the
+  judge's unsure picks in `resolve/candidates.otio`, `credits.md` with the text for your video description.
+  `--library [--clean]` for the asset library.
+- **The `editkaro-broll-planner` helper** reads one line per sentence and plans every item (what the viewer should
+  see, when, how long, what else is acceptable); **the `editkaro-asset-judge` helper** looks at the contact sheets
+  and picks, or says no (`null`: the wrong film or person) or not sure (`"sure": false`).
+- **render** also makes `preview.mp4`: the B-roll laid over the clean cut, a card where something is still missing.
+- **export** puts V2 in the .otio and .xml, gives markers their length, and writes `candidates.otio`; **qa** checks the
+  B-roll (files, overlaps, to-do list, credits) and counts V1 and V2 clips apart.
+- The `broll` skill; `data/official_channels.txt` (studios, streaming services, Indian labels, licensed clip
+  channels; add your own).
+- Tried on a public 5:37 Hinglish conversation (25 items): 12 placed, all from the right film or person; 5 likely
+  matches wait in candidates.otio; 8 not found, each with its reason. The judges use about 6k tokens per item.
+- Not built yet: inserts (a film clip with its own sound between two of your lines) and "eyes closed" in the face
+  check.
+- Tests: 72 fast tests and the two start-to-end tests.
+
 ## 0.2.0 (2026-11-24): Phase 2, the style card
 EditKaro measures how the channels you like edit their videos, so later phases edit yours that way.
 

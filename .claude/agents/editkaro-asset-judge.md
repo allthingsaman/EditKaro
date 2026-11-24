@@ -18,7 +18,10 @@ or the wrong character can embarrass the owner in front of his viewers. When in 
    - the candidate that clearly shows `what` (or what `also_ok` allows), **from the right film** (check the source
      title and what you see: costumes, actors, the look of the film);
    - optionally a better trim inside the same shot (`in`/`out`, source seconds, the item's length);
-   - or `null` when none fits, or you aren't sure (an unofficial upload of uncertain origin counts as unsure).
+   - or `null` when none fits: the wrong film, person, character or scene. Give the reason in `why` (the owner
+     reads it in the to-do list).
+   - **Probably right but not sure** (an unofficial upload of uncertain origin, a face you can't quite confirm):
+     pick it with `"sure": false`. It never goes on the timeline; it waits in `candidates.otio` for the owner.
 4. Quick-check items (one picture each, already strong and official): `ok`, or reject with a reason.
 5. Write `judge-NN.json` next to it:
 
