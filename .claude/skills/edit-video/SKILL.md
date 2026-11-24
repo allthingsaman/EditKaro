@@ -46,7 +46,8 @@ It prints the number of groups and the size of `takes.txt` in tokens.
   `takes-parts/part-NN.json`. Then join them: `python3 run.py cut <project> --merge` (that also checks).
 
 ## 3. Decide: write cut.json
-Read `references/deciding-takes.md` first (the rules, with examples). Then write
+Read `references/deciding-takes.md` first (the rules, with examples), and the "Clean cut" section of `rules.md` (the
+owner's learned rules, if the file exists): follow them, and name the rule in the reason ("rule R1"). Then write
 `output/<project>/cut.json`, deciding **every** group:
 ```json
 {"decisions": [
@@ -102,6 +103,7 @@ Don't paste review.md; point to it.
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
 | "make the Resolve copies" | step 4, edit copies |
+| "let me review it" / "open the studio" | the `studio` skill: `python3 run.py studio <project>` (a page in the browser) |
 After `keep` / `remove`: `cut`, `render`, `export`, `qa` again (one at a time).
 
 When the owner corrects a decision in a way that is a pattern ("never cut my 'toh dosto'"), offer to

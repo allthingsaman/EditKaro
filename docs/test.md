@@ -19,7 +19,8 @@ the fixes before the release. This list grows with each phase.
   microphone if you have one). Talk as you normally do; when you fluff a line, pause and say it again ("ek baar
   phir se" helps). A movie review of 10-20 minutes is ideal: it tests every phase.
 - **DaVinci Resolve 21.2** is installed directly on Fedora (24 November). Start it once from the app menu.
-- `python3 install.py` once in the EditKaro folder (Phase 2 added OpenCV, the scene finder and the text reader).
+- `python3 install.py` once in the EditKaro folder (Phase 2 added OpenCV, the scene finder and the text reader; Phase 5
+  the small web server for the review studio).
 
 ---
 
@@ -139,3 +140,39 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
 - [ ] 👀 **The style check** (`style-check.txt`): do its suggestions make sense to you?
 - Not built yet: **split screens** (side pictures are), the little "pop" animation on text, **voice cleanup**
   (optional: if your recording has fan or traffic noise, say so; research.md, section 12).
+
+## Phase 5: the review studio
+
+What it is: a page on your own laptop (it opens in your browser; nothing goes on the internet) with every decision
+EditKaro made: removals and retakes, B-roll, GIF slots, sounds, punch-ins, text, music. **Play** each one, then
+**Approve**, **Swap** (another take, another clip, another sound) or **Remove** it; mark a stretch and "Remove this";
+"Show something here" for a picture you want. **Apply** writes your changes and builds the video again (a quick 540p
+preview; "Full render" when you're done); **Undo** is one click. Every change is remembered: tell Claude "I made
+changes in the studio" and it proposes rules (with the evidence); you approve each, and later videos follow them.
+`python run.py studio <project>`, or tell Claude "let me review it".
+
+**How Claude tested it (24 Nov 2026):** on the Anurag Kashyap project, through the real server and its API (the same
+requests the page sends): 57 decisions listed; three changes applied (approve an unsure retake, remove a sound, edit a
+pop-up), the rebuild ran cut, B-roll, polish, render, export and qa (all ok), the changes were in the video; **Undo**
+brought everything back exactly. The safety rules, Range requests (jumping around in the video), every kind of change,
+conflicts, the "said only once" warning, rules, A/B tests and the hand-off are in `tests/`; the start-to-end test runs
+the studio on a made-up video.
+
+- [x] ✅ **Every decision is listed**, unsure ones first, with the right candidates to swap to. *The trial project.*
+- [x] ✅ **Apply and Undo** change the right files, build the video again and come back exactly. *The trial project and
+  `tests/`.*
+- [ ] 🧪 **The page in your browser.** Claude couldn't open a browser here, so the page's look and feel is untested:
+  does it open from the link, does the video play (Chrome: an MP4 copy; Fedora's Firefox: a WebM copy is made instead),
+  do the thumbnail strip and its coloured marks line up with the video, do the keys work (Space, A, S, R, J, K)?
+- [ ] 🧪 **Review one of your own videos** end to end: approve, swap and remove a few of each kind; mark a stretch and
+  remove it; wish for a B-roll; Apply; check the preview; Undo once; Full render.
+- [ ] 🧪 **"Said only once":** remove a stretch with a line you said only there: the page asks first.
+- [ ] 🧪 **One round of learning:** after a review, tell Claude "I made changes in the studio": it should propose only
+  real patterns (2-3 times, or your "always"), each with its evidence; approve one; `rules.md` has it; the next plan
+  names it ("rule R1").
+- [ ] 🧪 **A blind A/B test:** `python run.py studio <project> --abtest punch-ins --a jump_zoom=true --b
+  jump_zoom=false`, then the "A/B tests" tab: judge each excerpt; which was which shows only at the end.
+- [ ] 🧪 **Shorts with ClipKaro:** "Make shorts" (or `studio <project> --shorts --final "<your final video>"`): the
+  command it prints works in your ClipKaro folder.
+- Not built yet: **YouTube retention** (waits for PostKaro to read it back; the `retention.json` format is in the spec),
+  dragging a B-roll's edges on the strip (trim with numbers instead), keeping a shortened pause from the page.

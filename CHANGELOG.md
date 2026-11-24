@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.5.0 (2026-11-24): Phase 5, the review studio
+Every phase is built. Next: the first stable release, once you have tested everything with your own recording.
+
+- **studio** (`python run.py studio <project>`): a page on this laptop only (127.0.0.1, a key per start, the Host and
+  Origin checks and the cookie copied from PostKaro) with every decision of an edit: removals and retakes, B-roll (and
+  what's still missing), GIF slots, sounds, punch-ins, text, music, transitions. Play each one; **Approve**, **Swap**
+  (another take, another candidate clip, another sound or mood, another GIF emotion), **Remove**, **Restore**, edit a
+  pop-up's text, trim a B-roll; mark a stretch and remove it ("said only once" asks first); wish for a B-roll at a line.
+  A thumbnail strip with coloured marks; filters; keys (Space, A, S, R, J, K).
+- **Apply** checks that no file changed meanwhile, keeps the files as they were (history), writes your changes into
+  cut.json / plan.json / polish.json / broll/owner-picks.json, records each correction with its context, and builds the
+  video again in the background (only the steps needed; a 540p preview; one job at a time). A failed step takes the
+  change back by itself. **Undo** and **Full render** are one click.
+- **Learning:** `studio <project> --corrections` (one line each, for Claude), the `studio` skill's learning round (rules
+  only from patterns or your "always", each with its evidence and your yes), `studio --rules --add / --retire`;
+  `rules.md` is read by the take decisions, the B-roll planner and the polish plan (active rules only).
+- **Blind A/B tests** (`--abtest <name> --a key=value --b key=value`): both versions built (540p), about 5 excerpts where
+  they differ most, judged on the page; which was which shows only at the end.
+- **Shorts:** `--shorts` writes shorts-hints.md and prints the command for ClipKaro, quoted for your system.
+- B-roll: your choices (broll/owner-picks.json) stay over the judges' answers; an item you removed stays out; words
+  brought back with `keep` bring their B-roll item back (it stayed dropped before). Polish: a sound file you chose is
+  used; each punch-in remembers its plan entry.
+- New packages: starlette, uvicorn (httpx for the tests), the same as PostKaro.
+- Not built yet: YouTube retention (waits for PostKaro), dragging B-roll edges on the strip, keeping a pause from the page.
+- Tests: 105 fast tests (15 new for the studio: safety, Range, the decision list, every kind of change, conflicts,
+  "said only once", undo, jobs, rules, A/B, the hand-off) and the start-to-end test, now through the studio.
+
 ## 0.4.0 (2026-11-24): Phase 4, polish
 The finishing touches, as much as your style card shows, and a one-click build in DaVinci Resolve.
 

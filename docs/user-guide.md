@@ -63,6 +63,21 @@ first, for example:
    - "that word is wrong: X should be Y".
    Claude makes the video again.
 
+## Step 4b. The full edit (optional): B-roll, polish, your review
+Each is one sentence to Claude, after the clean cut:
+1. **"Add B-roll"**: when you name a film or a person, the viewer sees it (a piece of the official trailer, a
+   picture). What it couldn't find gets a purple marker and a line in `todo.md`; nothing is guessed. Watch
+   `preview.mp4`.
+2. **"Polish it"**: punch-in zooms on the words that land hardest, a film's title and year when you first name it,
+   sound effects on clear jokes (from your sounds folder), music only where your style card's channels use it, your
+   logo and outro. `preview.mp4` shows it all.
+3. **"Let me review it"**: a page opens in your browser with every decision. Play each one; approve, swap or remove
+   it; then **Apply** (the video is built again in a few minutes) or **Undo**. When you're done, tell Claude "I made
+   changes in the studio": it proposes rules from your corrections (you approve each), and the next video follows
+   them.
+4. In Resolve (step 5), use **Workspace → Scripts → EditKaro**: it builds the whole timeline in one click, with the
+   zooms set and every track and marker in place.
+
 ## Step 5. Open it in DaVinci Resolve
 Full steps with pictures-in-words: [resolve.md](resolve.md), "Importing EditKaro's timeline". In short:
 1. Open Resolve, make a new project.
@@ -82,7 +97,8 @@ Full steps with pictures-in-words: [resolve.md](resolve.md), "Importing EditKaro
 - **Disk space:** edit copies are tens of GB per hour of video. Delete a project's `resolve/media/`
   folder when the video is published (you can always make the copies again).
 - **The jump zoom:** clean.mp4 zooms in a little on every other piece, which hides the jumps
-  (your choice). The Resolve timeline has plain cuts: add zooms there if you like.
+  (your choice). The Resolve timeline has plain cuts: add zooms there if you like. After "polish it", the zooms (and
+  the punch-ins) come into Resolve too, with the one-click build.
 - **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models
   the first time.
 - **Your preferences:** tell Claude "add to my preferences: ..." and it will follow it every time

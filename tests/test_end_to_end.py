@@ -142,6 +142,48 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual([r['num'] for r in rem2], [r['num'] for r in rem])
             self.assertTrue(next(r for r in rem2 if r['num'] == num)['restored'])
 
+            # Phase 5: in the review studio, take #N out again; Apply builds the video again (540p), qa passes; Undo
+            self.studio_stage(pdir, num, tl['duration'], tl2['duration'], d)
+
+    def studio_stage(self, pdir, num, short, long, d):
+        import time
+        from starlette.testclient import TestClient
+        from editkaro import studio_server
+        keep_env = dict(os.environ)
+        os.environ.update({'EDITKARO_ENCODER': 'x264', 'EDITKARO_NO_RESOLVE_INSTALL': '1',
+                           'EDITKARO_SETTINGS': str(d / 'settings-test.json')})
+        try:
+            st = studio_server.Studio(pdir, 8765, key='k')
+            c = TestClient(studio_server.make_app(st), base_url='http://127.0.0.1:8765')
+            c.get('/?k=k')
+            h = {'x-editkaro': 'k', 'origin': 'http://127.0.0.1:8765'}
+
+            def wait():
+                for _ in range(600):
+                    j = c.get('/api/job').json()
+                    if not j['running']:
+                        return j
+                    time.sleep(0.2)
+            got = c.get('/api/decisions').json()
+            r = next(x for x in got['decisions'] if x['id'] == f'R{num}')
+            self.assertEqual((r['state'], r['actions']), ('restored', ['remove']))
+            res = c.post('/api/apply', headers=h, json={'base': got['base'], 'changes': [
+                {'id': 'c1', 'kind': 'removal', 'target': f'#{num}', 'target_id': f'R{num}', 'action': 'remove'}]})
+            self.assertEqual(res.status_code, 200, res.text)
+            j = wait()
+            self.assertEqual(j['done'], 'ok', j)
+            self.assertTrue(j['log'][-1]['ok'] and j['log'][-1]['step'] == 'qa', j['log'][-1])
+            tl3 = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+            self.assertAlmostEqual(tl3['duration'], short, delta=1 / 25 + 1e-3)      # the piece is out again
+            self.assertEqual(len((pdir / 'studio' / 'corrections.jsonl').read_text(encoding='utf-8').splitlines()), 1)
+            self.assertEqual(c.post('/api/undo', headers=h, json={}).status_code, 200)
+            self.assertEqual(wait()['done'], 'ok')
+            tl4 = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+            self.assertAlmostEqual(tl4['duration'], long, delta=1 / 25 + 1e-3)       # undo: back again
+        finally:
+            os.environ.clear()
+            os.environ.update(keep_env)
+
 
 
     def polish_stage(self, d, out, pdir):

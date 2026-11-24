@@ -40,7 +40,7 @@ That's all you type, in Claude Code. A few minutes later you have:
 | 2 | Learn a style from your favourite channels | **built** (the movie-review card from PJ Explained, BnfTV, ComicVerse) |
 | 3 | B-roll: movie clips, pictures, GIF slots | **built** (tried on a public video; nothing guessed) |
 | 4 | Polish: zooms, sound effects, music, text | **built** (and a one-click build in DaVinci Resolve) |
-| 5 | Review page; your corrections become rules | planned |
+| 5 | Review page; your corrections become rules | **built** |
 
 See [docs/roadmap.md](docs/roadmap.md).
 

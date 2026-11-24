@@ -19,6 +19,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "add to my preferences: never cut my intro" | a new line under "My preferences" in CLAUDE.md, followed every time |
 | "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
 | "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
+| "let me review it" / "open the studio" | Phase 5: the review page in your browser: play, approve, swap or remove every decision; Apply, Undo |
+| "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card; a polished preview and the one-click build in Resolve |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
@@ -143,6 +145,19 @@ big section a music mood (or none); code does the rest, as much as your style ca
 barely use music or sounds gets little of them). After a change to the cut: `cut`, `broll --place`, then
 `polish --build` again (no new plan). Sounds, music, logo and outro come from your folders (settings below); nothing
 is downloaded in this phase.
+
+### studio: the review studio (Phase 5)
+```
+python run.py studio <project>                 # the page in your browser (127.0.0.1 only); Ctrl+C stops it
+python run.py studio <project> --corrections   # your corrections, one line each (Claude reads these for rules)
+python run.py studio --rules                   # rules.md; --add "<rule>" --section "Clean cut|B-roll and GIFs|Polish"
+                                               #   --origin "<where from>"; --retire N --why "..."
+python run.py studio <project> --abtest <name> --a jump_zoom=true --b jump_zoom=false   # a blind A/B test
+python run.py studio <project> --shorts [--final "<final video>"]  # shorts-hints.md + the ClipKaro command
+```
+On the page: every decision (unsure first) with Play, Approve, Swap, Remove; a thumbnail strip with coloured marks;
+"Remove this" for a stretch you mark, "Show something here" for a B-roll wish; Apply (a 540p preview in the background),
+Undo, Full render, Make shorts; the A/B tests and Rules tabs. Keys: Space, A, S, R, J, K.
 
 ### Helpers
 ```

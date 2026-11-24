@@ -208,9 +208,8 @@ def make_input(pdir, quiet=False):
         t0 = float(Fraction(it['rec_f']) / fps)
         v2.append((t0, t0 + float(Fraction(it['len_f']) / fps), it.get('plan'), (items.get(it.get('plan')) or {}).get('what', '')))
     gifs = [(m['at'], m.get('id'), m.get('what') or '') for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] == 'blue']
-    rules = (pdir / 'rules.md') if (pdir / 'rules.md').exists() else (ROOT / 'rules.md')
-    rule_txt = ' '.join(ln.strip('- ').strip() for ln in rules.read_text(encoding='utf-8').splitlines()
-                        if ln.strip().startswith('-')) if rules.exists() else '(none yet)'
+    from .studio import rules_line
+    rule_txt = rules_line(pdir)                         # your learned rules (rules.md), retired ones left out
     project = load_json(pdir / 'project.json', {}) or {}
     film = project.get('film') or {}
     words, rows = _lines(pdir, timeline)
@@ -365,7 +364,9 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
         frame_zoom.append((it['rec_f'], it['rec_f'] + it['len_f'], s, k, 'jump'))
     punches = []
     n = 0
-    for t0, t_end, why in sorted(beats):
+    for beat in sorted(beats, key=lambda b: b[0]):
+        t0, t_end, why = beat[:3]
+        k_beat = beat[3] if len(beat) > 3 else None     # which zoom of polish.json (the review studio's Z1, Z2 ...)
         t1 = min(max(t_end, t0 + PUNCH_MIN_S), t0 + PUNCH_MAX_S)
         if covered(t0, t1) > 0.8:                        # hidden under full-screen B-roll: no use
             continue
@@ -376,7 +377,7 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
             if punches[-1][1] - punches[-1][0] < int(float(fps) * PUNCH_MIN_S * 0.5):
                 punches.pop()
         scale = round(min(top, base + PUNCH_VARY[n % len(PUNCH_VARY)]), 3)
-        punches.append((f0, f1, scale, why))
+        punches.append((f0, f1, scale, why, k_beat))
         n += 1
     out = []
     for a, b, s, k, kind in frame_zoom:                  # the routine zoom, cut where a punch-in takes over
@@ -396,12 +397,13 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
             if s > 1.0 and y > x:
                 cx, cy = zoom_centre(centres.get(k), s)
                 out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'jump', 'why': 'hides a jump cut'})
-    for p0, p1, s, why in punches:                       # a punch-in may span a V1 cut: split it per piece
+    for p0, p1, s, why, k_beat in punches:               # a punch-in may span a V1 cut: split it per piece
         for k, it in enumerate(v1):
             x, y = max(p0, it['rec_f']), min(p1, it['rec_f'] + it['len_f'])
             if y > x:
                 cx, cy = zoom_centre(centres.get(k), s)
-                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'punch', 'why': why})
+                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'punch', 'why': why,
+                            **({'beat': k_beat} if k_beat is not None else {})})
     return sorted(out, key=lambda z: z['f0'])
 
 
@@ -493,12 +495,14 @@ def place_sfx(cues, catalog, quiet_parts=(), salt=''):
     """cues: [(t, mood, why, id)] -> [{t, mood, path, offset, length, peak, gain_db, id, why}] with the sound's
     loudest point on t; never two within SFX_MIN_GAP; the same file never twice in a row."""
     out, last_file, used = [], None, {}
-    for t, mood, why, cid in sorted(cues):
+    for cue in sorted(cues, key=lambda c: c[0]):
+        t, mood, why, cid = cue[:4]
+        want = cue[4] if len(cue) > 4 else None         # a file you chose in the review studio
         if any(a <= t <= b for a, b in quiet_parts):
             continue
         if out and t - out[-1]['t'] < SFX_MIN_GAP:
             continue
-        pool = [it for it in catalog if it['mood'] == mood]
+        pool = [it for it in catalog if it['mood'] == mood and (not want or Path(it['path']).name == want)]
         if not pool:
             continue
         pool.sort(key=lambda it: (used.get(it['path'], 0), it['path'] == last_file,
@@ -697,7 +701,7 @@ def build(pdir, quiet=False):
         it['box'] = {'scale': PIP_SCALE, 'cx': round(1 - SAFE - PIP_SCALE / 2 if right else SAFE + PIP_SCALE / 2, 4),
                      'cy': round(0.5 - 0.05, 4)}
     # 1. zooms
-    beats = [(z['at']['t'], z['at']['t_end'], z.get('why', '')) for z in plan.get('zooms') or [] if z.get('at')]
+    beats = [(z['at']['t'], z['at']['t_end'], z.get('why', ''), k) for k, z in enumerate(plan.get('zooms') or []) if z.get('at')]
     timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline))
     report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
                   f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
@@ -734,13 +738,13 @@ def build(pdir, quiet=False):
         report.append(f'logo: {logo_src}')
     # 4. sound effects on A3
     catalog = sound_catalog()
-    cues = [(it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}')
+    cues = [(it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'))
             for k, it in enumerate(plan.get('sfx') or []) if it.get('at')]
     share = float(_t(c, 'sfx', 'on_broll_entry', default=0) or 0)
     if share > 0 and any(it['mood'] == 'whoosh' for it in catalog):
         step = 1.0 / share
         for k, it in enumerate(v2s):
-            if int(k / step) != int((k + 1) / step) or share >= 1:
+            if (int(k / step) != int((k + 1) / step) or share >= 1) and f"W{k + 1:02d}" not in (plan.get('skip') or []):
                 cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
     placed = place_sfx(cues, catalog, salt=pdir.name)
     for k, cue in enumerate(placed, 1):

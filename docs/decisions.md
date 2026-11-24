@@ -119,6 +119,10 @@ section, never rewritten, so the history stays readable.
 - **Voice cleanup waits for your first recording (24 Nov):** optional and off by default; the clip-on microphone may
   make it unneeded. The best option found (DeepFilterNet3) is in research.md, section 12.
 
+- **The review studio (24 Nov):** built like PostKaro's (127.0.0.1 only, a key per start, same libraries). Your
+  choices are stored apart from the judges' answers, so a new B-roll placing keeps them; a failed rebuild takes the
+  change back by itself; rules are only ever added with your yes.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

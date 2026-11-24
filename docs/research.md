@@ -679,3 +679,11 @@ bundles upstream DeepFilterNet's C library (`df_create`, `df_get_frame_length`, 
 `df_free`) and the DFN3 ONNX model, with no Python wrapper (ctypes needed); `deepfilternet-rs` stops at Python 3.12.
 Decision: wait for your first recording; with a clip-on microphone it may not be needed. If it is: DeepFilterNet3 with
 listen-first samples (light / strong), the native library checked first.
+
+## 13. Phase 5: the review studio's server (24 Nov 2026)
+
+Starlette 1.10.0 (24 Oct 2026, BSD-3-Clause, Python 3.11+; anything from 0.49.1 has the CVE-2025-62727 fix for Range
+headers, and `FileResponse` answers Range requests since 0.39.0), uvicorn 0.54.0 (25 Sep 2026, BSD-3-Clause), httpx
+0.28.1 for the tests: the same versions PostKaro runs. The page plays a small copy of the preview: H.264 MP4 where the
+browser says it can (`canPlayType`), else VP9 WebM (Fedora's Firefox may not play H.264 files without extra
+codecs: the spec's caution, not checked here; asking the browser covers both cases).

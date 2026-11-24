@@ -72,6 +72,9 @@ class Zooms(unittest.TestCase):
         self.assertEqual(sum(x['f1'] - x['f0'] for x in long_one), 125)         # at most 5 s ...
         self.assertEqual(len(long_one), 2)                                      # ... split at the V1 cut (16 s)
         self.assertNotEqual(punch[0]['scale'], punch[1]['scale'])               # punch levels rotate
+        with mock.patch.object(polish, 'settings', return_value={'jump_zoom': False}):
+            z2 = polish.plan_zooms(t, [(4.4, 6.0, 'emphasis', 0), (13.8, 22.0, 'long line', 2)], centres, card, lambda a, b: 0.0)
+        self.assertEqual([x['beat'] for x in z2], [0, 2, 2])                    # which plan entry (the studio's Z1, Z3)
         jump = [x for x in z if x['kind'] == 'jump']
         self.assertTrue(all(x['scale'] == 1.08 for x in jump))
         self.assertFalse(any(x['f0'] < 150 and x['f1'] > 110 for x in jump))    # the punch replaces the jump zoom

@@ -10,7 +10,7 @@ goes into [test.md](test.md); you test everything once before the first stable r
 | 2 | **Style card**: how PJ Explained, BnfTV and ComicVerse edit | **built** (2026-11-24); measured on 6 of their videos |
 | 3 | **B-roll**: movie clips, pictures, GIF slots, covering weak face moments | **built** (2026-11-24); tried on a public 5:37 Hinglish conversation ([phase-3-broll.md](phase-3-broll.md)) |
 | 4 | **Polish**: zooms, sound effects, music, text, picture motion, matched to the style card, built in DaVinci Resolve | **built** (2026-11-24); tried on the same conversation; the one-click build in Resolve ([phase-4-polish.md](phase-4-polish.md)) |
-| 5 | **Review studio** and learning from your corrections | planned ([phase-5-review-studio.md](phase-5-review-studio.md)) |
+| 5 | **Review studio** and learning from your corrections | **built** (2026-11-24); tried through the real server ([phase-5-review-studio.md](phase-5-review-studio.md)) |
 
 ## What is done
 - **Phase 1:** `ingest`, `transcribe`, `takes`, `cut` (and `--check`), `render`, `export` (with edit copies),
@@ -24,6 +24,10 @@ goes into [test.md](test.md); you test everything once before the first stable r
 - **Phase 4:** `polish` ([usage.md](usage.md)); the `polish` skill; `preview.mp4` with everything, `style-check.txt`,
   `resolve/edit.json` and the one-click script (Workspace > Scripts > EditKaro). Not built yet: split screens, the
   pop animation on text, voice cleanup (optional).
+- **Phase 5:** `studio` ([usage.md](usage.md)); the `studio` skill; the page in `web/studio/`; `rules.md` and the
+  learning round; blind A/B tests; the hand-off to ClipKaro. Not built yet: YouTube retention (waits for PostKaro).
+
+**Next: the first stable release** once you have tested everything with your own recording ([test.md](test.md)).
 
 ## What waits on you
 1. **A raw video of yours** (recorded on the S25; see [test.md](test.md)): then everything is tested on it.

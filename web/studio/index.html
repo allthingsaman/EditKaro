@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EditKaro studio: {{PROJECT}}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-key="{{KEY}}">
+<header>
+  <div class="title"><strong>{{PROJECT}}</strong> <span id="lengths" class="dim"></span></div>
+  <nav>
+    <button data-tab="review" class="tab on">Review</button>
+    <button data-tab="ab" class="tab">A/B tests</button>
+    <button data-tab="rules" class="tab">Rules</button>
+  </nav>
+  <div class="actions">
+    <span id="pending" class="dim">no changes waiting</span>
+    <button id="apply" class="primary" disabled>Apply</button>
+    <button id="undo" title="the files as before the last apply">Undo</button>
+    <button id="full" title="the preview at full quality (the studio renders 540p after each apply)">Full render</button>
+    <button id="shorts" title="the hand-off to ClipKaro">Make shorts</button>
+  </div>
+</header>
+
+<div id="job" class="job hidden"></div>
+
+<main id="review" class="tabpage">
+  <section class="top">
+    <div class="player">
+      <video id="video" controls preload="metadata"></video>
+      <div class="marks">
+        <span class="dim">Mark a stretch:</span>
+        <button id="mark-a">start</button><button id="mark-b">end</button>
+        <span id="marked" class="dim"></span>
+        <button id="cut-it" disabled>Remove this</button>
+        <button id="wish-it">Show something here</button>
+      </div>
+    </div>
+    <div id="card" class="card empty">
+      <p class="dim">Pick a decision in the list or on the strip.<br>
+      Keys: <kbd>Space</kbd> play &nbsp;<kbd>A</kbd> approve &nbsp;<kbd>S</kbd> swap &nbsp;<kbd>R</kbd> remove &nbsp;<kbd>J</kbd>/<kbd>K</kbd> previous / next</p>
+    </div>
+  </section>
+
+  <section class="stripbox">
+    <div id="strip" class="strip"><div id="thumbs" class="thumbs"></div><div id="stripmarks" class="stripmarks"></div><div id="playhead" class="playhead"></div></div>
+  </section>
+
+  <section class="listbox">
+    <div class="filters">
+      <span class="dim">Show:</span>
+      <button data-f="first" class="f on">unsure first</button>
+      <button data-f="removal" class="f">removals</button>
+      <button data-f="take" class="f">takes</button>
+      <button data-f="broll" class="f">B-roll</button>
+      <button data-f="gif_slot" class="f">GIF slots</button>
+      <button data-f="sfx" class="f">sounds</button>
+      <button data-f="zoom" class="f">zooms</button>
+      <button data-f="text" class="f">text</button>
+      <button data-f="music" class="f">music</button>
+      <span id="count" class="dim right"></span>
+    </div>
+    <table id="list"><tbody></tbody></table>
+  </section>
+</main>
+
+<main id="ab" class="tabpage hidden"><div id="abbox"></div></main>
+<main id="rules" class="tabpage hidden"><div id="rulesbox"></div></main>
+
+<div id="modal" class="modal hidden"><div class="modalbox"><div id="modaltext"></div><div class="modalbtns" id="modalbtns"></div></div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

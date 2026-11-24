@@ -121,9 +121,8 @@ def plan_input(pdir, quiet=False):
         save_json(pdir / 'broll' / 'face.json', face)
     film = project.get('film') or {}
     style, _ = style_lines(settings().get('style', 'movie-review'))
-    rules = (pdir / 'rules.md') if (pdir / 'rules.md').exists() else (ROOT / 'rules.md')
-    rule_txt = ' '.join(ln.strip('- ').strip() for ln in rules.read_text(encoding='utf-8').splitlines()
-                        if ln.strip().startswith('-')) if rules.exists() else '(none yet)'
+    from .studio import rules_line
+    rule_txt = rules_line(pdir)                         # your learned rules (rules.md), retired ones left out
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", style, f'RULES: {rule_txt}',
@@ -206,6 +205,7 @@ def check_plan(pdir, quiet=False):
         if not span:
             problems.append(f"{iid}: \"{an.get('say')}\" is not said in {an.get('line')}")
             continue
+        it.pop('dropped', None)                         # (words brought back with `keep` bring the item back)
         if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
             it['dropped'] = 'its words were cut out of the clean video'
             continue
@@ -543,17 +543,25 @@ def sheets(pdir, plan, finds):
 # ---------------------------------------------------------------- placing on V2
 
 def merge_picks(pdir):
+    """The judges' answers (judge-NN.json) joined into picks.json, with your own choices from the review studio
+    (broll/owner-picks.json: a candidate, a trim, or none) laid over them."""
     judges = sorted((pdir / 'broll').glob('judge-*.json'))
     if not judges:
-        return load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
-    out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
-    for j in judges:
-        d = load_json(j) or {}
-        out['picks'] += d.get('picks', [])
-        q = d.get('quick_check') or {}
-        out['quick_check']['ok'] += q.get('ok', [])
-        out['quick_check']['reject'] += q.get('reject', [])
-    save_json(pdir / 'picks.json', out)
+        out = load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
+    else:
+        out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
+        for j in judges:
+            d = load_json(j) or {}
+            out['picks'] += d.get('picks', [])
+            q = d.get('quick_check') or {}
+            out['quick_check']['ok'] += q.get('ok', [])
+            out['quick_check']['reject'] += q.get('reject', [])
+        save_json(pdir / 'picks.json', out)
+    mine = (load_json(pdir / 'broll' / 'owner-picks.json', {}) or {}).get('items') or {}
+    if mine:
+        out = {**out, 'picks': [p for p in out['picks'] if p.get('item') not in mine] +
+               [{'item': iid, **v, 'sure': True, 'by': 'you'} for iid, v in mine.items()],
+               'quick_check': {**out['quick_check'], 'ok': [i for i in out['quick_check']['ok'] if i not in mine]}}
     return out
 
 
@@ -672,7 +680,7 @@ def place(pdir, quiet=False):
     words = load_json(pdir / 'transcript' / 'words.json') or []
     tl_fps = rate(timeline['fps'])
     total = float(Fraction(timeline['frames']) / tl_fps)
-    items = {it['id']: it for it in plan['items'] if not it.get('dropped') and 'at' in it}
+    items = {it['id']: it for it in plan['items'] if not it.get('dropped') and not it.get('removed_by_you') and 'at' in it}
     keep_zones = [(it['at'], it['at'] + float(it.get('dur', 0))) for it in items.values() if it['type'] == 'keep_face']
     v1_cuts = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
     gaps = word_gaps(timeline, words)

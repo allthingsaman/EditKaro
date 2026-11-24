@@ -15,10 +15,10 @@ clips, images, references and effects.
 | Phase | What it does | Status |
 |---|---|---|
 | 1. Clean cut | Removes the bad takes, fumbles, repeated lines and dead air. Keeps every line you said once, and the best take of every line you said twice. | **built** |
-| 2. Learn a style | Measures how your favourite channels edit: how often they cut, when B-roll appears, memes, sound effects, music, zooms. | planned |
-| 3. B-roll | When you name something ("take the new Batman movie..."), shows it: a clip, an image, a still. Covers moments where your face doesn't look good. Leaves clear markers where a GIF or meme should go. | planned |
-| 4. Polish | Zooms, sound effects, music, text pop-ups and slow motion on pictures, matched to the style. | planned |
-| 5. Review and learning | A local page where you approve or swap every decision. Your corrections become rules for the next video. | planned |
+| 2. Learn a style | Measures how your favourite channels edit: how often they cut, when B-roll appears, memes, sound effects, music, zooms. | **built** |
+| 3. B-roll | When you name something ("take the new Batman movie..."), shows it: a clip, an image, a still. Covers moments where your face doesn't look good. Leaves clear markers where a GIF or meme should go. | **built** |
+| 4. Polish | Zooms, sound effects, music, text pop-ups and slow motion on pictures, matched to the style. | **built** |
+| 5. Review and learning | A local page where you approve or swap every decision. Your corrections become rules for the next video. | **built** |
 
 ## Editing, not clipping
 Your other tool, ClipKaro, keeps only the best moments of a long video and makes them into shorts.

@@ -1,7 +1,22 @@
 # Phase 5: the review studio and learning
 
-> **Status: planned, not built yet (documented 2026-11-17).**
-> This page is the build spec for Phase 5. Library versions are confirmed when the phase is built.
+> **Status: built (0.5.0, 24 Nov 2026), tried on a public conversation through the real server.** Differences from the
+> plan below:
+> - Your B-roll choices go to `broll/owner-picks.json` (laid over the judges' answers), so a new `broll --place` keeps
+>   them; an item you remove is marked `removed_by_you` in `plan.json`. A wish becomes a plan item `W1`, `W2` ... (a
+>   purple marker) and waits in `for-claude.json` for its search.
+> - Each punch-in on the timeline records which `polish.json` zoom it came from (`beat`), so the studio lists them as
+>   Z1, Z2 ...
+> - A failed step (say `cut --check` after a take swap that loses your only complete line) takes your change back by
+>   itself: the files as before, built again; the page says why.
+> - Corrections remember which apply they came from; an undone apply's corrections are marked "(undone)" for Claude.
+> - The planners get only active rules (retired ones left out); `studio --rules --add / --retire` change `rules.md`.
+> - Library versions (24 Nov 2026): Starlette 1.10.0, uvicorn 0.54.0, httpx 0.28.1 (tests), all BSD-3-Clause, the same
+>   PostKaro uses.
+> - Not built yet: YouTube retention (waits for PostKaro's read-back), dragging B-roll edges on the strip (trim by
+>   numbers), keeping a pause from the page.
+>
+> Below: the plan as written on 2026-11-17.
 
 - **Command:** `python run.py studio <project>`
 - **Build time:** about 1 week

@@ -5,11 +5,13 @@ cut, and hands it to DaVinci Resolve for finishing. When the user gives a raw vi
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
 
-Status: **Phases 1-4 are built (the clean cut, the style card, B-roll, polish: 0.4.0); Phase 5 (review studio) is next** (2026-11-24: the owner
+Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); next is the first
+stable release, after the owner tests everything** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
-text", "finish the edit"): **use the `polish` skill**. Phase 5 (review studio) is documented in `docs/phase-5-review-studio.md`.
+text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
+shorts): **use the `studio` skill**.
 
 ## The owner's standing rules (always)
 1. **Research online first.** Before choosing a library or model, or when a problem forces a choice,
