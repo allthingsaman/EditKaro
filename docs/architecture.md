@@ -117,8 +117,9 @@ A1 and the markers.
   "stats": {"raw": 2291.4, "clean": 1928.4, "pieces": 655, "pauses": 290, "pause_saved": 271.2, "fillers": 4}
 }
 ```
-- **Tracks:** V1 your camera (A-roll); V2 B-roll (Phase 3); V3 text and overlays (Phase 4); A1 your
-  voice; A2 music (Phase 4); A3 sound effects (Phase 4).
+- **Tracks:** V1 your camera (A-roll; Phase 4's zooms are kept beside it in `timeline.json` "zooms" and cut into
+  the clips only when the Resolve files are written); V2 B-roll (Phase 3); V3 text pop-ups and V4 the logo (Phase 4);
+  A1 your voice; A2 music (Phase 4); A3 sound effects (Phase 4). The outro (Phase 4) follows the last frame.
 - **Times** in seconds, snapped to the source's frame grid, plus the exact frame numbers (`in_f`,
   `out_f` in the file's frames; `rec_f`, `len_f` in timeline frames). V1 and A1 items of one piece have
   the same frames, so Resolve keeps picture and sound linked.

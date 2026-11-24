@@ -43,6 +43,7 @@ COMMANDS = {
     'gpu': 'editkaro.gpu',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
+    'polish': 'editkaro.polish',
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

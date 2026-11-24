@@ -10,7 +10,8 @@ original files (never from the Resolve edit copies).
 
 "jump zoom": a jump cut is a cut inside one continuous shot of you, so the picture jumps a little. A
 subtle zoom-in on every other piece hides the jump. It is only in clean.mp4: the Resolve timeline
-always gets plain cuts (add zooms there if you like).
+always gets plain cuts (add zooms there if you like). After Phase 4 (`polish --build`), the timeline's
+own zooms are used instead (punch-ins centred on your face, and the jump zoom), here and in Resolve.
 
 How (memory stays small for any length): the picture is made in chunks of pieces, each one ffmpeg run
 that picks the kept frames by number (frame-exact); the sound is cut sample-exact in Python with a
@@ -83,8 +84,29 @@ def frames_expr(ranges):
     return '+'.join(f'between(n,{a},{b})' for a, b in ranges)
 
 
-def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path):
-    """One chunk of pieces -> an H.264 file with exactly sum(len_f) frames."""
+def piecewise(spans, default):
+    """An ffmpeg expression: value v while the frame number n is inside [a, b] of one of the spans [(a, b, v)]."""
+    e = str(default)
+    for a, b, v in reversed(spans):
+        e = f'if(between(n,{a},{b}),{v},{e})'
+    return e
+
+
+def chunk_zooms(chunk, zoom_list):
+    """Phase 4's zoom stretches inside one chunk, in the chunk's own frame numbers: [(n0, n1, scale, cx, cy)]."""
+    r0 = chunk[0]['rec_f']
+    r1 = chunk[-1]['rec_f'] + chunk[-1]['len_f']
+    out = []
+    for z in zoom_list:
+        a, b = max(z['f0'], r0), min(z['f1'], r1)
+        if b > a and z['scale'] > 1.0:
+            out.append((a - r0, b - r0 - 1, z['scale'], z['cx'], z['cy']))
+    return out
+
+
+def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path, zoom_spans=None):
+    """One chunk of pieces -> an H.264 file with exactly sum(len_f) frames. zooms: Phase 1's jump zoom (every
+    other piece); zoom_spans: Phase 4's zooms [(n0, n1, scale, cx, cy)], each centred on its own point."""
     t0 = chunk[0]['src_in']
     t1 = chunk[-1]['src_out']
     sel, zsel, n = [], [], 0
@@ -96,7 +118,13 @@ def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path):
         n += it['len_f']
     vf = [f'fps={tl_fps.numerator}/{tl_fps.denominator}', f"select='{frames_expr(sel)}'", 'setpts=N/FRAME_RATE/TB',
           f'scale={W}:{H}:force_original_aspect_ratio=decrease', f'pad={W}:{H}:(ow-iw)/2:(oh-ih)/2']
-    if zsel:
+    if zoom_spans:
+        z = piecewise([(a, b, s) for a, b, s, _, _ in zoom_spans], 1)
+        cx = piecewise([(a, b, x) for a, b, _, x, _ in zoom_spans], 0.5)
+        cy = piecewise([(a, b, y) for a, b, _, _, y in zoom_spans], 0.5)
+        vf += [f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame",
+               f"crop={W}:{H}:'clip({cx}*iw-{W}/2,0,iw-{W})':'clip({cy}*ih-{H}/2,0,ih-{H})'"]
+    elif zsel:
         z = f'if({frames_expr(zsel)},{scale},1)'
         vf += [f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame",
                f"crop={W}:{H}:'(iw-{W})/2':'(ih-{H})*{ZOOM_Y}'"]
@@ -206,15 +234,18 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
     t_start = time.time()
     duration = float(Fraction(timeline['frames']) / tl_fps)
     if not quiet:
-        print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}"
-              + (', jump zoom' if zoom_on else ''), flush=True)
-    zooms = zoom_flags(items, zoom_on)
+        z_note = (f", {sum(1 for z in timeline['zooms'] if z['kind'] == 'punch')} punch-in piece(s) (polish)"
+                  if timeline.get('zooms') is not None else ', jump zoom' if zoom_on else '')
+        print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}{z_note}", flush=True)
+    polished = timeline.get('zooms') is not None              # Phase 4 laid its zooms: they replace the jump zoom
+    zooms = zoom_flags(items, zoom_on and not polished)
     parts, done, last_print = [], 0, time.time()
     k = 0
     for n, ch in enumerate(chunks(items, timeline)):
         src = timeline['media'][ch[0]['media']]['path']
         out = work / f'v{n:04d}.mp4'
-        video_chunk(src, ch, zooms[k:k + len(ch)], tl_fps, W, H, scale, enc_args, out)
+        video_chunk(src, ch, zooms[k:k + len(ch)], tl_fps, W, H, scale, enc_args, out,
+                    zoom_spans=chunk_zooms(ch, timeline['zooms']) if polished else None)
         k += len(ch)
         parts.append(out)
         done += sum(it['len_f'] for it in ch)
@@ -237,7 +268,8 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
     shutil.rmtree(work, ignore_errors=True)
     if not quiet:
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
-    if timeline['tracks'].get('V2') or any(m.get('by') == 'broll' for m in timeline['markers']):
+    if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'A2', 'A3')) or timeline.get('outro') \
+            or any(m.get('by') == 'broll' for m in timeline['markers']):
         from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards
         make_preview(pdir, timeline, out, enc_args, quiet=quiet)
     return out

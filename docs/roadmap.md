@@ -9,7 +9,7 @@ goes into [test.md](test.md); you test everything once before the first stable r
 | 1 | **Clean cut** and the export to DaVinci Resolve | **built** (2026-11-17); tested on made-up video and your voice sample |
 | 2 | **Style card**: how PJ Explained, BnfTV and ComicVerse edit | **built** (2026-11-24); measured on 6 of their videos |
 | 3 | **B-roll**: movie clips, pictures, GIF slots, covering weak face moments | **built** (2026-11-24); tried on a public 5:37 Hinglish conversation ([phase-3-broll.md](phase-3-broll.md)) |
-| 4 | **Polish**: zooms, sound effects, music, text, picture motion, matched to the style card, built in DaVinci Resolve | planned ([phase-4-polish.md](phase-4-polish.md)) |
+| 4 | **Polish**: zooms, sound effects, music, text, picture motion, matched to the style card, built in DaVinci Resolve | **built** (2026-11-24); tried on the same conversation; the one-click build in Resolve ([phase-4-polish.md](phase-4-polish.md)) |
 | 5 | **Review studio** and learning from your corrections | planned ([phase-5-review-studio.md](phase-5-review-studio.md)) |
 
 ## What is done
@@ -21,6 +21,9 @@ goes into [test.md](test.md); you test everything once before the first stable r
 - **Phase 3:** `broll` ([usage.md](usage.md)); the `broll` skill, the `editkaro-broll-planner` and
   `editkaro-asset-judge` helpers; `preview.mp4`, `todo.md`, `credits.md`, `resolve/candidates.otio`. Not built yet:
   inserts (a film clip with its own sound between two lines) and "eyes closed" in the face check.
+- **Phase 4:** `polish` ([usage.md](usage.md)); the `polish` skill; `preview.mp4` with everything, `style-check.txt`,
+  `resolve/edit.json` and the one-click script (Workspace > Scripts > EditKaro). Not built yet: split screens, the
+  pop animation on text, voice cleanup (optional).
 
 ## What waits on you
 1. **A raw video of yours** (recorded on the S25; see [test.md](test.md)): then everything is tested on it.
@@ -33,7 +36,7 @@ goes into [test.md](test.md); you test everything once before the first stable r
 | 1 Clean cut | about 20-35k (to be measured on your footage) | Claude reads only `takes.txt` (the likely mistakes with one line of context), not the transcript; long footage is split into parts for helper agents |
 | 2 Style card | about 80-100k per hour of reference video, once per channel set (not per video) | contact sheets (30 thumbnails in one image) instead of video; numbers measured by code |
 | 3 B-roll | **measured on the trial: about 6k per B-roll item for the judges** (25 items in 5 minutes: 145-160k for two judges); a 20-minute review with 60-80 items: about 400-500k, plus the planner. The most of all phases | the plan reads the clean transcript once; the judge sees only contact sheets of the top candidates; strong official finds go on quick-check sheets (12 to a picture). To lower it later: fewer items per minute in the plan, more quick checks |
-| 4 Polish | about 40-50k | mostly code, from the style card; Claude marks emphasis and jokes |
+| 4 Polish | **on the trial: about 10k of reading and writing for a 5-minute video** (122 lines in, the plan out; real usage is a few times that, as ClipKaro measured); about 40k of it for 20 minutes | mostly code, from the style card; Claude marks emphasis and jokes |
 | 5 Review studio | about 10-30k per review, shrinking as the rules learn | your clicks are applied by code; Claude only writes the rules in plain words |
 
 Phase 1's figure is an estimate until the first real video; the measured number will be written here.

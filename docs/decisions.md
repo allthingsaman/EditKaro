@@ -107,6 +107,18 @@ section, never rewritten, so the history stays readable.
 - **The judge's two "no" answers (24 Nov):** `pick: null` = nothing fits (the wrong film or person); a pick with
   `"sure": false` = probably right, so it waits in `candidates.otio` for you, never on the timeline.
 
+- **Phase 4 follows the card, and punch-ins are cut in (24 Nov).** The movie-review card's channels punch in about
+  once a minute at about 127 %, show 2.5 text pop-ups a minute, almost never put music under speech (2 %), never
+  animate stills and use no whooshes on B-roll: Phase 4 does the same by default. A punch-in is a fixed zoom cut in
+  on a word (what the channels do, and the one form Resolve takes from a timeline file).
+- **The one-click build in Resolve (24 Nov):** `export` copies a script into Resolve's Scripts folder
+  (Workspace > Scripts > EditKaro); it builds the timeline with the zooms set in the Inspector. Free Resolve runs it
+  from inside Resolve.
+- **Sounds, music and the logo come from ClipKaro's folders** when EditKaro's own are empty (one set for both tools);
+  settings.json `sounds_folder`, `music_folder`, `brand_folder` change that.
+- **Voice cleanup waits for your first recording (24 Nov):** optional and off by default; the clip-on microphone may
+  make it unneeded. The best option found (DeepFilterNet3) is in research.md, section 12.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

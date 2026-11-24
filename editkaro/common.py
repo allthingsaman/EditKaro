@@ -45,6 +45,16 @@ DEFAULT_SETTINGS = {
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop
     'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
+    # Phase 4 (polish)
+    'sounds_folder': '',         # your sound effects, one folder per mood ('' = EditKaro's sounds/, or ClipKaro's
+                                 # next to EditKaro when EditKaro's is empty)
+    'music_folder': '',          # your music, one folder per mood (same rule)
+    'brand_folder': '',          # logo.png and outro.mp4 (same rule)
+    'max_zoom': 0,               # the strongest punch-in (0 = by the footage: 120 % for 1080p, 150 % for 4K)
+    'still_motion': 'auto',      # still pictures zoom slowly: auto (if the style card's channels do it) | true | false
+    'logo': True,                # your logo in a corner, 70 % visible (when brand/logo.png exists)
+    'logo_corner': 'bottom-right',
+    'outro': True,               # your outro after the last line (when brand/outro.mp4 exists)
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
@@ -62,11 +72,13 @@ def die(msg):
 
 
 def settings():
+    """DEFAULT_SETTINGS, then settings.json, then (tests) the file named by EDITKARO_SETTINGS."""
     s = dict(DEFAULT_SETTINGS)
-    try:
-        s.update(load_json(ROOT / 'settings.json', {}) or {})
-    except (ValueError, OSError) as e:
-        print(f'   ! settings.json ignored ({e})')
+    for path in [ROOT / 'settings.json'] + ([Path(os.environ['EDITKARO_SETTINGS'])] if os.environ.get('EDITKARO_SETTINGS') else []):
+        try:
+            s.update(load_json(path, {}) or {})
+        except (ValueError, OSError) as e:
+            print(f'   ! {path.name} ignored ({e})')
     return s
 
 

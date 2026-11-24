@@ -28,6 +28,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import numpy as np
+from fractions import Fraction
 
 from .common import die, fmt_ts, load_json, project_dir, rate
 from .timeline import INSIDE, word_range
@@ -197,14 +198,15 @@ def check(pdir):
             import opentimelineio as otio
             t = otio.adapters.read_from_file(str(otio_path))
             dur = t.duration().to_seconds()
-            if abs(dur - timeline['duration']) > frame + 1e-3:
-                fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"]:.3f} s')
+            outro_s = float(Fraction((timeline.get('outro') or {}).get('len_f') or 0) / rate(timeline['fps']))
+            if abs(dur - timeline['duration'] - outro_s) > frame + 1e-3:
+                fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"] + outro_s:.3f} s')
             else:
                 ok.append(f'timeline.otio reads back ({len(list(t.tracks[0].find_clips()))} clips with their sound, '
-                          f'{fmt_ts(dur)})')
+                          f'{fmt_ts(dur)}' + (', with the outro' if outro_s else '') + ')')
             if clean.exists():
                 v, _ = stream_lengths(clean)
-                if v is not None and abs(v - dur) > frame + 1e-3:
+                if v is not None and abs(v + outro_s - dur) > frame + 1e-3:
                     fail.append(f'timeline.otio ({dur:.3f} s) and clean.mp4 ({v:.3f} s) differ by more than a frame')
             n_mark = len(t.tracks.markers)
             missing = sorted({path_of_url(c.media_reference.target_url) for c in t.find_clips()
@@ -218,9 +220,10 @@ def check(pdir):
             n_mark = None
         try:
             root = ET.parse(xml_path).getroot()
-            tracks = root.findall('.//video/track')         # V1, then V2 (B-roll) when there is any
+            from .export import v1_pieces
+            tracks = root.findall('.//video/track')         # V1 (cut at Phase 4's zooms), then V2-V4 when used
             got = [len(t.findall('clipitem')) for t in tracks]
-            want = [len(timeline['tracks']['V1'])] + ([len(timeline['tracks']['V2'])] if timeline['tracks'].get('V2') else [])
+            want = [len(v1_pieces(timeline))] + [len(timeline['tracks'][k]) for k in ('V2', 'V3', 'V4') if timeline['tracks'].get(k)]
             if got != want:
                 fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
                             f"the timeline {' + '.join(map(str, want))}")
@@ -231,7 +234,7 @@ def check(pdir):
         active = [r for r in removals if not r.get('restored')]
         unsure_kept = [m for m in timeline['markers'] if m['kind'] == 'unsure-kept']
         want = len(active) + len(unsure_kept)
-        base = [m for m in timeline['markers'] if m.get('by') != 'broll']     # Phase 3's markers are checked below
+        base = [m for m in timeline['markers'] if m.get('by') not in ('broll', 'polish')]   # Phases 3-4: checked below
         if len(base) != want:
             fail.append(f"{len(base)} markers, but {len(active)} removals + {len(unsure_kept)} unsure")
         elif n_mark is not None and n_mark != len(timeline['markers']):
@@ -248,6 +251,8 @@ def check(pdir):
     if short:
         look.append(f'{len(short)} piece(s) shorter than 0.3 s (first at {fmt_ts(short[0]["rec_in"])} in the clean video)')
     broll_checks(pdir, timeline, frame, fail, look, ok)
+    if timeline.get('polish'):
+        polish_checks(pdir, timeline, fail, look, ok)
     return fail, look, ok
 
 
@@ -284,6 +289,59 @@ def broll_checks(pdir, timeline, frame, fail, look, ok):
     if not (bad or over or missing or uncredited):
         ok.append(f"B-roll: {len(v2)} on V2, {sum(m['color'] == 'purple' for m in bm)} still needed, "
                   f"{sum(m['color'] == 'blue' for m in bm)} GIF slot(s); files, overlaps, todo.md and credits.md checked")
+
+
+def polish_checks(pdir, timeline, fail, look, ok):
+    """Phase 4: the preview's loudness and peak, the music dipping under the voice, no sound effect louder than the
+    voice, every file on V3/V4/A2/A3 there, and the one-click plan for Resolve."""
+    import soundfile as sf
+    pv = pdir / 'preview.mp4'
+    sig = (timeline.get('polish') or {}).get('sig')
+    if not pv.exists():
+        fail.append(f'no preview.mp4: python run.py render {pdir.name}')
+    elif sig and (load_json(pdir / '.preview.json', {}) or {}).get('sig') != sig:
+        fail.append(f'preview.mp4 does not show the latest polish: python run.py render {pdir.name}')
+    else:
+        ms = media_stats(pv)
+        if ms['lufs'] is None or abs(ms['lufs'] - LUFS_TARGET) > LUFS_CHECK:
+            fail.append(f"preview.mp4 loudness {ms['lufs']} LUFS (should be about {LUFS_TARGET:.0f})")
+        elif ms['peak'] is not None and ms['peak'] > MAX_TP:
+            fail.append(f"preview.mp4 peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
+        else:
+            ok.append(f"preview.mp4 (voice + music + sounds): {ms['lufs']:.1f} LUFS, peaks {ms['peak']:.1f} dBFS")
+    missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
+               if not Path(timeline['media'][it['media']]['path']).exists()]
+    if missing:
+        fail.append(f"polish file(s) missing: {', '.join(missing[:5])} (python run.py polish {pdir.name} --build)")
+    fps = rate(timeline['fps'])
+    bed = timeline['tracks'].get('A2') or []
+    if bed:                                                # measured by polish --build: dry music vs ducked, under the voice
+        duck = bed[0].get('duck_db')
+        if duck is None:
+            ok.append('the music under your voice: not measured (they never meet)')
+        else:
+            (ok if duck >= 6 else fail).append(f'the music is {duck:.1f} dB lower while you speak'
+                                               + ('' if duck >= 6 else ' (should be at least 6)'))
+    sfx = timeline['tracks'].get('A3') or []
+    if sfx:
+        voice_peak = (media_stats(pdir / 'clean.mp4') or {}).get('peak') if (pdir / 'clean.mp4').exists() else None
+        loud = []
+        for it in sfx:
+            y, _ = sf.read(timeline['media'][it['media']]['path'], always_2d=True)
+            pk = 20 * np.log10(np.abs(y).max() + 1e-9)
+            if voice_peak is not None and pk > voice_peak + 0.5:
+                loud.append(f"{it.get('id')} ({pk:.1f} dB)")
+        (look.append(f"sound(s) louder than your voice's peak ({voice_peak:.1f} dB): {', '.join(loud)}") if loud else
+         ok.append(f'{len(sfx)} sound effect(s), none louder than your voice'))
+    plan = load_json(pdir / 'resolve' / 'edit.json')
+    if plan:
+        from .export import v1_pieces
+        want = len(v1_pieces(timeline)) + sum(len(timeline['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
+        (ok.append(f"edit.json: {len(plan['clips'])} clips for the one-click build in Resolve") if len(plan['clips']) == want else
+         fail.append(f"edit.json has {len(plan['clips'])} clips, the timeline {want}: python run.py export {pdir.name}"))
+    for ln in (timeline.get('polish') or {}).get('report') or []:
+        if 'skipped' in ln or 'longer than' in ln:
+            look.append('polish: ' + ln)
 
 
 def main():

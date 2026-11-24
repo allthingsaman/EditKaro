@@ -1,0 +1,457 @@
+"""Phase 4 (polish) tests: no speech model, no internet; small made-up pictures and sounds.
+
+    python run.py test
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from fractions import Fraction
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from editkaro import export, polish  # noqa: E402
+
+SR = 48000
+
+
+def tl(n_pieces=4, piece_f=100, fps='25/1', W=640, H=360):
+    """A made-up timeline: n pieces of one take on V1, 4 s each at 25 fps."""
+    v1, a1 = [], []
+    for k in range(n_pieces):
+        it = {'media': 'm1', 'src_in': 10.0 + k * 5, 'src_out': 10.0 + k * 5 + piece_f / 25, 'rec_in': k * piece_f / 25,
+              'rec_f': k * piece_f, 'len_f': piece_f, 'rec_range': [10.0 + k * 5, 10.0 + k * 5 + piece_f / 25]}
+        v1.append(it)
+        a1.append(dict(it))
+    return {'version': 1, 'fps': fps, 'width': W, 'height': H, 'frames': n_pieces * piece_f,
+            'duration': n_pieces * piece_f / 25, 'built': 'b1',
+            'media': {'m1': {'path': '/x/raw.mp4', 'fps': fps, 'duration': 100.0, 'kind': 'raw', 'width': 1920, 'height': 1080}},
+            'tracks': {'V1': v1, 'V2': [], 'V3': [], 'A1': a1, 'A2': [], 'A3': []}, 'markers': [], 'removed': []}
+
+
+def tone(path, dur, freq=440.0, amp=0.3, bursts=None):
+    """A sine tone as a wav; bursts=[(a, b)] keeps it only inside those seconds (a made-up voice)."""
+    import soundfile as sf
+    t = np.arange(int(dur * SR)) / SR
+    x = (amp * np.sin(2 * np.pi * freq * t)).astype(np.float32)
+    if bursts is not None:
+        keep = np.zeros_like(x)
+        for a, b in bursts:
+            keep[int(a * SR):int(b * SR)] = 1
+        x *= keep
+    sf.write(str(path), np.stack([x, x], axis=1), SR)
+    return path
+
+
+def level_db(x):
+    return 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
+
+
+class Zooms(unittest.TestCase):
+    def test_punch_ins_jump_zoom_and_the_face(self):
+        t = tl(6)                                                               # 24 s
+        centres = {0: (0.62, 0.40), 1: (0.5, 0.45), 2: None, 3: (0.98, 0.5)}
+        card = {'zoom': {'scale': {'target': 1.27}}}
+        beats = [(4.4, 6.0, 'emphasis'), (9.0, 9.2, 'short line'), (13.8, 22.0, 'long line')]
+        with mock.patch.object(polish, 'settings', return_value={'jump_zoom': True, 'jump_zoom_scale': 1.08}):
+            z = polish.plan_zooms(t, beats, centres, card, lambda a, b: 0.0)
+        punch = [x for x in z if x['kind'] == 'punch']
+        self.assertEqual(punch[0]['f0'], 110)                                   # cut in on the word (4.4 s)
+        self.assertEqual(punch[0]['f1'], 150)                                   # until the line ends (6.0 s)
+        self.assertEqual(punch[0]['scale'], 1.2)                                # the card's 127 %, capped for 1080p
+        self.assertEqual(punch[1]['f1'] - punch[1]['f0'], 25)                   # a short line: held at least 1 s
+        long_one = [x for x in punch if x['why'] == 'long line']
+        self.assertEqual(sum(x['f1'] - x['f0'] for x in long_one), 125)         # at most 5 s ...
+        self.assertEqual(len(long_one), 2)                                      # ... split at the V1 cut (16 s)
+        self.assertNotEqual(punch[0]['scale'], punch[1]['scale'])               # punch levels rotate
+        jump = [x for x in z if x['kind'] == 'jump']
+        self.assertTrue(all(x['scale'] == 1.08 for x in jump))
+        self.assertFalse(any(x['f0'] < 150 and x['f1'] > 110 for x in jump))    # the punch replaces the jump zoom
+        for x in z:                                                             # the zoomed picture stays in the frame
+            half = 0.5 / x['scale']
+            self.assertTrue(half - 1e-6 <= x['cx'] <= 1 - half + 1e-6 and half - 1e-6 <= x['cy'] <= 1 - half + 1e-6)
+
+    def test_no_punch_under_full_screen_broll_and_4k_limit(self):
+        t = tl()
+        with mock.patch.object(polish, 'settings', return_value={'jump_zoom': False}):
+            z = polish.plan_zooms(t, [(2.0, 3.0, 'x')], {}, {}, lambda a, b: 1.0)
+            self.assertEqual(z, [])                                             # hidden by B-roll: no zoom at all
+            t['media']['m1']['height'] = 2160
+            self.assertEqual(polish.max_zoom(t), 1.5)
+
+    def test_render_expression_and_chunk_frames(self):
+        from editkaro import render
+        e = render.piecewise([(0, 9, 1.2), (20, 29, 1.1)], 1)
+        self.assertEqual(e, 'if(between(n,0,9),1.2,if(between(n,20,29),1.1,1))')
+        chunk = tl()['tracks']['V1'][1:3]                                       # frames 100-299
+        zs = [{'f0': 90, 'f1': 120, 'scale': 1.2, 'cx': 0.5, 'cy': 0.4}, {'f0': 250, 'f1': 400, 'scale': 1.1, 'cx': 0.6, 'cy': 0.5}]
+        self.assertEqual(render.chunk_zooms(chunk, zs), [(0, 19, 1.2, 0.5, 0.4), (150, 199, 1.1, 0.6, 0.5)])
+
+
+class TextAndLogo(unittest.TestCase):
+    def test_text_inside_the_safe_area_and_hindi(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            for text in ('The Batman (2022)', 'रामायण (2026)', 'A very long film title that goes on and on and on'):
+                png = Path(d) / 't.png'
+                x, y, w, h = polish.text_png(png, text, 1280, 720, 'left', 'film_title')
+                a = np.asarray(Image.open(png))
+                self.assertEqual(a.shape, (720, 1280, 4))
+                ys, xs = np.where(a[..., 3] > 0)
+                self.assertGreaterEqual(xs.min(), int(1280 * polish.SAFE) - 1, text)
+                self.assertLessEqual(xs.max(), 1280 - int(1280 * polish.SAFE * 0.5), text)
+                self.assertLessEqual(ys.max(), 720 - int(720 * polish.SAFE), text)
+                white = (a[..., :3] > 230).all(axis=2) & (a[..., 3] > 200)
+                self.assertGreater(white.sum(), 200, text)                       # letters drawn (no empty boxes)
+            x2, _, w2, _ = polish.text_png(Path(d) / 'r.png', 'Right side', 1280, 720, 'right')
+            self.assertGreater(x2, 640)                                          # away from a face on the left
+
+    def test_logo_is_70_percent_and_its_plain_background_goes(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / 'logo.png'
+            img = Image.new('RGB', (200, 100), (255, 255, 255))
+            img.paste((200, 0, 0), (50, 25, 150, 75))
+            img.save(src)
+            out = Path(d) / 'l.png'
+            polish.logo_png(src, out, 1280, 720)
+            a = np.asarray(Image.open(out))
+            red = (a[..., 0] > 150) & (a[..., 1] < 60)
+            self.assertTrue(red.any())
+            self.assertAlmostEqual(np.median(a[red][..., 3]) / 255, 0.7, delta=0.02)    # inside (the edges are softer)
+            near_white = (a[..., :3] > 240).all(axis=2) & (a[..., 3] > 0)
+            self.assertFalse(near_white.any())                                   # the white around it is see-through
+            ys, xs = np.where(a[..., 3] > 0)
+            self.assertGreater(xs.min(), 640)                                    # bottom right
+            self.assertGreater(ys.min(), 360)
+
+
+class SoundEffects(unittest.TestCase):
+    def test_peak_on_the_word_gaps_and_rotation(self):
+        cat = [{'path': f'/s/funny{k}.mp3', 'mood': 'funny', 'length': 1.0, 'peak': 0.3, 'norm_db': 2.0} for k in range(3)]
+        cat.append({'path': '/s/boom.mp3', 'mood': 'shock', 'length': 4.0, 'peak': 0.5, 'norm_db': 0.0})
+        cues = [(5.0, 'funny', 'joke', 'S1'), (5.3, 'funny', 'too close', 'S2'), (9.0, 'funny', 'joke', 'S3'),
+                (12.0, 'shock', 'reveal', 'S4'), (14.0, 'nothing', 'no files', 'S5'), (0.2, 'shock', 'at the start', 'S6')]
+        got = polish.place_sfx(cues, cat)
+        ids = [g['id'] for g in got]
+        self.assertEqual(ids, ['S6', 'S1', 'S3', 'S4'])                        # too close and no-file moods skipped
+        s1 = next(g for g in got if g['id'] == 'S1')
+        self.assertAlmostEqual(s1['start'] + 0.3, 5.0)                          # the loudest point on the word
+        self.assertEqual(s1['gain_db'], polish.GAIN['funny'] + 2.0)             # the mood's level, after the peak is set
+        self.assertNotEqual(s1['path'], next(g for g in got if g['id'] == 'S3')['path'])   # never twice in a row
+        self.assertEqual(next(g for g in got if g['id'] == 'S4')['length'], polish.SFX_MAX_S)
+        s6 = next(g for g in got if g['id'] == 'S6')
+        self.assertEqual((s6['start'], s6['offset']), (0.0, 0.3))               # the lead-in is skipped at 0:00
+        quiet = polish.place_sfx(cues, cat, quiet_parts=[(8.0, 13.0)])
+        self.assertNotIn('S3', [g['id'] for g in quiet])
+
+    def test_trimmed_file_has_the_level(self):
+        import soundfile as sf
+        with tempfile.TemporaryDirectory() as d:
+            src = tone(Path(d) / 'boom.wav', 3.0, amp=1.0)
+            cue = {'path': str(src), 'offset': 0.0, 'length': 2.0, 'gain_db': -12.0}
+            x, sr = sf.read(str(polish.write_sfx(cue, Path(d) / 'S1.wav')))
+            self.assertAlmostEqual(len(x) / sr, 2.0, delta=0.01)
+            self.assertAlmostEqual(20 * np.log10(np.abs(x[: sr // 2]).max()), -12.0, delta=0.5)
+            self.assertLess(np.abs(x[-200:]).max(), 0.05)                       # faded out
+
+
+class MusicBed(unittest.TestCase):
+    def test_ducked_under_the_voice(self):
+        """A made-up voice (tone bursts) and made-up music: the music is at least 6 dB lower while the voice plays."""
+        import soundfile as sf
+        with tempfile.TemporaryDirectory() as d:
+            music = Path(d) / 'music' / 'chill'
+            music.mkdir(parents=True)
+            tone(music / 'lofi.wav', 30.0, freq=220.0, amp=0.2)
+            voice = tone(Path(d) / 'voice.wav', 20.0, freq=1000.0, amp=0.5, bursts=[(5, 9), (14, 17)])
+            with mock.patch.object(polish, 'settings', return_value={'music_folder': str(Path(d) / 'music')}):
+                got = polish.build_bed([(0.0, 20.0, 'chill')], voice, Path(d) / 'bed.wav', 20.0, -21.0)
+            self.assertIsNotNone(got)
+            self.assertGreater(got[2], 6.0)                                     # measured while building: under the voice
+            self.assertFalse((Path(d) / 'dry.wav').exists())
+            x, sr = sf.read(str(Path(d) / 'bed.wav'))
+            self.assertEqual(x.ndim, 2)                                          # stereo, like the voice
+            x = x.mean(axis=1)
+            self.assertAlmostEqual(len(x) / sr, 20.0, delta=0.05)
+            under = level_db(x[int(6.5 * sr):int(8.5 * sr)])
+            gap = level_db(x[int(11 * sr):int(13 * sr)])
+            self.assertGreater(gap - under, 6.0)
+
+    def test_sections_to_spans_and_no_music(self):
+        rows = {'L1': (0.0, 10.0), 'L5': (40.0, 50.0), 'L6': (52.0, 60.0), 'L9': (80.0, 95.0)}
+        spans = polish.music_spans([{'from': 'L1', 'to': 'L5', 'music': 'chill'}, {'from': 'L6', 'to': 'L9', 'music': None}],
+                                   rows, 100.0)
+        self.assertEqual(spans, [(0.0, 52.0, 'chill'), (52.0, 100.0, None)])   # meet at the next section's start
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(polish, 'settings', return_value={'music_folder': d}):
+            self.assertIsNone(polish.build_bed(spans, Path(d) / 'v.wav', Path(d) / 'b.wav', 100.0, -21.0))
+
+    def test_bed_level_follows_the_card(self):
+        self.assertEqual(polish.bed_lufs({}), polish.BED_LUFS_DEFAULT)
+        self.assertAlmostEqual(polish.bed_lufs({'music': {'below_voice_db': {'target': -21.7}}}), -29.7)
+        self.assertEqual(polish.bed_lufs({'music': {'below_voice_db': {'target': -40}}}), -30.0)
+
+
+class StillMotion(unittest.TestCase):
+    def test_length_frames_and_zoom(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / 'p.png'
+            img = Image.new('RGB', (400, 300), (30, 30, 30))
+            for k in range(0, 400, 40):
+                img.paste((230, 230, 230), (k, 0, k + 4, 300))
+            img.save(src)
+            out = polish.kenburns(src, Path(d) / 'kb.mov', 320, 180, 2.0, Fraction(25), zoom_in=True, per_s=0.1)
+            r = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries',
+                                'stream=nb_read_frames,width,height', '-of', 'json', str(out)], capture_output=True, text=True)
+            s = json.loads(r.stdout)['streams'][0]
+            self.assertEqual((int(s['nb_read_frames']), s['width'], s['height']), (50, 320, 180))
+
+
+class ResolveFiles(unittest.TestCase):
+    def zoomed(self):
+        t = tl(2)
+        t['zooms'] = [{'f0': 40, 'f1': 80, 'scale': 1.2, 'cx': 0.6, 'cy': 0.45, 'kind': 'punch', 'why': 'x'},
+                      {'f0': 100, 'f1': 200, 'scale': 1.08, 'cx': 0.5, 'cy': 0.46, 'kind': 'jump', 'why': 'y'}]
+        return t
+
+    def test_v1_cut_at_zooms_with_basic_motion(self):
+        t = self.zoomed()
+        pieces = export.v1_pieces(t)
+        self.assertEqual([(p['rec_f'], p['len_f'], bool(p['zoom'])) for p in pieces],
+                         [(0, 40, False), (40, 40, True), (80, 20, False), (100, 100, True)])
+        self.assertAlmostEqual(pieces[1]['src_in'], 11.6)                       # the source moves with the cut
+        self.assertEqual(pieces[-1]['src_out'], t['tracks']['V1'][-1]['src_out'])
+        xml = export.fcp7_xml(t, 'test', False)
+        root = ET.fromstring(xml.split('\n', 2)[2])
+        v1 = root.findall('.//video/track')[0].findall('clipitem')
+        self.assertEqual(len(v1), 4)
+        scales = [c.find(".//parameter[parameterid='scale']/value") for c in v1]
+        self.assertEqual([s.text if s is not None else None for s in scales], [None, '120.00', None, '108.00'])
+        h = float(v1[1].find(".//parameter[parameterid='center']/value/horiz").text)
+        self.assertAlmostEqual(h, -0.12)                                        # (0.6 - 0.5) x 1.2, moved left
+        self.assertEqual(len(root.findall('.//audio/track')[0].findall('clipitem')), 4)
+
+    def test_all_tracks_outro_and_the_one_click_plan(self):
+        t = self.zoomed()
+        t['media'].update({'txt': {'path': '/p/T01.png', 'kind': 'still', 'polish': True},
+                           'logo': {'path': '/p/logo.png', 'kind': 'still', 'polish': True},
+                           'bed': {'path': '/p/bed.wav', 'kind': 'audio', 'polish': True, 'duration': 8.0},
+                           'sfx': {'path': '/p/S01.wav', 'kind': 'audio', 'polish': True, 'duration': 1.0},
+                           'b1': {'path': '/p/piece.mp4', 'kind': 'asset', 'fps': '24000/1001', 'duration': 9.0},
+                           'outro': {'path': '/p/outro.mp4', 'kind': 'outro', 'polish': True, 'fps': '25/1', 'duration': 5.0}})
+        t['tracks']['V2'] = [{'media': 'b1', 'src_in': 2.0, 'src_out': 4.0, 'rec_f': 20, 'len_f': 50, 'layout': 'side',
+                              'box': {'scale': 0.4, 'cx': 0.75, 'cy': 0.45}, 'label': 'P1'}]
+        t['tracks']['V3'] = [{'media': 'txt', 'src_in': 0.0, 'src_out': 3.0, 'rec_f': 10, 'len_f': 75, 'label': 'T01'}]
+        t['tracks']['V4'] = [{'media': 'logo', 'src_in': 0.0, 'src_out': 8.0, 'rec_f': 0, 'len_f': 200, 'label': 'logo'}]
+        t['tracks']['A2'] = [{'media': 'bed', 'src_in': 0.0, 'src_out': 8.0, 'rec_f': 0, 'len_f': 200}]
+        t['tracks']['A3'] = [{'media': 'sfx', 'src_in': 0.0, 'src_out': 1.0, 'rec_f': 60, 'len_f': 25}]
+        t['outro'] = {'media': 'outro', 'src_in': 0.0, 'src_out': 5.0, 'len_f': 125}
+        t['markers'] = [{'frame': 30, 'color': 'purple', 'name': 'P3', 'note': 'add', 'dur': 2.0}]
+        with mock.patch.object(export, 'has_sound', side_effect=lambda m: m.get('kind') not in ('still', 'outro')):
+            xml = export.fcp7_xml(t, 'test', False)
+            plan = export.resolve_plan(t, 'test', False)
+            o = export.otio_timeline(t, 'test', False)
+        root = ET.fromstring(xml.split('\n', 2)[2])
+        self.assertEqual([len(tr.findall('clipitem')) for tr in root.findall('.//video/track')], [5, 1, 1, 1])
+        self.assertEqual([len(tr.findall('clipitem')) for tr in root.findall('.//audio/track')], [4, 1, 1])  # the outro has no sound
+        self.assertEqual(root.find('.//sequence/duration').text, str(200 + 125))
+        side = root.findall('.//video/track')[1].find('clipitem')
+        self.assertEqual(side.find(".//parameter[parameterid='scale']/value").text, '40.00')
+        self.assertEqual([tr.name for tr in o.tracks], ['V1', 'V2', 'V3', 'V4', 'A1', 'A2', 'A3'])
+        self.assertEqual(o.tracks[0][1].metadata['editkaro']['zoom']['scale'], 1.2)
+        # the one-click plan, in Resolve's terms
+        self.assertEqual((plan['video_tracks'], plan['audio_tracks'], plan['fps_resolve']), (4, 3, '25'))
+        z = next(c for c in plan['clips'] if c['transform'] and c['track'] == 1 and c['transform']['ZoomX'] == 1.2)
+        self.assertEqual(z['transform'], {'ZoomX': 1.2, 'ZoomY': 1.2, 'Pan': round(-0.1 * 1.2 * 640, 1), 'Tilt': round(-0.05 * 1.2 * 360, 1)})
+        b = next(c for c in plan['clips'] if c['track'] == 2 and c['track_kind'] == 'video')
+        self.assertEqual((b['media_type'], b['transform']['ZoomX'], b['start']), (1, 0.4, 48))   # 2.0 s at 23.976 fps
+        self.assertEqual(next(c for c in plan['clips'] if c['track_kind'] == 'audio' and c['track'] == 3)['record'], 60)
+        self.assertEqual(plan['markers'][0]['duration'], 50)
+        outro = plan['clips'][4]
+        self.assertEqual((outro['record'], outro['media_type']), (200, 1))
+        self.assertEqual(export.resolve_fps(Fraction(24000, 1001)), '23.976')
+
+    def test_no_edit_copies_for_polish_files(self):
+        self.assertFalse(export.needs_copy({'kind': 'still', 'polish': True}))
+        self.assertFalse(export.needs_copy({'kind': 'audio', 'polish': True}))
+        self.assertFalse(export.needs_copy({'kind': 'asset', 'polish': True, 'fps': '25/1'}))   # a still's motion clip
+        self.assertTrue(export.needs_copy({'kind': 'outro', 'polish': True, 'fps': '25/1'}))    # your outro: a copy
+        self.assertTrue(export.needs_copy({'kind': 'raw', 'fps': '25/1'}))
+
+
+class FakeResolve:
+    """Just enough of DaVinci Resolve's scripting API to run the one-click script (resolve_build.py)."""
+    END_COUNTED = True                  # does AppendToTimeline's endFrame count? (not documented: the script measures)
+
+    class Item:
+        def __init__(self, info, kind):
+            self.info, self.kind, self.props, self.color = info, kind, {}, None
+
+        def GetDuration(self):
+            return int(self.info['endFrame'] - self.info['startFrame'] + (1 if FakeResolve.END_COUNTED else 0))
+
+        def SetProperties(self, p):
+            if self.kind == 'audio':
+                return False
+            self.props.update(p)
+            return True
+
+        def SetClipColor(self, c):
+            self.color = c
+
+    def __init__(self):
+        self.imported, self.appended, self.markers, self.tracks = [], [], [], {'video': 1, 'audio': 1}
+        self.settings, self.names, self.deleted = {}, {}, []
+        fake = self
+
+        class Timeline:
+            def GetTrackCount(self, k):
+                return fake.tracks[k]
+
+            def AddTrack(self, k, sub=None):
+                fake.tracks[k] += 1
+                return True
+
+            def SetTrackName(self, k, i, n):
+                fake.names[(k, i)] = n
+
+            def AddMarker(self, *a):
+                fake.markers.append(a)
+                return True
+
+            def DeleteClips(self, items):
+                fake.deleted += items
+
+        class Pool:
+            def GetRootFolder(self):
+                return 'root'
+
+            def AddSubFolder(self, root, name):
+                return 'folder'
+
+            def SetCurrentFolder(self, f):
+                return True
+
+            def ImportMedia(self, paths):
+                fake.imported += paths
+                return [('mpi', paths[0])]
+
+            def CreateEmptyTimeline(self, name, tc=None):
+                fake.timeline_name = name
+                return Timeline()
+
+            def AppendToTimeline(self, infos):
+                out = []
+                for info in infos:
+                    fake.appended.append(dict(info))
+                    kinds = {1: ['video'], 2: ['audio']}.get(info.get('mediaType'), ['video', 'audio'])
+                    out += [FakeResolve.Item(info, k) for k in kinds]
+                fake.items = out
+                return out
+
+        class Project:
+            def SetSetting(self, k, v):
+                fake.settings[k] = v
+                return True
+
+            def GetMediaPool(self):
+                return Pool()
+
+            def SetCurrentTimeline(self, t):
+                return True
+
+        class PM:
+            def GetCurrentProject(self):
+                return Project()
+
+        self.pm = PM()
+
+    def GetProjectManager(self):
+        return self.pm
+
+    def OpenPage(self, p):
+        return True
+
+
+class OneClickScript(unittest.TestCase):
+    def test_builds_the_timeline_in_a_stand_in_resolve(self):
+        from editkaro import resolve_build
+        t = ResolveFiles().zoomed()
+        t['markers'] = [{'frame': 30, 'color': 'purple', 'name': 'P3', 'note': 'add it', 'dur': 2.0}]
+        with mock.patch.object(export, 'has_sound', return_value=True):
+            plan = export.resolve_plan(t, 'My video (EditKaro)', False)
+        fake = FakeResolve()
+        self.assertTrue(resolve_build.build(fake, plan))
+        self.assertEqual(fake.settings['timelineFrameRate'], '25')
+        v1 = [a for a in fake.appended if a['trackIndex'] == 1]
+        self.assertEqual([a['recordFrame'] for a in v1], [0, 40, 80, 100])
+        self.assertEqual(v1[1]['endFrame'] - v1[1]['startFrame'], 39)          # 40 frames, the end frame counted
+        self.assertEqual(fake.deleted, [])
+        self.assertEqual(fake.markers, [(30, 'Purple', 'P3', 'add it', 50)])
+        self.assertEqual(fake.names[('video', 1)], 'You')
+        # a Resolve that doesn't count the end frame: the first clip is measured, taken out and put in again
+        FakeResolve.END_COUNTED = False
+        try:
+            fake = FakeResolve()
+            self.assertTrue(resolve_build.build(fake, plan))
+        finally:
+            FakeResolve.END_COUNTED = True
+        v1 = [a for a in fake.appended if a['trackIndex'] == 1]
+        self.assertEqual([a['recordFrame'] for a in v1], [0, 0, 40, 80, 100])
+        self.assertEqual(len(fake.deleted), 2)                                  # picture and sound of the first try
+        self.assertEqual(v1[2]['endFrame'] - v1[2]['startFrame'], 40)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'edit.json'
+            p.write_text(json.dumps(plan), encoding='utf-8')
+            got, where = resolve_build.load_plan(str(p))
+            self.assertEqual(got['name'], 'My video (EditKaro)')
+
+    def test_script_is_installed_in_resolves_scripts_menu(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(export, 'scripts_folder', return_value=Path(d) / 'Edit'):
+            dst = export.install_script()
+            self.assertEqual(dst.read_bytes(), (ROOT / 'editkaro' / 'resolve_build.py').read_bytes())
+        with mock.patch.object(sys, 'platform', 'linux'), mock.patch.object(Path, 'home', return_value=Path('/home/u')):
+            self.assertEqual(str(export.scripts_folder()), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Edit')
+
+
+class PreviewUpToDate(unittest.TestCase):
+    def test_the_fingerprint_follows_what_was_laid(self):
+        a = tl(2)
+        a['tracks']['V3'] = [{'media': 't', 'rec_f': 10, 'len_f': 50}]
+        b = json.loads(json.dumps(a))
+        self.assertEqual(polish.polish_sig(a), polish.polish_sig(b))
+        a['polish'] = {'built': 'later'}                                        # a rebuild alone changes nothing
+        self.assertEqual(polish.polish_sig(a), polish.polish_sig(b))
+        b['tracks']['V3'][0]['rec_f'] = 12                                      # a pop-up moved: the preview is old
+        self.assertNotEqual(polish.polish_sig(a), polish.polish_sig(b))
+
+
+class StyleCheck(unittest.TestCase):
+    def test_measures_on_a_hand_made_timeline(self):
+        t = tl(4)                                                               # 16 s
+        t['tracks']['V2'] = [{'media': 'b', 'rec_f': 50, 'len_f': 50, 'layout': 'full', 'plan': 'P1'},
+                             {'media': 'b', 'rec_f': 200, 'len_f': 25, 'layout': 'side', 'plan': 'P2'}]
+        t['tracks']['V3'] = [{'media': 't'}] * 2
+        t['zooms'] = [{'f0': 120, 'f1': 150, 'scale': 1.2, 'kind': 'punch'}, {'f0': 150, 'f1': 170, 'scale': 1.2, 'kind': 'punch'}]
+        items = [{'id': 'P1', 'type': 'broll', 'priority': 1}, {'id': 'P9', 'type': 'broll', 'priority': 1},
+                 {'id': 'K1', 'type': 'keep_face', 'at': 1.0, 'dur': 3.0}]
+        m = polish.measure(t, items)
+        self.assertAlmostEqual(m['face_share'], 14 / 16)                       # the side picture leaves the face
+        self.assertAlmostEqual(m['punch_ins_per_min'], 1 / (16 / 60))          # one punch-in split at a cut is one
+        self.assertAlmostEqual(m['text_per_min'], 2 / (16 / 60))
+        self.assertEqual(m['named_shown'], (1, 2))
+        self.assertEqual(m['longest_face'], (4.0, 16.0))
+        self.assertEqual(m['keep_face_s'], 3.0)                                 # chosen by you: not against the target
+
+
+if __name__ == '__main__':
+    unittest.main()

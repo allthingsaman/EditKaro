@@ -1,0 +1,975 @@
+"""Phase 4: polish. The finishing touches, matched to your style card, laid on the timeline.
+
+    python run.py polish <project>            polish/polish-input.txt for Claude (who writes polish.json)
+    python run.py polish <project> --check    check polish.json: anchors, moods with files, text that fits
+    python run.py polish <project> --build    lay it all on the timeline (no Claude): zooms on V1, text on V3,
+                                              the logo on V4, sound effects on A3, the music bed on A2, still
+                                              pictures moving, side pictures, transitions, the outro
+    python run.py polish <project> --style    the style check only -> style-check.txt
+then  python run.py render <project>  (preview.mp4)  and  python run.py export <project>  (Resolve).
+
+What Claude decides (polish.json) and what code does:
+- zooms: Claude marks the words worth a punch-in; code cuts in on that word, at the card's zoom (at most
+  `max_zoom` for the source's size), centred on your face, until the sentence ends (1-5 s). Jump cuts get the
+  gentle alternating zoom (settings "jump_zoom"). A punch-in is a fixed zoom per piece, cut in on the word: the
+  way these channels do it, and the one form that travels into DaVinci Resolve.
+- text: Claude writes each pop-up's exact text; code draws it (Montserrat / Poppins for Hindi letters) as a
+  see-through picture the size of the frame, in the lower left (right when your face is there), for the
+  card's length.
+- sfx: Claude marks the jokes, shocks and reveals with a mood; code picks a sound of that mood from your
+  sounds folder (never the same file twice in a row), puts its loudest point on the word, at the mood's level
+  (ClipKaro's levels), at most 2.5 s, never two within 0.5 s. Whooshes on B-roll entries only as often as the
+  card shows.
+- music: Claude gives each big section a mood (or none); code plays tracks of that mood from your music folder
+  (never one twice), crossfades between sections, sets the level from the card and ducks it under your voice
+  (ClipKaro's sidechain settings), as one file: polish/music/bed.wav.
+- still pictures move slowly (Ken Burns) only if the card's channels do it or settings "still_motion" says so;
+  "side" pictures sit in a box beside your face; "dip_to_black" between big sections; your logo (brand/logo.png,
+  70 % visible) and outro (brand/outro.mp4, at most 20 s) from your brand folder.
+Everything is tied to words, so after a change to the cut, `polish --build` lays it all again for free.
+
+Folders (settings.json, or found by themselves): "sounds_folder", "music_folder", "brand_folder". Without
+them, EditKaro's own sounds/, music/ and brand/ are used; when those are empty and ClipKaro sits next to
+EditKaro, ClipKaro's folders are used (one set of sounds for both tools).
+"""
+import argparse
+import datetime
+import hashlib
+import shutil
+import subprocess
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+from .broll import clean_at, find_words, word_kept
+from .common import CACHE, ROOT, die, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
+
+SR = 48000
+AUDIO_EXTS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac')
+# zooms (ClipKaro's camera: wide levels and rotating punch levels; the card's measured zoom sets the punch)
+WIDE = (1.0, 1.04, 1.02)
+PUNCH_DEFAULT = 1.20
+PUNCH_VARY = (0.0, -0.04, 0.03, -0.02)   # rotation, so two punch-ins in a row never look the same
+PUNCH_MIN_S, PUNCH_MAX_S = 1.0, 5.0      # a punch-in holds until the sentence ends, within these
+FACE_Y_LIFT = 0.04                       # the zoom centres a little above the face's middle (head room)
+# sound effects (ClipKaro's sfx.py levels: dB after the file's peak is set to 0 dB)
+GAIN = {'shock': -11, 'funny': -12, 'fail': -12, 'money': -12, 'hype': -13, 'attention': -14, 'reveal': -14,
+        'fear': -15, 'sad': -16, 'whoosh': -18}
+SFX_MAX_S, SFX_MIN_GAP = 2.5, 0.5
+WHOOSH_WORDS = ('whoosh', 'swoosh', 'swish', 'swipe')
+# music (ClipKaro's music bed and ducking)
+BED_LUFS_DEFAULT = -21.0
+DUCK = 'threshold=0.03:ratio=4:attack=40:release=400'
+MUSIC_XFADE = 2.0
+# text pop-ups
+TEXT_KINDS = ('film_title', 'character_name', 'number', 'quote', 'other')
+TEXT_LEN_DEFAULT, TEXT_MIN_S = 3.0, 1.5
+TEXT_QUICK_S = 0.8                       # a title in a quick montage of films may be this short
+TEXT_MAX_CHARS = 48
+SAFE = 0.05                              # a margin from the frame's edges, as a share of its width / height
+# brand (ClipKaro's brand kit: 70 % visible; outros longer than this get a warning)
+LOGO_ALPHA, OUTRO_MAX_S = 0.7, 20.0
+KB_ZOOM_PER_S = 0.03                     # still-picture motion when switched on without a card value
+DIP_S = 0.4                              # a dip to black: 0.2 s out, 0.2 s in
+PIP_SCALE = 0.40
+
+
+# ---------------------------------------------------------------- folders and sounds
+
+def _has_files(p, exts=AUDIO_EXTS + ('.png', '.mp4', '.mov')):
+    return p.exists() and any(f.suffix.lower() in exts for f in p.rglob('*'))
+
+
+def folder(kind):
+    """Where sounds / music / brand files are: settings.json, else EditKaro's own folder, else ClipKaro's next
+    to EditKaro (when EditKaro's is empty)."""
+    s = settings().get(f'{kind}_folder')
+    if s:
+        return Path(s).expanduser()
+    own = ROOT / kind
+    if _has_files(own):
+        return own
+    for sib in ('Claude_Clipper', 'ClipKaro', 'clipkaro'):
+        p = ROOT.parent / sib / kind
+        if _has_files(p):
+            return p
+    return own
+
+
+def _decode(path, mono=True):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1' if mono else '2', '-ar', str(SR),
+                        '-f', 'f32le', '-'], capture_output=True)
+    x = np.frombuffer(r.stdout, dtype=np.float32)
+    return x if mono else x[:len(x) // 2 * 2].reshape(-1, 2)
+
+
+def sound_catalog():
+    """Every sound in the sounds folder: [{path, mood, length, peak, norm_db}]; the mood is its folder's name
+    (or 'whoosh' for a whoosh anywhere). Cached by the files' sizes."""
+    root = folder('sounds')
+    found = sorted(p for p in root.rglob('*') if p.suffix.lower() in AUDIO_EXTS) if root.exists() else []
+    sig = [[str(p), p.stat().st_size] for p in found]
+    cache = CACHE / 'sounds-catalog.json'
+    cat = load_json(cache, {}) or {}
+    if cat.get('sig') == sig:
+        return cat['items']
+    items = []
+    for p in found:
+        mood = p.parent.name.lower() if p.parent != root else None
+        if any(w in p.stem.lower() for w in WHOOSH_WORDS):
+            mood = 'whoosh'
+        if not mood:
+            continue
+        x = _decode(p)
+        if not len(x):
+            continue
+        amp = float(np.abs(x).max() or 1e-6)
+        items.append({'path': str(p), 'mood': mood, 'length': round(len(x) / SR, 3),
+                      'peak': round(int(np.argmax(np.abs(x))) / SR, 3), 'norm_db': round(-20 * np.log10(amp), 2)})
+    CACHE.mkdir(parents=True, exist_ok=True)
+    save_json(cache, {'sig': sig, 'items': items})
+    return items
+
+
+def music_tracks():
+    """{mood: [paths]} of the music folder (one folder per mood)."""
+    root = folder('music')
+    out = {}
+    if root.exists():
+        for d in sorted(x for x in root.iterdir() if x.is_dir() and not x.name.startswith('.')):
+            files = [p for p in sorted(d.rglob('*')) if p.suffix.lower() in AUDIO_EXTS]
+            if files:
+                out[d.name.lower()] = files
+    return out
+
+
+def moods_line():
+    by = {}
+    for it in sound_catalog():
+        by[it['mood']] = by.get(it['mood'], 0) + 1
+    mus = music_tracks()
+    s = ' '.join(f'{m}({n})' for m, n in sorted(by.items())) or 'none'
+    m = ' '.join(f'{k}({len(v)})' for k, v in sorted(mus.items())) or 'none (no music this time)'
+    return f'MOODS with files: sounds: {s} | music: {m}'
+
+
+# ---------------------------------------------------------------- the card
+
+def card():
+    niche = settings().get('style', 'movie-review')
+    full = load_json(ROOT / 'styles' / niche / 'style.json') or {}
+    return full.get('targets') or {}, niche
+
+
+def _t(c, *path, default=None):
+    v = c
+    for k in path:
+        v = (v or {}).get(k) if isinstance(v, dict) else None
+    if isinstance(v, dict) and 'target' in v:
+        v = v['target']
+    return default if v is None else v
+
+
+def card_lines(c, niche):
+    if not c:
+        return f'STYLE {niche}: no style card (defaults: a punch-in now and then, a pop-up for each film named)'
+    return (f"STYLE {niche}: punch-ins {_t(c, 'zoom', 'punch_ins_per_min', default=1):.1f}/min at "
+            f"{_t(c, 'zoom', 'scale', default=PUNCH_DEFAULT):.0%}; text pop-ups {_t(c, 'text_popups', 'per_min', default=1):.1f}/min, "
+            f"{_t(c, 'text_popups', 'length_s', default=TEXT_LEN_DEFAULT):.1f} s each; sound effects on "
+            f"{_t(c, 'sfx', 'on_broll_entry', default=0):.0%} of B-roll entries; music under "
+            f"{_t(c, 'music', 'under_speech', default=0):.0%} of the speech; still pictures moving: "
+            f"{_t(c, 'still_motion', 'moving_share', default=0):.0%}; intro {_t(c, 'intro', 'length_s', default=30):.0f} s, hook first.")
+
+
+# ---------------------------------------------------------------- input for Claude
+
+def _lines(pdir, timeline):
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    sents = load_json(pdir / 'transcript' / 'sentences.json') or []
+    rows = []
+    for ln in sents:
+        ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
+        if ws:
+            rows.append((ln, ws, clean_at(timeline, words[ws[0]]['s']), clean_at(timeline, words[ws[-1]]['e'])))
+    return words, rows
+
+
+def make_input(pdir, quiet=False):
+    timeline = load_json(pdir / 'timeline.json')
+    if not timeline:
+        die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
+    c, niche = card()
+    plan = load_json(pdir / 'plan.json', {}) or {}
+    items = {it['id']: it for it in plan.get('items', [])}
+    fps = rate(timeline['fps'])
+    v2 = []
+    for it in timeline['tracks'].get('V2') or []:
+        t0 = float(Fraction(it['rec_f']) / fps)
+        v2.append((t0, t0 + float(Fraction(it['len_f']) / fps), it.get('plan'), (items.get(it.get('plan')) or {}).get('what', '')))
+    gifs = [(m['at'], m.get('id'), m.get('what') or '') for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] == 'blue']
+    rules = (pdir / 'rules.md') if (pdir / 'rules.md').exists() else (ROOT / 'rules.md')
+    rule_txt = ' '.join(ln.strip('- ').strip() for ln in rules.read_text(encoding='utf-8').splitlines()
+                        if ln.strip().startswith('-')) if rules.exists() else '(none yet)'
+    project = load_json(pdir / 'project.json', {}) or {}
+    film = project.get('film') or {}
+    words, rows = _lines(pdir, timeline)
+    out = [card_lines(c, niche), f'RULES: {rule_txt}', moods_line(),
+           f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
+           'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
+    for ln, ws, a, b in rows:
+        text = ' '.join(words[k]['w'] for k in ws)
+        extra = [f'{p} {fmt_ts(x)} {w[:50]}' for x, y, p, w in v2 if a - 0.2 <= x < b + 0.2]
+        extra += [f'{g} {fmt_ts(x)} GIF {w[:30]}' for x, g, w in gifs if a - 0.2 <= x < b + 0.2]
+        out.append(f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)}  \"{text}\"" + (f"   [{'; '.join(extra)}]" if extra else ''))
+    (pdir / 'polish').mkdir(exist_ok=True)
+    path = pdir / 'polish' / 'polish-input.txt'
+    path.write_text('\n'.join(out) + '\nWRITE: polish.json (in the project folder)\n', encoding='utf-8')
+    if not quiet:
+        print(f'-> {path}  ({len(rows)} lines)')
+        print(f'next: Claude writes polish.json (the edit-video skill, "polish"), then  python run.py polish {pdir.name} --check')
+    return path
+
+
+# ---------------------------------------------------------------- the plan's check
+
+def _anchor(an, words, lines, timeline):
+    """{'words': [i0, i1], 't': clean start, 't_end': clean end of the line} or a problem string."""
+    ln = lines.get(str((an or {}).get('line', '')).strip())
+    if not ln:
+        return f"line {(an or {}).get('line')} doesn't exist"
+    span = find_words(words, ln, an.get('say', '')) if an.get('say') else [ln['i0'], ln['i0']]
+    if not span:
+        return f"\"{an.get('say')}\" is not said in {an.get('line')}"
+    if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
+        return None                                   # cut out of the clean video: dropped quietly
+    kept = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
+    return {'words': span, 't': round(clean_at(timeline, words[span[0]]['s']), 3),
+            't_word_end': round(clean_at(timeline, words[span[1]]['e']), 3),
+            't_end': round(clean_at(timeline, words[kept[-1]]['e']), 3)}
+
+
+def check(pdir, quiet=False):
+    """-> (plan with every anchor resolved, problems, notes)."""
+    plan = load_json(pdir / 'polish.json')
+    if not plan:
+        die(f'no polish.json yet: python run.py polish {pdir.name}  (then Claude writes it)')
+    timeline = load_json(pdir / 'timeline.json')
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    lines = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
+    moods = {it['mood'] for it in sound_catalog()}
+    tracks = music_tracks()
+    problems, notes = [], []
+    for key in ('zooms', 'sfx', 'text'):
+        for k, it in enumerate(plan.get(key) or []):
+            name = it.get('id') or f'{key}[{k}]'
+            got = _anchor(it.get('anchor'), words, lines, timeline)
+            if isinstance(got, str):
+                problems.append(f'{name}: {got}')
+            elif got is None:
+                it['dropped'] = 'its words were cut out of the clean video'
+            else:
+                it['at'] = got
+    for it in plan.get('sfx') or []:
+        if it.get('mood') and it['mood'] not in moods and not it.get('dropped'):
+            notes.append(f"{it.get('id', 'a sound')}: no sounds in the mood \"{it['mood']}\" (add some to "
+                         f"{folder('sounds')}/{it['mood']}/): skipped")
+    for it in plan.get('text') or []:
+        if it.get('kind') not in TEXT_KINDS:
+            problems.append(f"{it.get('id', 'a text')}: kind must be one of {', '.join(TEXT_KINDS)}")
+        if not str(it.get('text', '')).strip():
+            problems.append(f"{it.get('id', 'a text')}: no text")
+        elif len(it['text']) > TEXT_MAX_CHARS:
+            problems.append(f"{it.get('id')}: \"{it['text']}\" is longer than {TEXT_MAX_CHARS} letters (shorten it)")
+    for k, s in enumerate(plan.get('sections') or []):
+        for edge in ('from', 'to'):
+            if s.get(edge) not in lines:
+                problems.append(f"section {k + 1}: line {s.get(edge)} doesn't exist")
+        if s.get('music') and s['music'] not in tracks:
+            notes.append(f"section {s.get('name') or k + 1}: no music in the mood \"{s['music']}\" "
+                         f"(add tracks to {folder('music')}/{s['music']}/): no music there")
+    v2 = {it.get('plan') for it in timeline['tracks'].get('V2') or []}
+    for p in plan.get('pip') or []:
+        if p.get('plan') not in v2:
+            notes.append(f"pip {p.get('plan')}: not on V2 (not placed): skipped")
+    for tr in plan.get('transitions') or []:
+        if (tr.get('at') or {}).get('line') not in lines:
+            problems.append(f"transition at {(tr.get('at') or {}).get('line')}: that line doesn't exist")
+    if not quiet:
+        for p in problems:
+            print('   PROBLEM ' + p)
+        for n in notes:
+            print('   NOTE ' + n)
+        if not problems:
+            print(f'   polish.json is good. next: python run.py polish {pdir.name} --build')
+    return plan, problems, notes
+
+
+# ---------------------------------------------------------------- zooms
+
+def max_zoom(timeline):
+    s = settings().get('max_zoom')
+    if s:
+        return float(s)
+    h = max((m.get('height') or 0) for m in timeline['media'].values() if m.get('kind') in (None, 'raw')) or 1080
+    return 1.5 if h >= 2000 else 1.25 if h >= 1400 else 1.2
+
+
+def face_centres(pdir, timeline):
+    """{V1 index: (cx, cy)} the face's centre in each piece (YuNet on its middle frame), cached."""
+    from .common import imread
+    from .vision import faces
+    cache_path = pdir / 'polish' / 'faces.json'
+    cache = load_json(cache_path, {}) or {}
+    out, work = {}, pdir / 'polish' / '.frames'
+    for k, it in enumerate(timeline['tracks']['V1']):
+        m = timeline['media'][it['media']]
+        t = round((it['src_in'] + it['src_out']) / 2, 2)
+        key = f"{it['media']}@{t}"
+        if key not in cache:
+            work.mkdir(parents=True, exist_ok=True)
+            jpg = work / 'f.jpg'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', m['path'], '-frames:v', '1',
+                            '-vf', 'scale=640:-2', str(jpg)], capture_output=True)
+            img = imread(jpg) if jpg.exists() else None
+            f = faces(img) if img is not None else []
+            cache[key] = [round(f[0][0], 3), round(f[0][1], 3)] if f else None
+        out[k] = tuple(cache[key]) if cache[key] else None
+    shutil.rmtree(work, ignore_errors=True)
+    save_json(cache_path, cache)
+    return out
+
+
+def zoom_centre(face, scale):
+    """The point the zoom centres on (shares of the frame), kept so the zoomed picture stays inside the frame."""
+    cx, cy = face if face else (0.5, 0.42 + FACE_Y_LIFT)
+    cy -= FACE_Y_LIFT
+    half = 0.5 / scale
+    lo, hi = np.ceil(half * 1e4) / 1e4, np.floor((1 - half) * 1e4) / 1e4      # rounded towards the inside
+    return float(min(max(round(cx, 4), lo), hi)), float(min(max(round(cy, 4), lo), hi))
+
+
+def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=None):
+    """The zoom stretches [{f0, f1, scale, cx, cy, kind, why}] over the whole timeline (scale 1 is left out).
+    beats: [(t_start, t_end_of_line, why)] from polish.json; covered(t0, t1) -> share hidden by full-screen B-roll."""
+    cfg = settings()
+    fps = rate(timeline['fps'])
+    v1 = timeline['tracks']['V1']
+    jump_on = cfg.get('jump_zoom', True) if jump_on is None else jump_on
+    jump_scale = float(cfg.get('jump_zoom_scale', 1.08)) if jump_scale is None else jump_scale
+    top = max_zoom(timeline)
+    base = min(top, max(1.08, float(_t(c, 'zoom', 'scale', default=PUNCH_DEFAULT))))
+    frame_zoom = []                                      # per V1 piece: the routine (jump) zoom
+    for k, it in enumerate(v1):
+        s = jump_scale if jump_on and k % 2 == 1 else 1.0
+        frame_zoom.append((it['rec_f'], it['rec_f'] + it['len_f'], s, k, 'jump'))
+    punches = []
+    n = 0
+    for t0, t_end, why in sorted(beats):
+        t1 = min(max(t_end, t0 + PUNCH_MIN_S), t0 + PUNCH_MAX_S)
+        if covered(t0, t1) > 0.8:                        # hidden under full-screen B-roll: no use
+            continue
+        f0 = int(round(Fraction(t0).limit_denominator(100000) * fps))
+        f1 = int(round(Fraction(t1).limit_denominator(100000) * fps))
+        if punches and f0 < punches[-1][1]:              # overlapping beats: the earlier one ends here
+            punches[-1] = (punches[-1][0], f0, *punches[-1][2:])
+            if punches[-1][1] - punches[-1][0] < int(float(fps) * PUNCH_MIN_S * 0.5):
+                punches.pop()
+        scale = round(min(top, base + PUNCH_VARY[n % len(PUNCH_VARY)]), 3)
+        punches.append((f0, f1, scale, why))
+        n += 1
+    out = []
+    for a, b, s, k, kind in frame_zoom:                  # the routine zoom, cut where a punch-in takes over
+        cuts = [(a, b)]
+        for p0, p1, *_ in punches:
+            nxt = []
+            for x, y in cuts:
+                if p1 <= x or p0 >= y:
+                    nxt.append((x, y))
+                    continue
+                if x < p0:
+                    nxt.append((x, p0))
+                if p1 < y:
+                    nxt.append((p1, y))
+            cuts = nxt
+        for x, y in cuts:
+            if s > 1.0 and y > x:
+                cx, cy = zoom_centre(centres.get(k), s)
+                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'jump', 'why': 'hides a jump cut'})
+    for p0, p1, s, why in punches:                       # a punch-in may span a V1 cut: split it per piece
+        for k, it in enumerate(v1):
+            x, y = max(p0, it['rec_f']), min(p1, it['rec_f'] + it['len_f'])
+            if y > x:
+                cx, cy = zoom_centre(centres.get(k), s)
+                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'punch', 'why': why})
+    return sorted(out, key=lambda z: z['f0'])
+
+
+def covered_fn(timeline):
+    fps = rate(timeline['fps'])
+    spans = [(float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
+             for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full']
+
+    def covered(t0, t1):
+        if t1 <= t0:
+            return 0.0
+        return sum(max(0.0, min(b, t1) - max(a, t0)) for a, b in spans) / (t1 - t0)
+    return covered
+
+
+# ---------------------------------------------------------------- text pop-ups and the logo (pictures on V3 / V4)
+
+def font_for(text, size):
+    from PIL import ImageFont
+    name = 'Poppins-ExtraBold.ttf' if has_devanagari(text) else 'Montserrat-ExtraBold.ttf'
+    try:
+        return ImageFont.truetype(str(ROOT / 'assets' / 'fonts' / name), size)
+    except OSError:
+        from .preview import _font
+        return _font(size)
+
+
+def text_png(path, text, W, H, side='left', kind='other', accent=(255, 214, 10)):
+    """A see-through picture the size of the frame with a lower-third pop-up: white bold text on a dark box with
+    an accent bar, inside the safe area. -> the box (x, y, w, h) in pixels."""
+    from PIL import Image, ImageDraw
+    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    size = max(24, int(H * (0.052 if kind in ('film_title', 'number') else 0.045)))
+    font = font_for(text, size)
+    tw = d.textlength(text, font=font)
+    while tw > W * (0.9 - 2 * SAFE) and size > 18:
+        size = int(size * 0.9)
+        font = font_for(text, size)
+        tw = d.textlength(text, font=font)
+    asc, desc = font.getmetrics()
+    pad, bar = int(size * 0.45), max(4, int(size * 0.14))
+    bw, bh = int(tw + 2 * pad + bar), int(asc + desc + 1.2 * pad)
+    x = int(W * SAFE) if side == 'left' else int(W * (1 - SAFE) - bw)
+    y = int(H * (1 - SAFE * 1.6) - bh)
+    d.rounded_rectangle([x, y, x + bw, y + bh], radius=int(size * 0.18), fill=(12, 12, 16, 205))
+    d.rectangle([x, y + int(bh * 0.18), x + bar, y + bh - int(bh * 0.18)], fill=accent + (255,))
+    d.text((x + bar + pad, y + (bh - asc - desc) / 2), text, font=font, fill=(255, 255, 255, 255))
+    img.save(path)
+    return x, y, bw, bh
+
+
+def _plain_background(img):
+    """The colour around a logo with no transparency, if its corners agree (ClipKaro's brandkit, MIT)."""
+    a = np.asarray(img.convert('RGB')).astype(int)
+    h, w = a.shape[:2]
+    k = max(2, min(h, w) // 20)
+    corners = np.concatenate([a[:k, :k].reshape(-1, 3), a[:k, -k:].reshape(-1, 3), a[-k:, :k].reshape(-1, 3),
+                              a[-k:, -k:].reshape(-1, 3)])
+    med = np.median(corners, axis=0)
+    return tuple(int(v) for v in med) if np.abs(corners - med).max() < 24 else None
+
+
+def logo_png(src, path, W, H, corner='bottom-right'):
+    """The logo in a corner of a see-through frame-sized picture, 70 % visible (built into the picture)."""
+    from PIL import Image
+    lg = Image.open(src).convert('RGBA')
+    a = np.asarray(lg).copy()
+    if a[..., 3].min() == 255:                          # no transparency: a plain background is made see-through
+        bg = _plain_background(lg)
+        if bg is not None:
+            near = np.abs(a[..., :3].astype(int) - np.array(bg)).max(axis=2) < 30
+            a[near, 3] = 0
+    a[..., 3] = (a[..., 3].astype(float) * LOGO_ALPHA).astype(np.uint8)
+    lg = Image.fromarray(a, 'RGBA')
+    target_h = int(H * 0.09)
+    lg = lg.resize((max(1, int(lg.width * target_h / lg.height)), target_h), Image.LANCZOS)
+    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    x = int(W * SAFE * 0.6) if 'left' in corner else W - lg.width - int(W * SAFE * 0.6)
+    y = int(H * SAFE * 0.8) if 'top' in corner else H - lg.height - int(H * SAFE * 0.8)
+    img.alpha_composite(lg, (x, y))
+    img.save(path)
+    return x, y, lg.width, lg.height
+
+
+# ---------------------------------------------------------------- sound effects
+
+def place_sfx(cues, catalog, quiet_parts=(), salt=''):
+    """cues: [(t, mood, why, id)] -> [{t, mood, path, offset, length, peak, gain_db, id, why}] with the sound's
+    loudest point on t; never two within SFX_MIN_GAP; the same file never twice in a row."""
+    out, last_file, used = [], None, {}
+    for t, mood, why, cid in sorted(cues):
+        if any(a <= t <= b for a, b in quiet_parts):
+            continue
+        if out and t - out[-1]['t'] < SFX_MIN_GAP:
+            continue
+        pool = [it for it in catalog if it['mood'] == mood]
+        if not pool:
+            continue
+        pool.sort(key=lambda it: (used.get(it['path'], 0), it['path'] == last_file,
+                                  hashlib.md5((salt + it['path'] + str(len(out))).encode()).hexdigest()))
+        it = pool[0]
+        used[it['path']] = used.get(it['path'], 0) + 1
+        last_file = it['path']
+        offset = 0.0
+        start = t - it['peak']
+        if start < 0:                                    # the very start of the video: skip the sound's lead-in
+            offset, start = -start, 0.0
+        length = min(SFX_MAX_S, it['length'] - offset)
+        if length <= 0.05:
+            continue
+        out.append({'t': round(t, 3), 'start': round(start, 3), 'mood': mood, 'path': it['path'], 'offset': round(offset, 3),
+                    'length': round(length, 3), 'gain_db': round(GAIN.get(mood, -14) + it['norm_db'], 2), 'id': cid,
+                    'why': why})
+    return out
+
+
+def write_sfx(cue, out_wav):
+    """One sound, trimmed, at its level, faded out: the file A3 points at (the level travels to Resolve)."""
+    fade = min(0.25, cue['length'] / 3)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{cue['offset']:.3f}", '-t', f"{cue['length']:.3f}",
+                    '-i', cue['path'], '-af', f"aresample={SR},aformat=channel_layouts=stereo,volume={cue['gain_db']:.2f}dB,"
+                    f"afade=t=out:st={max(0.0, cue['length'] - fade):.3f}:d={fade:.3f}",
+                    '-c:a', 'pcm_s16le', str(out_wav)], capture_output=True, check=True)
+    return out_wav
+
+
+# ---------------------------------------------------------------- music
+
+def music_spans(sections, rows_by_line, total):
+    """sections -> [(t0, t1, mood)] in clean seconds (mood None = no music)."""
+    out = []
+    for s in sections:
+        a, b = rows_by_line.get(s.get('from')), rows_by_line.get(s.get('to'))
+        if a is None or b is None:
+            continue
+        out.append([a[0], b[1], s.get('music')])
+    out.sort()
+    for k in range(len(out) - 1):                        # sections meet: the music runs to the next one's start
+        out[k][1] = out[k + 1][0]
+    if out:
+        out[-1][1] = min(max(out[-1][1], total), total)
+    return [tuple(x) for x in out if x[1] > x[0]]
+
+
+def bed_lufs(c):
+    below = _t(c, 'music', 'below_voice_db')
+    if below is None:
+        return BED_LUFS_DEFAULT
+    return float(min(-18.0, max(-30.0, -14.0 + float(below) + 6.0)))   # ducking takes about 6 dB more under speech
+
+
+def build_bed(spans, voice_wav, out_wav, total, lufs, salt=''):
+    """The music bed for the whole video: tracks of each section's mood (never one twice), crossfaded between
+    sections, at `lufs`, ducked under the voice (sidechain), faded in and out. None when there's no music."""
+    tracks = music_tracks()
+    used, pieces = set(), []
+    for t0, t1, mood in spans:
+        if not mood or mood not in tracks:
+            continue
+        pool = sorted(tracks[mood], key=lambda p: (str(p) in used, hashlib.md5((salt + str(p)).encode()).hexdigest()))
+        need, at = t1 - t0, t0
+        for p in pool:
+            if need <= 0.5:
+                break
+            dur = float(probe(str(p)).get('duration') or 0)
+            if dur < 5:
+                continue
+            take = min(dur, need + (MUSIC_XFADE if at + need < total - 0.1 else 0))
+            pieces.append((at, str(p), take))
+            used.add(str(p))
+            at += take - MUSIC_XFADE
+            need = t1 - at
+    if not pieces:
+        return None
+    inputs, chains, labels = ['-i', str(voice_wav)], [], []
+    for k, (at, p, take) in enumerate(pieces, 1):
+        inputs += ['-i', p]
+        d = int(round(at * 1000))
+        chains.append(f'[{k}:a]atrim=0:{take:.3f},asetpts=PTS-STARTPTS,aresample={SR},aformat=channel_layouts=stereo,'
+                      f'loudnorm=I={lufs}:TP=-6:LRA=11,aresample={SR},afade=t=in:d={MUSIC_XFADE if at > 0 else 0.8},'
+                      f'afade=t=out:st={max(0.0, take - MUSIC_XFADE):.3f}:d={MUSIC_XFADE},adelay={d}|{d}[m{k}]')
+        labels.append(f'[m{k}]')
+    chains.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=longest,'
+                  f'apad=whole_dur={total:.3f},atrim=0:{total:.3f}[mus]')
+    chains.append(f'[0:a]aresample={SR},aformat=channel_layouts=stereo,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[key]')
+    chains.append(f'[mus]asplit[m1][dry];[m1][key]sidechaincompress={DUCK}[duck];'
+                  f'[duck]afade=t=out:st={max(0.0, total - 1.2):.3f}:d=1.2[out]')
+    dry_wav = Path(out_wav).with_name('dry.wav')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(chains),
+                    '-map', '[out]', '-c:a', 'pcm_s16le', '-ar', str(SR), str(out_wav),
+                    # (stereo like the bed: asplit gives both copies one format, so a mono copy made the bed mono)
+                    '-map', '[dry]', '-c:a', 'pcm_s16le', '-ar', str(SR), str(dry_wav)], capture_output=True, check=True)
+    duck = ducking_db(out_wav, dry_wav, voice_wav)
+    dry_wav.unlink(missing_ok=True)
+    return out_wav, pieces, duck
+
+
+def ducking_db(wet_wav, dry_wav, voice_wav, hop_s=0.05):
+    """How much quieter the music is under the voice than it would be without ducking (dB), where the voice is loud
+    and music plays. None when they never meet."""
+    import soundfile as sf
+    wet, sr = sf.read(str(wet_wav), always_2d=True)
+    dry, _ = sf.read(str(dry_wav), always_2d=True)
+    voice, _ = sf.read(str(voice_wav), always_2d=True)
+    hop = int(sr * hop_s)
+    n = min(len(wet), len(dry), len(voice)) // hop
+    if n < 2:
+        return None
+    db = lambda a: 10 * np.log10(np.mean(a[:n * hop].mean(axis=1).reshape(n, hop) ** 2, axis=1) + 1e-12)
+    v, w, d = db(voice), db(wet), db(dry)
+    talk = (v >= np.percentile(v, 95) - 15) & (d > -60)
+    if talk.sum() < 4:
+        return None
+    lin = lambda x: 10 * np.log10(np.mean(10 ** (x / 10)))
+    return round(float(lin(d[talk]) - lin(w[talk])), 1)
+
+
+# ---------------------------------------------------------------- still-picture motion (Ken Burns)
+
+def kenburns(src, out, W, H, dur, fps, zoom_in=True, focus=(0.5, 0.45), per_s=KB_ZOOM_PER_S, codec_args=None):
+    """A still picture as a short clip with a slow zoom towards `focus` (enlarged first, so it doesn't shake),
+    over a blurred copy of itself when its shape isn't the frame's."""
+    n = max(1, int(round(dur * float(fps))))
+    z1 = 1.0 + per_s * dur
+    za, zb = (1.0, z1) if zoom_in else (z1, 1.0)
+    fx, fy = focus
+    big_w, big_h = W * 3, H * 3
+    zexpr = f'{za}+({zb}-{za})*on/{max(1, n - 1)}'
+    vf = (f"split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=20:2[bg];"
+          f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
+          f"scale={big_w}:{big_h},zoompan=z='{zexpr}':x='(iw-iw/zoom)*{fx}':y='(ih-ih/zoom)*{fy}':d={n}:"
+          f"s={W}x{H}:fps={fps.numerator}/{fps.denominator},format=yuv422p")
+    args = codec_args or ['-c:v', 'dnxhd', '-profile:v', 'dnxhr_sq', '-pix_fmt', 'yuv422p']
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', str(src), '-vf', vf, '-frames:v', str(n),
+                    *args, str(out)], capture_output=True, check=True)
+    return out
+
+
+# ---------------------------------------------------------------- the build
+
+def build(pdir, quiet=False):
+    from .export import CODECS
+    from .render import write_voice
+    plan, problems, notes = check(pdir, quiet=True)
+    if problems:
+        die('polish.json has problems:\n' + '\n'.join('   ' + p for p in problems) +
+            f'\n(fix them, then python run.py polish {pdir.name} --check)')
+    cfg = settings()
+    timeline = load_json(pdir / 'timeline.json')
+    c, niche = card()
+    fps = rate(timeline['fps'])
+    W, H = timeline['width'], timeline['height']
+    total = float(Fraction(timeline['frames']) / fps)
+    pol = pdir / 'polish'
+    for sub in ('overlays', 'sfx', 'music', 'motion'):
+        shutil.rmtree(pol / sub, ignore_errors=True)
+        (pol / sub).mkdir(parents=True)
+    # start from Phase 3's timeline: take out what an earlier build added
+    for tr in ('V3', 'V4', 'A2', 'A3'):
+        timeline['tracks'][tr] = []
+    timeline['media'] = {k: m for k, m in timeline['media'].items() if not m.get('polish')}
+    timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'polish']
+    for it in timeline['tracks'].get('V2') or []:
+        if it.get('still_media'):
+            it['media'] = it.pop('still_media')
+        it.pop('box', None)
+        if it.get('layout') == 'side' and it.get('side_by') == 'polish':
+            it['layout'], it['side_by'] = 'full', None
+    timeline.pop('outro', None)
+    timeline.pop('transitions', None)
+    report = []
+    words, rows = _lines(pdir, timeline)
+    rows_by_line = {f"L{ln['n']}": (a, b) for ln, ws, a, b in rows}
+
+    def frame(t):
+        return int(round(Fraction(t).limit_denominator(100000) * fps))
+
+    def add_media(mid, path, kind, **more):
+        timeline['media'][mid] = {'path': str(path), 'kind': kind, 'polish': True, 'edit_copy': None, **more}
+
+    centres = face_centres(pdir, timeline)
+    v2s = sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f'])
+    # 0. side pictures (a box beside your face): first, so a punch-in beside one is not taken for hidden
+    for p in plan.get('pip') or []:
+        it = next((x for x in v2s if x.get('plan') == p.get('plan')), None)
+        if not it:
+            continue
+        piece = next((q for q in timeline['tracks']['V1'] if q['rec_f'] <= it['rec_f'] < q['rec_f'] + q['len_f']), None)
+        face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
+        right = not face or face[0] < 0.5
+        it['layout'], it['side_by'] = 'side', 'polish'
+        it['box'] = {'scale': PIP_SCALE, 'cx': round(1 - SAFE - PIP_SCALE / 2 if right else SAFE + PIP_SCALE / 2, 4),
+                     'cy': round(0.5 - 0.05, 4)}
+    # 1. zooms
+    beats = [(z['at']['t'], z['at']['t_end'], z.get('why', '')) for z in plan.get('zooms') or [] if z.get('at')]
+    timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline))
+    report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
+                  f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
+    # 2. text pop-ups on V3
+    text_len = float(_t(c, 'text_popups', 'length_s', default=TEXT_LEN_DEFAULT))
+    texts = sorted((it for it in plan.get('text') or [] if it.get('at')), key=lambda x: x['at']['t'])
+    for k, it in enumerate(texts):
+        t0 = it['at']['t']
+        nxt = texts[k + 1]['at']['t'] if k + 1 < len(texts) else total
+        t1 = min(t0 + max(TEXT_MIN_S, min(6.0, text_len)), nxt - 0.1, total)
+        if t1 - t0 < TEXT_QUICK_S:                        # films named in a row may swap titles each second
+            report.append(f"text {it.get('id')}: no room before the next one: skipped")
+            continue
+        piece = next((p for p in timeline['tracks']['V1'] if p['rec_f'] <= frame(t0) < p['rec_f'] + p['len_f']), None)
+        face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
+        side = 'right' if face and face[0] < 0.42 and face[1] > 0.55 else 'left'
+        png = pol / 'overlays' / f"{it.get('id') or f'T{k + 1:02d}'}.png"
+        text_png(png, it['text'].strip(), W, H, side, it.get('kind', 'other'))
+        mid = f"txt-{png.stem}"
+        add_media(mid, png, 'still')
+        timeline['tracks']['V3'].append({'media': mid, 'src_in': 0.0, 'src_out': round(t1 - t0, 3), 'rec_f': frame(t0),
+                                         'len_f': frame(t1) - frame(t0), 'kind': 'text', 'id': it.get('id'),
+                                         'text': it['text'], 'label': f"{it.get('id')} {it['text']}"[:60]})
+    # 3. the logo on V4
+    brand = plan.get('brand') or {}
+    bdir = folder('brand')
+    logo_src = next((p for p in (bdir / 'logo.png', bdir / 'logo.jpg') if p.exists()), None)
+    if brand.get('logo', True) and cfg.get('logo', True) and logo_src:
+        png = pol / 'overlays' / 'logo.png'
+        logo_png(logo_src, png, W, H, cfg.get('logo_corner', 'bottom-right'))
+        add_media('logo', png, 'still')
+        timeline['tracks']['V4'].append({'media': 'logo', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
+                                         'len_f': timeline['frames'], 'kind': 'logo', 'label': 'logo'})
+        report.append(f'logo: {logo_src}')
+    # 4. sound effects on A3
+    catalog = sound_catalog()
+    cues = [(it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}')
+            for k, it in enumerate(plan.get('sfx') or []) if it.get('at')]
+    share = float(_t(c, 'sfx', 'on_broll_entry', default=0) or 0)
+    if share > 0 and any(it['mood'] == 'whoosh' for it in catalog):
+        step = 1.0 / share
+        for k, it in enumerate(v2s):
+            if int(k / step) != int((k + 1) / step) or share >= 1:
+                cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
+    placed = place_sfx(cues, catalog, salt=pdir.name)
+    for k, cue in enumerate(placed, 1):
+        wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav")
+        mid = f"sfx-{cue['id']}"
+        add_media(mid, wav, 'audio', duration=cue['length'])
+        timeline['tracks']['A3'].append({'media': mid, 'src_in': 0.0, 'src_out': cue['length'], 'rec_f': frame(cue['start']),
+                                         'len_f': max(1, frame(cue['start'] + cue['length']) - frame(cue['start'])),
+                                         'id': cue['id'], 'mood': cue['mood'], 'label': f"{cue['id']} {cue['mood']}",
+                                         'source': Path(cue['path']).name})
+    skipped = len(cues) - len(placed)
+    report.append(f"sound effects: {len(placed)} on A3" + (f' ({skipped} skipped: no sound of that mood, or too close)' if skipped else '')
+                  + f" (sounds from {folder('sounds')})")
+    # 5. the music bed on A2
+    spans = music_spans(plan.get('sections') or [], rows_by_line, total)
+    if any(m for _, _, m in spans):
+        voice = write_voice(timeline, pol / 'music' / 'voice.wav')
+        got = build_bed(spans, voice, pol / 'music' / 'bed.wav', total, bed_lufs(c), salt=pdir.name)
+        voice.unlink(missing_ok=True)
+        if got:
+            bed, pieces, duck = got
+            add_media('bed', bed, 'audio', duration=total)
+            timeline['tracks']['A2'].append({'media': 'bed', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
+                                             'len_f': timeline['frames'], 'kind': 'music_bed', 'label': 'music (ducked)',
+                                             'tracks': [Path(p).name for _, p, _ in pieces], 'duck_db': duck})
+            report.append(f"music: {len(pieces)} track(s) at {bed_lufs(c):.0f} LUFS, "
+                          + (f'{duck:.0f} dB lower under your voice' if duck is not None else 'ducked under your voice')
+                          + ': ' + ', '.join(Path(p).name for _, p, _ in pieces))
+        else:
+            report.append('music: the sections ask for music, but the music folder has none of those moods')
+    else:
+        report.append('music: none (no section asks for it)')
+    # 6. still pictures moving (only when the card's channels do it, or settings say so)
+    want_kb = cfg.get('still_motion', 'auto')
+    kb_on = (float(_t(c, 'still_motion', 'moving_share', default=0) or 0) >= 0.3) if want_kb == 'auto' else bool(want_kb)
+    if kb_on:
+        per_s = float(_t(c, 'still_motion', 'zoom_per_s', default=KB_ZOOM_PER_S) or KB_ZOOM_PER_S)
+        codec = CODECS.get(cfg.get('edit_copy_codec', 'dnxhr_sq'), CODECS['dnxhr_sq'])[0]
+        n_kb = 0
+        for k, it in enumerate(v2s):
+            m = timeline['media'].get(it['media']) or {}
+            if m.get('kind') != 'still':
+                continue
+            dur = float(Fraction(it['len_f']) / fps)
+            out = pol / 'motion' / f"{it.get('plan') or k}-kb.mov"
+            kenburns(m['path'], out, W, H, dur + 0.5, fps, zoom_in=(n_kb % 2 == 0), per_s=per_s, codec_args=codec)
+            mid = f"kb-{it.get('plan') or k}"
+            add_media(mid, out, 'asset', fps=f'{fps.numerator}/{fps.denominator}', duration=round(dur + 0.5, 3), width=W, height=H)
+            it['still_media'], it['media'] = it['media'], mid
+            it['src_in'], it['src_out'] = 0.0, round(dur, 3)
+            n_kb += 1
+        report.append(f'still pictures: {n_kb} moving slowly ({per_s:.0%} a second)')
+    # 8. transitions (a dip to black between big sections): in the preview; a green marker for Resolve
+    timeline['transitions'] = []
+    for tr in plan.get('transitions') or []:
+        at = rows_by_line.get((tr.get('at') or {}).get('line'))
+        if not at or tr.get('kind') != 'dip_to_black':
+            continue
+        t = at[0] if (tr.get('at') or {}).get('edge', 'start') == 'start' else at[1]
+        timeline['transitions'].append({'t': round(t, 3), 'kind': 'dip_to_black', 'dur': DIP_S})
+        timeline['markers'].append({'at': round(t, 3), 'frame': frame(t), 'color': 'green', 'name': 'dip to black',
+                                    'note': f'Do this by hand: a Dip to Color (black) transition, {DIP_S:.1f} s, at this cut '
+                                            '(the preview has it; a transition does not travel in the timeline file)',
+                                    'by': 'polish', 'kind': 'transition', 'dur': DIP_S})
+    # 9. the outro
+    outro = next((p for p in (bdir / 'outro.mp4', bdir / 'outro.mov') if p.exists()), None)
+    if brand.get('outro', True) and cfg.get('outro', True) and outro:
+        info = probe(str(outro))
+        dur = float(info.get('duration') or 0)
+        add_media('outro', outro, 'outro', fps=info.get('avg_frame_rate'), duration=dur, width=info.get('width'),
+                  height=info.get('height'))
+        timeline['outro'] = {'media': 'outro', 'src_in': 0.0, 'src_out': round(dur, 3), 'len_f': frame(dur)}
+        report.append(f'outro: {outro.name}, {dur:.1f} s' + (f' (longer than {OUTRO_MAX_S:.0f} s: end screens need 5-20 s)'
+                                                            if dur > OUTRO_MAX_S else ''))
+    by_frame = {}
+    for m in sorted(timeline['markers'], key=lambda m: (m['frame'], m.get('by') == 'polish')):
+        f = m['frame']
+        while f in by_frame:
+            f += 1
+        m['frame'] = f
+        by_frame[f] = m
+    timeline['markers'] = sorted(by_frame.values(), key=lambda m: m['frame'])
+    timeline['polish'] = {'built': datetime.datetime.now().isoformat(timespec='seconds'), 'report': report + notes,
+                          'sig': polish_sig(timeline)}
+    save_json(pdir / 'timeline.json', timeline)
+    style_check(pdir, timeline, quiet=True)
+    if not quiet:
+        print('-> polish built:')
+        for ln in report + notes:
+            print('   ' + ln)
+        print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['A3'])} sound(s) on A3, "
+              f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")
+        print(f'next: python run.py render {pdir.name}  (preview.mp4)  and  python run.py export {pdir.name}')
+    return timeline
+
+
+def polish_sig(timeline):
+    """A fingerprint of everything the polish laid (and the B-roll it sits on): the preview is up to date when it was
+    made from the same one."""
+    import json
+    keep = {'zooms': timeline.get('zooms'), 'outro': timeline.get('outro'), 'transitions': timeline.get('transitions'),
+            'tracks': {k: timeline['tracks'].get(k) for k in ('V1', 'V2', 'V3', 'V4', 'A2', 'A3')}}
+    return hashlib.md5(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- the style check
+
+def measure(timeline, plan_items=None):
+    """The edit's numbers, measured the way Phase 2 measured the channels."""
+    fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / fps) or 1.0
+    mins = total / 60
+    full = sorted((float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
+                  for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full')
+    covered, last = 0.0, 0.0
+    face_runs, run_start = [], 0.0
+    for a, b in full:
+        a = max(a, last)
+        if b > a:
+            covered += b - a
+            face_runs.append((run_start, a))
+            run_start, last = b, b
+    face_runs.append((run_start, total))
+    keep = [(it['at'], it['at'] + float(it.get('dur') or 0)) for it in (plan_items or [])
+            if it.get('type') == 'keep_face' and 'at' in it and not it.get('dropped')]
+    cuts = {it['rec_f'] for it in timeline['tracks']['V1'][1:]}
+    for it in timeline['tracks'].get('V2') or []:
+        cuts |= {it['rec_f'], it['rec_f'] + it['len_f']}
+    punches = [z for z in timeline.get('zooms') or [] if z['kind'] == 'punch']
+    punch_starts = sorted({z['f0'] for z in punches if not any(p['f1'] == z['f0'] and p['kind'] == 'punch' for p in punches)})
+    cuts |= set(punch_starts)
+    longest = max(face_runs, key=lambda r: r[1] - r[0]) if face_runs else (0, 0)
+    gifs = sum(1 for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] == 'blue')
+    named = [it for it in (plan_items or []) if it.get('priority') == 1 and it.get('type') == 'broll' and not it.get('dropped')]
+    shown = {it.get('plan') for it in timeline['tracks'].get('V2') or []}
+    return {'face_share': (total - covered) / total, 'shot_length_s': total / max(1, len(cuts) + 1),
+            'longest_face': longest, 'punch_ins_per_min': len(punch_starts) / mins,
+            'sfx_per_min': len(timeline['tracks'].get('A3') or []) / mins,
+            'text_per_min': len(timeline['tracks'].get('V3') or []) / mins, 'gifs_per_min': gifs / mins,
+            'named_shown': (sum(1 for it in named if it['id'] in shown), len(named)), 'music': bool(timeline['tracks'].get('A2')),
+            'keep_face_s': sum(b - a for a, b in keep), 'minutes': mins}
+
+
+def _targets(c):
+    """Every {target, range, videos} on the card."""
+    out = []
+    for v in (c or {}).values():
+        if isinstance(v, dict) and 'target' in v:
+            out.append(v)
+        elif isinstance(v, dict):
+            out += _targets(v)
+    return out
+
+
+def style_check(pdir, timeline=None, quiet=False):
+    timeline = timeline or load_json(pdir / 'timeline.json')
+    plan = load_json(pdir / 'plan.json', {}) or {}
+    c, niche = card()
+    m = measure(timeline, plan.get('items'))
+    rows = []
+
+    most = max([x.get('videos') or 0 for x in _targets(c)] or [0])
+
+    def row(name, value, shown, key, fmt, advice):
+        t = _t(c, *key)
+        rng = None
+        v = c
+        for k in key:
+            v = (v or {}).get(k) if isinstance(v, dict) else None
+        if isinstance(v, dict):
+            rng = v.get('range')
+        if t is None:
+            rows.append(f'  -      {name:<20} {shown:<14} (not on the card)')
+            return
+        n = v.get('videos') if isinstance(v, dict) else None
+        if n and most and n < most / 2:                 # as the card itself: too few videos to go by
+            rows.append(f'  -      {name:<20} {shown:<14} (measured on {n} of {most} videos only: not checked)')
+            return
+        ok = rng is None or rng[0] - 1e-9 <= value <= rng[1] + 1e-9
+        tgt = fmt(t) + (f' ({fmt(rng[0])}-{fmt(rng[1])})' if rng else '')
+        rows.append(f"  {'ok' if ok else 'check':<6} {name:<20} {shown:<14} target {tgt}" + ('' if ok else f'  -> {advice}'))
+
+    lf = m['longest_face']
+    row('face on screen', m['face_share'], f"{m['face_share']:.0%}", ('face_share',), lambda x: f'{x:.0%}',
+        f"{'more B-roll' if m['face_share'] > 0.5 else 'more of your face'}; longest face stretch "
+        f"{fmt_ts(lf[0])}-{fmt_ts(lf[1])} ({lf[1] - lf[0]:.0f} s)")
+    row('picture changes', m['shot_length_s'], f"every {m['shot_length_s']:.1f} s", ('shot_length_s',), lambda x: f'{x:.1f} s',
+        'more cuts, B-roll or punch-ins' if m['shot_length_s'] > 2.5 else 'fewer changes')
+    row('punch-ins', m['punch_ins_per_min'], f"{m['punch_ins_per_min']:.1f} a minute", ('zoom', 'punch_ins_per_min'),
+        lambda x: f'{x:.1f}', 'more or fewer beats in polish.json')
+    row('text pop-ups', m['text_per_min'], f"{m['text_per_min']:.1f} a minute", ('text_popups', 'per_min'), lambda x: f'{x:.1f}',
+        'a pop-up for each film or name said')
+    row('sound effects', m['sfx_per_min'], f"{m['sfx_per_min']:.1f} a minute", ('sfx', 'per_min'), lambda x: f'{x:.1f}',
+        'fewer sounds' if m['sfx_per_min'] > 1 else 'more sounds on jokes and reveals')
+    row('memes and GIF slots', m['gifs_per_min'], f"{m['gifs_per_min']:.1f} a minute", ('memes', 'per_min'), lambda x: f'{x:.1f}',
+        'fewer GIF slots' if m['gifs_per_min'] > 0 else 'GIF slots on jokes')
+    a, b = m['named_shown']
+    if b:
+        row('named things shown', a / b, f'{a} of {b}', ('named_thing', 'shown_share'), lambda x: f'{x:.0%}',
+            'the rest are purple markers (todo.md)')
+    if m['keep_face_s']:
+        rows.append(f"  note   keep-face stretches  {m['keep_face_s']:.0f} s you chose (not counted against the face target)")
+    rows.append(f"  info   music                {'on A2 (ducked)' if m['music'] else 'none'}   (the card: under "
+                f"{_t(c, 'music', 'under_speech', default=0):.0%} of the speech)")
+    head = f"STYLE CHECK  {pdir.name}  against the {niche} card" + (' (confirmed)' if (load_json(ROOT / 'styles' / niche / 'style.json') or {}).get('confirmed') else '')
+    text = '\n'.join([head] + rows + ['', 'Suggestions only: the edit is never changed by this check.']) + '\n'
+    (pdir / 'style-check.txt').write_text(text, encoding='utf-8')
+    if not quiet:
+        print(text, end='')
+    return m
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    ap.add_argument('--check', action='store_true', help='check polish.json')
+    ap.add_argument('--build', action='store_true', help='lay the polish on the timeline')
+    ap.add_argument('--style', action='store_true', help='the style check only')
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    if a.check:
+        check(pdir)
+    elif a.build:
+        build(pdir)
+    elif a.style:
+        style_check(pdir)
+    else:
+        make_input(pdir)
+
+
+if __name__ == '__main__':
+    main()

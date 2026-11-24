@@ -4,7 +4,9 @@ missing. `python run.py render <project>` makes it after clean.mp4 when the time
 - A B-roll clip or picture fills the frame (a picture of another shape sits over a blurred, enlarged copy of itself);
 - a missing picture shows a purple-bordered card, full frame: "ADD B-ROLL: <what>, 3 s (P18)";
 - a GIF slot shows a small blue-bordered card at the side, so your face stays visible: "GIF: facepalm, 1.5 s (G3)";
-- the sound is clean.mp4's.
+- Phase 4 (after `polish --build`): text pop-ups and the logo (frame-sized see-through pictures on V3 / V4), side
+  pictures in a box beside your face, dips to black, the sound mix (your voice + the music bed + sound effects,
+  evened to -14 LUFS) and the outro at the end; without Phase 4 the sound is clean.mp4's.
 The overlays are drawn by ffmpeg in batches (BATCH a pass), so the filter stays small for long videos.
 """
 import shutil
@@ -102,7 +104,26 @@ def overlays(timeline, work):
         f = (f"split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=20:2[bg];"
              f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
              f"fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p")
-        out.append(('broll', args, t0, t1, f, 0, 0))
+        x = y = 0
+        box = it.get('box') if it.get('layout') == 'side' else None
+        if box:                                         # Phase 4: a box beside your face, with a thin white border
+            bw, bh = int(W * box['scale']) // 2 * 2, int(H * box['scale']) // 2 * 2
+            f += f",scale={bw - 8}:{bh - 8},pad={bw}:{bh}:4:4:color=white"
+            x, y = int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)
+        out.append(('broll', args, t0, t1, f, x, y))
+    for tr in ('V3', 'V4'):                             # Phase 4: text pop-ups and the logo (frame-sized pictures)
+        for it in timeline['tracks'].get(tr) or []:
+            m = timeline['media'][it['media']]
+            t0 = float(Fraction(it['rec_f']) / tl_fps)
+            t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
+            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']], t0, t1,
+                        f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
+    for d in timeline.get('transitions') or []:         # Phase 4: a dip to black, half out and half in
+        half = float(d.get('dur', 0.4)) / 2
+        t0 = max(0.0, d['t'] - half)
+        out.append(('dip', ['-f', 'lavfi', '-i', f'color=c=black:s={W}x{H}:r={tl_fps.numerator}/{tl_fps.denominator}:d={2 * half + 0.1:.3f}'],
+                    t0, d['t'] + half, f'format=yuva420p,fade=t=in:st=0:d={half:.3f}:alpha=1,'
+                    f'fade=t=out:st={half:.3f}:d={half:.3f}:alpha=1', 0, 0))
     for k, mk in enumerate(m for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] in ('purple', 'blue')):
         t0 = float(Fraction(mk['frame']) / tl_fps)
         t1 = t0 + float(mk.get('dur') or 2.0)
@@ -115,18 +136,78 @@ def overlays(timeline, work):
     return sorted(out, key=lambda o: o[2])
 
 
+def mix(timeline, clean_mp4, out_m4a, quiet=False):
+    """Phase 4's sound: clean.mp4's voice + the music bed (A2) + the sound effects (A3), evened to -14 LUFS and
+    limited (render.encode_audio's peak check)."""
+    from .render import LIMIT_DB, MAX_PEAK_DB, SR, true_peak
+    from .common import ffmpeg
+    tl_fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / tl_fps)
+    ins, chains, labels = ['-i', str(clean_mp4)], [f'[0:a]aresample={SR},aformat=channel_layouts=stereo[v]'], ['[v]']
+    k = 1
+    for tr in ('A2', 'A3'):
+        for it in timeline['tracks'].get(tr) or []:
+            m = timeline['media'][it['media']]
+            d = int(round(float(Fraction(it['rec_f']) / tl_fps) * 1000))
+            ins += ['-i', m['path']]
+            chains.append(f'[{k}:a]atrim={it["src_in"]:.3f}:{it["src_out"]:.3f},asetpts=PTS-STARTPTS,aresample={SR},'
+                          f'aformat=channel_layouts=stereo,adelay={d}|{d}[s{k}]')
+            labels.append(f'[s{k}]')
+            k += 1
+    limit = LIMIT_DB
+    for _ in range(3):
+        graph = ';'.join(chains + [''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first,'
+                                   f'loudnorm=I=-14:TP=-1.5:LRA=11,aresample={SR},'
+                                   f'alimiter=limit={10 ** (limit / 20):.4f}:attack=5:release=50:level=false:latency=true,'
+                                   f'atrim=0:{total:.6f}[out]'])
+        ffmpeg(*ins, '-filter_complex', graph, '-map', '[out]', '-c:a', 'aac', '-b:a', '192k', out_m4a)
+        peak = true_peak(out_m4a)
+        if peak is None or peak <= MAX_PEAK_DB:
+            break
+        limit -= peak - MAX_PEAK_DB + 0.3
+    return out_m4a
+
+
+def add_outro(video, timeline, enc_args, work):
+    """The outro (Phase 4) after the last frame: made to the video's size and frame rate, then joined."""
+    from .common import ffmpeg
+    o = timeline['outro']
+    m = timeline['media'][o['media']]
+    W, H = timeline['width'], timeline['height']
+    tl_fps = rate(timeline['fps'])
+    part = work / 'outro.mp4'
+    ffmpeg('-i', m['path'], '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex',
+           f'[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,'
+           f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuv420p[v]', '-map', '[v]',
+           '-map', '0:a?' if _has_audio(m['path']) else '1:a', '-t', f"{o['src_out']:.3f}", *enc_args,
+           '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-video_track_timescale', '90000', part)
+    out = work / 'with-outro.mp4'
+    ffmpeg('-i', video, '-i', part, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
+           '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
+    return out
+
+
+def _has_audio(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0',
+                        str(path)], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
 def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
-    """preview.mp4 = clean.mp4 + B-roll + placeholder cards. None when there is nothing to add."""
+    """preview.mp4 = clean.mp4 + B-roll + placeholder cards (+ Phase 4: text, logo, side pictures, dips, the sound
+    mix, the outro). None when there is nothing to add."""
     work = pdir / '.preview'
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
     ovs = overlays(timeline, work)
-    if not ovs:
+    sound = bool(timeline['tracks'].get('A2') or timeline['tracks'].get('A3'))
+    if not ovs and not sound and not timeline.get('outro'):
         shutil.rmtree(work, ignore_errors=True)
         return None
     if not quiet:
-        print(f'-> preview.mp4: {sum(o[0] == "broll" for o in ovs)} B-roll, {sum(o[0] == "card" for o in ovs)} card(s) ...',
-              flush=True)
+        print(f'-> preview.mp4: {sum(o[0] == "broll" for o in ovs)} B-roll, {sum(o[0] == "card" for o in ovs)} card(s)'
+              + (f', {sum(o[0] == "png" for o in ovs)} text/logo picture(s), {sum(o[0] == "dip" for o in ovs)} dip(s)'
+                 if any(o[0] in ('png', 'dip') for o in ovs) else '') + ' ...', flush=True)
     src = Path(clean_mp4)
     for n in range(0, len(ovs), BATCH):
         batch = ovs[n:n + BATCH]
@@ -146,8 +227,24 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
         src = out
         if not quiet and len(ovs) > BATCH:
             print(f'   {min(len(ovs), n + BATCH)}/{len(ovs)} overlays', flush=True)
+    if sound:
+        if not quiet:
+            print('   sound: your voice + music + sound effects, evened to -14 LUFS ...', flush=True)
+        audio = mix(timeline, clean_mp4, work / 'mix.m4a')
+        from .common import ffmpeg
+        both = work / 'mixed.mp4'
+        ffmpeg('-i', src, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', both)
+        src = both
+    if timeline.get('outro'):
+        src = add_outro(src, timeline, enc_args, work)
     dst = pdir / 'preview.mp4'
-    Path(src).replace(dst)
+    from .common import ffmpeg
+    ffmpeg('-i', src, '-c', 'copy', '-movflags', '+faststart', work / 'final.mp4')
+    Path(work / 'final.mp4').replace(dst)
+    if timeline.get('polish'):                         # which polish this preview shows (qa compares)
+        from .common import save_json
+        from .polish import polish_sig
+        save_json(pdir / '.preview.json', {'sig': polish_sig(timeline)})
     shutil.rmtree(work, ignore_errors=True)
     if not quiet:
         print(f'-> {dst}')

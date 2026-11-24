@@ -329,6 +329,34 @@ up too, they are linked and move together. If not:
 
 This matters before you trim (section 7).
 
+### The one-click build (after Phase 4, polish)
+
+Once EditKaro has added zooms, text, sound effects and music (`polish`), the surest way in is a script that builds
+the whole timeline inside Resolve. `python run.py export <project>` puts it in Resolve's Scripts folder for you
+(on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Edit/EditKaro.py`) and writes
+`output/<project>/resolve/edit.json`.
+
+1. Open Resolve and make (or open) a project. Go to the **Edit** page.
+2. Open the menu **Workspace → Scripts → EditKaro**.
+3. Wait a few seconds. A new timeline appears, named after your video:
+   - **V1 "You"**: your clips; the **punch-ins** are set in the Inspector (Zoom and Position), so you can change
+     or remove any of them;
+   - **V2 "B-roll"**: the B-roll (a side picture sits in its box beside you);
+   - **V3 "Text"**: the text pop-ups, as see-through pictures;
+   - **V4 "Logo"**: your logo;
+   - **A1 "Voice"**, **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
+   - every marker with its colour, note and length.
+4. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers") and anything it
+   couldn't place.
+
+It builds from your **latest export**. Running it again makes a second timeline ("... 2"); nothing is deleted. On
+Linux, make the edit copies first (4.3) so the clips aren't offline. A script works in the free Resolve when you start
+it from inside Resolve, as here.
+
+**The other way, without the script:** File → Import → Timeline → `timeline.xml`, and **tick "Use Sizing
+Information"** in the window that appears: then the punch-ins come in as zooms too. (`timeline.otio` brings every
+track and marker, but not the zooms.)
+
 ### If clips are red or say "Media Offline"
 
 **Offline** means Resolve can't find the file at the place the timeline says. Try these in order:
@@ -364,7 +392,7 @@ sound can't be read on Linux. Make the edit copies (4.3) and import again.
 ## 6. The coloured markers
 
 A **marker** is a coloured flag at one moment on the timeline, with a name and a note. EditKaro
-uses four colours:
+uses five colours:
 
 | Colour | Means | What to do |
 |---|---|---|
@@ -372,6 +400,7 @@ uses four colours:
 | **Yellow** | **Unsure: please check.** EditKaro wasn't certain about this cut. | Watch it first |
 | **Blue** | A GIF or meme could go here (Phase 3). | Add one if you like (7.6) |
 | **Purple** | B-roll (other pictures over your voice) is still needed here (Phase 3). | Add it later |
+| **Green** | Do this by hand (Phase 4): a transition such as a dip to black, which a timeline file can't carry. | Add the transition named in the note |
 
 **Jump between markers:**
 - **Shift+↓** (down arrow): next marker.

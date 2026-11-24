@@ -25,7 +25,7 @@ Resolve, where you finish it. Start with the page that fits you.
 | [phase-1-clean-cut.md](phase-1-clean-cut.md) | The full Phase 1 spec, as built (status: built) |
 | [phase-2-style-card.md](phase-2-style-card.md) | Phase 2: learning a style from reference channels (built 2026-11-24) |
 | [phase-3-broll.md](phase-3-broll.md) | Phase 3: B-roll, movie clips, GIF slots (built) |
-| [phase-4-polish.md](phase-4-polish.md) | Phase 4: zooms, sound effects, music, text (planned) |
+| [phase-4-polish.md](phase-4-polish.md) | Phase 4: zooms, sound effects, music, text (built) |
 | [phase-5-review-studio.md](phase-5-review-studio.md) | Phase 5: the review page, and learning from your corrections (planned) |
 | [research.md](research.md) | What was looked up (Resolve, timeline formats, libraries, speech models), with sources and dates |
 

@@ -35,6 +35,8 @@ output/*
 # your memes, GIFs, music, sound effects, logo (later phases): yours, not part of the project
 assets/*
 !assets/README.txt
+# ... except the fonts EditKaro draws text with (Phase 4; SIL Open Font Licence)
+!assets/fonts/
 memes/
 gifs/
 music/

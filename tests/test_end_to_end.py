@@ -39,8 +39,8 @@ def words_with_retake():
             + line('Ye kahani sabko pata hai', 13.0))
 
 
-def run(*args, out_dir):
-    env = dict(os.environ, EDITKARO_OUTPUT=str(out_dir), EDITKARO_ENCODER='x264')
+def run(*args, out_dir, **extra):
+    env = dict(os.environ, EDITKARO_OUTPUT=str(out_dir), EDITKARO_ENCODER='x264', EDITKARO_NO_RESOLVE_INSTALL='1', **extra)
     r = subprocess.run([sys.executable, str(ROOT / 'run.py'), *args], cwd=ROOT, capture_output=True, text=True,
                        encoding='utf-8', errors='replace', timeout=900, env=env)
     return r.returncode, r.stdout + r.stderr
@@ -126,6 +126,9 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(code, 0, log)
             self.assertIn('0 to fix', log)
 
+            # Phase 4: polish with a made-up sound, music track and logo
+            self.polish_stage(d, out, pdir)
+
             # keep #N brings take A back; the numbers stay the same
             rem = json.loads((pdir / 'removals.json').read_text(encoding='utf-8'))
             num = next(r['num'] for r in rem if r['group'] == g['id'])
@@ -139,6 +142,69 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual([r['num'] for r in rem2], [r['num'] for r in rem])
             self.assertTrue(next(r for r in rem2 if r['num'] == num)['restored'])
 
+
+
+    def polish_stage(self, d, out, pdir):
+        """The preview gets the music under the voice, the sound at its cue, the logo in its corner, the text and a
+        punch-in; export writes every track and the one-click plan; qa passes (music dips 6 dB under the voice)."""
+        import numpy as np
+        from PIL import Image
+        kit = d / 'kit'
+        for sub in ('sounds/funny', 'music/chill', 'brand'):
+            (kit / sub).mkdir(parents=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=1000:d=0.6:sample_rate=48000', '-af',
+                        'volume=0.5', str(kit / 'sounds' / 'funny' / 'boing.wav')], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=600:d=40:sample_rate=48000',
+                        str(kit / 'music' / 'chill' / 'calm.wav')], check=True)
+        logo = Image.new('RGB', (120, 60), (255, 255, 255))
+        logo.paste((255, 0, 255), (20, 10, 100, 50))
+        logo.save(kit / 'brand' / 'logo.png')
+        cfg = d / 'settings-test.json'
+        cfg.write_text(json.dumps({'sounds_folder': str(kit / 'sounds'), 'music_folder': str(kit / 'music'),
+                                   'brand_folder': str(kit / 'brand')}))
+        env = {'EDITKARO_SETTINGS': str(cfg)}
+        code, log = run('polish', 'tiny', out_dir=out, **env)
+        self.assertEqual(code, 0, log)
+        self.assertIn('funny(1)', (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8'))
+        lines = sorted({ln.split()[0] for ln in (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8').splitlines()
+                        if ln[:1] == 'L' and ln[1:2].isdigit()}, key=lambda x: int(x[1:]))
+        (pdir / 'polish.json').write_text(json.dumps({
+            'sections': [{'from': lines[0], 'to': lines[-1], 'name': 'all', 'music': 'chill'}],
+            'zooms': [{'anchor': {'line': 'L3', 'say': 'Lanka'}, 'why': 'emphasis'}],
+            'sfx': [{'id': 'S01', 'anchor': {'line': 'L4', 'say': 'kahani'}, 'mood': 'funny', 'why': 'joke'}],
+            'text': [{'id': 'T01', 'anchor': {'line': 'L3', 'say': 'Ravan'}, 'text': 'Ravan (Ramayana)', 'kind': 'character_name'}],
+            'brand': {'logo': True, 'outro': True}}), encoding='utf-8')
+        for args in (('--check',), ('--build',)):
+            code, log = run('polish', 'tiny', *args, out_dir=out, **env)
+            self.assertEqual(code, 0, log)
+        tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+        self.assertEqual([len(tl['tracks'][k]) for k in ('V3', 'V4', 'A2', 'A3')], [1, 1, 1, 1])
+        self.assertTrue(any(z['kind'] == 'punch' for z in tl['zooms']))
+        code, log = run('render', 'tiny', out_dir=out, **env)
+        self.assertEqual(code, 0, log)
+        code, log = run('export', 'tiny', '--originals', out_dir=out, **env)
+        self.assertEqual(code, 0, log)
+        plan = json.loads((pdir / 'resolve' / 'edit.json').read_text(encoding='utf-8'))
+        self.assertEqual(plan['video_tracks'], 4)
+        code, log = run('qa', 'tiny', out_dir=out, **env)
+        self.assertEqual(code, 0, log)
+        self.assertIn('0 to fix', log)
+        self.assertIn('lower while you speak', log)                         # the ducking, measured while building
+
+        def frame(video, t):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(video), '-frames:v', '1',
+                                '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+            return np.frombuffer(r.stdout, np.uint8).reshape(360, 640, 3).astype(int)
+        t = 1.0
+        a, b = frame(pdir / 'preview.mp4', t), frame(pdir / 'clean.mp4', t)
+        self.assertGreater(np.abs(a[300:, 520:] - b[300:, 520:]).mean(), 8)     # the logo, bottom right
+        self.assertLess(np.abs(a[:120, :200] - b[:120, :200]).mean(), 4)        # nothing else changed up there
+        sfx = tl['tracks']['A3'][0]
+        cue_t = sfx['rec_f'] / 25 + 0.0                                         # the made-up sound peaks at its start
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, cue_t - 0.1):.3f}', '-t', '0.6', '-i', str(pdir / 'preview.mp4'),
+                            '-ac', '1', '-ar', '48000', '-af', 'highpass=f=900', '-f', 'f32le', '-'], capture_output=True)
+        x = np.frombuffer(r.stdout, np.float32)
+        self.assertGreater(np.abs(x).max(), 0.05)                               # the 1 kHz sound is there at its cue
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')

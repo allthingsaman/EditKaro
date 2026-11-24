@@ -648,3 +648,34 @@ installer, last updated 31 Aug 2026):
   pre-rendered clip does that.
 - To test on your laptop (the free version on Fedora): that a script placed in Resolve's Scripts folder shows up
   under Workspace > Scripts and builds a small timeline.
+
+## 12. Phase 4: zooms into Resolve, the one-click script, voice cleanup (24 Nov 2026)
+
+**Zooms in a timeline file.** Resolve reads Final Cut 7 XML "Basic Motion" (scale in percent, centre as an offset from
+the frame's middle in shares of the frame) when **"Use Sizing Information"** is ticked on import; users report that
+fixed sizes come through and animated (keyframed) moves don't reliably (Creative COW threads; the Resolve 9 manual).
+Apple's retired FCP XML reference and an Apple developer-list reply: the centre is stored as a share of the canvas
+from its middle (0.25 = a quarter of the width to the right). Whether Resolve 21 reads the *vertical* sign the same way
+is to check on your laptop (test.md). So EditKaro's punch-ins are **fixed zooms cut in on a word**, written per piece.
+
+**Keyframes from a script:** a Fusion composition on a clip could animate a zoom, but no working script for timeline
+clips was found (an unanswered Blackmagic forum question); `TimelineItem.SetProperties` sets fixed values only.
+
+**The one-click script** (Resolve 21.2's own `Developer/Scripting/README.md` and `DaVinciResolveScript.pyi`, read from
+the installer): scripts started from Workspace > Scripts get `resolve`, `fusion` and `bmd` already defined; the
+per-user Scripts folders are `~/.local/share/DaVinciResolve/Fusion/Scripts` (Linux),
+`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts` (Windows) and
+`~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts` (macOS), with a subfolder per page
+(`Edit`). Used: `MediaPool.ImportMedia`, `CreateEmptyTimeline(name, '00:00:00:00')`, `AppendToTimeline` with
+`startFrame`, `endFrame`, `mediaType` (1 picture, 2 sound), `trackIndex`, `recordFrame`; `Timeline.AddTrack`,
+`SetTrackName`, `AddMarker(frame, colour, name, note, duration)`; `TimelineItem.SetProperties({'ZoomX', 'ZoomY', 'Pan',
+'Tilt'})` (Zoom 1.0 = 100 %, Pan / Tilt in pixels, -4 to 4 times the frame). Whether `endFrame` counts its own frame
+isn't written down, so the script measures it on the first clip and corrects the rest.
+
+**Voice cleanup (optional; not built yet).** A 2026 CPU benchmark (824 speech clips): DeepFilterNet3 PESQ 3.05,
+RNNoise 0.2 2.46, ffmpeg `arnndn` 2.15, ffmpeg `afftdn` 2.09, untouched 1.97. DeepFilterNet3 without PyTorch:
+`deepfilternet-slim` 0.1.0 (PyPI, MIT, July 2026, 13 MB wheels for Windows, macOS and Linux, any Python from 3.10)
+bundles upstream DeepFilterNet's C library (`df_create`, `df_get_frame_length`, `df_process_frame`, `df_set_atten_lim`,
+`df_free`) and the DFN3 ONNX model, with no Python wrapper (ctypes needed); `deepfilternet-rs` stops at Python 3.12.
+Decision: wait for your first recording; with a clip-on microphone it may not be needed. If it is: DeepFilterNet3 with
+listen-first samples (light / strong), the native library checked first.

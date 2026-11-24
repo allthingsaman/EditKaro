@@ -1,7 +1,24 @@
 # Phase 4: polish
 
-> **Status: planned, not built yet (documented 2026-11-17).**
-> This page is the build spec for Phase 4. Library versions are confirmed when the phase is built.
+> **Status: built (0.4.0, 24 Nov 2026), tried on a public 5:37 Hinglish conversation.** What differs from the plan
+> below, and why:
+> - **Punch-ins are cut in, not animated:** a fixed zoom per piece, cut on the word and held to the sentence's end
+>   (1-5 s). The style card measured exactly this ("zoom cuts"), and it is the one form that travels into Resolve
+>   (research: Resolve reads a fixed scale and centre from FCP 7 XML with "Use Sizing Information"; keyframed moves
+>   don't come through reliably, and scripts can't set keyframes). No slow drifts.
+> - **The card sets the amounts:** its channels show no whooshes on B-roll entries, music under 2 % of the speech and
+>   no moving stills, so those stay off unless the plan or settings ask (they are built and tested).
+> - **Tracks:** V3 text pop-ups, **V4 the logo** (they overlap in time, so they can't share V3), A2 music, A3 sounds.
+>   The outro is added after the last frame (in the preview and the Resolve files; clean.mp4 stays the clean cut).
+> - **Into Resolve:** the **one-click build** (Workspace > Scripts > EditKaro, from `resolve/edit.json`) sets zoom and
+>   position in the Inspector; `timeline.xml` carries them as Basic Motion; `timeline.otio` carries every track.
+>   Transitions travel by hand: a **green marker** ("do this by hand") at each dip to black.
+> - **The ducking is measured while building** (the music with and without ducking, where the voice is loud) and
+>   `qa` checks it is at least 6 dB: a clean cut has no pauses long enough to measure it in the gaps.
+> - **Not built yet:** split screens (side pictures are), the "pop" animation on text, voice cleanup (optional: see
+>   research.md, section 12), green-marker suggestions from the style check (`--suggest`).
+>
+> Below: the plan as written on 2026-11-17.
 
 - **Command:** `python run.py polish <project>`
 - **Build time:** about 1 week

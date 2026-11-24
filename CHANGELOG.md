@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0 (2026-11-24): Phase 4, polish
+The finishing touches, as much as your style card shows, and a one-click build in DaVinci Resolve.
+
+- **polish** (`python run.py polish <project>`): the input for Claude (one line per sentence, the card, the moods that
+  have files); `--check`; `--build` lays it all on the timeline with no Claude:
+  - **punch-ins** on the words Claude marks: cut in on the word, held to the sentence's end (1-5 s), at the card's
+    zoom (at most 120 % on 1080p, 150 % on 4K), centred on your face (YuNet), never under full-screen B-roll; the
+    jump-cut zoom between them;
+  - **text pop-ups** (V3): frame-sized see-through pictures, Montserrat / Poppins (Hindi letters), lower left (right
+    when your face is there), the card's length;
+  - **the logo** (V4): 70 % visible, a plain background made see-through (ClipKaro's brand kit);
+  - **sound effects** (A3): from your sounds folder by mood, loudest point on the word, ClipKaro's levels, at most
+    2.5 s, never two within 0.5 s, never the same file twice in a row; whooshes on B-roll entries as often as the card;
+  - **music** (A2): your tracks by section mood, crossfaded, at the card's level, ducked under your voice (ClipKaro's
+    sidechain), as one file; the ducking measured while building;
+  - still pictures moving slowly (when the card's channels do it), side pictures in a box beside your face, dips to
+    black (green "do this by hand" markers in Resolve), your outro after the last frame;
+  - `style-check.txt`: the edit against the card, with suggestions (targets measured on too few videos skipped).
+- Sounds, music and the logo come from settings.json `sounds_folder` / `music_folder` / `brand_folder`, else
+  EditKaro's own folders, else ClipKaro's next to it.
+- **render**: clean.mp4 gets the punch-ins; preview.mp4 everything, with the sound mix at -14 LUFS.
+- **export**: V1 cut where zooms start and end (Basic Motion in timeline.xml), V3, V4, A2, A3 and the outro in both
+  files; `resolve/edit.json` and **the one-click script**, copied into Resolve's Scripts folder (Workspace > Scripts >
+  EditKaro): every track, the zooms and side pictures set in the Inspector, every marker with its length.
+- **qa**: the preview's loudness and peak, the ducking (at least 6 dB), no sound effect louder than your voice, the
+  polish files, the one-click plan; clip counts per track; the outro's length.
+- The `polish` skill; fonts (Montserrat, Poppins; SIL Open Font Licence) in `assets/fonts/`; `EDITKARO_SETTINGS` (an
+  extra settings file, for tests).
+- Not built yet: split screens, the pop animation on text, voice cleanup (optional; research.md, section 12).
+- Tests: 89 fast tests (17 new: zooms, text and Hindi, the logo, sound placement, ducking, still motion, the Resolve
+  files, the one-click script against a stand-in for Resolve) and the start-to-end test, now through polish.
+
 ## 0.3.0 (2026-11-24): Phase 3, B-roll
 When you name a film, a person or a place, the viewer sees it: on track V2 of the Resolve timeline, never guessed.
 

@@ -1,0 +1,76 @@
+---
+name: polish
+description: EditKaro Phase 4. The finishing touches on an edit, matched to the style card — punch-in zooms on the words that matter, text pop-ups (film titles, names, numbers), sound effects on jokes and reveals, a music bed ducked under the voice, the logo and outro — then a polished preview and a DaVinci Resolve timeline with a one-click build script. Use after the clean cut (Phase 1) and B-roll (Phase 3) when the owner asks to "polish", "finish the edit", add zooms, text, sound effects or music, or a full edit.
+---
+
+# Polish (Phase 4)
+
+All commands run from the repo root: `python run.py polish <project> ...`. The full spec: `docs/phase-4-polish.md`.
+Claude writes one small plan (`polish.json`); code does everything else (levels, timing, ducking, drawing, the Resolve
+files). Claude never watches video: it reads `polish/polish-input.txt` (one line per sentence).
+
+## 0. Before you start
+- The project has a clean cut (`timeline.json`); B-roll (Phase 3) is placed if the owner wanted it (`broll --place`).
+- The style card (`styles/<style>/style.json`) sets how much of each: its line is at the top of the input.
+- Sounds, music and brand files: settings.json `sounds_folder`, `music_folder`, `brand_folder`, else EditKaro's own
+  folders, else ClipKaro's next to EditKaro. The input's MOODS line says which moods have files.
+
+## 1. Input
+```
+python run.py polish <project>
+```
+Read `output/<project>/polish/polish-input.txt` in full (about 1 line per sentence; a 30-minute video is ~700
+lines). B-roll already on V2 and GIF slots are shown at the end of their line.
+
+## 2. Write `output/<project>/polish.json`
+```json
+{"version": 1,
+ "sections": [{"from": "L1", "to": "L40", "name": "hook and intro", "music": null},
+              {"from": "L41", "to": "L180", "name": "the story", "music": "chill"}],
+ "zooms": [{"anchor": {"line": "L18", "say": "jabda gir jaega"}, "why": "the jaw-drop promise"}],
+ "sfx": [{"id": "S01", "anchor": {"line": "L18", "say": "jabda"}, "mood": "shock", "why": "jaw drop"}],
+ "text": [{"id": "T01", "anchor": {"line": "L2", "say": "marriage story"}, "text": "Marriage Story (2019)",
+           "kind": "film_title", "why": "first mention"}],
+ "pip": [{"plan": "P19", "layout": "side"}],
+ "transitions": [{"at": {"line": "L64", "edge": "start"}, "kind": "dip_to_black", "why": "a new part begins"}],
+ "brand": {"logo": true, "outro": true},
+ "notes": ""}
+```
+- **Anchors** are `{line, say}`: the exact words as written in that line (code finds them; never seconds).
+- **zooms** (punch-ins): the words that land hardest: the thesis, a turn ("lekin", "but"), a punchline, a bold take,
+  a reveal. About the card's rate (e.g. 1.1 a minute; never more than its upper range). Code cuts in on the first
+  word and holds to the end of the sentence (1-5 s), at the card's zoom, centred on the face.
+- **text**: a film's **title and year** on its first mention (spelled as officially written; the year from
+  `plan.json`'s subject, else your knowledge, else leave it out); a person's name and what they are ("Aarti Bajaj,
+  film editor") on first mention; numbers (box office, a rating) and very short quotes. About the card's rate; at
+  most 48 letters each. Hindi names in Roman letters unless the owner's preferences say Devanagari.
+- **sfx**: only clear jokes, shocks, reveals, fails, hype or money talk, and only moods the MOODS line lists. Fewer is
+  better: sounds feel cheap when overused. Code adds the routine whooshes on B-roll entries itself (as often as the
+  card shows).
+- **sections**: the big parts of the video, each with a music mood or `null`. Follow the card: if its channels have
+  music under less than 10 % of the speech, use `null` almost everywhere (perhaps the intro or the outro only). A mood
+  with no tracks simply plays nothing.
+- **pip**: a B-roll picture better shown in a box beside the face (a portrait, a document) than full screen.
+- **transitions**: rare: a `dip_to_black` only where a big new part begins.
+- **brand**: `false` switches the logo or outro off for this video.
+
+## 3. Check, build, preview, export
+```
+python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)
+python run.py polish <project> --build     # zooms, V3 text, V4 logo, A3 sounds, A2 music, style-check.txt
+python run.py render <project>             # clean.mp4 (with the zooms) and preview.mp4 (everything) — long: background
+python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script
+python run.py qa <project>
+```
+After a change to the cut or the B-roll: `broll --place` (if B-roll), then `polish --build` again (no new plan).
+
+## 4. Report (short, plain words)
+What was added (punch-ins, pop-ups, sounds, music or none and why), the style check's `check` lines with their
+suggestion, and how to bring it into Resolve: **Workspace > Scripts > EditKaro** (zooms and side pictures set in the
+Inspector), or File > Import > Timeline (`timeline.xml`, with "Use Sizing Information" ticked, for the zooms). Say
+plainly what travels only by hand (dips to black: green markers).
+
+## Never
+- Put music under the whole video when the card's channels don't; add sounds to every sentence; zoom on every line.
+- Use music or sounds the owner hasn't put in their folders (no downloads in this phase).
+- Read the whole transcript or watch video yourself: the input file is enough.

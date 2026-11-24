@@ -19,6 +19,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "add to my preferences: never cut my intro" | a new line under "My preferences" in CLAUDE.md, followed every time |
 | "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
 | "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
+| "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card; a polished preview and the one-click build in Resolve |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
 | "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
@@ -127,6 +128,22 @@ marker, a `todo.md` line, and goes into `resolve/candidates.otio` so you can dra
 Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "..."}`.
 After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
 
+### polish: the finishing touches (Phase 4)
+```
+python run.py polish <project>            # polish/polish-input.txt (Claude writes polish.json from it)
+python run.py polish <project> --check    # anchors, moods that have files, text that fits
+python run.py polish <project> --build    # zooms (V1), text (V3), logo (V4), sound effects (A3), music (A2),
+                                          # side pictures, dips to black, the outro; style-check.txt
+python run.py polish <project> --style    # the style check only
+python run.py render <project>            # clean.mp4 with the zooms, preview.mp4 with everything
+python run.py export <project>            # + resolve/edit.json and the one-click script (Workspace > Scripts > EditKaro)
+```
+Claude marks the words worth a punch-in, writes each text pop-up, puts mood sounds on jokes and reveals and gives each
+big section a music mood (or none); code does the rest, as much as your style card shows (a card whose channels
+barely use music or sounds gets little of them). After a change to the cut: `cut`, `broll --place`, then
+`polish --build` again (no new plan). Sounds, music, logo and outro come from your folders (settings below); nothing
+is downloaded in this phase.
+
 ### Helpers
 ```
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
@@ -159,6 +176,12 @@ Your defaults. Change a value, save, and the next command uses it.
 | `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |
 | `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
+| `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
+| `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
+| `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png` and `outro.mp4` |
+| `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
+| `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |
+| `logo`, `logo_corner`, `outro` | `true`, `bottom-right`, `true` | Phase 4: your logo (70 % visible) and your outro, when the files exist |
 | `asset_cache_gb` | `30` | the asset library's size limit; over it, the oldest unused items go (`broll --library --clean`) |
 
 ## Your cue list

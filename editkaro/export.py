@@ -10,6 +10,9 @@ What you get in output/<project>/resolve/:
   timeline.otio    the clean timeline (OpenTimelineIO). In Resolve: File > Import > Timeline.
   timeline.xml     the same timeline as Final Cut Pro 7 XML (the other way in, if one gives trouble).
   removed.otio     a second timeline with every piece that was cut, in order, so you can drag one back.
+  edit.json        everything for the one-click build in Resolve: Workspace > Scripts > EditKaro (the script is
+                   copied into Resolve's Scripts folder): zooms and side pictures set in the Inspector, every track
+                   and marker. The surest way in once Phase 4 has added zooms.
   media/           edit copies (Linux only, see below).
 Every removal and every unsure decision is a marker (red = removed, yellow = unsure, please check).
 
@@ -206,8 +209,46 @@ def media_for(timeline, item, use_copies):
 
 
 def needs_copy(m):
-    """Pictures (JPG/PNG) need no edit copy; every video file does (Linux)."""
-    return m.get('kind') != 'still' and bool(m.get('fps'))
+    """Pictures (JPG/PNG) and sound files need no edit copy; every video file does (Linux). Phase 4's own files
+    are made in a format Resolve reads; only the outro (your file) gets a copy."""
+    if m.get('polish') and m.get('kind') != 'outro':
+        return False
+    return m.get('kind') not in ('still', 'audio') and bool(m.get('fps'))
+
+
+def v1_pieces(timeline):
+    """V1 for the Resolve files: each clip cut where a Phase 4 zoom starts or ends, with its zoom; the outro last."""
+    fps = rate(timeline['fps'])
+    zooms = timeline.get('zooms') or []
+    out = []
+    for it in timeline['tracks']['V1']:
+        a, b = it['rec_f'], it['rec_f'] + it['len_f']
+        edges = sorted({a, b} | {z[k] for z in zooms for k in ('f0', 'f1') if a < z[k] < b})
+        for x, y in zip(edges, edges[1:]):
+            z = next((z for z in zooms if z['f0'] <= x and y <= z['f1'] and z['scale'] > 1.0), None)
+            piece = dict(it, rec_f=x, len_f=y - x, src_in=round(it['src_in'] + float(Fraction(x - a) / fps), 6),
+                         src_out=it['src_out'] if y == b else round(it['src_in'] + float(Fraction(y - a) / fps), 6))
+            piece['zoom'] = {'scale': z['scale'], 'cx': z['cx'], 'cy': z['cy']} if z else None
+            out.append(piece)
+    o = timeline.get('outro')
+    if o:
+        out.append({'media': o['media'], 'src_in': o['src_in'], 'src_out': o['src_out'], 'rec_f': timeline['frames'],
+                    'len_f': o['len_f'], 'name': 'outro', 'zoom': None, 'outro': True})
+    return out
+
+
+def total_frames(timeline):
+    return timeline['frames'] + ((timeline.get('outro') or {}).get('len_f') or 0)
+
+
+def has_sound(m):
+    if m.get('kind') in ('still',):
+        return False
+    if m.get('kind') == 'outro':
+        r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
+                            '-of', 'csv=p=0', m['path']], capture_output=True, text=True)
+        return bool(r.stdout.strip())
+    return True
 
 
 def frames(t, fps):
@@ -233,14 +274,39 @@ def xml_url(path):
 OTIO_COLORS = {'red': 'RED', 'yellow': 'YELLOW', 'blue': 'BLUE', 'purple': 'PURPLE', 'green': 'GREEN'}
 
 
+def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
+    """A track of clips at their timeline frames, with gaps between (V2-V4, A2, A3)."""
+    RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
+    tl_fps = rate(timeline['fps'])
+    track = otio.schema.Track(name=name, kind=kind)
+    at = 0
+    for it in sorted(items, key=lambda x: x['rec_f']):
+        if it['rec_f'] > at:
+            track.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(it['rec_f'] - at, fr))))
+        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+        f = float(fps)
+        n_in = frames(s_in, fps)
+        n_len = max(1, int(round(it['len_f'] * f / fr)))
+        ref = otio.schema.ExternalReference(target_url=otio_url(path),
+                                            available_range=TR(RT(0, f), RT(max(frames(dur, fps), n_in + n_len), f)))
+        clip = otio.schema.Clip(name=it.get('label') or Path(path).name, media_reference=ref,
+                                source_range=TR(RT(n_in, f), RT(n_len, f)))
+        clip.metadata['editkaro'] = {k: it.get(k) for k in ('plan', 'layout', 'box', 'id', 'kind', 'text', 'mood') if it.get(k)}
+        track.append(clip)
+        at = it['rec_f'] + it['len_f']
+    return track
+
+
 def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0):
-    """The timeline as an opentimelineio Timeline. items: the V1 list (default: the timeline's); markers:
-    the timeline markers. gaps: seconds of empty space between clips (removed.otio)."""
+    """The timeline as an opentimelineio Timeline. items: the V1 list (default: the timeline's, cut at Phase 4's
+    zooms, with the outro); markers: the timeline markers. gaps: seconds of empty space between clips
+    (removed.otio and candidates.otio)."""
     import opentimelineio as otio
     RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
     tl_fps = rate(timeline['fps'])
     fr = float(tl_fps)
-    items = timeline['tracks']['V1'] if items is None else items
+    main = items is None
+    items = v1_pieces(timeline) if main else items
     out = otio.schema.Timeline(name=name)
     out.global_start_time = RT(0, fr)
     v = otio.schema.Track(name='V1', kind=otio.schema.TrackKind.Video)
@@ -256,30 +322,24 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
                                                 available_range=TR(RT(0, f), RT(frames(dur, fps), f)))
             clip = otio.schema.Clip(name=it.get('name') or Path(path).name, media_reference=ref,
                                     source_range=TR(RT(n_in, f), RT(n_out - n_in, f)))
+            meta = {}
             if it.get('note'):
-                clip.metadata['editkaro'] = {'note': it['note']}
+                meta['note'] = it['note']
+            if it.get('zoom') and track is v:            # Phase 4: OTIO has no standard zoom; kept as a note
+                meta['zoom'] = it['zoom']
+            if meta:
+                clip.metadata['editkaro'] = meta
             track.append(clip)
     out.tracks.append(v)
-    v2_items = (timeline['tracks'].get('V2') or []) if items is timeline['tracks']['V1'] else []
-    if v2_items:                                   # Phase 3: B-roll on V2, gaps where your face shows
-        v2 = otio.schema.Track(name='V2', kind=otio.schema.TrackKind.Video)
-        at = 0
-        for it in sorted(v2_items, key=lambda x: x['rec_f']):
-            if it['rec_f'] > at:
-                v2.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(it['rec_f'] - at, fr))))
-            path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
-            f = float(fps)
-            n_in = frames(s_in, fps)
-            n_len = max(1, int(round(it['len_f'] * f / fr)))
-            ref = otio.schema.ExternalReference(target_url=otio_url(path),
-                                                available_range=TR(RT(0, f), RT(max(frames(dur, fps), n_in + n_len), f)))
-            clip = otio.schema.Clip(name=it.get('label') or Path(path).name, media_reference=ref,
-                                    source_range=TR(RT(n_in, f), RT(n_len, f)))
-            clip.metadata['editkaro'] = {'plan': it.get('plan'), 'layout': it.get('layout')}
-            v2.append(clip)
-            at = it['rec_f'] + it['len_f']
-        out.tracks.append(v2)
+    if main:
+        for tr in ('V2', 'V3', 'V4'):                   # Phase 3 B-roll, Phase 4 text pop-ups and the logo
+            if timeline['tracks'].get(tr):
+                out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Video, timeline['tracks'][tr], use_copies, fr))
     out.tracks.append(a)
+    if main:
+        for tr in ('A2', 'A3'):                         # Phase 4: the music bed and the sound effects
+            if timeline['tracks'].get(tr):
+                out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Audio, timeline['tracks'][tr], use_copies, fr))
     for m in markers if markers is not None else timeline['markers']:
         dur_f = max(1, int(round(float(m['dur']) * fr))) if m.get('dur') else 1
         mk = otio.schema.Marker(name=m['name'], color=OTIO_COLORS.get(m['color'], 'RED'),
@@ -307,78 +367,208 @@ def _rate(fps):
     return f'<rate><timebase>{round(float(fps))}</timebase><ntsc>FALSE</ntsc></rate>'
 
 
+def basic_motion(scale, h, v):
+    """Final Cut 7's Basic Motion: scale in percent, centre as an offset from the frame's middle in shares of the
+    frame (0.25 = a quarter of the width to the right). Resolve reads it with "Use Sizing Information" ticked."""
+    return ('<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory>'
+            '<effecttype>motion</effecttype><mediatype>video</mediatype>'
+            f'<parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax>'
+            f'<value>{scale * 100:.2f}</value></parameter>'
+            f'<parameter><parameterid>center</parameterid><name>Center</name>'
+            f'<value><horiz>{h:.5f}</horiz><vert>{v:.5f}</vert></value></parameter></effect></filter>')
+
+
+def zoom_motion(z):
+    """A zoom centred on (cx, cy): the picture is scaled around its middle, then moved so that point is centred."""
+    return z['scale'], -(z['cx'] - 0.5) * z['scale'], -(z['cy'] - 0.5) * z['scale']
+
+
+def box_motion(box):
+    """A side picture: scaled to its box, its middle moved to the box's middle."""
+    return box['scale'], box['cx'] - 0.5, box['cy'] - 0.5
+
+
 def fcp7_xml(timeline, name, use_copies):
     """The timeline as Final Cut Pro 7 XML (xmeml), written directly: the library's writer leaves out
     marker notes, the picture size, the sound format and the link between picture and sound."""
     tl_fps = rate(timeline['fps'])
     W, H = timeline['width'], timeline['height']
     rt = _rate(tl_fps)
-    files, out_v, out_a = {}, [], []
-    for k, it in enumerate(timeline['tracks']['V1'], 1):
-        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+    files = {}
+
+    def file_ref(path, m, fps, dur):
+        """The full <file> the first time a file is used, then a reference to it."""
         if path not in files:
             fid = f'file-{len(files) + 1}'
-            m = timeline['media'][it['media']]
-            files[path] = (fid, (
-                f'<file id="{fid}"><name>{escape(Path(path).name)}</name><pathurl>{escape(xml_url(path))}</pathurl>'
-                f'{_rate(fps)}<duration>{frames(dur, fps)}</duration>'
-                f'<timecode>{_rate(fps)}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>'
-                f'<media><video><samplecharacteristics>{_rate(fps)}<width>{m["width"]}</width><height>{m["height"]}</height>'
-                f'<pixelaspectratio>square</pixelaspectratio></samplecharacteristics></video>'
-                f'<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics>'
-                f'<channelcount>2</channelcount></audio></media></file>'), False)
+            kind = m.get('kind')
+            video = '' if kind == 'audio' else (
+                f'<video><samplecharacteristics>{_rate(fps)}<width>{m.get("width") or W}</width>'
+                f'<height>{m.get("height") or H}</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics>'
+                f'{"<stillframe>TRUE</stillframe>" if kind == "still" else ""}</video>')
+            audio = '' if kind == 'still' or kind in ('asset',) and not m.get('audio') else (
+                '<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics>'
+                '<channelcount>2</channelcount></audio>')
+            tc = '' if kind in ('still', 'audio') else (f'<timecode>{_rate(fps)}<string>00:00:00:00</string><frame>0</frame>'
+                                                       f'<displayformat>NDF</displayformat></timecode>')
+            files[path] = [fid, (f'<file id="{fid}"><name>{escape(Path(path).name)}</name><pathurl>{escape(xml_url(path))}</pathurl>'
+                                 f'{_rate(fps)}<duration>{frames(dur, fps)}</duration>{tc}<media>{video}{audio}</media></file>'), False]
         fid, full, used = files[path]
-        file_xml = f'<file id="{fid}"/>' if used else full
-        files[path] = (fid, full, True)
-        n_in, n_out = frames(s_in, fps), frames(s_out, fps)
-        start, end = it['rec_f'], it['rec_f'] + it['len_f']
-        clip_name = escape(Path(path).name)
-        links = (f'<link><linkclipref>v-{k}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex>'
-                 f'<clipindex>{k}</clipindex></link>'
-                 f'<link><linkclipref>a-{k}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex>'
-                 f'<clipindex>{k}</clipindex><groupindex>1</groupindex></link>')
-        common = (f'<name>{clip_name}</name><enabled>TRUE</enabled><duration>{frames(dur, fps)}</duration>{_rate(fps)}'
-                  f'<start>{start}</start><end>{end}</end><in>{n_in}</in><out>{n_out}</out>')
-        out_v.append(f'<clipitem id="v-{k}">{common}{file_xml}{links}</clipitem>')
-        out_a.append(f'<clipitem id="a-{k}">{common}<file id="{fid}"/>'
-                     f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
-    out_v2 = []
-    for k, it in enumerate(sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']), 1):
+        files[path][2] = True
+        return f'<file id="{fid}"/>' if used else full
+
+    out_v, out_a = [], []
+    for k, it in enumerate(v1_pieces(timeline), 1):
         path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
         m = timeline['media'][it['media']]
-        if path not in files:
-            fid = f'file-{len(files) + 1}'
-            still = m.get('kind') == 'still'
-            files[path] = (fid, (
-                f'<file id="{fid}"><name>{escape(Path(path).name)}</name><pathurl>{escape(xml_url(path))}</pathurl>'
-                f'{_rate(fps)}<duration>{frames(dur, fps)}</duration>'
-                f'<media><video><samplecharacteristics>{_rate(fps)}<width>{m.get("width") or W}</width>'
-                f'<height>{m.get("height") or H}</height><pixelaspectratio>square</pixelaspectratio>'
-                f'</samplecharacteristics>{"<stillframe>TRUE</stillframe>" if still else ""}</video></media></file>'), False)
-        fid, full, used = files[path]
-        file_xml = f'<file id="{fid}"/>' if used else full
-        files[path] = (fid, full, True)
-        n_in = frames(s_in, fps)
-        n_len = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
+        file_xml = file_ref(path, m, fps, dur)
+        fid = files[path][0]
+        n_in, n_out = frames(s_in, fps), frames(s_out, fps)
         start, end = it['rec_f'], it['rec_f'] + it['len_f']
-        out_v2.append(f'<clipitem id="v2-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>TRUE</enabled>'
-                      f'<duration>{frames(dur, fps)}</duration>{_rate(fps)}<start>{start}</start><end>{end}</end>'
-                      f'<in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}</clipitem>')
-    v2_track = f'<track>{"".join(out_v2)}</track>' if out_v2 else ''
+        sound = has_sound(m)
+        links = (f'<link><linkclipref>v-{k}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex>'
+                 f'<clipindex>{k}</clipindex></link>'
+                 + (f'<link><linkclipref>a-{k}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex>'
+                    f'<clipindex>{k}</clipindex><groupindex>1</groupindex></link>' if sound else ''))
+        common = (f'<name>{escape(Path(path).name)}</name><enabled>TRUE</enabled><duration>{frames(dur, fps)}</duration>{_rate(fps)}'
+                  f'<start>{start}</start><end>{end}</end><in>{n_in}</in><out>{n_out}</out>')
+        motion = basic_motion(*zoom_motion(it['zoom'])) if it.get('zoom') else ''
+        out_v.append(f'<clipitem id="v-{k}">{common}{file_xml}{motion}{links}</clipitem>')
+        if sound:
+            out_a.append(f'<clipitem id="a-{k}">{common}<file id="{fid}"/>'
+                         f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
+
+    def lane(track, prefix, audio=False):
+        clips = []
+        for k, it in enumerate(sorted(timeline['tracks'].get(track) or [], key=lambda x: x['rec_f']), 1):
+            path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+            m = timeline['media'][it['media']]
+            file_xml = file_ref(path, m, fps, dur)
+            n_in = frames(s_in, fps)
+            n_len = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
+            motion = basic_motion(*box_motion(it['box'])) if it.get('layout') == 'side' and it.get('box') else ''
+            src = '<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>' if audio else ''
+            clips.append(f'<clipitem id="{prefix}-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>TRUE</enabled>'
+                         f'<duration>{max(frames(dur, fps), n_in + n_len)}</duration>{_rate(fps)}<start>{it["rec_f"]}</start>'
+                         f'<end>{it["rec_f"] + it["len_f"]}</end><in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}{src}{motion}</clipitem>')
+        return f'<track>{"".join(clips)}</track>' if clips else ''
+
+    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4')
+    audio_tracks = f'<track>{"".join(out_a)}</track>' + lane('A2', 'a2', True) + lane('A3', 'a3', True)
     markers = ''.join(f'<marker><name>{escape(m["name"])}</name><comment>{escape(m["note"])}</comment>'
                       f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in>'
                       f'<out>{m["frame"] + int(round(float(m["dur"]) * float(tl_fps))) if m.get("dur") else -1}</out></marker>'
                       for m in timeline['markers'])
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="5">'
-            f'<sequence id="sequence-1"><name>{escape(name)}</name><duration>{timeline["frames"]}</duration>{rt}'
+            f'<sequence id="sequence-1"><name>{escape(name)}</name><duration>{total_frames(timeline)}</duration>{rt}'
             f'<timecode>{rt}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>'
             '<media><video><format><samplecharacteristics>'
             f'{rt}<width>{W}</width><height>{H}</height><pixelaspectratio>square</pixelaspectratio>'
             '<fielddominance>none</fielddominance></samplecharacteristics></format>'
-            f'<track>{"".join(out_v)}</track>{v2_track}</video>'
+            f'{video_tracks}</video>'
             '<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth>'
             '<samplerate>48000</samplerate></samplecharacteristics></format>'
-            f'<track>{"".join(out_a)}</track></audio></media>{markers}</sequence></xmeml>\n')
+            f'{audio_tracks}</audio></media>{markers}</sequence></xmeml>\n')
+
+
+# ---------------------------------------------------------------- the one-click script for Resolve
+
+TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo'], 'audio': ['Voice', 'Music', 'Sound effects']}
+
+
+def resolve_fps(fps):
+    fps = Fraction(fps)
+    return {Fraction(24000, 1001): '23.976', Fraction(30000, 1001): '29.97', Fraction(60000, 1001): '59.94'}.get(
+        fps, str(int(fps)) if fps.denominator == 1 else f'{float(fps):.3f}')
+
+
+def zoom_transform(z, W, H):
+    """Resolve's Inspector for a zoom centred on (cx, cy): Zoom 1.0 = 100 %, Pan / Tilt in pixels (Tilt up)."""
+    return {'ZoomX': round(z['scale'], 4), 'ZoomY': round(z['scale'], 4),
+            'Pan': round(-(z['cx'] - 0.5) * z['scale'] * W, 1), 'Tilt': round((z['cy'] - 0.5) * z['scale'] * H, 1)}
+
+
+def box_transform(box, W, H):
+    return {'ZoomX': box['scale'], 'ZoomY': box['scale'], 'Pan': round((box['cx'] - 0.5) * W, 1),
+            'Tilt': round(-(box['cy'] - 0.5) * H, 1)}
+
+
+def resolve_plan(timeline, name, use_copies):
+    """resolve/edit.json: everything the one-click script needs, in Resolve's own terms."""
+    tl_fps = rate(timeline['fps'])
+    W, H = timeline['width'], timeline['height']
+    clips = []
+
+    def clip(it, kind, track, media_type=None, transform=None):
+        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+        m = timeline['media'][it['media']]
+        if m.get('kind') == 'still' or not m.get('fps') or m.get('kind') == 'audio':
+            start, n = 0, it['len_f']                       # pictures and sound files: counted in timeline frames
+        else:
+            start = frames(s_in, fps)
+            n = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
+        clips.append({'path': str(Path(path).resolve()), 'track_kind': kind, 'track': track, 'record': it['rec_f'],
+                      'start': start, 'end': start + n - 1, 'frames': it['len_f'], 'media_type': media_type,
+                      'transform': transform, 'name': it.get('label') or it.get('name') or Path(path).name})
+    for it in v1_pieces(timeline):
+        sound = has_sound(timeline['media'][it['media']])
+        clip(it, 'video', 1, None if sound else 1, zoom_transform(it['zoom'], W, H) if it.get('zoom') else None)
+    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4')):
+        for it in timeline['tracks'].get(tr) or []:
+            side = it.get('layout') == 'side' and it.get('box')
+            clip(it, 'video', n, 1, box_transform(it['box'], W, H) if side else None)
+    for n, tr in ((2, 'A2'), (3, 'A3')):
+        for it in timeline['tracks'].get(tr) or []:
+            clip(it, 'audio', n, 2)
+    markers = [{'frame': m['frame'], 'color': m['color'], 'name': m['name'], 'note': m['note'],
+                'duration': max(1, int(round(float(m['dur']) * float(tl_fps)))) if m.get('dur') else 1}
+               for m in timeline['markers']]
+    by_hand = [f"a dip to black ({d.get('dur', 0.4):.1f} s) at {fmt_ts(d['t'])} (green marker)" for d in timeline.get('transitions') or []]
+    used_v = max([c['track'] for c in clips if c['track_kind'] == 'video'] or [1])
+    used_a = max([c['track'] for c in clips if c['track_kind'] == 'audio'] or [1])
+    return {'version': 1, 'name': name, 'fps': f'{tl_fps.numerator}/{tl_fps.denominator}', 'fps_resolve': resolve_fps(tl_fps),
+            'width': W, 'height': H, 'video_tracks': used_v, 'audio_tracks': used_a,
+            'video_names': TRACK_NAMES['video'][:used_v], 'audio_names': TRACK_NAMES['audio'][:used_a],
+            'clips': clips, 'markers': markers, 'by_hand': by_hand}
+
+
+def scripts_folder():
+    """Resolve's per-user Scripts folder for the Edit page (Resolve's scripting README)."""
+    home = Path.home()
+    if sys.platform.startswith('win'):
+        base = Path(os.environ.get('APPDATA', home / 'AppData' / 'Roaming')) / 'Blackmagic Design' / 'DaVinci Resolve' / 'Support'
+    elif sys.platform == 'darwin':
+        base = home / 'Library' / 'Application Support' / 'Blackmagic Design' / 'DaVinci Resolve'
+    else:
+        base = home / '.local' / 'share' / 'DaVinciResolve'
+    return base / 'Fusion' / 'Scripts' / 'Edit'
+
+
+def install_script():
+    """Copy the one-click script into Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None."""
+    src = Path(__file__).with_name('resolve_build.py')
+    dst = scripts_folder() / 'EditKaro.py'
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if not dst.exists() or dst.read_bytes() != src.read_bytes():
+            shutil.copyfile(src, dst)
+        return dst
+    except OSError:
+        return None
+
+
+def write_resolve_plan(pdir, timeline, name, use_copies):
+    from .common import CACHE
+    plan = resolve_plan(timeline, name, use_copies)
+    path = pdir / 'resolve' / 'edit.json'
+    save_json(path, plan)
+    if os.environ.get('EDITKARO_NO_RESOLVE_INSTALL'):       # tests: leave the real Resolve folder and pointer alone
+        return path, None
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        save_json(CACHE / 'resolve-latest.json', {'edit': str(path.resolve()), 'project': pdir.name})
+    except OSError:
+        pass
+    return path, install_script()
 
 
 # ---------------------------------------------------------------- the command
@@ -405,6 +595,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     tl_otio = otio_timeline(timeline, name, use_copies)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(timeline, name, use_copies), encoding='utf-8')
+    edit_json, script = write_resolve_plan(pdir, timeline, name, use_copies)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
     full_copies = use_copies and not any(m.get('edit_copy_map') for m in timeline['media'].values())
     rem = removed_items(timeline)
@@ -436,11 +627,17 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     if not quiet:
         print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else '')
               + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
-        print(f"   {len(timeline['tracks']['V1'])} clips"
-              + (f" + {len(timeline['tracks'].get('V2') or [])} B-roll on V2" if timeline['tracks'].get('V2') else '')
-              + f", {len(timeline['markers'])} markers, "
+        extra = ''.join(f" + {len(timeline['tracks'][t])} {what}" for t, what in
+                        (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('A2', 'music on A2'),
+                         ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
+        zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))
+        print(f"   {len(timeline['tracks']['V1'])} clips{extra}" + (f', {zooms} zoomed piece(s)' if zooms else '')
+              + (', the outro' if timeline.get('outro') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(timeline['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        print(f'   one-click build in Resolve: {edit_json.name}'
+              + (f'; the script is in Resolve (Workspace > Scripts > EditKaro): {script}' if script else
+                 f'; copy editkaro/resolve_build.py into {scripts_folder()} as EditKaro.py'))
         if need and not have:
             print(f'   ! edit copies are needed: {why}.')
             try:

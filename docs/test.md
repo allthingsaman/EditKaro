@@ -96,3 +96,46 @@ to-do list not saying why, and long placeholder cards.
   more items are found. The trial ran without them.
 - Not built yet: **inserts** (a film clip playing with its own sound between two of your lines) and **eyes closed**
   in the face check.
+
+## Phase 4: polish
+
+What it is: the finishing touches, as much as your style card shows. **Punch-ins**: the picture cuts closer to your face
+on the words that land hardest (about once a minute at up to 127 %, like PJ Explained, BnfTV and ComicVerse).
+**Text pop-ups**: a film's title and year when you first name it, people's names, numbers. **Sound effects** on clear
+jokes and reveals (from your sounds folder), **music** under your voice where a section calls for it (from your music
+folder; these channels barely use music, so usually none), your **logo** in a corner and your **outro** at the end. It
+all comes into Resolve with one click: **Workspace > Scripts > EditKaro**. It runs when you ask ("polish it", "finish
+the edit"), after the B-roll.
+
+**How Claude tested it (24 Nov 2026):** the same Anurag Kashyap conversation (output/anurag-films): Claude wrote the plan
+(7 punch-ins, 13 pop-ups, 2 sounds, one dip to black, a side picture, no music), then build, preview, export and the
+quality check (all ok: the preview at -14.0 LUFS, peaks -1.5 dB; no sound louder than the voice); frames checked at
+every pop-up, punch-in, the side picture, the dip and the logo. The music bed was tried with a made-up track under
+his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole chain in the start-to-end test.
+
+- [x] ✅ **Punch-ins centred on your face**, cut in on the word, held to the sentence's end, never past 120 % on 1080p
+  footage (150 % on 4K), never hidden under full-screen B-roll. *Frames checked; `tests/`.*
+- [ ] 👀 **Do the punch-ins feel right?** Watch `preview.mp4` of your video: on the right words, not too many, not too
+  strong. Say "fewer zooms" or "gentler zooms" (`max_zoom` in settings.json) if not.
+- [x] ✅ **Text pop-ups** in the lower left (right when your face is there), inside the safe area, Hindi letters drawn
+  correctly, the card's length (3.7 s). *Frames checked; a Hindi word in `tests/`.*
+- [ ] 👀 **The pop-up look** (white bold text on a dark box with a yellow bar): yours? A different colour or place is
+  easy to change.
+- [x] ✅ **Sound effects** land with their loudest point on the word, at ClipKaro's levels, never two within half a
+  second, never louder than your voice. *`tests/` and qa.*
+- [ ] 🧪 **Music** from your own folder (`music/<mood>/`, or ClipKaro's): quiet under your voice. *Tested with a made-up
+  track only: your folders are empty, and the card says these channels barely use music.*
+- [x] ✅ **Logo** (ClipKaro's `brand/logo.png` was found by itself): bottom right, 70 % visible, a plain background
+  made see-through. **Outro:** put `brand/outro.mp4` there to try it (none yet; tested with a made-up one).
+- [ ] 🧪 **The one-click build in Resolve.** Open Resolve, Edit page, **Workspace > Scripts > EditKaro**: a new timeline
+  with V1 You, V2 B-roll, V3 Text, V4 Logo, A1 Voice, A2 Music, A3 Sound effects; the punch-ins in the Inspector
+  (Zoom, Position); every marker. *Tested against a stand-in for Resolve's scripting API, not in Resolve itself.*
+  Check especially: the zoomed pieces are centred on your face (if they sit too high or low, tell Claude: the up/down
+  direction of Resolve's Position is the one guess here), and the text and logo pictures cover the whole video
+  length.
+- [ ] 🧪 **The XML way:** File > Import > Timeline > `timeline.xml` with "Use Sizing Information" ticked: are the
+  punch-ins there?
+- [ ] 🧪 **Green markers** ("do this by hand"): a dip to black at each, added with Resolve's Dip to Color transition.
+- [ ] 👀 **The style check** (`style-check.txt`): do its suggestions make sense to you?
+- Not built yet: **split screens** (side pictures are), the little "pop" animation on text, **voice cleanup**
+  (optional: if your recording has fan or traffic noise, say so; research.md, section 12).
