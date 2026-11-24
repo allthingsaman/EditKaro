@@ -67,114 +67,34 @@ memory is below that. You chose to try anyway (2026-11-17). So:
 
 ## 3. Install Resolve
 
-### 3.1 On Fedora 43 (your laptop), with davincibox
+### 3.1 On Fedora 43 (your laptop): a direct install
 
-Resolve is built for a different Linux (Rocky Linux). On Fedora it runs inside a **box**: a small,
-separate Linux called **davincibox**. The box holds everything Resolve needs and doesn't change your
-Fedora.
+Done on your laptop on 24 November 2026 (Resolve 21.2 free, Fedora 43, NVIDIA driver 580, RTX 3050 Laptop GPU).
 
-Three helpers do this:
-- **distrobox** makes and opens the box;
-- the **NVIDIA Container Toolkit** lets the box use your NVIDIA card;
-- **lshw** lets the setup script see that you have an NVIDIA card.
+1. Download **DaVinci Resolve 21.2** (the free one) for Linux from Blackmagic's website, and unzip it in Downloads.
+2. In a terminal (these need `sudo`, so you type them yourself):
+   ```
+   sudo dnf install -y libxcrypt-compat python3.11 python3.11-libs
+   cd ~/Downloads/DaVinci_Resolve_21.2
+   sudo env SKIP_PACKAGE_CHECK=1 QT_QPA_PLATFORM=offscreen ./DaVinci_Resolve_21.2_Linux.run -i -y -a
+   sudo mkdir -p /opt/resolve/libs/old-glib
+   sudo mv /opt/resolve/libs/libglib-2.0.so* /opt/resolve/libs/libgio-2.0.so* /opt/resolve/libs/libgmodule-2.0.so* /opt/resolve/libs/old-glib/
+   ```
+   Why each line: `libxcrypt-compat` is an older system library Resolve still uses; Python 3.11 is for Resolve's
+   scripts (EditKaro's one-click build); `SKIP_PACKAGE_CHECK=1` because the installer looks for package names
+   Fedora spells differently; `QT_QPA_PLATFORM=offscreen` installs without the installer's window; the last two
+   lines move Resolve's own, older copy of GLib aside so Fedora's is used (otherwise Resolve stops right at start).
+   If `dnf` complains that a software source fails to load, add `--disablerepo=<its name>` to the first line (on
+   your laptop: `--disablerepo=openai-chatgpt`).
+3. **Your NVIDIA card:** the laptop shows its picture through the built-in graphics, so Resolve must be told to use
+   the NVIDIA card. Claude put a menu entry in `~/.local/share/applications/com.blackmagicdesign.resolve.desktop`
+   that starts Resolve with `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia` (NVIDIA's "PRIME render
+   offload"). It replaces the normal entry in the app menu.
+4. Start **DaVinci Resolve** from the app menu.
 
-#### Step 0: check two things (no password needed)
-
-```bash
-nvidia-smi              # should name your RTX 3050 and a driver version
-mokutil --sb-state      # "SecureBoot disabled" or "enabled"
-```
-
-- On 2026-11-17 your laptop showed driver **580.178.04** and **Secure Boot disabled**. Both are
-  fine: Resolve 21 needs driver 580.119.02 or newer. Go to Step 1.
-- If `nvidia-smi` doesn't work, or Secure Boot is enabled, do [3.1.1](#311-only-if-needed-nvidia-driver-and-secure-boot)
-  first.
-
-#### Step 1: download Resolve
-
-1. Open https://www.blackmagicdesign.com/products/davinciresolve in a browser.
-2. Click **Download**. Choose **DaVinci Resolve** (the free one, *not* "Studio"), then **Linux**.
-3. Blackmagic asks for a short form (name, email, country). Fill it in to start the download.
-4. Save the zip file in your **Downloads** folder.
-
-#### Step 2: run these yourself (they need your password)
-
-Claude never runs `sudo` for you. Copy this whole block into a terminal. Type your password when
-asked.
-
-```bash
-# 1. NVIDIA Container Toolkit: lets the box use your NVIDIA card
-curl -s -L https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo | sudo tee /etc/yum.repos.d/nvidia-container-toolkit.repo
-sudo dnf install -y nvidia-container-toolkit
-# 2. Describe the card to boxes, now and again after every driver update
-sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service
-# 3. distrobox makes the box; lshw lets the setup script see the NVIDIA card
-sudo dnf install -y distrobox lshw
-# 4. Allow your user account to use the graphics card
-sudo usermod -aG render,video "$USER"
-```
-
-Then **log out and log in again** (or restart). Step 4 only takes effect after that.
-
-#### Step 3: build the box and install Resolve (no password needed)
-
-```bash
-# 5. Check: the card is visible to boxes (you should see nvidia.com/gpu=all)
-nvidia-ctk cdi list
-# 6. Get davincibox
-git clone https://github.com/zelikos/davincibox.git ~/davincibox
-# 7. Unpack the Resolve download (use the real file name; Tab completes it)
-cd ~/Downloads && unzip DaVinci_Resolve_21.2_Linux.zip
-chmod +x DaVinci_Resolve_*_Linux.run
-# 8. Build the box and install Resolve inside it (takes a while: it downloads the box first)
-bash ~/davincibox/setup.sh ~/Downloads/DaVinci_Resolve_21.2_Linux.run
-```
-
-What you should see:
-
-- Early on: **"Nvidia GPU detected."** If it says "No NVIDIA GPU detected", stop and see "Setup
-  didn't see the NVIDIA card" in the table below.
-- A long download (the box), then Resolve's installer. If an installer window opens, accept the
-  licence and click through.
-- At the end, **DaVinci Resolve** appears in your app menu. Start it from there.
-
-#### 3.1.1 Only if needed: NVIDIA driver and Secure Boot
-
-Skip this part if Step 0 was fine. Otherwise run it yourself, before Step 2:
-
-```bash
-# Only if Secure Boot is enabled: do this BEFORE installing the driver
-sudo dnf install -y kmodtool akmods mokutil openssl
-sudo kmodgenca -a
-sudo mokutil --import /etc/pki/akmods/certs/public_key.der
-#   -> restart; on the blue "MOK management" screen choose "Enroll MOK", confirm, and type the password you just set
-
-# Only if nvidia-smi doesn't work: the NVIDIA driver from RPM Fusion
-sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda
-#   -> wait 5 minutes (the driver is being built), then restart
-```
-
-#### Known problems and their fixes (Fedora + davincibox)
-
-| What you see | What to do (run it yourself) |
-|---|---|
-| Setup didn't see the NVIDIA card | Make the box by hand, one line at a time: `distrobox rm -f davincibox` (removes a box made without the card, if any), then `distrobox create -i ghcr.io/zelikos/davincibox:latest --additional-flags "--device nvidia.com/gpu=all" -n davincibox`, then `cd ~/Downloads && ./DaVinci_Resolve_21.2_Linux.run --appimage-extract`, then `distrobox enter davincibox -- setup-davinci squashfs-root/AppRun distrobox`, then `rm -rf squashfs-root` |
-| "unresolvable CDI devices nvidia.com/gpu=all" | The card description is out of date (often after a driver update): `sudo systemctl restart nvidia-cdi-refresh.service`, then start Resolve again |
-| Resolve says "Unsupported GPU processing mode" | `sudo setsebool -P container_use_devices=true`, then start Resolve again |
-| No sound, or Fairlight records silence | `distrobox enter davincibox -- sudo dnf install -y alsa-plugins-pulseaudio`, then restart Resolve |
-| Sound broke after a Fedora update | Known on Fedora 43 after a WirePlumber update. Restart the computer; if it stays, tell Claude |
-| Resolve stopped using the NVIDIA card after the box restarted | A known open problem. Restart the computer; if it stays, tell Claude |
-| Black or invisible screen after an NVIDIA driver update | Seen with one newer driver. Tell Claude the driver version (`nvidia-smi`) |
-
-**Keeping it up to date:**
-
-- **The box's parts:** `distrobox enter davincibox -- sudo dnf update -y`.
-- **A new Resolve version:**
-  1. First back up your projects. In Resolve's Project Manager, right-click a project →
-     **Export Project…**. This saves a `.drp` file.
-  2. Run `bash ~/davincibox/setup.sh upgrade`.
-  3. Run `setup.sh` again with the new `.run` file, as in Step 3.
+**After a Resolve update:** run the last two lines of step 2 again (the installer brings its GLib back).
+**If a future Fedora breaks the direct install:** davincibox, Resolve in a small box of the Linux it is made for, is
+the fallback ([research.md](research.md), section 2).
 
 ### 3.2 On Windows
 
@@ -634,9 +554,9 @@ If it is still too slow, edit on Windows, or switch to Kdenlive ([editors.md](ed
 2. **A track is muted:** look at the left end of track A1. The **M** button must not be lit.
 3. **The wrong output device:** in Resolve's **Preferences → System → Video and Audio I/O**, check
    the sound output.
-4. **Linux, inside the box:** run
-   `distrobox enter davincibox -- sudo dnf install -y alsa-plugins-pulseaudio`, then restart Resolve.
-   After some Fedora sound updates a full restart of the computer helps.
+4. **Linux (Fedora):** Resolve plays sound through ALSA, which Fedora's `pipewire-alsa` passes on to PipeWire (it is
+   installed on your laptop). If it went missing: `sudo dnf install -y pipewire-alsa`, then restart Resolve. After
+   some Fedora sound updates a full restart of the computer helps.
 
 ### Lips and sound drift apart (out of sync)
 

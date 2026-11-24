@@ -31,7 +31,8 @@ goes into [test.md](test.md); you test everything once before the first stable r
 
 ## What waits on you
 1. **A raw video of yours** (recorded on the S25; see [test.md](test.md)): then everything is tested on it.
-2. **DaVinci Resolve 21.2** is being installed directly on Fedora (24 Nov; the commands needed `sudo`).
+2. **DaVinci Resolve 21.2** is installed directly on Fedora (24 Nov), started on the NVIDIA card from the app menu:
+   open it once to check it starts ([resolve.md](resolve.md), 3.1).
 3. **The checks only you can do**, listed in [test.md](test.md).
 
 ## Claude usage per phase (rough, per hour of footage)
