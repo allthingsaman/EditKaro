@@ -218,6 +218,12 @@ def main():
         # YouTube changes often; keeping yt-dlp current fixes most download errors
         subprocess.run([str(PY), '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]'], check=False)
         print('[ok] Python packages (yt-dlp up to date)')
+        # the text reader (Phase 2+: text on screen), without its own dependencies: it asks for
+        # opencv-python-headless, a second copy of OpenCV that clashes with opencv-python (requirements.txt);
+        # its other needs are in requirements.txt (the same fix as ClipKaro's, 2026-11-21)
+        r3 = subprocess.run([str(PY), '-m', 'pip', 'install', '-q', '--no-deps', 'rapidocr==3.10.0'], check=False)
+        print('[ok] rapidocr (text on screen)' if r3.returncode == 0 else
+              '[!] rapidocr could not be installed: text on screen is not read (everything else works)')
 
     # NVIDIA GPU: set up automatically when a card with a working driver is found (--cpu skips it)
     gpu_found = False

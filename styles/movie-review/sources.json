@@ -1,0 +1,59 @@
+{
+  "niche": "movie-review",
+  "channels": [
+    {
+      "slug": "pj-explained",
+      "name": "PJ Explained",
+      "url": "https://www.youtube.com/@PJExplained",
+      "confirmed": "2026-11-24",
+      "videos": [
+        {
+          "id": "A46yjvbtrVU",
+          "title": "Baap Paihle Aa-Gaya! ⋮ Avengers Doomsday Final Trailer",
+          "duration": 560.0
+        },
+        {
+          "id": "gcu-c-EArm4",
+          "title": "Dhindora Season 2 Review",
+          "duration": 583.0
+        }
+      ]
+    },
+    {
+      "slug": "bnftv",
+      "name": "BnfTV",
+      "url": "https://www.youtube.com/@BnfTV",
+      "confirmed": "2026-11-24",
+      "videos": [
+        {
+          "id": "CZkeklCEHwg",
+          "title": "Avengers Doomsday final trailer breakdown: Thor’s new power",
+          "duration": 626.0
+        },
+        {
+          "id": "ZURHRl5rnmc",
+          "title": "Ramayana se Takkar lene wali thi: GODZILLA Minus Zero review",
+          "duration": 523.0
+        }
+      ]
+    },
+    {
+      "slug": "comicverse",
+      "name": "ComicVerse",
+      "url": "https://www.youtube.com/@comicverseog",
+      "confirmed": "2026-11-24",
+      "videos": [
+        {
+          "id": "3tXrwPkXdZg",
+          "title": "Avengers Doomsday Final Trailer Breakdown!",
+          "duration": 1209.0
+        },
+        {
+          "id": "Bh6U10OJdq8",
+          "title": "Every Universe That Will Appear in Avengers Doomsday!",
+          "duration": 1559.0
+        }
+      ]
+    }
+  ]
+}

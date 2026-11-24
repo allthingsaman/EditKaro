@@ -1,0 +1,837 @@
+"""Phase 3: B-roll. When you name something, the viewer sees it; where your face doesn't look good, something
+fitting covers it; jokes get GIF slots; nothing is ever guessed.
+
+    python run.py broll <project> --plan      face check + the planner's input (parts for long videos)
+       (Claude: editkaro-broll-planner helpers -> plan.json, or broll/parts/plan-part-NN.json)
+    python run.py broll <project> --check     check plan.json: anchors found and kept, fields, clashes
+    python run.py broll <project>             search, find the moments, make contact sheets -> broll/finds.json
+       (Claude: editkaro-asset-judge helpers -> broll/judge-NN.json, joined into picks.json)
+    python run.py broll <project> --place     fetch the chosen pieces at full quality, lay them on V2, markers,
+                                              todo.md, credits.md; then render and export as usual
+    python run.py broll --library [--clean]   the asset library: size, items; remove expired / over the limit
+
+Items are tied to words (a line and the words said), not seconds, so after a change to the clean cut
+(`keep`, `remove`, `cut`) `broll <project> --place` puts everything back in place with no new search.
+The full spec: docs/phase-3-broll.md. Sources and their terms: docs/assets-and-copyright.md.
+"""
+import argparse
+import datetime
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+
+from .common import ROOT, die, fmt_ts, load_json, project_dir, save_json, settings
+
+PART_MIN = 20.0           # long videos: one planner part per this many minutes
+TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face')
+SUBJECTS = ('reviewed_film', 'referenced_film', 'person', 'art', 'place', 'thing')
+DEFAULT_LAG = 0.4
+MIN_BROLL = 1.0           # no B-roll shorter than this
+MIN_FACE_GLIMPSE = 0.8    # no glimpse of the face shorter than this between two B-rolls
+JUMP_COVER = 0.5          # a cut on V1 this close to a B-roll's edge is covered by stretching the B-roll
+SHEET_ITEMS = 3           # items per judge sheet
+QUICK_ITEMS = 12          # items per quick-check sheet
+BATCH_SHEETS = 4          # sheets per judge helper
+
+
+# ---------------------------------------------------------------- times
+
+def kept_items(timeline):
+    return [it for it in timeline['tracks']['V1']]
+
+
+def clean_at(timeline, t_rec):
+    """Recording second -> clean second, or None when that moment was cut out."""
+    for it in timeline['tracks']['V1']:
+        a, b = it['rec_range']
+        if a - 1e-3 <= t_rec <= b + 1e-3:
+            return it['rec_in'] + (t_rec - a)
+    return None
+
+
+def word_kept(timeline, w):
+    return clean_at(timeline, w['s'] + 0.01) is not None and clean_at(timeline, w['e'] - 0.01) is not None
+
+
+def _norm(t):
+    return re.sub(r'[^0-9a-zऀ-ॿ]', '', str(t).lower())
+
+
+def find_words(words, line, say):
+    """The word numbers [i0, i1] where `say` is said inside a line (sentences.json entry), or None."""
+    want = [x for x in (_norm(t) for t in str(say).split()) if x]
+    if not want:
+        return None
+    ws = list(range(line['i0'], line['i1'] + 1))
+    toks = [_norm(words[i]['w']) for i in ws]
+    best, at = 0.0, None
+    for k in range(len(toks)):
+        hit = sum(1 for j, x in enumerate(want) if k + j < len(toks) and (toks[k + j] == x or
+                  (len(x) > 3 and toks[k + j].startswith(x[:-1]))))
+        if hit > best:
+            best, at = hit, k
+    if at is None or best < max(1, 0.6 * len(want)):
+        return None
+    return [ws[at], ws[min(len(ws) - 1, at + len(want) - 1)]]
+
+
+# ---------------------------------------------------------------- the plan
+
+def style_lines(niche):
+    card = load_json(ROOT / 'styles' / niche / 'style.json')
+    if not card:
+        return f'STYLE {niche}: no style card yet (built-in defaults: face about 40 %, a named film gets 2-4 s within 0.5 s, memes on jokes only)', {}
+    t = card['targets']
+    def v(*path):
+        d = t
+        for k in path:
+            d = (d or {}).get(k)
+        return d.get('target') if isinstance(d, dict) else None
+    face, lag, ln = v('face_share'), v('named_thing', 'lag_s'), v('named_thing', 'length_s')
+    mclip, memes, longest = v('movie_clip_length_s'), v('memes', 'per_min'), v('longest_face_s')
+    line1 = (f"STYLE {niche}: face {face * 100:.0f} %" if face is not None else f'STYLE {niche}: face ?') + \
+        (f"; a named film -> {ln:.1f} s of it, {lag:+.1f} s after the name" if ln and lag is not None else '') + \
+        (f"; movie clips about {mclip:.1f} s" if mclip else '')
+    line2 = (f"  memes {memes:.1f}/min" if memes is not None else '  memes ?') + \
+        (f"; longest face stretch ~{longest:.0f} s" if longest else '') + \
+        ('; habits: ' + '; '.join(card.get('habits') or [h['text'] for h in card.get('habits_seen', [])][:3]))
+    return line1 + '\n' + line2, {'lag': lag, 'length': ln}
+
+
+def plan_input(pdir, quiet=False):
+    from .facecheck import check as face_check
+    project = load_json(pdir / 'project.json', {}) or {}
+    timeline = load_json(pdir / 'timeline.json')
+    if not timeline:
+        die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    lines = load_json(pdir / 'transcript' / 'sentences.json') or []
+    (pdir / 'broll').mkdir(exist_ok=True)
+    face = load_json(pdir / 'broll' / 'face.json')
+    if not face or face.get('built') != timeline.get('built'):
+        print('-> face check (where your face could be covered) ...', flush=True)
+        face = face_check(pdir, timeline, quiet=quiet)
+        face['built'] = timeline.get('built')
+        save_json(pdir / 'broll' / 'face.json', face)
+    film = project.get('film') or {}
+    style, _ = style_lines(settings().get('style', 'movie-review'))
+    rules = (pdir / 'rules.md') if (pdir / 'rules.md').exists() else (ROOT / 'rules.md')
+    rule_txt = ' '.join(ln.strip('- ').strip() for ln in rules.read_text(encoding='utf-8').splitlines()
+                        if ln.strip().startswith('-')) if rules.exists() else '(none yet)'
+    head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
+            f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
+            f"{film.get('own_copy') or 'none'}.", style, f'RULES: {rule_txt}',
+            'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
+                                                       for s in face['stretches']) or 'none'),
+            'LINES (clean time | raw time)']
+    rows = []
+    for ln in lines:
+        ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
+        if not ws:
+            continue
+        a = clean_at(timeline, words[ws[0]]['s'])
+        b = clean_at(timeline, words[ws[-1]]['e'])
+        text = ' '.join(words[k]['w'] for k in ws)
+        rows.append((a, f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)} | {fmt_ts(words[ws[0]]['s'])}  \"{text}\""))
+    total = rows[-1][0] if rows else 0
+    out = pdir / 'broll' / 'plan-input.txt'
+    parts_dir = pdir / 'broll' / 'parts'
+    if total <= PART_MIN * 60 * 1.3:
+        out.write_text('\n'.join(head + [r for _, r in rows]) + '\nWRITE: output plan.json (in the project folder)\n',
+                       encoding='utf-8')
+        n_parts = 1
+    else:
+        parts_dir.mkdir(exist_ok=True)
+        n_parts = int(np.ceil(total / (PART_MIN * 60)))
+        for k in range(n_parts):
+            lo, hi = k * PART_MIN * 60 - 20, (k + 1) * PART_MIN * 60 + 20
+            mine = [r for t, r in rows if lo <= t < hi]
+            (parts_dir / f'plan-part-{k + 1:02d}.txt').write_text(
+                '\n'.join(head + mine) + f'\nWRITE: broll/parts/plan-part-{k + 1:02d}.json (ids P{k + 1}01.., '
+                f'G{k + 1}01.., K{k + 1}01..; the 20 s overlap with the next part is planned by that part)\n', encoding='utf-8')
+        out.write_text('\n'.join(head) + f'\n(long video: {n_parts} parts in broll/parts/)\n', encoding='utf-8')
+    if not quiet:
+        print(f'-> planner input: {len(rows)} lines, {n_parts} part(s): {out if n_parts == 1 else parts_dir}')
+        print('next: one editkaro-broll-planner helper per part (all at once), then  '
+              f'python run.py broll {pdir.name} --check')
+    return n_parts
+
+
+def merge_parts(pdir):
+    parts = sorted((pdir / 'broll' / 'parts').glob('plan-part-*.json'))
+    if not parts:
+        return load_json(pdir / 'plan.json')
+    items, notes, film = [], [], None
+    for p in parts:
+        d = load_json(p) or {}
+        film = film or d.get('film')
+        items += d.get('items', [])
+        if d.get('notes'):
+            notes.append(d['notes'])
+    plan = {'version': 1, 'film': film, 'items': items, 'notes': ' | '.join(notes)}
+    save_json(pdir / 'plan.json', plan)
+    return plan
+
+
+def check_plan(pdir, quiet=False):
+    """Checks plan.json and resolves every anchor to words and a clean time. -> (plan, problems)."""
+    plan = merge_parts(pdir) or load_json(pdir / 'plan.json')
+    if not plan:
+        die('no plan.json yet: the planner helpers write it (see broll --plan)')
+    timeline = load_json(pdir / 'timeline.json')
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    lines = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
+    _, card = style_lines(settings().get('style', 'movie-review'))
+    problems, seen = [], set()
+    for it in plan.get('items', []):
+        iid = it.get('id', '?')
+        if iid in seen:
+            problems.append(f'{iid}: the same id twice')
+        seen.add(iid)
+        if it.get('type') not in TYPES:
+            problems.append(f"{iid}: type must be one of {', '.join(TYPES)}")
+            continue
+        an = it.get('anchor') or {}
+        ln = lines.get(str(an.get('line', '')).strip())
+        if not ln:
+            problems.append(f"{iid}: line {an.get('line')} doesn't exist")
+            continue
+        span = find_words(words, ln, an.get('say', ''))
+        if not span:
+            problems.append(f"{iid}: \"{an.get('say')}\" is not said in {an.get('line')}")
+            continue
+        if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
+            it['dropped'] = 'its words were cut out of the clean video'
+            continue
+        an['words'] = span
+        an['src'] = words[span[0]]['s']
+        lag = it.get('lag') if it.get('lag') is not None else (card.get('lag') if card.get('lag') is not None else DEFAULT_LAG)
+        it['at'] = round(clean_at(timeline, words[span[0]]['s']) + float(lag), 3)
+        if it['type'] in ('broll', 'insert', 'face_cover'):
+            for f in ('what', 'look_for', 'subject', 'dur'):
+                if not it.get(f):
+                    problems.append(f'{iid}: "{f}" is missing')
+            if (it.get('subject') or {}).get('type') not in SUBJECTS:
+                problems.append(f"{iid}: subject.type must be one of {', '.join(SUBJECTS)}")
+            rng = it.get('dur_range') or [it.get('dur', 3.0)] * 2
+            if not rng[0] <= it.get('dur', 0) <= rng[1]:
+                problems.append(f'{iid}: dur {it.get("dur")} is outside dur_range {rng}')
+        if it['type'] == 'gif_slot':
+            for f in ('emotion', 'describe', 'dur'):
+                if not it.get(f):
+                    problems.append(f'{iid}: "{f}" is missing (GIF slot)')
+    # two must-have items on top of each other
+    ones = sorted((it for it in plan['items'] if it.get('priority') == 1 and 'at' in it), key=lambda x: x['at'])
+    for a, b in zip(ones, ones[1:]):
+        if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
+            problems.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: one will move")
+    save_json(pdir / 'plan.json', plan)
+    if not quiet:
+        kinds = {}
+        for it in plan['items']:
+            kinds[it.get('type')] = kinds.get(it.get('type'), 0) + 1
+        dropped = [it['id'] for it in plan['items'] if it.get('dropped')]
+        print(f"-> plan: {', '.join(f'{v} {k}' for k, v in kinds.items())}"
+              + (f"; {len(dropped)} dropped (words cut out): {', '.join(dropped)}" if dropped else ''))
+        for p in problems:
+            print('   PROBLEM ' + p)
+        if not problems:
+            print(f'   the plan is good. next: python run.py broll {pdir.name}   (the search; long, in the background)')
+    return plan, problems
+
+
+# ---------------------------------------------------------------- the search
+
+def _video_sources(queries, film, notes, per_query=2):
+    """YouTube sources for some searches: [{'asset', 'title', 'official', 'fp', 'video'}], fingerprinted once."""
+    from . import assets, moments
+    out, seen = [], set()
+    for q in queries:
+        hits = assets.youtube_search(q)
+        notes.append({'source': 'youtube', 'query': q, 'results': len(hits)})
+        kept = [h for h in hits if h['official']][:per_query] or hits[:1]
+        for h in kept:
+            if h['id'] in seen:
+                continue
+            seen.add(h['id'])
+            aid = f"yt:{h['id']}"
+            copy = assets.search_copy(h['id'])
+            if not copy:
+                continue
+            fp = moments.fingerprint(copy, assets.library() / 'yt' / h['id'])
+            if fp is None:
+                continue
+            assets.remember(aid, source='youtube', url=f"https://www.youtube.com/watch?v={h['id']}", title=h['title'],
+                            channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"yt/{h['id']}",
+                            licence='studio copyright; used as short review clips' if h['official'] else
+                            'unofficial upload: copyright unclear', film=film)
+            out.append({'asset': aid, 'title': h['title'], 'official': h['official'], 'fp': fp, 'video': str(copy)})
+        notes[-1]['kept'] = len(kept)
+    return out
+
+
+def _queries(item, film):
+    subj = item.get('subject') or {}
+    title = subj.get('title') or (film or {}).get('title') or ''
+    year = subj.get('year') or ((film or {}).get('year') if subj.get('type') == 'reviewed_film' else None) or ''
+    trailer = [f'{title} {year} official trailer'.replace('  ', ' ').strip(), f'{title} {year} official teaser'.replace('  ', ' ').strip()]
+    return [q for q in (item.get('search') or []) if q], [q for q in trailer if title]
+
+
+def search_item(item, film):
+    """-> finds entry: {status, tried, candidates, suggest, loose}."""
+    from . import assets, moments
+    st = (item.get('subject') or {}).get('type')
+    texts = [t for t in (item.get('look_for') or []) if t]
+    dur = float(item.get('dur', 3.0))
+    tried, sources, stills = [], [], []
+    own, trailers = _queries(item, film)
+    want_text = item.get('kind') in ('text_card', 'screenshot', 'poster')
+    if st in ('reviewed_film', 'referenced_film'):
+        order = own + trailers if st == 'referenced_film' else trailers + own
+        sources = _video_sources(order[:3], film, tried)
+    elif st in ('art', 'person'):
+        for q in (item.get('search') or [item.get('what', '')])[:2]:
+            got = assets.wikimedia(q)
+            tried.append({'source': 'wikimedia', 'query': q, 'results': len(got)})
+            stills += got
+        if st == 'art' and film:
+            sources = _video_sources([f"{film.get('title', '')} {film.get('year', '')} official trailer"], film, tried)
+    elif st in ('place', 'thing'):
+        for q in (item.get('search') or [item.get('what', '')])[:1]:
+            vids = assets.stock_videos(q)
+            tried.append({'source': 'stock', 'query': q, 'results': len(vids)})
+            for v in vids:
+                fp = moments.fingerprint(Path(v['file']), Path(v['file']).with_suffix(''))
+                if fp:
+                    sources.append({'asset': v['id'], 'title': f"stock: {v['author']}", 'official': True, 'fp': fp,
+                                    'video': v['file']})
+            got = assets.wikimedia(q)
+            tried.append({'source': 'wikimedia', 'query': q, 'results': len(got)})
+            stills += got
+    if st in ('reviewed_film', 'referenced_film'):
+        subj = item.get('subject') or {}
+        imgs = assets.tmdb_images(subj.get('title') or film.get('title', ''), subj.get('year'))
+        if imgs:
+            tried.append({'source': 'tmdb', 'query': subj.get('title'), 'results': len(imgs)})
+            stills += imgs
+    cands, status = moments.candidates(sources, texts, dur, want_text) if sources else ([], 'none')
+    loose = False
+    if status != 'strong' and item.get('also_ok') and sources:
+        c2, s2 = moments.candidates(sources, [item['also_ok']], dur, want_text)
+        if {'none': 0, 'weak': 1, 'strong': 2}[s2] > {'none': 0, 'weak': 1, 'strong': 2}[status]:
+            cands, status, loose = c2, s2, True
+    for c in cands:
+        src = next(s for s in sources if s['asset'] == c['asset'])
+        c['video'] = src['video']
+    if stills:
+        ranked = moments.still_scores(stills, texts or [item.get('what', '')])
+        k0 = len(cands)
+        for k, (im, sc, z) in enumerate(ranked[:max(0, 6 - k0)] if k0 else ranked[:4], k0 + 1):
+            cands.append({'c': f'C{k}', 'asset': im['id'], 'title': im.get('title'), 'official': im['id'].startswith('tmdb'),
+                          'still': True, 'file': im['file'], 'score': sc, 'z': z})
+        if status == 'none' and ranked:
+            status = 'weak'                     # pictures always go to the judge: it decides
+    return {'status': status, 'tried': tried, 'candidates': cands[:6], 'suggest': cands[0]['c'] if cands else None,
+            'loose': loose}
+
+
+def search_gif(item):
+    """GIF slots: files of the slot's emotion in your meme folder, best first (the judge decides)."""
+    from . import assets, moments
+    files = assets.meme_files().get(str(item.get('emotion', '')).lower(), [])
+    if not files:
+        return {'status': 'none', 'tried': [{'source': 'meme_folder', 'query': item.get('emotion'), 'results': 0}],
+                'candidates': [], 'suggest': None}
+    imgs = []
+    for p in files:
+        img = _still_frame(p)
+        if img is not None:
+            imgs.append({'id': f'mine:{p.parent.name}/{p.name}', 'file': str(img), 'title': p.name, 'path': str(p)})
+    ranked = moments.still_scores(imgs, [item.get('describe', '')])
+    cands = [{'c': f'M{k}', 'asset': im['id'], 'title': im['title'], 'official': False, 'still': True, 'file': im['file'],
+              'path': im['path'], 'score': sc, 'z': z, 'mine': True} for k, (im, sc, z) in enumerate(ranked[:4], 1)]
+    return {'status': 'weak' if cands else 'none', 'tried': [{'source': 'meme_folder', 'query': item.get('emotion'),
+                                                             'results': len(files)}], 'candidates': cands,
+            'suggest': cands[0]['c'] if cands else None}
+
+
+def _still_frame(path):
+    """A picture of a meme file (its middle frame for a GIF or video), cached as a JPG."""
+    import subprocess
+    from . import assets
+    out = assets.library() / 'mine' / (re.sub(r'[^A-Za-z0-9._-]', '_', f'{path.parent.name}-{path.stem}') + '.jpg')
+    if out.exists():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-frames:v', '1', str(out)])
+    else:
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '0.5', '-i', str(path), '-frames:v', '1', str(out)])
+    return out if r.returncode == 0 and out.exists() else None
+
+
+def search_all(pdir, quiet=False):
+    plan, problems = check_plan(pdir, quiet=True)
+    if problems:
+        die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
+    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
+    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
+    for n, it in enumerate(todo, 1):
+        if it['id'] in finds and finds[it['id']].get('what') == it.get('what'):
+            continue
+        if not quiet:
+            print(f"-> {n}/{len(todo)} {it['id']} {it.get('what') or it.get('describe')}", flush=True)
+        f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film)
+        f['what'] = it.get('what')
+        finds[it['id']] = f
+        save_json(pdir / 'broll' / 'finds.json', finds)
+        if not quiet:
+            best = f['candidates'][0] if f['candidates'] else None
+            print(f"   {f['status']}" + (f": {best['title'][:60]} z {best['z']}" if best else ''), flush=True)
+    sheets(pdir, plan, finds)
+    return finds
+
+
+# ---------------------------------------------------------------- contact sheets for the judge
+
+TW, TH = 192, 108          # one thumbnail
+CW = 2 * TW + 8            # one candidate: its start and its end
+
+
+def _frame(cand, t):
+    import cv2
+    from .common import imread, open_video
+    if cand.get('still'):
+        img = imread(cand['file'])
+    else:
+        cap = open_video(cand['video'])
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000)
+        ok, img = cap.read()
+        cap.release()
+        img = img if ok else None
+    if img is None:
+        return np.zeros((TH, TW, 3), np.uint8)
+    h, w = img.shape[:2]
+    s = min(TW / w, TH / h)
+    small = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
+    out = np.zeros((TH, TW, 3), np.uint8)
+    y, x = (TH - small.shape[0]) // 2, (TW - small.shape[1]) // 2
+    out[y:y + small.shape[0], x:x + small.shape[1]] = small
+    return out
+
+
+def _label(img, text, color=(0, 255, 255)):
+    import cv2
+    bar = np.zeros((18, img.shape[1], 3), np.uint8)
+    cv2.putText(bar, text.encode('ascii', 'replace').decode()[:60], (4, 13), cv2.FONT_HERSHEY_SIMPLEX, 0.42, color, 1)
+    return np.vstack([bar, img])
+
+
+def _cand_cell(c):
+    a = _frame(c, c.get('in', 0.0) + 0.05)
+    b = _frame(c, c.get('out', 0.0) - 0.05) if not c.get('still') else np.zeros_like(a)
+    pair = np.hstack([a, np.zeros((TH, 8, 3), np.uint8), b])
+    tag = f"{c['c']} {'OFF' if c.get('official') else 'unoff'} z{c['z']:.1f}" + \
+          (f" @{c['in']:.1f}" if not c.get('still') else ' picture')
+    return _label(pair, tag)
+
+
+def sheets(pdir, plan, finds):
+    """broll/sheets/ and judge-NN.txt: items that need a choice (3 a sheet), strong official items on
+    quick-check sheets (12 a sheet); items with nothing found get no sheet."""
+    import shutil
+    from .common import imwrite
+    import cv2
+    d = pdir / 'broll' / 'sheets'
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    for old in (pdir / 'broll').glob('judge-*.txt'):
+        old.unlink()
+    items = {it['id']: it for it in plan['items']}
+    choose = [i for i, f in finds.items() if f['candidates'] and not (f['status'] == 'strong'
+              and f['candidates'][0].get('official') and not f.get('loose') and items.get(i, {}).get('sure', True))]
+    quick = [i for i, f in finds.items() if f['candidates'] and i not in choose]
+    names, texts = [], []
+    for k in range(0, len(choose), SHEET_ITEMS):
+        blocks, lines = [], []
+        for iid in choose[k:k + SHEET_ITEMS]:
+            it, f = items.get(iid, {}), finds[iid]
+            cells = [_cand_cell(c) for c in f['candidates'][:4]]
+            while len(cells) < 4:
+                cells.append(np.zeros_like(cells[0]))
+            row = np.hstack([np.hstack([c, np.zeros((c.shape[0], 6, 3), np.uint8)]) for c in cells])
+            head = np.zeros((22, row.shape[1], 3), np.uint8)
+            cv2.putText(head, f"{iid} at {fmt_ts(it.get('at', 0))} {float(it.get('dur', 0)):.1f}s".encode('ascii', 'replace').decode(),
+                        (4, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+            blocks.append(np.vstack([head, row, np.zeros((8, row.shape[1], 3), np.uint8)]))
+            say = (it.get('anchor') or {}).get('say', '')
+            lines.append(f"ITEM {iid} at {fmt_ts(it.get('at', 0))}, {float(it.get('dur', 0)):.1f} s: {it.get('what') or it.get('describe')}"
+                         f"\n  also ok: {it.get('also_ok') or 'only the exact moment'}; you say: \"{say}\""
+                         + ('; (matched on the looser description)' if f.get('loose') else ''))
+            for c in f['candidates'][:4]:
+                where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})"
+                lines.append(f"  {c['c']} {'official' if c.get('official') else 'NOT official'}: {c.get('title')} | {where} | z {c['z']}")
+        name = f'S{len(names) + 1:02d}.jpg'
+        width = max(b.shape[1] for b in blocks)
+        blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
+        imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
+        names.append(name)
+        texts.append((name, lines))
+    for k in range(0, len(quick), QUICK_ITEMS):
+        cells, lines = [], []
+        for iid in quick[k:k + QUICK_ITEMS]:
+            c = finds[iid]['candidates'][0]
+            mid = c if c.get('still') else {**c, 'in': (c['in'] + c['out']) / 2}
+            cells.append(_label(_frame(mid, mid.get('in', 0.0)), f"{iid} {c['c']}"))
+            it = items.get(iid, {})
+            lines.append(f"QUICK {iid}: {it.get('what')} -> {c['c']} {c.get('title')} {fmt_ts(c.get('in', 0))} (z {c['z']})")
+        while len(cells) % 4:
+            cells.append(np.zeros_like(cells[0]))
+        grid = np.vstack([np.hstack(cells[j:j + 4]) for j in range(0, len(cells), 4)])
+        name = f'Q{len(names) + 1:02d}.jpg'
+        imwrite(d / name, grid, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        names.append(name)
+        texts.append((name, lines))
+    batches = [texts[k:k + BATCH_SHEETS] for k in range(0, len(texts), BATCH_SHEETS)]
+    for n, batch in enumerate(batches, 1):
+        body = []
+        for name, lines in batch:
+            body += [f'SHEET broll/sheets/{name}'] + lines + ['']
+        body.append(f'WRITE: broll/judge-{n:02d}.json')
+        (pdir / 'broll' / f'judge-{n:02d}.txt').write_text('\n'.join(body) + '\n', encoding='utf-8')
+    none = [i for i, f in finds.items() if not f['candidates']]
+    print(f'-> {len(choose)} item(s) to choose, {len(quick)} quick check(s), {len(none)} with nothing found '
+          f'(purple markers); {len(batches)} judge batch(es): broll/judge-NN.txt')
+    if batches:
+        print(f'next: one editkaro-asset-judge helper per batch (all at once), then  python run.py broll {pdir.name} --place')
+    return len(batches)
+
+
+# ---------------------------------------------------------------- placing on V2
+
+def merge_picks(pdir):
+    judges = sorted((pdir / 'broll').glob('judge-*.json'))
+    if not judges:
+        return load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
+    out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
+    for j in judges:
+        d = load_json(j) or {}
+        out['picks'] += d.get('picks', [])
+        q = d.get('quick_check') or {}
+        out['quick_check']['ok'] += q.get('ok', [])
+        out['quick_check']['reject'] += q.get('reject', [])
+    save_json(pdir / 'picks.json', out)
+    return out
+
+
+def chosen(item, find, picks):
+    """(candidate, trim in, trim out, sure) the judge chose for an item, or None."""
+    if not find or not find.get('candidates'):
+        return None
+    p = next((x for x in picks['picks'] if x.get('item') == item['id']), None)
+    if p is None and item['id'] in picks['quick_check']['ok']:
+        p = {'pick': find['candidates'][0]['c'], 'sure': True}
+    if not p or not p.get('pick') or p.get('sure') is False:
+        return None
+    c = next((x for x in find['candidates'] if x['c'] == p['pick']), None)
+    if not c:
+        return None
+    return c, p.get('in', c.get('in', 0.0)), p.get('out', c.get('out', item.get('dur', 3.0))), bool(item.get('sure', True))
+
+
+def word_gaps(timeline, words):
+    """Clean times between kept words (where a B-roll may end)."""
+    out = []
+    for a, b in zip(words, words[1:]):
+        if word_kept(timeline, a) and word_kept(timeline, b):
+            x, y = clean_at(timeline, a['e']), clean_at(timeline, b['s'])
+            if x is not None and y is not None and y >= x:
+                out.append((x + y) / 2)
+    return np.array(out)
+
+
+def lay_out(wanted, keep_zones, v1_cuts, gaps, total):
+    """wanted: [{'id', 'priority', 't0', 't1', 'min', 'max', 'cand_len'}] -> placed [(id, t0, t1)], moved-out ids.
+    The placing rules (phase-3-broll.md, section 3.8)."""
+    placed, missed = [], []
+    for w in sorted(wanted, key=lambda x: (x.get('priority', 2), x['t0'])):
+        t0, t1 = w['t0'], min(w['t1'], w['t0'] + w.get('cand_len', 1e9))
+        if len(gaps):                                   # end in a gap between words (moved by up to 0.3 s)
+            g = gaps[np.argmin(np.abs(gaps - t1))]
+            if abs(g - t1) <= 0.3 and w['min'] <= g - t0 <= w.get('cand_len', 1e9):
+                t1 = g
+        for c in v1_cuts:                               # hide a jump cut near an edge
+            if 0 < c - t1 <= JUMP_COVER and c - t0 <= min(w['max'], w.get('cand_len', 1e9)):
+                t1 = c + 0.04
+            if 0 < t0 - c <= JUMP_COVER:
+                t0 = c
+        t1 = min(t1, total)
+        if t1 - t0 < MIN_BROLL:
+            missed.append((w['id'], 'shorter than 1 s'))
+            continue
+        clash = [p for p in placed if t0 < p[2] and p[1] < t1] + \
+                [(None, a, b) for a, b in keep_zones if t0 < b and a < t1]
+        if clash:
+            missed.append((w['id'], 'overlaps a more important item or a keep-face stretch'))
+            continue
+        placed.append((w['id'], round(t0, 3), round(t1, 3)))
+    placed.sort(key=lambda p: p[1])
+    for k in range(len(placed) - 1):                    # no face glimpse under 0.8 s between two B-rolls
+        a, b = placed[k], placed[k + 1]
+        if 0 < b[1] - a[2] < MIN_FACE_GLIMPSE:
+            placed[k] = (a[0], a[1], b[1])
+    return placed, missed
+
+
+def place(pdir, quiet=False):
+    import shutil
+    from fractions import Fraction
+    from . import assets
+    from .common import probe, rate
+    plan, problems = check_plan(pdir, quiet=True)
+    if problems:
+        die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
+    finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
+    picks = merge_picks(pdir)
+    timeline = load_json(pdir / 'timeline.json')
+    project = load_json(pdir / 'project.json', {}) or {}
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    tl_fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / tl_fps)
+    items = {it['id']: it for it in plan['items'] if not it.get('dropped') and 'at' in it}
+    keep_zones = [(it['at'], it['at'] + float(it.get('dur', 0))) for it in items.values() if it['type'] == 'keep_face']
+    v1_cuts = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+    gaps = word_gaps(timeline, words)
+    wanted, choice, todo_missing, todo_weak = [], {}, [], []
+    for iid, it in items.items():
+        if it['type'] in ('keep_face',):
+            continue
+        got = chosen(it, finds.get(iid), picks)
+        if not got:
+            (todo_weak if (finds.get(iid) or {}).get('candidates') else todo_missing).append(iid)
+            continue
+        c, a, b, sure = got
+        dur = float(it.get('dur', 3.0))
+        rng = it.get('dur_range') or [max(MIN_BROLL, dur - 1), dur + 1]
+        cand_len = 1e9 if c.get('still') else max(0.0, b - a)
+        choice[iid] = (c, a, b, sure)
+        wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
+                       'min': max(MIN_BROLL, rng[0]), 'max': rng[1], 'cand_len': cand_len})
+    placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
+    # the media and the V2 items
+    timeline['tracks']['V2'] = []
+    timeline['media'] = {k: m for k, m in timeline['media'].items() if m.get('kind') not in ('asset', 'still')}
+    timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'broll']
+    height = int(timeline.get('height') or 1080)
+    ix = assets.index()
+    credits, n_media = [], 0
+    for iid, t0, t1 in placed:
+        it = items[iid]
+        c, a, b, sure = choice[iid]
+        n_media += 1
+        mid = f'a{n_media}'
+        aid = c['asset']
+        rec_f = int(round(Fraction(t0).limit_denominator(100000) * tl_fps))
+        len_f = max(1, int(round(Fraction(t1 - t0).limit_denominator(100000) * tl_fps)))
+        if c.get('still'):
+            path = Path(c.get('path') or c['file'])
+            if path.suffix.lower() in ('.gif', '.mp4', '.webm', '.mov'):
+                media = {'path': str(path), 'kind': 'asset', 'asset': aid, 'fps': None, 'duration': None}
+            else:
+                media = {'path': str(path), 'kind': 'still', 'asset': aid, 'fps': None, 'duration': None}
+            src_in, src_out = 0.0, round(t1 - t0, 3)
+        elif aid.startswith('yt:'):
+            want_len = t1 - t0
+            mid_t = (a + b) / 2
+            s0 = max(0.0, min(a, mid_t - want_len / 2))
+            pth, off = assets.piece(aid[3:], s0, s0 + want_len, height)
+            if not pth:
+                todo_missing.append(iid)
+                continue
+            info = probe(str(pth))
+            media = {'path': str(pth), 'kind': 'asset', 'asset': aid, 'offset': off, 'fps': info.get('avg_frame_rate'),
+                     'duration': info['duration'], 'width': info.get('width'), 'height': info.get('height')}
+            src_in, src_out = round(s0 - off, 3), round(s0 - off + want_len, 3)
+        else:                                          # a stock clip or your own copy, used in place
+            pth = Path(c['video'])
+            info = probe(str(pth))
+            media = {'path': str(pth), 'kind': 'asset', 'asset': aid, 'fps': info.get('avg_frame_rate'),
+                     'duration': info['duration']}
+            src_in, src_out = round(a, 3), round(a + (t1 - t0), 3)
+        timeline['media'][mid] = {**media, 'edit_copy': None}
+        label = f"{iid} {it.get('what') or it.get('describe')}"[:80]
+        timeline['tracks']['V2'].append({'media': mid, 'src_in': src_in, 'src_out': src_out, 'rec_in': round(float(Fraction(rec_f) / tl_fps), 6),
+                                         'rec_f': rec_f, 'len_f': len_f, 'plan': iid, 'layout': it.get('layout', 'full'),
+                                         'still': media['kind'] == 'still', 'label': label})
+        if not sure:
+            timeline['markers'].append({'at': t0, 'frame': rec_f, 'color': 'yellow', 'name': f'{iid} check',
+                                        'note': f"placed, but the planner wasn't sure: {it.get('reason', '')}", 'id': iid,
+                                        'by': 'broll', 'dur': round(t1 - t0, 2), 'kind': 'broll'})
+        a_ix = ix['assets'].get(aid, {})
+        credits.append({'item': iid, 'asset': aid, 'title': a_ix.get('title') or c.get('title'), 'url': a_ix.get('url'),
+                        'licence': a_ix.get('licence', 'unknown'), 'author': a_ix.get('author'), 'clean': [t0, t1],
+                        'source_time': [a, b] if not c.get('still') else None, 'official': c.get('official')})
+        used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
+        used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
+        ix['assets'][aid]['in_use'] = True
+    assets.save_index(ix)
+    # weak matches: fetched too, for resolve/candidates.otio (drag one in if you like it)
+    timeline['candidates'] = []
+    for iid in todo_weak:
+        best = ((finds.get(iid) or {}).get('candidates') or [None])[0]
+        if not best:
+            continue
+        it = items[iid]
+        dur = float(it.get('dur', 3.0))
+        n_media += 1
+        mid = f'a{n_media}'
+        if best.get('still'):
+            timeline['media'][mid] = {'path': best['file'], 'kind': 'still', 'asset': best['asset'], 'fps': None,
+                                      'duration': None, 'edit_copy': None}
+            s_in, s_out = 0.0, dur
+        elif best['asset'].startswith('yt:'):
+            pth, off = assets.piece(best['asset'][3:], best['in'], best['in'] + dur, height)
+            if not pth:
+                continue
+            info = probe(str(pth))
+            timeline['media'][mid] = {'path': str(pth), 'kind': 'asset', 'asset': best['asset'], 'offset': off,
+                                      'fps': info.get('avg_frame_rate'), 'duration': info['duration'], 'edit_copy': None,
+                                      'width': info.get('width'), 'height': info.get('height')}
+            s_in, s_out = round(best['in'] - off, 3), round(best['in'] - off + dur, 3)
+        else:
+            continue
+        timeline['candidates'].append({'media': mid, 'src_in': s_in, 'src_out': s_out,
+                                       'name': f"{iid} weak: {best.get('title') or ''}"[:80],
+                                       'note': f"{iid} at {fmt_ts(it['at'])}: {it.get('what')} (my best guess, not sure)"})
+    for iid, why in moved:
+        todo_missing.append(iid)
+    # markers for what still needs a picture or a GIF
+    for iid in sorted(set(todo_missing + todo_weak), key=lambda i: items[i]['at']):
+        it = items[iid]
+        at = it['at']
+        f = int(round(Fraction(at).limit_denominator(100000) * tl_fps))
+        gif = it['type'] == 'gif_slot'
+        why = dict(moved).get(iid)
+        tried = ', '.join(sorted({t['source'] for t in (finds.get(iid) or {}).get('tried', [])})) or 'nothing'
+        note = (f"GIF: {it.get('describe')}, about {float(it.get('dur', 1.5)):.1f} s ({it.get('reason', '')})" if gif else
+                f"I couldn't place: {it.get('what')}" + (f' ({why})' if why else f'. Tried: {tried}') +
+                f". Please add {float(it.get('dur', 3)):.1f} s on V2.")
+        timeline['markers'].append({'at': round(at, 3), 'frame': f, 'color': 'blue' if gif else 'purple',
+                                    'name': f"{iid} {'GIF slot' if gif else 'B-roll needed'}", 'note': note, 'id': iid,
+                                    'by': 'broll', 'dur': float(it.get('dur', 1.5 if gif else 3.0)), 'kind': 'broll'})
+    by_frame = {}
+    for m in sorted(timeline['markers'], key=lambda m: (m['frame'], m.get('by') == 'broll')):
+        f = m['frame']
+        while f in by_frame:                            # Resolve keeps one marker per frame
+            f += 1
+        m['frame'] = f
+        by_frame[f] = m
+    timeline['markers'] = sorted(by_frame.values(), key=lambda m: m['frame'])
+    timeline['broll'] = {'placed': len(timeline['tracks']['V2']), 'missing': len(set(todo_missing)),
+                         'weak': len(todo_weak), 'gif_slots': sum(1 for i in set(todo_missing + todo_weak) if items[i]['type'] == 'gif_slot'),
+                         'placed_at': datetime.datetime.now().isoformat(timespec='seconds')}
+    save_json(pdir / 'timeline.json', timeline)
+    write_todo(pdir, items, timeline, finds, sorted(set(todo_missing + todo_weak), key=lambda i: items[i]['at']), todo_weak, words)
+    write_credits(pdir, credits)
+    write_candidates(pdir, items, finds, todo_weak)
+    if not quiet:
+        b = timeline['broll']
+        print(f"-> B-roll: {b['placed']} placed on V2, {b['missing'] + b['weak'] - b['gif_slots']} still needed (purple), "
+              f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
+        print(f'next: python run.py render {pdir.name}  (preview.mp4 with the B-roll) and  python run.py export {pdir.name}')
+    return timeline
+
+
+def write_todo(pdir, items, timeline, finds, todo, weak, words):
+    gif = [i for i in todo if items[i]['type'] == 'gif_slot']
+    pics = [i for i in todo if i not in gif]
+    L = [f"# To do by hand: {pdir.name} (Phase 3, {datetime.date.today().isoformat()})", '',
+         f"{len(pics)} picture(s) still needed, {len(gif)} GIF slot(s). Each line also has a marker in Resolve.",
+         'Times: clean video (raw recording).', '']
+    if pics:
+        L.append('## B-roll I couldn\'t place (purple markers)')
+        for i in pics:
+            it = items[i]
+            raw = (it.get('anchor') or {}).get('src', 0)
+            extra = ' Only a weak match: my best guess is in the "candidates" timeline.' if i in weak else ''
+            L.append(f"- [ ] {i} at {fmt_ts(it['at'])} (raw {fmt_ts(raw)}), {float(it.get('dur', 3)):.1f} s"
+                     f"{', must-have' if it.get('priority') == 1 else ''}: {it.get('what')}.{extra}")
+        L.append('')
+    if gif:
+        L.append('## GIF slots (blue markers)')
+        for i in gif:
+            it = items[i]
+            L.append(f"- [ ] {i} at {fmt_ts(it['at'])}, {float(it.get('dur', 1.5)):.1f} s: {it.get('describe')} ({it.get('reason', '')}).")
+        L.append('')
+    (pdir / 'todo.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
+
+
+def write_credits(pdir, credits):
+    L = [f'# Credits: {pdir.name}', '', 'Every clip and picture placed by EditKaro (Phase 3). Studio footage is '
+         'copyright of its owner, used in short pieces for review and commentary (see docs/assets-and-copyright.md).', '']
+    for c in sorted(credits, key=lambda x: x['clean'][0]):
+        src = f" (source {fmt_ts(c['source_time'][0])}-{fmt_ts(c['source_time'][1])})" if c.get('source_time') else ''
+        L.append(f"- {c['item']} at {fmt_ts(c['clean'][0])}-{fmt_ts(c['clean'][1])}: {c['title']}{src}"
+                 f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
+                 + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
+                    else ' (WARNING: not an official source)'))
+    L += ['', '## For the video description', '']
+    films = sorted({c['title'] for c in credits if c['asset'].startswith('yt:')})
+    pics = sorted({c.get('author') + ', ' + c['licence'] for c in credits if c['asset'].startswith('wikimedia') and c.get('author')})
+    if films:
+        L.append('Clips used for review and commentary: ' + '; '.join(films) + '.')
+    if pics:
+        L.append('Pictures: ' + '; '.join(pics) + ' (Wikimedia Commons).')
+    (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
+
+
+def write_candidates(pdir, items, finds, weak):
+    save_json(pdir / 'broll' / 'candidates.json',
+              {i: {'at': items[i]['at'], 'dur': items[i].get('dur', 3.0), 'best': (finds[i]['candidates'] or [None])[0]}
+               for i in weak if i in finds})
+
+
+def library_report(clean_it=False):
+    from . import assets
+    ix = assets.index()
+    if clean_it:
+        gone = assets.clean()
+        print(f'-> removed {len(gone)} item(s)')
+    by = {}
+    for a in ix['assets'].values():
+        by[a.get('source', '?')] = by.get(a.get('source', '?'), 0) + 1
+    print(f"asset library: {assets.library()}  {assets.size_gb():.2f} GB, "
+          + ', '.join(f'{v} {k}' for k, v in sorted(by.items())))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project', nargs='?')
+    ap.add_argument('--plan', action='store_true', help='face check and the planner input')
+    ap.add_argument('--check', action='store_true', help='check plan.json')
+    ap.add_argument('--place', action='store_true', help='lay the chosen B-roll on V2, markers, todo.md, credits.md')
+    ap.add_argument('--library', action='store_true', help='the asset library: size and items')
+    ap.add_argument('--clean', action='store_true', help='--library: remove expired and over-the-limit items')
+    a = ap.parse_args()
+    if a.library:
+        library_report(a.clean)
+        return
+    if not a.project:
+        die('which project? python run.py broll <project> --plan')
+    pdir = project_dir(a.project)
+    if a.plan:
+        plan_input(pdir)
+    elif a.check:
+        check_plan(pdir)
+    elif a.place:
+        place(pdir)
+    else:
+        search_all(pdir)
+
+
+if __name__ == '__main__':
+    main()

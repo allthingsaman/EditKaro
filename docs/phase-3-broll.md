@@ -1,8 +1,18 @@
 # Phase 3: B-roll
 
-> **Status: planned, not built yet (documented 2026-11-17).**
-> This page is the build spec for Phase 3, the hardest phase. Library versions are confirmed when the
-> phase is built.
+> **Status: being built (24 Nov 2026): the code is written and tested offline; the trial on a real video is next**
+> (`editkaro/broll.py`, `assets.py`, `moments.py`, `facecheck.py`, `preview.py`, and V2 in
+> `export.py` / `qa.py`; the `broll` skill; the `editkaro-broll-planner` and `editkaro-asset-judge` helpers).
+> Built as planned, with these differences:
+> - **The command is `broll`** (`find` already finds words), with `--plan`, `--check`, the search, `--place`,
+>   `--library [--clean]`.
+> - **Anchors are a line and the words said** (`{"line": "L101", "say": "the new Batman movie"}`); code finds the
+>   word numbers, so the planner never copies them.
+> - **Not built yet:** inserts (a film clip playing with its own sound between two lines; the planner isn't offered
+>   them), eyes closed in the face check (needs a face-landmark model), subtitle search (`dialogue`), the 2 s
+>   handles on stills, and a spoiler rule for your own film copy.
+> - **The strong / weak thresholds** start at z 3 / 2 and are to be calibrated on real items (your video).
+> - Search copies stay in the library until `broll --library --clean` (the contact sheets need their frames).
 
 - **Commands:** `python run.py plan <project>` and `python run.py find <project>`
 - **Build time:** about 1-2 weeks

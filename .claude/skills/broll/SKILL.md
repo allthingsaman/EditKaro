@@ -1,0 +1,65 @@
+---
+name: broll
+description: EditKaro Phase 3. Add B-roll to a clean cut — clips of the film being reviewed, films and people the owner names, pictures, stock shots, face covers and GIF slots — on track V2 of the Resolve timeline, with purple markers and a to-do list for anything not found (never guessing). Use after the clean cut (Phase 1) when the owner asks for B-roll, "add clips", "show the films I talk about", "cover where I look down", or a full edit.
+---
+
+# B-roll (Phase 3)
+
+All commands run from the repo root: `python run.py broll <project> ...`. The full spec: `docs/phase-3-broll.md`;
+where assets come from and their terms: `docs/assets-and-copyright.md`. Claude never watches video: it reads one line
+per sentence (the planner) and contact sheets (the judge).
+
+## 0. Before you start
+- The project has a clean cut (`timeline.json`): if not, run Phase 1 first (the `edit-video` skill).
+- **The film being reviewed:** `project.json` → `"film": {"title": "...", "year": 2026}`. If the transcript doesn't
+  make it clear, ask the owner once, then write it into project.json.
+- The style card (`styles/movie-review/style.json`): used when present; without it, built-in defaults (say so).
+- Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
+  (stock video). Without them those sources are skipped. Ask the owner the first time a key would help.
+
+## 1. Plan
+```
+python run.py broll <project> --plan
+```
+It checks where the face could be covered (`broll/face.json`) and writes the planner's input:
+`broll/plan-input.txt`, or `broll/parts/plan-part-NN.txt` for long videos. Start one **`editkaro-broll-planner`**
+helper per part, all at once (prompt: the input file's path; for one part: "Input: output/<project>/broll/plan-input.txt").
+If the helper type isn't available yet: a general helper with "You are the EditKaro B-roll planner. Read
+.claude/agents/editkaro-broll-planner.md; everything after its front matter is your instructions. Input: <path>".
+Then:
+```
+python run.py broll <project> --check
+```
+until it prints no PROBLEM (fix plan.json: a `say` not found in its line, a missing field).
+
+## 2. Search (long: in the background, one heavy job at a time)
+```
+python run.py broll <project>
+```
+For every item: official trailers and scenes on YouTube (other creators' reviews and reactions are skipped),
+Wikimedia Commons pictures, TMDB stills, stock clips, the owner's meme folder; each source's frames are fingerprinted
+once (the asset library) and the best moments found. It writes `broll/finds.json`, contact sheets and
+`broll/judge-NN.txt`. Tell the owner how many items and roughly how long (a few minutes per new trailer).
+
+## 3. Judge
+One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
+`broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
+
+## 4. Place, preview, export, check
+```
+python run.py broll <project> --place
+python run.py render <project>        # clean.mp4 and preview.mp4 (B-roll + placeholder cards)
+python run.py export <project>        # V2 in timeline.otio/.xml, markers with lengths, candidates.otio
+python run.py qa <project>
+```
+After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --place` again (no new search).
+
+## 5. Report (short, plain words)
+How many placed, how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
+`preview.mp4`, `todo.md`, `credits.md`. Warn once about copyright (studio clips can get a Content ID claim;
+`credits.md` has the description text). Never claim more than was placed.
+
+## Never
+- Place a weak or unsure match: it gets a purple marker and goes into `candidates.otio` instead.
+- Use clips from other creators' reviews or reactions; download a whole film; upload anything.
+- Read the whole transcript yourself or watch video: the planner input and the sheets are enough.

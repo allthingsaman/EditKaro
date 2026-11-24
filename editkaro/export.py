@@ -80,6 +80,8 @@ def copy_path(pdir, media_id, m, codec, used_only):
 def used_spans(timeline, media_id, duration):
     """--used-only: the kept stretches of one file with HANDLE_S around them, merged."""
     spans = []
+    if timeline['media'].get(media_id, {}).get('kind') not in (None, 'raw'):   # B-roll pieces: whole (they're short)
+        return [[0.0, duration]]
     for it in timeline['tracks']['V1']:
         if it['media'] != media_id:
             continue
@@ -113,9 +115,12 @@ def estimate(timeline, codec, used_only=False, work=None):
     work.mkdir(parents=True, exist_ok=True)
     fps = rate(timeline['fps'])
     for mid, m in timeline['media'].items():
+        if not needs_copy(m):
+            continue
         sample = work / f'sample-{mid}-{codec}.mov'
-        encode_copy(m['path'], sample, codec, fps, t0=max(0.0, m['duration'] / 2 - SAMPLE_S / 2), dur=SAMPLE_S)
-        per_s = sample.stat().st_size / SAMPLE_S
+        take = min(SAMPLE_S, m['duration'])
+        encode_copy(m['path'], sample, codec, fps, t0=max(0.0, m['duration'] / 2 - take / 2), dur=take)
+        per_s = sample.stat().st_size / take
         sample.unlink(missing_ok=True)
         length = sum(b - a for a, b in used_spans(timeline, mid, m['duration'])) if used_only else m['duration']
         total += per_s * length
@@ -125,7 +130,11 @@ def estimate(timeline, codec, used_only=False, work=None):
 def make_copies(pdir, timeline, codec, used_only):
     """Edit copies of every file the timeline uses, one at a time (a heavy job). Fills media.edit_copy."""
     fps = rate(timeline['fps'])
+    all_used_only = used_only
     for mid, m in timeline['media'].items():
+        if not needs_copy(m):
+            continue
+        used_only = all_used_only and m.get('kind') in (None, 'raw')
         dst = copy_path(pdir, mid, m, codec, used_only)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.exists() and m.get('edit_copy') == str(dst):
@@ -191,7 +200,14 @@ def media_for(timeline, item, use_copies):
                 return m['edit_copy'], a, b, fps, last[2] + (last[1] - last[0])
         else:
             return m['edit_copy'], item['src_in'], item['src_out'], fps, m['duration']
+    if m.get('kind') == 'still' or not m.get('fps'):            # a picture (Phase 3): as long as it is used
+        return m['path'], item['src_in'], item['src_out'], rate(timeline['fps']), max(item['src_out'], 1.0)
     return m['path'], item['src_in'], item['src_out'], rate(m['fps']), m['duration']
+
+
+def needs_copy(m):
+    """Pictures (JPG/PNG) need no edit copy; every video file does (Linux)."""
+    return m.get('kind') != 'still' and bool(m.get('fps'))
 
 
 def frames(t, fps):
@@ -244,13 +260,33 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
                 clip.metadata['editkaro'] = {'note': it['note']}
             track.append(clip)
     out.tracks.append(v)
+    v2_items = (timeline['tracks'].get('V2') or []) if items is timeline['tracks']['V1'] else []
+    if v2_items:                                   # Phase 3: B-roll on V2, gaps where your face shows
+        v2 = otio.schema.Track(name='V2', kind=otio.schema.TrackKind.Video)
+        at = 0
+        for it in sorted(v2_items, key=lambda x: x['rec_f']):
+            if it['rec_f'] > at:
+                v2.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(it['rec_f'] - at, fr))))
+            path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+            f = float(fps)
+            n_in = frames(s_in, fps)
+            n_len = max(1, int(round(it['len_f'] * f / fr)))
+            ref = otio.schema.ExternalReference(target_url=otio_url(path),
+                                                available_range=TR(RT(0, f), RT(max(frames(dur, fps), n_in + n_len), f)))
+            clip = otio.schema.Clip(name=it.get('label') or Path(path).name, media_reference=ref,
+                                    source_range=TR(RT(n_in, f), RT(n_len, f)))
+            clip.metadata['editkaro'] = {'plan': it.get('plan'), 'layout': it.get('layout')}
+            v2.append(clip)
+            at = it['rec_f'] + it['len_f']
+        out.tracks.append(v2)
     out.tracks.append(a)
     for m in markers if markers is not None else timeline['markers']:
+        dur_f = max(1, int(round(float(m['dur']) * fr))) if m.get('dur') else 1
         mk = otio.schema.Marker(name=m['name'], color=OTIO_COLORS.get(m['color'], 'RED'),
-                                marked_range=TR(RT(m['frame'], fr), RT(1, fr)))
+                                marked_range=TR(RT(m['frame'], fr), RT(dur_f, fr)))
         mk.comment = m['note']
         mk.metadata['Resolve_OTIO'] = {'Keywords': [], 'Note': m['note']}
-        mk.metadata['editkaro'] = {'kind': m['kind'], 'num': m.get('num')}
+        mk.metadata['editkaro'] = {'kind': m.get('kind'), 'num': m.get('num'), 'id': m.get('id')}
         out.tracks.markers.append(mk)
     return out
 
@@ -306,8 +342,32 @@ def fcp7_xml(timeline, name, use_copies):
         out_v.append(f'<clipitem id="v-{k}">{common}{file_xml}{links}</clipitem>')
         out_a.append(f'<clipitem id="a-{k}">{common}<file id="{fid}"/>'
                      f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
+    out_v2 = []
+    for k, it in enumerate(sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']), 1):
+        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+        m = timeline['media'][it['media']]
+        if path not in files:
+            fid = f'file-{len(files) + 1}'
+            still = m.get('kind') == 'still'
+            files[path] = (fid, (
+                f'<file id="{fid}"><name>{escape(Path(path).name)}</name><pathurl>{escape(xml_url(path))}</pathurl>'
+                f'{_rate(fps)}<duration>{frames(dur, fps)}</duration>'
+                f'<media><video><samplecharacteristics>{_rate(fps)}<width>{m.get("width") or W}</width>'
+                f'<height>{m.get("height") or H}</height><pixelaspectratio>square</pixelaspectratio>'
+                f'</samplecharacteristics>{"<stillframe>TRUE</stillframe>" if still else ""}</video></media></file>'), False)
+        fid, full, used = files[path]
+        file_xml = f'<file id="{fid}"/>' if used else full
+        files[path] = (fid, full, True)
+        n_in = frames(s_in, fps)
+        n_len = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
+        start, end = it['rec_f'], it['rec_f'] + it['len_f']
+        out_v2.append(f'<clipitem id="v2-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>TRUE</enabled>'
+                      f'<duration>{frames(dur, fps)}</duration>{_rate(fps)}<start>{start}</start><end>{end}</end>'
+                      f'<in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}</clipitem>')
+    v2_track = f'<track>{"".join(out_v2)}</track>' if out_v2 else ''
     markers = ''.join(f'<marker><name>{escape(m["name"])}</name><comment>{escape(m["note"])}</comment>'
-                      f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in><out>-1</out></marker>'
+                      f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in>'
+                      f'<out>{m["frame"] + int(round(float(m["dur"]) * float(tl_fps))) if m.get("dur") else -1}</out></marker>'
                       for m in timeline['markers'])
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="5">'
             f'<sequence id="sequence-1"><name>{escape(name)}</name><duration>{timeline["frames"]}</duration>{rt}'
@@ -315,7 +375,7 @@ def fcp7_xml(timeline, name, use_copies):
             '<media><video><format><samplecharacteristics>'
             f'{rt}<width>{W}</width><height>{H}</height><pixelaspectratio>square</pixelaspectratio>'
             '<fielddominance>none</fielddominance></samplecharacteristics></format>'
-            f'<track>{"".join(out_v)}</track></video>'
+            f'<track>{"".join(out_v)}</track>{v2_track}</video>'
             '<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth>'
             '<samplerate>48000</samplerate></samplecharacteristics></format>'
             f'<track>{"".join(out_a)}</track></audio></media>{markers}</sequence></xmeml>\n')
@@ -339,7 +399,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     rdir.mkdir(exist_ok=True)
     if need and make:
         make_copies(pdir, timeline, codec, used_only)
-    have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values())
+    have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))
     use_copies = need and have
     name = f"{project.get('title') or pdir.name} (EditKaro)"
     tl_otio = otio_timeline(timeline, name, use_copies)
@@ -361,9 +421,24 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         otio.adapters.write_to_file(tl_rm, str(rdir / 'removed.otio'))
     else:
         (rdir / 'removed.otio').unlink(missing_ok=True)
+    cands = timeline.get('candidates') or []           # Phase 3: weak matches to drag in if you like them
+    if cands:
+        fr = rate(timeline['fps'])
+        cm, t = [], 0.0
+        for it in cands:
+            cm.append({'frame': frames(t, fr), 'color': 'purple', 'name': it['name'], 'note': it['note'], 'kind': 'candidate'})
+            t += (it['src_out'] - it['src_in']) + 1.0
+        tl_c = otio_timeline(timeline, f"{project.get('title') or pdir.name} (B-roll candidates)", use_copies,
+                             items=cands, markers=cm, gaps=1.0)
+        otio.adapters.write_to_file(tl_c, str(rdir / 'candidates.otio'))
+    else:
+        (rdir / 'candidates.otio').unlink(missing_ok=True)
     if not quiet:
-        print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else ''))
-        print(f"   {len(timeline['tracks']['V1'])} clips, {len(timeline['markers'])} markers, "
+        print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else '')
+              + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
+        print(f"   {len(timeline['tracks']['V1'])} clips"
+              + (f" + {len(timeline['tracks'].get('V2') or [])} B-roll on V2" if timeline['tracks'].get('V2') else '')
+              + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(timeline['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
         if need and not have:

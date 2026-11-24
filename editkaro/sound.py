@@ -137,6 +137,30 @@ def scan(wav, quiet=False):
     return out
 
 
+def class_scores(wav, kinds):
+    """YAMNet's score for each kind every YAMNET_HOP seconds (Phase 2: whooshes and hits at cuts, music under the
+    voice). kinds: {name: [class numbers]}. -> (times, {name: numpy array}), or (None, None) without the model.
+    A time is the start of YAMNet's 0.96 s window."""
+    import numpy as np
+    path = model_file()
+    if not path:
+        return None, None
+    import onnxruntime as ort
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
+    yam = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
+    times, score = [], {k: [] for k in kinds}
+    for t0, x in blocks(wav):
+        if len(x) < int(YAMNET_WIN * SR):
+            continue
+        rows = yam.run(None, {'waveform': x})[0]
+        for i, row in enumerate(rows):
+            times.append(t0 + i * YAMNET_HOP)
+            for k, cls in kinds.items():
+                score[k].append(float(row[cls].max()))
+    return np.array(times, np.float32), {k: np.array(v, np.float32) for k, v in score.items()}
+
+
 def ensure(pdir, force=False):
     """sounds.json for a project (made once; force=True makes it again)."""
     path = pdir / 'sounds.json'

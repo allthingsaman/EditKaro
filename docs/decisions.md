@@ -74,12 +74,33 @@ section, never rewritten, so the history stays readable.
   measured on your own footage (your rule: no switch without a measured gain; research found such
   prompts can make the speech model loop). EditKaro finds retakes without it.
 
+## 2026-11-23 and 2026-11-24: how we build from here
+- **Phase by phase, tested by Claude, then by you (24 Nov).** You asked Claude to build Phases 2, 3, 4 and 5 in
+  turn. Claude tests each phase itself on public videos it downloads (and regression-tests the earlier phases);
+  what only you can check goes into [test.md](test.md). You test everything before the first stable release,
+  once you have recorded a raw video. (Before, a phase started only after the one before was tried on your
+  footage.)
+- **The reference channels are confirmed (24 Nov):** PJ Explained (youtube.com/@PJExplained), BnfTV
+  (youtube.com/@BnfTV) and ComicVerse (youtube.com/@comicverseog).
+- **EditKaro uses DaVinci Resolve to the full (23 Nov).** ClipKaro keeps its simple Resolve export; EditKaro is
+  where the real, film-style edit happens: cuts, B-roll, sound, colour, titles, finished and exported in Resolve.
+  Found in Resolve 21's own scripting notes: a program outside Resolve can only drive it in the paid Studio
+  version; in the free version, scripts run from inside Resolve (Workspace > Scripts). So EditKaro can hand you
+  a script that builds the edit in Resolve with one click.
+- **Resolve on Fedora: a direct install (24 Nov),** not the davincibox container: your laptop has an NVIDIA card
+  and the normal Fedora, where Resolve 21 installs directly with three fixes ([resolve.md](resolve.md)).
+- **Your camera: a Samsung Galaxy S25.** Suggested settings: 4K at 24 fps (movie trailers are 24 fps), shutter
+  1/50 (no flicker under Indian 50 Hz lights), the 1x lens, HDR10+ off, a clip-on microphone. Edit at 1080p on
+  this laptop.
+- **Phase 3's command is `broll`** (Claude's choice: `find` already finds words in the transcript, and ClipKaro
+  uses `broll` for the same job).
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|
 | The path of your raw Ramayana footage (one file, or several in order) | now | waiting for you |
-| The exact reference channels ("PJX Bin" = PJ Explained? "VNF TV" = BNF TV?) | before Phase 2 downloads anything | to confirm |
-| Phase 3's command name: `find <project>` (next to `find <project> "phrase"`) or its own name such as `broll` | when Phase 3 starts | to decide with you |
+| The exact reference channels | before Phase 2 downloads anything | **confirmed 24 Nov:** PJ Explained, BnfTV, ComicVerse |
+| Phase 3's command name | when Phase 3 starts | **`broll`** (24 Nov) |
 | Does the "verbatim" option catch more of your fumbles on your footage, without loops? | after the first real video | to measure |
 | Full edit copies or kept parts only, for each video (disk space: about 46 GB free) | each video, when `export` shows the size | you decide each time |
 | Does Resolve on Fedora import the .otio with media online and coloured markers? Is it fast enough on 14 GB? | your first import | to check by hand |

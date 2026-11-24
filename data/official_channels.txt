@@ -1,0 +1,71 @@
+# Official channels: YouTube channels of studios, streaming services and music labels.
+# A search result from one of these counts as "official" (Phase 3 prefers official sources and warns about
+# others). One name per line, as YouTube shows it; case doesn't matter. Add your own; lines starting with # are notes.
+
+# Hollywood studios and streaming
+Marvel Entertainment
+Marvel India
+Warner Bros. Pictures
+Warner Bros. India
+Warner Bros. Entertainment
+DC
+Sony Pictures Entertainment
+Sony Pictures India
+Universal Pictures
+Universal Pictures India
+Paramount Pictures
+Paramount Pictures India
+20th Century Studios
+20th Century Studios India
+Walt Disney Studios
+Disney India
+Pixar
+DreamWorks
+Lionsgate Movies
+Lionsgate Play
+A24
+Legendary
+Toho
+Netflix
+Netflix India
+Prime Video
+Prime Video India
+JioHotstar
+Disney+ Hotstar
+HBO
+HBO Max
+Max
+Apple TV
+SonyLIV
+ZEE5
+JioCinema
+
+# Indian studios and music labels
+T-Series
+Zee Music Company
+YRF
+Yash Raj Films
+Dharma Productions
+Excel Entertainment
+Excel Movies
+Red Chillies Entertainment
+Saregama Music
+Tips Official
+Sony Music India
+Eros Now
+Hombale Films
+Lyca Productions
+Sun TV
+Mythri Movie Makers
+Aditya Music
+Lahari Music
+Pen Movies
+Maddock Films
+Jio Studios
+Zee Studios
+Reliance Entertainment
+Ultra Bollywood
+Goldmines
+Shemaroo
+Prime Focus
+Namit Malhotra

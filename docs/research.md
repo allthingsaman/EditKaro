@@ -566,3 +566,85 @@ Tick them off in this file as they are tested.
 - [ ] YouTube accepts DNxHR and ProRes uploads
       ([YouTube help](https://support.google.com/youtube/troubleshooter/2888402)). Is a direct upload
       practical at about 62 GB per hour?
+
+---
+
+## 10. Looking at pictures (Phase 2, 24 November 2026)
+
+### What was found
+- **Image-text model.** SigLIP 2 base (google/siglip2-base-patch16-224, Apache-2.0) exists as ONNX files in
+  [onnx-community/siglip2-base-patch16-224-ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX)
+  (checked 24 Nov 2026, version `ba1f3b0`), so it runs on onnxruntime (already installed) without PyTorch. Sizes:
+  picture half 372 MB (32-bit), 186 MB (16-bit) or **95 MB (8-bit)**; text half 1.13 GB / 565 MB / **283 MB**;
+  the word list (`tokenizer.json`, 34 MB, Gemma's, pads to 64 and adds the end token itself; text is lowercased
+  first, as its config says). Pictures: 224 x 224, scaled to -1..1 (mean 0.5, sd 0.5).
+- **Tried on real frames** (a teacher at a board, three Animal trailer frames, two Taj Mahal photos): 8 pictures
+  in 1.0 s on the processor, 8-bit halves. The board and the photos sorted right; a trailer frame of a person
+  talking scored as "a person talking to the camera". So the host is found by face fingerprint first, and the
+  image-text model only sorts the other shots.
+- **Faces:** YuNet `face_detection_yunet_2023mar.onnx` (MIT, 0.2 MB) and SFace `face_recognition_sface_2021dec.onnx`
+  (Apache-2.0, 39 MB) from the OpenCV model zoo (also on Hugging Face under `opencv/`), run by OpenCV itself.
+  OpenCV's own SFace threshold for "the same person" is 0.363 (cosine).
+- **Cuts:** PySceneDetect 0.7.3 (BSD-3) `AdaptiveDetector` (`open_video` moved: 0.7 uses `VideoStreamCv2`).
+  On a drawn test video it found every cut within one frame; a meme flash of 0.3 s is kept (`min_scene_len`).
+- **Text on screen:** RapidOCR 3.10.0 (Apache-2.0) with its small English models, never enlarging the picture
+  (ClipKaro measured 6-40 ms a frame this way). It asks for `opencv-python-headless`, a second OpenCV that clashes
+  with `opencv-python`, so `install.py` installs it without dependencies and `requirements.txt` lists its needs.
+- **Sound effects:** YAMNet (already used) has classes for them: 453 Whoosh/swoosh/swish, 466 Whip, 454 Thump,
+  460 Bang, 461 Slap, 462 Whack, 430 Boom, 420 Explosion, 477 Ding, 476 Ping, 475 Beep, 491 Zing, 200 Chime,
+  498 "Sound effect"; 0 Speech, 132 Music ([class map](https://github.com/tensorflow/models/blob/master/research/audioset/yamnet/yamnet_class_map.csv)).
+- **Slow zooms:** ORB points on the first and last frame of a shot and a similarity fit (OpenCV) measured a drawn
+  3 %-a-second zoom as 3.0 %.
+
+### What was chosen, and why
+- SigLIP 2 base, 8-bit picture and text halves (about 410 MB in all, downloaded on first use into
+  `~/.cache/editkaro/models`, pinned to one version): small enough for 14 GB, no PyTorch, and the same model serves
+  Phase 3 ("Batman in the rain" against trailer frames). The descriptions' fingerprints are cached, so the 283 MB
+  text half loads only for new descriptions.
+- Faces by YuNet + SFace (the host = the face group seen in at least 3 of the video's 4 quarters with the most
+  screen time); cuts by PySceneDetect's adaptive detector; text by RapidOCR (English models; Devanagari titles are
+  not read yet); effects and music by YAMNet.
+- TransNetV2 (soft cuts) was not added: the reference channels cut hard; to revisit if a channel uses many
+  dissolves.
+
+### Sound effects and music under a voice (measured 24 Nov 2026)
+- **YAMNet can't hear effects under a voice.** Five real effects (two whooshes, a horror hit, a bell, a boing)
+  mixed into PJ Explained's voice, 3 dB under it: YAMNet's effect classes scored 0.01-0.03, the same as plain
+  speech (99th percentile 0.024). A plain jump in high-pitched energy didn't separate them either (ordinary
+  speech jumps as high: 90th percentile 21 dB, the effects 18-31 dB).
+- **Splitting the voice off first works.** [demucs-onnx](https://pypi.org/project/demucs-onnx/) 0.3.4 (MIT; numpy
+  + onnxruntime, no PyTorch) running the single-file `htdemucs` model (about 300 MB, downloaded once from
+  StemSplitio on Hugging Face): in the non-voice part, the effects stood 30-40 dB above its quiet background
+  (the slow "heavy" whoosh 10 dB), at their moments. Speed on this laptop: about 2 s of work per second of sound
+  on the processor while other work ran; alone, 48 s per minute of sound (0.8x real time). **Memory:** the model's
+  working memory peaks at 6.4 GB whatever the length (it works on 7.8 s pieces); switching off onnxruntime's
+  memory pool didn't lower it. Whole files at once added the sound itself on top (9 minutes: about 11 GB in all), so
+  EditKaro separates one minute at a time (crossfaded over 1 s) and only when 7.5 GB are free.
+- **Chosen:** the voice is split off per reference video; an effect is a jump of 12 dB or more over the second
+  before, loud enough to hear (-50 dBFS), that dies away again (film sound that keeps playing after a cut is not an
+  effect); YAMNet on the non-voice part names its kind; music under the voice and its level (non-voice minus
+  voice loudness while words are said) come from the same split. Without the splitter, effects are left
+  unmeasured (never guessed).
+
+---
+
+## 11. Driving DaVinci Resolve from a script (for Phase 4, checked 24 Nov 2026)
+
+From Resolve 21.2's own scripting notes (`Developer/Scripting/README.md` and `DaVinciResolveScript.pyi` inside the
+installer, last updated 31 Aug 2026):
+- **Free vs Studio:** scripts can run *inside* Resolve (Workspace > Console, Workspace > Scripts, render scripts) in
+  every version; a program *outside* Resolve can connect ("external scripting", Preferences > System > General)
+  only in **Studio**. So EditKaro (free Resolve) hands over a script that you start from Workspace > Scripts:
+  one click builds the edit.
+- **What a script can do** (Python 3.6+ or Lua): import media (`MediaPool.ImportMedia`); build a timeline and put
+  any piece of a clip on any track at any frame (`MediaPool.AppendToTimeline` with `startFrame`, `endFrame`,
+  `trackIndex`, `recordFrame`, `mediaType`; `CreateTimelineFromClips`; `ImportTimelineFromFile`); add tracks;
+  markers with colour, note and **length** (`Timeline.AddMarker(frame, color, name, note, duration)`); per-clip
+  transforms (`TimelineItem.SetProperties`: `ZoomX/ZoomY`, `Pan`, `Tilt`, `RotationAngle`, crops, `Composite`,
+  `DynamicZoomEnabled` + `DynamicZoomEase` for a slow zoom on stills); titles and generators at the playhead
+  (`InsertTitleIntoTimeline`, `InsertFusionTitleIntoTimeline`); Fusion compositions (`AddFusionComp`,
+  `ImportFusionComp`); colour (`SetLUT(node, path)`, `SetCDL`, `ApplyGradeFromDRX`); renders (`AddRenderJob`).
+- **Not in the API:** keyframed transforms (an animated zoom) are not set directly; a Fusion composition or a
+  pre-rendered clip does that.
+- To test on your laptop (the free version on Fedora): that a script placed in Resolve's Scripts folder shows up
+  under Workspace > Scripts and builds a small timeline.

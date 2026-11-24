@@ -41,6 +41,10 @@ DEFAULT_SETTINGS = {
     'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
                                     # removed take can't be brought back in Resolve without the full copy
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
+    'style': 'movie-review',     # the style card later phases follow (styles/<name>/style.json)
+    'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
+                                 # needs about 9 GB of free memory, so off by default on a 14 GB laptop
+    'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").

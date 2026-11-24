@@ -3,6 +3,7 @@
     python run.py test
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -538,6 +539,513 @@ class Media(unittest.TestCase):
             sf.write(str(Path(d) / 'c.wav'), x.astype('float32'), 48000)
             self.assertEqual(len(qa.clicks(Path(d) / 'c.wav', [1.0])), 1)
             self.assertEqual(qa.clicks(Path(d) / 'c.wav', [0.5]), [])
+
+
+
+# ---------------------------------------------------------------- Phase 2: the style card
+
+def _ffmpeg_ok():
+    return shutil.which('ffmpeg') is not None
+
+
+def shot(i, a, b, kind='talking_head', host=True, size=0.3, text='', area=0.0, motion=None, punch=None, sfx=None):
+    return {'i': i, 'start': a, 'end': b, 'transition': 'cut',
+            'face': {'host': host, 'size': size if host else 0.0, 'center': [0.5, 0.4], 'faces': 1 if host else 0},
+            'auto': {kind: 0.8}, 'kind_auto': kind, 'sure': host and kind == 'talking_head',
+            'text': {'area': area, 'words': text},
+            'motion': motion or {'scale': 1.0, 'zoom_per_s': 0.0, 'pan': [0.0, 0.0], 'ok': True},
+            'punch_in': punch, 'sfx_at_start': sfx}
+
+
+class StyleShots(unittest.TestCase):
+    """Phase 2: cuts, frames and motion on videos ffmpeg draws."""
+
+    @unittest.skipUnless(_ffmpeg_ok(), 'needs ffmpeg')
+    def test_cuts_within_a_frame(self):
+        from editkaro import shots
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d) / 'cuts.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:d=2:r=25',
+                            '-f', 'lavfi', '-i', 'testsrc=s=320x180:d=1.6:r=25', '-f', 'lavfi', '-i',
+                            'color=c=blue:s=320x180:d=0.4:r=25', '-f', 'lavfi', '-i', 'smptebars=s=320x180:d=2:r=25',
+                            '-filter_complex', '[0][1][2][3]concat=n=4:v=1:a=0,format=yuv420p', str(v)], check=True)
+            found, fps = shots.detect(v)
+            self.assertEqual(len(found), 4)
+            for (a, _), want in zip(found, (0.0, 2.0, 3.6, 4.0)):
+                self.assertLessEqual(abs(a - want), 1 / fps + 1e-6)
+            frames = list(shots.shot_frames(v, found, width=160))
+            self.assertEqual([f[0] for f in frames], [0, 1, 2, 3])
+            self.assertEqual(frames[0][2].shape, (90, 160, 3))
+            self.assertGreater(frames[0][2][:, :, 2].mean(), 150)      # the red shot's middle frame is red
+
+    @unittest.skipUnless(_ffmpeg_ok(), 'needs ffmpeg')
+    def test_slow_zoom_is_measured(self):
+        from editkaro import shots
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d) / 'zoom.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=1', '-vf',
+                            "zoompan=z='1+0.0012*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=75:s=640x360:fps=25",
+                            '-frames:v', '75', '-pix_fmt', 'yuv420p', str(v)], check=True)
+            f = list(shots.shot_frames(v, [(0.0, 3.0)]))[0]
+            m = shots.motion(f[1], f[3], 3.0 - 2 * shots.EDGE)
+            self.assertTrue(m['ok'])
+            self.assertAlmostEqual(m['zoom_per_s'], 0.03, delta=0.005)  # 0.0012 a frame x 25 frames
+            self.assertLess(max(abs(x) for x in m['pan']), 0.01)        # zooming on the middle: no pan
+            self.assertLessEqual(m['residual'], 2.0)                     # a still picture, even zooming
+
+    @unittest.skipUnless(_ffmpeg_ok(), 'needs ffmpeg')
+    def test_moving_footage_is_not_a_still(self):
+        from editkaro import shots, style
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d) / 'moving.mp4'                                   # things move inside the picture
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=640x360:d=3:r=25',
+                            '-pix_fmt', 'yuv420p', str(v)], check=True)
+            f = list(shots.shot_frames(v, [(0.0, 3.0)]))[0]
+            self.assertGreater(shots.motion(f[1], f[3], 2.76)['residual'], style.STILL_MAX)
+
+
+class StyleHost(unittest.TestCase):
+    def test_the_recurring_face_is_the_host(self):
+        import numpy as np
+        from editkaro import vision
+        rng = np.random.default_rng(1)
+        base = [rng.normal(size=128) for _ in range(3)]
+        def fp(k):
+            v = base[k] + rng.normal(scale=0.25, size=128)
+            return v / np.linalg.norm(v)
+        # person 0 all through; person 1 a lot, but only in the first quarter (a clip); person 2 once
+        prints = [fp(0) for _ in range(12)] + [fp(1) for _ in range(14)] + [fp(2)]
+        g = vision.groups(prints)
+        self.assertEqual(len(set(g)), 3)
+        found = [(5 + 7 * k, 3.0, g[k]) for k in range(12)] + [(2 + 0.5 * k, 3.0, g[12 + k]) for k in range(14)] + \
+                [(60, 1.0, g[26])]
+        self.assertEqual(vision.host_group(found, 100.0), g[0])
+        self.assertIsNone(vision.host_group([(1, 30.0, 0)], 100.0))      # seen only in the first third: not a host
+
+
+class StyleSounds(unittest.TestCase):
+    def split_files(self, d):
+        """voice: 1 s tone bursts (words); rest: quiet hiss, a 0.4 s burst at 10.0 s (an effect at a cut), film
+        sound from 15.0 s that keeps playing (not an effect), and music under the words from 20 s, 18 dB below them."""
+        import numpy as np
+        import soundfile as sf
+        sr, rng = 16000, np.random.default_rng(3)
+        n = sr * 30
+        voice = np.zeros(n, np.float32)
+        words = []
+        for k in range(14):
+            a = 1.0 + 2 * k
+            seg = slice(int(a * sr), int((a + 1) * sr))
+            voice[seg] = 0.2 * np.sin(2 * np.pi * 200 * np.arange(sr) / sr)
+            words.append({'w': 'x', 's': a, 'e': a + 1.0})
+        rest = 0.0005 * rng.normal(size=n)
+        rest[int(10.0 * sr):int(10.4 * sr)] += 0.1 * rng.normal(size=int(0.4 * sr))       # the effect
+        rest[int(15.0 * sr):int(19.5 * sr)] += 0.1 * rng.normal(size=int(4.5 * sr))       # film sound, keeps going
+        t = np.arange(n) / sr
+        music = 0.025 * np.sin(2 * np.pi * 330 * t) * (t >= 20)
+        rest = (rest + music).astype(np.float32)
+        sf.write(str(Path(d) / 'voice.wav'), voice, sr)
+        sf.write(str(Path(d) / 'rest.wav'), rest, sr)
+        return words
+
+    def test_effects_and_music_on_the_split_sound(self):
+        import numpy as np
+        from unittest import mock
+        from editkaro import style
+        with tempfile.TemporaryDirectory() as d:
+            words = self.split_files(d)
+            times = np.arange(0, 30, 0.48).astype(np.float32)
+            sc = {k: np.zeros(len(times), np.float32) for k in style.SOUND_KINDS}
+            sc['whoosh'][int(np.argmin(np.abs(times + 0.48 - 10.2)))] = 0.4
+            sc['music'][times >= 19.6] = 0.9
+            cuts = [(0.0, 10.0), (10.0, 15.0), (15.0, 25.0), (25.0, 30.0)]
+            with mock.patch('editkaro.sound.class_scores', return_value=(times, sc)):
+                audio, at = style.sound_measures('mix.wav', words, cuts, 30.0,
+                                                 (Path(d) / 'voice.wav', Path(d) / 'rest.wav'))
+        self.assertEqual([a['kind'] if a else None for a in at], [None, 'whoosh', None, None])
+        self.assertEqual(len(audio['effects_at']), 1)                        # the film sound is not an effect
+        self.assertAlmostEqual(audio['music_below_voice_db'], -18.0, delta=2.0)
+        self.assertAlmostEqual(audio['music_under_speech'], 5 / 14, delta=0.1)
+
+    def test_separation_only_when_switched_on(self):
+        from unittest import mock
+        from editkaro import style
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(style, 'settings', return_value={'separate_voice': False}), \
+                mock.patch.object(style.subprocess, 'run', side_effect=AssertionError('must not run')):
+            self.assertIsNone(style.split_voice(Path(d)))                         # off by default: never started
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(style, 'settings', return_value={'separate_voice': True}), \
+                mock.patch.object(style, 'free_memory_gb', return_value=4.0), \
+                mock.patch.object(style.subprocess, 'run', side_effect=AssertionError('must not run')):
+            self.assertIsNone(style.split_voice(Path(d)))                         # on, but too little memory free
+
+    def test_no_effects_from_the_plain_mix(self):
+        import numpy as np
+        from unittest import mock
+        from editkaro import style
+        times = np.arange(0, 20, 0.48).astype(np.float32)
+        sc = {k: np.zeros(len(times), np.float32) for k in style.SOUND_KINDS}
+        with mock.patch('editkaro.sound.class_scores', return_value=(times, sc)), \
+                mock.patch.object(style, 'music_level', return_value=None):
+            audio, at = style.sound_measures('x.wav', [], [(0.0, 10.0), (10.0, 20.0)], 20.0)
+        self.assertIsNone(audio['effects_per_min'])                          # can't be heard under a voice
+        self.assertEqual(at, [None, None])
+
+    def test_music_level_under_the_voice(self):
+        import numpy as np
+        import soundfile as sf
+        from editkaro import style
+        sr, rng = 16000, np.random.default_rng(2)
+        x = 0.02 * rng.normal(size=sr * 20)                              # "music": noise, about -34 dB
+        words = []
+        for k in range(10):                                              # "voice": 1 s tone bursts, about -16 dB
+            a = 1.0 + 2 * k
+            seg = slice(int(a * sr), int((a + 1) * sr))
+            x[seg] += 0.22 * np.sin(2 * np.pi * 200 * np.arange(sr) / sr)
+            words.append((a, a + 1.0))
+        with tempfile.TemporaryDirectory() as d:
+            sf.write(str(Path(d) / 'a.wav'), x.astype('float32'), sr)
+            times = np.arange(0, 20, 0.48).astype(np.float32)
+            got = style.music_level(Path(d) / 'a.wav', words, times, np.ones(len(times), bool))
+        self.assertAlmostEqual(got, -18.0, delta=3.0)
+
+
+class StyleCard(unittest.TestCase):
+    def doc(self):
+        words = [{'w': w, 's': s, 'e': s + 0.3} for w, s in (('aur', 9.0), ('phir', 9.4), ('Pushpa', 9.8), ('ka', 10.2),
+                                                               ('scene', 10.5), ('dekho', 30.0))]
+        shots = [shot(0, 0.0, 10.0, size=0.30), shot(1, 10.0, 13.0, 'movie_clip', host=False, sfx={'kind': 'whoosh', 'score': 0.4, 'at': 10.0}),
+                 shot(2, 13.0, 14.0, 'movie_clip', host=False), shot(3, 14.0, 24.0, size=0.33, punch=1.1),
+                 shot(4, 24.0, 26.0, 'still', host=False, motion={'scale': 1.06, 'zoom_per_s': 0.03, 'pan': [0, 0], 'ok': True}),
+                 shot(5, 26.0, 40.0, size=0.30, text='MARVEL STUDIOS', area=0.01),
+                 shot(6, 40.0, 41.5, 'meme_gif', host=False), shot(7, 41.5, 60.0, size=0.30)]
+        doc = {'video': 'v1', 'channel': 'a', 'duration': 60.0, 'host_found': True, 'shots': shots,
+               'audio': {'music_under_speech': 0.8, 'music_below_voice_db': -18.0, 'music_changes_per_10_min': 2.0,
+                         'effects_per_min': 4.0}}
+        labels = {'shots': [{'i': 1, 'kind': 'movie_clip', 'trigger': {'text': 'Pushpa'}}],
+                  'names_said': 4, 'names_shown': 3, 'intro_ends_at': 12.0, 'hook_first': True, 'habits': ['x']}
+        return doc, labels, words
+
+    def test_one_video(self):
+        from editkaro import stylecard
+        doc, labels, words = self.doc()
+        n = stylecard.video_numbers(doc, labels, words)
+        self.assertAlmostEqual(n['face_share'], (10 + 10 + 14 + 18.5) / 60, places=3)
+        self.assertAlmostEqual(n['broll_share']['movie_clip'], 4 / 60, places=3)
+        self.assertAlmostEqual(n['named_thing']['lag_s'], 0.2)            # the picture 0.2 s after "Pushpa"
+        self.assertAlmostEqual(n['named_thing']['length_s'], 4.0)         # both movie shots, until the face is back
+        self.assertEqual(n['named_thing']['shown_share'], 0.75)
+        self.assertEqual(n['memes']['per_min'], 1.0)
+        self.assertEqual(n['zoom']['punch_ins_per_min'], 1.0)
+        self.assertEqual(n['still_motion']['moving_share'], 1.0)
+        self.assertEqual(n['text_popups']['per_min'], 1.0)
+        self.assertEqual(n['sfx']['on_broll_entry'], 0.333)               # 1 of 3 B-roll entries has a whoosh
+        self.assertEqual(n['intro']['length_s'], 12.0)
+
+    def test_targets_and_ranges(self):
+        from editkaro import stylecard
+        t = stylecard.target([1.0, 2.0, 3.0, 4.0, 5.0], [1, 1, 1, 1, 1])
+        self.assertEqual(t['target'], 3.0)
+        self.assertLess(t['range'][0], 2.0)
+        self.assertGreater(t['range'][1], 4.0)
+        self.assertEqual(stylecard.target([2.0, 4.0], [1, 1])['range'], [2.0, 4.0])   # too few: smallest to largest
+        doc, labels, words = self.doc()
+        n = stylecard.video_numbers(doc, labels, words)
+        long_a = {**n, 'duration': 600.0, 'face_share': 0.2}
+        short_a = {**n, 'duration': 60.0, 'face_share': 0.2}
+        b = {**n, 'duration': 60.0, 'face_share': 0.6}
+        # channel a has 11 minutes, channel b one: each channel still counts equally
+        out = stylecard.combine([('a', long_a), ('a', short_a), ('b', b)])
+        self.assertAlmostEqual(out['face_share']['target'], 0.4, delta=0.05)
+        self.assertEqual(out['intro']['hook_first_share'], 1.0)
+        rows = stylecard.per_channel([('a', long_a), ('b', b)])
+        self.assertEqual((rows['a']['face_share'], rows['b']['face_share']), (0.2, 0.6))
+
+    def test_make_override_confirm_and_clean_up(self):
+        from editkaro import stylecard
+        doc, labels, words = self.doc()
+        with tempfile.TemporaryDirectory() as d:
+            nd = Path(d) / 'movie-review'
+            wd = nd / 'work' / 'v1'
+            wd.mkdir(parents=True)
+            (nd / 'sources.json').write_text(json.dumps({'niche': 'movie-review', 'channels': [
+                {'slug': 'a', 'name': 'A', 'url': 'u', 'videos': [{'id': 'v1', 'title': 't', 'duration': 60.0}]}]}))
+            (wd / 'shots.json').write_text(json.dumps(doc))
+            (wd / 'labels.json').write_text(json.dumps(labels))
+            (wd / 'words.json').write_text(json.dumps({'words': words}))
+            (wd / 'video_480p.mp4').write_bytes(b'x' * 10)
+            (wd / 'audio16k.wav').write_bytes(b'x' * 10)
+            card = stylecard.make(nd)
+            self.assertFalse((wd / 'video_480p.mp4').exists())               # the downloads are deleted
+            self.assertFalse((wd / 'audio16k.wav').exists())
+            self.assertTrue((wd / 'shots.json').exists() and (wd / 'labels.json').exists())
+            self.assertTrue((nd / 'style.md').read_text().startswith('# Style card: movie-review'))
+            self.assertEqual(card['habits_seen'], [{'channel': 'a', 'text': 'x'}])
+            stylecard.override(nd, 'memes.per_min=0.5', 'fewer memes')
+            c2 = stylecard.load(nd)
+            self.assertEqual(c2['targets']['memes']['per_min']['target'], 0.5)
+            self.assertEqual(c2['overrides'][0]['was'], 1.0)                 # the measured value stays visible
+            self.assertIn('fewer memes', (nd / 'style.md').read_text())
+            stylecard.confirm(nd)
+            self.assertTrue(stylecard.load(nd)['confirmed'])
+            card3 = stylecard.make(nd)                                       # measured again: your change stays
+            self.assertEqual(card3['targets']['memes']['per_min']['target'], 0.5)
+            self.assertIsNone(card3['confirmed'])
+
+
+class StylePacket(unittest.TestCase):
+    def test_input_and_sheets(self):
+        import numpy as np
+        from editkaro import style
+        from editkaro.common import imwrite
+        with tempfile.TemporaryDirectory() as d:
+            wd = Path(d)
+            (wd / 'thumbs').mkdir()
+            shots = [shot(0, 0.0, 5.0)] + [shot(k, 5.0 + k, 6.0 + k, 'movie_clip', host=False) for k in range(1, 35)]
+            for s in shots:
+                imwrite(wd / 'thumbs' / f"S{s['i']:04d}.jpg", np.full((124, 220, 3), 90, np.uint8))
+            (wd / 'shots.json').write_text(json.dumps({'video': 'v1', 'channel': 'a', 'duration': 40.0,
+                                                       'host_found': True, 'shots': shots}))
+            words = [{'w': 'aur', 's': 4.0, 'e': 4.2}, {'w': 'phir', 's': 4.3, 'e': 4.5}, {'w': 'Pushpa', 's': 4.6, 'e': 5.0}]
+            (wd / 'words.json').write_text(json.dumps({'words': words}))
+            shown, n = style.inputs(wd, 'A title')
+            self.assertEqual((shown, n), (34, 2))                            # 30 a sheet; the sure host shot is counted
+            self.assertTrue((wd / 'sheets' / 'sheet-H.jpg').exists())
+            txt = (wd / 'input.txt').read_text()
+            self.assertIn('HOST (sure, not on the sheets): 1 shots', txt)
+            self.assertIn('said ...aur phir [Pushpa]...', txt)               # a likely name in brackets
+            self.assertEqual(len(re.findall(r'^S\d+ ', txt, re.M)), 34)
+
+
+
+# ---------------------------------------------------------------- Phase 3: B-roll
+
+class BrollMoments(unittest.TestCase):
+    """The moment finder with a fake scorer: the right shot, z, trims inside shots, candidates apart."""
+
+    def fp(self, shots, hot):
+        import numpy as np
+        frames, prints = [], []
+        for k, (a, b) in enumerate(shots):
+            for t in (a + 0.15 * (b - a), (a + b) / 2, a + 0.85 * (b - a)):
+                frames.append({'t': round(t, 3), 'shot': k, 'dark': False, 'text': 0.0})
+                v = np.zeros(8, np.float32)
+                v[0] = 0.9 if k == hot else 0.1 + 0.002 * k
+                v[1] = 0.3
+                prints.append(v / np.linalg.norm(v))
+        return {'shots': [list(s) for s in shots], 'frames': frames, 'prints': np.array(prints)}
+
+    def test_the_right_shot_stands_out(self):
+        import numpy as np
+        from unittest import mock
+        from editkaro import moments, vision
+        shots = [(k * 2.0, k * 2.0 + 2.0) for k in range(20)]
+        src = {'asset': 'yt:x', 'title': 'Trailer', 'official': True, 'fp': self.fp(shots, 7), 'video': 'x.mp4'}
+        text = np.zeros((1, 8), np.float32)
+        text[0, 0] = 1.0
+        with mock.patch.object(vision, 'text_prints', return_value=text):
+            cands, strength = moments.candidates([src], ['the thing'], 3.0)
+        self.assertEqual(strength, 'strong')
+        self.assertEqual(cands[0]['shot'], [14.0, 16.0])
+        self.assertTrue(14.0 <= cands[0]['in'] < cands[0]['out'] <= 16.0)        # the trim stays inside the shot
+        ats = [c['at'] for c in cands]
+        self.assertTrue(all(abs(a - b) >= moments.APART for i, a in enumerate(ats) for b in ats[i + 1:]))
+        self.assertEqual(moments.strength([{'z': 2.5}, {'z': 1.0}]), 'weak')
+        self.assertEqual(moments.strength([{'z': 3.2}, {'z': 3.1}]), 'weak')   # not clearly ahead
+        self.assertEqual(moments.strength([]), 'none')
+        self.assertEqual(moments.trim((10.0, 11.0), 10.5, 3.0), (10.0, 11.0))  # a short shot: shorter piece
+
+    def test_dark_frames_and_title_cards_are_skipped(self):
+        from editkaro import moments
+        shots = [(0.0, 3.0), (3.0, 6.0)]
+        times = moments.frame_times(shots + [(6.0, 12.0)])
+        self.assertEqual(len([t for t in times if t[1] == 2]), 7)            # a long shot: one a second too (9.0 once)
+
+
+class BrollFaces(unittest.TestCase):
+    def test_face_rules(self):
+        from editkaro import facecheck as fc
+        good = {'edge': False, 'size': 0.3, 'yaw': 0.0, 'pitch': 0.55, 'sharp': 100.0, 'bright': 120.0}
+        samples = [(k * 0.25, dict(good)) for k in range(80)]
+        for k in range(20, 22):                      # 0.5 s turned away: too short
+            samples[k] = (samples[k][0], {**good, 'yaw': 0.6})
+        for k in range(40, 46):                      # 1.5 s looking down
+            samples[k] = (samples[k][0], {**good, 'pitch': 0.9})
+        for k in range(60, 62):                      # 0.5 s no face ...
+            samples[k] = (samples[k][0], None)
+        for k in range(63, 65):                      # ... 0.25 s later, 0.5 s more: joined into one stretch
+            samples[k] = (samples[k][0], None)
+        flagged, ref = fc.flags(samples)
+        found = fc.stretches(flagged)
+        self.assertEqual([w for _, _, w in found], [['head_up_down'], ['out_of_frame']])
+        self.assertAlmostEqual(found[0][0], 10.0)
+        self.assertAlmostEqual(found[1][1] - found[1][0], 1.25)
+        self.assertAlmostEqual(ref['size'], 0.3)
+
+
+class BrollPlacing(unittest.TestCase):
+    def test_lay_out_rules(self):
+        import numpy as np
+        from editkaro import broll
+        gaps = np.array([4.1, 9.0, 13.2, 20.0])
+        wanted = [{'id': 'P1', 'priority': 1, 't0': 1.0, 't1': 4.0, 'min': 2.0, 'max': 4.0},
+                  {'id': 'P2', 'priority': 2, 't0': 3.0, 't1': 6.0, 'min': 2.0, 'max': 4.0},      # clashes with P1
+                  {'id': 'P3', 'priority': 2, 't0': 10.0, 't1': 13.0, 'min': 2.0, 'max': 4.0},
+                  {'id': 'P4', 'priority': 2, 't0': 13.5, 't1': 16.0, 'min': 2.0, 'max': 4.0},    # 0.3 s of face before
+                  {'id': 'P5', 'priority': 2, 't0': 30.0, 't1': 30.6, 'min': 1.0, 'max': 2.0},    # too short
+                  {'id': 'P6', 'priority': 1, 't0': 40.0, 't1': 43.0, 'min': 2.0, 'max': 4.0}]    # a keep-face zone
+        placed, missed = broll.lay_out(wanted, [(39.0, 50.0)], [16.3], gaps, 100.0)
+        got = {p[0]: (p[1], p[2]) for p in placed}
+        self.assertEqual(got['P1'], (1.0, 4.1))                                # ends in the gap between words
+        self.assertNotIn('P2', got)
+        self.assertEqual(got['P3'][1], 13.5)                                   # no 0.3 s face glimpse: joined to P4
+        self.assertAlmostEqual(got['P4'][1], 16.34)                            # covers the jump cut at 16.3
+        self.assertEqual({m for m, _ in missed}, {'P2', 'P5', 'P6'})
+
+    def test_words_found_for_an_anchor(self):
+        from editkaro import broll
+        words = [W(w, k * 0.5, k * 0.5 + 0.4) for k, w in enumerate('aur phir the new Batman movie mein bhi'.split())]
+        line = {'i0': 0, 'i1': 7, 'n': 1}
+        self.assertEqual(broll.find_words(words, line, 'the new Batman movie'), [2, 5])
+        self.assertEqual(broll.find_words(words, line, 'new batman'), [3, 4])
+        self.assertIsNone(broll.find_words(words, line, 'Superman returns tonight'))
+
+
+class BrollExport(unittest.TestCase):
+    def test_v2_and_marker_lengths_in_the_resolve_files(self):
+        import opentimelineio as otio
+        from editkaro import export
+        with tempfile.TemporaryDirectory() as d:
+            raw, clip, pic = Path(d) / 'raw.mp4', Path(d) / 'piece.mp4', Path(d) / 'pic.jpg'
+            for p in (raw, clip, pic):
+                p.write_bytes(b'x')
+            t = {'fps': '25/1', 'width': 1280, 'height': 720, 'frames': 500, 'duration': 20.0,
+                 'media': {'m1': {'path': str(raw), 'fps': '25/1', 'duration': 30.0, 'kind': 'raw', 'width': 1280, 'height': 720},
+                           'a1': {'path': str(clip), 'fps': '24000/1001', 'duration': 7.0, 'kind': 'asset'},
+                           'a2': {'path': str(pic), 'fps': None, 'duration': None, 'kind': 'still'}},
+                 'tracks': {'V1': [{'media': 'm1', 'src_in': 1.0, 'src_out': 21.0, 'rec_in': 0.0, 'rec_f': 0, 'len_f': 500}],
+                            'V2': [{'media': 'a1', 'src_in': 2.0, 'src_out': 5.0, 'rec_f': 100, 'len_f': 75, 'label': 'P1 Batman'},
+                                   {'media': 'a2', 'src_in': 0.0, 'src_out': 2.0, 'rec_f': 300, 'len_f': 50, 'label': 'P2 Taj'}],
+                            'A1': []},
+                 'markers': [{'at': 15.0, 'frame': 375, 'color': 'purple', 'name': 'P3 B-roll needed', 'note': 'add it',
+                              'kind': 'broll', 'by': 'broll', 'dur': 3.0, 'id': 'P3'}]}
+            tl = export.otio_timeline(t, 'test', False)
+            v2 = [tr for tr in tl.tracks if tr.name == 'V2'][0]
+            clips = [c for c in v2 if isinstance(c, otio.schema.Clip)]
+            self.assertEqual([c.name for c in clips], ['P1 Batman', 'P2 Taj'])
+            self.assertEqual(clips[0].range_in_parent().start_time.to_frames(), 100)
+            self.assertEqual(tl.tracks.markers[0].marked_range.duration.to_frames(), 75)   # 3 s at 25 fps
+            xml = export.fcp7_xml(t, 'test', False)
+            root = ET.fromstring(xml.split('\n', 2)[2])
+            self.assertEqual(len(root.findall('.//video/track')), 2)
+            self.assertEqual(root.find('.//marker/out').text, str(375 + 75))
+
+
+
+class BrollPlaceProject(unittest.TestCase):
+    """--place on a made-up project: a picture placed and credited; a weak match and a missing one become purple
+    markers, to-do lines and (weak) a candidate, never a clip; a GIF slot with no file is a blue marker; after a
+    re-cut the B-roll moves with its words and an item whose words were cut out is dropped."""
+
+    def project(self, d, cut_out=None):
+        import numpy as np
+        from editkaro.common import imwrite
+        pdir = Path(d) / 'p'
+        (pdir / 'transcript').mkdir(parents=True)
+        (pdir / 'broll').mkdir()
+        words = []
+        for n, text in enumerate(['aaj hum baat karenge Ramayana ki', 'pehle dekhte hain Taj Mahal ko',
+                                  'aur phir woh joke hua', 'ab final verdict sunte hain']):
+            words += line(text, 1.0 + 6.0 * n)
+        lines = []
+        k = 0
+        for n in range(4):
+            n_words = len(['aaj hum baat karenge Ramayana ki', 'pehle dekhte hain Taj Mahal ko', 'aur phir woh joke hua',
+                           'ab final verdict sunte hain'][n].split())
+            lines.append({'s': words[k]['s'], 'e': words[k + n_words - 1]['e'], 'i0': k, 'i1': k + n_words - 1,
+                          'text': '', 'n': n + 1, 'part': 0})
+            k += n_words
+        (pdir / 'transcript' / 'words.json').write_text(json.dumps(words))
+        (pdir / 'transcript' / 'sentences.json').write_text(json.dumps(lines))
+        # V1: the whole recording, or with 6.5-12.5 s (line 2) cut out
+        spans = [(0.5, 26.0)] if not cut_out else [(0.5, cut_out[0]), (cut_out[1], 26.0)]
+        v1, at = [], 0
+        for a, b in spans:
+            n = int(round((b - a) * 25))
+            v1.append({'media': 'm1', 'src_in': a, 'src_out': b, 'rec_in': at / 25, 'rec_f': at, 'len_f': n,
+                       'in_f': int(a * 25), 'out_f': int(a * 25) + n, 'rec_range': [a, b]})
+            at += n
+        raw = Path(d) / 'raw.mp4'
+        raw.write_bytes(b'x')
+        tl = {'version': 1, 'fps': '25/1', 'width': 640, 'height': 360, 'frames': at, 'duration': at / 25,
+              'built': 'b1' if not cut_out else 'b2',
+              'media': {'m1': {'path': str(raw), 'fps': '25/1', 'duration': 30.0, 'kind': 'raw'}},
+              'tracks': {'V1': v1, 'V2': [], 'V3': [], 'A1': [], 'A2': [], 'A3': []}, 'markers': [], 'removed': []}
+        (pdir / 'timeline.json').write_text(json.dumps(tl))
+        (pdir / 'project.json').write_text(json.dumps({'name': 'p', 'film': {'title': 'Ramayana', 'year': 2026}}))
+        pic = Path(d) / 'taj.jpg'
+        imwrite(pic, np.full((90, 160, 3), 120, np.uint8))
+        plan = {'version': 1, 'film': {'title': 'Ramayana', 'year': 2026}, 'items': [
+            {'id': 'P1', 'type': 'broll', 'anchor': {'line': 'L1', 'say': 'Ramayana'}, 'lag': 0.3, 'dur': 3.0,
+             'dur_range': [2.0, 4.0], 'kind': 'movie_clip', 'what': 'Ramayana trailer: Ram with a bow',
+             'subject': {'type': 'reviewed_film'}, 'look_for': ['a man with a bow'], 'priority': 1, 'sure': True},
+            {'id': 'P2', 'type': 'broll', 'anchor': {'line': 'L2', 'say': 'Taj Mahal'}, 'lag': 0.2, 'dur': 2.5,
+             'dur_range': [2.0, 3.0], 'kind': 'still', 'what': 'the Taj Mahal', 'subject': {'type': 'place'},
+             'look_for': ['the Taj Mahal'], 'priority': 1, 'sure': True},
+            {'id': 'G1', 'type': 'gif_slot', 'anchor': {'line': 'L3', 'say': 'joke'}, 'dur': 1.5, 'emotion': 'facepalm',
+             'describe': 'a facepalm GIF', 'priority': 2, 'reason': 'the joke'},
+            {'id': 'P3', 'type': 'broll', 'anchor': {'line': 'L4', 'say': 'verdict'}, 'dur': 3.0, 'dur_range': [2.0, 4.0],
+             'kind': 'movie_clip', 'what': 'something never found', 'subject': {'type': 'reviewed_film'},
+             'look_for': ['x'], 'priority': 2}]}
+        (pdir / 'plan.json').write_text(json.dumps(plan))
+        finds = {'P1': {'status': 'weak', 'tried': [{'source': 'youtube'}], 'what': plan['items'][0]['what'],
+                        'candidates': [{'c': 'C1', 'asset': 'wikimedia:x', 'still': True, 'file': str(pic), 'title': 'a guess',
+                                        'z': 2.1, 'score': 0.1}]},
+                 'P2': {'status': 'weak', 'tried': [{'source': 'wikimedia'}], 'what': 'the Taj Mahal',
+                        'candidates': [{'c': 'C1', 'asset': 'wikimedia:taj.jpg', 'still': True, 'file': str(pic),
+                                        'title': 'Taj Mahal', 'z': 2.5, 'score': 0.2}]},
+                 'G1': {'status': 'none', 'tried': [{'source': 'meme_folder'}], 'candidates': []},
+                 'P3': {'status': 'none', 'tried': [{'source': 'youtube'}], 'candidates': [], 'what': 'something never found'}}
+        (pdir / 'broll' / 'finds.json').write_text(json.dumps(finds))
+        (pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
+            {'item': 'P1', 'pick': None, 'why': 'not sure it is Ram'},
+            {'item': 'P2', 'pick': 'C1', 'sure': True, 'why': 'the Taj Mahal, clear'}], 'quick_check': {'ok': [], 'reject': []}}))
+        return pdir
+
+    def run_place(self, pdir, lib):
+        from unittest import mock
+        from editkaro import assets, broll
+        with mock.patch.object(assets, 'library', return_value=lib), \
+                mock.patch('editkaro.broll.settings', return_value={'style': 'none-such'}):
+            return broll.place(pdir, quiet=True)
+
+    def test_place_and_replace(self):
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            tl = self.run_place(pdir, lib)
+            v2 = tl['tracks']['V2']
+            self.assertEqual([it['plan'] for it in v2], ['P2'])                         # only the sure pick
+            taj = next(w for w in json.loads((pdir / 'transcript' / 'words.json').read_text()) if w['w'] == 'Taj')
+            self.assertAlmostEqual(v2[0]['rec_in'], taj['s'] - 0.5 + 0.2, delta=0.05)   # word + lag, on the clean clock
+            colours = {m['id']: m['color'] for m in tl['markers'] if m.get('by') == 'broll'}
+            self.assertEqual(colours, {'P1': 'purple', 'G1': 'blue', 'P3': 'purple'})
+            self.assertEqual([c['name'][:2] for c in tl['candidates']], ['P1'])        # the weak one, to drag in
+            todo = (pdir / 'todo.md').read_text()
+            for iid in ('P1', 'G1', 'P3'):
+                self.assertIn(f'{iid} at', todo)
+            self.assertIn('- P2 at', (pdir / 'credits.md').read_text())
+            # the owner removes line 2's stretch; after the re-cut, --place again: P2's words are gone
+            pdir2 = self.project(Path(d) / 'again', cut_out=(6.5, 12.5))
+            tl2 = self.run_place(pdir2, lib)
+            self.assertEqual(tl2['tracks']['V2'], [])
+            plan2 = json.loads((pdir2 / 'plan.json').read_text())
+            self.assertTrue(next(it for it in plan2['items'] if it['id'] == 'P2').get('dropped'))
+            g1 = next(m for m in tl2['markers'] if m.get('id') == 'G1')
+            g1_before = next(m for m in tl['markers'] if m.get('id') == 'G1')
+            self.assertAlmostEqual(g1_before['at'] - g1['at'], 6.0, delta=0.05)          # moved with its words
 
 
 if __name__ == '__main__':

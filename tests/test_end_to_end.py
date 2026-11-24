@@ -140,5 +140,84 @@ class EndToEnd(unittest.TestCase):
             self.assertTrue(next(r for r in rem2 if r['num'] == num)['restored'])
 
 
+
+@unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+class StyleCardEndToEnd(unittest.TestCase):
+    """Phase 2 from a drawn "channel video" to the card: cuts, frames, sounds, Claude's packet, scripted labels,
+    --card. The picture and sound models are replaced by stand-ins, so it runs offline in seconds."""
+
+    def test_two_videos_to_a_card(self):
+        import numpy as np
+        from unittest import mock
+        sys.path.insert(0, str(ROOT))
+        from editkaro import style, stylecard, vision
+        with tempfile.TemporaryDirectory() as d:
+            nd = Path(d) / 'movie-review'
+            src = {'niche': 'movie-review', 'channels': []}
+            for n, ch in enumerate(('a', 'b')):
+                vid = f'v{n}'
+                wd = nd / 'work' / vid
+                wd.mkdir(parents=True)
+                # 4 shots: "host" (grey), a still picture zooming slowly, "footage" (moving test picture), host again
+                subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=320x180:d=3:r=25',
+                                '-f', 'lavfi', '-i', 'mandelbrot=s=1280x720:r=25', '-f', 'lavfi', '-i',
+                                'testsrc=s=320x180:d=2:r=25', '-f', 'lavfi', '-i', 'color=c=gray:s=320x180:d=3:r=25',
+                                '-f', 'lavfi', '-i', 'sine=f=200:d=10',
+                                '-filter_complex', "[1]trim=end_frame=1,zoompan=z='1+0.002*on':d=50:s=320x180:fps=25[z];"
+                                '[0][z][2][3]concat=n=4:v=1:a=0,format=yuv420p[v]', '-map', '[v]', '-map', '4:a',
+                                '-c:a', 'aac', '-shortest', str(wd / 'video_480p.mp4')], check=True)
+                subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wd / 'video_480p.mp4'), '-ac', '1', '-ar', '16000',
+                                str(wd / 'audio16k.wav')], check=True)
+                (wd / 'words.json').write_text(json.dumps({'words': [
+                    {'w': 'Pushpa', 's': 2.5, 'e': 2.9}, {'w': 'dekho', 's': 6.0, 'e': 6.4}]}))
+                src['channels'].append({'slug': ch, 'name': ch.upper(), 'url': 'u',
+                                        'videos': [{'id': vid, 'title': f'video {n}', 'duration': 10.0}]})
+            nd.mkdir(exist_ok=True)
+            (nd / 'sources.json').write_text(json.dumps(src))
+            host = np.ones(128, np.float32) / np.sqrt(128)
+            times = np.arange(0, 10, 0.48).astype(np.float32)
+            scores = {k: np.zeros(len(times), np.float32) for k in style.SOUND_KINDS}
+            scores['whoosh'][int(np.argmin(np.abs(times - 2.6)))] = 0.6          # it sounds like a whoosh
+            def faces(img, min_h=0.04):                                      # the grey shots hold "the host"
+                return [(0.5, 0.4, 0.3, None)] if float(img.std()) < 2 else []
+            def split(wd, quiet=False):                                      # the voice / the rest: a burst at 3.0 s
+                import soundfile as sf
+                sr = 16000
+                rest = (0.0005 * np.random.default_rng(1).normal(size=sr * 10)).astype(np.float32)
+                rest[int(3.0 * sr):int(3.4 * sr)] += 0.1
+                sf.write(str(wd / 'rest16k.wav'), rest, sr)
+                sf.write(str(wd / 'voice16k.wav'), np.zeros(sr * 10, np.float32), sr)
+                return wd / 'voice16k.wav', wd / 'rest16k.wav'
+            with mock.patch.object(vision, 'faces', side_effect=faces), \
+                    mock.patch.object(style, 'split_voice', side_effect=split), \
+                    mock.patch.object(vision, 'fingerprint', return_value=host), \
+                    mock.patch.object(vision, 'image_prints', return_value=None), \
+                    mock.patch.object(vision, 'read_text', return_value=(0.0, '', [])), \
+                    mock.patch('editkaro.sound.class_scores', return_value=(times, scores)):
+                for _, v in style.all_videos(src):
+                    wd = nd / 'work' / v['id']
+                    doc = style.measure(wd, v['id'], 'x')
+                    style.inputs(wd, v['title'])
+                    kinds = [s['kind_auto'] for s in doc['shots']]
+                    self.assertEqual(len(kinds), 4)
+                    self.assertEqual((kinds[0], kinds[3]), ('talking_head', 'talking_head'))
+                    self.assertEqual(doc['shots'][1]['picture'], 'still')
+                    self.assertEqual(doc['shots'][2]['picture'], 'moving')
+                    self.assertEqual(doc['shots'][1]['sfx_at_start']['kind'], 'whoosh')
+                    (wd / 'labels.json').write_text(json.dumps({'video': v['id'], 'shots': [
+                        {'i': 1, 'kind': 'poster', 'trigger': {'text': 'Pushpa'}},
+                        {'i': 2, 'kind': 'movie_clip', 'trigger': None}],
+                        'intro_ends_at': 1.0, 'hook_first': False, 'habits': ['a poster first']}))
+                    self.assertTrue((wd / 'sheets' / 'sheet-01.jpg').exists())
+            card = stylecard.make(nd)
+            t = card['targets']
+            self.assertAlmostEqual(t['face_share']['target'], 0.6, delta=0.02)
+            self.assertAlmostEqual(t['broll_share']['poster']['target'], 0.2, delta=0.02)   # 2 s of 10
+            self.assertAlmostEqual(t['named_thing']['lag_s']['target'], 0.5, delta=0.1)   # "Pushpa" 2.5 s, poster 3.0 s
+            self.assertEqual(t['sfx']['on_broll_entry']['target'], 1.0)
+            self.assertFalse(list((nd / 'work').glob('*/video_480p.mp4')))                  # the videos are gone
+            self.assertIn('Style card: movie-review', (nd / 'style.md').read_text())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "niche": "movie-review",
+  "made": "2026-11-24",
+  "measured": {
+    "channels": 3,
+    "videos": 6,
+    "minutes": 84.3,
+    "shots": 1791,
+    "without_labels": []
+  },
+  "blend": "all channels, equal weight",
+  "targets": {
+    "shot_length_s": {
+      "target": 1.85,
+      "range": [
+        1.03,
+        2.43
+      ],
+      "videos": 6
+    },
+    "cuts_per_min": {
+      "target": 21.29,
+      "range": [
+        18.83,
+        23.01
+      ],
+      "videos": 6
+    },
+    "face_share": {
+      "target": 0.721,
+      "range": [
+        0.335,
+        0.915
+      ],
+      "videos": 6
+    },
+    "longest_face_s": {
+      "target": 17.81,
+      "range": [
+        14.62,
+        39.98
+      ],
+      "videos": 6
+    },
+    "broll_share": {
+      "movie_clip": {
+        "target": 0.235,
+        "range": [
+          0.08,
+          0.607
+        ],
+        "videos": 6
+      },
+      "still": {
+        "target": 0.025,
+        "range": [
+          0.0,
+          0.116
+        ],
+        "videos": 6
+      },
+      "poster": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      },
+      "meme_gif": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      },
+      "text_card": {
+        "target": 0.003,
+        "range": [
+          0.0,
+          0.008
+        ],
+        "videos": 6
+      },
+      "screenshot": {
+        "target": 0.006,
+        "range": [
+          0.0,
+          0.026
+        ],
+        "videos": 6
+      },
+      "map_diagram": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      },
+      "gameplay": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      },
+      "pip_split": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      }
+    },
+    "named_thing": {
+      "shown_share": {
+        "target": 0.828,
+        "range": [
+          0.478,
+          0.984
+        ],
+        "videos": 6
+      },
+      "lag_s": {
+        "target": -0.168,
+        "range": [
+          -0.56,
+          0.983
+        ],
+        "videos": 6
+      },
+      "length_s": {
+        "target": 3.12,
+        "range": [
+          1.57,
+          9.02
+        ],
+        "videos": 6
+      }
+    },
+    "movie_clip_length_s": {
+      "target": 2.9,
+      "range": [
+        1.58,
+        8.98
+      ],
+      "videos": 6
+    },
+    "still_length_s": {
+      "target": 4.62,
+      "range": [
+        0.83,
+        5.41
+      ],
+      "videos": 4
+    },
+    "memes": {
+      "per_min": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 6
+      },
+      "length_s": null
+    },
+    "zoom": {
+      "punch_ins_per_min": {
+        "target": 1.08,
+        "range": [
+          0.0,
+          10.91
+        ],
+        "videos": 6
+      },
+      "scale": {
+        "target": 1.268,
+        "range": [
+          1.18,
+          1.339
+        ],
+        "videos": 4
+      }
+    },
+    "still_motion": {
+      "moving_share": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.0
+        ],
+        "videos": 4
+      },
+      "zoom_per_s": null
+    },
+    "text_popups": {
+      "per_min": {
+        "target": 2.47,
+        "range": [
+          1.1,
+          4.25
+        ],
+        "videos": 6
+      },
+      "length_s": {
+        "target": 3.71,
+        "range": [
+          1.43,
+          5.98
+        ],
+        "videos": 6
+      }
+    },
+    "sfx": {
+      "on_broll_entry": {
+        "target": 0.0,
+        "range": [
+          0.0,
+          0.193
+        ],
+        "videos": 6
+      },
+      "per_min": {
+        "target": 8.37,
+        "range": [
+          8.37,
+          8.37
+        ],
+        "videos": 1
+      },
+      "kinds": {
+        "other": 1.0
+      }
+    },
+    "music": {
+      "under_speech": {
+        "target": 0.019,
+        "range": [
+          0.0,
+          0.345
+        ],
+        "videos": 6
+      },
+      "below_voice_db": {
+        "target": -21.7,
+        "range": [
+          -23.1,
+          -19.9
+        ],
+        "videos": 2
+      },
+      "changes_per_10_min": {
+        "target": 0.52,
+        "range": [
+          0.0,
+          27.91
+        ],
+        "videos": 6
+      }
+    },
+    "intro": {
+      "length_s": {
+        "target": 54.13,
+        "range": [
+          26.28,
+          70.33
+        ],
+        "videos": 6
+      },
+      "hook_first_share": 1.0
+    }
+  },
+  "habits": [
+    "The host talks to the camera most of the time; the B-roll is almost only the film's own trailer or footage.",
+    "A trailer shot cuts in the moment a character, team or scene is named, then straight back to the face.",
+    "Action and hype get fast bursts of 3-6 very short shots (0.3-1 s each); calm talk gets one 1.5-2 s shot.",
+    "The same shot comes back each time the talk returns to that moment; a detail being pointed at gets a freeze frame held 2-15 s.",
+    "No memes and no reaction GIFs on any of the three channels.",
+    "Posters or comic art pop up beside the host instead of cutting away (BnfTV, ComicVerse); the trailer's own title cards are reused.",
+    "The videos open cold on a hook line or the trailer, with no greeting."
+  ],
+  "habits_seen": [
+    {
+      "channel": "pj-explained",
+      "text": "host on camera most of the time; trailer footage comes in short bursts of 2-6 fast cuts (0.3-2 s each), then straight back to the host"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "the same trailer sequence is replayed every time he returns to it (Doom's throne-room walk three times, the Doom-drags-Thor battlefield four times)"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "to point at a detail he freezes a trailer frame and holds it 3-7.5 s (battlefield background, Doom's hands, Cassie, Kate Bishop)"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "naming a character or team brings that character's trailer shot right away (Reed, Thor, Fantastic Four, Cyclops for X-Men)"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "B-roll is only trailer footage: no memes, posters, text cards, screenshots or sound effects; zooms are small drifts inside clips"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "B-roll is almost only the show's own trailer and Netflix promo footage, cut fast (about 0.5-1 s a shot) in bursts of 2-6 shots between host stretches; the host is on screen most of the time"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "outside references he names (Sandeep Reddy Vanga, Govinda, Chennai Express, BB Ki Vines) get no picture; a named character or actor gets show footage of them"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "the trailer's own animated title cards ('To take you on a RIDE', 'Double CHAOS Double DHINDORA', 'Produced by ... Bhuvan Bam') are dropped into the bursts as text cards"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "no memes or reaction GIFs at all"
+    },
+    {
+      "channel": "pj-explained",
+      "text": "small slow zooms in or out on many trailer shots, one fast punch-in (S142); near the end the audience rating (Mocktale) is shown as a card floating over blurred show footage while he reads the numbers"
+    },
+    {
+      "channel": "bnftv",
+      "text": "the B-roll is only the trailer: a trailer shot cut in the moment he names a character or describes a shot, then straight back to his face"
+    },
+    {
+      "channel": "bnftv",
+      "text": "the same trailer shot comes back every time he returns to it (the Doom-and-witches shot appears about 7 times while he theorises about Wanda)"
+    },
+    {
+      "channel": "bnftv",
+      "text": "action beats get quick runs of 0.3-0.8 s trailer cuts (Thor's lightning, Thor vs Doom); talk beats get one 1.5-2 s shot"
+    },
+    {
+      "channel": "bnftv",
+      "text": "host on screen most of the time, one camera, medium close-up with tighter punch-ins; he acts moments out with his hands instead of cutting away"
+    },
+    {
+      "channel": "bnftv",
+      "text": "no posters, memes or text cards of his own; the only on-screen text is the trailer's (title, 'December 18', countdown)"
+    },
+    {
+      "channel": "bnftv",
+      "text": "host on screen almost all the time; B-roll is only short (0.3-2 s) pieces of the film's own footage cut between host stretches"
+    },
+    {
+      "channel": "bnftv",
+      "text": "rapid-fire bursts of 3-4 sub-second action shots (explosions, planes) when he hypes the action or the VFX"
+    },
+    {
+      "channel": "bnftv",
+      "text": "posters pop up in a corner beside the host instead of cutting away (Godzilla Minus One at 1:01, Ramayana at 8:01), plus small number callouts on the host shot ('200 CR')"
+    },
+    {
+      "channel": "bnftv",
+      "text": "host shots turned black and white, sometimes shrunk in a black frame, for asides and jokes"
+    },
+    {
+      "channel": "bnftv",
+      "text": "subtitled emotional scenes when he talks about the characters; the film's title logo and the trailer's IMAX card when those are named"
+    },
+    {
+      "channel": "comicverse",
+      "text": "the B-roll is almost only the trailer itself, played in the order he talks through it; shots come back again when he returns to a moment"
+    },
+    {
+      "channel": "comicverse",
+      "text": "a freeze frame of a trailer shot, held 2-15 s, whenever he points out a detail ('agar tum notice karoge'): costumes, the ship console, the ocean wall"
+    },
+    {
+      "channel": "comicverse",
+      "text": "fast bursts of 0.3-0.5 s trailer cuts (Thor vs Doom lightning, X-Men vs Avengers fight) under his talk, the same burst reused several times"
+    },
+    {
+      "channel": "comicverse",
+      "text": "comic-book references go in a split screen: comic panels on the left, the host on the right, not full screen"
+    },
+    {
+      "channel": "comicverse",
+      "text": "gentle zooms (about 0.02-0.1 per second) on many clips, with a rare fast punch-in (0.3-0.4 per second) on one short shot inside an action burst; no memes, posters, text cards or screenshots at all"
+    },
+    {
+      "channel": "comicverse",
+      "text": "every universe section opens with an 'Earth <number> / <name> Universe' title laid over that universe's footage, on the word of the number"
+    },
+    {
+      "channel": "comicverse",
+      "text": "B-roll is almost all film and trailer footage cut fast (1-3 s shots) to follow the words, in long runs between host shots; no memes at all"
+    },
+    {
+      "channel": "comicverse",
+      "text": "when the comic-book version is explained, a comic cover or comic art is held long (9-26 s) with a slow move"
+    },
+    {
+      "channel": "comicverse",
+      "text": "a film's own title card (THE PUNISHER, PUNISHER WAR ZONE, the Deadpool & Wolverine logo) the first time that film is named; the same TVA monitor shots come back whenever incursions or the TVA are mentioned"
+    },
+    {
+      "channel": "comicverse",
+      "text": "opens cold: about 48 s of trailer footage under the narration before the host first appears; no greeting"
+    }
+  ],
+  "notes_seen": [
+    {
+      "channel": "pj-explained",
+      "video": "A46yjvbtrVU",
+      "text": "Trailer breakdown/reaction video. Opens on the host saying the title line ('Baap pahle aa gaya bhai') with the trailer logo at 0:03, no channel greeting or sponsor seen; first real point ('vah theory sach hui') at about 0:50. Near-static trailer shots of 0.3-0.7 s were guessed as stills; long holds (S84, S91, S93, S95, S104, S106) really are freeze frames."
+    },
+    {
+      "channel": "pj-explained",
+      "video": "gcu-c-EArm4",
+      "text": "Opens straight on the host with a hook line ('Dhindora season 2 release ho chuka hai, but is baar YouTube par nahin Netflix par') over quick show cuts; no greeting seen in the said snippets; release facts and the 'what's good, what's bad' setup run to about 0:58, the first point (Bhuvan's acting) follows. The host framing never changes: same centred medium close-up in a dark blue room. Many auto 'gameplay' / 'meme_gif' / 'still' guesses were show footage with low motion or warm grading."
+    },
+    {
+      "channel": "bnftv",
+      "video": "CZkeklCEHwg",
+      "text": "Trailer breakdown in Hinglish, 86% host. S194 was the host (leaning in to act out the head grab), not footage. The three 'stills' (S90, S173, S204) look like trailer frames held still rather than outside photos. Sheet H's S220 (9:22) shows the host shrunk inside a black border, maybe the end-screen layout. S44's '3' text isn't visible on its tile. intro_ends_at is a rough guess: no greeting is visible; the scene-by-scene breakdown starts at 1:12."
+    },
+    {
+      "channel": "bnftv",
+      "video": "ZURHRl5rnmc",
+      "text": "Opens on a hook line over Godzilla footage, then the MINUS ZERO logo card at 0:22 (intro end is a rough guess: no greeting text in the packet). No memes, gameplay or screenshots at all; the 'gameplay' second guesses are all film footage. Slow push-in zooms on a few clips (S27, S67, S138)."
+    },
+    {
+      "channel": "comicverse",
+      "video": "3tXrwPkXdZg",
+      "text": "A trailer breakdown: the host (medium shot at his desk, orange light strip and a TV behind) is on screen 56% of the time; everything else is trailer footage. Opens with 6 s of host, then a 0:06-0:39 trailer montage under his verdict ('kuchh zyaada dikhaaya hi nahin'); the breakdown proper starts at 1:12 with 'trailer ka opening shot'. Sub-second 'still' guesses inside moving runs were relabelled movie_clip (near-static trailer shots; a freeze that short makes no sense), black frames labelled other. Names are mostly said as the matching trailer shot is already playing, so triggers are loose here. The sfx marks were ignored as asked."
+    },
+    {
+      "channel": "comicverse",
+      "video": "Bh6U10OJdq8",
+      "text": "Very B-roll heavy (host only 33% of the time). The guesser often reads dark or teal-graded film shots as gameplay; there is no real gameplay in this video. Short 'still' guesses here are near-still film shots; S9 (Loki portrait, 2.2 s), S101 (1.6 s) and S236 (Tobey, 1.7 s) were left as stills (likely freeze frames) but are borderline. S456 on the host sheet shows a comic page and should be checked."
+    }
+  ],
+  "per_channel": {
+    "pj-explained": {
+      "face_share": 0.721,
+      "shot_length_s": 1.189,
+      "cuts_per_min": 20.23,
+      "broll_share.movie_clip": 0.235,
+      "memes.per_min": 0.0,
+      "zoom.punch_ins_per_min": 0.0,
+      "sfx.per_min": 8.37,
+      "text_popups.per_min": 3.63
+    },
+    "bnftv": {
+      "face_share": 0.892,
+      "shot_length_s": 2.04,
+      "cuts_per_min": 21.85,
+      "broll_share.movie_clip": 0.103,
+      "memes.per_min": 0.0,
+      "zoom.punch_ins_per_min": 10.61,
+      "sfx.per_min": null,
+      "text_popups.per_min": 1.78
+    },
+    "comicverse": {
+      "face_share": 0.427,
+      "shot_length_s": 1.85,
+      "cuts_per_min": 21.29,
+      "broll_share.movie_clip": 0.485,
+      "memes.per_min": 0.0,
+      "zoom.punch_ins_per_min": 1.084,
+      "sfx.per_min": null,
+      "text_popups.per_min": 2.47
+    }
+  },
+  "per_video": [
+    {
+      "channel": "pj-explained",
+      "duration": 559.5,
+      "face_share": 0.7203,
+      "shot_length_s": 1.368
+    },
+    {
+      "channel": "pj-explained",
+      "duration": 582.3,
+      "face_share": 0.7222,
+      "shot_length_s": 1.018
+    },
+    {
+      "channel": "bnftv",
+      "duration": 625.1,
+      "face_share": 0.8645,
+      "shot_length_s": 1.869
+    },
+    {
+      "channel": "bnftv",
+      "duration": 522.7,
+      "face_share": 0.924,
+      "shot_length_s": 2.235
+    },
+    {
+      "channel": "comicverse",
+      "duration": 1208.7,
+      "face_share": 0.5552,
+      "shot_length_s": 1.101
+    },
+    {
+      "channel": "comicverse",
+      "duration": 1558.8,
+      "face_share": 0.3269,
+      "shot_length_s": 2.436
+    }
+  ],
+  "overrides": [],
+  "confirmed": null
+}

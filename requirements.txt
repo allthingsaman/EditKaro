@@ -1,7 +1,22 @@
-# EditKaro, Phase 1 (the clean cut). Kept small: later phases add their parts behind install.py flags.
+# EditKaro. Phase 1 (the clean cut) and Phase 2 (the style card: pictures, faces, text on screen).
 faster-whisper>=1.1.0        # speech to text with word times (MIT); brings onnxruntime (sound events, VAD)
 soundfile>=0.12              # reading and writing audio (BSD)
 numpy>=1.26
 rapidfuzz>=3.9               # fuzzy matching of repeated lines (MIT)
 opentimelineio>=0.17         # the DaVinci Resolve timeline (.otio) (Apache 2.0)
 yt-dlp[default]>=2025.10.0   # only for testing with public YouTube videos (Unlicense)
+# Phase 2+ (looking at pictures). The models themselves download on first use (docs/research.md, section 10)
+opencv-python>=4.10          # frames, faces (YuNet, SFace), contact sheets (Apache 2.0)
+scenedetect>=0.7.3           # finding every cut (BSD-3-Clause)
+Pillow>=10                   # pictures (MIT-CMU)
+tokenizers>=0.20             # the image-text model's word list (Apache 2.0)
+demucs-onnx>=0.3.4           # separating the voice from music and effects (MIT; ONNX, no PyTorch)
+# rapidocr (text on screen) is installed by install.py without its own dependencies; these are its needs:
+pyclipper>=1.3
+shapely>=2.0
+six>=1.15
+PyYAML>=6
+tqdm>=4
+omegaconf>=2.3
+requests>=2.31
+colorlog>=6

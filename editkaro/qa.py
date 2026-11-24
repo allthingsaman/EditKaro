@@ -19,6 +19,7 @@ Writes output/<project>/qa.txt. Exit status 1 when anything FAILs.
 (The report style and the loudness, peak and black checks come from ClipKaro's clipper/qa.py.)
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -227,10 +228,11 @@ def check(pdir):
         active = [r for r in removals if not r.get('restored')]
         unsure_kept = [m for m in timeline['markers'] if m['kind'] == 'unsure-kept']
         want = len(active) + len(unsure_kept)
-        if len(timeline['markers']) != want:
-            fail.append(f"{len(timeline['markers'])} markers, but {len(active)} removals + {len(unsure_kept)} unsure")
-        elif n_mark is not None and n_mark != want:
-            fail.append(f'timeline.otio has {n_mark} markers, expected {want}')
+        base = [m for m in timeline['markers'] if m.get('by') != 'broll']     # Phase 3's markers are checked below
+        if len(base) != want:
+            fail.append(f"{len(base)} markers, but {len(active)} removals + {len(unsure_kept)} unsure")
+        elif n_mark is not None and n_mark != len(timeline['markers']):
+            fail.append(f"timeline.otio has {n_mark} markers, expected {len(timeline['markers'])}")
         else:
             ok.append(f'{want} markers = {len(active)} removals + {len(unsure_kept)} unsure decisions')
 
@@ -242,7 +244,43 @@ def check(pdir):
     short = [it for it in timeline['tracks']['V1'] if it['len_f'] * frame < 0.3]
     if short:
         look.append(f'{len(short)} piece(s) shorter than 0.3 s (first at {fmt_ts(short[0]["rec_in"])} in the clean video)')
+    broll_checks(pdir, timeline, frame, fail, look, ok)
     return fail, look, ok
+
+
+def broll_checks(pdir, timeline, frame, fail, look, ok):
+    """Phase 3: the B-roll files are there and long enough, nothing overlaps on V2, every marker has its to-do
+    line, every placed piece is credited."""
+    v2 = timeline['tracks'].get('V2') or []
+    bm = [m for m in timeline['markers'] if m.get('by') == 'broll']
+    if not v2 and not bm:
+        return
+    bad = []
+    for it in v2:
+        m = timeline['media'][it['media']]
+        if not os.path.exists(m['path']):
+            bad.append(f"{it.get('plan')}: {m['path']} is missing")
+        elif m.get('duration') and it['src_out'] > m['duration'] + 0.05:
+            bad.append(f"{it.get('plan')}: needs up to {it['src_out']:.1f} s of a {m['duration']:.1f} s piece")
+    fail.extend(bad)
+    spans = sorted((it['rec_f'], it['rec_f'] + it['len_f'], it.get('plan')) for it in v2)
+    over = [(a[2], b[2]) for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
+    for a, b in over:
+        fail.append(f'B-roll {a} and {b} overlap on V2')
+    todo = (pdir / 'todo.md').read_text(encoding='utf-8') if (pdir / 'todo.md').exists() else ''
+    missing = [m['id'] for m in bm if m['color'] in ('purple', 'blue') and f"{m['id']} at" not in todo]
+    if missing:
+        fail.append(f"marker(s) without a line in todo.md: {', '.join(missing)}")
+    credits = (pdir / 'credits.md').read_text(encoding='utf-8') if (pdir / 'credits.md').exists() else ''
+    uncredited = [it.get('plan') for it in v2 if f"- {it.get('plan')} at" not in credits]
+    if uncredited:
+        fail.append(f"placed but not in credits.md: {', '.join(uncredited)}")
+    shorts = [it.get('plan') for it in v2 if it['len_f'] * frame < 1.0 - frame]
+    if shorts:
+        look.append(f"B-roll shorter than 1 s: {', '.join(shorts)}")
+    if not (bad or over or missing or uncredited):
+        ok.append(f"B-roll: {len(v2)} on V2, {sum(m['color'] == 'purple' for m in bm)} still needed, "
+                  f"{sum(m['color'] == 'blue' for m in bm)} GIF slot(s); files, overlaps, todo.md and credits.md checked")
 
 
 def main():

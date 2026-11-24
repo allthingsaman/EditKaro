@@ -1,7 +1,22 @@
 # Phase 2: the style card
 
-> **Status: planned, not built yet (documented 2026-11-17).**
-> This page is the build spec for Phase 2. Library versions are confirmed when the phase is built.
+> **Status: built 2026-11-24** (`editkaro/style.py`, `stylecard.py`, `shots.py`, `vision.py`; the `style-card`
+> skill and the `editkaro-style-analyst` helper). Measured on 6 videos of the three confirmed channels.
+> Built as planned, with these differences:
+> - **The first sort uses motion as well as the picture.** A shot's first and last frames are compared once
+>   its zoom and pan are taken out: a still picture changes less than 2.0 (out of 255) even while zooming,
+>   footage more. The image model then only chooses among the still kinds or the moving kinds. (One middle
+>   frame of a trailer looked like a photo to the model.)
+> - **The target is the middle of the channels' own values** (each channel counting once), the range the
+>   middle 80 % of all videos.
+> - **A trigger is the word as written** (`{"text": "Pushpa"}`); code finds where it was said (up to 8 s
+>   before the B-roll). The helper also gives `names_said` / `names_shown` for the "shown share".
+> - **Text on screen** is read with the English models only; the channel's own watermark (text seen in 30 %
+>   of the shots or more) is left out of the pop-ups.
+> - **Dissolves are not measured** (no second shot detector): the reference channels cut hard.
+> - **Sound effects and music are measured after splitting the voice off** (Demucs, `htdemucs` in ONNX): YAMNet
+>   alone can't hear an effect under a voice (research.md, section 10). Music's level is then measured directly
+>   (non-voice against voice loudness while words are said), not estimated from the gaps.
 
 - **Command:** `python run.py style <niche>` (first niche: `movie-review`)
 - **Build time:** about 3-5 days

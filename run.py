@@ -41,6 +41,8 @@ COMMANDS = {
     'find': 'editkaro.find',
     'fixword': 'editkaro.fixword',
     'gpu': 'editkaro.gpu',
+    'style': 'editkaro.style',
+    'broll': 'editkaro.broll',
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

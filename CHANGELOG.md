@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0 (2026-11-24): Phase 2, the style card
+EditKaro measures how the channels you like edit their videos, so later phases edit yours that way.
+
+- **style** (`python run.py style <niche>`): reference channels you confirmed (`--add`), their latest long videos
+  (`--list`, no Shorts or live streams), small 480p downloads one at a time, then per video: the words (the same
+  speech models as Phase 1, in their own process so the graphics card is freed), every cut (PySceneDetect's
+  adaptive detector), three frames per shot, the faces and which face is the host (YuNet + SFace fingerprints:
+  the person seen across the whole video), still picture or moving footage (the picture compared once its zoom
+  and pan are taken out), a first sort of each other shot (SigLIP 2 base in ONNX, no PyTorch), text on screen
+  (RapidOCR, English), slow zooms and punch-ins, and the sound: music under the voice and its level (YAMNet).
+  Sound effects under a voice can't be heard by YAMNet (tested), so with `"separate_voice": true` the voice is
+  split off first (Demucs in ONNX) and effects are found in the rest; it needs about 9 GB of free memory, so it is
+  off by default and the card then says effects weren't measured. Claude's packet: one short line per shot plus contact sheets (30 shots each; sure host shots counted,
+  not shown).
+- **The `editkaro-style-analyst` helper** (one per video) corrects the first sort, names the word that started
+  each B-roll, the intro's end, and the habits it sees (`labels.json`).
+- **The card** (`--card`): every number as a target and a range (each channel counting equally), per channel
+  too, in `style.json` and in plain words in `style.md`; the downloaded videos are deleted; `--override` (your
+  change, with your reason, the measured value kept), `--confirm`, `--show`, `--redo`.
+- The `style-card` skill; `docs/test.md` (what you test before the first stable release, marked Claude tested /
+  quick look / you must test).
+- New packages: opencv-python, scenedetect, Pillow, tokenizers, demucs-onnx, rapidocr (installed without its own
+  copy of OpenCV). The models (about 750 MB) download on first use.
+- Tests: 58 fast tests and two start-to-end tests (Phase 1's tiny video; Phase 2's drawn "channel videos").
+
 ## 0.1.0 (2026-11-17): Phase 1, the clean cut
 The first version: a raw talking-head recording in, a clean first cut and a DaVinci Resolve timeline out.
 

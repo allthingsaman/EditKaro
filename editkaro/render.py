@@ -237,6 +237,9 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
     shutil.rmtree(work, ignore_errors=True)
     if not quiet:
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
+    if timeline['tracks'].get('V2') or any(m.get('by') == 'broll' for m in timeline['markers']):
+        from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards
+        make_preview(pdir, timeline, out, enc_args, quiet=quiet)
     return out
 
 

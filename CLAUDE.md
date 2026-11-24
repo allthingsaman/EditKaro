@@ -5,8 +5,10 @@ cut, and hands it to DaVinci Resolve for finishing. When the user gives a raw vi
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
 
-Status: **Phase 1 (the clean cut) is built.** Phases 2-5 (style card, B-roll, polish, review studio)
-are documented in `docs/phase-*.md`, not built: don't build them unless the owner asks for that phase.
+Status: **Phase 1 (the clean cut) is built; Phase 2 (the style card) is being built** (2026-11-24: the owner
+asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
+the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
+Phases 3-5 (B-roll, polish, review studio) are documented in `docs/phase-*.md`.
 
 ## The owner's standing rules (always)
 1. **Research online first.** Before choosing a library or model, or when a problem forces a choice,

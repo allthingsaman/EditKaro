@@ -17,6 +17,11 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "that word is wrong: 'Ravn' should be 'Ravan'" | the transcript is fixed everywhere |
 | "make the Resolve copies" / "kept parts only" | the edit copies for DaVinci Resolve on Linux (Claude shows the size first) |
 | "add to my preferences: never cut my intro" | a new line under "My preferences" in CLAUDE.md, followed every time |
+| "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
+| "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
+| "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
+| "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
+| "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
 
 ## The commands
 ### ingest: start a project
@@ -86,6 +91,41 @@ python run.py qa <project>
 ```
 Writes `qa.txt`: FAIL (fix first), check (look at it), ok.
 
+### style: the style card (Phase 2)
+```
+python run.py style movie-review --add "https://www.youtube.com/@Channel"   # a channel you confirmed
+python run.py style movie-review --list --videos 3     # its latest long videos (no Shorts, no live streams)
+python run.py style movie-review                       # download small (480p), measure, make Claude's packets
+python run.py style movie-review --card                # the card; the downloaded videos are deleted
+python run.py style movie-review --show | --confirm | --override memes.per_min=0.5 --why "..."
+```
+Heavy (downloads, the speech model, the picture models): one video at a time, about 3-6 minutes per 10-minute
+video. With `"separate_voice": true`, also about 6 minutes per 10 minutes of sound to split the voice from music and
+effects; that needs about 9 GB of free memory (its model alone uses 6.4-8.4 GB), so it is off by default; with too
+little free it is skipped and the card says the effects weren't measured (`--redo sounds` measures them later). Between `style` and `--card`, Claude's `editkaro-style-analyst` helpers read each video's packet
+(`styles/<niche>/work/<id>/input.txt` and its contact sheets) and write `labels.json`. What is kept: the numbers,
+the labels and small contact sheets, in `styles/<niche>/work/` (never committed); the card itself
+(`style.json`, `style.md`, `sources.json`) is committed. The first run downloads the picture models (about 450 MB
+in all) into `~/.cache/editkaro/models`.
+
+### broll: B-roll (Phase 3)
+```
+python run.py broll <project> --plan     # face check + the planner's input (Claude plans: plan.json)
+python run.py broll <project> --check    # the plan's words are found and kept; fields; clashes
+python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
+python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
+python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
+python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
+python run.py broll --library [--clean]  # the asset library: size; remove expired / over-the-limit items
+```
+Where things come from (in order, per item): the film you review (its official trailers and teasers on YouTube,
+TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting (Wikimedia Commons), a
+place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIF slot, a blue marker).
+Other creators' reviews and reactions are never used. A weak or unsure match is never placed: it gets a purple
+marker, a `todo.md` line, and goes into `resolve/candidates.otio` so you can drag it in if you like it.
+Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "..."}`.
+After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
+
 ### Helpers
 ```
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
@@ -114,6 +154,11 @@ Your defaults. Change a value, save, and the next command uses it.
 | `edit_copy_used_only` | `false` | `true`: copies of the kept parts only (smaller; removed takes can't be dragged back in Resolve) |
 | `encoder` | `"auto"` | clean.mp4: `auto` (NVIDIA if it works), `nvenc`, `x264` |
 | `verbatim` | (not set = off) | `true`: the speech model is asked to keep fillers and repeats |
+| `style` | `"movie-review"` | the style card later phases follow (`styles/<name>/style.json`) |
+| `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |
+| `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
+| `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
+| `asset_cache_gb` | `30` | the asset library's size limit; over it, the oldest unused items go (`broll --library --clean`) |
 
 ## Your cue list
 `data/retake_cues.txt` holds the phrases you say to yourself before a retake ("ek baar phir se",

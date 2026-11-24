@@ -41,6 +41,8 @@ music/
 sounds/
 brand/
 styles/*/downloads/
+# Phase 2: other channels' measurements (thumbnails of their videos): local only, never published
+styles/*/work/
 
 # unfinished downloads (yt-dlp) and converted models
 *.part
