@@ -123,6 +123,12 @@ section, never rewritten, so the history stays readable.
   choices are stored apart from the judges' answers, so a new B-roll placing keeps them; a failed rebuild takes the
   change back by itself; rules are only ever added with your yes.
 
+- **EditKaro edits any kind of video (24 Nov):** the owner asked for general-purpose editing knowledge from the
+  internet and YouTube. Researched (web pages and the subtitles of 35 tutorials) into `docs/knowledge/` and a short
+  playbook (`data/editing-playbook.md`) that every decision follows, with a section per kind of video; project.json
+  `"genre"` says which. The movie-review style card applies only to reviews and talking heads. Features the research
+  points to are proposed to the owner before any are built.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

@@ -82,7 +82,11 @@ def find_words(words, line, say):
 
 # ---------------------------------------------------------------- the plan
 
-def style_lines(niche):
+def style_lines(niche, genre=None):
+    from .common import card_fits
+    if not card_fits(niche, genre):                     # a vlog or a tutorial isn't edited like a movie review
+        return (f'STYLE: no style card for {genre} videos (the {niche} card is for other kinds): the playbook\'s numbers '
+                f'apply (data/editing-playbook.md, "{genre}")'), {}
     card = load_json(ROOT / 'styles' / niche / 'style.json')
     if not card:
         return f'STYLE {niche}: no style card yet (built-in defaults: face about 40 %, a named film gets 2-4 s within 0.5 s, memes on jokes only)', {}
@@ -120,12 +124,13 @@ def plan_input(pdir, quiet=False):
         face['built'] = timeline.get('built')
         save_json(pdir / 'broll' / 'face.json', face)
     film = project.get('film') or {}
-    style, _ = style_lines(settings().get('style', 'movie-review'))
+    from .common import genre_of, kind_line
+    style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     from .studio import rules_line
     rule_txt = rules_line(pdir)                         # your learned rules (rules.md), retired ones left out
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
-            f"{film.get('own_copy') or 'none'}.", style, f'RULES: {rule_txt}',
+            f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, f'RULES: {rule_txt}',
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -186,7 +191,8 @@ def check_plan(pdir, quiet=False):
     timeline = load_json(pdir / 'timeline.json')
     words = load_json(pdir / 'transcript' / 'words.json') or []
     lines = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
-    _, card = style_lines(settings().get('style', 'movie-review'))
+    from .common import genre_of
+    _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     problems, seen = [], set()
     for it in plan.get('items', []):
         iid = it.get('id', '?')

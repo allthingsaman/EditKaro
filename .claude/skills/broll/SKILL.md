@@ -10,6 +10,8 @@ where assets come from and their terms: `docs/assets-and-copyright.md`. Claude n
 per sentence (the planner) and contact sheets (the judge).
 
 ## 0. Before you start
+- **The kind of video** (project.json `"genre"`; `data/editing-playbook.md`): the planner follows the playbook's
+  B-roll rules and that kind's section; the movie-review style card applies only to reviews and talking heads.
 - The project has a clean cut (`timeline.json`): if not, run Phase 1 first (the `edit-video` skill).
 - **The film being reviewed:** `project.json` → `"film": {"title": "...", "year": 2026}`. If the transcript doesn't
   make it clear, ask the owner once, then write it into project.json.

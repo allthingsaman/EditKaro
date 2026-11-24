@@ -35,6 +35,12 @@ start render, export --make-copies or another ingest while one is running.
 
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
+**The kind of video:** while it transcribes (or from the first lines of `takes.txt`), decide what kind of video this
+is (`data/editing-playbook.md`, "Which kind of video": talking-head, review, vlog, tutorial, explainer, podcast,
+gaming, documentary, short-story) and write it into `output/<project>/project.json` as `"genre"`. Unsure: ask the
+owner in one line. Every later step (takes, B-roll, polish) follows the playbook's "Universal" rules and that
+section; the movie-review style card applies only to reviews and talking heads.
+
 ## 2. Find the problems
 ```
 python3 run.py takes <project>
@@ -46,8 +52,10 @@ It prints the number of groups and the size of `takes.txt` in tokens.
   `takes-parts/part-NN.json`. Then join them: `python3 run.py cut <project> --merge` (that also checks).
 
 ## 3. Decide: write cut.json
-Read `references/deciding-takes.md` first (the rules, with examples), and the "Clean cut" section of `rules.md` (the
-owner's learned rules, if the file exists): follow them, and name the rule in the reason ("rule R1"). Then write
+Read `references/deciding-takes.md` first (the rules, with examples), the "Clean cut" section of `rules.md` (the
+owner's learned rules, if the file exists: they come first; name the rule in the reason, "rule R1"), and the playbook's
+"Pauses, fillers, breaths, retakes" and the section for this kind of video (`data/editing-playbook.md`): keep the
+pauses that do a job with `keep_pauses`, never change what was meant. Then write
 `output/<project>/cut.json`, deciding **every** group:
 ```json
 {"decisions": [

@@ -1,0 +1,15 @@
+# EditKaro's editing knowledge (research, 24 November 2026)
+
+The research behind `data/editing-playbook.md` (the short rules Claude reads before each edit). Each file gives rules
+with concrete numbers, when they apply, how EditKaro can apply them, their sources (web pages and the English
+subtitles of YouTube tutorials) and how sure we are ("widely agreed" or "one source").
+
+| File | What it covers |
+|---|---|
+| [cutting.md](cutting.md) | cutting, pauses, jump cuts, J/L cuts, pacing, B-roll, zooms, hooks, structure, transitions, text (46 rules) |
+| [genres.md](genres.md) | a playbook per kind of video (talking head, vlog, tutorial, explainer, podcast, gaming, product review, documentary, short story), the professional workflow, YouTube facts, the amateur-vs-pro checklist |
+| [picture.md](picture.md) | judging and fixing exposure, low light, noise, white balance, skin, highlights, phone Log/HDR, frame rate, shake, matching cameras; what free DaVinci Resolve can and can't do (52 rules) |
+| [sound.md](sound.md) | measuring and cleaning the voice, EQ, compression, crossfades, room tone, breaths, sync, loudness, music under speech, sound effects (47 rules) |
+
+Many numbers come from one source and are starting points to tune on real videos. Nothing here was tested on the
+owner's own footage yet.

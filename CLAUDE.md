@@ -12,6 +12,8 @@ the first stable release; `docs/test.md` lists what he tests). The style card: *
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**.
+**Editing knowledge:** every decision follows `data/editing-playbook.md` ("Universal" and the section for the kind of
+video, project.json `"genre"`), after the owner's `rules.md`; the research behind it is in `docs/knowledge/`.
 
 ## The owner's standing rules (always)
 1. **Research online first.** Before choosing a library or model, or when a problem forces a choice,

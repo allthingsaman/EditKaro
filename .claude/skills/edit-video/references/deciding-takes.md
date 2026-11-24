@@ -97,3 +97,9 @@ complete; A has more energy ('ekdum world class')", "sure": false}` (unsure: let
   X [812.30-813.90] "ek baar phir se"
 ```
 -> `{"group": "G15", "remove": ["X"], "reason": "talking to himself", "sure": true, "said_once_ok": "a retake cue, not for the viewer"}`
+
+## The playbook
+`data/editing-playbook.md` ("Pauses, fillers, breaths, retakes", and the section for this kind of video) gives the
+editing rules behind these decisions, researched from professional editors (`docs/knowledge/cutting.md`): keep the
+last complete take unless an earlier one is clearly better; keep pauses that do a job; never change what was meant.
+The owner's `rules.md` comes first.

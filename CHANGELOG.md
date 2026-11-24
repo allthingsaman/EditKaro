@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 (2026-11-24): editing knowledge for any kind of video
+- `docs/knowledge/`: research on cutting and pacing, each kind of video, fixing picture and sound (rules with numbers,
+  sources and how sure each is), from web pages and the English subtitles of YouTube tutorials.
+- `data/editing-playbook.md`: the short rules every decision follows (universal rules, then talking head, review,
+  vlog, tutorial, explainer, podcast, gaming, documentary, short story).
+- project.json `"genre"`: the kind of video, decided at the start; the planners' inputs say which playbook section to
+  follow; the movie-review style card applies only to reviews and talking heads (projects with no kind set: as before).
+- The skills and the B-roll planner read the playbook; tests for the kind of video and the playbook's sections.
+
 ## 0.5.0 (2026-11-24): Phase 5, the review studio
 Every phase is built. Next: the first stable release, once you have tested everything with your own recording.
 

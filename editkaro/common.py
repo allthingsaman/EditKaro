@@ -82,6 +82,31 @@ def settings():
     return s
 
 
+PLAYBOOK = DATA / 'editing-playbook.md'
+GENRES = ('talking-head', 'review', 'vlog', 'tutorial', 'explainer', 'podcast', 'gaming', 'documentary', 'short-story')
+CARD_GENRES = {'movie-review': ('review', 'talking-head')}    # which kinds of video a style card speaks for
+
+
+def genre_of(pdir):
+    """The kind of video (project.json "genre", set at the start from data/editing-playbook.md), or None."""
+    g = (load_json(Path(pdir) / 'project.json', {}) or {}).get('genre')
+    return g if g in GENRES else None
+
+
+def card_fits(niche, genre):
+    """Does the style card for `niche` speak for this kind of video? (No kind set: yes, as before.)"""
+    return genre is None or genre in CARD_GENRES.get(niche, (niche,))
+
+
+def kind_line(pdir):
+    """The planners' line about the kind of video and its playbook section."""
+    g = genre_of(pdir)
+    if g:
+        return f'KIND OF VIDEO: {g}. Follow data/editing-playbook.md: "Universal" and "{g}".'
+    return ('KIND OF VIDEO: not set. Decide it from these lines (data/editing-playbook.md, "Which kind of video"), write it '
+            'into project.json as "genre", and follow "Universal" and that section.')
+
+
 def is_sentence_end(word):
     """True when a transcript word ends a sentence: '.', '?', '!' or the Hindi danda '।'."""
     return word.strip().rstrip(_CLOSERS)[-1:] in SENT_END

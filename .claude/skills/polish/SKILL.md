@@ -23,6 +23,9 @@ Read `output/<project>/polish/polish-input.txt` in full (about 1 line per senten
 lines). B-roll already on V2 and GIF slots are shown at the end of their line.
 
 ## 2. Write `output/<project>/polish.json`
+First read `data/editing-playbook.md`: "Universal" (zooms, text, transitions, opening and ending, sound) and the section
+the input's `KIND OF VIDEO` line names. When the STYLE line says no card applies (a vlog, a tutorial ...), the
+playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music.
 ```json
 {"version": 1,
  "sections": [{"from": "L1", "to": "L40", "name": "hook and intro", "music": null},

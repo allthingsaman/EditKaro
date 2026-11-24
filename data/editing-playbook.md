@@ -1,0 +1,190 @@
+# EditKaro's editing playbook
+
+The rules Claude follows on every edit, for any kind of video. Short and actionable; the reasons and sources are in
+`docs/knowledge/` (cutting, genres, picture, sound; researched 24 Nov 2026). Numbers are starting points: the
+owner's rules (`rules.md`) come first, then a style card that fits the video, then this playbook.
+
+**How to use it:** read "Universal", then the section for this video's kind (project.json `"genre"`, set at the start;
+see "Which kind of video"). Mixed videos are normal (a review vlog, a podcast with a screen share): follow the playbook
+of each part.
+
+---
+
+## Which kind of video
+
+Decide from the first lines and what the video shows; write it into project.json as `"genre"`. One of:
+
+| genre | Signs |
+|---|---|
+| `talking-head` | one person talking to camera, steady shot, opinions or commentary |
+| `review` | a film, show, product or game judged ("review", ratings, a verdict, a price) |
+| `vlog` | many places, walking or handheld, daily life or travel, speech under half the time |
+| `tutorial` | a screen recording or hands doing steps, "first / next / click", a result to reach |
+| `explainer` | teaching a topic: diagrams, steps of a process, many technical terms |
+| `podcast` | 2-3 people talking, turn-taking, fixed cameras |
+| `gaming` | a game on screen with commentary, a webcam box |
+| `documentary` | a story told with interviews, archive, places and dates, narration |
+| `short-story` | under ~3 minutes, one emotional arc, music-led |
+
+The movie-review style card (PJ Explained, BnfTV, ComicVerse) fits `review` and `talking-head` videos; for the others,
+the numbers below apply.
+
+---
+
+## Universal
+
+### What decides a cut
+1. **Emotion first, then story, then rhythm, then where the eye is** (Murch's order). When a cleaner cut would lose a
+   feeling (a laugh, a voice breaking, a punchline's beat), keep the feeling.
+2. **Never change what someone meant.** No join that drops a "not" or an "if", strengthens a claim or glues half
+   sentences from different topics. Check every join against the original words.
+3. **Pace is new information, not cut count.** Something new every ~10-15 s. Cut repeats and restatements first; keep
+   the clearest version of a point said twice. Fast cutting doesn't fix a slow story (even the fastest channels slowed
+   down).
+
+### Pauses, fillers, breaths, retakes
+4. **Tightness depends on the kind of video** (see each kind): a sentence pause of about 0.15-0.4 s (tight:
+   entertainment, explainers; loose: vlogs, podcasts, emotional talk), a comma pause about half that, a paragraph or
+   topic break longer. *Today the clean cut shortens every pause over 0.6 s and keeps 0.25 s around the words
+   (settings `max_pause`, `pad`, for all videos); a per-video tightness setting is proposed, not built.* Until then,
+   loosen a video with `keep_pauses`.
+5. **Keep a pause that does a job** (`keep_pauses` in cut.json): before a reveal or punchline, after a big claim, a
+   question left hanging, a feeling, after a dense explanation. 0.5-1.5 s, never cut to nothing.
+6. **Remove most "um / uh", not all**: only where there is clean silence on both sides; keep one glued to the next word
+   or a visible "thinking" moment. Hinglish "matlab / basically / toh / na" are words, not fillers, unless clearly
+   empty.
+7. **Keep the breath before a sentence**; lower a loud breath rather than delete it.
+8. **A line said twice: keep the last complete, fluent take** (right about 95 % of the time); choose an earlier take
+   only when it is clearly better (energy, no stumble), and say why.
+
+### Jump cuts
+9. On YouTube talking heads jump cuts are fine if they look deliberate; in documentary or serious pieces, cover them.
+   A small head move: plain cut. A medium move: change the framing (punch-in). A big move or several jumps together:
+   B-roll, starting a moment *before* the jump.
+
+### B-roll
+10. **Show exactly what is said, starting on the word** (never seconds later); if nothing fits, stay on the face.
+    Generic "mood" footage and interesting-but-unrelated clips make viewers understand less.
+11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never
+    under ~1 s unless it is a deliberate flash.
+12. **Keep the face** for emotion, jokes' punchlines, strong opinions said to camera, and the verdict.
+13. Let real B-roll keep its own sound quietly under the voice (15-20 dB below); voice continues over it (L-cut), and
+    comes back a few frames before the face returns (J-cut).
+
+### Zooms and motion
+14. **Every zoom has a reason:** a jump cut, an important line, a section start. Never at random; no two emphasis zooms
+    within ~5-10 s.
+15. **Punch-in 110-120 %** (more only on 4K sources: a 1080p source softens above ~115-120 %), centred on the eyes;
+    alternate two framings (wide / close), don't escalate in-in-in.
+16. **Motion only where the picture is still:** slow moves on photos and static shots, never on footage that already
+    moves. Ease every move.
+
+### Text and transitions
+17. **Text on screen long enough to read twice** (lower thirds 3-6 s; at least max(1 s, 0.3 s per word)); starts on the
+    word it shows; at most ~3 things on screen at once (face + one text + one graphic); one or two fonts; off the face.
+18. **A plain cut by default.** A dissolve (~1 s) only for a change of time or place; a dip to black only between big
+    sections; no wipes, spins or transition packs.
+
+### Opening, middle, ending
+19. **The first 30 seconds keep the title's promise** (YouTube's intro figure is viewers left at 30 s). Say what the
+    video is about within 10-15 s; cut greetings and warm-up before the hook; don't open by restating the title or with
+    the most basic point; branding after the hook. A strong later line can open the video (a cold open).
+20. **Re-hook** around minutes 3 and 6 of a long video: a new question, a reveal, a turn; keep the back half strong.
+21. **End fast:** once the last value is given, only the call to action; no long recap or goodbye. Leave 5-20 s for
+    YouTube's end screen (videos of 25 s or more).
+22. **Structure:** beats linked by "but" or "therefore", not "and then"; anything that serves no beat goes ("kill your
+    darlings"). Chapters for explainers, tutorials, reviews and podcasts: first at 0:00, at least 3, each at least 10 s.
+
+### Sound (what to plan for; code does the levels)
+23. **Clean sound beats fancy pictures:** viewers forgive weak pictures long before bad audio.
+24. **Music:** only where the kind of video uses it; 15-20 LU under the voice while speaking, 6-10 under in pauses of
+    2 s or more, 0-4 under when alone; no lyrics under speech; change it at section changes, end it on a phrase; stop it
+    as a key line lands.
+25. **Sound effects:** few, each with a reason (a joke, a reveal, a transition); never on top of a key word or the
+    punchline itself; set clearly under the voice. Risers only before a real reveal.
+
+### Picture (to notice and report)
+26. **Judge exposure on the face, not the frame:** skin roughly 55-70 IRE for light skin, 40-60 for brown, 25-45 for
+    dark; blacks near 0, highlights under 100; skin hue on the skin-tone line, never toward green.
+27. **Fix order:** exposure, then white balance (correct part of the way, keep the room's mood), then contrast, then
+    saturation; never desaturate to hide a cast. Clipped highlights can't be recovered.
+28. **Phone footage:** HDR (HLG / HDR10+) must be tone-mapped to SDR Rec.709, Samsung Log converted with Samsung's LUT
+    or a Colour Space Transform, variable frame rate made constant. Free Resolve can't remove noise or flicker (Studio
+    only): that happens before Resolve, or not at all.
+
+### The amateur tells to avoid
+Music drowning the voice; clicks or silence holes at cuts; two near-identical framings across a jump; random zooms
+and shakes; decorative B-roll unrelated to the words; many fonts, typos, text too fast; one tempo all through; a long
+intro before the hook; keeping every nice shot; shots of different colour side by side; a title promise the video
+doesn't keep.
+
+---
+
+## talking-head (commentary, opinion)
+- Tightness: **tight** (sentence pauses ~0.2-0.3 s). Cut every gap longer than a breath except purposeful pauses.
+- Change something on screen every 20-40 s at most (a framing, a B-roll, a text), always with a reason.
+- Punch-ins on jump cuts (alternate) and on the main claim; B-roll only for things named.
+- No manufactured stakes: no "suspense" text or sounds on ordinary moments.
+
+## review (film, show, product, game)
+- The style card applies (movie reviews). Name the thing and why it matters in the first 15 s; product: show it and
+  say the price early.
+- Order viewers expect: what it is, the good, the bad, the verdict (who it is for and who it isn't). Keep the cons.
+- Every named film, person or feature gets its picture on the word (official trailer, the exact part of the product).
+- Title the film or product on first mention (name + year). End on the verdict, face on screen.
+
+## vlog (day-in-the-life, travel)
+- Tightness: **loose** (keep natural pauses and laughs; viewers came to spend time with the person).
+- A three-part shape: goal, journey or problem, payoff; a 3-8 s preview of the payoff at the start.
+- Skip routine the viewer can infer (getting ready, walking to the car); long tasks become a montage of 0.5-1.5 s
+  shots, actions landing on music beats.
+- Carry a sentence across a change of place (J/L cuts); keep each place's real sound under the music.
+- Pace in waves; one quiet moment without music. Few zooms and pop-ups.
+
+## tutorial (screen recording, how-to)
+- Show the finished result in the first seconds, then teach.
+- Cut setup, failed attempts, loading and searching for buttons; speed up slow manual steps (at most ~4-8x) instead of
+  deleting them.
+- Zoom (animated, ~0.3-0.6 s ease) to the area being discussed; never talk about a small control on a full desktop;
+  one highlight box at a time on the thing named.
+- Don't cut while the cursor moves; chapters and step titles ("Step 3: Export"); check captions for product terms.
+- Blur private information (emails, keys, notifications).
+
+## explainer (educational)
+- Show each graphic or picture at the moment its words describe it; label parts next to the part, not in a bar.
+- Cut interesting-but-irrelevant material and music under dense explanation.
+- Chunks under ~6 minutes (chapters); an outline at the start, a heading per part; define a key term before its
+  process.
+- Mix the face (opinion, stories, emphasis) with visuals (processes). Never slow the speaker down; tighten gaps.
+- Keywords on screen, not full sentences over graphics; keep captions (second-language viewers benefit).
+
+## podcast (interview, 2-3 people)
+- Tightness: **loose** (keep laughs and natural beats; remove dead air at topic changes and the warm-up chat).
+- Stay on the active speaker; the wide shot when both talk or laugh; ignore "haan / yeah / right" interjections;
+  hold shots at least ~2-3 s; offset the camera change from the voice change by a few frames.
+- Reaction shots after a strong line or a laugh (1-3 s); reactions also cover cuts in a long answer.
+- Open with a 15-40 s teaser of the best moment ("coming up"), then the wide shot, then the introductions.
+- A name lower third on each person's first close-up. Music only as a sting at segment breaks and very low under the
+  outro.
+
+## gaming (let's play, stream highlights)
+- Cut anything that doesn't change the story: loading, travel, menus, repeated failures, commentary narrating the
+  obvious. Keep comedic silence after a fail and tension pauses.
+- The game's own sound plays through scares and cues; the voice comes back after.
+- Zoom (120-150 %, 1-3 s) onto what matters (the kill feed, the funny detail) or the facecam on big reactions only.
+- Show progress on screen ("Attempt 3"); a shape: cold-open payoff 5-12 s, setup, attempts, turning point, payoff,
+  next tease.
+- Sound effects quiet and few; heavy hits only at key moments.
+
+## documentary (storytelling)
+- Find the story in the material (beginning, middle, end); emotion decides between takes.
+- Cover interview cuts with B-roll or a second angle (bare jump cuts look unpolished here); cut on movement.
+- Photos come to life with a slow move; names, places and dates as lower thirds.
+- Music subtle; stop it as the key line lands; sometimes no music at all. Freeze frames and slow motion only for the
+  biggest moment.
+
+## short-story (short motivational or story video)
+- Hook within the first seconds; one emotional idea; build the sound first (voice, music), then the pictures.
+- Shape the music to the arc; silence for the turn; slower, gentler cuts for serious stories.
+- Change the picture at least every ~10 s; one surprise (a freeze, a sudden silence) at most once or twice.
+- Vertical versions: 1080x1920, under ~60 s, captions burned in.

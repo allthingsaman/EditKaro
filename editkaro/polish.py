@@ -156,8 +156,12 @@ def moods_line():
 
 # ---------------------------------------------------------------- the card
 
-def card():
+def card(pdir=None):
+    """The style card's targets, when the card speaks for this kind of video; else {} (the playbook's numbers)."""
+    from .common import card_fits, genre_of
     niche = settings().get('style', 'movie-review')
+    if pdir is not None and not card_fits(niche, genre_of(pdir)):
+        return {}, f'{genre_of(pdir)} (no style card)'
     full = load_json(ROOT / 'styles' / niche / 'style.json') or {}
     return full.get('targets') or {}, niche
 
@@ -173,7 +177,8 @@ def _t(c, *path, default=None):
 
 def card_lines(c, niche):
     if not c:
-        return f'STYLE {niche}: no style card (defaults: a punch-in now and then, a pop-up for each film named)'
+        return (f'STYLE {niche}: no style card for this kind of video: the playbook\'s numbers apply '
+                '(data/editing-playbook.md); built-in defaults: punch-ins at 120 % at most, text 3 s, no music unless asked')
     return (f"STYLE {niche}: punch-ins {_t(c, 'zoom', 'punch_ins_per_min', default=1):.1f}/min at "
             f"{_t(c, 'zoom', 'scale', default=PUNCH_DEFAULT):.0%}; text pop-ups {_t(c, 'text_popups', 'per_min', default=1):.1f}/min, "
             f"{_t(c, 'text_popups', 'length_s', default=TEXT_LEN_DEFAULT):.1f} s each; sound effects on "
@@ -199,7 +204,7 @@ def make_input(pdir, quiet=False):
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
         die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
-    c, niche = card()
+    c, niche = card(pdir)
     plan = load_json(pdir / 'plan.json', {}) or {}
     items = {it['id']: it for it in plan.get('items', [])}
     fps = rate(timeline['fps'])
@@ -213,7 +218,8 @@ def make_input(pdir, quiet=False):
     project = load_json(pdir / 'project.json', {}) or {}
     film = project.get('film') or {}
     words, rows = _lines(pdir, timeline)
-    out = [card_lines(c, niche), f'RULES: {rule_txt}', moods_line(),
+    from .common import kind_line
+    out = [kind_line(pdir), card_lines(c, niche), f'RULES: {rule_txt}', moods_line(),
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
     for ln, ws, a, b in rows:
@@ -656,7 +662,7 @@ def build(pdir, quiet=False):
             f'\n(fix them, then python run.py polish {pdir.name} --check)')
     cfg = settings()
     timeline = load_json(pdir / 'timeline.json')
-    c, niche = card()
+    c, niche = card(pdir)
     fps = rate(timeline['fps'])
     W, H = timeline['width'], timeline['height']
     total = float(Fraction(timeline['frames']) / fps)
@@ -902,7 +908,7 @@ def _targets(c):
 def style_check(pdir, timeline=None, quiet=False):
     timeline = timeline or load_json(pdir / 'timeline.json')
     plan = load_json(pdir / 'plan.json', {}) or {}
-    c, niche = card()
+    c, niche = card(pdir)
     m = measure(timeline, plan.get('items'))
     rows = []
 

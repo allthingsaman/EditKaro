@@ -438,6 +438,39 @@ class PreviewUpToDate(unittest.TestCase):
         self.assertNotEqual(polish.polish_sig(a), polish.polish_sig(b))
 
 
+class KindOfVideo(unittest.TestCase):
+    """The playbook's kind of video decides whether the style card applies (the movie-review card: reviews and
+    commentary only); a project with no kind set behaves as before."""
+
+    def test_card_fits_and_the_input_lines(self):
+        from editkaro import broll, common
+        self.assertTrue(common.card_fits('movie-review', None))
+        self.assertTrue(common.card_fits('movie-review', 'review'))
+        self.assertFalse(common.card_fits('movie-review', 'vlog'))
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            (pdir / 'project.json').write_text(json.dumps({'name': 'x'}))
+            self.assertIsNone(common.genre_of(pdir))
+            self.assertIn('not set. Decide it', common.kind_line(pdir))
+            (pdir / 'project.json').write_text(json.dumps({'name': 'x', 'genre': 'tutorial'}))
+            self.assertEqual(common.kind_line(pdir), 'KIND OF VIDEO: tutorial. Follow data/editing-playbook.md: '
+                                                     '"Universal" and "tutorial".')
+            line, card = broll.style_lines('movie-review', 'tutorial')
+            self.assertIn('no style card for tutorial videos', line)
+            self.assertEqual(card, {})
+            with mock.patch.object(polish, 'settings', return_value={'style': 'movie-review'}):
+                self.assertEqual(polish.card(pdir), ({}, 'tutorial (no style card)'))
+            (pdir / 'project.json').write_text(json.dumps({'name': 'x', 'genre': 'not-a-kind'}))
+            self.assertIsNone(common.genre_of(pdir))                            # only the playbook's kinds count
+
+    def test_every_kind_has_its_playbook_section(self):
+        from editkaro import common
+        text = common.PLAYBOOK.read_text(encoding='utf-8')
+        for g in common.GENRES:
+            self.assertIn(f'\n## {g}', text, g)
+            self.assertIn(f'`{g}`', text, g)                                    # and a row in "Which kind of video"
+
+
 class StyleCheck(unittest.TestCase):
     def test_measures_on_a_hand_made_timeline(self):
         t = tl(4)                                                               # 16 s
