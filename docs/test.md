@@ -222,8 +222,9 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
   pauses, sentence ends and commas, at most 2 lines of 42 letters. *The trial: 107 cues.*
 - [ ] 🧪 **Upload the `.srt` with a video on YouTube** (Subtitles > Upload file) and **import it in Resolve** (File >
   Import > Subtitle): do the lines read well and sit at the right times?
-- [ ] 👀 **The pop-ups' motion** (a fade in with a small slide up, a fade out): watch them in a new `preview.mp4`. Too
-  much or too little? `"text_motion": false` turns it off.
+- [ ] 👀 **The pop-ups' motion** (a fade in with a small slide up, a fade out): the trial's `preview.mp4` was made
+  before this; open its storyboard, say "approved" (or "just render it"), and watch the new one. Too much or too
+  little? `"text_motion": false` turns it off.
 
 ## Vertical videos and the footage (0.9.0)
 
