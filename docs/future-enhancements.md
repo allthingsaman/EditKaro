@@ -8,7 +8,43 @@ Nothing here is promised. When one becomes worth it, it goes to the roadmap with
 
 ---
 
-## 1. Avatar videos and voice cloning
+## 1. Editing any kind of video: one general layer, then a layer per kind
+
+**What it is (the owner, 25 Nov 2026):** EditKaro should edit any video well: one general way of editing that fits
+every video, then what is special to each kind: movie reviews, gameplay, news, vlogs, podcasts, tutorials, films and
+more. For example, in gameplay, when the streamer makes a joke or reacts, their webcam grows big for a moment. The
+owner will give reference videos of each kind, edited the way they like, for EditKaro to learn from.
+
+**What EditKaro has today:**
+- **The general layer:** `data/editing-playbook.md`, "Universal" (what decides a cut, pauses and retakes, jump cuts,
+  B-roll, zooms, text, opening and ending, sound, picture), researched from editors' guides and tutorials (0.5.1).
+- **Written rules for 9 kinds** (talking head, review, vlog, tutorial, explainer, podcast, gaming, documentary, short
+  story) and for vertical videos; Claude reads the section for the video's kind (project.json `"genre"`).
+- **A learned style card for one kind only: movie reviews** (measured from PJ Explained, BnfTV and ComicVerse). The
+  measuring itself (`style`) works on any channel, but it measures a review's habits: how much face, film clips,
+  memes, punch-ins, pop-ups, sounds and music.
+- **Not there yet:** news as a kind; learned cards for the other kinds; the tools some kinds need (below).
+
+**How we could do it:**
+1. **Your reference videos per kind** (2-3 each, edited the way you like: a gameplay video, a news bulletin ...).
+   Phase 2 measures each kind into its own card (`styles/gaming/`, `styles/news/` ...); a card speaks only for its
+   kind, and the general layer stays under every card (a kind adds rules, never removes the general ones, such as
+   "never cut a line said only once").
+2. **Measure what matters for that kind** (new measures for the style card): for gameplay, when and how big the webcam
+   grows, how loud the game is under the voice, zooms into the game, score or kill-feed pop-ups; for news, name and
+   place lower thirds, headline bars, how long each shot lasts, maps and archive shots, music or none.
+3. **The tools each kind needs** (new code), for example:
+   - **gameplay:** find the webcam box by itself (ClipKaro already does this for its facecam layout); on a joke, a
+     laugh or a big reaction (moments both apps already hear: laughter, a raised voice), enlarge the webcam (to half
+     the screen, or full screen for 1-3 s), in the preview and in Resolve (the clip's zoom and position); keep the
+     game's sound under the voice; zoom into what happens in the game (ClipKaro's event finder);
+   - **news:** names and places as lower thirds from the transcript, a headline bar for each story, date and place
+     cards, locator maps, archive footage labelled as archive, a neutral pace, no memes or sound effects;
+   - **films and short films:** scene by scene with continuity, J and L cuts, a colour look per scene, music shaped to
+     the scenes: a bigger step, after the others.
+4. **Test each kind** on one of your videos, and compare the choices in the studio's blind A/B tests.
+
+## 2. Avatar videos and voice cloning
 
 **What:** a video made without filming: a script read in your cloned voice, and a presenter (you, or an avatar)
 whose lips move with it. A smaller use for EditKaro: **fixing a word** you said wrong, or adding a missing line,
@@ -37,7 +73,7 @@ filmed; an avatar video has no footage.
 
 ---
 
-## 2. Made B-roll and hooks (text-to-video)
+## 3. Made B-roll and hooks (text-to-video)
 
 **What:** a shot nobody can find (a place, a thing, a mood) made by an AI video tool.
 **Today:** `todo.md` gives a ready prompt for such shots (things and places only, never a real film's scene or a real
@@ -49,7 +85,7 @@ labelled "made" in `credits.md`.
 
 ---
 
-## 3. Made background music
+## 4. Made background music
 
 **What:** music written for the video (the right length, ending on the beat).
 **Today:** your own licensed music folder.
@@ -59,7 +95,7 @@ run on 4 GB; the music still goes through the same ducking under your voice.
 
 ---
 
-## 4. Voice cleanup (noise and room echo)
+## 5. Voice cleanup (noise and room echo)
 
 **What:** take out fan noise, traffic and room echo from your voice.
 **Why it waits:** most phone recordings are clean enough, and a cleaner that is too strong makes the voice sound
@@ -69,7 +105,7 @@ only when the noise is measured above a set level, and an A/B test in the studio
 
 ---
 
-## 5. Fixing bad picture by itself
+## 6. Fixing bad picture by itself
 
 **What:** a dark or yellow recording brought back to normal (exposure, white balance), and phone HDR made to look
 right.
@@ -80,7 +116,7 @@ still change it. HDR and Samsung Log: a conversion when the edit copies are made
 
 ---
 
-## 6. Tightness per video
+## 7. Tightness per video
 
 **What:** how short the pauses are cut, set per kind of video (tight for explainers, loose for vlogs and podcasts).
 **Today:** one setting for all videos (`max_pause`, `pad`); a video can be loosened with `keep_pauses`.
@@ -89,7 +125,7 @@ blind A/B test in the studio to check it sounds right.
 
 ---
 
-## 7. Smaller ones
+## 8. Smaller ones
 
 | Idea | How we could do it |
 |---|---|
