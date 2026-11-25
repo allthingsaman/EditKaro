@@ -219,7 +219,7 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
 - [x] ✅ **The voice's level where takes meet** (every `qa`): a jump of 6 dB or more where a retake meets the next is
   listed. *Made-up sound in `tests/`; the trial has no retakes, so nothing was listed.*
 - [x] ✅ **Captions files:** `clean.srt`, `preview.srt` (with the cold open first) and `resolve/captions.srt`, broken at
-  pauses, sentence ends and commas, at most 2 lines of 42 letters. *The trial: 107 cues.*
+  pauses, sentence ends and commas, at most 2 lines of 42 letters. *The trial: 115 cues.*
 - [ ] 🧪 **Upload the `.srt` with a video on YouTube** (Subtitles > Upload file) and **import it in Resolve** (File >
   Import > Subtitle): do the lines read well and sit at the right times?
 - [ ] 👀 **The pop-ups' motion** (a fade in with a small slide up, a fade out): the trial's `preview.mp4` was made
