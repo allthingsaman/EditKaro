@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.3 (2026-11-25): purple cards in Resolve, anchors on the kept take
+- **A purple card clip on V2 in Resolve** wherever a picture is still needed (the owner's wish): at the purple marker,
+  exactly as long as the slot, covering what the real clip should cover (the whole frame; a vertical video's band
+  away from the face; a GIF slot's small box), saying what to add. Drop the clip on V2 over it. Full-frame PNGs in
+  `resolve/placeholders/` (like the pop-ups: no moving or scaling in Resolve); the preview keeps drawing its own cards.
+  `"resolve_placeholders": false` is the way back (markers only).
+- **Zooms, pop-ups, sounds and B-roll anchor on the take that stays.** A line that holds the words twice (a stumble
+  "make- makes", or two takes of one sentence where the first was cut) anchored on the first match, found it cut out,
+  and dropped the item without a word (the owner's first video lost a punch-in and a name card). The kept words are
+  searched first; an anchor stays when its first and last words do; `polish --check` now says when an anchor's
+  words were cut ("... skipped (anchor it on words that stay)").
+- Tests: 143 fast (2 new).
+
 ## 0.9.2 (2026-11-25): B-roll from unofficial and fan sources when nothing official shows it (the owner's rule)
 - **Official first; then anything suitable.** When no official source shows a moment, an unofficial upload of the real
   footage, or fan art, a fan edit or a fan video (a character only teased, a cameo of a film not out yet) is used:

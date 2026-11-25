@@ -513,6 +513,64 @@ def box_transform(box, W, H):
             'Tilt': round(-(box['cy'] - 0.5) * H, 1)}
 
 
+def with_placeholders(pdir, timeline, rdir):
+    """0.9.3 (the owner's wish): every picture still needed (a purple marker) is also a purple card clip on V2 of the
+    Resolve files, as long as its slot and covering what the real clip will cover: the whole frame, a GIF slot's small
+    box, a vertical video's band away from the face. Drop the real clip on V2 over it. Full-frame PNGs with the card
+    drawn in place (as the pop-ups are), so Resolve needs no moving or scaling. Only the Resolve files: preview.mp4
+    draws its own cards, and they never reach your finished video unless you leave one in. A copy of the timeline
+    comes back; settings "resolve_placeholders": false leaves them out."""
+    import copy
+    marks = [m for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] in ('purple', 'blue')]
+    d = rdir / 'placeholders'
+    shutil.rmtree(d, ignore_errors=True)
+    if not marks or not settings().get('resolve_placeholders', True):
+        return timeline, 0
+    from PIL import Image
+    from .preview import BLUE, PURPLE, card, card_text
+    tl = copy.deepcopy(timeline)
+    W, H = tl['width'], tl['height']
+    fr = rate(tl['fps'])
+    d.mkdir(parents=True)
+    taken = [(it['rec_f'], it['rec_f'] + it['len_f']) for it in tl['tracks'].get('V2') or []]
+    band = H > W and settings().get('vertical_broll', 'band') == 'band'
+    centres = None
+    n = 0
+    for k, mk in enumerate(marks):
+        f0 = int(mk['frame'])
+        nf = max(1, int(round(float(mk.get('dur') or 2.0) * float(fr))))
+        if any(a < f0 + nf and f0 < b for a, b in taken):
+            continue                                    # a placed clip is already there
+        small = mk['color'] == 'blue'
+        name = str(mk.get('id') or f'card-{k:03d}')
+        one = d / f'{name}-card.png'
+        if band and not small:                          # a landscape clip's band, in the half away from the face
+            from .polish import V_SAFE_Y, face_centres
+            centres = face_centres(pdir, timeline) if centres is None else centres
+            piece = next((q for q in timeline['tracks']['V1'] if q['rec_f'] <= f0 < q['rec_f'] + q['len_f']), None)
+            face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
+            bh = W * 9 / 16 / H
+            top = V_SAFE_Y[1] - bh if (face is None or face[1] < 0.5) else V_SAFE_Y[0]
+            w, h = card(one, card_text(mk), W, int(H * bh) // 2 * 2, PURPLE)
+            x, y = 0, int(H * top)
+        else:
+            w, h = card(one, card_text(mk), W, H, BLUE if small else PURPLE, small)
+            x, y = (W - w - W // 30, H // 20) if small else (0, 0)
+        frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        frame.alpha_composite(Image.open(one).convert('RGBA'), (x, y))
+        png = d / f'{name}.png'
+        frame.save(png)
+        one.unlink()
+        mid = f'placeholder-{name}'
+        tl['media'][mid] = {'path': str(png), 'kind': 'still', 'width': W, 'height': H, 'edit_copy': None}
+        tl['tracks'].setdefault('V2', []).append({
+            'media': mid, 'src_in': 0.0, 'src_out': nf / float(fr), 'rec_in': f0 / float(fr), 'rec_f': f0, 'len_f': nf,
+            'placeholder': True, 'label': f"{name} STILL NEEDED ({nf / float(fr):.1f} s): cover with your clip"})
+        n += 1
+    tl['tracks']['V2'].sort(key=lambda it: it['rec_f'])
+    return tl, n
+
+
 def resolve_plan(timeline, name, use_copies):
     """resolve/edit.json: everything the one-click script needs, in Resolve's own terms."""
     tl_fps = rate(timeline['fps'])
@@ -617,6 +675,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     name = f"{project.get('title') or pdir.name} (EditKaro)"
     from .timeline import with_cold_open
     shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
+    shown, n_cards = with_placeholders(pdir, shown, rdir)   # 0.9.3: purple cards on V2 where a picture is still needed
     tl_otio = otio_timeline(shown, name, use_copies)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies), encoding='utf-8')
@@ -664,6 +723,9 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        if n_cards:
+            print(f'   {n_cards} purple card(s) on V2 where a picture is still needed (resolve/placeholders/): drop your '
+                  'clip on V2 over each one (settings "resolve_placeholders": false: markers only)')
         print(f'   captions: resolve/captions.srt ({n_cues} cues; in Resolve: File > Import > Subtitle, then drag it onto '
               'the timeline)')
         print(f'   one-click build in Resolve: {edit_json.name}'

@@ -42,7 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .broll import find_words, word_kept, word_span
+from .broll import anchor_kept, find_words, word_kept, word_span
 from .common import CACHE, ROOT, die, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
 
 SR = 48000
@@ -283,11 +283,12 @@ def _anchor(an, words, lines, timeline):
     ln = lines.get(str((an or {}).get('line', '')).strip())
     if not ln:
         return f"line {(an or {}).get('line')} doesn't exist"
-    span = find_words(words, ln, an.get('say', '')) if an.get('say') else [ln['i0'], ln['i0']]
+    span = (find_words(words, ln, an.get('say', ''), kept=lambda i: word_kept(timeline, words[i]))
+            if an.get('say') else [ln['i0'], ln['i0']])
     if not span:
         return f"\"{an.get('say')}\" is not said in {an.get('line')}"
-    if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
-        return None                                   # cut out of the clean video: dropped quietly
+    if not anchor_kept(timeline, words, span):
+        return None                                   # cut out of the clean video: dropped (check() says so)
     kept = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
     return {'words': span, 't': round(word_span(timeline, words[span[0]])[0], 3),
             't_word_end': round(word_span(timeline, words[span[1]])[1], 3),
@@ -313,6 +314,8 @@ def check(pdir, quiet=False):
                 problems.append(f'{name}: {got}')
             elif got is None:
                 it['dropped'] = 'its words were cut out of the clean video'
+                notes.append(f"{name}: \"{(it.get('anchor') or {}).get('say')}\" was cut out of the clean video: skipped "
+                             f"(anchor it on words that stay)")
             else:
                 it['at'] = got
     for it in plan.get('sfx') or []:

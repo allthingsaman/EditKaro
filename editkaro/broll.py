@@ -126,12 +126,29 @@ def _norm(t):
     return re.sub(r'[^0-9a-zऀ-ॿ]', '', str(t).lower())
 
 
-def find_words(words, line, say):
-    """The word numbers [i0, i1] where `say` is said inside a line (sentences.json entry), or None."""
+def find_words(words, line, say, kept=None):
+    """The word numbers [i0, i1] where `say` is said inside a line (sentences.json entry), or None.
+    kept (a test of a word number: is it in the clean video?): the kept words are searched first, so a line that
+    holds the words twice (a cut take and the kept one: "That's what make- makes us human") anchors on the take that
+    stays (0.9.3; before, the first match won and the item was dropped as "cut out")."""
     want = [x for x in (_norm(t) for t in str(say).split()) if x]
     if not want:
         return None
-    ws = list(range(line['i0'], line['i1'] + 1))
+    if kept is not None:
+        span = _find_in(words, [i for i in range(line['i0'], line['i1'] + 1) if kept(i)], want)
+        if span:
+            return span
+    return _find_in(words, list(range(line['i0'], line['i1'] + 1)), want)
+
+
+def anchor_kept(timeline, words, span):
+    """An anchor stays in the clean video when its first and last words do (a short cut inside it is fine)."""
+    return word_kept(timeline, words[span[0]]) and word_kept(timeline, words[span[1]])
+
+
+def _find_in(words, ws, want):
+    if not ws:
+        return None
     toks = [_norm(words[i]['w']) for i in ws]
     best, at = 0.0, None
     for k in range(len(toks)):
@@ -341,12 +358,12 @@ def check_plan(pdir, quiet=False):
         if not ln:
             problems.append(f"{iid}: line {an.get('line')} doesn't exist")
             continue
-        span = find_words(words, ln, an.get('say', ''))
+        span = find_words(words, ln, an.get('say', ''), kept=lambda i: word_kept(timeline, words[i]))
         if not span:
             problems.append(f"{iid}: \"{an.get('say')}\" is not said in {an.get('line')}")
             continue
         it.pop('dropped', None)                         # (words brought back with `keep` bring the item back)
-        if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
+        if not anchor_kept(timeline, words, span):
             it['dropped'] = 'its words were cut out of the clean video'
             continue
         an['words'] = span

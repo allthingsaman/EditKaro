@@ -267,6 +267,44 @@ class StillMotion(unittest.TestCase):
             self.assertEqual((int(s['nb_read_frames']), s['width'], s['height']), (50, 320, 180))
 
 
+class ResolvePlaceholders(unittest.TestCase):
+    def test_a_purple_card_where_a_picture_is_still_needed(self):
+        """0.9.3, the owner's wish: in Resolve, a purple card clip on V2 shows where a picture is still needed, how long
+        and what part of the screen it covers; he drops the real clip over it."""
+        from PIL import Image
+        t = tl(4)                                                        # 16 s at 25 fps, 640 x 360
+        t['media']['b1'] = {'path': '/p/piece.mp4', 'kind': 'asset', 'fps': '24000/1001', 'duration': 9.0}
+        t['tracks']['V2'] = [{'media': 'b1', 'src_in': 1.0, 'src_out': 3.0, 'rec_in': 2.0, 'rec_f': 50, 'len_f': 50}]
+        t['markers'] = [
+            {'frame': 150, 'color': 'purple', 'by': 'broll', 'id': 'P7', 'name': 'P7 B-roll needed', 'dur': 2.4, 'what': 'Bharat Milap', 'note': 'x'},
+            {'frame': 250, 'color': 'blue', 'by': 'broll', 'id': 'G2', 'name': 'G2 GIF', 'dur': 2.0, 'what': 'a facepalm GIF', 'note': 'x'},
+            {'frame': 60, 'color': 'purple', 'by': 'broll', 'id': 'P3', 'name': 'P3', 'dur': 1.0, 'what': 'x', 'note': 'x'},  # V2 has a clip there
+            {'frame': 300, 'color': 'yellow', 'name': 'unsure', 'note': 'x'}]
+        with tempfile.TemporaryDirectory() as d:
+            rdir = Path(d) / 'resolve'
+            rdir.mkdir()
+            with mock.patch.object(export, 'settings', return_value={}):
+                shown, n = export.with_placeholders(Path(d), t, rdir)
+                self.assertEqual(n, 2)
+                cards = [it for it in shown['tracks']['V2'] if it.get('placeholder')]
+                self.assertEqual([(c['rec_f'], c['len_f']) for c in cards], [(150, 60), (250, 50)])
+                self.assertIn('P7 STILL NEEDED (2.4 s)', cards[0]['label'])
+                full = Image.open(shown['media'][cards[0]['media']]['path'])
+                gif = Image.open(shown['media'][cards[1]['media']]['path'])
+                self.assertEqual(full.size, (640, 360))
+                self.assertEqual(gif.size, (640, 360))                    # full frame, the box drawn in place
+                self.assertEqual(full.getpixel((320, 10))[3], 255)        # the whole frame is covered
+                self.assertEqual(gif.getpixel((100, 300))[3], 0)          # a GIF slot: only its box
+                self.assertGreater(gif.getpixel((560, 60))[3], 200)                 # (its box: nearly solid)
+                self.assertEqual(len(t['tracks']['V2']), 1)               # the timeline itself is not changed
+                plan = export.resolve_plan(shown, 'x', False)
+                self.assertEqual(sum(1 for c in plan['clips'] if c['track'] == 2), 3)
+            with mock.patch.object(export, 'settings', return_value={'resolve_placeholders': False}):
+                shown, n = export.with_placeholders(Path(d), t, rdir)
+            self.assertEqual(n, 0)
+            self.assertFalse((rdir / 'placeholders').exists())
+
+
 class ResolveFiles(unittest.TestCase):
     def zoomed(self):
         t = tl(2)
@@ -542,6 +580,46 @@ class LinesAtFrameEdges(unittest.TestCase):
         a, b = broll.word_span(t, {'w': 'x', 's': 12.0, 'e': 12.004})                   # a very short word
         self.assertAlmostEqual(a, 2.0, places=3)
         self.assertAlmostEqual(b, 2.004, places=3)
+
+
+class AnchorsOnTheKeptTake(unittest.TestCase):
+    def test_a_line_with_a_cut_take_anchors_on_the_take_that_stays(self):
+        """0.9.3, the owner's first own video: "That's what make- makes us human" (the stumble 'make' cut) and a line
+        with two takes of "even Arun Govil ..." (the first cut): the first match won, lay in the cut part, and the
+        zoom and the name were dropped without a word."""
+        say = "That's what make makes us human even Arun Govil young tha jab usne even Arun Govil young the jab unhonne"
+        words = [{'w': w, 's': 10.0 + k * 0.4, 'e': 10.3 + k * 0.4} for k, w in enumerate(say.split())]
+        cut = {2, 6, 7, 8, 9, 10, 11, 12}                               # 'make' and the first take of the second line
+        rng, a = [], None
+        for k in range(len(words) + 1):                                 # pieces of the kept words, in clean time
+            if k < len(words) and k not in cut:
+                a = k if a is None else a
+            elif a is not None:
+                rng.append((words[a]['s'] - 0.05, words[k - 1]['e'] + 0.05))
+                a = None
+        v1, t = [], 0.0
+        for s0, s1 in rng:
+            v1.append({'rec_in': t, 'rec_range': [s0, s1]})
+            t += s1 - s0
+        tl = {'tracks': {'V1': v1}}
+        lines = {'L1': {'n': 1, 'i0': 0, 'i1': 5}, 'L2': {'n': 2, 'i0': 6, 'i1': len(words) - 1}}
+        got = polish._anchor({'line': 'L1', 'say': "That's what makes us human"}, words, lines, tl)
+        self.assertEqual(got['words'], [0, 5])                         # a cut inside is fine: ends kept
+        got = polish._anchor({'line': 'L2', 'say': 'Arun Govil'}, words, lines, tl)
+        self.assertEqual(got['words'], [14, 15])                       # the kept take, not the first one (7-8)
+        self.assertIsNone(polish._anchor({'line': 'L2', 'say': 'young tha jab usne'}, words, lines, tl))
+        with tempfile.TemporaryDirectory() as d:                       # ... and check() says it was skipped
+            pdir = Path(d)
+            (pdir / 'transcript').mkdir()
+            (pdir / 'transcript' / 'words.json').write_text(json.dumps(words))
+            (pdir / 'transcript' / 'sentences.json').write_text(json.dumps(list(lines.values())))
+            (pdir / 'timeline.json').write_text(json.dumps(tl))
+            (pdir / 'polish.json').write_text(json.dumps({'zooms': [{'anchor': {'line': 'L2', 'say': 'young tha jab usne'}}]}))
+            with mock.patch.object(polish, 'sound_catalog', return_value=[]), \
+                    mock.patch.object(polish, 'music_tracks', return_value={}):
+                _, problems, notes = polish.check(pdir, quiet=True)
+        self.assertEqual(problems, [])
+        self.assertTrue(any('was cut out of the clean video: skipped' in n for n in notes), notes)
 
 
 class KindOfVideo(unittest.TestCase):

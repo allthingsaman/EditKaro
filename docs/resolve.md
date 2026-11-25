@@ -319,7 +319,7 @@ uses five colours:
 | **Red** | Something was removed here (a retake, a false start, dead air). Its name starts with the number from `review.md`, for example "#4 …". | Nothing, unless you want it back (7.5) |
 | **Yellow** | **Unsure: please check.** EditKaro wasn't certain about this cut. | Watch it first |
 | **Blue** | A GIF or meme could go here (Phase 3). | Add one if you like (7.6) |
-| **Purple** | B-roll (other pictures over your voice) is still needed here (Phase 3). | Add it later |
+| **Purple** | B-roll (other pictures over your voice) is still needed here (Phase 3). Since 0.9.3 a **purple card clip** also sits on V2 at that place, exactly as long as the slot and covering the part of the screen your clip should cover (the whole frame; on a vertical video the band; for a GIF its small box). It says what to add. | Drop your clip on V2 over the card (it replaces it); don't leave a card in the finished video |
 | **Green** | Do this by hand (Phase 4): a transition such as a dip to black, which a timeline file can't carry. | Add the transition named in the note |
 
 **Jump between markers:**
