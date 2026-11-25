@@ -2,6 +2,7 @@
 
     python run.py style movie-review --add "<channel link>"   remember a reference channel (after you confirm it)
     python run.py style movie-review --list [--videos 3]      pick each channel's latest long videos; you say OK
+    python run.py style movie-review --list --best             (0.9.0) its most-viewed ones instead (of the latest 60)
     python run.py style movie-review                          download small, measure, make Claude's packets
        (Claude: one editkaro-style-analyst helper per video reads work/<id>/input.txt + sheets -> labels.json)
     python run.py style movie-review --card                   numbers + labels -> style.json + style.md; deletes the videos
@@ -136,18 +137,54 @@ def latest_videos(url, n, look=20):
     return out
 
 
-def pick_videos(nd, n):
+BEST_LOOK = 60           # --best: the channel's latest 60 long videos are looked at ...
+
+
+def best_videos(url, n, look=BEST_LOOK, listing=None):
+    """... and the n with the most views for their channel (each with its views and how many times the channel's
+    middle video that is): the outliers, the edits that worked best. [{id, title, duration, views, ratio}]"""
+    if listing is None:
+        r = ytdlp('--flat-playlist', '--playlist-items', f'1:{look}', '--print',
+                  '%(id)s\t%(title)s\t%(duration)s\t%(live_status)s\t%(view_count)s', url.rstrip('/') + '/videos',
+                  timeout=600)
+        listing = r.stdout or ''
+    rows = []
+    for ln in listing.splitlines():
+        vid, title, dur, live, views = (ln.split('\t') + [''] * 5)[:5]
+        try:
+            dur, views = float(dur), int(float(views))
+        except ValueError:
+            continue
+        if dur > 300 and live in ('not_live', 'NA', '', 'None', 'was_live'):
+            rows.append({'id': vid, 'title': title, 'duration': dur, 'views': views})
+    if not rows:
+        return []
+    mid = sorted(r['views'] for r in rows)[len(rows) // 2] or 1
+    for r in rows:
+        r['ratio'] = round(r['views'] / mid, 1)
+    return sorted(rows, key=lambda r: r['views'], reverse=True)[:n]
+
+
+def pick_videos(nd, n, best=False):
     src = sources(nd)
     if not src['channels']:
         die('no reference channel yet: --add "<channel link>" first (after the owner confirms it)')
     for c in src['channels']:
-        if len(c.get('videos') or []) < n:
+        if best and c.get('pick') != 'best':            # the most-viewed instead of the latest (the old list is kept)
+            got = best_videos(c['url'], n)
+            if got:
+                c['videos_latest'] = c.get('videos') or []
+                c['videos'], c['pick'] = got, 'best'
+        elif not best and c.get('pick') == 'best':      # the way back: the latest again
+            c['videos'], c['pick'] = c.pop('videos_latest', []) or [], 'latest'
+        if len(c.get('videos') or []) < n and c.get('pick') != 'best':
             got = latest_videos(c['url'], n)
             have = {v['id'] for v in c.get('videos') or []}
             c['videos'] = (c.get('videos') or []) + [v for v in got if v['id'] not in have][:n - len(c.get('videos') or [])]
-        print(f"{c['name']} ({c['url']})")
+        print(f"{c['name']} ({c['url']})" + (' — the most-viewed of its latest long videos' if c.get('pick') == 'best' else ''))
         for v in c['videos']:
-            print(f"   {v['id']}  {fmt_ts(v['duration']).split('.')[0]:>8}  {v['title'][:80]}")
+            extra = f"  {v['views']:,} views ({v['ratio']}x its middle video)" if 'views' in v else ''
+            print(f"   {v['id']}  {fmt_ts(v['duration']).split('.')[0]:>8}  {v['title'][:70]}{extra}")
     save_json(nd / 'sources.json', src)
     total = sum(v['duration'] for c in src['channels'] for v in c['videos'])
     print(f'-> {sum(len(c["videos"]) for c in src["channels"])} videos, {total / 60:.0f} minutes. '
@@ -739,6 +776,8 @@ def main():
     ap.add_argument('--add', metavar='LINK', help='remember a reference channel (only after the owner confirmed it)')
     ap.add_argument('--list', action='store_true', help="pick each channel's latest long videos")
     ap.add_argument('--videos', type=int, default=3, help='videos per channel (default 3)')
+    ap.add_argument('--best', action='store_true', help="--list: each channel's most-viewed long videos (of its latest "
+                    f"{BEST_LOOK}) instead of its latest; --list without it goes back to the latest")
     ap.add_argument('--card', action='store_true', help='make style.json and style.md; delete the downloads')
     ap.add_argument('--show', action='store_true')
     ap.add_argument('--override', metavar='FIELD=VALUE')
@@ -752,7 +791,7 @@ def main():
     if a.add:
         add_channel(nd, a.add)
     elif a.list:
-        pick_videos(nd, a.videos)
+        pick_videos(nd, a.videos, best=a.best)
     elif a.show:                                   # (also writes style.md again: after the habits are summed up)
         text = stylecard.render_md(stylecard.load(nd))
         (nd / 'style.md').write_text(text, encoding='utf-8')

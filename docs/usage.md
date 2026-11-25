@@ -67,6 +67,7 @@ python run.py cut <project> --merge     # first join the helpers' takes-parts/pa
 ### render: the preview
 ```
 python run.py render <project> [--jump-zoom | --no-jump-zoom] [--encoder auto|nvenc|x264] [--size 1080] [--anyway]
+                               [--captions | --no-captions]
 ```
 `--size 1080`: a smaller preview of a 4K recording (faster). An edit with B-roll or finishing touches renders only
 after you approved its storyboard (0.7.0); `--anyway` renders it without ("just render it"). `clean.mp4` is always the
@@ -97,13 +98,28 @@ Then `cut`, `render`, `export` and `qa` again.
 ### qa: the automatic check
 ```
 python run.py qa <project>
+python run.py qa <project> --listen     # 0.8.0: also hear every join again, and check picture and sound are in sync
 ```
-Writes `qa.txt`: FAIL (fix first), check (look at it), ok.
+Writes `qa.txt`: FAIL (fix first), check (look at it), ok. Every `qa` also checks that your voice keeps its level
+where one take meets the next (a jump of 6 dB or more: said louder or softer the second time). `--listen` is the
+check of the finished file, like an editor watching the export: the sound around every cut is written down again by
+the speech model (a word cut in half, a missing word, a stray piece of a removed word are listed), and pieces spread
+over the video are matched against your recording, sound and picture (more than a frame off is a FAIL). It takes a
+minute or two on the graphics card; its results stay in `qa` until `clean.mp4` changes.
+
+### Captions (0.8.0)
+Every `render` writes the captions as subtitle files: `clean.srt` (for clean.mp4), `preview.srt` (for preview.mp4,
+with the cold open first) and, with `export`, `resolve/captions.srt` (in Resolve: File > Import > Subtitle, then drag
+it onto the timeline). Upload the `.srt` with your video on YouTube (Subtitles > Upload file): viewers can switch it on
+or off, and YouTube reads it. Lines of at most 42 letters, two at most, broken at pauses, sentence ends and commas.
+**Burned in** (part of the picture): `render <project> --captions` (or `--no-captions`); by default only vertical
+videos get them (they play muted in feeds), settings `"burn_captions"`.
 
 ### style: the style card (Phase 2)
 ```
 python run.py style movie-review --add "https://www.youtube.com/@Channel"   # a channel you confirmed
 python run.py style movie-review --list --videos 3     # its latest long videos (no Shorts, no live streams)
+python run.py style movie-review --list --best         # 0.9.0: its most-viewed long videos instead (of the latest 60)
 python run.py style movie-review                       # download small (480p), measure, make Claude's packets
 python run.py style movie-review --card                # the card; the downloaded videos are deleted
 python run.py style movie-review --show | --confirm | --override memes.per_min=0.5 --why "..."
@@ -193,6 +209,28 @@ On the page: every decision (unsure first) with Play, Approve, Swap, Remove; a t
 "Remove this" for a stretch you mark, "Show something here" for a B-roll wish; Apply (a 540p preview in the background),
 Undo, Full render, Make shorts; the A/B tests and Rules tabs. Keys: Space, A, S, R, J, K.
 
+### look: contact sheets of the footage (0.9.0)
+```
+python run.py look <project> [--every 10]
+```
+A picture every 10 s of clean.mp4 (or of your recording, before the cut), 30 to a sheet (`look/sheet-NN.jpg`, each
+numbered with its time), and `look/index.txt` with the words said at each. For the kinds of video where the picture
+decides the edit (vlog, tutorial, gaming, documentary, explainer), the B-roll and polish inputs ask Claude to look at
+them first. About 1,500 tokens a sheet (a 20-minute video: 4 sheets).
+
+### Vertical videos (0.9.0)
+A 9:16 recording is edited as one: the pop-ups go high up and centred, inside the area the apps (Shorts, Reels) leave
+clear (about x 90-930, y 200-1560 on 1080 x 1920); a landscape B-roll clip becomes a full-width band in the half away
+from your face, so your face stays on screen (settings `"vertical_broll": "full"`: the whole frame instead); captions
+are burned in by default; the playbook's "Vertical videos" rules are read by the planners; the storyboard's stills are
+tall. In Resolve the band travels through the one-click script (the clip fitted to the width, moved up or down).
+
+### HDR video (0.9.0)
+`ingest` notices HDR video (HLG or HDR10/HDR10+, from the file's colour information) and says so: on normal screens and
+as a normal YouTube video it looks washed out or too bright. Best: record with HDR off. Already recorded: convert it in
+Resolve ([resolve.md](resolve.md), "HDR and Log video"). A phone's Log mode carries no such tag in the file: tell Claude
+if you recorded in Log.
+
 ### Helpers
 ```
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
@@ -228,6 +266,11 @@ Your defaults. Change a value, save, and the next command uses it.
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
 | `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups. Hindi text keeps Poppins when your font has no Hindi letters |
+| `burn_captions` | `"vertical"` | 0.8.0: captions burned into preview.mp4: `"vertical"` (vertical videos only), `true` or `false`. The `.srt` files are always written |
+| `captions_script` | `"as_heard"` | 0.8.0: `"roman"` writes Devanagari words of the captions in Roman letters (roughly) |
+| `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
+| `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
+| `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches renders only after you approve its storyboard; `false`: render straight away (as before 0.7.0) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |

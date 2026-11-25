@@ -286,6 +286,87 @@ class EndToEnd(unittest.TestCase):
         self.assertGreater(np.abs(x).max(), 0.05)                               # the 1 kHz sound is there at its cue
 
 
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'no ffmpeg')
+class VerticalEndToEnd(unittest.TestCase):
+    """0.9.0: a vertical (9:16) video: a landscape picture on V2 becomes a band (the face stays visible), the pop-up
+    sits inside the apps' clear area, captions are burned in by default, and qa passes."""
+
+    def test_a_vertical_video(self):
+        import numpy as np
+        from PIL import Image
+        sys.path.insert(0, str(ROOT))
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            out = d / 'output'
+            video = d / 'tall.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x204060:s=360x640:r=25:d=8',
+                            '-f', 'lavfi', '-i', 'sine=f=220:d=8:sample_rate=48000', '-shortest', '-c:v', 'libx264',
+                            '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
+            env = {'EDITKARO_SETTINGS': str(d / 's.json')}
+            (d / 's.json').write_text(json.dumps({'sounds_folder': str(d / 'none'), 'music_folder': str(d / 'none'),
+                                                  'brand_folder': str(d / 'none'), 'builtin_sounds': False}))
+            code, log = run('ingest', str(video), '--name', 'tall', '--no-transcribe', out_dir=out, **env)
+            self.assertEqual(code, 0, log)
+            pdir = out / 'tall'
+            os.environ['EDITKARO_OUTPUT'] = str(out)
+            from editkaro.transcribe import write_transcript
+            project = json.loads((pdir / 'project.json').read_text(encoding='utf-8'))
+            write_transcript(pdir, line('Aaj hum ek nayi film ki baat karenge', 0.5) + line('Ye film bahut acchi hai', 4.0),
+                             project)
+            (pdir / 'sounds.json').write_text(json.dumps({'v': 1, 'model': True, 'clap': [], 'cough': [], 'laughter': [],
+                                                          'noise': [], 'music': []}), encoding='utf-8')
+            for args in (('takes',),):
+                code, log = run(*args, 'tall', out_dir=out, **env)
+                self.assertEqual(code, 0, log)
+            takes = json.loads((pdir / 'takes.json').read_text(encoding='utf-8'))
+            (pdir / 'cut.json').write_text(json.dumps({'decisions': [{'group': g['id'], 'keep': 'all', 'sure': True}
+                                                                     for g in takes['groups']]}), encoding='utf-8')
+            code, log = run('cut', 'tall', out_dir=out, **env)
+            self.assertEqual(code, 0, log)
+            # a landscape picture on V2 (as B-roll would place it), full screen
+            pic = d / 'poster.png'
+            Image.new('RGB', (640, 360), (230, 40, 40)).save(pic)
+            tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+            self.assertEqual((tl['width'], tl['height']), (360, 640))
+            tl['media']['a1'] = {'path': str(pic), 'kind': 'still', 'asset': 'x', 'fps': None, 'duration': None, 'edit_copy': None}
+            tl['tracks']['V2'] = [{'media': 'a1', 'src_in': 0.0, 'src_out': 2.0, 'rec_in': 4.0, 'rec_f': 100, 'len_f': 50,
+                                   'plan': 'P1', 'layout': 'full', 'still': True, 'label': 'P1 a poster'}]
+            (pdir / 'timeline.json').write_text(json.dumps(tl), encoding='utf-8')
+            (pdir / 'credits.md').write_text('- P1 at 0:04.0-0:06.0: a poster. your own file.\n', encoding='utf-8')
+            (pdir / 'polish.json').write_text(json.dumps({'text': [{'id': 'T01', 'anchor': {'line': 'L1', 'say': 'nayi film'},
+                                                                    'text': 'Nayi Film (2026)', 'kind': 'film_title'}],
+                                                           'brand': {'logo': False, 'outro': False}}), encoding='utf-8')
+            for args in (('polish', '--build'), ('storyboard',), ('storyboard', '--approve'), ('render',),
+                         ('export', '--originals'), ('qa',)):
+                code, log = run(args[0], 'tall', *args[1:], out_dir=out, **env)
+                self.assertEqual(code, 0, f'{args}: {log}')
+            self.assertIn('0 to fix', log)
+            tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+            v2 = tl['tracks']['V2'][0]
+            self.assertTrue(v2['box']['band'])                               # a band, not the whole frame
+            top = v2['box']['cy'] - v2['box']['h'] / 2
+            self.assertAlmostEqual(v2['box']['h'], 360 * 360 / 640 / 640, delta=0.01)
+            box = np.array(Image.open(tl['media'][tl['tracks']['V3'][0]['media']]['path']))[:, :, 3]
+            ys, xs = np.nonzero(box)
+            self.assertGreaterEqual(xs.min(), 360 * 90 / 1080 - 1)          # the pop-up inside the clear area
+            self.assertLessEqual(xs.max(), 360 * 930 / 1080 + 1)
+            self.assertGreaterEqual(ys.min(), 640 * 200 / 1920 - 1)
+            self.assertLessEqual(ys.max(), 640 * 1560 / 1920)
+
+            def frame(t):
+                r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(pdir / 'preview.mp4'), '-frames:v', '1',
+                                    '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+                return np.frombuffer(r.stdout, np.uint8).reshape(640, 360, 3).astype(int)
+            f = frame(4.8)
+            band_y = int((top + v2['box']['h'] / 2) * 640)
+            self.assertGreater(f[band_y, 180, 0], 150)                       # the red picture in its band ...
+            outside = int(top * 640) - 20 if top > 0.3 else int((top + v2['box']['h']) * 640) + 20
+            self.assertLess(f[outside, 10, 0], 120)                           # ... the video around it
+            self.assertTrue((pdir / 'preview.srt').exists() and (pdir / 'resolve' / 'captions.srt').exists())
+            f = frame(1.5)                                                   # captions burned in (vertical: by default)
+            self.assertGreater(f[300:560, :, :].max(), 230)
+
+
 @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
 class StyleCardEndToEnd(unittest.TestCase):
     """Phase 2 from a drawn "channel video" to the card: cuts, frames, sounds, Claude's packet, scripted labels,

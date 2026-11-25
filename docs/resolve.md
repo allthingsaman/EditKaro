@@ -427,6 +427,23 @@ editing, use way B.
 On Linux, if you made the copies with `--used-only`, the removed pieces point at your original phone
 files. Resolve can't play them there. Use way A, or make full copies.
 
+### 7.5b Captions (0.8.0)
+EditKaro writes `resolve/captions.srt`. **File > Import > Subtitle**, pick it, then drag it from the Media Pool onto
+the timeline: a subtitle track appears above the video, every line editable. To burn them into the picture on export:
+Deliver page, Subtitle Settings, "Export Subtitle", "Burn into video". For YouTube, upload the `.srt` instead (viewers
+can switch it off).
+
+### 7.5c HDR and Log video (0.9.0)
+If `ingest` said your video is **HDR** (HLG or HDR10+), or you recorded in **Log**: the picture looks washed out
+(Log) or too bright (HDR) until it is converted to normal video (Rec.709).
+1. Color page, select all clips (Ctrl+A in the thumbnails).
+2. Effects (top right), search "Color Space Transform", drag it onto the first node.
+3. For HDR: Input Color Space Rec.2020 (or Rec.2100), Input Gamma Rec.2100 HLG (or ST2084 for HDR10/HDR10+); Output
+   Color Space Rec.709, Output Gamma Gamma 2.4; Tone Mapping: Simple, so bright skies don't clip.
+4. For Samsung Log: instead of the transform, use Samsung's official Log-to-Rec.709 LUT (from Samsung's website):
+   right-click the node, LUT, then the file you added to Resolve's LUT folder.
+Easiest of all: record with HDR off (on the S25: Pro Video, HDR10+ off) for videos you'll edit.
+
 ### 7.6 Adding a GIF or meme above your face (at a blue marker)
 
 Blue markers arrive with Phase 3. You can still do this by hand anywhere.

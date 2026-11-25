@@ -35,7 +35,15 @@ goes into [test.md](test.md); you test everything once before the first stable r
 - **0.7.0:** the storyboard: three directions and three openings to choose from (as recorded, a stronger start, a
   cold open), and a page with a still of every beat to approve before the long render.
 
-**The first stable release** comes once you have tested everything with your own recording ([test.md](test.md)).
+- **0.8.0:** checking the finished file (every join heard again, picture-sound sync, the voice's level where takes
+  meet), captions (`.srt` always; burned in for vertical videos or when asked), pop-ups that slide and fade in.
+
+- **0.9.0:** vertical videos (pop-ups in the apps' clear area, landscape clips as a band away from the face, captions
+  burned in, the short-form rules), contact sheets of the footage for vlogs, tutorials, games and documentaries, HDR
+  noticed at ingest, built-in sound effects, a style card from a channel's most-viewed videos.
+
+Every idea from the guide that the owner said yes to is now built. **The first stable release** comes once you have
+tested everything with your own recording ([test.md](test.md)).
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
@@ -44,8 +52,8 @@ most valuable first, each as its own version with tests and docs:
 | Version | What |
 |---|---|
 | 0.7.0 ✅ | **The storyboard before rendering:** three directions and three hooks to choose from, then a page in the studio with a still per beat; approve or change beats; the long render only after your yes |
-| 0.8.0 | **Checking the finished file:** the joins heard again, picture and sound in sync, frames around cuts, the hook, a score; the energy around each cut. **Captions:** an `.srt` always, burned-in captions for vertical videos (from ClipKaro). **Text that animates in** (pop, slide, fade) in the preview, and Resolve's own animated titles through the one-click script |
-| 0.9.0 | **Vertical videos** (safe zones, split and face-bubble layouts, short-form rules); **contact sheets of raw footage** for vlogs, tutorials, gaming and documentaries (and HDR / Log phone video noticed); **built-in sound effects** made by code; a style card from a channel's **most-viewed** videos (an option) |
+| 0.8.0 ✅ | **Checking the finished file:** every join heard again by the speech model, picture and sound in sync (`qa --listen`), the voice's level where takes meet (every `qa`). **Captions:** an `.srt` always, burned in for vertical videos or when asked. **Pop-ups that slide and fade in** (the preview). *Left for later:* a check of the frames around each cut, a single score, and Resolve's own animated titles through the one-click script (they need testing inside Resolve first) |
+| 0.9.0 ✅ | **Vertical videos** (the apps' clear area for pop-ups, landscape clips as a band away from the face, captions burned in, the playbook's short-form rules; split-screen and face-bubble layouts left for later); **contact sheets of the footage** for vlogs, tutorials, games, documentaries and explainers (`look`), and HDR noticed at ingest (Log can't be told from the file); **built-in sound effects** made by code; a style card from a channel's **most-viewed** videos (`style --list --best`) |
 
 Ideas for after that (avatar videos and voice cloning, made B-roll and music, voice cleanup, fixing bad picture ...):
 [future-enhancements.md](future-enhancements.md).

@@ -99,4 +99,7 @@ blind A/B test in the studio to check it sounds right.
 | **Split screens** (you and the film side by side) | a polish layout like the side box, with both pictures cropped to half the frame |
 | **A Lua version of the one-click script** | only if the free Resolve refuses the Python script on some computer: the same steps in Lua, which every Resolve runs |
 | **Chapters and the description written for you** | from the sections in polish.json and `credits.md`, handed to PostKaro |
+| **Animated titles in Resolve** (the pop-ups as Resolve's own text, still editable there) | the one-click script inserts a Fusion title per pop-up and sets its words; needs trying inside Resolve first (the preview already animates them) |
+| **The frames around each cut and one score** | compare the last frame before and the first after each cut (a tiny head move without a zoom looks like a glitch); sum every check into one number for the report |
+| **More vertical layouts** (the speaker small in a bubble over a full-screen clip; a split screen with the face moved into the lower half) | a second copy of V1 on a higher track, scaled into a circle or half (the preview by ffmpeg, Resolve by the one-click script's zoom and position); first test the band layout on your own vertical videos |
 | **More languages** | only Hindi, Hinglish and English for now, on purpose |

@@ -82,7 +82,10 @@ python3 run.py render <project>       # clean.mp4 (background for long videos: a
 python3 run.py export <project>       # resolve/timeline.otio, timeline.xml, removed.otio
 python3 run.py qa <project>           # FAIL / check / ok
 ```
-Fix any FAIL (it says how) before showing the owner. `render` uses the jump zoom setting from
+Fix any FAIL (it says how) before showing the owner. For the version the owner will finish or post, also run
+`python3 run.py qa <project> --listen` once (every join heard again by the speech model, and picture-sound sync; a
+minute or two on the GPU; a heavy job: alone). Listen to each join it lists (`find` the words) and fix it with
+`keep` / `remove` when a word really is cut or a piece of a removed word is left. `render` uses the jump zoom setting from
 settings.json (on: a subtle zoom on every other piece of clean.mp4; the Resolve timeline always gets
 plain cuts).
 
@@ -101,7 +104,8 @@ and openings and, after B-roll and polish, the storyboard before the long render
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;
 - the **unsure** items (yellow markers) and the "please check by watching" list, with clean-video times;
 - where the files are: `clean.mp4`, `review.md`, `resolve/timeline.otio` (and how to import it:
-  `docs/resolve.md`, "Importing EditKaro's timeline");
+  `docs/resolve.md`, "Importing EditKaro's timeline"), and the captions (`clean.srt`; for YouTube: Subtitles > Upload
+  file);
 - how to change anything: "keep #12" brings a removal back; "remove 3:12-3:15" takes something out.
 Don't paste review.md; point to it.
 

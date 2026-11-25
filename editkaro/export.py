@@ -621,6 +621,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies), encoding='utf-8')
     edit_json, script = write_resolve_plan(pdir, shown, name, use_copies)
+    from .captions import write_all
+    n_cues = write_all(pdir, timeline)                  # 0.8.0: resolve/captions.srt (File > Import > Subtitle)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
     full_copies = use_copies and not any(m.get('edit_copy_map') for m in timeline['media'].values())
     rem = removed_items(timeline)
@@ -662,6 +664,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        print(f'   captions: resolve/captions.srt ({n_cues} cues; in Resolve: File > Import > Subtitle, then drag it onto '
+              'the timeline)')
         print(f'   one-click build in Resolve: {edit_json.name}'
               + (f'; the script is in Resolve (Workspace > Scripts > EditKaro): {script}' if script else
                  f'; copy editkaro/resolve_build.py into {scripts_folder()} as EditKaro.py'))

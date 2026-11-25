@@ -240,7 +240,7 @@ def encode_audio(voice_wav, out_m4a, duration):
     return finish_audio(voice_wav, out_m4a, duration, pre=VOICE_CHAIN)
 
 
-def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=False):
+def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=False, captions=None):
     cfg = settings()
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
@@ -303,10 +303,15 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     shutil.rmtree(work, ignore_errors=True)
     if not quiet:
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
+    from .captions import burn_wanted, write_all
+    burn = burn_wanted(timeline, captions)
     if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'A2', 'A3')) or timeline.get('outro') \
-            or timeline.get('cold_open') or any(m.get('by') == 'broll' for m in timeline['markers']):
+            or timeline.get('cold_open') or burn or any(m.get('by') == 'broll' for m in timeline['markers']):
         from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards
-        make_preview(pdir, timeline, out, enc_args, quiet=quiet)
+        make_preview(pdir, timeline, out, enc_args, quiet=quiet, captions=burn)
+    elif (pdir / 'preview.mp4').exists():               # an old preview that no longer matches the edit
+        (pdir / 'preview.mp4').unlink()
+    write_all(pdir, timeline, quiet=quiet)              # 0.8.0: clean.srt, preview.srt, resolve/captions.srt
     return out
 
 
@@ -319,9 +324,13 @@ def main():
     ap.add_argument('--encoder', default=None, help='auto, nvenc or x264 (default: settings.json)')
     ap.add_argument('--size', type=int, default=None, help='picture height for a smaller preview, e.g. 1080')
     ap.add_argument('--anyway', action='store_true', help="render without an approved storyboard (\"just render it\")")
+    c = ap.add_mutually_exclusive_group()
+    c.add_argument('--captions', dest='captions', action='store_true', default=None,
+                   help='burn the captions into preview.mp4 (default: settings "burn_captions", vertical videos only)')
+    c.add_argument('--no-captions', dest='captions', action='store_false')
     a = ap.parse_args()
     pdir = project_dir(a.project)
-    render(pdir, a.jump_zoom, a.encoder, a.size, anyway=a.anyway)
+    render(pdir, a.jump_zoom, a.encoder, a.size, anyway=a.anyway, captions=a.captions)
     print(f'next: python run.py export {pdir.name}   then   python run.py qa {pdir.name}')
 
 

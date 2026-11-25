@@ -107,6 +107,15 @@ def download(url, pdir):
     return found[0]
 
 
+HDR_TRANSFER = {'smpte2084': 'HDR10 / HDR10+', 'arib-std-b67': 'HLG'}
+
+
+def hdr_of(info):
+    """'HLG' or 'HDR10 / HDR10+' for an HDR video (its colour transfer), else None. (0.9.0: noticed and said; a
+    phone's Log footage carries no such tag, so it can't be told from the file.)"""
+    return HDR_TRANSFER.get(str(info.get('color_transfer') or '').lower())
+
+
 def describe(path):
     """Everything EditKaro keeps about one source file."""
     info = probe(path)
@@ -127,7 +136,8 @@ def describe(path):
             'fps': rate_str(timeline_rate(info, vfr)), 'vfr': vfr, 'vfr_check': why,
             'audio_codec': info['audio'][0]['codec'], 'audio_tracks': len(info['audio']),
             'sample_rate': info['audio'][0]['sample_rate'], 'mic_track': mic,
-            'size': Path(path).stat().st_size}
+            'size': Path(path).stat().st_size, 'hdr': hdr_of(info),
+            'bit_depth': 10 if '10' in str(info.get('pix_fmt') or '') else 8}
 
 
 def write_audio16k(sources, dst):
@@ -212,6 +222,8 @@ def ingest(files, name=None, force=False):
                 src['codec'] or '?', src['audio_codec'] or '?']
         if src['vfr']:
             tags.append('VARIABLE frame rate')
+        if src.get('hdr'):
+            tags.append(f"HDR ({src['hdr']})")
         if src['mic_track'] is not None:
             tags.append(f"microphone on track {src['mic_track'] + 1}")
         print(f"-> part {k + 1}: {src['name']}  {fmt_ts(src['duration'])}  ({', '.join(tags)})", flush=True)
@@ -226,6 +238,11 @@ def ingest(files, name=None, force=False):
     if any(s['vfr'] for s in sources):
         print('   ! a VARIABLE frame rate (usual for phones): DaVinci Resolve can drift out of sync on it, so '
               '`export` makes constant-frame-rate copies for Resolve (on every system)')
+    if any(s.get('hdr') for s in sources):
+        print('   ! HDR video (' + ', '.join(sorted({s['hdr'] for s in sources if s.get('hdr')})) + '): on normal screens '
+              'and on YouTube as a normal video it looks washed out or too bright. Best: record with HDR off (on the '
+              'S25: Pro Video, HDR10+ off). Already recorded: in Resolve, set the timeline to Rec.709 and convert '
+              'the clips (Color page: a Color Space Transform, Rec.2100 HLG or ST2084 to Rec.709); docs/resolve.md.')
     project = {
         'name': pdir.name, 'title': Path(paths[0]).stem if len(paths) == 1 else pdir.name,
         'created': datetime.now().isoformat(timespec='seconds'), 'sources': sources,

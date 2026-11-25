@@ -13,6 +13,9 @@ per sentence (the planner) and contact sheets (the judge).
 - **The kind of video** (project.json `"genre"`; `data/editing-playbook.md`): the planner follows the playbook's
   B-roll rules and that kind's section; the movie-review style card applies only to reviews and talking heads.
 - The project has a clean cut (`timeline.json`): if not, run Phase 1 first (the `edit-video` skill).
+- **Where the picture decides** (vlog, tutorial, gaming, documentary, explainer; the input's THE PICTURE line):
+  `python run.py look <project>` and read `look/sheet-*.jpg` (with `look/index.txt`) before planning, and tell the
+  planner helpers to read them too.
 - **The film being reviewed:** `project.json` → `"film": {"title": "...", "year": 2026}`. If the transcript doesn't
   make it clear, ask the owner once, then write it into project.json.
 - The style card (`styles/movie-review/style.json`): used when present; without it, built-in defaults (say so).

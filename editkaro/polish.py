@@ -80,6 +80,11 @@ LOGO_ALPHA, OUTRO_MAX_S = 0.7, 20.0
 KB_ZOOM_PER_S = 0.03                     # still-picture motion when switched on without a card value
 DIP_S = 0.4                              # a dip to black: 0.2 s out, 0.2 s in
 PIP_SCALE = 0.40
+# vertical videos (0.9.0): the apps (Shorts, Reels) cover the right edge (buttons), the bottom (names, captions) and
+# the top bar; on 1080 x 1920 the clear area is about x 90-930, y 200-1560
+V_SAFE_X, V_SAFE_Y = (90 / 1080, 930 / 1080), (200 / 1920, 1560 / 1920)
+V_TEXT_Y = 0.16                          # pop-ups: high up, under the top bar
+# a landscape clip as a band: at the top of the clear area, or ending at its bottom (the half away from the face)
 
 
 # ---------------------------------------------------------------- folders and sounds
@@ -90,7 +95,7 @@ def _has_files(p, exts=AUDIO_EXTS + ('.png', '.mp4', '.mov')):
 
 def folder(kind):
     """Where sounds / music / brand files are: settings.json, else EditKaro's own folder, else ClipKaro's next
-    to EditKaro (when EditKaro's is empty)."""
+    to EditKaro (when EditKaro's is empty); for sounds, last of all the built-in ones made by code (synth.py)."""
     s = settings().get(f'{kind}_folder')
     if s:
         return Path(s).expanduser()
@@ -101,6 +106,9 @@ def folder(kind):
         p = ROOT.parent / sib / kind
         if _has_files(p):
             return p
+    if kind == 'sounds' and settings().get('builtin_sounds', True):   # 0.9.0: simple sounds made by code
+        from .synth import folder as builtin
+        return builtin()
     return own
 
 
@@ -247,8 +255,11 @@ def make_input(pdir, quiet=False):
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
     from .broll import instruction_lines, spoken_instructions
     from .common import direction_line
+    from .look import line_for_planners
     if direction_line(pdir):
         out.insert(2, direction_line(pdir))
+    if line_for_planners(pdir):
+        out.insert(-1, line_for_planners(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
     for ln, ws, a, b in rows:
@@ -518,18 +529,23 @@ def text_png(path, text, W, H, side='left', kind='other', accent=(255, 214, 10))
     from PIL import Image, ImageDraw
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    size = max(24, int(H * (0.052 if kind in ('film_title', 'number') else 0.045)))
+    tall = H > W
+    x_lo, x_hi = (int(W * V_SAFE_X[0]), int(W * V_SAFE_X[1])) if tall else (int(W * SAFE), int(W * (1 - SAFE)))
+    size = max(24, int((W * 0.055) if tall else H * (0.052 if kind in ('film_title', 'number') else 0.045)))
     font = font_for(text, size)
     tw = d.textlength(text, font=font)
-    while tw > W * (0.9 - 2 * SAFE) and size > 18:
+    while tw > (x_hi - x_lo) * 0.9 - size and size > 18:
         size = int(size * 0.9)
         font = font_for(text, size)
         tw = d.textlength(text, font=font)
     asc, desc = font.getmetrics()
     pad, bar = int(size * 0.45), max(4, int(size * 0.14))
     bw, bh = int(tw + 2 * pad + bar), int(asc + desc + 1.2 * pad)
-    x = int(W * SAFE) if side == 'left' else int(W * (1 - SAFE) - bw)
-    y = int(H * (1 - SAFE * 1.6) - bh)
+    if tall:                                            # a vertical video: high up and centred, clear of the apps'
+        x, y = (x_lo + x_hi - bw) // 2, int(H * V_TEXT_Y)  # buttons (right, bottom) and captions (lower middle)
+    else:
+        x = x_lo if side == 'left' else x_hi - bw
+        y = int(H * (1 - SAFE * 1.6) - bh)
     d.rounded_rectangle([x, y, x + bw, y + bh], radius=int(size * 0.18), fill=(12, 12, 16, 205))
     d.rectangle([x, y + int(bh * 0.18), x + bar, y + bh - int(bh * 0.18)], fill=accent + (255,))
     d.text((x + bar + pad, y + (bh - asc - desc) / 2), text, font=font, fill=(255, 255, 255, 255))
@@ -824,6 +840,32 @@ def build(pdir, quiet=False):
         it['layout'], it['side_by'] = 'side', 'polish'
         it['box'] = {'scale': PIP_SCALE, 'cx': round(1 - SAFE - PIP_SCALE / 2 if right else SAFE + PIP_SCALE / 2, 4),
                      'cy': round(0.5 - 0.05, 4)}
+    # 0b. a vertical video: a landscape B-roll clip as a full-width band in the half away from your face (your face
+    # stays on screen; settings "vertical_broll": "full" keeps the whole frame, blurred around the clip)
+    if H > W and cfg.get('vertical_broll', 'band') == 'band':
+        n_band = 0
+        for it in v2s:
+            if it.get('layout', 'full') != 'full':
+                continue
+            m = timeline['media'][it['media']]
+            mw, mh = m.get('width'), m.get('height')
+            if not (mw and mh) and m.get('kind') == 'still':
+                try:
+                    from PIL import Image
+                    mw, mh = Image.open(m['path']).size
+                except OSError:
+                    mw = mh = None
+            if not (mw and mh) or mw <= mh:
+                continue
+            piece = next((q for q in timeline['tracks']['V1'] if q['rec_f'] <= it['rec_f'] < q['rec_f'] + q['len_f']), None)
+            face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
+            bh = W * mh / mw / H                         # the band's height, as a share of the frame's
+            top = V_SAFE_Y[1] - bh if (face is None or face[1] < 0.5) else V_SAFE_Y[0]
+            it['layout'], it['side_by'] = 'side', 'polish'
+            it['box'] = {'scale': 1.0, 'cx': 0.5, 'cy': round(top + bh / 2, 4), 'band': True, 'h': round(bh, 4)}
+            n_band += 1
+        if n_band:
+            report.append(f'vertical video: {n_band} landscape B-roll clip(s) as a band away from your face')
     # 1. zooms
     beats = [(z['at']['t'], z['at']['t_end'], z.get('why', ''), k) for k, z in enumerate(plan.get('zooms') or []) if z.get('at')]
     timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline))

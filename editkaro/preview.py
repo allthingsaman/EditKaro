@@ -14,7 +14,7 @@ import subprocess
 from fractions import Fraction
 from pathlib import Path
 
-from .common import die, fmt_ts, rate
+from .common import die, fmt_ts, load_json, rate
 
 BATCH = 12
 PURPLE, BLUE = (150, 60, 200), (40, 120, 230)
@@ -87,6 +87,9 @@ def card(path, text, W, H, color, small=False):
     return w, h
 
 
+TEXT_IN_S, TEXT_OUT_S = 0.25, 0.15      # the pop-ups' fade in (with the slide) and out
+
+
 def overlays(timeline, work):
     """[(kind, input args, t0, t1, filter for the input, x, y)] for every V2 item and placeholder card."""
     W, H = timeline['width'], timeline['height']
@@ -100,24 +103,34 @@ def overlays(timeline, work):
             args = ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']]
         else:
             args = ['-ss', f"{it['src_in']:.3f}", '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']]
-        # fill the frame; another shape sits over a blurred, enlarged copy of itself
-        f = (f"split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=20:2[bg];"
-             f"[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
+        box = it.get('box') if it.get('layout') == 'side' else None
+        tw, th = W, H
+        if box and box.get('band'):                     # 0.9.0: a vertical video's band, the full width
+            th = max(2, int(H * box['h']) // 2 * 2)
+        # fill the frame (or the band); another shape sits over a blurred, enlarged copy of itself
+        f = (f"split[a][b];[a]scale={tw}:{th}:force_original_aspect_ratio=increase,crop={tw}:{th},boxblur=20:2[bg];"
+             f"[b]scale={tw}:{th}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
              f"fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p")
         x = y = 0
-        box = it.get('box') if it.get('layout') == 'side' else None
-        if box:                                         # Phase 4: a box beside your face, with a thin white border
+        if box and box.get('band'):
+            y = int(H * box['cy'] - th / 2)
+        elif box:                                       # Phase 4: a box beside your face, with a thin white border
             bw, bh = int(W * box['scale']) // 2 * 2, int(H * box['scale']) // 2 * 2
             f += f",scale={bw - 8}:{bh - 8},pad={bw}:{bh}:4:4:color=white"
             x, y = int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)
         out.append(('broll', args, t0, t1, f, x, y))
+    from .common import settings
+    motion = settings().get('text_motion', True)
     for tr in ('V3', 'V4'):                             # Phase 4: text pop-ups and the logo (frame-sized pictures)
         for it in timeline['tracks'].get(tr) or []:
             m = timeline['media'][it['media']]
             t0 = float(Fraction(it['rec_f']) / tl_fps)
             t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
-            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']], t0, t1,
-                        f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
+            f, y = f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0
+            if tr == 'V3' and motion and t1 - t0 > 0.8:  # 0.8.0: in with a fade and a small slide up, out with a fade
+                f += f',fade=t=in:st=0:d={TEXT_IN_S}:alpha=1,fade=t=out:st={t1 - t0 - TEXT_OUT_S:.3f}:d={TEXT_OUT_S}:alpha=1'
+                y = f"'max(0,({t0:.3f}+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"
+            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']], t0, t1, f, 0, y))
     for d in timeline.get('transitions') or []:         # Phase 4: a dip to black, half out and half in
         half = float(d.get('dur', 0.4)) / 2
         t0 = max(0.0, d['t'] - half)
@@ -205,7 +218,22 @@ def _has_audio(path):
     return bool(r.stdout.strip())
 
 
-def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
+def burn_captions(video, timeline, pdir, enc_args, work):
+    """The captions burned into the picture (0.8.0): one more pass with ffmpeg's ASS renderer."""
+    from .captions import ass, cues
+    from .common import ROOT, ffmpeg
+    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    W, H = int(timeline['width']), int(timeline['height'])
+    f = work / 'captions.ass'
+    f.write_text(ass(cues(timeline, words, max_chars=84 if W >= H else 24), W, H, vertical=H > W), encoding='utf-8')
+    fonts = str(ROOT / 'assets' / 'fonts').replace('\\', '/').replace(':', '\\:')
+    out = work / 'captioned.mp4'
+    ffmpeg('-i', video, '-vf', f"ass=filename=captions.ass:fontsdir='{fonts}'", '-c:a', 'copy', *enc_args,
+           '-pix_fmt', 'yuv420p', out, cwd=work)
+    return out
+
+
+def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
     """preview.mp4 = clean.mp4 + B-roll + placeholder cards (+ Phase 4: text, logo, side pictures, dips, the sound
     mix, the outro). None when there is nothing to add."""
     work = pdir / '.preview'
@@ -213,7 +241,7 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
     work.mkdir()
     ovs = overlays(timeline, work)
     sound = bool(timeline['tracks'].get('A2') or timeline['tracks'].get('A3'))
-    if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open'):
+    if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open') and not captions:
         shutil.rmtree(work, ignore_errors=True)
         return None
     if not quiet:
@@ -247,6 +275,10 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
         both = work / 'mixed.mp4'
         ffmpeg('-i', src, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', both)
         src = both
+    if captions:
+        if not quiet:
+            print('   captions burned in ...', flush=True)
+        src = burn_captions(src, timeline, pdir, enc_args, work)
     if timeline.get('cold_open'):
         if not quiet:
             print(f"   the cold open in front ({fmt_ts(timeline['cold_open']['t0'])}-{fmt_ts(timeline['cold_open']['t1'])}) ...", flush=True)

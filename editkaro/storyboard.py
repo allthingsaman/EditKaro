@@ -283,7 +283,8 @@ def events(pdir, timeline):
                             []))
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     for it in timeline['tracks'].get('V2') or []:
-        where = 'in a box beside you' if it.get('layout') == 'side' else 'full screen'
+        where = ('as a band, your face visible' if (it.get('box') or {}).get('band') else
+                 'in a box beside you' if it.get('layout') == 'side' else 'full screen')
         out.append((sec(it['rec_f']), f"B-roll {it.get('label') or it.get('plan')} ({where}, {sec(it['len_f']):.1f} s)",
                     [it.get('plan')]))
     for z in timeline.get('zooms') or []:
@@ -366,7 +367,8 @@ def still(pdir, timeline, t, cache=None):
     from PIL import Image, ImageDraw
     fps = rate(timeline['fps'])
     W0, H0 = int(timeline['width']), int(timeline['height'])
-    W, H = STILL_W, int(round(STILL_W * H0 / W0 / 2)) * 2
+    W = STILL_W if W0 >= H0 else STILL_W * 9 // 16      # a vertical video: a narrower still of the same height
+    H = int(round(W * H0 / W0 / 2)) * 2
     f = int(round(Fraction(t).limit_denominator(100000) * fps))
     cache = {} if cache is None else cache
 
@@ -399,7 +401,10 @@ def still(pdir, timeline, t, cache=None):
         if pic is None:
             continue
         box = it.get('box') if it.get('layout') == 'side' else None
-        if box:
+        if box and box.get('band'):                     # a vertical video's band (0.9.0)
+            bh = max(2, int(H * box['h']))
+            img.paste(_fit(pic, W, bh), (0, int(H * box['cy'] - bh / 2)))
+        elif box:
             bw, bh = int(W * box['scale']), int(H * box['scale'])
             small = _fit(pic, bw - 4, bh - 4)
             framed = Image.new('RGB', (bw, bh), (255, 255, 255))

@@ -166,6 +166,10 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `qa.py` | the automatic checks | `qa.media_stats` ideas, the report style |
 | `find.py`, `fixword.py` | phrase search (also by sound), fixing a misheard word | `find.py`, `fixword.py` |
 | `gpu.py`, `models.py` | the NVIDIA self-test, robust model downloads (cache shared with ClipKaro) | copied |
+| `captions.py` | (0.8.0) cues from the kept words (pauses, sentence ends, commas, 2 x 42 letters, 1-6 s), `.srt` for clean.mp4, preview.mp4 and Resolve (the cold open first), the ASS file the preview burns in (libass, EditKaro's fonts) | ideas from ClipKaro's captions |
+| `finalcheck.py` | (0.8.0) the voice's level where takes meet (in every `qa`); `qa --listen`: every join heard again by the speech model (one file of all the joins), sync by sound (cross-correlation with audio16k.wav) and picture (frames against the recording); qa-listen.json | new |
+| `synth.py` | (0.9.0) built-in sound effects made with numpy (whoosh, ding, boom, boing, sparkle, wah-wah, riser, ka-ching, chord, low hit), written once to ~/.cache/editkaro/sounds-builtin/; `polish.folder('sounds')` uses them last | new |
+| `look.py` | (0.9.0) contact sheets of the clean video (a picture every 10 s, 30 a sheet, index.txt with the words) for the kinds of video where the picture decides | ideas from ClipKaro's frame sheets |
 | `storyboard.py` | (0.7.0) the choices input and check, `--pick`, the beats, the stills drawn with Pillow (raw frame, zoom, B-roll, cards, text, logo), storyboard.html, the approval and render's gate (`sig` = the polish fingerprint + the cold open) | new |
 | `selftest.py` | the test runner | copied |
 

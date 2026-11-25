@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.9.0 (2026-11-25): vertical videos, looking at the footage, built-in sounds, the most-viewed videos
+- **Vertical videos (9:16):** pop-ups high up and centred inside the area Shorts and Reels leave clear (about x 90-930,
+  y 200-1560 on 1080 x 1920); a landscape B-roll clip becomes a full-width band in the half away from your face, so
+  your face stays on screen (`"vertical_broll": "full"` is the way back), in the preview, the storyboard's stills and
+  Resolve (the one-click script fits it to the width and moves it); captions burned in by default; tall storyboard
+  stills; the playbook's new "Vertical videos" rules, which the planners are told to follow for a vertical video.
+- **`look <project>`:** contact sheets of the clean video (a picture every 10 s, 30 to a sheet, with the words said at
+  each) for the kinds of video where the picture decides (vlog, tutorial, gaming, documentary, explainer); the B-roll
+  and polish inputs point Claude at them.
+- **HDR noticed at ingest** (HLG, HDR10/HDR10+, from the file's colour transfer), with what to do; resolve.md "HDR and
+  Log video".
+- **Built-in sound effects** made with numpy (two whooshes, a ding, a boom, a boing, a sparkle, a wah-wah, a riser, a
+  ka-ching, a soft chord, a low hit), used only when no sounds folder has files (`"builtin_sounds": false` turns them
+  off); your own always win.
+- **`style <niche> --list --best`:** the style card from each channel's most-viewed long videos (of its latest 60, with
+  their views and how many times the channel's middle video that is) instead of the latest; `--list` alone goes back;
+  the card says which.
+- Tests: 139 fast, 142 with the start-to-end runs (4 new fast ones and a vertical start-to-end test).
+
+## 0.8.0 (2026-11-25): checking the finished file, captions, moving pop-ups
+- **`qa --listen`:** every join heard again by the speech model (2 s each side, all joins in one file) and compared
+  with the transcript by timing, not spelling: a word next to a cut that nothing heard covers, or a word heard right at
+  a cut that the transcript doesn't have there, is a place to listen (at most 12 listed). **Picture and sound in
+  sync:** pieces spread over the video matched against the recording (sound by cross-correlation; picture against
+  the recording's frames, zoomed as the render zoomed); more than a frame off is a FAIL. Results stay in `qa` until
+  clean.mp4 changes. Tried on the trial: sync exact; 9 of 49 joins listed, most of them words the first transcript
+  missed.
+- **Every `qa`:** the voice's level where one take meets the next (the median of its voiced moments 1.5 s each side);
+  a jump of 6 dB or more is listed. Only joins where a retake, restart, stumble or cue was removed (a shortened pause
+  is the same take; another person's voice is no problem).
+- **Captions:** `clean.srt`, `preview.srt` (the cold open first) and `resolve/captions.srt` on every render and
+  export; at most 2 lines of 42 letters, 1-6 s, broken at pauses, sentence ends and commas. **Burned in** with
+  `render --captions` (or settings `"burn_captions"`; by default vertical videos only), in EditKaro's fonts.
+- **Pop-ups move in the preview:** a 0.25 s fade in with a small slide up, a 0.15 s fade out (`"text_motion": false`
+  for still ones; Resolve keeps them still). Resolve's own animated titles wait for a test inside Resolve.
+- `render` now removes an old `preview.mp4` that no longer matches the edit (after a re-cut without polish).
+- Tests: 9 new (captions, burning in, the motion, level jumps, joins heard by a stand-in, the sync lag).
+
 ## 0.7.0 (2026-11-25): the storyboard before rendering
 - **Directions and openings** (`storyboard <project> --choices`, `--check`, `--pick D1 O2`): for a full edit, Claude
   offers three directions (how the edit feels: pace, punch-ins, pop-ups, sounds, music, B-roll) and three openings

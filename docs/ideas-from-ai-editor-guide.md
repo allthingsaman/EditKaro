@@ -5,8 +5,9 @@ is in the EditKaro folder, not part of the project). It describes editing Reels 
 Code, ffmpeg, faster-whisper and an HTML animation tool. This page checks each of its ideas against EditKaro: is it
 already here, does it fit, can it be built with EditKaro's own tools, and would it be an upgrade (never a downgrade).
 **Status:** the owner said yes to the list (25 Nov 2026: "build them in your suggested order ... done in our way";
-no extra libraries unless they give a better result). **Built in 0.6.0: B2, B3, B5, B10, B12; in 0.7.0: B1.** Next:
-B4 + B6 + C1 + C2 (0.8.0), B7 + B8 + B9 + B11 (0.9.0); see [roadmap.md](roadmap.md#next-versions).
+no extra libraries unless they give a better result). **All built (25 Nov 2026): 0.6.0 B2, B3, B5, B10, B12; 0.7.0 B1;
+0.8.0 B4, B6, C1 (in the preview), C2; 0.9.0 B7, B8, B9, B11.** What was left for later is in
+[future-enhancements.md](future-enhancements.md); D1-D3 too.
 
 **EditKaro's goal, as the owner put it:** edit any kind of video, landscape or vertical, from a simple request; find
 what it needs (YouTube and other sources); when it can't, ask the owner for exactly that and put it in itself; edit

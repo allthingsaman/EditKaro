@@ -274,7 +274,10 @@ def make(nd, keep_videos=False):
     old = load_json(nd / 'style.json', {}) or {}
     card = {'version': CARD_V, 'niche': nd.name, 'made': datetime.date.today().isoformat(),
             'measured': {'channels': len({c for c, _ in per_video}), 'videos': len(per_video),
-                         'minutes': round(minutes, 1), 'shots': shots_n, 'without_labels': missing},
+                         'minutes': round(minutes, 1), 'shots': shots_n, 'without_labels': missing,
+                         'videos_from': 'most-viewed' if any(c.get('pick') == 'best' for c in
+                                                             (load_json(nd / 'sources.json', {}) or {}).get('channels', []))
+                         else 'latest'},
             'blend': 'all channels, equal weight',
             'targets': combine(per_video),
             'habits': old.get('habits') or [],
@@ -316,7 +319,8 @@ def _r(card, *path):
 
 def render_md(card):
     m = card['measured']
-    L = [f"# Style card: {card['niche']} (measured {card['made']} from {m['videos']} videos, "
+    L = [f"# Style card: {card['niche']} (measured {card['made']} from {m['videos']} "
+         f"{'most-viewed ' if m.get('videos_from') == 'most-viewed' else ''}videos, "
          f"{fmt_ts(m['minutes'] * 60).split('.')[0]})", '']
     def pct(x):
         return f'{x * 100:.0f} %' if isinstance(x, (int, float)) else '?'

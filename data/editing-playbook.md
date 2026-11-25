@@ -183,6 +183,17 @@ doesn't keep.
 - Music subtle; stop it as the key line lands; sometimes no music at all. Freeze frames and slow motion only for the
   biggest moment.
 
+## Vertical videos (Shorts, Reels; any kind, 9:16)
+- The first 1-2 seconds decide: open on the hook line or the payoff, never a greeting; one idea per video, under ~60 s.
+- Captions burned in (they play muted): short chunks, high enough to clear the apps' buttons and names (EditKaro
+  does this by default for vertical videos).
+- Keep everything inside the clear area: about x 90-930 and y 200-1560 on 1080 x 1920 (the right edge has the
+  buttons, the bottom the names and captions, the top a bar). Pop-ups go high up and centred.
+- Keep the face on screen: a landscape clip becomes a band across the half away from the face (not a full-screen
+  cover), unless the clip is the point (then full screen, briefly).
+- Faster than landscape: something changes every 2-4 s (a punch-in, a band, a caption beat); no dips to black, no
+  long music intros; end on the payoff, no outro card longer than 2-3 s.
+
 ## short-story (short motivational or story video)
 - Hook within the first seconds; one emotional idea; build the sound first (voice, music), then the pictures.
 - Shape the music to the arc; silence for the turn; slower, gentler cuts for serious stories.

@@ -79,6 +79,11 @@ browser) with a picture of every moment where something happens (a clip, a zoom,
 own video with everything planned on it. Nothing is rendered yet. Say **"approved"**, or change things by number:
 "Beat 7: no zoom", "Beat 12: another clip". "Just render it" skips this.
 
+**Captions** come with every video as a file (`clean.srt`, `preview.srt`): upload it on YouTube with the video
+(Subtitles > Upload file). Vertical videos also get them burned into the picture. **Vertical videos** (9:16, for
+Shorts and Reels) are edited as such: titles high up where the apps' buttons don't cover them, film clips as a band
+so your face stays on screen.
+
 Each step is one sentence to Claude, after the clean cut:
 1. **"Add B-roll"**: when you name a film or a person, the viewer sees it (a piece of the official trailer, a
    picture). What it couldn't find gets a purple marker and a line in `todo.md`; nothing is guessed. Watch

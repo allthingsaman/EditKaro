@@ -56,6 +56,10 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **pip**: a B-roll picture better shown in a box beside the face (a portrait, a document) than full screen.
 - **transitions**: rare: a `dip_to_black` only where a big new part begins.
 - **brand**: `false` switches the logo or outro off for this video.
+- **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups
+  in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
+- **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is
+  on screen.
 - **INSTRUCTIONS** (a block in the input, when the owner told the editor something while recording: "yahan zoom
   karo", "screen pe likh dena 50 crore", "add a sound here"): do each one at that place (anchor on the line after it,
   or before it when it points back), even beyond the card's rate; the text exactly as asked. Skip one only when it is
@@ -67,14 +71,15 @@ python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: 
 python run.py polish <project> --build     # zooms, V3 text, V4 logo, A3 sounds, A2 music, style-check.txt
 python run.py storyboard <project>         # the stills of every beat: the owner approves first (the storyboard skill)
 python run.py render <project>             # clean.mp4 (with the zooms) and preview.mp4 (everything) — long: background
-python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script
-python run.py qa <project>
+python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script + captions.srt
+python run.py qa <project> --listen        # every join heard again + sync (once, on the final version; GPU, alone)
 ```
 After a change to the cut or the B-roll: `broll --place` (if B-roll), then `polish --build` again (no new plan).
 
 ## 4. Report (short, plain words)
 What was added (punch-ins, pop-ups, sounds, music or none and why), the style check's `check` lines with their
-suggestion, and how to bring it into Resolve: **Workspace > Scripts > EditKaro** (zooms and side pictures set in the
+suggestion, the captions (`preview.srt` to upload with the video; burned in only for vertical videos unless asked:
+`render --captions`), and how to bring it into Resolve: **Workspace > Scripts > EditKaro** (zooms and side pictures set in the
 Inspector), or File > Import > Timeline (`timeline.xml`, with "Use Sizing Information" ticked, for the zooms). Say
 plainly what travels only by hand (dips to black: green markers).
 

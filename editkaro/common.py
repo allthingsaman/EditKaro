@@ -58,6 +58,14 @@ DEFAULT_SETTINGS = {
     # 0.7.0
     'storyboard': True,          # an edit with B-roll or finishing touches renders only after you approve its
                                  # storyboard (python run.py storyboard <project>); false = render straight away
+    # 0.8.0
+    'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
+                                  # the .srt files are always written
+    'captions_script': 'as_heard',  # "roman": Devanagari words in the captions written in Roman letters (roughly)
+    'text_motion': True,         # the pop-ups slide up and fade in the preview (Resolve: no motion)
+    # 0.9.0
+    'builtin_sounds': True,      # simple sound effects made by code when no sounds folder has files (yours win)
+    'vertical_broll': 'band',    # a vertical video: a landscape B-roll clip as a band away from the face | "full"
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
@@ -102,12 +110,15 @@ def card_fits(niche, genre):
 
 
 def kind_line(pdir):
-    """The planners' line about the kind of video and its playbook section."""
+    """The planners' line about the kind of video and its playbook section (and the vertical rules, 0.9.0)."""
     g = genre_of(pdir)
+    pj = load_json(Path(pdir) / 'project.json', {}) or {}
+    tall = (' The video is VERTICAL (9:16): also follow "Vertical videos".'
+            if (pj.get('height') or 0) > (pj.get('width') or 0) else '')
     if g:
-        return f'KIND OF VIDEO: {g}. Follow data/editing-playbook.md: "Universal" and "{g}".'
+        return f'KIND OF VIDEO: {g}. Follow data/editing-playbook.md: "Universal" and "{g}".' + tall
     return ('KIND OF VIDEO: not set. Decide it from these lines (data/editing-playbook.md, "Which kind of video"), write it '
-            'into project.json as "genre", and follow "Universal" and that section.')
+            'into project.json as "genre", and follow "Universal" and that section.' + tall)
 
 
 def direction_line(pdir):
@@ -282,10 +293,10 @@ def need(tool):
         die(f'{tool} is not installed or not on PATH. Run: python install.py')
 
 
-def run(cmd, quiet=True, check=True):
+def run(cmd, quiet=True, check=True, cwd=None):
     """Run a command; on failure print the tail of stderr."""
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True,
-                       encoding='utf-8', errors='replace')
+                       encoding='utf-8', errors='replace', cwd=cwd)
     if check and r.returncode != 0:
         tail = '\n'.join((r.stderr or r.stdout).strip().splitlines()[-25:])
         die(f'command failed: {" ".join(str(c) for c in cmd[:6])} ...\n{tail}')
@@ -294,9 +305,9 @@ def run(cmd, quiet=True, check=True):
     return r
 
 
-def ffmpeg(*args):
+def ffmpeg(*args, cwd=None):
     need('ffmpeg')
-    return run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *args])
+    return run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *args], cwd=cwd)
 
 
 def rate(text, default='25/1'):
@@ -338,6 +349,7 @@ def probe(path):
         if abs(rot) in (90, 270):
             w, h = h, w
         r_rate, a_rate = rate(v.get('r_frame_rate')), rate(v.get('avg_frame_rate'), v.get('r_frame_rate') or '25/1')
+        out.update(color_transfer=v.get('color_transfer'), color_primaries=v.get('color_primaries'))
         out.update(width=w, height=h, rotation=rot, codec=v.get('codec_name'), pix_fmt=v.get('pix_fmt'),
                    r_frame_rate=rate_str(r_rate), avg_frame_rate=rate_str(a_rate),
                    fps=float(a_rate), nb_frames=int(v.get('nb_frames') or 0),

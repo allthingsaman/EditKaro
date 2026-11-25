@@ -1,0 +1,293 @@
+"""Checking the finished file (0.8.0), like an editor who watches the export before handing it over.
+
+    python run.py qa <project> --listen
+
+Two checks, on clean.mp4 itself (not on the plan):
+  * **every join heard again:** the sound around each cut (2 s each side) is written down once more by the speech
+    model, all joins in one go, and compared with the transcript by timing (not spelling): a word next to the cut that
+    nothing heard covers (cut off?), or a word heard right at the cut that the transcript doesn't have there (a word
+    it missed, which the pause-shortening may have cut short), is listed as a place to listen. A second hearing of
+    Hinglish is often better than the first, so some places are just words the first transcript missed;
+  * **picture and sound in sync:** for pieces spread over the video, the sound is matched against the recording's
+    own sound and the picture against the recording's own frames; either more than a frame off is a FAIL.
+Results go to qa-listen.json; the normal `qa` shows them for as long as clean.mp4 is the same file. It uses the
+graphics card for the speech model like `transcribe` (a 30-minute video: about a minute or two).
+
+The quick check in every `qa` (C2): the voice's level just before and just after each join; a jump of 6 dB or
+more (one take louder than the next) is listed to look at.
+"""
+import json
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+from .common import fmt_ts, load_json, save_json, sound_key, norm_token
+
+SR = 16000
+AROUND_S = 2.0           # the sound heard again around each join (whisper often misses the first second of a clip)
+GAP_S = 1.0              # silence between two joins' pieces in the one file the speech model hears
+ADJACENT_S = 0.35        # the words judged: the last one before the cut and the first after it (this close) ...
+COVER_SHARE = 0.3        # ... "heard" when words heard cover at least 30 % of it (in time) ...
+STRAY_S = 0.2            # ... and a sound heard this close to the cut that covers no kept word is a leftover
+EDGE_S = 0.6             # words at the edges of a piece are not judged (cut by the window, or missed by whisper)
+LEVEL_WIN = (0.05, 1.5)  # the level check: the voice 0.05-1.5 s before and after each join ...
+LEVEL_JUMP_DB = 6.0      # ... a jump this big (median of the voiced 50 ms frames) is listed ...
+SPEECH_DB = -40.0        # ... a frame louder than this holds a voice ...
+LEVEL_MIN_FRAMES = 8     # ... and each side needs 0.4 s of voice (a pause on one side is no jump)
+MAX_LISTED = 12          # joins listed in qa.txt (all of them in qa-listen.json)
+SYNC_PIECES = 8          # pieces checked for sync, spread over the video
+SYNC_SEARCH_S = 0.3      # the sound is searched this far either way
+FRAME_SEARCH = 2         # the picture: this many frames either way
+
+
+def decode(path, sr=SR):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vn', '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'],
+                       capture_output=True)
+    return np.frombuffer(r.stdout, np.float32)
+
+
+def _db(x):
+    return 20 * float(np.log10(float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) + 1e-9)) if len(x) else -120.0
+
+
+def _voiced_level(x, sr=SR):
+    """The median level (dB) of the 50 ms frames that hold a voice, or None with too few of them."""
+    n = int(0.05 * sr)
+    if len(x) < n:
+        return None
+    frames = x[:len(x) // n * n].reshape(-1, n).astype(np.float64)
+    db = 20 * np.log10(np.sqrt((frames ** 2).mean(axis=1)) + 1e-9)
+    voiced = db[db > SPEECH_DB]
+    return float(np.median(voiced)) if len(voiced) >= LEVEL_MIN_FRAMES else None
+
+
+TAKE_KINDS = ('retake', 'restart', 'fumble', 'cue', 'unclear', 'instruction', 'extra', 'manual', 'opening')
+
+
+def take_joins(timeline, removals):
+    """The joins (clean seconds) where a removal of something said (a retake, a restart, a stumble ...) meets the
+    next take: where one take can be louder than the next. Shortened pauses are left out (the same take goes on;
+    a level change there is just another sentence, or another person)."""
+    v1 = timeline['tracks']['V1']
+    out = []
+    for a, b in zip(v1, v1[1:]):
+        g0, g1 = a['rec_range'][1], b['rec_range'][0]
+        if any(not r.get('restored') and r.get('kind') in TAKE_KINDS and r['range'][0] < g1 + 0.05 and r['range'][1] > g0 - 0.05
+               for r in removals):
+            out.append(b['rec_in'])
+    return out
+
+
+def level_jumps(audio, joins, sr=SR):
+    """[(join, before dB, after dB)] where the voice's level jumps across a join: the median level of the voiced
+    frames in the 1.5 s before against the 1.5 s after (single loud words don't count)."""
+    out = []
+    a, b = LEVEL_WIN
+    for t in joins:
+        d0 = _voiced_level(audio[max(0, int((t - b) * sr)):max(0, int((t - a) * sr))], sr)
+        d1 = _voiced_level(audio[int((t + a) * sr):int((t + b) * sr)], sr)
+        if d0 is not None and d1 is not None and abs(d1 - d0) >= LEVEL_JUMP_DB:
+            out.append((round(t, 2), round(d0, 1), round(d1, 1)))
+    return out
+
+
+# ---------------------------------------------------------------- every join heard again
+
+def _key(w):
+    return sound_key(norm_token(str(w)))
+
+
+def joins_to_hear(timeline):
+    return [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+
+
+def _overlap(a0, a1, b0, b1):
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def judge_join(t, exp, got):
+    """By timing, not spelling (a second hearing spells Hinglish differently): a word next to the cut that nothing
+    heard covers (swallowed or cut off), and a sound heard right at the cut that covers no word the edit keeps (a
+    piece of a removed word left in). exp, got: [(clean start, clean end, word)]. -> (missing, stray)."""
+    before = [x for x in exp if x[1] <= t + 0.05 and t - x[1] <= ADJACENT_S]
+    after = [x for x in exp if x[0] >= t - 0.05 and x[0] - t <= ADJACENT_S]
+    adjacent = before[-1:] + after[:1]
+    missing = [w['w'] for x0, x1, w in adjacent
+               if sum(_overlap(x0, x1, h0, h1) for h0, h1, _ in got) < COVER_SHARE * max(0.05, x1 - x0)]
+    stray = [h['w'] for h0, h1, h in got if abs((h0 + h1) / 2 - t) <= STRAY_S
+             and sum(_overlap(h0, h1, x0, x1) for x0, x1, _ in exp) < COVER_SHARE * max(0.05, h1 - h0)]
+    return missing, stray
+
+
+def hear_joins(pdir, timeline, audio, words, transcribe_fn=None):
+    """[{'t', 'expected', 'heard', 'missing', 'stray'}] for the joins where the timing of the words heard doesn't
+    match the cut, and the number of joins heard."""
+    from .captions import kept_words
+    joins = joins_to_hear(timeline)
+    if not joins:
+        return [], 0, []
+    kept = kept_words(timeline, words)
+    pieces, layout, at = [], [], 0.0
+    silence = np.zeros(int(GAP_S * SR), np.float32)
+    for t in joins:
+        a, b = max(0.0, t - AROUND_S), t + AROUND_S
+        x = audio[int(a * SR):int(b * SR)]
+        pieces += [x, silence]
+        layout.append((t, a, b, at, at + len(x) / SR))
+        at += (len(x) + len(silence)) / SR
+    work = Path(pdir) / '.listen'
+    work.mkdir(exist_ok=True)
+    wav = work / 'joins.wav'
+    import soundfile as sf
+    sf.write(str(wav), np.concatenate(pieces), SR)
+    heard = (transcribe_fn or _transcribe)(pdir, wav)
+    found, raw = [], []
+    for t, a, b, s0, s1 in layout:
+        exp = [(x0, x1, w) for x0, x1, w in kept if x0 >= a + EDGE_S and x1 <= b - EDGE_S]
+        got = [(h['s'] - s0 + a, h['e'] - s0 + a, h) for h in heard if s0 + EDGE_S <= h['s'] and h['e'] <= s1 - EDGE_S]
+        raw.append({'t': round(t, 2), 'heard': [[round(x0, 2), round(x1, 2), h['w']] for x0, x1, h in got]})
+        missing, stray = judge_join(t, exp, got)
+        if missing or stray:
+            found.append({'t': round(t, 2), 'expected': ' '.join(w['w'] for _, _, w in exp),
+                          'heard': ' '.join(h['w'] for _, _, h in got), 'missing': missing, 'stray': stray})
+    try:
+        wav.unlink()
+        work.rmdir()
+    except OSError:
+        pass
+    return found, len(joins), raw
+
+
+def _transcribe(pdir, wav):
+    from .transcribe import transcribe
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    words, _, _, _ = transcribe(wav, project.get('asr_model') or 'auto', project.get('language') or 'auto', 'auto')
+    return words
+
+
+# ---------------------------------------------------------------- picture and sound in sync
+
+def _lag(x, ref, sr=SR):
+    """How far x is shifted against ref (seconds; positive: x is late), by cross-correlation."""
+    n = len(ref)
+    if len(x) < n or n < sr // 5:
+        return None
+    x = x - x.mean()
+    ref = ref - ref.mean()
+    best, best_k = None, 0
+    for k in range(0, len(x) - n + 1, max(1, sr // 1000)):   # 1 ms steps
+        c = float(np.dot(x[k:k + n], ref))
+        if best is None or c > best:
+            best, best_k = c, k
+    return best_k / sr - SYNC_SEARCH_S
+
+
+def _frames(path, t, n, w=64, h=36, zoom=None):
+    """n small grey frames from t; zoom (scale, cx, cy): cropped as the render zooms, to compare like with like."""
+    vf = f'scale={w}:{h}'
+    if zoom and zoom[0] > 1.0:
+        s, cx, cy = zoom
+        vf = (f"crop=w=iw/{s}:h=ih/{s}:x='min(max(0,{cx}*iw-ow/2),iw-ow)':y='min(max(0,{cy}*ih-oh/2),ih-oh)',"
+              + vf)
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, t):.3f}', '-i', str(path), '-frames:v', str(n),
+                        '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True)
+    x = np.frombuffer(r.stdout, np.uint8)
+    k = len(x) // (w * h)
+    return x[:k * w * h].reshape(k, h, w).astype(np.float32)
+
+
+def sync(pdir, timeline, clean, audio, raw16=None):
+    """[{'t', 'sound_ms', 'frames'}] for the pieces checked (sound: ms off; frames: picture frames off)."""
+    from .common import rate
+    fps = float(rate(timeline['fps']))
+    pieces = [it for it in timeline['tracks']['V1'] if it['len_f'] / fps >= 1.6]
+    if not pieces:
+        return []
+    pick = [pieces[int(i * (len(pieces) - 1) / max(1, SYNC_PIECES - 1))] for i in range(min(SYNC_PIECES, len(pieces)))]
+    if raw16 is None:
+        try:
+            import soundfile as sf
+            raw16, _ = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')
+        except Exception:
+            raw16 = None
+    out, starts = [], {}
+    for it in pick:
+        t = it['rec_in']
+        r0 = it['rec_range'][0]
+        row = {'t': round(t, 2), 'sound_ms': None, 'frames': None}
+        if raw16 is not None:
+            ref = raw16[int((r0 + 0.3) * SR):int((r0 + 1.3) * SR)]
+            x = audio[max(0, int((t + 0.3 - SYNC_SEARCH_S) * SR)):int((t + 1.3 + SYNC_SEARCH_S) * SR)]
+            lag = _lag(x, ref)
+            row['sound_ms'] = None if lag is None else round(lag * 1000)
+        m = timeline['media'][it['media']]
+        if m['path'] not in starts:                     # a file's first frame may not be at 0 s
+            from .common import probe
+            starts[m['path']] = float(probe(m['path']).get('start_time') or 0.0)
+        half = 0.5 / fps                                # aim at the middle of a frame, never at its edge
+        a = _frames(clean, starts.setdefault(str(clean), 0.0) + t + 0.5 + half, 1)
+        f_at = it['rec_f'] + int(round(0.5 * fps))
+        z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f_at < z['f1']), None)
+        if timeline.get('zooms') is not None:           # the render zooms as polish laid it ...
+            zoom = (z['scale'], z['cx'], z['cy']) if z else None
+        else:                                           # ... or every other piece (the jump zoom setting)
+            from .common import settings
+            k = timeline['tracks']['V1'].index(it)
+            cfg = settings()
+            zoom = (float(cfg.get('jump_zoom_scale', 1.08)), 0.5, 0.5) if cfg.get('jump_zoom') and k % 2 == 1 else None
+        b = _frames(m['path'], starts[m['path']] + it['src_in'] + 0.5 + half - FRAME_SEARCH / fps, 2 * FRAME_SEARCH + 1,
+                    zoom=zoom)
+        if len(a) and len(b):
+            diffs = [float(np.abs(a[0] - f).mean()) for f in b]
+            k = int(np.argmin(diffs)) - FRAME_SEARCH
+            if max(diffs) - min(diffs) > 1.0:              # a still picture can't tell: only moving ones count
+                row['frames'] = k
+        out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------- the report
+
+def listen(pdir, timeline, quiet=False, transcribe_fn=None):
+    clean = Path(pdir) / 'clean.mp4'
+    if not clean.exists():
+        raise SystemExit(f'no clean.mp4: python run.py render {Path(pdir).name}')
+    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    audio = decode(clean)
+    if not quiet:
+        print(f'-> listening to the {len(joins_to_hear(timeline))} joins again (the speech model) ...', flush=True)
+    found, n, raw = hear_joins(pdir, timeline, audio, words, transcribe_fn)
+    if not quiet:
+        print('-> picture and sound in sync? ...', flush=True)
+    sy = sync(pdir, timeline, clean, audio)
+    res = {'clean_mtime': clean.stat().st_mtime, 'joins': n, 'flagged': found, 'sync': sy, 'heard': raw}
+    save_json(Path(pdir) / 'qa-listen.json', res)
+    return res
+
+
+def lines(pdir):
+    """(fail, look, ok) lines from qa-listen.json, when it belongs to the current clean.mp4."""
+    res = load_json(Path(pdir) / 'qa-listen.json')
+    clean = Path(pdir) / 'clean.mp4'
+    if not res or not clean.exists():
+        return [], [], []
+    if abs(res.get('clean_mtime', 0) - clean.stat().st_mtime) > 1e-3:
+        return [], [f'clean.mp4 changed since the joins were heard: python run.py qa {Path(pdir).name} --listen'], []
+    fail, look, ok = [], [], []
+    for f in res['flagged'][:MAX_LISTED]:
+        what = ([f"\"{' '.join(f['missing'])}\" not heard (cut off?)"] if f['missing'] else []) + \
+               ([f"\"{' '.join(f['stray'])}\" heard, not in the transcript (a word it missed, cut short?)"]
+                if f['stray'] else [])
+        look.append(f"listen to the join at {fmt_ts(f['t'])}: {'; '.join(what)}; heard again: \"{f['heard'][:70]}\"")
+    if len(res['flagged']) > MAX_LISTED:
+        look.append(f"... and {len(res['flagged']) - MAX_LISTED} more joins (qa-listen.json)")
+    if not res['flagged']:
+        ok.append(f"all {res['joins']} joins heard again: every word there, nothing stray")
+    off = [s for s in res['sync'] if (s['sound_ms'] is not None and abs(s['sound_ms']) > 45) or (s['frames'] not in (None, 0))]
+    for s in off:
+        fail.append(f"out of sync at {fmt_ts(s['t'])}: sound {s['sound_ms']} ms, picture {s['frames']} frame(s) off")
+    checked = [s for s in res['sync'] if s['sound_ms'] is not None or s['frames'] is not None]
+    if checked and not off:
+        ok.append(f'picture and sound in sync ({len(checked)} pieces checked against the recording)')
+    return fail, look, ok

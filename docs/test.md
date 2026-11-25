@@ -208,6 +208,43 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
   then Workspace > Scripts > EditKaro: the same line first, then the video; every clip, title and marker after it
   4.7 s later. (`python3 run.py export anurag-films` points it back.)
 
+## Checking the finished file and captions (0.8.0)
+
+- [x] ✅ **Picture and sound in sync.** `qa --listen` on the trial: 8 pieces spread over the video matched against the
+  recording, sound 0 ms and picture 0 frames off. *Also `tests/`.*
+- [ ] 👀 **The joins heard again** (`qa --listen`, a few minutes on the graphics card). On the trial (a published
+  two-person interview) 9 of 49 joins were listed as places to listen; most look like words the first transcript had
+  missed (the second hearing was better), not cut problems. On your single-speaker recording: are the listed places
+  real (a word cut short), or noise? Tell Claude which, so the check can be tuned.
+- [x] ✅ **The voice's level where takes meet** (every `qa`): a jump of 6 dB or more where a retake meets the next is
+  listed. *Made-up sound in `tests/`; the trial has no retakes, so nothing was listed.*
+- [x] ✅ **Captions files:** `clean.srt`, `preview.srt` (with the cold open first) and `resolve/captions.srt`, broken at
+  pauses, sentence ends and commas, at most 2 lines of 42 letters. *The trial: 107 cues.*
+- [ ] 🧪 **Upload the `.srt` with a video on YouTube** (Subtitles > Upload file) and **import it in Resolve** (File >
+  Import > Subtitle): do the lines read well and sit at the right times?
+- [ ] 👀 **The pop-ups' motion** (a fade in with a small slide up, a fade out): watch them in a new `preview.mp4`. Too
+  much or too little? `"text_motion": false` turns it off.
+
+## Vertical videos and the footage (0.9.0)
+
+- [x] ✅ **A vertical video from start to end** (a made-up 9:16 video in `tests/`): a landscape picture became a band
+  with the video around it, the pop-up inside the apps' clear area, captions burned in, qa passed.
+- [ ] 🧪 **Your own vertical video** (record 1-2 minutes in 9:16 on the S25): "edit this video" with B-roll and
+  polish. Does the band sit well (away from your face)? Are the pop-ups and captions clear of the app's buttons when
+  you upload it as a Short? `"vertical_broll": "full"` gives the whole frame instead.
+- [x] ✅ **Contact sheets of the footage** (`look`): a picture every 10 s with the words said there. *`tests/`.*
+- [ ] 👀 **A vlog or tutorial of yours:** Claude should say it looked at the sheets, and its B-roll and zooms should
+  follow what is on screen.
+- [x] ✅ **HDR noticed at ingest** (HLG, HDR10+). *`tests/`; Log can't be told from the file.*
+- [ ] 🧪 **If you ever record in HDR or Log:** the steps in [resolve.md](resolve.md) ("HDR and Log video") make it
+  look normal?
+- [x] ✅ **Built-in sound effects** (a ding, a boom, a whoosh ... made by code) are used only when no sounds folder has
+  files. *`tests/`.*
+- [ ] 👀 **Listen to them** (`~/.cache/editkaro/sounds-builtin/`): good enough as a fallback?
+- [x] ✅ **The most-viewed videos for a style card** (`style movie-review --list --best`): PJ Explained's most-viewed
+  long videos of its latest 30 came back with their views (1.7 M, 2x its middle video ...). *Listing only; nothing was
+  measured or changed.*
+
 ## Phase 5: the review studio
 
 What it is: a page on your own laptop (it opens in your browser; nothing goes on the internet) with every decision

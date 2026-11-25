@@ -1,0 +1,184 @@
+"""0.8.0: captions (.srt, the cold open, burned in), the pop-ups' motion, and the checks on the finished file (the
+voice's level where takes meet, every join heard again, picture and sound in sync)."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from editkaro import captions, finalcheck as fc  # noqa: E402
+
+
+def W(text, s, e):
+    return {'w': text, 's': round(s, 3), 'e': round(e, 3), 'p': 0.95}
+
+
+def say(text, start, dur=0.3, gap=0.08):
+    out, t = [], start
+    for w in text.split():
+        out.append(W(w, t, t + dur))
+        t += dur + gap
+    return out
+
+
+def plain_timeline(total=60.0):
+    return {'fps': '25/1', 'width': 1920, 'height': 1080, 'duration': total, 'frames': int(total * 25),
+            'tracks': {'V1': [{'media': 'm1', 'rec_in': 0.0, 'rec_f': 0, 'len_f': int(total * 25), 'src_in': 0.0,
+                               'rec_range': [0.0, total]}]}}
+
+
+class Captions(unittest.TestCase):
+    def test_cues_break_at_pauses_sentences_commas_and_length(self):
+        words = (say('Namaste dosto.', 0.0) + say('Aaj hum Ramayana ki baat karenge aur Sita ki bhi,', 2.0)
+                 + say('jo is saal ki sabse badi film hai aur sab log iska intezaar kar rahe hain bahut', 6.0)
+                 + say('Sach mein.', 14.0))
+        with mock.patch('editkaro.captions.settings', return_value={}):
+            cs = captions.cues(plain_timeline(), words)
+        texts = [t for _, _, t in cs]
+        self.assertEqual(texts[0], 'Namaste dosto.')                  # a pause, and the sentence ended
+        self.assertEqual(texts[1], 'Aaj hum Ramayana ki baat karenge aur Sita ki bhi,')   # full enough: ends at the comma
+        self.assertTrue(all(len(t) <= 84 for t in texts))
+        self.assertEqual(texts[-1], 'Sach mein.')
+        self.assertGreaterEqual(cs[0][1] - cs[0][0], 1.0)            # short cues stay up at least a second
+        self.assertTrue(all(b <= a2 for (_, b, _), (a2, _, _) in zip(cs, cs[1:])))   # never overlapping
+
+    def test_removed_words_are_not_captioned(self):
+        words = say('one two three', 0.0) + say('gone gone', 2.0) + say('four five', 4.0)
+        tl = plain_timeline(10.0)
+        tl['tracks']['V1'] = [{'rec_in': 0.0, 'rec_range': [0.0, 1.5]}, {'rec_in': 1.5, 'rec_range': [3.9, 10.0]}]
+        with mock.patch('editkaro.captions.settings', return_value={}):
+            text = ' '.join(t for _, _, t in captions.cues(tl, words))
+        self.assertNotIn('gone', text)
+        self.assertIn('four five', text)
+
+    def test_srt_two_lines_and_the_cold_open(self):
+        self.assertEqual(captions.two_lines('short one'), 'short one')
+        two = captions.two_lines('Aaj hum Ramayana ki baat karenge jo is saal ki sabse badi film hai')
+        a, b = two.split('\n')
+        self.assertLess(abs(len(a) - len(b)), 12)
+        srt = captions.srt([(0.0, 1.5, 'Namaste'), (61.25, 63.0, 'Phir milenge')])
+        self.assertIn('1\n00:00:00,000 --> 00:00:01,500\nNamaste\n', srt)
+        self.assertIn('2\n00:01:01,250 --> 00:01:03,000\nPhir milenge', srt)
+        tl = {'cold_open': {'t0': 10.0, 't1': 14.0}}
+        shown = captions.with_cold_open([(1.0, 2.0, 'start'), (10.5, 13.0, 'teaser')], tl)
+        self.assertEqual(shown, [(0.5, 3.0, 'teaser'), (5.0, 6.0, 'start'), (14.5, 17.0, 'teaser')])
+
+    def test_burned_in_only_where_wanted(self):
+        land, tall = {'width': 1920, 'height': 1080}, {'width': 1080, 'height': 1920}
+        with mock.patch('editkaro.captions.settings', return_value={}):
+            self.assertFalse(captions.burn_wanted(land))              # the default: vertical videos only
+            self.assertTrue(captions.burn_wanted(tall))
+            self.assertTrue(captions.burn_wanted(land, asked=True))   # render --captions
+            self.assertFalse(captions.burn_wanted(tall, asked=False))
+        with mock.patch('editkaro.captions.settings', return_value={'burn_captions': True}):
+            self.assertTrue(captions.burn_wanted(land))
+        a = captions.ass([(0.0, 1.5, 'Aaj hum Ramayana ki baat karenge jo is saal ki sabse badi film hai')], 1920, 1080)
+        self.assertIn('Montserrat ExtraBold', a)
+        self.assertIn('Dialogue: 0,0:00:00.00,0:00:01.50,Default', a)
+        self.assertIn('\\N', a)                                       # two lines
+        self.assertIn('Poppins', captions.ass([(0.0, 1.0, 'रावण')], 1080, 1920, vertical=True))
+
+    def test_burned_into_a_real_video(self):
+        import shutil
+        import subprocess
+        if not shutil.which('ffmpeg'):
+            self.skipTest('no ffmpeg')
+        from editkaro.preview import burn_captions
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'transcript').mkdir()
+            import json
+            (d / 'transcript' / 'words.json').write_text(json.dumps(say('Namaste dosto aaj ki video', 0.2)))
+            vid = d / 'v.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=640x360:r=25:d=3', '-f', 'lavfi',
+                            '-i', 'anullsrc=r=48000:cl=stereo', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+                            '-c:a', 'aac', str(vid)], check=True)
+            tl = plain_timeline(3.0)
+            tl.update(width=640, height=360)
+            with mock.patch('editkaro.captions.settings', return_value={}):
+                out = burn_captions(vid, tl, d, ['-c:v', 'libx264', '-preset', 'ultrafast'], d)
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '1.0', '-i', str(out), '-frames:v', '1', '-f', 'rawvideo',
+                                '-pix_fmt', 'gray', '-'], capture_output=True)
+            px = np.frombuffer(r.stdout, np.uint8).reshape(360, 640)
+            self.assertGreater(px[250:340].max(), 200)                 # white letters, low in the frame
+            self.assertLess(px[:150].max(), 40)                         # nothing at the top
+
+
+class PopUpMotion(unittest.TestCase):
+    def test_text_slides_and_fades_in_the_preview_only_when_on(self):
+        from editkaro.preview import overlays
+        tl = {'width': 1920, 'height': 1080, 'fps': '25/1', 'media': {'t': {'path': '/x/t.png', 'kind': 'still'}},
+              'tracks': {'V2': [], 'V3': [{'media': 't', 'rec_f': 250, 'len_f': 75}], 'V4': [{'media': 't', 'rec_f': 0, 'len_f': 750}]},
+              'markers': []}
+        with mock.patch('editkaro.common.settings', return_value={'text_motion': True}):
+            ov = overlays(tl, Path('/tmp'))
+        text = next(o for o in ov if o[2] == 10.0)
+        self.assertIn('fade=t=in', text[4])
+        self.assertIn('10.000+0.25-t', text[6])                       # the slide, as an overlay position
+        logo = next(o for o in ov if o[2] == 0.0)
+        self.assertEqual(logo[6], 0)                                  # the logo stays still
+        with mock.patch('editkaro.common.settings', return_value={'text_motion': False}):
+            text = next(o for o in overlays(tl, Path('/tmp')) if o[2] == 10.0)
+        self.assertNotIn('fade', text[4])
+
+
+class FinishedFile(unittest.TestCase):
+    def test_level_jumps_only_where_takes_meet(self):
+        sr = 16000
+        t = np.arange(sr * 8) / sr
+        x = (0.03 * np.sin(2 * np.pi * 200 * t)).astype(np.float32)
+        x[sr * 4:] *= 3.0                                             # +9.5 dB from 4 s
+        x[int(sr * 6.5):int(sr * 6.6)] *= 0                           # (a tiny gap: still the same level)
+        self.assertEqual([j[0] for j in fc.level_jumps(x, [2.0, 4.0, 6.0])], [4.0])
+        quiet = x.copy()
+        quiet[: sr * 4] = 0                                           # a pause before: no voice to compare
+        self.assertEqual(fc.level_jumps(quiet, [4.0]), [])
+        tl = {'tracks': {'V1': [{'rec_in': 0.0, 'rec_range': [0.0, 5.0]}, {'rec_in': 5.0, 'rec_range': [6.0, 9.0]},
+                                {'rec_in': 8.0, 'rec_range': [12.0, 20.0]}]}}
+        rem = [{'range': [5.0, 6.0], 'kind': 'pause'}, {'range': [9.1, 11.9], 'kind': 'retake'}]
+        self.assertEqual(fc.take_joins(tl, rem), [8.0])               # the retake's join, not the pause's
+        rem[1]['restored'] = True
+        self.assertEqual(fc.take_joins(tl, rem), [])
+
+    def test_joins_heard_again_find_a_missing_and_a_stray_word(self):
+        words = say('Ravan ne Sita ko uthaya', 1.0) + say('aur Lanka le gaya', 5.0)
+        tl = plain_timeline(10.0)
+        tl['tracks']['V1'] = [{'rec_in': 0.0, 'rec_range': [0.0, 2.95]}, {'rec_in': 2.95, 'rec_range': [4.9, 10.0]}]
+        audio = np.zeros(16000 * 10, np.float32)
+        layout = {}
+
+        def fake(pdir, wav):                                          # the speech model, played by the test
+            a = 2.95 - fc.AROUND_S
+            got = []
+            for w in words:
+                if w['w'] in ('aur',):                                # the first word after the join: not heard
+                    continue
+                cs = w['s'] if w['s'] < 3.0 else w['s'] - 1.95       # clean time
+                got.append({'w': w['w'], 's': cs - a, 'e': cs - a + 0.3})
+            got.append({'w': 'tha', 's': 2.98 - a, 'e': 3.05 - a})   # a stray piece of a removed word
+            layout['called'] = True
+            return got
+        with tempfile.TemporaryDirectory() as d:
+            found, n, _ = fc.hear_joins(Path(d), tl, audio, words, transcribe_fn=fake)
+        self.assertTrue(layout['called'])
+        self.assertEqual(n, 1)
+        self.assertEqual(found[0]['missing'], ['aur'])
+        self.assertEqual(found[0]['stray'], ['tha'])
+
+    def test_sync_lag_by_cross_correlation(self):
+        rng = np.random.default_rng(1)
+        sr = 16000
+        ref = rng.standard_normal(sr).astype(np.float32)
+        x = np.concatenate([np.zeros(int(0.32 * sr), np.float32), ref, np.zeros(int(0.3 * sr), np.float32)])
+        self.assertAlmostEqual(fc._lag(x, ref), 0.02, delta=0.002)     # 20 ms late
+        x = np.concatenate([np.zeros(int(0.3 * sr), np.float32), ref, np.zeros(int(0.3 * sr), np.float32)])
+        self.assertAlmostEqual(fc._lag(x, ref), 0.0, delta=0.002)
+
+
+if __name__ == '__main__':
+    unittest.main()

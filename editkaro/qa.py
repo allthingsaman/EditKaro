@@ -14,7 +14,10 @@ Like an editor watching the export before handing it over, but done by code:
     * the marker count doesn't match the removals (+ unsure decisions);
     * a file the Resolve timeline points at is missing;
     * clean.mp4 or the Resolve files are older than timeline.json (made from an older cut).
-  check (look at it): loudness 1.5 dB off; a removal much longer than usual; a very short piece.
+  check (look at it): loudness 1.5 dB off; a removal much longer than usual; a very short piece; the voice jumping
+    6 dB or more across a join (0.8.0).
+    python run.py qa <project> --listen     also hears every join again and checks picture-sound sync (0.8.0:
+                                            editkaro/finalcheck.py); its results stay in qa until clean.mp4 changes.
 Writes output/<project>/qa.txt. Exit status 1 when anything FAILs.
 (The report style and the loudness, peak and black checks come from ClipKaro's clipper/qa.py.)
 """
@@ -185,6 +188,21 @@ def check(pdir):
             fail.append(f"a click at {len(bad)} join(s): {', '.join(fmt_ts(t) for t in bad[:5])}")
         else:
             ok.append(f'no clicks at the {len(joins)} joins')
+        from .finalcheck import decode, level_jumps, take_joins   # 0.8.0: one take louder than the next
+        tj = take_joins(timeline, load_json(pdir / 'removals.json', []) or [])
+        jumps = level_jumps(decode(clean), tj) if tj else []
+        for t, d0, d1 in jumps[:8]:
+            look.append(f'the voice jumps {abs(d1 - d0):.0f} dB where one take meets the next at {fmt_ts(t)} '
+                        f'({d0:.0f} -> {d1:.0f} dB): said louder or softer the second time? (in Resolve: that clip\'s volume)')
+        if len(jumps) > 8:
+            look.append(f'... and {len(jumps) - 8} more joins where the voice jumps')
+        if not jumps and tj:
+            ok.append(f'the voice keeps its level where one take meets the next ({len(tj)} joins)')
+        from .finalcheck import lines as listen_lines   # 0.8.0: the joins heard again (qa --listen), when done
+        lf, ll, lo = listen_lines(pdir)
+        fail += lf
+        look += ll
+        ok += lo
 
     # 3. the Resolve files
     rdir = pdir / 'resolve'
@@ -353,8 +371,16 @@ def polish_checks(pdir, timeline, fail, look, ok):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
+    ap.add_argument('--listen', action='store_true',
+                    help='also hear every join again with the speech model and check picture-sound sync (a minute or two)')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    if a.listen:
+        from .finalcheck import listen
+        timeline = load_json(pdir / 'timeline.json')
+        if not timeline:
+            die(f'no timeline.json in {pdir.name}')
+        listen(pdir, timeline)
     fail, look, ok = check(pdir)
     state = 'FAIL' if fail else 'check' if look else 'ok'
     head = f'# Quality check of {pdir.name}: {state} ({len(fail)} to fix, {len(look)} to look at)'

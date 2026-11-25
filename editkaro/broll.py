@@ -241,8 +241,11 @@ def plan_input(pdir, quiet=False):
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
     from .common import direction_line
+    from .look import line_for_planners
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
+    if line_for_planners(pdir):
+        head.insert(-1, line_for_planners(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline, words, lines), SHOW_TYPES):
         head.insert(-1, row)
     ordered = your_files(pdir)['ordered']
