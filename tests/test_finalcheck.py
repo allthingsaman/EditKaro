@@ -127,6 +127,26 @@ class PopUpMotion(unittest.TestCase):
         self.assertNotIn('fade', text[4])
 
 
+class PreviewInStretches(unittest.TestCase):
+    def test_stretches_cut_only_where_no_overlay_is_on_screen(self):
+        """0.10.1: the owner's 4K video with 43 overlays ran the laptop out of memory in one go; the preview is made in
+        stretches of about 30 s, never cut through an overlay, every frame exactly once."""
+        from fractions import Fraction
+        from editkaro.preview import stretches
+        fps = Fraction(60)
+        ovs = [('png', [], 28.0, 34.0, '', 0, 0), ('broll', [], 33.5, 36.0, '', 0, 0), ('png', [], 61.0, 62.0, '', 0, 0),
+               ('card', [], 89.0, 95.5, '', 0, 0)]
+        sp = stretches(ovs, 120.0, fps)
+        self.assertEqual(sp[0][0], 0)
+        self.assertEqual(sp[-1][1], 7200)
+        self.assertTrue(all(b == c for (_, b), (c, _) in zip(sp, sp[1:])))       # back to back
+        for _, f in sp[:-1]:
+            t = f / 60
+            self.assertFalse(any(a <= t <= b for _, _, a, b, *_ in ovs), t)      # never inside an overlay
+        self.assertEqual(round(sp[0][1] / 60, 2), 36.15)                         # pushed past 28-34 and 33.5-36
+        self.assertEqual(stretches([], 10.0, fps), [(0, 600)])                   # a short video: one stretch
+
+
 class FinishedFile(unittest.TestCase):
     def test_level_jumps_only_where_takes_meet(self):
         sr = 16000

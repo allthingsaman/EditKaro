@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 (2026-11-25): the preview of a long 4K edit no longer runs out of memory
+- `preview.mp4` was drawn in passes of 12 overlays, each over the whole video: the owner's 4K 60 fps edit (24 B-roll,
+  7 cards, 11 pop-ups, a dip) ran the 14 GB laptop out of memory. It is now made in stretches of about 30 s, cut only
+  where no overlay is on screen, each with only its own overlays, then joined: little memory at any size, and the
+  video is encoded once instead of once per 12 overlays.
+- Tests: 150 fast, 153 with the start-to-end runs (1 new).
+
 ## 0.10.0 (2026-11-25): voice cleanup
 - **A noisy recording's voice is cleaned** (`python run.py voice <project>`; `render` does it by itself): each recording
   file is measured (your voice against the background between your words); below 15 dB it counts as noisy and is

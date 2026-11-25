@@ -7,7 +7,7 @@ missing. `python run.py render <project>` makes it after clean.mp4 when the time
 - Phase 4 (after `polish --build`): text pop-ups and the logo (frame-sized see-through pictures on V3 / V4), side
   pictures in a box beside your face, dips to black, the sound mix (your voice + the music bed + sound effects,
   evened to -14 LUFS) and the outro at the end; without Phase 4 the sound is clean.mp4's.
-The overlays are drawn by ffmpeg in batches (BATCH a pass), so the filter stays small for long videos.
+The overlays are drawn by ffmpeg in stretches of about half a minute (0.10.1), each with only its own overlays, so memory stays small for long 4K videos.
 """
 import shutil
 import subprocess
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .common import die, fmt_ts, load_json, rate
 
-BATCH = 12
+SEGMENT_S = 30.0         # the preview is made in stretches of about this many seconds (memory)
 PURPLE, BLUE = (150, 60, 200), (40, 120, 230)
 
 
@@ -233,6 +233,63 @@ def burn_captions(video, timeline, pdir, enc_args, work):
     return out
 
 
+def stretches(ovs, total, fps, target=SEGMENT_S):
+    """[(first frame, frame after)] of about `target` seconds each, cut only where no overlay is on screen."""
+    busy = sorted((o[2], o[3]) for o in ovs)
+    last = int(round(total * float(fps)))
+    cuts, t = [0], target
+    while t < total - target / 3:
+        c, moved = t, True
+        while moved:                                    # past every overlay that covers the moment
+            moved = False
+            for a, b in busy:
+                if a - 0.1 <= c <= b + 0.1:
+                    c, moved = b + 0.15, True
+        f = int(round(c * float(fps)))
+        if f >= last - int(float(fps)):
+            break
+        cuts.append(f)
+        t = c + target
+    cuts.append(last)
+    return list(zip(cuts, cuts[1:]))
+
+
+def _overlaid(src, timeline, ovs, enc_args, work, quiet):
+    """clean.mp4's picture with every overlay, made in stretches of about half a minute, each with only its own
+    overlays (0.10.1: in one go, a 4K edit with dozens of overlays ran the laptop out of memory), then joined."""
+    from .common import ffmpeg
+    fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / fps)
+    parts = []
+    spans = stretches(ovs, total, fps)
+    for n, (fa, fb) in enumerate(spans):
+        a, b = float(Fraction(fa) / fps), float(Fraction(fb) / fps)
+        mine = [o for o in ovs if o[2] < b and o[3] > a]
+        ins, graph, last = ['-ss', f'{a:.6f}', '-i', str(src)], [], '0:v'
+        for k, (kind, args, t0, t1, f, x, y) in enumerate(mine, 1):
+            ins += args
+            graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
+            graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action=pass:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
+            last = f'v{k}'
+        out = work / f'part{n:03d}.mp4'
+        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins]
+        cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]'] if graph else ['-map', '0:v:0']
+        r = subprocess.run(cmd + ['-an', '-frames:v', str(fb - fa), *enc_args, '-pix_fmt', 'yuv420p', str(out)],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode != 0:
+            die('preview render failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))
+        parts.append(out)
+        if not quiet and (n + 1) % 3 == 0:
+            print(f'   {fmt_ts(b)} / {fmt_ts(total)}', flush=True)
+    lst = work / 'parts.txt'
+    lst.write_text(''.join(f"file '{p.name}'\n" for p in parts), encoding='utf-8')
+    joined = work / 'overlaid.mp4'
+    ffmpeg('-f', 'concat', '-safe', '0', '-i', lst, '-i', src, '-map', '0:v:0', '-map', '1:a?', '-c', 'copy', joined)
+    for p in parts:
+        p.unlink(missing_ok=True)
+    return joined
+
+
 def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
     """preview.mp4 = clean.mp4 + B-roll + placeholder cards (+ Phase 4: text, logo, side pictures, dips, the sound
     mix, the outro). None when there is nothing to add."""
@@ -249,24 +306,8 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
               + (f', {sum(o[0] == "png" for o in ovs)} text/logo picture(s), {sum(o[0] == "dip" for o in ovs)} dip(s)'
                  if any(o[0] in ('png', 'dip') for o in ovs) else '') + ' ...', flush=True)
     src = Path(clean_mp4)
-    for n in range(0, len(ovs), BATCH):
-        batch = ovs[n:n + BATCH]
-        ins, graph, last = ['-i', str(src)], [], '0:v'
-        for k, (kind, args, t0, t1, f, x, y) in enumerate(batch, 1):
-            ins += args
-            graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0:.4f}/TB[o{k}]')
-            graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action=pass:enable='between(t,{t0:.4f},{t1:.4f})'[v{k}]")
-            last = f'v{k}'
-        out = work / f'pass{n // BATCH}.mp4'
-        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins, '-filter_complex', ';'.join(graph),
-                            '-map', f'[{last}]', '-map', '0:a?', '-c:a', 'copy', *enc_args, '-pix_fmt', 'yuv420p',
-                            '-movflags', '+faststart', str(out)], capture_output=True, text=True, encoding='utf-8',
-                           errors='replace')
-        if r.returncode != 0:
-            die('preview render failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))
-        src = out
-        if not quiet and len(ovs) > BATCH:
-            print(f'   {min(len(ovs), n + BATCH)}/{len(ovs)} overlays', flush=True)
+    if ovs:
+        src = _overlaid(src, timeline, ovs, enc_args, work, quiet)
     if sound:
         if not quiet:
             print('   sound: your voice + music + sound effects, evened to -14 LUFS ...', flush=True)
