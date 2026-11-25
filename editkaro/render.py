@@ -163,15 +163,16 @@ def fade(x, f_in, f_out):
     return x
 
 
-def write_voice(timeline, out_wav):
-    """The kept sound, cut to the sample at the timeline's frames, with fades: a raw stereo wav."""
+def write_voice(timeline, out_wav, sound=None):
+    """The kept sound, cut to the sample at the timeline's frames, with fades: a raw stereo wav. sound(media): the file
+    to take a recording's sound from (0.10.0: its cleaned voice, voice/part-NN.wav, when it has one)."""
     import soundfile as sf
     tl_fps = rate(timeline['fps'])
     media = timeline['media']
     items = timeline['tracks']['A1']
     with sf.SoundFile(str(out_wav), 'w', samplerate=SR, channels=2, subtype='FLOAT') as out:
         for ch in chunks(items, timeline):
-            src = media[ch[0]['media']]['path']
+            src = sound(media[ch[0]['media']]) if sound else media[ch[0]['media']]['path']
             t0, t1 = ch[0]['src_in'], ch[-1]['src_out']
             x = read_audio(src, t0, t1 + 0.05)
             for it in ch:
@@ -294,7 +295,9 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     ffmpeg('-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', video)
     if not quiet:
         print('   sound: cutting, fading, evening to -14 LUFS ...', flush=True)
-    voice = write_voice(timeline, work / 'voice.wav')
+    from . import voice as vc
+    vc.prepare(pdir, quiet=quiet)                         # 0.10.0: a noisy recording's voice is cleaned (cached)
+    voice = write_voice(timeline, work / 'voice.wav', sound=lambda m: vc.sound_of(pdir, m))
     audio = encode_audio(voice, work / 'audio.m4a', duration)
     out = pdir / 'clean.mp4'
     tmp = pdir / 'clean.tmp.mp4'

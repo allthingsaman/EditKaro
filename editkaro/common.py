@@ -66,6 +66,13 @@ DEFAULT_SETTINGS = {
     # 0.9.0
     'builtin_sounds': True,      # simple sound effects made by code when no sounds folder has files (yours win)
     'vertical_broll': 'band',    # a vertical video: a landscape B-roll clip as a band away from the face | "full"
+    # 0.9.2 / 0.9.3
+    'broll_fan_material': True,  # B-roll: fan art / fan edits when nothing official shows it (the owner's rule)
+    'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed
+    # 0.10.0
+    'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off
+    'voice_clean_below_db': 15,  # auto: noisy when the voice is less than this above the background
+    'voice_clean_limit_db': None,   # None: remove as much as it can; a number keeps some background
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").

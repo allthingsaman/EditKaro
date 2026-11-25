@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.10.0 (2026-11-25): voice cleanup
+- **A noisy recording's voice is cleaned** (`python run.py voice <project>`; `render` does it by itself): each recording
+  file is measured (your voice against the background between your words); below 15 dB it counts as noisy and is
+  cleaned with **DPDFNet-8 48 kHz** (Ceva, Apache-2.0, 15 MB, downloaded the first time), the model the owner chose by
+  ear in a blind test against DeepFilterNet3 and MossFormer2 (docs/research.md, 14). The clipped peaks are repaired
+  first; the cleaned voice is set back to your own loudness; render, the preview and the Resolve edit copies use it
+  (`voice/part-NN.wav`, with a limiter in the 16-bit copies); a clean recording is left alone; the recording itself is
+  never changed. The owner's theatre recording: voice 6 dB above the crowd -> 35 dB, as loud as before; his room at
+  home untouched. Settings `voice_clean` (auto / always / off: the way back), `voice_clean_below_db`,
+  `voice_clean_limit_db` (keep some background). Run with onnxruntime and numpy (no new library; the same steps as
+  Ceva's package, matching its output to 77 dB below the signal).
+- Edit copies made before a voice was cleaned are made again (they carried the noisy sound).
+- Tests: 149 fast (5 new).
+
 ## 0.9.3 (2026-11-25): purple cards in Resolve, anchors on the kept take
 - **A purple card clip on V2 in Resolve** wherever a picture is still needed (the owner's wish): at the purple marker,
   exactly as long as the slot, covering what the real clip should cover (the whole frame; a vertical video's band

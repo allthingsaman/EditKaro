@@ -687,3 +687,27 @@ headers, and `FileResponse` answers Range requests since 0.39.0), uvicorn 0.54.0
 0.28.1 for the tests: the same versions PostKaro runs. The page plays a small copy of the preview: H.264 MP4 where the
 browser says it can (`canPlayType`), else VP9 WebM (Fedora's Firefox may not play H.264 files without extra
 codecs: the spec's caution, not checked here; asking the browser covers both cases).
+
+## 14. Voice cleanup, chosen by ear (25 Nov 2026)
+
+**The need:** the owner's first own video: a review filmed right outside a cinema, the voice only 5-6 dB above the
+crowd (the phone's automatic level made everything loud, -8 LUFS, peaks clipped); his review at home: 35 dB.
+
+**What was looked at** (a research pass on 2025-2026 local models): no local model with one microphone removes people
+talking right next to you completely; ordinary cleaners keep any clear voice. Out: Resemble Enhance (English only, its
+issues report changed words), Sidon and other generative cleaners (they rebuild the voice and can invent sounds: risky
+for Hindi), Meta's denoiser (non-commercial licence), RNNoise / ffmpeg arnndn (weak on voices), GTCRN and SepFormer (16
+kHz), music separators (every human voice counts as "vocals"), lip-guided target-speaker models (3-4 GB with PyTorch,
+16 kHz: kept for later). In: DeepFilterNet3 (36 MB program, MIT/Apache), DPDFNet-8 48 kHz (Ceva, Dec 2025, Apache-2.0,
+15 MB ONNX), MossFormer2_SE_48K (Alibaba ClearerVoice, Apache-2.0, 229 MB ONNX).
+
+**The test** (the theatre recording; clipped peaks repaired, level -6 dB first; times for 2:29 of sound on the laptop's
+processor): DeepFilterNet3 19 s, background -16 dB; DPDFNet-8 64 s, background -31 dB; MossFormer2 29 s (+14 s
+loading), background -29 dB. All three kept the voice (-1 to -2 dB) and the question asked from behind the camera (-2
+to -3 dB). A blind listening test (three letters, the same loudness): the owner found all three acceptable and liked
+**B, DPDFNet-8**, best.
+
+**Built (0.10.0):** `editkaro/voice.py` runs Ceva's ONNX model with onnxruntime and numpy (Ceva's own package needs
+librosa only for its STFT; the same steps in numpy match its output to 77 dB below the signal), on recordings measured
+as noisy (voice less than 15 dB above the background), the cleaned voice set back to its own loudness.
+

@@ -97,11 +97,14 @@ run on 4 GB; the music still goes through the same ducking under your voice.
 
 ## 5. Voice cleanup (noise and room echo)
 
-**What:** take out fan noise, traffic and room echo from your voice.
-**Why it waits:** most phone recordings are clean enough, and a cleaner that is too strong makes the voice sound
-underwater.
-**How we could do it:** DeepFilterNet3 (open, runs on the processor in about real time) before the loudness step,
-only when the noise is measured above a set level, and an A/B test in the studio first so you choose by ear.
+**Built in 0.10.0** (`python run.py voice`, `render` does it by itself): a noisy recording's voice is cleaned with
+DPDFNet, the model you chose by ear. **Still to come:**
+- **a noisy stretch inside one long recording** (today a whole file is cleaned or not): measure the background
+  minute by minute and clean only the noisy stretches, blending at their edges;
+- **people talking right next to you** stay a little (no one-microphone model removes them fully): a model that
+  follows your lips to pick out your voice (ClearerVoice's AV_MossFormer2_TSE, 3-4 GB with PyTorch), only if needed;
+- **room echo** (a bare room): not measured yet;
+- **an A/B in the studio** (cleaned / not, and how strong), so you can choose per video by ear.
 
 ---
 

@@ -7,6 +7,7 @@
        (Claude reads takes.txt and writes cut.json, as the edit-video skill says)
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md
+    python run.py voice <project>              a noisy recording's voice cleaned (render does it by itself)
     python run.py render <project>             clean.mp4 (a preview anyone can watch)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
@@ -47,6 +48,7 @@ COMMANDS = {
     'studio': 'editkaro.studio',
     'storyboard': 'editkaro.storyboard',
     'look': 'editkaro.look',
+    'voice': 'editkaro.voice',
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

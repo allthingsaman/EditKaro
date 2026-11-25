@@ -9,7 +9,8 @@ Status: **all five phases are built (0.5.0: the clean cut, the style card, B-rol
 adds the first ideas from an AI-editing guide (sound effects before the word, the owner's own files in
 `output/<project>/mine/`, edit instructions said while recording, `data/edit_cues.txt`; brand fonts); 0.7.0 the
 storyboard; 0.8.0 `qa --listen`, captions, moving pop-ups; 0.9.0 vertical videos, `look`, built-in sounds, `style
---best`. Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
+--best`; 0.9.1-0.9.3 fixes from the owner's first own video, fan B-roll when nothing official, purple cards in
+Resolve; 0.10.0 voice cleanup (`voice`, DPDFNet, chosen by ear). Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and

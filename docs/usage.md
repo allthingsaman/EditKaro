@@ -73,6 +73,18 @@ python run.py render <project> [--jump-zoom | --no-jump-zoom] [--encoder auto|nv
 after you approved its storyboard (0.7.0); `--anyway` renders it without ("just render it"). `clean.mp4` is always the
 plain cut; `preview.mp4` has everything, the cold open (if you chose one) first.
 
+### voice: cleaning a noisy recording's voice (0.10.0)
+```
+python run.py voice <project> [--check] [--again]
+```
+`render` does this by itself, so you rarely type it. For each recording file it measures your voice against the
+background between your words: below 15 dB the file counts as noisy (outside a cinema: 5 dB; a quiet room: 35 dB) and
+its voice is cleaned (DPDFNet, chosen by ear in a blind test; about half a minute per minute of recording, the first
+time also a 15 MB download). The cleaned voice is set back to your own loudness, saved as `voice/part-NN.wav`, and used
+by `render`, the preview and the Resolve edit copies; your recording itself is never changed. A clean recording is
+left alone. `--check` only measures; `--again` cleans again (after a settings change). The way back:
+`"voice_clean": "off"`. Today a whole file is cleaned or not; a noisy stretch inside one long file is a later step.
+
 ### export: the DaVinci Resolve files
 ```
 python run.py export <project>                       # timeline.otio, timeline.xml, removed.otio
@@ -271,6 +283,9 @@ Your defaults. Change a value, save, and the next command uses it.
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
+| `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
+| `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |
+| `voice_clean_limit_db` | `null` | 0.10.0: `null` takes out as much noise as it can (your choice, B); a number such as `20` keeps some background (at most that many dB less) |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches renders only after you approve its storyboard; `false`: render straight away (as before 0.7.0) |

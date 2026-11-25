@@ -79,6 +79,7 @@ setup chatter) add `"said_once_ok": "<why>"` to that decision.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
 python3 run.py render <project>       # clean.mp4 (background for long videos: about 1/3 of the video's length)
+                                      # (it cleans a noisy recording's voice first: `voice`, 0.10.0; report it)
 python3 run.py export <project>       # resolve/timeline.otio, timeline.xml, removed.otio
 python3 run.py qa <project>           # FAIL / check / ok
 ```

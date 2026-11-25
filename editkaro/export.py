@@ -117,15 +117,21 @@ def used_spans(timeline, media_id, duration):
     return spans
 
 
-def encode_copy(src, dst, codec, fps, t0=None, dur=None, frames=None):
-    """One edit copy (or one stretch of it): intraframe picture, PCM 48 kHz sound, constant frame rate."""
+def encode_copy(src, dst, codec, fps, t0=None, dur=None, frames=None, sound=None):
+    """One edit copy (or one stretch of it): intraframe picture, PCM 48 kHz sound, constant frame rate.
+    sound: another file to take the sound from, from the same second (0.10.0: the cleaned voice)."""
     args = CODECS[codec][0]
     seek = ['-ss', f'{t0:.6f}'] if t0 is not None else []
     length = ['-t', f'{dur:.6f}'] if dur is not None else []
     nfr = ['-frames:v', str(frames)] if frames else []
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *seek, *length, '-i', str(src),
-                        '-map', '0:v:0', '-map', '0:a?', '-vf', f'fps={fps.numerator}/{fps.denominator}', *nfr,
-                        *args, '-c:a', 'pcm_s16le', '-ar', '48000', '-fps_mode', 'cfr', str(dst)],
+    other = sound and str(sound) != str(src)
+    ins = ['-i', str(src)] + ([*seek, *length, '-i', str(sound)] if other else [])
+    # (a cleaned voice is float and may peak over full scale where clipped peaks were repaired: a limiter, as the
+    # render's mix has, so the 16-bit copy doesn't clip them again)
+    amap = ['-map', '1:a:0', '-ac', '2', '-af', 'alimiter=limit=0.97:level=false'] if other else ['-map', '0:a?']
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *seek, *length, *ins,
+                        '-map', '0:v:0', *amap, '-vf', f'fps={fps.numerator}/{fps.denominator}', *nfr,
+                        *args, '-c:a', 'pcm_s16le', '-ar', '48000', '-fps_mode', 'cfr', '-shortest', str(dst)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         die('edit copy failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))
@@ -161,7 +167,12 @@ def make_copies(pdir, timeline, codec, used_only):
         used_only = all_used_only and m.get('kind') in (None, 'raw')
         dst = copy_path(pdir, mid, m, codec, used_only)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if dst.exists() and m.get('edit_copy') == str(dst):
+        from .voice import sound_of
+        sound = sound_of(pdir, m)                           # 0.10.0: the cleaned voice, when it has one
+        sound_sig = f"{sound}-{int(os.path.getmtime(sound))}" if sound != m['path'] else None
+        if dst.exists() and m.get('edit_copy') == str(dst) and m.get('edit_copy_sound') != sound_sig:
+            print(f'   {dst.name}: its voice was cleaned since: making it again')
+        elif dst.exists() and m.get('edit_copy') == str(dst):
             # a full copy holds everything; a kept-parts copy only what was kept when it was made: after a
             # `keep`, a piece may lie outside it, and then the copy is made again
             pieces = [it for it in timeline['tracks']['V1'] if it['media'] == mid]
@@ -183,7 +194,7 @@ def make_copies(pdir, timeline, codec, used_only):
                 fa, fb = int(round(Fraction(a).limit_denominator(100000) * fps)), int(round(Fraction(b).limit_denominator(100000) * fps))
                 a, b = float(fa / fps), float(fb / fps)
                 piece = work / f'p{k:04d}.mov'
-                encode_copy(m['path'], piece, codec, fps, t0=a, dur=b - a, frames=fb - fa)
+                encode_copy(m['path'], piece, codec, fps, t0=a, dur=b - a, frames=fb - fa, sound=sound)
                 listing.append(f"file '{piece.name}'\n")
                 cmap.append([round(a, 6), round(b, 6), round(float(Fraction(at) / fps), 6)])
                 at += fb - fa
@@ -193,11 +204,12 @@ def make_copies(pdir, timeline, codec, used_only):
             shutil.rmtree(work, ignore_errors=True)
             m['edit_copy_map'] = cmap
         else:
-            encode_copy(m['path'], tmp, codec, fps)
+            encode_copy(m['path'], tmp, codec, fps, sound=sound)
             m['edit_copy_map'] = None
         tmp.replace(dst)
         m['edit_copy'] = str(dst)
         m['edit_copy_codec'] = codec
+        m['edit_copy_sound'] = sound_sig
         print(f'   {dst.name}: {fmt_size(dst.stat().st_size)} ({time.time() - t:.0f}s)', flush=True)
     save_json(pdir / 'timeline.json', timeline)
 
