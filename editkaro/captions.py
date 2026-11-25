@@ -31,13 +31,12 @@ def _text(w, script):
 
 def kept_words(timeline, words):
     """[(clean start, clean end, word dict)] of every word the cut keeps, in order."""
-    from .broll import clean_at, word_kept
+    from .broll import word_span
     out = []
     for w in words:
-        if word_kept(timeline, w):
-            a, b = clean_at(timeline, w['s']), clean_at(timeline, w['e'])
-            if a is not None and b is not None and b > a:
-                out.append((a, b, w))
+        a, b = word_span(timeline, w)
+        if a is not None and b > a:
+            out.append((a, b, w))
     return out
 
 

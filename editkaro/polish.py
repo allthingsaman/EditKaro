@@ -42,7 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .broll import clean_at, find_words, word_kept
+from .broll import find_words, word_kept, word_span
 from .common import CACHE, ROOT, die, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
 
 SR = 48000
@@ -224,7 +224,7 @@ def _lines(pdir, timeline):
     for ln in sents:
         ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
         if ws:
-            rows.append((ln, ws, clean_at(timeline, words[ws[0]]['s']), clean_at(timeline, words[ws[-1]]['e'])))
+            rows.append((ln, ws, word_span(timeline, words[ws[0]])[0], word_span(timeline, words[ws[-1]])[1]))
     return words, rows
 
 
@@ -289,9 +289,9 @@ def _anchor(an, words, lines, timeline):
     if not all(word_kept(timeline, words[k]) for k in range(span[0], span[1] + 1)):
         return None                                   # cut out of the clean video: dropped quietly
     kept = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
-    return {'words': span, 't': round(clean_at(timeline, words[span[0]]['s']), 3),
-            't_word_end': round(clean_at(timeline, words[span[1]]['e']), 3),
-            't_end': round(clean_at(timeline, words[kept[-1]]['e']), 3)}
+    return {'words': span, 't': round(word_span(timeline, words[span[0]])[0], 3),
+            't_word_end': round(word_span(timeline, words[span[1]])[1], 3),
+            't_end': round(word_span(timeline, words[kept[-1]])[1], 3)}
 
 
 def check(pdir, quiet=False):
@@ -773,10 +773,8 @@ def speech_spans(words, timeline, join=0.15):
     """When words are being said in the clean video: [(a, b)], gaps under `join` seconds closed."""
     out = []
     for w in words:
-        if not word_kept(timeline, w):
-            continue
-        a, b = clean_at(timeline, w['s']), clean_at(timeline, w['e'])
-        if a is None or b is None:
+        a, b = word_span(timeline, w)
+        if a is None:
             continue
         if out and a - out[-1][1] < join:
             out[-1][1] = max(out[-1][1], b)

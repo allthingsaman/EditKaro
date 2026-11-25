@@ -61,6 +61,17 @@ def word_kept(timeline, w):
     return clean_at(timeline, w['s'] + 0.01) is not None and clean_at(timeline, w['e'] - 0.01) is not None
 
 
+def word_span(timeline, w):
+    """A kept word's clean (start, end), or (None, None) when it was cut. Measured 10 ms inside the word, as
+    word_kept is: a cut snapped to the frame grid can land a millisecond inside a kept word's edge (a removal that
+    starts right where a word ends, at 60 fps), and the word's own edge then has no clean time."""
+    d = min(0.01, max(0.0, (w['e'] - w['s']) / 2))
+    a, b = clean_at(timeline, w['s'] + d), clean_at(timeline, w['e'] - d)
+    if a is None or b is None:
+        return None, None
+    return max(0.0, a - d), b + d
+
+
 SHOW_TYPES = ('show', 'note')                            # what the B-roll planner acts on; polish takes the rest
 
 
@@ -87,8 +98,8 @@ def spoken_instructions(pdir, timeline, words=None, lines=None):
         before = next((k for k in range(x0 - 1, -1, -1) if word_kept(timeline, words[k])), None)
         after = next((k for k in range(x1 + 1, len(words)) if word_kept(timeline, words[k])), None)
         line_of = lambda k: next((ln['n'] for ln in lines if ln['i0'] <= k <= ln['i1']), None)
-        at = clean_at(timeline, words[after]['s']) if after is not None else (
-            clean_at(timeline, words[before]['e']) if before is not None else 0.0)
+        at = word_span(timeline, words[after])[0] if after is not None else (
+            word_span(timeline, words[before])[1] if before is not None else 0.0)
         out.append({'group': g['id'], 'types': (g.get('type') or 'note').split('+'), 'said': x['text'],
                     'do': d.get('instruction') or x['text'], 'at': round(at or 0.0, 3),
                     'before': line_of(before) if before is not None else None,
@@ -262,8 +273,8 @@ def plan_input(pdir, quiet=False):
         ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
         if not ws:
             continue
-        a = clean_at(timeline, words[ws[0]]['s'])
-        b = clean_at(timeline, words[ws[-1]]['e'])
+        a = word_span(timeline, words[ws[0]])[0]
+        b = word_span(timeline, words[ws[-1]])[1]
         text = ' '.join(words[k]['w'] for k in ws)
         rows.append((a, f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)} | {fmt_ts(words[ws[0]]['s'])}  \"{text}\""))
     total = rows[-1][0] if rows else 0
@@ -341,7 +352,7 @@ def check_plan(pdir, quiet=False):
         an['words'] = span
         an['src'] = words[span[0]]['s']
         lag = it.get('lag') if it.get('lag') is not None else (card.get('lag') if card.get('lag') is not None else DEFAULT_LAG)
-        it['at'] = round(clean_at(timeline, words[span[0]]['s']) + float(lag), 3)
+        it['at'] = round(word_span(timeline, words[span[0]])[0] + float(lag), 3)
         if it['type'] in ('broll', 'insert', 'face_cover') and it.get('mine'):
             if not (pdir / YOURS / str(it['mine'])).exists():
                 problems.append(f"{iid}: your file mine/{it['mine']} isn't there")
@@ -758,7 +769,7 @@ def word_gaps(timeline, words):
     out = []
     for a, b in zip(words, words[1:]):
         if word_kept(timeline, a) and word_kept(timeline, b):
-            x, y = clean_at(timeline, a['e']), clean_at(timeline, b['s'])
+            x, y = word_span(timeline, a)[1], word_span(timeline, b)[0]
             if x is not None and y is not None and y >= x:
                 out.append((x + y) / 2)
     return np.array(out)

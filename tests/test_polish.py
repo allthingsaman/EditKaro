@@ -511,6 +511,39 @@ class BrandFont(unittest.TestCase):
                 self.assertEqual(polish.brand_font().name, 'Poppins-ExtraBold.ttf')
 
 
+class LinesAtFrameEdges(unittest.TestCase):
+    def test_a_cut_snapped_a_millisecond_inside_a_kept_word(self):
+        """A removal that starts right where a word ends: at 60 fps the piece ends 1.7 ms before the word's end. The
+        line still has its clean times (before 0.9.1 it had None, and the storyboard's choices crashed)."""
+        t = {'tracks': {'V1': [{'rec_in': 0.0, 'rec_range': [10.0, 20.748333]},
+                               {'rec_in': 10.748333, 'rec_range': [21.9, 30.0]}]}}
+        words = [{'w': 'connect', 's': 19.6, 'e': 20.2}, {'w': 'paenge', 's': 20.21, 'e': 20.75},
+                 {'w': 'and', 's': 20.75, 'e': 21.89}, {'w': 'Like', 's': 22.0, 'e': 22.4}]
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            (pdir / 'transcript').mkdir()
+            (pdir / 'transcript' / 'words.json').write_text(json.dumps(words))
+            (pdir / 'transcript' / 'sentences.json').write_text(json.dumps([{'n': 1, 'i0': 0, 'i1': 2},
+                                                                            {'n': 2, 'i0': 3, 'i1': 3}]))
+            _, rows = polish._lines(pdir, t)
+        self.assertEqual([r[0]['n'] for r in rows], [1, 2])
+        self.assertEqual([words[k]['w'] for k in rows[0][1]], ['connect', 'paenge'])      # 'and' was cut
+        self.assertAlmostEqual(rows[0][2], 9.6, places=3)
+        self.assertAlmostEqual(rows[0][3], 10.75, places=2)
+        self.assertAlmostEqual(rows[1][2], 10.848333, places=3)
+        # the same word in the captions and in the speech the music ducks under (before 0.9.1 it was left out)
+        from editkaro import broll, captions
+        self.assertEqual([w['w'] for _, _, w in captions.kept_words(t, words)], ['connect', 'paenge', 'Like'])
+        spans = polish.speech_spans(words, t)                                            # one stretch: the gap at
+        self.assertEqual(len(spans), 1)                                                   # the cut is 0.1 s
+        self.assertAlmostEqual(spans[0][0], 9.6, places=3)
+        self.assertAlmostEqual(spans[0][1], 11.248333, places=3)
+        self.assertEqual(broll.word_span(t, words[2]), (None, None))                    # a cut word has no time
+        a, b = broll.word_span(t, {'w': 'x', 's': 12.0, 'e': 12.004})                   # a very short word
+        self.assertAlmostEqual(a, 2.0, places=3)
+        self.assertAlmostEqual(b, 2.004, places=3)
+
+
 class KindOfVideo(unittest.TestCase):
     """The playbook's kind of video decides whether the style card applies (the movie-review card: reviews and
     commentary only); a project with no kind set behaves as before."""

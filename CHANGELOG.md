@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1 (2026-11-25): fixes from the owner's first own video (two recordings joined into one review)
+- **A word that ends right where a cut begins** (at 60 fps the cut snaps 1.7 ms inside the word) had no clean time:
+  `storyboard --choices` and `broll --plan` crashed, and, quietly, the word was left out of the captions and of the
+  speech that music and sounds duck under. One helper (`word_span`) now gives every kept word its clean times,
+  measured 10 ms inside the word, as the "is this word kept" check always did; captions, the planners' inputs, the
+  anchors, the ducking and the B-roll ends all use it.
+- Tests: 140 fast, 143 with the start-to-end runs (1 new).
+
 ## 0.9.0 (2026-11-25): vertical videos, looking at the footage, built-in sounds, the most-viewed videos
 - **Vertical videos (9:16):** pop-ups high up and centred inside the area Shorts and Reels leave clear (about x 90-930,
   y 200-1560 on 1080 x 1920); a landscape B-roll clip becomes a full-width band in the half away from your face, so
