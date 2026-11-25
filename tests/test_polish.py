@@ -305,6 +305,22 @@ class ResolvePlaceholders(unittest.TestCase):
             self.assertFalse((rdir / 'placeholders').exists())
 
 
+class EstimateWithPictures(unittest.TestCase):
+    def test_the_size_estimate_counts_only_videos(self):
+        """0.9.3: a polished project (pop-ups and the logo are pictures, with no length) crashed `export --estimate`."""
+        import io
+        from contextlib import redirect_stdout
+        t = tl(2)
+        t['media']['txt'] = {'path': '/p/T01.png', 'kind': 'still', 'polish': True}
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            (pdir / 'timeline.json').write_text(json.dumps(t))
+            out = io.StringIO()
+            with mock.patch.object(export, 'estimate', return_value=1000), redirect_stdout(out):
+                export.show_estimates(pdir)
+        self.assertIn('recording 1:40.0', out.getvalue())                  # the raw file's 100 s, not the picture
+
+
 class ResolveFiles(unittest.TestCase):
     def zoomed(self):
         t = tl(2)

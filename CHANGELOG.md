@@ -11,7 +11,9 @@
   and dropped the item without a word (the owner's first video lost a punch-in and a name card). The kept words are
   searched first; an anchor stays when its first and last words do; `polish --check` now says when an anchor's
   words were cut ("... skipped (anchor it on words that stay)").
-- Tests: 143 fast (2 new).
+- `export --estimate` crashed on a polished project (the pop-ups and the logo are pictures, with no length): the
+  recording's length now counts only your recordings.
+- Tests: 144 fast (3 new).
 
 ## 0.9.2 (2026-11-25): B-roll from unofficial and fan sources when nothing official shows it (the owner's rule)
 - **Official first; then anything suitable.** When no official source shows a moment, an unofficial upload of the real

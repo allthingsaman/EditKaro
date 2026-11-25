@@ -751,7 +751,7 @@ def show_estimates(pdir):
         die(f'no timeline.json in {pdir.name}: run cut first')
     work = pdir / '.estimate'
     free = shutil.disk_usage(pdir).free
-    print(f"-> edit copy sizes for {pdir.name} (recording {fmt_ts(sum(m['duration'] for m in timeline['media'].values()))}, "
+    print(f"-> edit copy sizes for {pdir.name} (recording {fmt_ts(sum(m.get('duration') or 0 for m in timeline['media'].values() if m.get('kind') == 'raw'))}, "
           f"{timeline['width']}x{timeline['height']}); free on this disk: {fmt_size(free)}")
     for codec, (_, what) in CODECS.items():
         full = estimate(timeline, codec, False, work)
