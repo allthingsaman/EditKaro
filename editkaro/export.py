@@ -49,6 +49,8 @@ CODECS = {
     'prores_422': (['-c:v', 'prores_ks', '-profile:v', '2', '-pix_fmt', 'yuv422p10le'], 'ProRes 422: very high'),
 }
 HANDLE_S = 2.0            # --used-only: seconds kept around each kept piece (room to move a cut in Resolve)
+COPY_THREADS = 4          # 0.10.1: a 4K 60 fps copy with all 12 threads held 4.3 GB of pictures (the owner's laptop ran out
+                          # of memory); 4 threads: 1.9 GB, just as fast (the DNxHR encoder sets the pace)
 SAMPLE_S = 4.0            # --estimate: seconds of your video encoded to measure each format's size
 PATH_STYLE = 'url'        # how media paths are written in timeline.otio: 'url' = file:///... with spaces and Hindi
                           # letters %-encoded (the form tested to come online in Resolve 21.1, research.md),
@@ -129,9 +131,9 @@ def encode_copy(src, dst, codec, fps, t0=None, dur=None, frames=None, sound=None
     # (a cleaned voice is float and may peak over full scale where clipped peaks were repaired: a limiter, as the
     # render's mix has, so the 16-bit copy doesn't clip them again)
     amap = ['-map', '1:a:0', '-ac', '2', '-af', 'alimiter=limit=0.97:level=false'] if other else ['-map', '0:a?']
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *seek, *length, *ins,
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-threads', str(COPY_THREADS), *seek, *length, *ins,
                         '-map', '0:v:0', *amap, '-vf', f'fps={fps.numerator}/{fps.denominator}', *nfr,
-                        *args, '-c:a', 'pcm_s16le', '-ar', '48000', '-fps_mode', 'cfr', '-shortest', str(dst)],
+                        *args, '-threads', str(COPY_THREADS), '-c:a', 'pcm_s16le', '-ar', '48000', '-fps_mode', 'cfr', '-shortest', str(dst)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         die('edit copy failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))

@@ -7,6 +7,8 @@
   of once per 12 overlays. Each overlay cost about 1 GB at 4K: a pop-up (a 4K frame of mostly nothing, 60 times a
   second) is now cut to the box its letters fill, and a purple card is one picture, held. Measured on the owner's
   edit: the heaviest stretch 9.5 GB -> 5.0 GB, the pictures the same.
+- **Edit copies use 4 threads:** a 4K 60 fps copy with all 12 held 4.3 GB of pictures and ran the laptop out of
+  memory; with 4 it needs 1.9 GB and is just as fast.
 - Tests: 150 fast, 153 with the start-to-end runs (1 new).
 
 ## 0.10.0 (2026-11-25): voice cleanup
