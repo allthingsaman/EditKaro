@@ -270,6 +270,7 @@ Your defaults. Change a value, save, and the next command uses it.
 | `captions_script` | `"as_heard"` | 0.8.0: `"roman"` writes Devanagari words of the captions in Roman letters (roughly) |
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
+| `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches renders only after you approve its storyboard; `false`: render straight away (as before 0.7.0) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |

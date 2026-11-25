@@ -957,6 +957,19 @@ class BrollSourceNames(unittest.TestCase):
         for title, name, year in no:
             self.assertFalse(names_it(title, name, year), title)
 
+    def test_titles_in_hindi_letters_by_sound(self):
+        """0.9.2: the owner's first own video: Tilak's real Jatayu scene from the 1987 Ramayan was thrown away, its
+        title being in Hindi letters ("रामायण कथा - जटायु ...")."""
+        from editkaro.assets import is_official, names_it
+        tilak = 'रामायण कथा - जटायु ने सीता को बचाने के लिए दिए आपने प्राण'
+        self.assertTrue(names_it(tilak, 'Ramayan', 1987))
+        self.assertTrue(names_it(tilak, 'Jatayu', None))
+        self.assertTrue(names_it('रामायण (1987) भरत मिलाप', 'Ramayan', 1987))
+        self.assertFalse(names_it('रामायण (1987) भरत मिलाप', 'Ramayan', 2026))     # another year
+        self.assertFalse(names_it('महाभारत कथा', 'Ramayan', 1987))                 # another story
+        self.assertFalse(names_it('राम सीता', 'Sita', None))                         # too short to trust by sound
+        self.assertTrue(is_official('Tilak', 'रामायण कथा'))
+
     def test_a_missing_channel_is_looked_up(self):
         """yt-dlp's quick search sometimes prints the channel as NA: an official Movieclips scene then looked
         unofficial (the real trial). The channel is looked up instead."""
@@ -964,17 +977,26 @@ class BrollSourceNames(unittest.TestCase):
         from unittest import mock
         from editkaro import assets
         found = ('aaa\tThe War of the Roses (2/5) Movie CLIP - The Dinner Party (1989) HD\tNA\t120\tNA\n'
-                 'bbb\tWar of the Roses fan edit\tSomeone\t60\tFalse\n')
+                 'bbb\tWar of the Roses fan edit\tSomeone\t60\tFalse\n'
+                 'ccc\tWar of the Roses review: a masterpiece?\tSomeone\t300\tFalse\n')
         calls = []
 
         def fake(*args, timeout=900):
             calls.append(args)
             out = 'Movieclips\tTrue\n' if '--skip-download' in args else found
             return subprocess.CompletedProcess(args, 0, out, '')
-        with mock.patch.object(assets, 'ytdlp', fake), mock.patch.object(assets, 'index', return_value={'assets': {}}):
+        with mock.patch.object(assets, 'ytdlp', fake), mock.patch.object(assets, 'index', return_value={'assets': {}}), \
+                mock.patch.object(assets, 'settings', return_value={}):
             hits = assets.youtube_search('The War of the Roses 1989 scene')
-        self.assertEqual([(h['id'], h['channel'], h['official']) for h in hits], [('aaa', 'Movieclips', True)])
+        # official first; a fan edit stays (0.9.2, the owner's rule: better than nothing when nothing official shows
+        # it), marked fan; another creator's review never
+        self.assertEqual([(h['id'], h['channel'], h['official'], h['fan']) for h in hits],
+                         [('aaa', 'Movieclips', True, False), ('bbb', 'Someone', False, True)])
         self.assertEqual(sum('--skip-download' in c for c in calls), 1)          # one look, only for the missing one
+        with mock.patch.object(assets, 'ytdlp', fake), mock.patch.object(assets, 'index', return_value={'assets': {}}), \
+                mock.patch.object(assets, 'settings', return_value={'broll_fan_material': False}):
+            hits = assets.youtube_search('The War of the Roses 1989 scene')
+        self.assertEqual([h['id'] for h in hits], ['aaa'])                        # the way back: as before 0.9.2
 
 
 class BrollPreviewCards(unittest.TestCase):

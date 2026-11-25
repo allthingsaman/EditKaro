@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.2 (2026-11-25): B-roll from unofficial and fan sources when nothing official shows it (the owner's rule)
+- **Official first; then anything suitable.** When no official source shows a moment, an unofficial upload of the real
+  footage, or fan art, a fan edit or a fan video (a character only teased, a cameo of a film not out yet) is used:
+  the search no longer drops fan material, and the judges no longer refuse a clip only for not being official (they
+  say "fan art" / "unofficial upload" in their reason; `credits.md` marks it "fan-made, not official"). Other
+  creators' reviews and reactions are still never used. `"broll_fan_material": false` is the way back.
+- **Hindi-letter titles count:** a video titled "रामायण कथा - जटायु ..." names Ramayan and Jatayu (compared by sound,
+  as takes compares words). Before, Tilak's real 1987 Ramayan scenes were thrown away unseen.
+- **Tilak** (Ramanand Sagar's channel, the 1987 Ramayan) is on the official channels list.
+- Tests: 141 fast (1 new, 1 extended).
+
 ## 0.9.1 (2026-11-25): fixes from the owner's first own video (two recordings joined into one review)
 - **A word that ends right where a cut begins** (at 60 fps the cut snaps 1.7 ms inside the word) had no clean time:
   `storyboard --choices` and `broll --plan` crashed, and, quietly, the word was left out of the captions and of the

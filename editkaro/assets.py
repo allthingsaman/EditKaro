@@ -29,8 +29,14 @@ from .common import CACHE, DATA, load_json, save_json, settings
 UA = 'EditKaro/0.3 (local video editing tool; Python urllib)'
 SEARCH_HEIGHT = 360
 HANDLE = 2.0                  # seconds kept around a used piece (room to slide or lengthen it in Resolve)
+# other creators' commentary (their face, voice and opinion over the picture): never a source, unless official
 NOT_OTHERS = re.compile(r'\b(review|reaction|reacts?|explained|breakdown|roast|analysis|ending|theory|theories|'
-                        r'rating|vlog|podcast|shorts?|#shorts|meme|spoof|edit|fan ?made|concept|ai)\b', re.I)
+                        r'rating|vlog|podcast|shorts?|#shorts)\b', re.I)
+# fan material (fan art, fan edits, concept and AI-made pictures): the owner's rule (25 Nov 2026) is "official first;
+# when nothing official shows it, a fan picture is better than nothing" (a character only teased, a cameo not yet
+# released). Marked "fan" for the judge and the credits. settings "broll_fan_material": false leaves it out (as before).
+FAN_MADE = re.compile(r'\b(meme|spoof|edit|edits|fan ?made|fan ?art|concept|ai)\b', re.I)
+DEVANAGARI = re.compile('[ऀ-ॿ]')
 TMDB_DAYS = 183               # TMDB's terms: cached data at most about 6 months
 PIXABAY_HOURS = 24            # Pixabay's API rules: search results cached 24 hours
 
@@ -99,11 +105,11 @@ def names_it(title, name, year=None):
     Roses" does not name "The Roses"), and no other year in it (a 1989 upload is not the 2025 film)."""
     import difflib
     t, n = _norm(title).split(), _norm(name).split()
-    if not t or not n:
+    found = bool(n) and DEVANAGARI.search(title or '') and _names_by_sound(title, name)
+    if not found and (not t or not n):
         return False
     names = [n] + ([n[1:]] if n[0] == 'the' and len(n) > 2 else [])
-    found = False
-    for nm in names:
+    for nm in ([] if found else names):
         k, want = len(nm), ' '.join(nm)
         for i in range(len(t) - k + 1):
             win = ' '.join(t[i:i + k])
@@ -117,6 +123,18 @@ def names_it(title, name, year=None):
         return False
     years = [int(y) for y in YEAR.findall(_norm(title))]
     return not (year and years and all(abs(y - int(year)) > 1 for y in years))
+
+
+def _names_by_sound(title, name):
+    """A title in Hindi letters names the film or person when the name's words, by sound, come in it in order
+    ("रामायण कथा - जटायु ..." names "Ramayan" and "Jatayu"): Tilak's 1987 Ramayan scenes are titled this way.
+    Names shorter than 4 sounds don't count this way (too many words sound alike)."""
+    from .common import norm_token, sound_key
+    toks = [k for k in (sound_key(norm_token(x)) for x in re.split(r"[\s\-|:,.!?()\[\]{}\"'/#&+]+", title)) if k]
+    want = [k for k in (sound_key(norm_token(x)) for x in re.split(r'[\s\-:,.]+', name)) if k]
+    if not want or len(''.join(want)) < 4:
+        return False
+    return any(toks[i:i + len(want)] == want for i in range(len(toks) - len(want) + 1))
 
 
 def _get(url, params=None, headers=None, timeout=30):
@@ -156,7 +174,10 @@ def youtube_search(query, n=8, max_len=900):
         official = is_official(channel, title, ver == 'True')
         if not official and NOT_OTHERS.search(title or ''):
             continue
-        out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official})
+        fan = not official and bool(FAN_MADE.search(title or ''))
+        if fan and not settings().get('broll_fan_material', True):
+            continue
+        out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official, 'fan': fan})
     out.sort(key=lambda x: not x['official'])
     return out
 

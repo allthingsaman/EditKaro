@@ -46,7 +46,15 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 the licensed clip channels that post studio scenes and trailers with permission (Movieclips, Movieclips Classic
 Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. A
 video only counts for a film when its title names that film (and no other year): an official trailer of another
-film never stands in.
+film never stands in. A title in Hindi letters counts too, by sound ("रामायण कथा - जटायु ..." names Ramayan and
+Jatayu): Tilak, the official channel of Ramanand Sagar's 1987 Ramayan, titles its scenes this way.
+
+**When nothing official shows it (your rule, 25 Nov 2026):** official sources always come first. When none shows the
+moment, an unofficial source is used: an unofficial upload of the real footage, or **fan art, a fan edit or a fan
+video** (a character only teased, a cameo of a film not out yet): something suitable is better than nothing. Other
+creators' reviews and reactions are never used (their face and opinion would be in your video), nor the wrong film
+or person. `credits.md` marks such a clip "fan-made, not official". Settings `"broll_fan_material": false` leaves
+fan material out (as before 0.9.2).
 
 EditKaro keeps every asset it downloads in its **asset library** (by default `~/.cache/editkaro/assets`,
 or the folder named in `settings.json`), with its source URL, title, licence and where it was used, so

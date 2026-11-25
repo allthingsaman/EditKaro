@@ -659,7 +659,7 @@ def sheets(pdir, plan, finds):
                          + ('; (matched on the looser description)' if f.get('loose') else ''))
             for c in f['candidates'][:4]:
                 where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})"
-                lines.append(f"  {c['c']} {'official' if c.get('official') else 'NOT official'}: {c.get('title')} | {where} | z {c['z']}")
+                lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | z {c['z']}")
         name = f'S{len(names) + 1:02d}.jpg'
         width = max(b.shape[1] for b in blocks)
         blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
@@ -1049,6 +1049,16 @@ def film_name(item):
     return f"{subj['title']} ({subj['year']})" if subj.get('year') else subj['title']
 
 
+def _fan(c):
+    """A fan-made source (fan art, a fan edit, a concept or AI picture), by its title."""
+    from .assets import FAN_MADE
+    return not c.get('official') and bool(FAN_MADE.search(c.get('title') or ''))
+
+
+def _source_kind(c):
+    return 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
+
+
 def write_credits(pdir, credits):
     L = [f'# Credits: {pdir.name}', '', 'Every clip and picture placed by EditKaro (Phase 3). Studio footage is '
          'copyright of its owner, used in short pieces for review and commentary (see docs/assets-and-copyright.md).', '']
@@ -1057,7 +1067,7 @@ def write_credits(pdir, credits):
         L.append(f"- {c['item']} at {fmt_ts(c['clean'][0])}-{fmt_ts(c['clean'][1])}: {c['title']}{src}"
                  f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
                  + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
-                    else ' (WARNING: not an official source)'))
+                    else ' (fan-made, not official)' if _fan(c) else ' (WARNING: not an official source)'))
     L += ['', '## For the video description', '']
     films = []                                          # the films by name, in the order they appear
     for c in sorted(credits, key=lambda x: x['clean'][0]):
