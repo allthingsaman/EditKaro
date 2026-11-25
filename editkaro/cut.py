@@ -122,7 +122,8 @@ def removals_of(cut, takes, total):
                                   'remove only the takes that go')
             out.append({'range': [float(r[0]), float(r[1])], 'kind': g['kind'].lower(), 'group': gid, 'label': lb,
                         'reason': d.get('reason', ''), 'sure': bool(d.get('sure', True)),
-                        'said_once_ok': d.get('said_once_ok')})
+                        'said_once_ok': d.get('said_once_ok') or ('an instruction to the editor'
+                                                                   if g['kind'] == 'INSTRUCTION' and lb == 'X' else None)})
         if not items and d.get('sure') is False:
             out.append({'range': list(g['range']), 'kind': 'unsure-kept', 'group': gid, 'label': None,
                         'reason': d.get('reason', ''), 'sure': False, 'keep_only': True})

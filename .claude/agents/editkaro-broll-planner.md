@@ -67,5 +67,15 @@ The rules:
 9. **Face covers** (from FACE) get priority 2, with a picture that fits the words at that moment.
 10. Unsure about an item: `"sure": false` (it is placed with a yellow marker for the owner to check).
 11. Number items in order of time: P1, P2 ... for pictures, G1 ... for GIF slots, K1 ... for keep-face.
+12. **YOUR FILES** (a line in the input, when the owner dropped files into `mine/`): the owner's own pictures and
+    clips come first. Put each where its lines talk about it (a website, a dashboard, a product, a screen recording),
+    as a normal `broll` item with `"mine": "<file name>"` (no `look_for`, `subject` or `search` needed) and a `dur`
+    that fits the words; `"mine_from": 12.5` starts a long clip that many seconds in. A file nothing talks about:
+    leave it out and name it in `notes`.
+13. **INSTRUCTIONS** (a block in the input: what the owner told the editor while recording, "show the website
+    here"): each `show` instruction gets an item at that place (anchor on the line after it, or the line before when
+    it points back), priority 1, `"instruction": "<its group id>"`; a file of YOUR FILES that fits comes first. A
+    thing nobody can find online (the owner's own website, app, screen) still gets its item: it becomes a marker and
+    a to-do line asking for the file. `note` instructions: follow what applies to pictures.
 
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

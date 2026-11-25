@@ -76,8 +76,29 @@ def copies_wanted(project, cfg, originals=False):
 
 
 def copy_path(pdir, media_id, m, codec, used_only):
-    stem = Path(m['path']).stem
+    """Where a file's edit copy goes. A B-roll piece's name gets its folder too: two trailers can each have a
+    "piece-66.3-71.4", and they must not share one copy."""
+    src = Path(m['path'])
+    stem = src.stem if m.get('kind') in (None, 'raw') else f'{src.parent.name}-{src.stem}'
     return pdir / 'resolve' / 'media' / f"{stem}.{codec}{'.used' if used_only else ''}.mov"
+
+
+def reattach_copies(pdir, timeline, codec, used_only):
+    """Full edit copies made before are found again (`broll --place` lays the B-roll anew and forgets them): the
+    same name, newer than its source. Kept-parts copies are left to make_copies (they carry a map)."""
+    changed = False
+    for mid, m in timeline['media'].items():
+        if not needs_copy(m) or (m.get('edit_copy') and os.path.exists(m['edit_copy'])):
+            continue
+        if used_only and m.get('kind') in (None, 'raw'):
+            continue
+        dst = copy_path(pdir, mid, m, codec, False)
+        if dst.exists() and os.path.exists(m['path']) and dst.stat().st_mtime >= os.path.getmtime(m['path']):
+            m['edit_copy'], m['edit_copy_codec'], m['edit_copy_map'] = str(dst), codec, None
+            changed = True
+    if changed:
+        save_json(pdir / 'timeline.json', timeline)
+    return changed
 
 
 def used_spans(timeline, media_id, duration):
@@ -587,6 +608,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     need, why = copies_wanted(project, cfg, originals)
     rdir = pdir / 'resolve'
     rdir.mkdir(exist_ok=True)
+    if need:
+        reattach_copies(pdir, timeline, codec, used_only)
     if need and make:
         make_copies(pdir, timeline, codec, used_only)
     have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))

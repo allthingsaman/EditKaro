@@ -48,6 +48,12 @@ phir se"). Then "edit this video: <path>".
   only the better take; nothing you said once is missing. Listen to `clean.mp4` start to end.
 - [ ] 🧪 **Pauses and "um".** Long pauses are shortened, "um/uh" between sentences gone, no word cut in half.
 - [ ] 🧪 **Your changes.** "Keep #3" brings a removed piece back; "remove 3:12 to 3:15" takes a stretch out.
+- [ ] 🧪 **Edit instructions while recording (0.6.0).** In your test recording, say two or three things to your
+  editor, e.g. "yahan zoom karna", "yahan pe meri website ka screenshot dikhana", "screen pe likh dena 50 crore", and
+  once something similar *to the viewer* ("main aapko yahan dikhana chahta hun"). Check: the instructions are cut out
+  of `clean.mp4`, the one for the viewer stays, and after B-roll and polish each is done at its place (or, for your
+  own website, asked for in `todo.md`). *Claude tested it on made-up lines in `tests/` (Hindi in both scripts and
+  English); never on a real recording.* Missing a phrase you use? Add it to `data/edit_cues.txt`.
 - [ ] 🧪 **Resolve opens the timeline.** In Resolve: File > Import > Timeline > `resolve/timeline.otio` (and the
   edit copies on Linux). The clips are online, the coloured markers have their notes, it plays smoothly on this
   laptop.
@@ -107,6 +113,15 @@ to-do list not saying why, and long placeholder cards.
 - [ ] 🧪 **Your meme folder** (optional): set `"meme_folder"` in settings.json (one folder per emotion: `facepalm/`,
   `shocked/` ...). A GIF slot is filled from it only when a file clearly fits. *The trial had no jokes that needed
   a GIF.*
+- [ ] 🧪 **Your own files (0.6.0).** Pick a purple marker from `todo.md` (say P8), put a picture or clip of yours
+  into `output/<project>/mine/` named `P8.jpg` (or `P8.mp4`), and run `broll <project> --place` (or tell Claude
+  "I put my files in"). It is placed at that marker, credited as your own file, and the purple marker is gone.
+  *Claude tested it on the trial project (a made picture as `mine/P24.png`: placed, credited, export and qa fine; then
+  taken out again) and with a GIF in `tests/`.* Also try a file named `01-something.mp4` before the B-roll plan: the
+  planner should put it where your words talk about it.
+- [ ] 👀 **Prompts for an AI video tool** in `todo.md` (0.6.0): only for things and places, never a real film or
+  person. Would you use them? *On the trial, none of the 13 missing items qualified (films, people, a disclaimer card),
+  which is right.*
 - [x] ✅ **After a change.** `broll --place` again puts everything back with no new search (the trial: placed four
   times); a re-cut moves the B-roll with its words (`tests/`).
 - [x] ✅ **Credits.** `credits.md` lists every clip and picture with its source, the stretch used and its licence,
@@ -140,8 +155,17 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
   correctly, the card's length (3.7 s). *Frames checked; a Hindi word in `tests/`.*
 - [ ] 👀 **The pop-up look** (white bold text on a dark box with a yellow bar): yours? A different colour or place is
   easy to change.
-- [x] ✅ **Sound effects** land with their loudest point on the word, at ClipKaro's levels, never two within half a
-  second, never louder than your voice. *`tests/` and qa.*
+- [ ] 🧪 **Your brand font (0.6.0, optional).** Put your font file (`.ttf` or `.otf`) into the brand folder's
+  `fonts/` (today the brand folder is ClipKaro's: `Claude_Clipper/brand/fonts/`), run `polish <project> --build` and
+  `render`: the pop-ups use it; Hindi text keeps Poppins if your font has no Hindi letters. *Tested in `tests/` with
+  the two fonts EditKaro ships.*
+- [x] ✅ **Sound effects (0.6.0)** land with their loudest point 0.15 s *before* the word, set by loudness (whooshes
+  11 dB under your voice, the rest 6-8 dB), turned down 6 dB where they overlap your words, never two within half a
+  second, never louder than your voice. *`tests/` and qa; the trial's preview: -14.0 LUFS, peaks -1.7 dBFS.*
+- [ ] 👀 **Listen to the 2 sound effects** in the trial's `preview.mp4` (and later in yours): can you hear them, and
+  does every word stay clear? Too loud or too soft: say so; the levels are one line each to change.
+- [ ] 👀 **The voice sounds natural (0.6.0).** The final loudness is now one fixed gain plus a limiter, and the voice
+  gets a light low cut and compressor: no pumping, no thin or boomy sound in `clean.mp4`.
 - [ ] 🧪 **Music** from your own folder (`music/<mood>/`, or ClipKaro's): quiet under your voice. *Tested with a made-up
   track only: your folders are empty, and the card says these channels barely use music.*
 - [x] ✅ **Logo** (ClipKaro's `brand/logo.png` was found by itself): bottom right, 70 % visible, a plain background

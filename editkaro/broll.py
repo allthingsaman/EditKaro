@@ -26,6 +26,9 @@ from .common import ROOT, die, fmt_ts, load_json, project_dir, save_json, settin
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
 TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face')
+YOURS = 'mine'            # output/<project>/mine/: your own files ("P8.mp4" for a marker; "01-website.mp4" in order)
+VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
+IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
 SUBJECTS = ('reviewed_film', 'referenced_film', 'person', 'art', 'place', 'thing')
 VIDEO_KINDS = ('movie_clip', 'stock')   # items that want moving footage (the rest: pictures, cards)
 DEFAULT_LAG = 0.4
@@ -58,6 +61,56 @@ def word_kept(timeline, w):
     return clean_at(timeline, w['s'] + 0.01) is not None and clean_at(timeline, w['e'] - 0.01) is not None
 
 
+SHOW_TYPES = ('show', 'note')                            # what the B-roll planner acts on; polish takes the rest
+
+
+def spoken_instructions(pdir, timeline, words=None, lines=None):
+    """The edit instructions you said while recording ("yahan website dikhana") that the cut took out, each with the
+    kept lines around the place it was: [{'group', 'types', 'do', 'said', 'before', 'after', 'at'}] ('at' clean s).
+    An instruction Claude judged to be for the viewer (X kept) is not one."""
+    takes = load_json(pdir / 'takes.json', {}) or {}
+    cut = load_json(pdir / 'cut.json', {}) or {}
+    words = words if words is not None else load_json(pdir / 'transcript' / 'words.json') or []
+    lines = lines if lines is not None else load_json(pdir / 'transcript' / 'sentences.json') or []
+    decided = {d.get('group'): d for d in cut.get('decisions') or []}
+    out = []
+    for g in takes.get('groups') or []:
+        if g.get('kind') != 'INSTRUCTION':
+            continue
+        d = decided.get(g['id']) or {}
+        rem = d.get('remove')
+        rem = rem if isinstance(rem, list) else [rem] if rem else []
+        x = g['options']['X']
+        if 'X' not in rem and not d.get('instruction'):
+            continue
+        x0, x1 = x['words']
+        before = next((k for k in range(x0 - 1, -1, -1) if word_kept(timeline, words[k])), None)
+        after = next((k for k in range(x1 + 1, len(words)) if word_kept(timeline, words[k])), None)
+        line_of = lambda k: next((ln['n'] for ln in lines if ln['i0'] <= k <= ln['i1']), None)
+        at = clean_at(timeline, words[after]['s']) if after is not None else (
+            clean_at(timeline, words[before]['e']) if before is not None else 0.0)
+        out.append({'group': g['id'], 'types': (g.get('type') or 'note').split('+'), 'said': x['text'],
+                    'do': d.get('instruction') or x['text'], 'at': round(at or 0.0, 3),
+                    'before': line_of(before) if before is not None else None,
+                    'after': line_of(after) if after is not None else None})
+    return out
+
+
+def instruction_lines(found, types):
+    """The INSTRUCTIONS line(s) for a planner's input: the ones whose type it handles."""
+    mine = [f for f in found if set(f['types']) & set(types)]
+    if not mine:
+        return []
+    rows = ['INSTRUCTIONS (you said these to your editor while recording; the words are cut out; do each one where it '
+            'was said, unless it is impossible or against the RULES):']
+    for f in mine:
+        where = ' and '.join(x for x in (f'after L{f["before"]}' if f['before'] else '',
+                                         f'before L{f["after"]}' if f['after'] else '') if x)
+        rows.append(f"  {f['group']} {'+'.join(f['types'])} at {fmt_ts(f['at'])} ({where}): {f['do']}"
+                    + (f'  [said: "{f["said"]}"]' if f['do'] != f['said'] else ''))
+    return rows
+
+
 def _norm(t):
     return re.sub(r'[^0-9a-zऀ-ॿ]', '', str(t).lower())
 
@@ -78,6 +131,59 @@ def find_words(words, line, say):
     if at is None or best < max(1, 0.6 * len(want)):
         return None
     return [ws[at], ws[min(len(ws) - 1, at + len(want) - 1)]]
+
+
+# ---------------------------------------------------------------- your own files
+
+def your_files(pdir):
+    """Your files in output/<project>/mine/: {'by_id': {"P8": path}, 'ordered': [paths]} ("P8.mp4" fills marker P8;
+    any other name, best "01-website.mp4", "02-dashboard.png" in speaking order, is offered to the planner)."""
+    d = Path(pdir) / YOURS
+    out = {'by_id': {}, 'ordered': []}
+    if not d.exists():
+        return out
+    for f in sorted(d.iterdir()):
+        if f.name.startswith('.') or f.suffix.lower() not in VIDEO_EXT + IMAGE_EXT:
+            continue
+        m = re.fullmatch(r'([PGW]\d+)', f.stem.upper())
+        if m:
+            out['by_id'][m.group(1)] = f
+        else:
+            out['ordered'].append(f)
+    return out
+
+
+def your_candidate(path, want=3.0, start=0.0):
+    """Your file as a candidate: placed as it is, never judged (you chose it). A video plays from `start` (the plan's
+    "mine_from", seconds into your file); a GIF is copied to an mp4 first (broll/mine-copies/)."""
+    from .common import ffmpeg, probe
+    f = Path(path)
+    base = {'c': 'yours', 'asset': f'yours:{f.parent.parent.name}/{f.name}', 'title': f.name, 'official': True,
+            'yours': True, 'licence': 'your own file', 'z': 99.0, 'score': 1.0}
+    if f.suffix.lower() in IMAGE_EXT:
+        return {**base, 'still': True, 'file': str(f)}
+    if f.suffix.lower() == '.gif':
+        copy = f.parent.parent / 'broll' / 'mine-copies' / (f.stem + '.mp4')
+        if not copy.exists() or copy.stat().st_mtime < f.stat().st_mtime:
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            ffmpeg('-i', str(f), '-movflags', '+faststart', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '18',
+                   '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-an', str(copy))
+        f = copy
+    dur = float(probe(str(f)).get('duration') or want)
+    a = max(0.0, min(float(start or 0), max(0.0, dur - 0.5)))
+    return {**base, 'video': str(f), 'in': round(a, 3), 'out': round(min(dur, a + want), 3), 'shot': [0.0, round(dur, 3)]}
+
+
+def generation_prompt(item, W, H):
+    """A prompt for an AI video tool, for a picture nobody could find (the owner makes it, if they like, and drops it
+    into mine/). Never for a real film's scene or a real person: that would be a fake of something real."""
+    if ((item.get('subject') or {}).get('type') in ('reviewed_film', 'referenced_film', 'person')
+            or item.get('type') == 'gif_slot' or item.get('kind') in ('screenshot', 'poster')):
+        return None                                     # a real thing, or a picture of words: made, never generated
+    shape = '16:9' if W >= H else '9:16'
+    what = str(item.get('what') or '').rstrip('.')
+    return (f'{shape}, cinematic, a slow push-in, soft natural light. {what}. Nobody speaks, mouths stay closed; no logos, '
+            'no visible branding, no text on screen. Ambient room sound only, no dialogue, no music.')
 
 
 # ---------------------------------------------------------------- the plan
@@ -134,6 +240,17 @@ def plan_input(pdir, quiet=False):
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
+    for row in instruction_lines(spoken_instructions(pdir, timeline, words, lines), SHOW_TYPES):
+        head.insert(-1, row)
+    ordered = your_files(pdir)['ordered']
+    if ordered:
+        from .common import probe
+        desc = []
+        for f in ordered:
+            kind = 'picture' if f.suffix.lower() in IMAGE_EXT else f"video {float(probe(str(f)).get('duration') or 0):.1f} s"
+            desc.append(f'{f.name} ({kind})')
+        head.insert(-1, 'YOUR FILES (output/<project>/mine/; use them first, where the lines talk about them, with '
+                        '"mine": "<file name>" on the item): ' + '; '.join(desc))
     rows = []
     for ln in lines:
         ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
@@ -219,7 +336,13 @@ def check_plan(pdir, quiet=False):
         an['src'] = words[span[0]]['s']
         lag = it.get('lag') if it.get('lag') is not None else (card.get('lag') if card.get('lag') is not None else DEFAULT_LAG)
         it['at'] = round(clean_at(timeline, words[span[0]]['s']) + float(lag), 3)
-        if it['type'] in ('broll', 'insert', 'face_cover'):
+        if it['type'] in ('broll', 'insert', 'face_cover') and it.get('mine'):
+            if not (pdir / YOURS / str(it['mine'])).exists():
+                problems.append(f"{iid}: your file mine/{it['mine']} isn't there")
+            for f in ('what', 'dur'):
+                if not it.get(f):
+                    problems.append(f'{iid}: "{f}" is missing')
+        elif it['type'] in ('broll', 'insert', 'face_cover'):
             for f in ('what', 'look_for', 'subject', 'dur'):
                 if not it.get(f):
                     problems.append(f'{iid}: "{f}" is missing')
@@ -407,15 +530,24 @@ def search_all(pdir, quiet=False, again=None):
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
     redo = {it['id'] for it in todo} if again == 'all' else set(again or [])
+    by_id = your_files(pdir)['by_id']
+    redo |= {i for i in by_id if i in finds and not (finds[i]['candidates'] and finds[i]['candidates'][0].get('yours'))}
     changed = False
     for n, it in enumerate(todo, 1):
-        if it['id'] in finds and finds[it['id']].get('what') == it.get('what') and it['id'] not in redo:
+        if (it['id'] in finds and finds[it['id']].get('what') == it.get('what')
+                and finds[it['id']].get('mine') == it.get('mine') and it['id'] not in redo):
             continue
         changed = True
         if not quiet:
             print(f"-> {n}/{len(todo)} {it['id']} {it.get('what') or it.get('describe')}", flush=True)
-        f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film)
-        f['what'] = it.get('what')
+        mine = by_id.get(it['id']) or (pdir / YOURS / str(it['mine']) if it.get('mine') else None)
+        if mine and mine.exists():
+            c = your_candidate(mine, float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
+            f = {'status': 'strong', 'tried': [{'source': 'your file', 'query': mine.name, 'results': 1}],
+                 'candidates': [c], 'suggest': 'yours', 'loose': False}
+        else:
+            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film)
+        f['what'], f['mine'] = it.get('what'), it.get('mine')
         finds[it['id']] = f
         save_json(pdir / 'broll' / 'finds.json', finds)
         if not quiet:
@@ -487,6 +619,7 @@ def sheets(pdir, plan, finds):
     for old in [*(pdir / 'broll').glob('judge-*.txt'), *(pdir / 'broll').glob('judge-*.json'), pdir / 'picks.json']:
         old.unlink(missing_ok=True)
     items = {it['id']: it for it in plan['items']}
+    finds = {i: f for i, f in finds.items() if not (f['candidates'] and f['candidates'][0].get('yours'))}  # yours: no judge
     choose = [i for i, f in finds.items() if f['candidates'] and not (f['status'] == 'strong'
               and f['candidates'][0].get('official') and not f.get('loose') and items.get(i, {}).get('sure', True))]
     quick = [i for i, f in finds.items() if f['candidates'] and i not in choose]
@@ -578,6 +711,9 @@ def verdict(item, find, picks):
     cands = (find or {}).get('candidates') or []
     if not cands:
         return {'state': 'nothing'}
+    if cands[0].get('yours'):                           # your own file: you chose it, nobody judges it
+        c = cands[0]
+        return {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', item.get('dur', 3.0)), 'why': 'your file'}
     p = next((x for x in picks['picks'] if x.get('item') == item['id']), None)
     rej = next((r for r in picks['quick_check']['reject'] if r.get('item') == item['id']), None)
     if p is None and rej:
@@ -691,10 +827,15 @@ def place(pdir, quiet=False):
     v1_cuts = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
     gaps = word_gaps(timeline, words)
     wanted, choice, todo_missing, todo_weak, guess, reasons = [], {}, [], [], {}, {}
+    yours = your_files(pdir)['by_id']
     for iid, it in items.items():
         if it['type'] in ('keep_face',):
             continue
-        v = verdict(it, finds.get(iid), picks)
+        if iid in yours:                                # mine/P8.mp4: your file for this marker, over anything found
+            c = your_candidate(yours[iid], float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
+            v = {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', it.get('dur', 3.0)), 'why': 'your file'}
+        else:
+            v = verdict(it, finds.get(iid), picks)
         if v['state'] != 'pick':
             if v['state'] in ('unsure', 'unjudged'):
                 todo_weak.append(iid)
@@ -716,7 +857,8 @@ def place(pdir, quiet=False):
     placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
     # the media and the V2 items
     timeline['tracks']['V2'] = []
-    timeline['media'] = {k: m for k, m in timeline['media'].items() if m.get('kind') not in ('asset', 'still')}
+    timeline['media'] = {k: m for k, m in timeline['media'].items()      # the old B-roll goes; polish's pictures stay
+                         if m.get('kind') not in ('asset', 'still') or m.get('polish')}
     timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'broll']
     height = int(timeline.get('height') or 1080)
     ix = assets.index()
@@ -768,11 +910,12 @@ def place(pdir, quiet=False):
                                         'by': 'broll', 'dur': round(t1 - t0, 2), 'kind': 'broll'})
         a_ix = ix['assets'].get(aid, {})
         credits.append({'item': iid, 'asset': aid, 'title': a_ix.get('title') or c.get('title'), 'url': a_ix.get('url'),
-                        'licence': a_ix.get('licence', 'unknown'), 'author': a_ix.get('author'), 'clean': [t0, t1],
+                        'licence': a_ix.get('licence') or c.get('licence', 'unknown'), 'author': a_ix.get('author'), 'clean': [t0, t1],
                         'source_time': used, 'official': c.get('official'), 'film': film_name(it)})
-        used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
-        used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
-        ix['assets'][aid]['in_use'] = True
+        if not aid.startswith('yours:'):
+            used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
+            used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
+            ix['assets'][aid]['in_use'] = True
     assets.save_index(ix)
     # weak matches: fetched too, for resolve/candidates.otio (drag one in if you like it)
     timeline['candidates'] = []
@@ -843,6 +986,8 @@ def place(pdir, quiet=False):
         b = timeline['broll']
         print(f"-> B-roll: {b['placed']} placed on V2, {b['missing'] + b['weak'] - b['gif_slots']} still needed (purple), "
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
+        if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'A2', 'A3')) or timeline.get('zooms'):
+            print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')
         print(f'next: python run.py render {pdir.name}  (preview.mp4 with the B-roll) and  python run.py export {pdir.name}')
     return timeline
 
@@ -855,10 +1000,16 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
          'Times: clean video (raw recording).', '']
     if pics:
         L.append('## B-roll I couldn\'t place (purple markers)')
+        L.append(f'Have one yourself? Put it into `{YOURS}/` named after its marker (`{pics[0]}.mp4`, `.jpg` or `.png`), '
+                 'then run `broll --place`: it goes in by itself.')
+        L.append('')
         for i in pics:
             it = items[i]
             raw = (it.get('anchor') or {}).get('src', 0)
             extra = f' {reasons[i]}.' if reasons.get(i) else ''
+            gp = generation_prompt(it, timeline.get('width') or 1920, timeline.get('height') or 1080)
+            if gp:
+                extra += f' Or make it with an AI video tool: "{gp}"'
             L.append(f"- [ ] {i} at {fmt_ts(it['at'])} (raw {fmt_ts(raw)}), {float(it.get('dur', 3)):.1f} s"
                      f"{', must-have' if it.get('priority') == 1 else ''}: {it.get('what')}.{extra}")
         L.append('')

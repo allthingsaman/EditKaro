@@ -137,9 +137,9 @@ def overlays(timeline, work):
 
 
 def mix(timeline, clean_mp4, out_m4a, quiet=False):
-    """Phase 4's sound: clean.mp4's voice + the music bed (A2) + the sound effects (A3), evened to -14 LUFS and
-    limited (render.encode_audio's peak check)."""
-    from .render import LIMIT_DB, MAX_PEAK_DB, SR, true_peak
+    """Phase 4's sound: clean.mp4's voice + the music bed (A2) + the sound effects (A3), mixed, then evened to -14 LUFS
+    with one measured gain and a limiter (render.finish_audio)."""
+    from .render import SR, finish_audio
     from .common import ffmpeg
     tl_fps = rate(timeline['fps'])
     total = float(Fraction(timeline['frames']) / tl_fps)
@@ -154,17 +154,11 @@ def mix(timeline, clean_mp4, out_m4a, quiet=False):
                           f'aformat=channel_layouts=stereo,adelay={d}|{d}[s{k}]')
             labels.append(f'[s{k}]')
             k += 1
-    limit = LIMIT_DB
-    for _ in range(3):
-        graph = ';'.join(chains + [''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first,'
-                                   f'loudnorm=I=-14:TP=-1.5:LRA=11,aresample={SR},'
-                                   f'alimiter=limit={10 ** (limit / 20):.4f}:attack=5:release=50:level=false:latency=true,'
-                                   f'atrim=0:{total:.6f}[out]'])
-        ffmpeg(*ins, '-filter_complex', graph, '-map', '[out]', '-c:a', 'aac', '-b:a', '192k', out_m4a)
-        peak = true_peak(out_m4a)
-        if peak is None or peak <= MAX_PEAK_DB:
-            break
-        limit -= peak - MAX_PEAK_DB + 0.3
+    raw = Path(out_m4a).with_name('mix-raw.wav')
+    graph = ';'.join(chains + [''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first,atrim=0:{total:.6f}[out]'])
+    ffmpeg(*ins, '-filter_complex', graph, '-map', '[out]', '-c:a', 'pcm_f32le', raw)
+    finish_audio(raw, out_m4a, total)
+    raw.unlink(missing_ok=True)
     return out_m4a
 
 

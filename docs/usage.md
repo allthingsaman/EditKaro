@@ -23,6 +23,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card; a polished preview and the one-click build in Resolve |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
+| "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
+| while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
 | "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
 
@@ -130,6 +132,14 @@ marker, a `todo.md` line, and goes into `resolve/candidates.otio` so you can dra
 Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "..."}`.
 After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
 
+**Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
+(`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after
+`broll <project> --place`; a GIF becomes an mp4 copy. Other files (best named in speaking order: `01-website.mp4`,
+`02-dashboard.png`) are offered to the planner, which puts each where your words talk about it (`"mine"` on the plan
+item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which name to use, and for a thing or a place
+(never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
+`credits.md` lists them as your own files.
+
 ### polish: the finishing touches (Phase 4)
 ```
 python run.py polish <project>            # polish/polish-input.txt (Claude writes polish.json from it)
@@ -193,7 +203,8 @@ Your defaults. Change a value, save, and the next command uses it.
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
-| `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png` and `outro.mp4` |
+| `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups. Hindi text keeps Poppins when your font has no Hindi letters |
+| `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |
 | `logo`, `logo_corner`, `outro` | `true`, `bottom-right`, `true` | Phase 4: your logo (70 % visible) and your outro, when the files exist |
@@ -203,6 +214,14 @@ Your defaults. Change a value, save, and the next command uses it.
 `data/retake_cues.txt` holds the phrases you say to yourself before a retake ("ek baar phir se",
 "galat bola", "let me redo that" ...). Add your own, one per line, in Roman or Devanagari. A cue is
 only a hint: Claude still reads what was said around it.
+
+## Your edit instructions
+`data/edit_cues.txt` holds the phrases you say to your editor while recording: "yahan zoom karo", "yahan website
+dikhana", "screen pe likh dena", "isko hata dena", "zoom in here", "put a text here" ... Each line is a type (zoom,
+show, text, sound, music, cut, note) and words that must come in that order, close together (`a/b` = either word).
+`takes` lists every match as an INSTRUCTION; Claude decides whether it was for the editor (then the words are cut out
+and the instruction goes to the B-roll or polish plan) or for the viewer ("main aapko yahan dikhana chahta hun": it
+stays). Add your own phrases.
 
 ## Where things are
 Everything for one video is in `output/<project>/`: `clean.mp4`, `review.md`, `resolve/` (open

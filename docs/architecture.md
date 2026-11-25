@@ -68,7 +68,7 @@ raw video(s)
 ### takes.json
 ```json
 {"v": 1, "lines": 612, "max_pause": 0.6, "tokens": 9400, "parts": [],
- "counts": {"RETAKE": 31, "RESTART": 12, "CUE": 4, "FUMBLE": 18, "UNCLEAR": 2},
+ "counts": {"RETAKE": 31, "RESTART": 12, "CUE": 4, "FUMBLE": 18, "UNCLEAR": 2, "INSTRUCTION": 1},
  "pauses": {"count": 312, "fillers": 4, "saved": 291.0, "longest": [[1802.3, 14.2]]},
  "head_tail": {"silence_before": 2.1, "silence_after": 4.0, "head": [{"n": 1, "range": [2.1, 4.8], "text": "..."}], "tail": [...]},
  "groups": [{"id": "G7", "kind": "RETAKE", "range": [192.4, 208.6], "span": [812, 840], "lines": [44, 45],
@@ -161,7 +161,10 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 
 Files copied from ClipKaro say so at the top. EditKaro never imports ClipKaro: it stands alone.
 
-Other files: `data/retake_cues.txt` (the cue phrases, the owner can add), `tests/test_editkaro.py`,
+Other files: `data/retake_cues.txt` (the cue phrases, the owner can add), `data/edit_cues.txt` (the edit
+instructions said while recording: a type and words in order; an INSTRUCTION group in takes.json has `"type"`, and its
+cut.json decision may carry `"instruction"`, what to do; `broll.spoken_instructions` finds the ones cut out and the
+lines around them for the B-roll and polish inputs), `output/<project>/mine/` (the owner's own files for B-roll), `tests/test_editkaro.py`,
 `tests/test_end_to_end.py`, `.claude/skills/edit-video/` (+ `references/deciding-takes.md`),
 `.claude/agents/editkaro-take-decider.md`.
 

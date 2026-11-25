@@ -8,6 +8,8 @@ Finds, from the words and the sound events (nothing is cut here):
   RESTART  a sentence stopped half-way and started again ("Ravan ne Sita ko... Ravan ne Sita ko uthaya")
   FUMBLE   stuttered or repeated words ("ki ki ki"), a word cut off and said again ("Lan- Lanka")
   CUE      you talking to yourself ("ek baar phir se", "galat bola", "wait", "let me redo"), a clap
+  INSTRUCTION   you telling your editor what to do ("yahan zoom karo", "Cursor ki website yahan dikhana",
+           "put a text here"; data/edit_cues.txt): cut out, and passed on to the B-roll and polish planners
   UNCLEAR  a run of words the speech model was unsure of (mumbled, noise)
   HEAD / TAIL   the first and last lines (setup chatter like "recording on hai?") and the dead air
 Long pauses are not listed one by one: `cut` shortens them by itself; only the count and the total
@@ -56,6 +58,9 @@ STUTTER_PAUSE = 0.25     # a doubled word ("the the") is a stutter when there is
 STUTTER_LOW_P = 0.5      # ... or Whisper was unsure of one of them, or it is a small word (FUNCTION)
 CUE_STANDALONE = 0.7     # a one-word cue ("wait", "ruko") counts only with a pause this long around it,
 CUE_SHORT_LINE = 3       # or alone on a short line (at most 3 words)
+INSTRUCTION_GAP = 5      # an edit instruction's words ("yahan ... website ... dikhana") at most 5 words apart
+INSTRUCTION_LINE = 12    # a line this short (in words) that holds an instruction is all instruction;
+INSTRUCTION_REACH = 6    # in a longer line it is its clause: up to 6 words each side, to a comma or full stop
 HEAD_S, HEAD_LINES = 60.0, 5    # the first lines shown for setup chatter
 TAIL_S, TAIL_LINES = 60.0, 4
 LOUDER_DB = 1.5          # a take this much louder than the other is noted ("more energy")
@@ -125,6 +130,67 @@ def load_cues(path=None):
             if keys:
                 out.add(keys)
     return sorted(out, key=len, reverse=True)
+
+
+def load_edit_cues(path=None):
+    """The edit-instruction patterns (data/edit_cues.txt): [(type, [set of sound keys, one per word])]."""
+    path = Path(path or DATA / 'edit_cues.txt')
+    out = []
+    if path.exists():
+        for ln in path.read_text(encoding='utf-8').splitlines():
+            ln = ln.split('#', 1)[0].strip()
+            if ':' not in ln:
+                continue
+            kind, pattern = ln.split(':', 1)
+            toks = [{k for k in (sound_key(norm_token(a)) for a in t.split('/')) if k} for t in pattern.split()]
+            if toks and all(toks):
+                out.append((kind.strip().lower(), toks))
+    return out
+
+
+def _in_order(idx, keys, toks):
+    """The first place the pattern's words come in order (each at most INSTRUCTION_GAP words after the one
+    before) among the word positions idx -> (first word, last word) or None."""
+    for p in range(len(idx)):
+        if keys[idx[p]] not in toks[0]:
+            continue
+        at, ok = p, True
+        for t in toks[1:]:
+            nxt = next((q for q in range(at + 1, min(len(idx), at + 2 + INSTRUCTION_GAP)) if keys[idx[q]] in t), None)
+            if nxt is None:
+                ok = False
+                break
+            at = nxt
+        if ok:
+            return idx[p], idx[at]
+    return None
+
+
+def _clause_end(word):
+    return bool(re.search(r'[,;:.!?।]["\')]*$', word['w']))
+
+
+def find_instructions(words, keys, ecues, lines):
+    """Edit instructions said to the editor: [{'span', 'X', 'type', 'hit'}], at most one per line (its types joined)."""
+    out = []
+    for ln in lines:
+        idx = [x for x in range(ln['i0'], ln['i1'] + 1) if keys[x]]
+        hits = [(kind, h) for kind, toks in ecues for h in [_in_order(idx, keys, toks)] if h]
+        if not hits:
+            continue
+        a, b = min(h[0] for _, h in hits), max(h[1] for _, h in hits)
+        types = sorted({k for k, _ in hits}, key=lambda k: [x for x, _ in ecues].index(k))
+        if len(idx) <= INSTRUCTION_LINE:
+            x0, x1 = ln['i0'], ln['i1']
+        else:
+            x0 = a
+            while x0 > ln['i0'] and a - x0 < INSTRUCTION_REACH and not _clause_end(words[x0 - 1]):
+                x0 -= 1
+            x1 = b
+            while x1 < ln['i1'] and x1 - b < INSTRUCTION_REACH and not _clause_end(words[x1]):
+                x1 += 1
+        out.append({'span': [x0, x1], 'X': [x0, x1], 'type': '+'.join(types), 'hit': text_of(words, a, b)})
+    return out
 
 
 def keyed(words):
@@ -472,7 +538,7 @@ def take_notes(words, keys, span, nxt_word, cues, sounds):
 
 # ---------------------------------------------------------------- building the groups
 
-PRIORITY = {'RETAKE': 0, 'RESTART': 1, 'CUE': 2, 'FUMBLE': 3, 'UNCLEAR': 4}
+PRIORITY = {'RETAKE': 0, 'RESTART': 1, 'CUE': 2, 'FUMBLE': 3, 'UNCLEAR': 4, 'INSTRUCTION': 5}
 
 
 def build(pdir, project, words, lines, sounds, cfg, audio=None):
@@ -519,6 +585,9 @@ def build(pdir, project, words, lines, sounds, cfg, audio=None):
                 host['notes'].append(f'unclear words at {fmt_ts(words[span[0]]["s"])}')
             continue
         kept.append({'kind': kind, 'span': span, 'payload': payload, 'notes': []})
+    # edit instructions are their own groups, never folded into another (each one has a job to pass on)
+    for ins in find_instructions(words, keys, load_edit_cues(), lines):
+        kept.append({'kind': 'INSTRUCTION', 'span': ins['span'], 'payload': ins, 'notes': []})
     kept.sort(key=lambda g: words[g['span'][0]]['s'])
 
     groups = []
@@ -575,6 +644,14 @@ def describe(words, keys, lines, g, gid, cues, sounds, audio):
             out['what'] = f'cue {payload["cue"]!r}'
             span = [min(span[0], x0), max(span[1], x1)]
         out['hint'] = 'remove X only if it is you talking to yourself, not to the viewer'
+    elif kind == 'INSTRUCTION':
+        x0, x1 = payload['X']
+        out['options']['X'] = {'range': [round(words[x0]['s'], 2), round(words[x1]['e'], 2)], 'words': [x0, x1],
+                               'text': text_of(words, x0, x1)}
+        out['type'] = payload['type']
+        out['what'] = f"{payload['type']} instruction? \"{payload['hit']}\""
+        out['hint'] = ('said to your editor, not the viewer? remove X and write "instruction": what to do, in plain '
+                       'words (it goes to the B-roll and polish planners); for the viewer ("yahan dekhiye"): keep all')
     elif kind == 'UNCLEAR':
         i0, i1 = span
         out['options']['X'] = {'range': [round(words[i0]['s'], 2), round(words[i1]['e'], 2)], 'words': [i0, i1],

@@ -57,6 +57,13 @@ FACE_Y_LIFT = 0.04                       # the zoom centres a little above the f
 GAIN = {'shock': -11, 'funny': -12, 'fail': -12, 'money': -12, 'hype': -13, 'attention': -14, 'reveal': -14,
         'fear': -15, 'sad': -16, 'whoosh': -18}
 SFX_MAX_S, SFX_MIN_GAP = 2.5, 0.5
+SFX_LEAD = 0.15                          # an effect's loudest point this long BEFORE its word, never inside it (a whoosh
+                                         # peaking in a word swallows it: docs/ideas-from-ai-editor-guide.md, B5)
+VOICE_LUFS = -14.0                       # the voice after the mix; effects are set by loudness relative to it
+SFX_REL = {'whoosh': -11, 'sad': -8, 'fear': -8}   # LU under the voice (whooshes 8-14, impacts 4-8: knowledge/sound.md S1)
+SFX_REL_DEFAULT = -6
+SFX_DUCK_DB = 6.0                        # where an effect overlaps a word, it goes this much lower (sound.md S3)
+SFX_PEAK_MAX_DB = -3.0                   # never louder than this peak, whatever the loudness asks
 WHOOSH_WORDS = ('whoosh', 'swoosh', 'swish', 'swipe')
 # music (ClipKaro's music bed and ducking)
 BED_LUFS_DEFAULT = -21.0
@@ -112,7 +119,7 @@ def sound_catalog():
     sig = [[str(p), p.stat().st_size] for p in found]
     cache = CACHE / 'sounds-catalog.json'
     cat = load_json(cache, {}) or {}
-    if cat.get('sig') == sig:
+    if cat.get('sig') == sig and all('max_m' in it for it in cat.get('items', [])):
         return cat['items']
     items = []
     for p in found:
@@ -126,10 +133,23 @@ def sound_catalog():
             continue
         amp = float(np.abs(x).max() or 1e-6)
         items.append({'path': str(p), 'mood': mood, 'length': round(len(x) / SR, 3),
-                      'peak': round(int(np.argmax(np.abs(x))) / SR, 3), 'norm_db': round(-20 * np.log10(amp), 2)})
+                      'peak': round(int(np.argmax(np.abs(x))) / SR, 3), 'norm_db': round(-20 * np.log10(amp), 2),
+                      'max_m': max_momentary(p, 0.0, SFX_MAX_S)})
     CACHE.mkdir(parents=True, exist_ok=True)
     save_json(cache, {'sig': sig, 'items': items})
     return items
+
+
+def max_momentary(path, offset=0.0, length=None):
+    """A sound's loudest momentary loudness (EBU R128, 400 ms windows), in LUFS; None when it can't be measured.
+    (Peaks treat a 5 ms click and a 1 s whoosh alike; loudness doesn't: knowledge/sound.md S1.)"""
+    import re
+    # ('-loglevel verbose': ffmpeg prints the per-moment loudness lines only then)
+    cmd = ['ffmpeg', '-hide_banner', '-nostats', '-loglevel', 'verbose', '-ss', f'{offset:.3f}'] + (['-t', f'{length:.3f}'] if length else []) + \
+          ['-i', str(path), '-af', 'aresample=48000,apad=pad_dur=0.5,ebur128=framelog=verbose', '-f', 'null', '-']
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    vals = [float(v) for v in re.findall(r'M:\s*(-?\d+(?:\.\d+)?)', r.stderr) if float(v) > -70]
+    return round(max(vals), 2) if vals else None
 
 
 def music_tracks():
@@ -200,6 +220,9 @@ def _lines(pdir, timeline):
     return words, rows
 
 
+POLISH_TYPES = ('zoom', 'text', 'sound', 'music', 'note')   # spoken instructions polish acts on
+
+
 def make_input(pdir, quiet=False):
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
@@ -222,6 +245,9 @@ def make_input(pdir, quiet=False):
     out = [kind_line(pdir), card_lines(c, niche), f'RULES: {rule_txt}', moods_line(),
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
+    from .broll import instruction_lines, spoken_instructions
+    for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
+        out.insert(-1, row)
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
         extra = [f'{p} {fmt_ts(x)} {w[:50]}' for x, y, p, w in v2 if a - 0.2 <= x < b + 0.2]
@@ -427,8 +453,54 @@ def covered_fn(timeline):
 
 # ---------------------------------------------------------------- text pop-ups and the logo (pictures on V3 / V4)
 
+FONT_EXT = ('.ttf', '.otf')
+
+
+def brand_font():
+    """Your font for the pop-ups: settings.json "brand_font" (a file), else the first .ttf / .otf in the brand
+    folder's fonts/ (a Bold / Black / Heavy one first), else None (EditKaro's own fonts)."""
+    s = settings().get('brand_font')
+    if s:
+        p = Path(s).expanduser()
+        return p if p.is_file() else None
+    d = folder('brand') / 'fonts'
+    fonts = sorted(f for f in d.iterdir() if f.suffix.lower() in FONT_EXT) if d.is_dir() else []
+    strong = [f for f in fonts if any(w in f.stem.lower() for w in ('extrabold', 'black', 'heavy', 'bold'))]
+    return (strong or fonts or [None])[0]
+
+
+_COVER = {}
+
+
+def font_covers(path, text):
+    """True when the font draws every non-English letter of `text` itself (not the empty box of a missing letter)."""
+    from PIL import Image, ImageDraw, ImageFont
+    letters = {c for c in text if ord(c) > 127 and not c.isspace()}
+    if not letters:
+        return True
+    try:
+        f = ImageFont.truetype(str(path), 40)
+    except OSError:
+        return False
+
+    def pic(ch):
+        img = Image.new('L', (90, 70))
+        ImageDraw.Draw(img).text((10, 5), ch, font=f, fill=255)
+        return img.tobytes()
+    missing = _COVER.setdefault((str(path), None), pic('\uffff'))
+    return all(_COVER.setdefault((str(path), c), pic(c) != missing) for c in letters)
+
+
 def font_for(text, size):
+    """Your brand font (when it has the letters: Hindi text needs a font with Devanagari), else Montserrat, or
+    Poppins for Devanagari."""
     from PIL import ImageFont
+    mine = brand_font()
+    if mine and font_covers(mine, text):
+        try:
+            return ImageFont.truetype(str(mine), size)
+        except OSError:
+            pass
     name = 'Poppins-ExtraBold.ttf' if has_devanagari(text) else 'Montserrat-ExtraBold.ttf'
     try:
         return ImageFont.truetype(str(ROOT / 'assets' / 'fonts' / name), size)
@@ -497,9 +569,18 @@ def logo_png(src, path, W, H, corner='bottom-right'):
 
 # ---------------------------------------------------------------- sound effects
 
+def sfx_gain(item, mood):
+    """The gain (dB) that puts a sound at its mood's loudness under the voice, its peak never above SFX_PEAK_MAX_DB."""
+    if item.get('max_m') is None:                        # (not measurable: the old peak-based level)
+        return round(GAIN.get(mood, -14) + item['norm_db'], 2)
+    gain = VOICE_LUFS + SFX_REL.get(mood, SFX_REL_DEFAULT) - item['max_m']
+    return round(min(gain, item['norm_db'] + SFX_PEAK_MAX_DB), 2)
+
+
 def place_sfx(cues, catalog, quiet_parts=(), salt=''):
-    """cues: [(t, mood, why, id)] -> [{t, mood, path, offset, length, peak, gain_db, id, why}] with the sound's
-    loudest point on t; never two within SFX_MIN_GAP; the same file never twice in a row."""
+    """cues: [(t, mood, why, id[, file])] -> [{t, start, mood, path, offset, length, gain_db, id, why}] with the
+    sound's loudest point SFX_LEAD before t (the word's start), never inside it; never two within SFX_MIN_GAP; the
+    same file never twice in a row."""
     out, last_file, used = [], None, {}
     for cue in sorted(cues, key=lambda c: c[0]):
         t, mood, why, cid = cue[:4]
@@ -517,25 +598,43 @@ def place_sfx(cues, catalog, quiet_parts=(), salt=''):
         used[it['path']] = used.get(it['path'], 0) + 1
         last_file = it['path']
         offset = 0.0
-        start = t - it['peak']
+        start = t - SFX_LEAD - it['peak']
         if start < 0:                                    # the very start of the video: skip the sound's lead-in
             offset, start = -start, 0.0
         length = min(SFX_MAX_S, it['length'] - offset)
         if length <= 0.05:
             continue
         out.append({'t': round(t, 3), 'start': round(start, 3), 'mood': mood, 'path': it['path'], 'offset': round(offset, 3),
-                    'length': round(length, 3), 'gain_db': round(GAIN.get(mood, -14) + it['norm_db'], 2), 'id': cid,
-                    'why': why})
+                    'length': round(length, 3), 'gain_db': sfx_gain(it, mood), 'id': cid, 'why': why})
     return out
 
 
-def write_sfx(cue, out_wav):
-    """One sound, trimmed, at its level, faded out: the file A3 points at (the level travels to Resolve)."""
-    fade = min(0.25, cue['length'] / 3)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f"{cue['offset']:.3f}", '-t', f"{cue['length']:.3f}",
-                    '-i', cue['path'], '-af', f"aresample={SR},aformat=channel_layouts=stereo,volume={cue['gain_db']:.2f}dB,"
-                    f"afade=t=out:st={max(0.0, cue['length'] - fade):.3f}:d={fade:.3f}",
-                    '-c:a', 'pcm_s16le', str(out_wav)], capture_output=True, check=True)
+def write_sfx(cue, out_wav, speech=()):
+    """One sound, trimmed, at its level, faded out, and SFX_DUCK_DB lower wherever it overlaps a word (speech: clean
+    seconds of [(a, b)] words): the file A3 points at, so the level and the ducking travel to Resolve."""
+    import soundfile as sf
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f"{cue['offset']:.3f}", '-t', f"{cue['length']:.3f}", '-i', cue['path'],
+                        '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
+    x = np.frombuffer(r.stdout, np.float32)
+    x = (x[:len(x) // 2 * 2].reshape(-1, 2) * (10 ** (cue['gain_db'] / 20))).astype(np.float32)
+    n = len(x)
+    env = np.ones(n, np.float32)
+    ramp = int(0.03 * SR)
+    low = 10 ** (-SFX_DUCK_DB / 20)
+    for a, b in speech:                                  # duck under the words it overlaps, with 30 ms ramps
+        i0, i1 = int((a - cue['start']) * SR), int((b - cue['start']) * SR)
+        if i1 <= 0 or i0 >= n:
+            continue
+        lo, hi = max(0, i0 - ramp), min(n, i1 + ramp)
+        seg = np.full(hi - lo, low, np.float32)
+        k = np.arange(hi - lo) + lo
+        seg = np.where(k < i0, 1 - (1 - low) * (k - (i0 - ramp)) / ramp, seg)
+        seg = np.where(k > i1, low + (1 - low) * (k - i1) / ramp, seg)
+        env[lo:hi] = np.minimum(env[lo:hi], np.clip(seg, low, 1))
+    fade = int(min(0.25, cue['length'] / 3) * SR)
+    if fade > 1:
+        env[-fade:] *= np.cos(np.linspace(0, np.pi / 2, fade, dtype=np.float32))
+    sf.write(str(out_wav), x * env[:, None], SR, subtype='PCM_16')
     return out_wav
 
 
@@ -651,6 +750,22 @@ def kenburns(src, out, W, H, dur, fps, zoom_in=True, focus=(0.5, 0.45), per_s=KB
     return out
 
 
+def speech_spans(words, timeline, join=0.15):
+    """When words are being said in the clean video: [(a, b)], gaps under `join` seconds closed."""
+    out = []
+    for w in words:
+        if not word_kept(timeline, w):
+            continue
+        a, b = clean_at(timeline, w['s']), clean_at(timeline, w['e'])
+        if a is None or b is None:
+            continue
+        if out and a - out[-1][1] < join:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [tuple(x) for x in out]
+
+
 # ---------------------------------------------------------------- the build
 
 def build(pdir, quiet=False):
@@ -730,7 +845,8 @@ def build(pdir, quiet=False):
         add_media(mid, png, 'still')
         timeline['tracks']['V3'].append({'media': mid, 'src_in': 0.0, 'src_out': round(t1 - t0, 3), 'rec_f': frame(t0),
                                          'len_f': frame(t1) - frame(t0), 'kind': 'text', 'id': it.get('id'),
-                                         'text': it['text'], 'label': f"{it.get('id')} {it['text']}"[:60]})
+                                         'text': it['text'], 'label': f"{it.get('id')} {it['text']}"[:60],
+                                         'font': Path(getattr(font_for(it['text'].strip(), 40), 'path', '') or 'default').name})
     # 3. the logo on V4
     brand = plan.get('brand') or {}
     bdir = folder('brand')
@@ -753,8 +869,9 @@ def build(pdir, quiet=False):
             if (int(k / step) != int((k + 1) / step) or share >= 1) and f"W{k + 1:02d}" not in (plan.get('skip') or []):
                 cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
     placed = place_sfx(cues, catalog, salt=pdir.name)
+    speech = speech_spans(words, timeline)
     for k, cue in enumerate(placed, 1):
-        wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav")
+        wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav", speech)
         mid = f"sfx-{cue['id']}"
         add_media(mid, wav, 'audio', duration=cue['length'])
         timeline['tracks']['A3'].append({'media': mid, 'src_in': 0.0, 'src_out': cue['length'], 'rec_f': frame(cue['start']),

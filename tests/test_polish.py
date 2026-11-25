@@ -147,14 +147,41 @@ class SoundEffects(unittest.TestCase):
         ids = [g['id'] for g in got]
         self.assertEqual(ids, ['S6', 'S1', 'S3', 'S4'])                        # too close and no-file moods skipped
         s1 = next(g for g in got if g['id'] == 'S1')
-        self.assertAlmostEqual(s1['start'] + 0.3, 5.0)                          # the loudest point on the word
+        self.assertAlmostEqual(s1['start'] + 0.3, 5.0 - polish.SFX_LEAD)         # the loudest point just BEFORE the word
         self.assertEqual(s1['gain_db'], polish.GAIN['funny'] + 2.0)             # the mood's level, after the peak is set
         self.assertNotEqual(s1['path'], next(g for g in got if g['id'] == 'S3')['path'])   # never twice in a row
         self.assertEqual(next(g for g in got if g['id'] == 'S4')['length'], polish.SFX_MAX_S)
         s6 = next(g for g in got if g['id'] == 'S6')
-        self.assertEqual((s6['start'], s6['offset']), (0.0, 0.3))               # the lead-in is skipped at 0:00
+        self.assertEqual((s6['start'], s6['offset']), (0.0, 0.45))              # the lead-in is skipped at 0:00
         quiet = polish.place_sfx(cues, cat, quiet_parts=[(8.0, 13.0)])
         self.assertNotIn('S3', [g['id'] for g in quiet])
+
+    def test_level_by_loudness_under_the_voice(self):
+        loud = {'path': '/s/a.wav', 'mood': 'shock', 'length': 1.0, 'peak': 0.1, 'norm_db': 1.0, 'max_m': -10.0}
+        self.assertEqual(polish.sfx_gain(loud, 'shock'), polish.VOICE_LUFS + polish.SFX_REL_DEFAULT + 10.0)   # -10 dB
+        whoosh = dict(loud, max_m=-30.0, norm_db=20.0)
+        self.assertEqual(polish.sfx_gain(whoosh, 'whoosh'), -14 - 11 + 30)                     # +5 dB: 11 LU under
+        quiet = dict(loud, max_m=-50.0, norm_db=4.0)
+        self.assertEqual(polish.sfx_gain(quiet, 'funny'), 4.0 + polish.SFX_PEAK_MAX_DB)        # the peak caps it
+        self.assertEqual(polish.sfx_gain(dict(loud, max_m=None, norm_db=2.0), 'funny'), polish.GAIN['funny'] + 2.0)
+
+    def test_measured_momentary_loudness(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = tone(Path(d) / 'a.wav', 1.0, amp=0.5)
+            b = tone(Path(d) / 'b.wav', 1.0, amp=0.05)
+            la, lb = polish.max_momentary(a), polish.max_momentary(b)
+            self.assertAlmostEqual(la - lb, 20.0, delta=0.5)                    # 10x the amplitude: 20 dB
+
+    def test_ducked_under_the_words_it_overlaps(self):
+        import soundfile as sf
+        with tempfile.TemporaryDirectory() as d:
+            src = tone(Path(d) / 'boom.wav', 3.0, amp=0.5)
+            cue = {'path': str(src), 'offset': 0.0, 'length': 2.0, 'gain_db': 0.0, 'start': 10.0}
+            x, sr = sf.read(str(polish.write_sfx(cue, Path(d) / 'S1.wav', speech=[(10.8, 11.2)])))
+            x = x.mean(axis=1)
+            free, under = level_db(x[int(0.3 * sr):int(0.6 * sr)]), level_db(x[int(0.9 * sr):int(1.1 * sr)])
+            self.assertAlmostEqual(free - under, polish.SFX_DUCK_DB, delta=0.3)
+            self.assertAlmostEqual(level_db(x[int(1.3 * sr):int(1.5 * sr)]), free, delta=0.3)   # back up after
 
     def test_trimmed_file_has_the_level(self):
         import soundfile as sf
@@ -201,6 +228,27 @@ class MusicBed(unittest.TestCase):
         self.assertEqual(polish.bed_lufs({}), polish.BED_LUFS_DEFAULT)
         self.assertAlmostEqual(polish.bed_lufs({'music': {'below_voice_db': {'target': -21.7}}}), -29.7)
         self.assertEqual(polish.bed_lufs({'music': {'below_voice_db': {'target': -40}}}), -30.0)
+
+
+class Loudness(unittest.TestCase):
+    def test_one_fixed_gain_keeps_the_dynamics(self):
+        """Measured, then one gain for the whole file: a quiet stretch stays as much quieter as it was (a one-pass
+        loudnorm would ride it up), and the whole lands at -14 LUFS with the peak under the limit."""
+        import soundfile as sf
+        from editkaro import render
+        with tempfile.TemporaryDirectory() as d:
+            t = np.arange(int(20 * SR)) / SR
+            x = 0.05 * np.sin(2 * np.pi * 300 * t)
+            x[int(10 * SR):] *= 0.316                                           # the second half 10 dB quieter
+            src = Path(d) / 'v.wav'
+            sf.write(str(src), np.stack([x, x], axis=1).astype(np.float32), SR)
+            out = render.finish_audio(src, Path(d) / 'v.m4a', 20.0)
+            self.assertAlmostEqual(render.integrated(out), -14.0, delta=0.8)
+            self.assertLessEqual(render.true_peak(out), render.MAX_PEAK_DB + 0.05)
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(out), '-ac', '1', '-f', 'f32le', '-'], capture_output=True)
+            y = np.frombuffer(r.stdout, np.float32)
+            sr = len(y) / 20.0
+            self.assertAlmostEqual(level_db(y[int(2 * sr):int(8 * sr)]) - level_db(y[int(12 * sr):int(18 * sr)]), 10.0, delta=1.0)
 
 
 class StillMotion(unittest.TestCase):
@@ -436,6 +484,31 @@ class PreviewUpToDate(unittest.TestCase):
         self.assertEqual(polish.polish_sig(a), polish.polish_sig(b))
         b['tracks']['V3'][0]['rec_f'] = 12                                      # a pop-up moved: the preview is old
         self.assertNotEqual(polish.polish_sig(a), polish.polish_sig(b))
+
+
+class BrandFont(unittest.TestCase):
+    """brand/fonts/: your font on the pop-ups; Hindi text keeps a font that has its letters."""
+
+    def test_your_font_when_it_has_the_letters(self):
+        import shutil
+        from editkaro import polish
+        fonts = polish.ROOT / 'assets' / 'fonts'
+        with tempfile.TemporaryDirectory() as d:
+            brand = Path(d) / 'brand'
+            (brand / 'fonts').mkdir(parents=True)
+            with mock.patch.object(polish, 'folder', return_value=brand), \
+                    mock.patch.object(polish, 'settings', return_value={}):
+                self.assertIsNone(polish.brand_font())                            # empty: EditKaro's own fonts
+                self.assertTrue(polish.font_for('Dune', 40).path.endswith('Montserrat-ExtraBold.ttf'))
+                shutil.copy(fonts / 'Montserrat-ExtraBold.ttf', brand / 'fonts' / 'MyBrand-Regular.ttf')
+                shutil.copy(fonts / 'Poppins-ExtraBold.ttf', brand / 'fonts' / 'MyBrand-Bold.ttf')
+                self.assertEqual(polish.brand_font().name, 'MyBrand-Bold.ttf')    # the bold one first
+                self.assertTrue(polish.font_for('Dune (2021)', 40).path.endswith('MyBrand-Bold.ttf'))
+                (brand / 'fonts' / 'MyBrand-Bold.ttf').unlink()
+                self.assertTrue(polish.font_for('Dune', 40).path.endswith('MyBrand-Regular.ttf'))
+                self.assertTrue(polish.font_for('ड्यून', 40).path.endswith('Poppins-ExtraBold.ttf'))   # no Hindi letters
+            with mock.patch.object(polish, 'settings', return_value={'brand_font': str(fonts / 'Poppins-ExtraBold.ttf')}):
+                self.assertEqual(polish.brand_font().name, 'Poppins-ExtraBold.ttf')
 
 
 class KindOfVideo(unittest.TestCase):

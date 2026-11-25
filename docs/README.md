@@ -11,8 +11,10 @@ Resolve, where you finish it. Start with the page that fits you.
 | [resolve.md](resolve.md) | DaVinci Resolve for beginners: installing it, opening EditKaro's timeline, markers, fixing a cut, adding a GIF, rendering for YouTube |
 | [usage.md](usage.md) | Every command and setting, and what to say to Claude ("edit this video", "keep #12") |
 | [installation.md](installation.md) | Setting EditKaro up on Windows, macOS and Linux |
+| [requirements.md](requirements.md) | What computer you need: graphics card, memory, disk space, how long each step takes |
 | [glossary.md](glossary.md) | Editing words explained: B-roll, jump cut, marker, edit copy, LUFS ... |
-| [roadmap.md](roadmap.md) | The five phases, what is done, what waits on you |
+| [roadmap.md](roadmap.md) | The five phases, the next versions, what is done, what waits on you |
+| [future-enhancements.md](future-enhancements.md) | Ideas for later (avatar videos and voice cloning, made B-roll and music, voice cleanup ...), each with how we could do it |
 | [test.md](test.md) | **What you test before the first stable release**, phase by phase (marked: Claude tested / quick look / you must test) |
 | [decisions.md](decisions.md) | Your decisions, dated, and the open questions |
 | [assets-and-copyright.md](assets-and-copyright.md) | Where movie clips and pictures come from (Phase 3), what is free to use, Content ID |
@@ -28,6 +30,7 @@ Resolve, where you finish it. Start with the page that fits you.
 | [knowledge/](knowledge/README.md) | EditKaro's editing knowledge: cutting, each kind of video, picture, sound (researched, with sources) |
 | [phase-4-polish.md](phase-4-polish.md) | Phase 4: zooms, sound effects, music, text (built) |
 | [phase-5-review-studio.md](phase-5-review-studio.md) | Phase 5: the review page, and learning from your corrections (built) |
+| [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md) | What we took from an AI-editing guide (and what not, and why); the build order of 0.6.0-0.9.0 |
 | [research.md](research.md) | What was looked up (Resolve, timeline formats, libraries, speech models), with sources and dates |
 
 The project's own rules for Claude are in [../CLAUDE.md](../CLAUDE.md); for other AI helpers in

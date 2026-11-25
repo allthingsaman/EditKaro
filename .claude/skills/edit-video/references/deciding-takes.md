@@ -50,6 +50,18 @@ extra copy.
   only if it is him talking to himself (`"said_once_ok": "talking to himself"`). If the cue is part of a
   real sentence for the viewer ("phir se dekhiye ye scene"), keep.
 
+**INSTRUCTION** (you telling your editor what to do: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a
+text here", "ye part hata dena"; patterns in `data/edit_cues.txt`): option X is the instruction's words.
+- Said to the editor: remove X and write `"instruction"`: what to do, in plain words (it goes to the B-roll planner
+  for pictures and clips, and to polish for zooms, text, sounds and music). No `said_once_ok` needed.
+- Said to the viewer ("main aapko yahan dikhana chahta hun", "let me show you here"): `"keep": "all"`.
+- A **cut** instruction ("ye part hata dena", "cut this out"): also remove what it points at, in `extra_removals`
+  with the times from the lines before it (`before:`), and say so in `reason`; when it is unclear what it points at,
+  keep it and mark `"sure": false`.
+```json
+{"group": "G12", "remove": ["X"], "instruction": "show the Cursor website (screen recording)", "reason": "said to the editor", "sure": true}
+```
+
 **UNCLEAR** (words the speech model was unsure of): usually keep. Remove X only when the next line
 clearly says the same thing properly (a mumbled first attempt).
 

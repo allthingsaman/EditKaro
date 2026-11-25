@@ -56,6 +56,10 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **pip**: a B-roll picture better shown in a box beside the face (a portrait, a document) than full screen.
 - **transitions**: rare: a `dip_to_black` only where a big new part begins.
 - **brand**: `false` switches the logo or outro off for this video.
+- **INSTRUCTIONS** (a block in the input, when the owner told the editor something while recording: "yahan zoom
+  karo", "screen pe likh dena 50 crore", "add a sound here"): do each one at that place (anchor on the line after it,
+  or before it when it points back), even beyond the card's rate; the text exactly as asked. Skip one only when it is
+  impossible or against the RULES, and say so in `notes`.
 
 ## 3. Check, build, preview, export
 ```

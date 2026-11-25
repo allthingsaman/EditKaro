@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0 (2026-11-25): good ideas from an AI-editing guide, built EditKaro's way
+The first five of the guide's ideas the owner said yes to ([docs/ideas-from-ai-editor-guide.md](docs/ideas-from-ai-editor-guide.md)),
+with no new libraries.
+
+- **Sound effects never swallow a word.** An effect's loudest point now lands 0.15 s *before* the word (it was on
+  it); its level is set by loudness as the ear hears it (whooshes 11 dB under your voice, sad and fear sounds 8 dB,
+  the rest 6 dB, never above -3 dBFS), not by its peak; where it overlaps your speech it is turned down 6 dB, built
+  into its file.
+- **Final loudness in one step:** measured once, one fixed gain, a limiter, measured again (up to 4 tries), instead
+  of a filter that kept changing the volume as it went. Your voice keeps its natural ups and downs. The clean cut's
+  voice gets a 70 Hz low cut and a light compressor first.
+- **Your own files, placed by themselves:** `output/<project>/mine/`. A file named after a marker (`P8.mp4`,
+  `P8.jpg`, `G3.gif`) fills it with no search or judge; other files (`01-website.mp4`, `02-dashboard.png`) are offered
+  to the B-roll planner, which puts each where your words talk about it (`"mine"`, `"mine_from"` on a plan item).
+  GIFs become mp4 copies; `credits.md` says "your own file"; the shared asset library is left alone.
+- **Edit instructions you say while recording:** "yahan zoom karo", "Cursor ki website yahan dikhana", "screen pe
+  likh dena", "isko hata dena", "put a text here" ... (`data/edit_cues.txt`, Hindi, Hinglish, English; add your own).
+  `takes` lists each as an INSTRUCTION group; Claude decides whether it was for the editor (then it is cut out and
+  passed on: `show` to the B-roll planner, zoom / text / sound / music to polish) or for the viewer (it stays).
+- **`todo.md`:** says once how to fill a purple marker with your own file, and for a thing or a place (never a real
+  film or person, never a screenshot) gives a ready prompt for an AI video tool of your choice.
+- **Your brand font** on the pop-ups: a `.ttf` / `.otf` in the brand folder's `fonts/` (a Bold one first), or
+  settings `brand_font`. Hindi text keeps Poppins when your font has no Hindi letters (checked letter by letter).
+- **Fixed:** `broll --place` after polish dropped the pop-ups' and the logo's pictures from the timeline, so `export`
+  and `qa` failed until `polish --build` ran again. Now it keeps them and says to run `polish --build`.
+- **Fixed:** after `broll --place`, export forgot the B-roll's edit copies (the files were still there) and pointed
+  the whole timeline back at the originals; now it finds them again. Copies of B-roll pieces are named with their
+  source too (two trailers can each have a "piece-66.3-71.4"), so old copies are made once more under the new name.
+- **Docs:** [requirements.md](docs/requirements.md) (what computer you need, measured times),
+  [future-enhancements.md](docs/future-enhancements.md) (avatar videos and voice cloning, made B-roll and music, voice
+  cleanup, fixing bad picture ... each with how we could do it), the next versions in [roadmap.md](docs/roadmap.md).
+- Tests: 119 fast tests (12 new: edit copies found again, effects by loudness and ducking, the one-gain loudness, your files winning, the
+  generation prompt's limits, instructions found and passed on, the brand font).
+
 ## 0.5.1 (2026-11-24): editing knowledge for any kind of video
 - `docs/knowledge/`: research on cutting and pacing, each kind of video, fixing picture and sound (rules with numbers,
   sources and how sure each is), from web pages and the English subtitles of YouTube tutorials.

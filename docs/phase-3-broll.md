@@ -73,6 +73,8 @@ Phase 3 does this through the whole video:
 | Your copy of the film (optional) | a file path you give; read in place, never copied |
 | Subtitle files (optional) | `.srt` files you give, for the film you review or a film you mention |
 | Your meme and GIF folder (optional) | `settings.json` → `"meme_folder"` (one folder per emotion, see section 3.7) |
+| Your own files (optional, 0.6.0) | `output/<project>/mine/`: `P8.mp4` / `P8.jpg` / `G3.gif` fill that marker; other files (`01-website.mp4`) go to the planner as YOUR FILES (section 3.4) |
+| Your edit instructions (0.6.0) | said while recording ("Cursor ki website yahan dikhana"), found by `takes`, cut out by the cut decisions; the planner input lists the `show` and `note` ones as INSTRUCTIONS |
 | Your rules | `rules.md` (from Phase 5, once it exists) |
 | API keys | TMDB, Pexels, Pixabay: free keys, kept in a private file outside git; asked for the first time they are needed |
 
@@ -143,6 +145,9 @@ STYLE movie-review: face 35 % (28-45); named film -> 2-4 s within 0.5 s; movie c
   memes ~0.8/min, on jokes; longest face stretch ~12 s.
 RULES: R2 no memes during serious story parts. R3 prefer the official trailer over song videos.
 FACE (cover if possible): F7 10:12.4-10:15.8 looking down | F9 11:40.0-11:42.2 eyes closed, blur
+INSTRUCTIONS (you said these to your editor while recording; the words are cut out; ...):
+  G12 show at 2:31.0 (after L44 and before L45): show the Cursor website  [said: "yahan pe Cursor ki website dikhana"]
+YOUR FILES (output/<project>/mine/; use them first, ...): 01-website.mp4 (video 14.2 s); 02-dashboard.png (picture)
 LINES (clean time | raw time)
 L101  5:12.4-5:16.0 | 20:31.4  "Take the new Batman movie, usme bhi yahi hua tha."
 L102  5:16.0-5:21.3 | 20:35.0  "Hero ka introduction hi itna late aata hai ki..."
@@ -420,10 +425,17 @@ judges look again; a search that finds nothing new keeps them.
 Times: clean video (raw recording).
 
 ## B-roll I couldn't find (purple markers)
+Have one yourself? Put it into `mine/` named after its marker (`P18.mp4`, `.jpg` or `.png`), then run
+`broll --place`: it goes in by itself.
+
 - [ ] P18 at 6:11.0 (raw 22:47.3), 3 s, must-have: Ramayana (2026), Hanuman's leap across the sea.
       Tried: the official trailer and 2 teasers; nothing showed it. Please add a clip on V2.
 - [ ] P22 at 7:02.4 (raw 25:10.8), 2.5 s: only a weak match. My best guess is in the "candidates"
       timeline (teaser 1:12.0-1:14.5); I'm not sure it shows Hanuman.
+- [ ] P25 at 8:40.2 (raw 31:02.0), 3 s: a packed single-screen cinema hall at night. Nothing found (tried: stock,
+      wikimedia). Or make it with an AI video tool: "16:9, cinematic, a slow push-in, soft natural light. a packed
+      single-screen cinema hall at night. Nobody speaks, mouths stay closed; no logos, no visible branding, no text
+      on screen. Ambient room sound only, no dialogue, no music."
 
 ## GIF slots (blue markers)
 - [ ] G3 at 5:21.8, 1.5 s: a facepalm GIF (the joke about the VFX).
@@ -540,6 +552,18 @@ Rules for YouTube results:
   skipped.
 - **Downloads stay small.** For searching: 360p only. For the timeline: only the used piece plus 2 s
   handles, at full quality (up to your video's height), with yt-dlp's section download.
+
+**Your own files come first (0.6.0).** A file in `output/<project>/mine/` named after an item (`P8.mp4`, `P8.jpg`,
+`P8.png`, `G3.gif`) is that item's picture: `broll --place` uses it over anything found or judged (no search, no judge;
+a GIF is copied to an mp4 in `broll/mine-copies/`; a clip plays from its start, or from the plan's `"mine_from"`).
+Other files there (best named in speaking order, `01-website.mp4`) are listed in the planner's input as YOUR FILES; the
+planner gives an item `"mine": "<file name>"` where the words talk about it (no `look_for`, `subject` or `search`
+needed). In `credits.md` they are "your own file"; they never enter the shared asset library.
+
+**A prompt for what nobody can find (0.6.0).** A purple marker for a thing or a place (never a real film or person,
+and never a screenshot or poster, which are pictures of something real) gets a ready prompt in `todo.md` for an AI
+video tool of your choice: the frame's shape (16:9 or 9:16), a slow push-in, soft natural light, what to show, "mouths
+closed, no logos, no text on screen, ambient sound only". EditKaro itself never calls a paid generator.
 
 ### 3.5 Finding the moment inside a long source
 

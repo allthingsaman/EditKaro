@@ -118,6 +118,8 @@ STYLE movie-review: punch-ins 3.5/min (115 %) on emphasis and punchlines; sfx 6/
   character names); intro ~25 s, hook first.
 RULES: R4 no sound effects during the verdict. R5 music off when you talk about a death in the film.
 MOODS available: sounds: shock(4) funny(6) attention(3) reveal(2) | music: suspense(3) chill(5) emotional(2)
+INSTRUCTIONS (you said these to your editor while recording; the words are cut out; do each one where it was said ...):
+  G9 zoom at 5:12.4 (after L100 and before L101): zoom in on the phone screen  [said: "yahan zoom karna"]
 LINES (clean time)                                           B-ROLL / SLOTS (from plan.json)
 L101  5:12.4-5:16.0  "Take the new Batman movie, usme bhi yahi hua tha."   P12 5:12.7 The Batman (2022)
 L102  5:16.0-5:21.3  "Hero ka introduction hi itna late aata hai ki..."
@@ -297,9 +299,15 @@ everything again with no Claude usage.
 - **Routine whooshes** (code): on the card's share of B-roll entries (for example 7 in 10), more often
   on fast cuts, never on inserts that play the film's own sound.
 - **Mood sounds** (Claude): only where `polish.json` puts them.
-- **Placement:** the sound's loudest point lands on the cue word (to the frame); at most 2.5 s long
-  (it fades out); never two sounds within 0.5 s; never during your rules' quiet parts (for example the
-  verdict).
+- **Placement (0.6.0):** the sound's loudest point lands **0.15 s before** the cue word, so it never
+  hides the word (it used to land on it); at most 2.5 s long (it fades out); never two sounds within 0.5 s;
+  never during your rules' quiet parts (for example the verdict).
+- **Level by loudness, not by peak (0.6.0):** each sound's loudest moment is measured as the ear hears it
+  (momentary loudness), then set below your voice (-14 LUFS): whooshes 11 dB under it, sad and fear sounds
+  8 dB, the rest 6 dB; never above -3 dBFS at its peak. The old peak-based levels were too quiet for soft
+  sounds and too loud for punchy ones.
+- **Ducked under your words (0.6.0):** where a sound overlaps your speech, it is turned down 6 dB for
+  those words (with 30 ms ramps), built into its file.
 - **Variety:** the same file is not used twice in a row, and each mood rotates through its files.
 - **For Resolve:** each sound is saved trimmed, with its loudness built into the file
   (`polish/sfx/S08.wav`), so the level is right whatever Resolve keeps.
@@ -330,7 +338,9 @@ everything again with no Claude usage.
   rating); short quotes. How many and how long: the card (`text_popups`).
 - **The words:** Claude writes the exact text and spelling (film titles as officially written; Hindi
   names in Roman or Devanagari letters, as you prefer: a setting in "My preferences" in `CLAUDE.md`).
-- **The look:** ClipKaro's fonts and look; inside the safe area (a margin from the frame's edges, so
+- **The look:** ClipKaro's fonts and look, or **your brand font** (0.6.0: a `.ttf` / `.otf` in the brand
+  folder's `fonts/`, a Bold one first, or settings `brand_font`; Hindi text keeps Poppins when your font has
+  no Hindi letters, checked letter by letter); inside the safe area (a margin from the frame's edges, so
   nothing is cut off on any screen); placed away from your face (YuNet's
   face box) and away from text already in the B-roll (found with OCR).
 - **For Resolve:** each pop-up is a transparent PNG image on V3, so it travels in any timeline format.
@@ -439,9 +449,13 @@ settings, and only if they survive.
 
 ### 3.14 Loudness and the final mix
 
-- Voice, music bed and sound effects are mixed first; then the whole mix is evened to **-14 LUFS**
-  with a peak limiter keeping the **true peak at or below -1 dB** (Phase 1's mix, from ClipKaro's
-  `mix_audio` and `encode_audio`).
+- Voice, music bed and sound effects are mixed first; then the whole mix is brought to **-14 LUFS**
+  with a peak limiter keeping the **true peak at or below -1 dB**.
+- **How (0.6.0):** the mix's loudness is measured once, then **one fixed gain** is applied, the limiter
+  catches the peaks, and the result is measured again (and corrected, up to 4 tries). This keeps the
+  voice's natural ups and downs; the old one-pass loudness filter kept adjusting the volume as it went,
+  pumping quiet and loud parts toward each other. The voice alone (the clean cut) first gets a gentle
+  clean-up chain: a 70 Hz low cut and a light compressor (2.5:1).
 - `qa` checks both, plus: the music really drops while you speak (by at least 6 dB); no sound effect
   is louder than your voice's peaks.
 

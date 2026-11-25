@@ -1,0 +1,82 @@
+# What computer you need
+
+EditKaro does its heavy work **on your own computer**: it writes down every word, cuts and renders the video, and
+looks through trailers for B-roll. Then you finish the edit in DaVinci Resolve, which is heavy too. So how smoothly it
+goes depends on your computer.
+
+**In short:**
+- ✅ **Recommended: an NVIDIA graphics card with 4 GB or more, 16 GB of memory, and 100 GB of free disk space.**
+- ⚠️ **Without an NVIDIA card:** EditKaro works, but writing down the words is slow (Hindi and Hinglish most of all),
+  and DaVinci Resolve may be slow or refuse to start.
+- **Disk space matters more than you might think:** on Linux, the free DaVinci Resolve can't read phone videos, so
+  EditKaro makes "edit copies" that are about 30-75 GB per hour of video.
+
+## Minimum and recommended
+
+| | Minimum (works, but slow) | Recommended |
+|---|---|---|
+| **System** | Windows 10 (64-bit), macOS 13 on Apple Silicon, or 64-bit Linux (Ubuntu 22.04+, Fedora 38+) | Windows 11, macOS 14 or newer, a current Linux |
+| **Graphics card** | none for EditKaro itself (slow); DaVinci Resolve needs a graphics card with 2 GB or more | **NVIDIA with 4 GB+ of video memory** (GTX 16-series, RTX 20-series or newer) and an up-to-date driver |
+| **Memory (RAM)** | 8 GB (EditKaro alone) | 16 GB; 32 GB for DaVinci Resolve on Linux (Blackmagic's own minimum) |
+| **Processor (CPU)** | 64-bit, 4 cores | 8 cores or more |
+| **Free disk space** | 20 GB, plus room for your videos | **100 GB or more** (the edit copies, see below) |
+| **Python** | 3.10 | 3.12 or 3.13 ([installation.md](installation.md) explains 3.14 and 3.15) |
+| **ffmpeg** | with libx264, libass and DNxHR | ffmpeg 6 or 7 |
+| **DaVinci Resolve** | the free version, 20 or newer | the free version 21.2 (the one EditKaro is tested with) |
+| **Internet** | for the setup (2-4 GB, once) | also for B-roll: trailers, pictures and the asset judges |
+| **Claude Code** | a Claude plan that includes Claude Code | the same; long videos with many B-roll items use the most |
+
+**Doesn't work on:** 32-bit computers, and Windows laptops with an ARM processor (like Snapdragon): the speech engine
+has no version for them. Apple Silicon Macs (M1 or newer) work, without an NVIDIA card (slow transcription).
+
+## Graphics cards
+
+| Your graphics card | What happens |
+|---|---|
+| **NVIDIA, 4 GB or more** | ✅ Fast. `install.py` finds it and sets it up by itself. The speech model uses about 2.3 GB of the card's memory. |
+| **NVIDIA, 2-3 GB** | May work: if the card runs out of memory, EditKaro falls back to the processor (slow). |
+| **AMD or Intel graphics** | EditKaro uses the processor (slow). DaVinci Resolve runs on them on Windows and Mac. |
+| **Mac (any)** | EditKaro uses the processor (slow, but fine for short videos). DaVinci Resolve runs well on Apple Silicon. |
+
+DaVinci Resolve 21 on Linux wants NVIDIA driver 580.119.02 or newer. On a laptop where the screen runs on the built-in
+graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), section 3).
+
+## Memory (RAM)
+
+- **EditKaro itself** runs in 8 GB. It does one heavy job at a time on purpose (writing down the words, rendering,
+  the B-roll search), so it doesn't run out of memory.
+- **The style card's voice separation** (Phase 2, measuring the sound effects of reference channels) needs about
+  **9 GB free**. With less, it is skipped and the card says so.
+- **DaVinci Resolve** asks for 16 GB on Windows and Mac and 32 GB on Linux. It works on less (tested on a 14 GB
+  laptop), but playback can stutter and long timelines can crash: save often, and stay off the Fusion page.
+- Don't run DaVinci Resolve and a long EditKaro job (a render, a B-roll search) at the same time on a 14-16 GB
+  computer.
+
+## Disk space
+
+| What | How big |
+|---|---|
+| EditKaro's own folder (`.venv`) | about 1 GB, about 3 GB with an NVIDIA card |
+| Speech models (shared with ClipKaro) | 0.6-3 GB |
+| A project (`output/<name>/`): sound, transcript, previews | a few hundred MB per video |
+| **Edit copies** for DaVinci Resolve on Linux (DNxHR SQ) | **about 30 GB per hour of 720p video, about 75 GB per hour of 1080p** (measured: 1.29 GB for 2 min 38 s at 720p; 6.3 GB estimated for 4 min 52 s at 1080p) |
+| The asset library (trailer pieces, pictures; `~/.cache/editkaro/assets`) | grows with use; `python run.py broll --library` shows it and can tidy it |
+
+Edit copies are only needed where Resolve can't read your video directly (the free version on Linux, and variable
+frame rate phone videos). On Windows and Mac, Resolve usually reads phone videos as they are. `export --estimate`
+tells you the size before anything is made; `export --make-copies --used-only` makes copies of the used parts only.
+
+## How long it takes
+
+Measured on a laptop with an RTX 3050 (4 GB), 14 GB of memory, Fedora 43, November 2026:
+
+| Step | Time |
+|---|---|
+| Writing down the words, 2 min 36 s of Hinglish | 40 s on the NVIDIA card; 4 min on the processor |
+| Edit copies, 2 min 38 s of 720p | 7 s |
+| B-roll search | a few minutes per new trailer (each one is looked through once and remembered) |
+| The clean cut and the preview with everything (B-roll, zooms, text, sounds), 4 min 52 s at 1080p | about 3½ min |
+| The quality check (`qa`) | under a minute |
+
+Claude's reading and writing (your plan's usage) per phase is in [roadmap.md](roadmap.md#claude-usage-per-phase-rough-per-hour-of-footage):
+B-roll is the most (the judges look at contact sheets of every candidate).

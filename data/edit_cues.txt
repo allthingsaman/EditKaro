@@ -1,0 +1,52 @@
+# Edit instructions: things you say to your editor while recording ("yahan zoom karo", "show the website here").
+# EditKaro finds them, Claude checks each one (an instruction, or words for the viewer?), the words are cut out,
+# and the instruction is passed on to the B-roll planner (show) or the finishing touches (zoom, text, sound, music).
+#
+# One pattern per line:   type: word word word
+#   - the words must come in this order, in one sentence, at most 5 words apart ("yahan pe Cursor ki website dikhana"
+#     matches "yahan dikhana");
+#   - a/b/c means any one of these words;
+#   - spelling doesn't matter (Roman or Devanagari, "yahan" or "यहाँ": compared by sound).
+# Types: zoom, show (a picture, clip, screen recording), text, sound, music, cut (take a part out), note (anything else).
+# Add your own! A match is never acted on blindly: Claude reads the words around it first.
+
+# ---- Hinglish / Hindi
+zoom: yahan/yaha/idhar/yahin zoom
+zoom: zoom karna/karo/kardo/kardena/karde/kariyo/karke/do
+zoom: zoom in karna/karo/kardo/kardena
+
+show: yahan/yaha/idhar/yahin dikhana/dikhao/dikhado/dikhadena/dikhaana
+show: yahan/yaha/idhar/yahin lagana/lagao/lagado/lagadena/daalna/daalo/daaldo/daaldena/dalna/dalo/daldo/chipkana/chipkao
+show: photo/image/picture/pic/clip/screenshot/gif/meme/video/recording/website/logo lagana/lagao/lagado/daalna/daalo/daaldo/dalna/dalo/daldo/chipkana
+show: screen recording dikhana/dikhao/dikhado/lagana/lagao/daalna/daalo
+show: b-roll/broll lagana/lagao/daalna/daalo/dikhana/dikhao
+
+text: yahan/yaha/idhar likhna/likho/likhdo/likhdena/likh
+text: text/heading/title likhna/likho/likhdo/likhdena/daalna/daalo/lagana/lagao/dikhana/dikhao
+text: screen par/pe likhna/likho/likhdo/likhdena/dikhana/dikhao
+
+sound: sound effect/effects lagana/lagao/daalna/daalo/dalna/dalo
+sound: yahan/yaha/idhar sound/sfx/effect
+music: music/gaana/bgm lagana/lagao/daalna/daalo/dalna/dalo/badalna/badlo/band
+music: yahan/yaha/idhar music/gaana/bgm
+
+cut: isko/ise/ye/yeh/part/hissa hata/hatana/hatado/hatadena/hatao/kaat/kaatna/katna/kaato/kaatdo
+cut: edit/editing mein hata/hatana/hatado/kaat/kaatna/cut
+
+note: editor ko/ke/bhai/bhaiya
+note: edit/editing mein yahan/yaha/idhar
+
+# ---- English
+zoom: zoom in/here/on/into
+show: show/put/add/insert/overlay/place here
+show: b-roll/broll here
+show: cut/switch to my/the screen/website/recording/desktop
+text: text/title/caption/heading here
+text: put/add/write text/title/heading on screen
+sound: sound effect/sfx here
+sound: add/put a sound/sfx
+music: add/put/start/stop/change music
+cut: cut/edit/take this/that out
+cut: remove this/that part
+note: note for/to the editor
+note: editor note

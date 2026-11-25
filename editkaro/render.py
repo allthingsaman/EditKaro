@@ -26,6 +26,7 @@ import subprocess
 import sys
 import time
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 
@@ -192,22 +193,51 @@ def true_peak(path):
     return float(m[-1]) if m and m[-1] != '-inf' else None
 
 
-def encode_audio(voice_wav, out_m4a, duration):
-    """The voice evened to -14 LUFS and limited, as AAC. The AAC encoder can add 2-3 dB of peak to
-    harsh sound, so the encoded peak is measured, and when it's too high the limiter goes that much
-    lower and it is encoded again (at most 3 tries). (ClipKaro's edit.mix_audio / encode_audio.)"""
+def integrated(path):
+    """A file's integrated loudness (LUFS), or None."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    m = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)
+    return float(m[-1]) if m else None
+
+
+VOICE_CHAIN = 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2'
+
+
+def finish_audio(wav, out_m4a, duration, pre=None):
+    """Evened to -14 LUFS the way a mixing engineer does it: measure first, then ONE fixed gain for the whole file,
+    then a true-peak limiter, as AAC (a one-pass loudnorm rides the gain up and down instead: knowledge/sound.md L2).
+    The AAC encoder can add 2-3 dB of peak to harsh sound, so the encoded file is measured: a peak too high lowers the
+    limiter, a loudness more than 0.7 LU off corrects the gain, and it is encoded again (at most 4 tries).
+    pre: a filter chain applied first (the voice's high-pass and compressor)."""
+    src = Path(wav)
+    if pre:
+        src = Path(out_m4a).with_name(Path(out_m4a).stem + '-pre.wav')
+        ffmpeg('-i', wav, '-af', pre, '-c:a', 'pcm_f32le', src)
+    level = integrated(src)
+    gain = 0.0 if level is None or level < -70 else min(30.0, LUFS - level)
     limit = LIMIT_DB
-    for _ in range(3):
-        chain = ('highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,'
-                 f'loudnorm=I={LUFS}:TP=-1.5:LRA=11,aresample={SR},'
+    for _ in range(4):
+        chain = (f'volume={gain:.2f}dB,aresample={SR},'
                  f'alimiter=limit={10 ** (limit / 20):.4f}:attack=5:release=50:level=false:latency=true,'
                  f'atrim=0:{duration:.6f}')
-        ffmpeg('-i', voice_wav, '-af', chain, '-c:a', 'aac', '-b:a', AAC_RATE, out_m4a)
-        peak = true_peak(out_m4a)
-        if peak is None or peak <= MAX_PEAK_DB:
-            break
-        limit -= peak - MAX_PEAK_DB + 0.3
+        ffmpeg('-i', src, '-af', chain, '-c:a', 'aac', '-b:a', AAC_RATE, out_m4a)
+        peak, got = true_peak(out_m4a), integrated(out_m4a)
+        if peak is not None and peak > MAX_PEAK_DB:
+            limit -= peak - MAX_PEAK_DB + 0.3
+            continue
+        if got is not None and level is not None and level > -70 and abs(got - LUFS) > 0.7:
+            gain += LUFS - got
+            continue
+        break
+    if pre:
+        src.unlink(missing_ok=True)
     return out_m4a
+
+
+def encode_audio(voice_wav, out_m4a, duration):
+    """The voice (high-pass, gentle compression), evened to -14 LUFS and limited, as AAC."""
+    return finish_audio(voice_wav, out_m4a, duration, pre=VOICE_CHAIN)
 
 
 def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):

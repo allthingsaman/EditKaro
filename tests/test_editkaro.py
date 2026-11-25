@@ -204,6 +204,72 @@ class Cues(unittest.TestCase):
         self.assertIn(tuple(sound_key(t) for t in 'ek baar phir se'.split()), cues)
 
 
+class SpokenInstructions(unittest.TestCase):
+    """Things said to the editor while recording ("yahan website dikhana") become INSTRUCTION groups; once cut out,
+    they reach the B-roll planner (show) or polish (zoom, text, sound, music) at the place they were said."""
+
+    def words(self):
+        return (line('Toh ye hai Cursor', 0.0) + line('yahan pe Cursor ki website dikhana', 3.0)
+                + line('Aur iske features bahut acche hain', 6.0) + line('यहाँ पे zoom करना', 9.0)
+                + line('Main aapko yahan dikhana chahta hun ki ye kaise kaam karta hai aur kyun', 12.0)
+                + line('Ab pricing ki baat karte hain', 20.0))
+
+    def test_found_with_their_type_and_never_folded_in(self):
+        groups = [g for g in find_groups(self.words()) if g['kind'] == 'INSTRUCTION']
+        self.assertEqual([g['type'] for g in groups], ['show', 'zoom', 'show'])
+        self.assertEqual(groups[0]['options']['X']['text'], 'yahan pe Cursor ki website dikhana.')   # a short line: all of it
+        self.assertIn('not the viewer', groups[0]['hint'])
+
+    def test_a_long_line_gives_only_its_clause(self):
+        words = line('So this is the dashboard, put a screenshot of the dashboard here, and now let us talk about the '
+                     'pricing which is great', 0.0)
+        g = next(g for g in find_groups(words) if g['kind'] == 'INSTRUCTION')
+        self.assertEqual(g['options']['X']['text'], 'put a screenshot of the dashboard here,')
+
+    def test_patterns_need_order_and_closeness(self):
+        for text in ('Ye movie bahut acchi hai aur iska trailer bhi dekhiye', 'dikhana yahan',
+                     'Yahan hum log ek bahut lambi kahani sunenge aur phir dikhana'):
+            self.assertFalse([g for g in find_groups(line(text, 0.0)) if g['kind'] == 'INSTRUCTION'], text)
+
+    def test_cut_out_instructions_reach_the_right_planner(self):
+        from editkaro import broll
+        words = self.words()
+        lines = numbered(words)
+        groups = find_groups(words)
+        ins = [g for g in groups if g['kind'] == 'INSTRUCTION']
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            (pdir / 'takes.json').write_text(json.dumps({'groups': groups}))
+            (pdir / 'cut.json').write_text(json.dumps({'decisions': [
+                {'group': ins[0]['id'], 'remove': ['X'], 'instruction': 'show the Cursor website', 'sure': True},
+                {'group': ins[1]['id'], 'remove': ['X'], 'sure': True},
+                {'group': ins[2]['id'], 'keep': 'all', 'reason': 'said to the viewer', 'sure': True}]}))
+            spans = [(0.0, ins[0]['range'][0]), (ins[0]['range'][1] + 0.05, ins[1]['range'][0]), (ins[1]['range'][1] + 0.05, 30.0)]
+            v1, at = [], 0.0
+            for a, b in spans:
+                v1.append({'rec_range': [a, b], 'rec_in': at})
+                at += b - a
+            timeline = {'tracks': {'V1': v1}}
+            found = broll.spoken_instructions(pdir, timeline, words, lines)
+            self.assertEqual([f['types'] for f in found], [['show'], ['zoom']])          # the viewer one is not
+            self.assertEqual((found[0]['before'], found[0]['after'], found[0]['do']), (1, 3, 'show the Cursor website'))
+            self.assertEqual(found[1]['do'], 'यहाँ पे zoom करना.')
+            show = broll.instruction_lines(found, broll.SHOW_TYPES)
+            self.assertEqual(len(show), 2)
+            self.assertIn('show at 0:0', show[1])
+            self.assertIn('(after L1 and before L3): show the Cursor website  [said: "yahan pe', show[1])
+            from editkaro.polish import POLISH_TYPES
+            zoom = broll.instruction_lines(found, POLISH_TYPES)
+            self.assertIn('zoom', zoom[1])
+            self.assertNotIn('Cursor', '\n'.join(zoom))
+        # cut needs no said-once excuse for an instruction taken out
+        removals, errors, _ = cutlib.removals_of({'decisions': [
+            {'group': g['id'], 'remove': ['X'] if g['kind'] == 'INSTRUCTION' else None, 'keep': None if g['kind'] == 'INSTRUCTION' else 'all',
+             'sure': True} for g in groups]}, {'groups': groups}, 30.0)
+        self.assertEqual(errors, [])
+        self.assertTrue(all(r['said_once_ok'] == 'an instruction to the editor' for r in removals if r['kind'] == 'instruction'))
+
+
 class LongFootage(unittest.TestCase):
     def test_takes_split_into_parts_and_merged_back(self):
         words, t = [], 0.0
@@ -1075,6 +1141,43 @@ class BrollExport(unittest.TestCase):
 
 
 
+class EditCopiesFoundAgain(unittest.TestCase):
+    def test_pieces_of_two_trailers_get_their_own_copies_and_are_found_again(self):
+        """Two trailers' pieces with the same stretch get their own copy names; after `broll --place` forgets
+        the copies, export finds them again (same name, newer than the source)."""
+        import os
+        import time
+        from editkaro import export
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d) / 'p'
+            (pdir / 'resolve' / 'media').mkdir(parents=True)
+            srcs = []
+            for name in ('yt-aaa', 'yt-bbb'):
+                f = Path(d) / name / 'piece-66.3-71.4.mp4'
+                f.parent.mkdir()
+                f.write_bytes(b'x')
+                srcs.append(f)
+            raw = Path(d) / 'my video.mp4'
+            raw.write_bytes(b'x')
+            media = {'m1': {'path': str(raw), 'kind': 'raw', 'fps': '25/1', 'duration': 9.0},
+                     'a1': {'path': str(srcs[0]), 'kind': 'asset', 'fps': '24/1', 'duration': 5.1, 'edit_copy': None},
+                     'a2': {'path': str(srcs[1]), 'kind': 'asset', 'fps': '24/1', 'duration': 5.1, 'edit_copy': None}}
+            names = {mid: export.copy_path(pdir, mid, m, 'dnxhr_sq', False).name for mid, m in media.items()}
+            self.assertEqual(names['m1'], 'my video.dnxhr_sq.mov')
+            self.assertEqual(names['a1'], 'yt-aaa-piece-66.3-71.4.dnxhr_sq.mov')
+            self.assertNotEqual(names['a1'], names['a2'])
+            time.sleep(0.01)
+            (pdir / 'resolve' / 'media' / names['a1']).write_bytes(b'copy')        # a1's copy was made before
+            old = pdir / 'resolve' / 'media' / names['a2']
+            old.write_bytes(b'copy')
+            os.utime(old, (1, 1))                                                    # older than its source: made again
+            tl = {'media': media, 'tracks': {'V1': []}}
+            self.assertTrue(export.reattach_copies(pdir, tl, 'dnxhr_sq', used_only=False))
+            self.assertTrue(tl['media']['a1']['edit_copy'].endswith(names['a1']))
+            self.assertIsNone(tl['media']['a2']['edit_copy'])
+            self.assertIsNone(tl['media']['m1'].get('edit_copy'))                    # never made: nothing to find
+
+
 class BrollPlaceProject(unittest.TestCase):
     """--place on a made-up project: a picture placed and credited; a weak match and a missing one become purple
     markers, to-do lines and (weak) a candidate, never a clip; a GIF slot with no file is a blue marker; after a
@@ -1180,6 +1283,64 @@ class BrollPlaceProject(unittest.TestCase):
             g1 = next(m for m in tl2['markers'] if m.get('id') == 'G1')
             g1_before = next(m for m in tl['markers'] if m.get('id') == 'G1')
             self.assertAlmostEqual(g1_before['at'] - g1['at'], 6.0, delta=0.05)          # moved with its words
+
+    def test_your_files_win_and_are_never_judged(self):
+        """mine/P3.jpg fills marker P3 (nothing was found for it); mine/P1.gif beats the weak guess and becomes an mp4
+        copy; both credited as your own; the to-do tells you the file name for what is left, and a generation prompt
+        only where faking a real thing is impossible."""
+        import numpy as np
+        from editkaro import broll
+        from editkaro.common import imwrite, ffmpeg
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            before = self.run_place(pdir, lib)
+            self.assertIn('Put it into `mine/` named after its marker (`P1.mp4`', (pdir / 'todo.md').read_text())
+            self.assertIn('P1', [m.get('id') for m in before['markers']])
+            mine = pdir / 'mine'
+            mine.mkdir()
+            imwrite(mine / 'P3.jpg', np.full((90, 160, 3), 200, np.uint8))
+            ffmpeg('-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10:duration=4', str(mine / 'P1.gif'))
+            (mine / 'notes.txt').write_text('not a picture')
+            (mine / '01-website.mp4').write_bytes(b'')
+            found = broll.your_files(pdir)
+            self.assertEqual(sorted(found['by_id']), ['P1', 'P3'])
+            self.assertEqual([f.name for f in found['ordered']], ['01-website.mp4'])
+            tl = self.run_place(pdir, lib)
+            placed = {it['plan']: it for it in tl['tracks']['V2']}
+            self.assertEqual(sorted(placed), ['P1', 'P2', 'P3'])
+            self.assertTrue(placed['P3']['still'])
+            p1 = tl['media'][placed['P1']['media']]
+            self.assertTrue(p1['path'].endswith('mine-copies/P1.mp4'))                    # the GIF, as an mp4
+            self.assertAlmostEqual(placed['P1']['src_out'] - placed['P1']['src_in'], 3.0, delta=1.0)
+            self.assertNotIn('P1', [m.get('id') for m in tl['markers'] if m.get('by') == 'broll'])
+            credits = (pdir / 'credits.md').read_text()
+            self.assertIn('P3 at', credits)
+            self.assertIn('your own file', credits)
+            self.assertNotIn('WARNING', credits.split('## For')[0].split('P3 at')[1].split('\n')[0])
+            self.assertFalse(any(k.startswith('yours:') for k in json.loads((lib / 'index.json').read_text())['assets'])
+                             if (lib / 'index.json').exists() else False)
+            # a search with your file named on the item: one candidate, no judge sheet for it
+            finds = json.loads((pdir / 'broll' / 'finds.json').read_text())
+            finds['P1'] = {'status': 'strong', 'candidates': [broll.your_candidate(mine / 'P1.gif', 3.0, 1.0)], 'what': 'x'}
+            self.assertEqual(finds['P1']['candidates'][0]['in'], 1.0)                      # "mine_from": 1 s in
+            v = broll.verdict({'id': 'P1', 'dur': 3.0}, finds['P1'], {'picks': [], 'quick_check': {'ok': [], 'reject': []}})
+            self.assertEqual((v['state'], v['why']), ('pick', 'your file'))
+
+    def test_generation_prompt_only_for_things_and_places(self):
+        from editkaro.broll import generation_prompt
+        place = {'type': 'broll', 'what': 'a crowded Mumbai local train at dawn.', 'subject': {'type': 'place'}}
+        gp = generation_prompt(place, 1080, 1920)
+        self.assertTrue(gp.startswith('9:16'))
+        self.assertIn('a crowded Mumbai local train at dawn. Nobody speaks', gp)
+        for kind in ('no logos', 'no text on screen', 'no dialogue'):
+            self.assertIn(kind, gp)
+        self.assertTrue(generation_prompt(place, 1920, 1080).startswith('16:9'))
+        for subject in ('reviewed_film', 'referenced_film', 'person'):                    # never a fake of something real
+            self.assertIsNone(generation_prompt({**place, 'subject': {'type': subject}}, 1920, 1080))
+        self.assertIsNone(generation_prompt({'type': 'gif_slot', 'what': 'facepalm'}, 1920, 1080))
+        self.assertIsNone(generation_prompt({**place, 'kind': 'screenshot', 'what': 'a disclaimer card'}, 1920, 1080))
 
 
 if __name__ == '__main__':

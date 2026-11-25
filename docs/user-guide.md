@@ -19,6 +19,10 @@ Nothing is ever deleted from your original recording: EditKaro only reads it.
 3. Recording tip: when you mess up a line, **pause for a second, then say the whole sentence again
    from its start**. Saying "ek baar phir se" or clapping once before the retake helps too. EditKaro
    finds retakes without these, but they make it surer.
+4. Another tip: **tell your editor what you want while you record.** "Yahan zoom karna", "yahan pe meri website
+   dikhana", "screen pe likh dena 50 crore", "ye part hata dena", or in English "zoom in here", "put a text here".
+   EditKaro cuts those words out of the video and does what they say (the list of phrases it knows:
+   `data/edit_cues.txt`; add your own).
 
 ## Step 1. Give Claude your video
 Open Claude Code in the EditKaro folder and type:
@@ -67,7 +71,10 @@ first, for example:
 Each is one sentence to Claude, after the clean cut:
 1. **"Add B-roll"**: when you name a film or a person, the viewer sees it (a piece of the official trailer, a
    picture). What it couldn't find gets a purple marker and a line in `todo.md`; nothing is guessed. Watch
-   `preview.mp4`.
+   `preview.mp4`. **Have the picture yourself?** Put it into `output/<project>/mine/` named after the marker
+   (`P8.jpg`, `P8.mp4`) and say "I put my files in": it goes in by itself. Screen recordings or screenshots you
+   already have (your website, an app): put them there *before* "add B-roll", named in the order you talk about them
+   (`01-website.mp4`, `02-dashboard.png`).
 2. **"Polish it"**: punch-in zooms on the words that land hardest, a film's title and year when you first name it,
    sound effects on clear jokes (from your sounds folder), music only where your style card's channels use it, your
    logo and outro. `preview.mp4` shows it all.

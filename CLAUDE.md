@@ -5,8 +5,10 @@ cut, and hands it to DaVinci Resolve for finishing. When the user gives a raw vi
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
 
-Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); next is the first
-stable release, after the owner tests everything** (2026-11-24: the owner
+Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); 0.6.0
+adds the first ideas from an AI-editing guide (sound effects before the word, the owner's own files in
+`output/<project>/mine/`, edit instructions said while recording, `data/edit_cues.txt`; brand fonts); next: 0.7.0-0.9.0
+in `docs/roadmap.md`, and the first stable release after the owner tests everything** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and

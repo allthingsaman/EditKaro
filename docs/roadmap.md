@@ -4,7 +4,7 @@ Five phases, built in this order. **How we build since 24 November 2026 (your de
 phase in turn and tests it itself on public videos (and re-tests the earlier phases); what only you can check
 goes into [test.md](test.md); you test everything once before the first stable release, with your own raw video.
 
-| Phase | What | Status (2026-11-24) |
+| Phase | What | Status (2026-11-25) |
 |---|---|---|
 | 1 | **Clean cut** and the export to DaVinci Resolve | **built** (2026-11-17); tested on made-up video and your voice sample |
 | 2 | **Style card**: how PJ Explained, BnfTV and ComicVerse edit | **built** (2026-11-24); measured on 6 of their videos |
@@ -27,7 +27,25 @@ goes into [test.md](test.md); you test everything once before the first stable r
 - **Phase 5:** `studio` ([usage.md](usage.md)); the `studio` skill; the page in `web/studio/`; `rules.md` and the
   learning round; blind A/B tests; the hand-off to ClipKaro. Not built yet: YouTube retention (waits for PostKaro).
 
-**Next: the first stable release** once you have tested everything with your own recording ([test.md](test.md)).
+- **0.5.1:** the editing playbook and the kind of video ([knowledge/](knowledge/README.md)).
+- **0.6.0:** sound effects that never swallow a word (and the final loudness in one step), your own files placed by
+  themselves (`mine/`), edit instructions you say while recording, a prompt for an AI video tool in `todo.md`, your
+  brand fonts.
+
+**The first stable release** comes once you have tested everything with your own recording ([test.md](test.md)).
+
+## Next versions
+From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
+most valuable first, each as its own version with tests and docs:
+
+| Version | What |
+|---|---|
+| 0.7.0 | **The storyboard before rendering:** three directions and three hooks to choose from, then a page in the studio with a still per beat; approve or change beats; the long render only after your yes |
+| 0.8.0 | **Checking the finished file:** the joins heard again, picture and sound in sync, frames around cuts, the hook, a score; the energy around each cut. **Captions:** an `.srt` always, burned-in captions for vertical videos (from ClipKaro). **Text that animates in** (pop, slide, fade) in the preview, and Resolve's own animated titles through the one-click script |
+| 0.9.0 | **Vertical videos** (safe zones, split and face-bubble layouts, short-form rules); **contact sheets of raw footage** for vlogs, tutorials, gaming and documentaries (and HDR / Log phone video noticed); **built-in sound effects** made by code; a style card from a channel's **most-viewed** videos (an option) |
+
+Ideas for after that (avatar videos and voice cloning, made B-roll and music, voice cleanup, fixing bad picture ...):
+[future-enhancements.md](future-enhancements.md).
 
 ## What waits on you
 1. **A raw video of yours** (recorded on the S25; see [test.md](test.md)): then everything is tested on it.

@@ -16,6 +16,9 @@ per sentence (the planner) and contact sheets (the judge).
 - **The film being reviewed:** `project.json` → `"film": {"title": "...", "year": 2026}`. If the transcript doesn't
   make it clear, ask the owner once, then write it into project.json.
 - The style card (`styles/movie-review/style.json`): used when present; without it, built-in defaults (say so).
+- **The owner's own files** (`output/<project>/mine/`): a file named after a marker (`P8.mp4`, `P8.jpg`, `G3.gif`)
+  fills that marker over anything found, with no judge; other files (best named in speaking order:
+  `01-website.mp4`, `02-dashboard.png`) are listed for the planner as YOUR FILES. GIFs become mp4 copies.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video). Without them those sources are skipped. Ask the owner the first time a key would help.
 
@@ -61,7 +64,8 @@ After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --pl
 
 ## 5. Report (short, plain words)
 How many placed, how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
-`preview.mp4`, `todo.md`, `credits.md`. Warn once about copyright (studio clips can get a Content ID claim;
+`preview.mp4`, `todo.md`, `credits.md`. For each one still needed, `todo.md` names the file to drop into `mine/`
+(then `broll --place`), and for things and places (never a real film or person) a ready prompt for an AI video tool. Warn once about copyright (studio clips can get a Content ID claim;
 `credits.md` has the description text). Never claim more than was placed.
 
 ## Never
