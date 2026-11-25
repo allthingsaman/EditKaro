@@ -130,7 +130,10 @@ def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path, zoom
         vf += [f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame",
                f"crop={W}:{H}:'(iw-{W})/2':'(ih-{H})*{ZOOM_Y}'"]
     vf += ['format=yuv420p']
-    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{t0:.6f}', '-t', f'{t1 - t0 + 0.5:.6f}',
+    # a quarter frame early: a phone stamps its frames a hair early (frame 120 of a 60 fps video at 1.9998 s), and
+    # seeking to exactly 2.0 skipped it: the picture ran one frame ahead of the sound (0.10.1)
+    seek = max(0.0, t0 - 0.25 / float(tl_fps))
+    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{seek:.6f}', '-t', f'{t1 - seek + 0.5:.6f}',
            '-i', src, '-map', '0:v:0', '-an', '-vf', ','.join(vf), '-frames:v', str(n),
            '-r', f'{tl_fps.numerator}/{tl_fps.denominator}', *enc_args, '-video_track_timescale', '90000', str(out_path)]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')

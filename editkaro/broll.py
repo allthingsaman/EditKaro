@@ -57,6 +57,15 @@ def clean_at(timeline, t_rec):
     return None
 
 
+def frame_span(t0, t1, fps):
+    """(first frame, number of frames) of a stretch: its end counted from its own end time, so two clips that meet
+    never overlap by the frame their two roundings disagreed on (0.10.1: P8 and P9 overlapped by one frame)."""
+    from fractions import Fraction
+    f0 = int(round(Fraction(t0).limit_denominator(100000) * fps))
+    f1 = int(round(Fraction(t1).limit_denominator(100000) * fps))
+    return f0, max(1, f1 - f0)
+
+
 def word_kept(timeline, w):
     return clean_at(timeline, w['s'] + 0.01) is not None and clean_at(timeline, w['e'] - 0.01) is not None
 
@@ -903,8 +912,7 @@ def place(pdir, quiet=False):
         n_media += 1
         mid = f'a{n_media}'
         aid = c['asset']
-        rec_f = int(round(Fraction(t0).limit_denominator(100000) * tl_fps))
-        len_f = max(1, int(round(Fraction(t1 - t0).limit_denominator(100000) * tl_fps)))
+        rec_f, len_f = frame_span(t0, t1, tl_fps)
         if c.get('still'):
             path = Path(c.get('path') or c['file'])
             if path.suffix.lower() in ('.gif', '.mp4', '.webm', '.mov'):

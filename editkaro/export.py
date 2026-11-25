@@ -527,6 +527,24 @@ def box_transform(box, W, H):
             'Tilt': round(-(box['cy'] - 0.5) * H, 1)}
 
 
+def placeholders_needed(timeline):
+    """[(marker, first frame, frames)] of the purple / blue markers that get a card clip on V2 in the Resolve files
+    (none where a placed clip already is, none when settings "resolve_placeholders" is false). qa counts them too."""
+    if not settings().get('resolve_placeholders', True):
+        return []
+    fr = rate(timeline['fps'])
+    taken = [(it['rec_f'], it['rec_f'] + it['len_f']) for it in timeline['tracks'].get('V2') or []]
+    out = []
+    for mk in timeline['markers']:
+        if mk.get('by') != 'broll' or mk['color'] not in ('purple', 'blue'):
+            continue
+        f0 = int(mk['frame'])
+        nf = max(1, int(round(float(mk.get('dur') or 2.0) * float(fr))))
+        if not any(a < f0 + nf and f0 < b for a, b in taken):
+            out.append((mk, f0, nf))
+    return out
+
+
 def with_placeholders(pdir, timeline, rdir):
     """0.9.3 (the owner's wish): every picture still needed (a purple marker) is also a purple card clip on V2 of the
     Resolve files, as long as its slot and covering what the real clip will cover: the whole frame, a GIF slot's small
@@ -535,10 +553,10 @@ def with_placeholders(pdir, timeline, rdir):
     draws its own cards, and they never reach your finished video unless you leave one in. A copy of the timeline
     comes back; settings "resolve_placeholders": false leaves them out."""
     import copy
-    marks = [m for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] in ('purple', 'blue')]
     d = rdir / 'placeholders'
     shutil.rmtree(d, ignore_errors=True)
-    if not marks or not settings().get('resolve_placeholders', True):
+    cards = placeholders_needed(timeline)
+    if not cards:
         return timeline, 0
     from PIL import Image
     from .preview import BLUE, PURPLE, card, card_text
@@ -546,15 +564,10 @@ def with_placeholders(pdir, timeline, rdir):
     W, H = tl['width'], tl['height']
     fr = rate(tl['fps'])
     d.mkdir(parents=True)
-    taken = [(it['rec_f'], it['rec_f'] + it['len_f']) for it in tl['tracks'].get('V2') or []]
     band = H > W and settings().get('vertical_broll', 'band') == 'band'
     centres = None
     n = 0
-    for k, mk in enumerate(marks):
-        f0 = int(mk['frame'])
-        nf = max(1, int(round(float(mk.get('dur') or 2.0) * float(fr))))
-        if any(a < f0 + nf and f0 < b for a, b in taken):
-            continue                                    # a placed clip is already there
+    for k, (mk, f0, nf) in enumerate(cards):
         small = mk['color'] == 'blue'
         name = str(mk.get('id') or f'card-{k:03d}')
         one = d / f'{name}-card.png'

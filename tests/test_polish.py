@@ -286,6 +286,7 @@ class ResolvePlaceholders(unittest.TestCase):
             with mock.patch.object(export, 'settings', return_value={}):
                 shown, n = export.with_placeholders(Path(d), t, rdir)
                 self.assertEqual(n, 2)
+                self.assertEqual(len(export.placeholders_needed(t)), 2)   # qa counts the same cards
                 cards = [it for it in shown['tracks']['V2'] if it.get('placeholder')]
                 self.assertEqual([(c['rec_f'], c['len_f']) for c in cards], [(150, 60), (250, 50)])
                 self.assertIn('P7 STILL NEEDED (2.4 s)', cards[0]['label'])

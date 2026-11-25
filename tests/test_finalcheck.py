@@ -161,6 +161,43 @@ class PreviewInStretches(unittest.TestCase):
             self.assertEqual(_cropped(Path(d) / 'missing.png', d), (Path(d) / 'missing.png', 0, 0))
 
 
+class FramesExactly(unittest.TestCase):
+    def test_clips_that_meet_never_overlap(self):
+        """0.10.1: P8 and P9 overlapped by one frame (each length rounded on its own)."""
+        from fractions import Fraction
+        from editkaro.broll import frame_span
+        a = frame_span(38.1333, 39.7015, Fraction(60))
+        b = frame_span(39.7015, 41.6040, Fraction(60))
+        self.assertEqual(a[0] + a[1], b[0])
+
+    def test_a_phone_video_stamped_a_hair_early_renders_from_the_right_frame(self):
+        """0.10.1: a phone stamps frame 120 of a 60 fps video at 1.9998 s; seeking to exactly 2.0 skipped it and the
+        whole picture ran one frame ahead of the sound."""
+        import shutil
+        import subprocess
+        if not shutil.which('ffmpeg'):
+            self.skipTest('no ffmpeg')
+        from fractions import Fraction
+        from editkaro.render import video_chunk
+        with tempfile.TemporaryDirectory() as d:
+            src, out = Path(d) / 'phone.mp4', Path(d) / 'chunk.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=60:d=3',
+                            '-vf', "settb=1/90000,setpts='N*1500-18*gt(N\\,0)'", '-fps_mode', 'passthrough',
+                            '-c:v', 'libx264', '-g', '30', '-pix_fmt', 'yuv420p', '-video_track_timescale', '90000', str(src)],
+                           check=True)                                    # frame k at k/60 - 0.0002 s, as a phone does
+
+            def frames(path, first, n):
+                r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vf', f"select='between(n,{first},{first + n - 1})'",
+                                    '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True)
+                return np.frombuffer(r.stdout, np.uint8).reshape(-1, 90, 160).astype(float)
+            video_chunk(str(src), [{'src_in': 2.0, 'src_out': 2.5, 'len_f': 20}], [False], Fraction(60), 160, 90, 1.08,
+                        ['-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0'], out)
+            got = frames(out, 0, 20)
+            right = np.abs(got - frames(src, 120, 20)).mean()
+            late = np.abs(got - frames(src, 121, 20)).mean()
+            self.assertLess(right, late)                                  # frame 120, not 121
+
+
 class FinishedFile(unittest.TestCase):
     def test_level_jumps_only_where_takes_meet(self):
         sr = 16000

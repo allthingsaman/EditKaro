@@ -7,9 +7,15 @@
   of once per 12 overlays. Each overlay cost about 1 GB at 4K: a pop-up (a 4K frame of mostly nothing, 60 times a
   second) is now cut to the box its letters fill, and a purple card is one picture, held. Measured on the owner's
   edit: the heaviest stretch 9.5 GB -> 5.0 GB, the pictures the same.
+- **The picture ran one frame ahead of the sound** (17 ms at 60 fps; 40 ms at 25 fps): a phone stamps its frames a
+  hair early (frame 120 at 1.9998 s) and render seeked to exactly 2.0, skipping that frame. It now seeks a quarter
+  frame early. Found by `qa --listen`'s sync check on the owner's video.
+- **Two B-roll clips that meet overlapped by one frame** (each length rounded on its own): a clip's end frame now
+  comes from its end time.
+- `qa` counts the purple card clips in the Resolve files (it reported them as missing clips).
 - **Edit copies use 4 threads:** a 4K 60 fps copy with all 12 held 4.3 GB of pictures and ran the laptop out of
   memory; with 4 it needs 1.9 GB and is just as fast.
-- Tests: 150 fast, 153 with the start-to-end runs (1 new).
+- Tests: 152 fast, 155 with the start-to-end runs (3 new).
 
 ## 0.10.0 (2026-11-25): voice cleanup
 - **A noisy recording's voice is cleaned** (`python run.py voice <project>`; `render` does it by itself): each recording
