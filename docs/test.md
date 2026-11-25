@@ -21,7 +21,9 @@ retakes (a published video has none left), but it tests everything after:
 
 1. **Watch the edit:** `output/anurag-films/preview.mp4`: B-roll (the 3-film montage at 0:06), punch-ins (1:01, 1:57),
    film titles, Manav Kaul's picture in a box (2:03), a dip to black (2:28), purple cards where B-roll is missing.
-2. **Read** `todo.md` (what's still missing and why), `credits.md`, `style-check.txt`.
+2. **Read** `todo.md` (what's still missing and why), `credits.md`, `style-check.txt`, and open
+   `storyboard/storyboard.html` in your browser (0.7.0: every beat of the edit as a picture; `anurag-sb` is the same
+   video with a cold open).
 3. **Review it in the studio:** tell Claude "let me review anurag-films" (or `python3 run.py studio anurag-films`):
    play, approve, swap, remove a few things, Apply, Undo.
 4. **Open it in Resolve:** Edit page, **Workspace → Scripts → EditKaro** (the edit copies are made). Check the
@@ -182,6 +184,29 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
 - [ ] 👀 **The style check** (`style-check.txt`): do its suggestions make sense to you?
 - Not built yet: **split screens** (side pictures are), the little "pop" animation on text, **voice cleanup**
   (optional: if your recording has fan or traffic noise, say so; research.md, section 12).
+
+## The storyboard (0.7.0)
+
+- [x] ✅ **Directions and openings.** On the trial copy (`anurag-sb`): Claude's three directions (tight and punchy,
+  calm conversation, film essay) and three openings (as recorded, two cold opens) passed the check; the pick wrote the
+  direction and the opening; `cut` placed the cold open ("jabda gir jaega zamin mein", 4.7 s). *Also `tests/`.*
+- [ ] 🧪 **Choosing.** On your video, say "edit the whole video": Claude asks two questions (direction, opening),
+  its recommendation first. Do the three directions really differ? Is a cold open you'd use among the openings?
+- [x] ✅ **The storyboard page** is made in seconds (33 beats of the trial in about 10 s), each still drawn from the
+  video with its B-roll, title, logo, zoom, or the purple card where a picture is missing. *Looked at by Claude.*
+- [ ] 👀 **Open the page** (`output/anurag-sb/storyboard/storyboard.html` in your browser): can you tell what will
+  happen at each beat? Is anything too small or confusing?
+- [ ] 🧪 **Changing by beat number.** "Beat 7: no zoom", "Beat 12: another clip", then "approved": the change is made,
+  a new storyboard comes, and only then the render.
+- [x] ✅ **Render waits for "approved"**, and runs at once with "just render it" (`render --anyway`) or settings
+  `"storyboard": false`. A change after the approval asks for a new storyboard. *`tests/` and the start-to-end test.*
+- [ ] 👀 **The cold open in the video.** Watch the start of `output/anurag-sb/preview.mp4` (a copy of the test
+  project with a cold open): "jabda gir jaega zamin mein" plays first (over purple "still needed" cards, because those
+  films weren't found), a short dip, then the video from its start. *Claude checked its length (4.7 s longer), the
+  frames, export and qa.*
+- [ ] 🧪 **The cold open in Resolve:** `python3 run.py export anurag-sb` (this points the one-click script at the copy),
+  then Workspace > Scripts > EditKaro: the same line first, then the video; every clip, title and marker after it
+  4.7 s later. (`python3 run.py export anurag-films` points it back.)
 
 ## Phase 5: the review studio
 

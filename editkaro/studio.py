@@ -516,7 +516,7 @@ def steps_for(pdir, changed):
     if polished and (changed & {'cut', 'plan', 'picks', 'polish'}):
         steps.append(['polish', '--build'])
     if changed:
-        steps += [['render', '--size', str(PROXY_H)], ['export'], ['qa']]
+        steps += [['render', '--size', str(PROXY_H), '--anyway'], ['export'], ['qa']]
     return steps
 
 
@@ -606,6 +606,17 @@ def source_video(pdir):
     raise StudioError(f'no preview yet: python run.py render {pdir.name}')
 
 
+def cold_open_skip(pdir, src):
+    """['-ss', seconds] when `src` is a preview that starts with the cold open: the page's copy and thumbnails leave it
+    out, so every time on the page is the clean video's time."""
+    tl = load_json(pdir / 'timeline.json', {}) or {}
+    co = tl.get('cold_open')
+    if not co or Path(src).name != 'preview.mp4':
+        return []
+    from .common import rate
+    return ['-ss', f"{float(co['len_f']) / float(rate(tl['fps'])):.3f}"]
+
+
 def make_proxy(pdir, fmt='mp4'):
     """A small copy (540p) the browser plays: H.264 MP4, or VP9 WebM when the browser can't play H.264."""
     src = source_video(pdir)
@@ -618,8 +629,8 @@ def make_proxy(pdir, fmt='mp4'):
           '-movflags', '+faststart'] if fmt == 'mp4' else
          ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '36', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1',
           '-c:a', 'libopus', '-b:a', '96k'])
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf', f'scale=-2:{PROXY_H}', *v, str(tmp)],
-                   capture_output=True, check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *cold_open_skip(pdir, src), '-i', str(src), '-vf', f'scale=-2:{PROXY_H}',
+                    *v, str(tmp)], capture_output=True, check=True)
     tmp.replace(out)
     return out
 
@@ -633,7 +644,7 @@ def make_strips(pdir):
         return meta
     for old in d.glob('strip-*.jpg'):
         old.unlink()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), '-vf',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *cold_open_skip(pdir, src), '-i', str(src), '-vf',
                     f'fps=1/{EVERY},scale={TW}:{TH}:force_original_aspect_ratio=decrease,pad={TW}:{TH}:(ow-iw)/2:(oh-ih)/2,'
                     f'tile={PER_STRIP}x1', '-q:v', '5', str(d / 'strip-%03d.jpg')], capture_output=True, check=True)
     files = sorted(p.name for p in d.glob('strip-*.jpg'))
@@ -774,6 +785,9 @@ def ab_make(pdir, name, a_set, b_set, render=None, seed=None):
         for f in ('project.json', 'timeline.json', 'cut.json', 'takes.json', 'plan.json', 'polish.json', 'removals.json'):
             if (pdir / f).exists():
                 shutil.copyfile(pdir / f, vdir / f)
+        tl_v = load_json(vdir / 'timeline.json', {}) or {}
+        if tl_v.pop('cold_open', None):                 # A/B compares settings, not openings: excerpts at clean times
+            save_json(vdir / 'timeline.json', tl_v)
         for sub in ('transcript', 'broll'):
             if (pdir / sub).exists():
                 shutil.copytree(pdir / sub, vdir / sub, ignore=shutil.ignore_patterns('sheets', 'parts'))
@@ -815,7 +829,7 @@ def _ab_diff(ta, tb):
 
 def _ab_render(vdir, cfg):
     env = {**__import__('os').environ, 'EDITKARO_SETTINGS': str(cfg)}
-    for args in (['polish', '--build'] if (vdir / 'polish.json').exists() else [], ['render', '--size', str(PROXY_H)]):
+    for args in (['polish', '--build'] if (vdir / 'polish.json').exists() else [], ['render', '--size', str(PROXY_H), '--anyway']):
         if args:
             r = subprocess.run([sys.executable, str(ROOT / 'run.py'), args[0], str(vdir), *args[1:]], env=env,
                                capture_output=True, text=True)

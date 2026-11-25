@@ -240,11 +240,16 @@ def encode_audio(voice_wav, out_m4a, duration):
     return finish_audio(voice_wav, out_m4a, duration, pre=VOICE_CHAIN)
 
 
-def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
+def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=False):
     cfg = settings()
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
         die(f'no timeline.json in {pdir.name}: run `python run.py cut {pdir.name}` first')
+    if not anyway:                                     # 0.7.0: a full edit renders after you approve its storyboard
+        from .storyboard import gate
+        why = gate(pdir, timeline)
+        if why:
+            die(why)
     items = timeline['tracks']['V1']
     if not items:
         die('the timeline is empty')
@@ -299,7 +304,7 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False):
     if not quiet:
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
     if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'A2', 'A3')) or timeline.get('outro') \
-            or any(m.get('by') == 'broll' for m in timeline['markers']):
+            or timeline.get('cold_open') or any(m.get('by') == 'broll' for m in timeline['markers']):
         from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards
         make_preview(pdir, timeline, out, enc_args, quiet=quiet)
     return out
@@ -313,9 +318,10 @@ def main():
     z.add_argument('--no-jump-zoom', dest='jump_zoom', action='store_false')
     ap.add_argument('--encoder', default=None, help='auto, nvenc or x264 (default: settings.json)')
     ap.add_argument('--size', type=int, default=None, help='picture height for a smaller preview, e.g. 1080')
+    ap.add_argument('--anyway', action='store_true', help="render without an approved storyboard (\"just render it\")")
     a = ap.parse_args()
     pdir = project_dir(a.project)
-    render(pdir, a.jump_zoom, a.encoder, a.size)
+    render(pdir, a.jump_zoom, a.encoder, a.size, anyway=a.anyway)
     print(f'next: python run.py export {pdir.name}   then   python run.py qa {pdir.name}')
 
 

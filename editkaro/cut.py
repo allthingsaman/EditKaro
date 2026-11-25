@@ -140,6 +140,17 @@ def removals_of(cut, takes, total):
             errors.append(f'extra_removals[{k}] {fmt_ts(r[0])}: give a reason (why it goes)')
         out.append({'range': list(r), 'kind': 'extra', 'group': None, 'label': None, 'reason': x.get('reason', ''),
                     'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None})
+    op = cut.get('opening') or {}
+    if op.get('kind') == 'start_at':                   # you chose to open on a later line: the warm-up before it goes
+        at = float(op.get('at') or 0)
+        if 0.5 < at < total:
+            out.append({'range': [0.0, round(at - 0.05, 3)], 'kind': 'opening', 'group': None, 'label': None,
+                        'reason': f"you chose to open at {op.get('line')}", 'sure': True,
+                        'said_once_ok': f"you chose to open at {op.get('line')}"})
+        else:
+            errors.append(f'opening: "at" {at} is not inside the recording')
+    elif op and op.get('kind') not in ('as_recorded', 'cold_open'):
+        errors.append(f"opening: unknown kind {op.get('kind')!r} (as_recorded, start_at or cold_open)")
     for k, x in enumerate(cut.get('manual_removals') or []):
         r = parse_range(x.get('range'), total)
         if not r:
@@ -353,6 +364,23 @@ def build(pdir, project, words, takes, cut, cfg, removals):
 
     pause_n = sum(1 for c in pauses if c[2] == 'pause')
     saved_pause = sum(c[1] - c[0] for c in pauses)
+    cold_open = None
+    op = cut.get('opening') or {}
+    if op.get('kind') == 'cold_open' and op.get('range'):
+        # a strong later line played first (a teaser); it stays in its place too. Kept out of the tracks: only the
+        # preview and the Resolve files put it in front (timeline.with_cold_open), so every clean time stays as it is
+        ra, rb = float(op['range'][0]), float(op['range'][1])
+        idx = [i for i, w in enumerate(words) if w['s'] >= ra - 0.01 and w['e'] <= rb + 0.01]
+        inside = [words[i] for i in idx if not gone[i]]    # a retake cut out inside it stays out
+        if idx and not gone[idx[0]] and not gone[idx[-1]]:
+            n_end = n_frames
+            fa = int(round(Fraction(max(0.0, tl.clean_time(pieces, ra, tl_fps) - 0.08)).limit_denominator(100000) * tl_fps))
+            fb = int(round(Fraction(tl.clean_time(pieces, rb, tl_fps) + 0.25).limit_denominator(100000) * tl_fps))
+            fa, fb = max(0, fa), min(n_end, fb)
+            if fb - fa >= int(tl_fps):
+                cold_open = {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
+                             't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [op.get('from'), op.get('to')],
+                             'say': ' '.join(w['w'] for w in inside)[:200]}
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,
@@ -364,6 +392,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                   'pauses': pause_n, 'pause_saved': round(saved_pause, 1),
                   'fillers': sum(1 for c in pauses if c[2] == 'filler')},
     }
+    if cold_open:
+        timeline['cold_open'] = cold_open
+    elif op.get('kind') == 'cold_open':
+        print(f"   ! the cold open ({op.get('from')}-{op.get('to')}) has words that were cut out: left out", flush=True)
     return timeline, real
 
 

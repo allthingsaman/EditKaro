@@ -32,6 +32,7 @@ raw video(s)
      plan         (Phase 3) B-roll, GIF slots, face-cover moments  -> plan.json
      find/broll   (Phase 3) clips and images for the plan          -> assets/, credits.md
      polish       (Phase 4) zooms, sound effects, music, text, picture motion
+     storyboard   (0.7.0) directions and openings to choose (after the cut); stills of every beat to approve (before render)
      studio       (Phase 5) a local review page; corrections become rules
 ```
 
@@ -82,8 +83,11 @@ raw video(s)
 
 ### cut.json
 See [phase-1-clean-cut.md](phase-1-clean-cut.md#34-claude-decides-cutjson). Keys: `decisions` (group,
-keep, remove, reason, sure, said_once_ok), `extra_removals`, `keep_pauses`, `notes`, and from the
-owner's commands `restored` and `manual_removals`.
+keep, remove, reason, sure, said_once_ok; `instruction` for an INSTRUCTION group), `extra_removals`, `keep_pauses`,
+`notes`, from the owner's commands `restored` and `manual_removals`, and from `storyboard --pick` (0.7.0) the
+`opening`: `{"kind": "start_at", "line": "L4", "at": 12.4}` (a removal of everything before `at`, recording seconds)
+or `{"kind": "cold_open", "from": "L18", "to": "L18", "range": [45.1, 49.5]}` (no `opening` = as recorded).
+project.json gets `"direction"` (the chosen direction; `common.direction_line` puts it in the planners' inputs).
 
 ### timeline.json: one canonical timeline, many outputs
 Every renderer and exporter reads this one file. It is designed for all phases now; Phase 1 fills V1,
@@ -120,6 +124,11 @@ A1 and the markers.
 - **Tracks:** V1 your camera (A-roll; Phase 4's zooms are kept beside it in `timeline.json` "zooms" and cut into
   the clips only when the Resolve files are written); V2 B-roll (Phase 3); V3 text pop-ups and V4 the logo (Phase 4);
   A1 your voice; A2 music (Phase 4); A3 sound effects (Phase 4). The outro (Phase 4) follows the last frame.
+- **The cold open (0.7.0)** is `"cold_open": {"f0", "f1", "len_f", "t0", "t1", "lines", "say"}`: a stretch of the
+  clean timeline. It is never in the tracks, so every clean time (markers, B-roll, review.md, the studio) stays the
+  plain cut's. `timeline.with_cold_open()` makes the copy the Resolve files are written from: every track's items in
+  that stretch, trimmed, in front, and everything else later by its length. `preview.mp4` gets that stretch of itself
+  in front (with a short dip); the studio's copy and thumbnails skip it.
 - **Times** in seconds, snapped to the source's frame grid, plus the exact frame numbers (`in_f`,
   `out_f` in the file's frames; `rec_f`, `len_f` in timeline frames). V1 and A1 items of one piece have
   the same frames, so Resolve keeps picture and sound linked.
@@ -157,6 +166,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `qa.py` | the automatic checks | `qa.media_stats` ideas, the report style |
 | `find.py`, `fixword.py` | phrase search (also by sound), fixing a misheard word | `find.py`, `fixword.py` |
 | `gpu.py`, `models.py` | the NVIDIA self-test, robust model downloads (cache shared with ClipKaro) | copied |
+| `storyboard.py` | (0.7.0) the choices input and check, `--pick`, the beats, the stills drawn with Pillow (raw frame, zoom, B-roll, cards, text, logo), storyboard.html, the approval and render's gate (`sig` = the polish fingerprint + the cold open) | new |
 | `selftest.py` | the test runner | copied |
 
 Files copied from ClipKaro say so at the top. EditKaro never imports ClipKaro: it stands alone.

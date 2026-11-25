@@ -23,6 +23,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card; a polished preview and the one-click build in Resolve |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
+| "edit the whole video" / "full edit" | the clean cut, then 3 directions and 3 openings to pick from, B-roll and polish, the storyboard page, and after your "approved" the render |
+| "approved" / "Beat 7: no zoom" / "just render it" | the storyboard: render starts / that beat changes and a new storyboard is made / render without it |
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
@@ -64,9 +66,11 @@ python run.py cut <project> --merge     # first join the helpers' takes-parts/pa
 
 ### render: the preview
 ```
-python run.py render <project> [--jump-zoom | --no-jump-zoom] [--encoder auto|nvenc|x264] [--size 1080]
+python run.py render <project> [--jump-zoom | --no-jump-zoom] [--encoder auto|nvenc|x264] [--size 1080] [--anyway]
 ```
-`--size 1080`: a smaller preview of a 4K recording (faster).
+`--size 1080`: a smaller preview of a 4K recording (faster). An edit with B-roll or finishing touches renders only
+after you approved its storyboard (0.7.0); `--anyway` renders it without ("just render it"). `clean.mp4` is always the
+plain cut; `preview.mp4` has everything, the cold open (if you chose one) first.
 
 ### export: the DaVinci Resolve files
 ```
@@ -156,6 +160,26 @@ barely use music or sounds gets little of them). After a change to the cut: `cut
 `polish --build` again (no new plan). Sounds, music, logo and outro come from your folders (settings below); nothing
 is downloaded in this phase.
 
+### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
+```
+python run.py storyboard <project> --choices     # the input for Claude's 3 directions and 3 openings
+python run.py storyboard <project> --check       # checks storyboard/choices.json
+python run.py storyboard <project> --pick D1 O2  # your choice; then `cut` again (the opening is part of the cut)
+python run.py storyboard <project>               # storyboard/storyboard.html: a still of every beat (no render)
+python run.py storyboard <project> --approve     # you said "approved": render may start
+python run.py storyboard <project> --status      # off / not needed / none / waiting / changed / approved
+```
+**Directions** are how the edit feels (for example tight and punchy, a calm conversation, a film essay): the pace,
+how many punch-ins, pop-ups and sounds, music or not, more or less B-roll. The B-roll and polish plans follow the one
+you pick before the style card's amounts. **Openings:** as recorded; start on a later, stronger line (the warm-up
+before it is cut); or a **cold open**: a strong line from later in the video (3-40 s) plays first, then the video from
+the start (the line plays again in its place). The cold open is in `preview.mp4` and the Resolve files; `clean.mp4`
+and every time in review.md, todo.md and the studio stay the plain cut's.
+**The page** (`output/<project>/storyboard/storyboard.html`, open it in your browser): one card per beat (a B-roll,
+a punch-in, a pop-up, a sound, a missing picture, a new part), with a still drawn from your video with everything
+planned on it, the time, your words and what happens. Answer Claude by beat number ("Beat 7: no zoom", "Beat 12:
+another clip"), or "approved". Any change after the approval asks for a new storyboard.
+
 ### studio: the review studio (Phase 5)
 ```
 python run.py studio <project>                 # the page in your browser (127.0.0.1 only); Ctrl+C stops it
@@ -204,6 +228,7 @@ Your defaults. Change a value, save, and the next command uses it.
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
 | `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups. Hindi text keeps Poppins when your font has no Hindi letters |
+| `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches renders only after you approve its storyboard; `false`: render straight away (as before 0.7.0) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |

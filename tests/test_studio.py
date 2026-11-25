@@ -126,7 +126,7 @@ class Apply(unittest.TestCase):
                                  {'id': 'c10', 'kind': 'wish', 'target': 'new', 'action': 'wish', 'at_line': 'L4', 'what': 'a scroll of the Ramayana'})
             self.assertEqual(set(res['changed']), {'cut', 'plan', 'picks', 'polish'})
             self.assertEqual(res['steps'], [['cut', '--check'], ['cut'], ['broll', '--place'], ['polish', '--build'],
-                                            ['render', '--size', '540'], ['export'], ['qa']])
+                                            ['render', '--size', '540', '--anyway'], ['export'], ['qa']])
             cut = json.loads((pdir / 'cut.json').read_text())
             self.assertEqual(cut['restored'][0]['num'], 1)                      # restore #1 = keep 1
             picks = broll.merge_picks(pdir)
@@ -183,7 +183,7 @@ class Apply(unittest.TestCase):
             u = studio.undo(pdir)
             for k, v in studio.FILES.items():                                   # exactly as before
                 self.assertEqual((pdir / v).read_bytes() if (pdir / v).exists() else None, files[k], k)
-            self.assertEqual(u['steps'][-3:], [['render', '--size', '540'], ['export'], ['qa']])
+            self.assertEqual(u['steps'][-3:], [['render', '--size', '540', '--anyway'], ['export'], ['qa']])
             with self.assertRaises(studio.StudioError):
                 studio.undo(pdir)                                               # nothing left to undo
             self.assertEqual(res['history'], u['undone'])

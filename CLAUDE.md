@@ -13,7 +13,8 @@ asked to build every phase in turn, each tested by Claude on public videos, and 
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
-shorts): **use the `studio` skill**.
+shorts): **use the `studio` skill**. A full edit's directions and openings, and the storyboard before the long render
+("approved", "Beat 7: no zoom", "just render it"): **use the `storyboard` skill**.
 **Editing knowledge:** every decision follows `data/editing-playbook.md` ("Universal" and the section for the kind of
 video, project.json `"genre"`), after the owner's `rules.md`; the research behind it is in `docs/knowledge/`.
 

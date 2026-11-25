@@ -181,6 +181,24 @@ def add_outro(video, timeline, enc_args, work):
     return out
 
 
+def add_cold_open(video, timeline, enc_args, work):
+    """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound), a short
+    dip to black at its end, then the whole video."""
+    from .common import ffmpeg
+    co = timeline['cold_open']
+    t0, t1 = float(co['t0']), float(co['t1'])
+    d = t1 - t0
+    fade = min(0.25, d / 4)
+    part = work / 'cold-open.mp4'
+    ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', '-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}',
+           '-af', f'afade=t=in:st=0:d=0.03,afade=t=out:st={d - fade:.3f}:d={fade:.3f}', *enc_args,
+           '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
+    out = work / 'with-cold-open.mp4'
+    ffmpeg('-i', part, '-i', video, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
+           '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
+    return out
+
+
 def _has_audio(path):
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0',
                         str(path)], capture_output=True, text=True)
@@ -195,7 +213,7 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
     work.mkdir()
     ovs = overlays(timeline, work)
     sound = bool(timeline['tracks'].get('A2') or timeline['tracks'].get('A3'))
-    if not ovs and not sound and not timeline.get('outro'):
+    if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open'):
         shutil.rmtree(work, ignore_errors=True)
         return None
     if not quiet:
@@ -229,6 +247,10 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False):
         both = work / 'mixed.mp4'
         ffmpeg('-i', src, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', both)
         src = both
+    if timeline.get('cold_open'):
+        if not quiet:
+            print(f"   the cold open in front ({fmt_ts(timeline['cold_open']['t0'])}-{fmt_ts(timeline['cold_open']['t1'])}) ...", flush=True)
+        src = add_cold_open(src, timeline, enc_args, work)
     if timeline.get('outro'):
         src = add_outro(src, timeline, enc_args, work)
     dst = pdir / 'preview.mp4'

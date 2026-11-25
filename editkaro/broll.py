@@ -240,6 +240,9 @@ def plan_input(pdir, quiet=False):
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
+    from .common import direction_line
+    if direction_line(pdir):
+        head.insert(2, direction_line(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline, words, lines), SHOW_TYPES):
         head.insert(-1, row)
     ordered = your_files(pdir)['ordered']
@@ -988,7 +991,9 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'A2', 'A3')) or timeline.get('zooms'):
             print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')
-        print(f'next: python run.py render {pdir.name}  (preview.mp4 with the B-roll) and  python run.py export {pdir.name}')
+        print(f'next: python run.py storyboard {pdir.name}  (the stills, before the long render), then render and export'
+              if settings().get('storyboard', True) else
+              f'next: python run.py render {pdir.name}  (preview.mp4 with the B-roll) and  python run.py export {pdir.name}')
     return timeline
 
 

@@ -32,6 +32,9 @@ goes into [test.md](test.md); you test everything once before the first stable r
   themselves (`mine/`), edit instructions you say while recording, a prompt for an AI video tool in `todo.md`, your
   brand fonts.
 
+- **0.7.0:** the storyboard: three directions and three openings to choose from (as recorded, a stronger start, a
+  cold open), and a page with a still of every beat to approve before the long render.
+
 **The first stable release** comes once you have tested everything with your own recording ([test.md](test.md)).
 
 ## Next versions
@@ -40,7 +43,7 @@ most valuable first, each as its own version with tests and docs:
 
 | Version | What |
 |---|---|
-| 0.7.0 | **The storyboard before rendering:** three directions and three hooks to choose from, then a page in the studio with a still per beat; approve or change beats; the long render only after your yes |
+| 0.7.0 ✅ | **The storyboard before rendering:** three directions and three hooks to choose from, then a page in the studio with a still per beat; approve or change beats; the long render only after your yes |
 | 0.8.0 | **Checking the finished file:** the joins heard again, picture and sound in sync, frames around cuts, the hook, a score; the energy around each cut. **Captions:** an `.srt` always, burned-in captions for vertical videos (from ClipKaro). **Text that animates in** (pop, slide, fade) in the preview, and Resolve's own animated titles through the one-click script |
 | 0.9.0 | **Vertical videos** (safe zones, split and face-bubble layouts, short-form rules); **contact sheets of raw footage** for vlogs, tutorials, gaming and documentaries (and HDR / Log phone video noticed); **built-in sound effects** made by code; a style card from a channel's **most-viewed** videos (an option) |
 

@@ -344,3 +344,69 @@ def clean_time(pieces, t, tl_fps):
         last = pieces[-1]
         return float(Fraction(last['rec_f'] + last['len_f']) / tl_fps)
     return 0.0
+
+
+# ---------------------------------------------------------------- the cold open (0.7.0)
+
+IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
+
+
+def with_cold_open(timeline):
+    """A copy of the timeline with the cold open (timeline['cold_open']: a stretch of the clean video, f0-f1) played
+    first: every track's items in that stretch, trimmed and moved to the start, then everything as it was, later by
+    the cold open's length. timeline.json itself never holds it (every clean time stays valid); the Resolve files use
+    this copy. Without a cold open: the timeline itself."""
+    import copy
+    co = timeline.get('cold_open')
+    if not co:
+        return timeline
+    fps = rate(timeline['fps'])
+    f0, f1 = int(co['f0']), int(co['f1'])
+    n = f1 - f0
+
+    def sec(f):
+        return float(Fraction(f) / fps)
+
+    def is_still(it):
+        m = timeline['media'].get(it.get('media'), {})
+        return m.get('kind') == 'still' or str(m.get('path', '')).lower().endswith(IMAGE_EXT)
+
+    out = copy.deepcopy(timeline)
+    for name, items in timeline['tracks'].items():
+        front, rest = [], []
+        for it in items:
+            a, b = it['rec_f'], it['rec_f'] + it['len_f']
+            x, y = max(a, f0), min(b, f1)
+            if y > x:
+                new = copy.deepcopy(it)
+                new.update(rec_f=x - f0, len_f=y - x, rec_in=round(sec(x - f0), 6), cold_open=True)
+                if is_still(it):
+                    new['src_in'], new['src_out'] = 0.0, round(sec(y - x), 6)
+                elif 'src_in' in it:
+                    new['src_in'] = round(it['src_in'] + sec(x - a), 6)
+                    new['src_out'] = round(new['src_in'] + sec(y - x), 6)
+                if name == 'A1':                        # soft edges where the cold open starts and ends
+                    new['fade_in'] = bool(it.get('fade_in')) or x == f0
+                    new['fade_out'] = bool(it.get('fade_out')) or y == f1
+                front.append(new)
+            moved = copy.deepcopy(it)
+            moved['rec_f'] = it['rec_f'] + n
+            if 'rec_in' in it:
+                moved['rec_in'] = round(it['rec_in'] + sec(n), 6)
+            rest.append(moved)
+        out['tracks'][name] = front + rest
+    zooms = []
+    for z in timeline.get('zooms') or []:
+        x, y = max(z['f0'], f0), min(z['f1'], f1)
+        if y > x:
+            zooms.append({**z, 'f0': x - f0, 'f1': y - f0, 'cold_open': True})
+    out['zooms'] = zooms + [{**z, 'f0': z['f0'] + n, 'f1': z['f1'] + n} for z in timeline.get('zooms') or []]
+    for m in out['markers']:
+        m['frame'] = m['frame'] + n
+        m['at'] = round(m['at'] + sec(n), 4)
+    for d in out.get('transitions') or []:
+        d['t'] = round(d['t'] + sec(n), 4)
+    out['frames'] = timeline['frames'] + n
+    out['duration'] = round(sec(out['frames']), 4)
+    out['cold_open'] = {**co, 'applied': True}
+    return out

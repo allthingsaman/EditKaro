@@ -65,6 +65,7 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 ```
 python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)
 python run.py polish <project> --build     # zooms, V3 text, V4 logo, A3 sounds, A2 music, style-check.txt
+python run.py storyboard <project>         # the stills of every beat: the owner approves first (the storyboard skill)
 python run.py render <project>             # clean.mp4 (with the zooms) and preview.mp4 (everything) — long: background
 python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script
 python run.py qa <project>

@@ -128,6 +128,8 @@ class EndToEnd(unittest.TestCase):
 
             # Phase 4: polish with a made-up sound, music track and logo
             self.polish_stage(d, out, pdir)
+            # 0.7.0: a cold open (L4 first): the preview starts with it, the Resolve files too; qa passes
+            self.cold_open_stage(d, out, pdir)
 
             # keep #N brings take A back; the numbers stay the same
             rem = json.loads((pdir / 'removals.json').read_text(encoding='utf-8'))
@@ -144,6 +146,31 @@ class EndToEnd(unittest.TestCase):
 
             # Phase 5: in the review studio, take #N out again; Apply builds the video again (540p), qa passes; Undo
             self.studio_stage(pdir, num, tl['duration'], tl2['duration'], d)
+
+    def cold_open_stage(self, d, out, pdir):
+        env = {'EDITKARO_SETTINGS': str(d / 'settings-test.json')}
+        words = json.loads((pdir / 'transcript' / 'words.json').read_text(encoding='utf-8'))
+        l4 = [w for w in words if w['s'] >= 13.0]
+        cut = json.loads((pdir / 'cut.json').read_text(encoding='utf-8'))
+        cut['opening'] = {'kind': 'cold_open', 'from': 'L4', 'to': 'L4', 'range': [l4[0]['s'], l4[-1]['e']]}
+        (pdir / 'cut.json').write_text(json.dumps(cut), encoding='utf-8')
+        for args in (('cut',), ('polish', '--build'), ('storyboard',), ('storyboard', '--approve'), ('render',),
+                     ('export', '--originals'), ('qa',)):
+            code, log = run(args[0], 'tiny', *args[1:], out_dir=out, **env)
+            self.assertEqual(code, 0, f'{args}: {log}')
+        self.assertIn('0 to fix', log)
+        self.assertIn('with the cold open', log)
+        tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+        co = tl['cold_open']
+        self.assertAlmostEqual(co['t1'] - co['t0'], (l4[-1]['e'] - l4[0]['s']) + 0.33, delta=0.1)
+
+        def length(f):
+            return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
+                                         str(f)], capture_output=True, text=True).stdout)
+        self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + co['len_f'] / 25, delta=0.1)
+        self.assertAlmostEqual(length(pdir / 'clean.mp4'), tl['duration'], delta=0.05)    # the plain cut stays plain
+        sb = (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8')
+        self.assertIn('Cold open: L4-L4', sb)
 
     def studio_stage(self, pdir, num, short, long, d):
         import time
@@ -222,6 +249,16 @@ class EndToEnd(unittest.TestCase):
         tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
         self.assertEqual([len(tl['tracks'][k]) for k in ('V3', 'V4', 'A2', 'A3')], [1, 1, 1, 1])
         self.assertTrue(any(z['kind'] == 'punch' for z in tl['zooms']))
+        # 0.7.0: a full edit renders only after its storyboard is approved
+        code, log = run('render', 'tiny', out_dir=out, **env)
+        self.assertNotEqual(code, 0, log)
+        self.assertIn('storyboard', log)
+        for args in ((), ('--approve',)):
+            code, log = run('storyboard', 'tiny', *args, out_dir=out, **env)
+            self.assertEqual(code, 0, log)
+        page = (pdir / 'storyboard' / 'storyboard.html').read_text(encoding='utf-8')
+        self.assertIn('Ravan (Ramayana)', page)
+        self.assertTrue(list((pdir / 'storyboard' / 'stills').glob('B*.jpg')))
         code, log = run('render', 'tiny', out_dir=out, **env)
         self.assertEqual(code, 0, log)
         code, log = run('export', 'tiny', '--originals', out_dir=out, **env)

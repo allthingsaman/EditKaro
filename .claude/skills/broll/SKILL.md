@@ -56,6 +56,7 @@ One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (pro
 ## 4. Place, preview, export, check
 ```
 python run.py broll <project> --place
+python run.py storyboard <project>    # unless polish comes next: the stills, approved by the owner (storyboard skill)
 python run.py render <project>        # clean.mp4 and preview.mp4 (B-roll + placeholder cards)
 python run.py export <project>        # V2 in timeline.otio/.xml, markers with lengths, candidates.otio
 python run.py qa <project>

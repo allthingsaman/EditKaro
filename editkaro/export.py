@@ -615,10 +615,12 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))
     use_copies = need and have
     name = f"{project.get('title') or pdir.name} (EditKaro)"
-    tl_otio = otio_timeline(timeline, name, use_copies)
+    from .timeline import with_cold_open
+    shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
+    tl_otio = otio_timeline(shown, name, use_copies)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
-    (rdir / 'timeline.xml').write_text(fcp7_xml(timeline, name, use_copies), encoding='utf-8')
-    edit_json, script = write_resolve_plan(pdir, timeline, name, use_copies)
+    (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies), encoding='utf-8')
+    edit_json, script = write_resolve_plan(pdir, shown, name, use_copies)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
     full_copies = use_copies and not any(m.get('edit_copy_map') for m in timeline['media'].values())
     rem = removed_items(timeline)
@@ -655,8 +657,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                          ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
         zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))
         print(f"   {len(timeline['tracks']['V1'])} clips{extra}" + (f', {zooms} zoomed piece(s)' if zooms else '')
-              + (', the outro' if timeline.get('outro') else '') + f", {len(timeline['markers'])} markers, "
-              f"{fmt_ts(timeline['duration'])}; pointing at "
+              + (', the outro' if timeline.get('outro') else '')
+              + (f", a cold open of {fmt_ts(shown['cold_open']['len_f'] / float(rate(timeline['fps'])))} in front"
+                 if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
+              f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
         print(f'   one-click build in Resolve: {edit_json.name}'
               + (f'; the script is in Resolve (Workspace > Scripts > EditKaro): {script}' if script else

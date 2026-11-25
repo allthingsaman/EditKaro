@@ -55,6 +55,9 @@ DEFAULT_SETTINGS = {
     'logo': True,                # your logo in a corner, 70 % visible (when brand/logo.png exists)
     'logo_corner': 'bottom-right',
     'outro': True,               # your outro after the last line (when brand/outro.mp4 exists)
+    # 0.7.0
+    'storyboard': True,          # an edit with B-roll or finishing touches renders only after you approve its
+                                 # storyboard (python run.py storyboard <project>); false = render straight away
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
@@ -105,6 +108,16 @@ def kind_line(pdir):
         return f'KIND OF VIDEO: {g}. Follow data/editing-playbook.md: "Universal" and "{g}".'
     return ('KIND OF VIDEO: not set. Decide it from these lines (data/editing-playbook.md, "Which kind of video"), write it '
             'into project.json as "genre", and follow "Universal" and that section.')
+
+
+def direction_line(pdir):
+    """The planners' line about the direction you chose (project.json "direction", 0.7.0), or None."""
+    d = (load_json(Path(pdir) / 'project.json', {}) or {}).get('direction')
+    if not d:
+        return None
+    amounts = '; '.join(f'{k}: {d[k]}' for k in ('pace', 'zooms', 'text', 'sfx', 'music', 'broll') if d.get(k))
+    return (f"DIRECTION (the owner chose it; it comes before the style card's amounts): {d.get('name')}: {d.get('what')}"
+            + (f' ({amounts})' if amounts else ''))
 
 
 def is_sentence_end(word):

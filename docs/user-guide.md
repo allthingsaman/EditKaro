@@ -68,7 +68,18 @@ first, for example:
    Claude makes the video again.
 
 ## Step 4b. The full edit (optional): B-roll, polish, your review
-Each is one sentence to Claude, after the clean cut:
+Say **"edit the whole video"** (or ask for B-roll or polish). First Claude asks you two quick questions:
+- **the direction**: three ways the edit could feel, for example "tight and punchy", "a calm conversation", "a film
+  essay" (how short the pauses, how many zooms, pop-ups and sounds, music or not);
+- **the opening**: as recorded, start on a stronger line (the slow warm-up is cut), or a **cold open**: a strong line
+  from later in your video plays first, as a teaser, then the video from the start.
+
+Then, before the long render, you get a **storyboard**: a page (`storyboard/storyboard.html`, open it in your
+browser) with a picture of every moment where something happens (a clip, a zoom, a title, a sound), drawn from your
+own video with everything planned on it. Nothing is rendered yet. Say **"approved"**, or change things by number:
+"Beat 7: no zoom", "Beat 12: another clip". "Just render it" skips this.
+
+Each step is one sentence to Claude, after the clean cut:
 1. **"Add B-roll"**: when you name a film or a person, the viewer sees it (a piece of the official trailer, a
    picture). What it couldn't find gets a purple marker and a line in `todo.md`; nothing is guessed. Watch
    `preview.mp4`. **Have the picture yourself?** Put it into `output/<project>/mine/` named after the marker

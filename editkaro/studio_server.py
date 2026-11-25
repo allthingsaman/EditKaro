@@ -122,7 +122,7 @@ def make_app(st):
         return res
 
     def full_render(request, body):
-        st.jobs.start([['render'], ['export'], ['qa']], after=after_build)
+        st.jobs.start([['render', '--anyway'], ['export'], ['qa']], after=after_build)
         return {'ok': True}
 
     def proxy(request, body):

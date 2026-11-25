@@ -198,12 +198,14 @@ def check(pdir):
             import opentimelineio as otio
             t = otio.adapters.read_from_file(str(otio_path))
             dur = t.duration().to_seconds()
-            outro_s = float(Fraction((timeline.get('outro') or {}).get('len_f') or 0) / rate(timeline['fps']))
+            outro_s = float(Fraction(((timeline.get('outro') or {}).get('len_f') or 0)
+                                     + ((timeline.get('cold_open') or {}).get('len_f') or 0)) / rate(timeline['fps']))
             if abs(dur - timeline['duration'] - outro_s) > frame + 1e-3:
                 fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"] + outro_s:.3f} s')
             else:
                 ok.append(f'timeline.otio reads back ({len(list(t.tracks[0].find_clips()))} clips with their sound, '
-                          f'{fmt_ts(dur)}' + (', with the outro' if outro_s else '') + ')')
+                          f'{fmt_ts(dur)}' + (', with the outro' if timeline.get('outro') else '')
+                          + (', with the cold open' if timeline.get('cold_open') else '') + ')')
             if clean.exists():
                 v, _ = stream_lengths(clean)
                 if v is not None and abs(v + outro_s - dur) > frame + 1e-3:
@@ -221,9 +223,11 @@ def check(pdir):
         try:
             root = ET.parse(xml_path).getroot()
             from .export import v1_pieces
+            from .timeline import with_cold_open
+            shown = with_cold_open(timeline)                # the cold open (if chosen) is in front in the files
             tracks = root.findall('.//video/track')         # V1 (cut at Phase 4's zooms), then V2-V4 when used
             got = [len(t.findall('clipitem')) for t in tracks]
-            want = [len(v1_pieces(timeline))] + [len(timeline['tracks'][k]) for k in ('V2', 'V3', 'V4') if timeline['tracks'].get(k)]
+            want = [len(v1_pieces(shown))] + [len(shown['tracks'][k]) for k in ('V2', 'V3', 'V4') if shown['tracks'].get(k)]
             if got != want:
                 fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
                             f"the timeline {' + '.join(map(str, want))}")
@@ -336,7 +340,9 @@ def polish_checks(pdir, timeline, fail, look, ok):
     plan = load_json(pdir / 'resolve' / 'edit.json')
     if plan:
         from .export import v1_pieces
-        want = len(v1_pieces(timeline)) + sum(len(timeline['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
+        from .timeline import with_cold_open
+        shown = with_cold_open(timeline)                # the cold open's clips are in the plan too
+        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
         (ok.append(f"edit.json: {len(plan['clips'])} clips for the one-click build in Resolve") if len(plan['clips']) == want else
          fail.append(f"edit.json has {len(plan['clips'])} clips, the timeline {want}: python run.py export {pdir.name}"))
     for ln in (timeline.get('polish') or {}).get('report') or []:

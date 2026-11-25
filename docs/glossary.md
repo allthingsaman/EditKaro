@@ -29,11 +29,19 @@ Any picture shown instead of (or beside) your face while you keep talking. Examp
 new Batman movie", and for three seconds the viewer sees Batman walking in the rain while your voice
 continues. In EditKaro it sits on track V2.
 
+**Beat**
+One moment of the edit where something changes: a clip comes in, a zoom, a title, a sound. The storyboard shows
+one picture per beat, numbered, so you can say "Beat 7: no zoom".
+
 ## C
 
 **Clip**
 One piece of media placed on the timeline. A 3-second piece of a trailer is a clip; one kept stretch
 of your talking is a clip too.
+
+**Cold open**
+Starting a video with a strong moment from later in it, as a teaser, before the video begins from its start.
+Example: "you'll be totally surprised, your jaw will drop" plays first; the same line comes again 40 seconds in.
 
 **Codec**
 The way a video or sound is squeezed into a file. Different codecs trade file size against how easy
@@ -248,6 +256,10 @@ record scratch on a joke. In EditKaro they sit on track A3.
 **Split screen**
 Two pictures side by side (or one above the other) at the same time, for example the old and the new
 version of a scene.
+
+**Storyboard**
+The whole edit shown as pictures before anything is rendered: one still per beat, with the clip, zoom, title and logo
+drawn where they will be, the words and what happens. Editors use it to agree on a plan before the slow part.
 
 **Style card**
 EditKaro's summary of how a kind of video is edited, measured from channels you like: how often the

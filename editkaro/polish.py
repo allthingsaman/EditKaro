@@ -246,6 +246,9 @@ def make_input(pdir, quiet=False):
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
     from .broll import instruction_lines, spoken_instructions
+    from .common import direction_line
+    if direction_line(pdir):
+        out.insert(2, direction_line(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
     for ln, ws, a, b in rows:
@@ -960,7 +963,9 @@ def build(pdir, quiet=False):
             print('   ' + ln)
         print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['A3'])} sound(s) on A3, "
               f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")
-        print(f'next: python run.py render {pdir.name}  (preview.mp4)  and  python run.py export {pdir.name}')
+        print(f'next: python run.py storyboard {pdir.name}  (the stills, before the long render), then render and export'
+              if settings().get('storyboard', True) else
+              f'next: python run.py render {pdir.name}  (preview.mp4)  and  python run.py export {pdir.name}')
     return timeline
 
 
@@ -970,6 +975,8 @@ def polish_sig(timeline):
     import json
     keep = {'zooms': timeline.get('zooms'), 'outro': timeline.get('outro'), 'transitions': timeline.get('transitions'),
             'tracks': {k: timeline['tracks'].get(k) for k in ('V1', 'V2', 'V3', 'V4', 'A2', 'A3')}}
+    if timeline.get('cold_open'):                       # the preview shows it too (only when chosen: old sigs stay)
+        keep['cold_open'] = timeline['cold_open']
     return hashlib.md5(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 

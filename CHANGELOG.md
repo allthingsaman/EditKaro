@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0 (2026-11-25): the storyboard before rendering
+- **Directions and openings** (`storyboard <project> --choices`, `--check`, `--pick D1 O2`): for a full edit, Claude
+  offers three directions (how the edit feels: pace, punch-ins, pop-ups, sounds, music, B-roll) and three openings
+  (as recorded; start on a stronger line, the warm-up cut; or a **cold open**, a strong line from later played first),
+  from a small input (the start, the liveliest lines by loudness, laughter and questions, the end). You pick; the
+  direction goes into project.json and the B-roll and polish plans follow it before the style card's amounts; the
+  opening goes into cut.json.
+- **The cold open** is kept out of timeline.json's tracks (every clean time stays the plain cut's): `preview.mp4` gets
+  that stretch of itself first (with a short dip), the Resolve files a copy of the timeline with every track's items
+  in that stretch in front (`timeline.with_cold_open`); `clean.mp4` stays the plain cut; the studio's copy skips it;
+  `qa` counts it.
+- **The storyboard** (`storyboard <project>`): every beat (a section, B-roll, punch-in, pop-up, sound, missing
+  picture, dip, the outro; events within 1 s are one beat) as a card on `storyboard/storyboard.html`, with a still
+  drawn from the raw video with the zoom, the B-roll (full or in its box), the purple card, the text and the logo on
+  it (Pillow, no render: 33 beats in about 10 s), the words and what happens; `storyboard.txt` for Claude. You answer
+  "approved" or by beat number.
+- **Render waits for the approval** of exactly this edit when it has B-roll or finishing touches (`--approve`; any
+  later change asks for a new storyboard). The way back: `render --anyway` ("just render it") or settings
+  `"storyboard": false`. The studio's own renders don't wait (you are reviewing there).
+- The `storyboard` skill; the edit-video, broll and polish skills point to it; the B-roll and polish "next" hints too.
+- Tests: 7 new fast tests (the cold open in front, the opening in the cut, the choices' rules, the pick, beats, a
+  drawn still, the gate) and the start-to-end test now goes through the storyboard and a cold open.
+
 ## 0.6.0 (2026-11-25): good ideas from an AI-editing guide, built EditKaro's way
 The first five of the guide's ideas the owner said yes to ([docs/ideas-from-ai-editor-guide.md](docs/ideas-from-ai-editor-guide.md)),
 with no new libraries.

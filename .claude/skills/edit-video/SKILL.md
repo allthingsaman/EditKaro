@@ -94,6 +94,9 @@ about 26 GB, but then removed takes can't be dragged back in Resolve.)" On yes:
 `python3 run.py export <project> --make-copies` (add `--used-only` for kept parts only). It's a heavy
 job: background, alone. On Windows/macOS no copies are needed (`export <project> --originals`).
 
+**A full edit** (the owner asked for the whole edit, B-roll or polish): after the clean cut, offer the directions
+and openings and, after B-roll and polish, the storyboard before the long render: the `storyboard` skill.
+
 ## 5. Report to the owner (short, plain words)
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;
 - the **unsure** items (yellow markers) and the "please check by watching" list, with clean-video times;
