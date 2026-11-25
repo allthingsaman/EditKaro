@@ -3,8 +3,10 @@
 ## 0.10.1 (2026-11-25): the preview of a long 4K edit no longer runs out of memory
 - `preview.mp4` was drawn in passes of 12 overlays, each over the whole video: the owner's 4K 60 fps edit (24 B-roll,
   7 cards, 11 pop-ups, a dip) ran the 14 GB laptop out of memory. It is now made in stretches of about 30 s, cut only
-  where no overlay is on screen, each with only its own overlays, then joined: little memory at any size, and the
-  video is encoded once instead of once per 12 overlays.
+  where no overlay is on screen, at most 4 overlays starting in each, then joined; the video is encoded once instead
+  of once per 12 overlays. Each overlay cost about 1 GB at 4K: a pop-up (a 4K frame of mostly nothing, 60 times a
+  second) is now cut to the box its letters fill, and a purple card is one picture, held. Measured on the owner's
+  edit: the heaviest stretch 9.5 GB -> 5.0 GB, the pictures the same.
 - Tests: 150 fast, 153 with the start-to-end runs (1 new).
 
 ## 0.10.0 (2026-11-25): voice cleanup

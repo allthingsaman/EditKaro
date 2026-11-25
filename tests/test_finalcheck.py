@@ -145,6 +145,20 @@ class PreviewInStretches(unittest.TestCase):
             self.assertFalse(any(a <= t <= b for _, _, a, b, *_ in ovs), t)      # never inside an overlay
         self.assertEqual(round(sp[0][1] / 60, 2), 36.15)                         # pushed past 28-34 and 33.5-36
         self.assertEqual(stretches([], 10.0, fps), [(0, 600)])                   # a short video: one stretch
+        many = [('png', [], 5.0 + 2 * k, 6.0 + 2 * k, '', 0, 0) for k in range(8)]   # 8 pop-ups in 20 s
+        sp = stretches(many, 60.0, fps, most=4)
+        first = [o for o in many if o[2] < sp[0][1] / 60]
+        self.assertEqual(len(first), 4)                                           # at most 4 start in one stretch
+        from editkaro.preview import _cropped
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            img = Image.new('RGBA', (640, 360), (0, 0, 0, 0))
+            img.paste((255, 255, 255, 255), (101, 51, 300, 91))
+            img.save(Path(d) / 't.png')
+            path, x, y = _cropped(Path(d) / 't.png', d)
+            self.assertEqual((x, y), (100, 50))                                   # where the box sits
+            self.assertEqual(Image.open(path).size, (200, 42))                    # only the letters' box
+            self.assertEqual(_cropped(Path(d) / 'missing.png', d), (Path(d) / 'missing.png', 0, 0))
 
 
 class FinishedFile(unittest.TestCase):

@@ -17,6 +17,7 @@ from pathlib import Path
 from .common import die, fmt_ts, load_json, rate
 
 SEGMENT_S = 30.0         # the preview is made in stretches of about this many seconds (memory)
+MOST_PER_STRETCH = 4     # and at most this many overlays start in one (each costs memory at 4K)
 PURPLE, BLUE = (150, 60, 200), (40, 120, 230)
 
 
@@ -90,6 +91,24 @@ def card(path, text, W, H, color, small=False):
 TEXT_IN_S, TEXT_OUT_S = 0.25, 0.15      # the pop-ups' fade in (with the slide) and out
 
 
+def _cropped(path, work):
+    """(picture, x, y): a frame-sized pop-up picture cut down to the box its letters fill, and where that box sits
+    (a 4K frame of mostly nothing, 60 times a second, cost about 1.5 GB of memory per pop-up in the preview)."""
+    try:
+        from PIL import Image
+        img = Image.open(path)
+        box = img.getchannel('A').getbbox() if img.mode in ('RGBA', 'LA') else None
+    except (OSError, ValueError):
+        return path, 0, 0
+    if not box or box == (0, 0) + img.size:
+        return path, 0, 0
+    left, top = box[0] // 2 * 2, box[1] // 2 * 2
+    right, bottom = min(img.size[0], (box[2] + 1) // 2 * 2), min(img.size[1], (box[3] + 1) // 2 * 2)
+    out = Path(work) / f'crop-{Path(path).stem}.png'
+    img.crop((left, top, right, bottom)).save(out)
+    return out, left, top
+
+
 def overlays(timeline, work):
     """[(kind, input args, t0, t1, filter for the input, x, y)] for every V2 item and placeholder card."""
     W, H = timeline['width'], timeline['height']
@@ -126,11 +145,12 @@ def overlays(timeline, work):
             m = timeline['media'][it['media']]
             t0 = float(Fraction(it['rec_f']) / tl_fps)
             t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
-            f, y = f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0
+            f = f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p'
+            path, x, y = _cropped(m['path'], work)       # 0.10.1: only the box the letters fill (memory)
             if tr == 'V3' and motion and t1 - t0 > 0.8:  # 0.8.0: in with a fade and a small slide up, out with a fade
                 f += f',fade=t=in:st=0:d={TEXT_IN_S}:alpha=1,fade=t=out:st={t1 - t0 - TEXT_OUT_S:.3f}:d={TEXT_OUT_S}:alpha=1'
-                y = f"'max(0,({t0:.3f}+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"
-            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']], t0, t1, f, 0, y))
+                y = f"'{y}+max(0,({t0:.3f}+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"
+            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(path)], t0, t1, f, x, y))
     for d in timeline.get('transitions') or []:         # Phase 4: a dip to black, half out and half in
         half = float(d.get('dur', 0.4)) / 2
         t0 = max(0.0, d['t'] - half)
@@ -144,8 +164,7 @@ def overlays(timeline, work):
         small = mk['color'] == 'blue'
         w, h = card(png, card_text(mk), W, H, BLUE if small else PURPLE, small)
         x, y = (W - w - W // 30, H // 20) if small else (0, 0)
-        out.append(('card', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(png)], t0, t1,
-                    f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', x, y))
+        out.append(('card', ['-i', str(png)], t0, t1, 'format=yuva420p', x, y))   # one picture, held (0.10.1)
     return sorted(out, key=lambda o: o[2])
 
 
@@ -233,23 +252,31 @@ def burn_captions(video, timeline, pdir, enc_args, work):
     return out
 
 
-def stretches(ovs, total, fps, target=SEGMENT_S):
-    """[(first frame, frame after)] of about `target` seconds each, cut only where no overlay is on screen."""
+def stretches(ovs, total, fps, target=SEGMENT_S, most=MOST_PER_STRETCH):
+    """[(first frame, frame after)] of about `target` seconds each (shorter where more than `most` overlays would
+    start in one), cut only where no overlay is on screen."""
     busy = sorted((o[2], o[3]) for o in ovs)
-    last = int(round(total * float(fps)))
-    cuts, t = [0], target
-    while t < total - target / 3:
-        c, moved = t, True
-        while moved:                                    # past every overlay that covers the moment
+
+    def free(c):                                        # the first moment from c that no overlay covers
+        moved = True
+        while moved:
             moved = False
             for a, b in busy:
                 if a - 0.1 <= c <= b + 0.1:
                     c, moved = b + 0.15, True
+        return c
+    last = int(round(total * float(fps)))
+    cuts, p = [0], 0.0
+    while p + target < total - target / 3:
+        c = free(p + target)
+        starting = [(a, b) for a, b in busy if p <= a < c]
+        if len(starting) > most:
+            c = free(max(b for _, b in starting[:most]))
         f = int(round(c * float(fps)))
         if f >= last - int(float(fps)):
             break
         cuts.append(f)
-        t = c + target
+        p = c
     cuts.append(last)
     return list(zip(cuts, cuts[1:]))
 
@@ -269,7 +296,8 @@ def _overlaid(src, timeline, ovs, enc_args, work, quiet):
         for k, (kind, args, t0, t1, f, x, y) in enumerate(mine, 1):
             ins += args
             graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
-            graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action=pass:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
+            eof = 'repeat' if kind == 'card' else 'pass'  # a card is one picture, held
+            graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action={eof}:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
             last = f'v{k}'
         out = work / f'part{n:03d}.mp4'
         cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins]
