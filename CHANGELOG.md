@@ -6,7 +6,8 @@
   Resolve runs. `export` writes the plan as `resolve/edit.setting` too (one Lua table; inside Resolve a script has no
   `io` and maybe no `dofile`, so it reads and writes with Resolve's own `bmd.readfile` / `bmd.writefile`; a first
   version used `io` and stopped at once) and every step goes to `~/.cache/editkaro/resolve-build.log` as well as the
-  Console. The script goes into the
+  Console. Since some Resolve versions give scripts no way to read a file at all, `export` also writes the latest
+  plan **inside** the installed script, which then needs no file. The script goes into the
   **Utility** scripts folder, listed on every page (before: Edit, listed only on the Edit page). The Python copy older
   exports put in Edit is removed. Restart Resolve once after the first export (it looks for scripts when it starts).
 - Tested with Resolve's own LuaJIT (fuscript) against a stand-in Resolve, without `io` and `dofile` as inside Resolve:

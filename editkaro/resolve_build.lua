@@ -13,6 +13,9 @@ terminal with Resolve Studio).
 ]]
 
 local POINTER = [==[{{POINTER}}]==]
+-- the latest export's plan, written into this script by `export` (0.10.2: some Resolve versions give scripts no way
+-- to read files at all; a plan inside the script needs none)
+local EMBEDDED_PLAN = {{PLAN}}
 local COLORS = {red = "Red", yellow = "Yellow", blue = "Blue", purple = "Purple", green = "Green", cyan = "Cyan"}
 
 -- Inside Resolve a script has no `io` (and maybe no `dofile`): files are read and written with Resolve's own
@@ -42,11 +45,21 @@ local function get_resolve()
     local ok, r = pcall(Resolve)
     if ok and r then return r end
   end
-  if bmd and bmd.scriptapp then return bmd.scriptapp("Resolve") end
+  for _, host in ipairs({fusion or false, fu or false, app or false}) do
+    if host and host.GetResolve then
+      local ok, r = pcall(host.GetResolve, host)
+      if ok and r then return r end
+    end
+  end
+  if bmd and bmd.scriptapp then
+    local ok, r = pcall(bmd.scriptapp, "Resolve")
+    if ok and r then return r end
+  end
   return nil
 end
 
 local function load_plan(path)
+  if not path and type(EMBEDDED_PLAN) == "table" then return EMBEDDED_PLAN, "the plan inside this script" end
   if not path then
     local ok, ptr = pcall(read_table, POINTER)
     if not ok or type(ptr) ~= "table" or not ptr.edit then
@@ -165,7 +178,8 @@ local function build(res, plan)
 end
 
 local function main()
-  say("started (" .. _VERSION .. ")")
+  say(string.format("started (%s; resolve %s, Resolve %s, fusion %s, app %s, bmd %s, io %s)", tostring(_VERSION),
+                    type(resolve), type(Resolve), type(fusion), type(app), type(bmd), type(io)))
   local res = get_resolve()
   if not res then
     say("run this from inside DaVinci Resolve: Workspace > Scripts > EditKaro")

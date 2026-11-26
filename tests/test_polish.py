@@ -622,6 +622,19 @@ class OneClickScript(unittest.TestCase):
             self.assertIn('[EditKaro] built "My video (EditKaro)"', r.stdout)
             self.assertIn('built', log)                                               # the log file too
             self.assertIn('My video (EditKaro)', log)
+            # as in the owner's Resolve: no way to read a file at all; the plan written inside the script is used
+            with tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                with mock.patch('editkaro.common.CACHE', d):
+                    (d / 'EditKaro.lua').write_text(export.lua_script(plan), encoding='utf-8')
+                harness = (LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true' if counted else 'false')
+                           .replace('rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])', 'rawset(_G, "bmd", nil)')
+                           .replace('{SCRIPT}', str(d / 'EditKaro.lua')))
+                (d / 'harness.lua').write_text(harness)
+                r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
+            lines = [ln.split('\t') for ln in r.stdout.splitlines() if '\t' in ln]
+            self.assertEqual([tuple(int(float(v)) for v in ln[1:]) for ln in lines if ln[0] == 'APPEND'], want, r.stdout + r.stderr)
+            self.assertIn('building from the plan inside this script', r.stdout)
 
     def test_script_is_installed_in_resolves_scripts_menu(self):
         """0.10.2: the Lua script in Utility (listed on every page); the Python copy older exports put in Edit goes."""

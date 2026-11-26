@@ -667,21 +667,22 @@ def to_lua(x):
     raise TypeError(f'no Lua value for {type(x).__name__}')
 
 
-def lua_script():
-    """The one-click script's text, pointing at this computer's resolve-latest.lua."""
+def lua_script(plan=None):
+    """The one-click script's text: the latest plan inside it (no file to read), and where resolve-latest.setting is."""
     from .common import CACHE
     text = Path(__file__).with_name('resolve_build.lua').read_text(encoding='utf-8')
-    return text.replace('{{POINTER}}', str((CACHE / 'resolve-latest.setting').resolve()))
+    text = text.replace('{{POINTER}}', str((CACHE / 'resolve-latest.setting').resolve()))
+    return text.replace('{{PLAN}}', to_lua(plan) if plan else 'nil')
 
 
-def install_script():
+def install_script(plan=None):
     """Put the one-click script in Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None.
     0.10.2: the Lua version, in Utility (listed on every page): the owner's free Resolve 21.2 on Linux lists no Python
     scripts at all, and Edit-page scripts only on the Edit page. The Python copy older exports put in Edit goes."""
     dst = scripts_folder('Utility') / 'EditKaro.lua'
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
-        text = lua_script()
+        text = lua_script(plan)
         if not dst.exists() or dst.read_text(encoding='utf-8') != text:
             dst.write_text(text, encoding='utf-8')
         old = scripts_folder('Edit') / 'EditKaro.py'
@@ -708,7 +709,7 @@ def write_resolve_plan(pdir, timeline, name, use_copies):
                                                       encoding='utf-8')
     except OSError:
         pass
-    return path, install_script()
+    return path, install_script(plan)
 
 
 # ---------------------------------------------------------------- the command
