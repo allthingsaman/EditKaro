@@ -323,3 +323,22 @@ would free 25 GB.
 - [ ] 🧪 **The clean-up:** say "clean up, keep the edit" on a finished video: the list and sizes first, then only after
   your yes; your recordings and the upload video still there; how much space came back?
 
+## Posting: YouTube, Facebook, the Instagram teaser (0.13.0, PostKaro 0.11.0)
+
+What it is: after "done", "post it": Claude writes the texts (chapters, tags, the clips' credits), makes a vertical
+teaser with ClipKaro, and gives you PostKaro's "Post it" link. YouTube and your Facebook Page get the long video;
+Instagram gets the teaser after the YouTube video is public, with its link.
+
+**How Claude tested it (26 Nov 2026):** EditKaro: the texts against YouTube's rules, chapters from transcript lines,
+the credits, the post kit. PostKaro: the kit (a long video for YouTube + Facebook only, a teaser for Instagram only),
+the long-video rules, the teaser waiting for the YouTube upload, getting its link and moving to 15 minutes after it,
+the teaser failing plainly when the video fails, and Facebook's chunked Page-video upload against a stand-in Facebook.
+**Not tested against the real platforms** (that would post): the first real long video is the test.
+
+- [x] ✅ **The texts, the kit, the order and the link.** *The tests above.*
+- [ ] 🧪 **The first real long video:** schedule it in PostKaro a day ahead. On YouTube Studio: a normal video
+  (not a Short), private with the publish time, chapters showing, tags set. On Facebook (Meta Business Suite >
+  Scheduled): a normal video, not a Reel.
+- [ ] 🧪 **The teaser:** in PostKaro, does its caption show the youtu.be link after the YouTube upload, and its time
+  15 minutes after the video? Does it go out on Instagram then?
+

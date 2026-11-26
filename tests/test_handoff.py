@@ -259,5 +259,94 @@ class NoDowngrade(unittest.TestCase):
             self.assertEqual([p['zoom'] for p in export.v1_pieces(t)], [None] * 4)
 
 
+
+from editkaro import post as postmod  # noqa: E402
+
+
+class Posting(unittest.TestCase):
+    """0.13.0: Claude's texts checked against YouTube's rules, the chapters from transcript lines, the credits added,
+    and the post kit for PostKaro: the long video for YouTube + Facebook, the teaser for Instagram after YouTube."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.pdir = Path(self.tmp.name) / 'review'
+        (self.pdir / 'final').mkdir(parents=True)
+        (self.pdir / 'credits.md').write_text('# Credits\n\n- P1 ...\n\n## For the video description\n\nClips used for review: '
+                                              'Ramayana (2026). All rights belong to their owners.\n', encoding='utf-8')
+        (self.pdir / 'timeline.json').write_text(json.dumps(tl()), encoding='utf-8')
+        self.upload = self.pdir / 'final' / 'review-upload.mp4'
+        self.upload.write_bytes(b'x')
+        (self.pdir / 'project.json').write_text(json.dumps({'title': 'Ramayana review', 'resolve': {'finished': {
+            'upload': str(self.upload), 'seconds': 120.0}}}), encoding='utf-8')
+        self.texts = {'youtube': {'title': 'Ramayana (2026) review', 'description': 'Mera pura review.',
+                                  'tags': ['ramayana', 'review']},
+                      'facebook': {'text': 'Ramayana review'},
+                      'chapters': [{'at': 'L1', 'title': 'Pehla reaction'}, {'at': 'L5', 'title': 'Story'},
+                                   {'at': 'L9', 'title': 'Verdict'}],
+                      'teaser': {'instagram': 'Kaisi lagi Ramayana? Full video on YouTube: {youtube_link}'}}
+        self.patches = [mock.patch.object(postmod, 'line_times', return_value={'L1': 0.5, 'L5': 30.0, 'L9': 95.0}),
+                        mock.patch.object(postmod, '_probe_len', return_value=120.0)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def write(self, t):
+        (self.pdir / 'final' / 'post-texts.json').write_text(json.dumps(t), encoding='utf-8')
+
+    def test_the_description_gets_chapters_and_credits(self):
+        self.write(self.texts)
+        t, problems = postmod.texts(self.pdir, tl(), 120.0)
+        self.assertEqual(problems, [])
+        self.assertEqual(t['chapters'], [[0.0, 'Pehla reaction'], [30.0, 'Story'], [95.0, 'Verdict']])
+        self.assertIn('Mera pura review.\n\n0:00 Pehla reaction\n0:30 Story\n1:35 Verdict\n\nClips used for review',
+                      t['youtube']['description'])
+        self.assertIn('All rights belong', t['facebook']['text'])                    # the credit on Facebook too
+
+    def test_youtube_rules(self):
+        bad = json.loads(json.dumps(self.texts))
+        bad['youtube']['title'] = 'x' * 101
+        bad['chapters'] = [{'at': 'L1', 'title': 'a'}, {'at': 'L99', 'title': 'b'}, {'at': 'L9', 'title': 'c'}]
+        bad['teaser']['instagram'] = 'no link here'
+        self.write(bad)
+        _, problems = postmod.texts(self.pdir, tl(), 100.0)
+        text = '\n'.join(problems)
+        self.assertIn('101 characters', text)
+        self.assertIn('L99', text)                                                   # not a line the edit keeps
+        self.assertIn('at least 3', text)
+        self.assertIn('{youtube_link}', text)
+        short = json.loads(json.dumps(self.texts))
+        short['chapters'][2]['at'] = 'L5'                                            # two chapters at one time
+        self.write(short)
+        _, problems = postmod.texts(self.pdir, tl(), 120.0)
+        self.assertTrue(any('0 s long' in p or 'order' in p for p in problems))
+
+    def test_the_post_kit(self):
+        self.write(self.texts)
+        teaser = Path(self.tmp.name) / '01-teaser.mp4'
+        teaser.write_bytes(b'y')
+        out, problems, notes = postmod.kit(self.pdir, teaser=str(teaser))
+        self.assertEqual(problems, [])
+        k = json.loads(out.read_text(encoding='utf-8'))
+        long, tz = k['clips']
+        self.assertEqual((long['kind'], long['platforms']), ('long', ['youtube', 'facebook']))
+        self.assertEqual(long['text']['youtube']['tags'], ['ramayana', 'review'])
+        self.assertEqual(tz['platforms'], ['instagram'])
+        self.assertEqual(tz['after'], {'clip': 1, 'platform': 'youtube'})
+        self.assertIn('{youtube_link}', tz['text']['instagram']['caption'])
+        self.assertEqual(json.loads((self.pdir / 'project.json').read_text())['resolve']['teaser'], str(teaser.resolve()))
+        out2, _, _ = postmod.kit(self.pdir)                                           # the teaser is remembered
+        self.assertEqual(len(json.loads(out2.read_text())['clips']), 2)
+
+    def test_no_upload_video_yet(self):
+        (self.pdir / 'project.json').write_text('{}', encoding='utf-8')
+        out, problems, _ = postmod.kit(self.pdir)
+        self.assertIsNone(out)
+        self.assertIn('final', problems[0])
+
+
 if __name__ == '__main__':
     unittest.main()

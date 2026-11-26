@@ -14,7 +14,7 @@
   cleaned voice), so the edit can be built again later: `export --make-copies` makes the copies again; B-roll is
   downloaded again if it is still online.
 "Delete the whole project" keeps only the final video (the upload video, else your export), credits.md (who to
-credit for the B-roll) and project.json.
+credit for the B-roll), project.json and the posting texts (final/post.json, post-texts.json).
 Your recordings are never touched: EditKaro never copies, moves or deletes them. After a clean-up the Resolve project
 shows its clips as missing (red); Resolve's own project and caches are yours to delete in Resolve (Project Manager).
 """
@@ -132,6 +132,8 @@ def plan(pdir, how):
                 for g in sorted(f.iterdir()):
                     if g == final:
                         keep.append(('your final video', g))
+                    elif g.name in ('post.json', 'post-texts.json'):
+                        keep.append((g.name, g))           # 0.13.0: the posting texts (a few KB)
                     else:
                         add('your export from Resolve' if g == export else 'in final/', g)
             else:

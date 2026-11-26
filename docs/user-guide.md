@@ -15,8 +15,10 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
 5. **Export** on Resolve's Deliver page (the folder and name are already set): "Add to Render Queue", "Render All".
 6. **Tell Claude "done"** (or "exported"). Claude finds your export, makes the video to upload, and asks before it
    cleans up.
-7. **Clean up** when Claude asks: "clean up, keep the edit" frees many GB and keeps what is needed to build the edit
-   again.
+7. **Post it:** Claude writes the YouTube and Facebook texts (with chapters), makes a short vertical **teaser** for
+   Instagram, and gives you PostKaro's "Post it" link. You check and press Schedule.
+8. **Clean up** when Claude asks: "clean up, keep the edit" frees many GB and keeps what is needed to build the edit
+   again. (Clean up after posting: PostKaro uploads from the video file.)
 
 ## Before your first video (once)
 1. EditKaro is set up ([installation.md](installation.md); Claude can do it: "install this repo"). The setup checks
@@ -96,7 +98,20 @@ you start.) Claude:
    loudness (-14 LUFS). An MP4 from Windows or Mac that is already right is used as it is;
 3. asks whether to **clean up**.
 
-### 8. Clean up (Claude always asks first)
+### 8. Post it: YouTube, Facebook, and a teaser on Instagram
+Say **"post it"** (Claude offers it after "done"). Claude:
+1. writes the texts: the YouTube title, description, tags and **chapters** (the clickable parts under the video), the
+   Facebook text, and the clips' credits (who owns the trailers and pictures you showed) at the end;
+2. makes a **teaser** for Instagram with ClipKaro: a 15-45 second vertical clip, your strongest moment (or a few
+   from different parts), with captions, ending with "full video on YouTube" and the link;
+3. gives you PostKaro's **"Post it"** link. Check the texts, pick the time, press **Schedule**.
+
+PostKaro then uploads the long video to YouTube (as a normal video) and to your Facebook Page (as a normal Page
+video). It **holds the Instagram teaser** until the YouTube video is up, writes the video's link into its caption, and
+posts it at least 15 minutes after the video goes public, so the link always works. Instagram doesn't make links in
+captions clickable: put the link in your Instagram bio too. Say "no teaser" to post only on YouTube and Facebook.
+
+### 9. Clean up (Claude always asks first)
 | Say | What goes | What stays |
 |---|---|---|
 | **"clean up, keep the edit"** (suggested) | edit copies, saved videos, Resolve's big export (once the upload video exists), B-roll downloads only this video used | your upload video, the plan files (a few MB): the edit can be built again later |
@@ -117,6 +132,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |
 | "make the Resolve copies" / "kept parts only" | the edit copies (Linux) |
 | **"done"** / "exported" | your export is found and the upload video made, then Claude asks about the clean-up |
+| **"post it"** / "no teaser" | the texts with chapters, the Instagram teaser (or not), and PostKaro's "Post it" link |
 | **"clean up, keep the edit"** / **"delete the whole project"** | the clean-up (Claude shows the list and sizes first) |
 | "what would a clean-up delete?" | the list with sizes; nothing is deleted |
 | "let me review it" | the review studio in your browser (it makes its own small video to play) |

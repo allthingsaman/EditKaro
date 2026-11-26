@@ -158,6 +158,8 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   clean up?" On yes: `python3 run.py final <project>` (a heavy job on a big export: background, alone). It makes
   `final/<project>-upload.mp4` (H.264 at YouTube's rates, sound at -14 LUFS), or uses an MP4 export that is already
   right as it is, and checks it. Report its path, length, size and loudness.
+- **Then posting** (step 8), and after it the clean-up (PostKaro uploads from the upload video, which the clean-up
+  keeps anyway).
 - **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with
   sizes (it deletes nothing). Show him the short version and suggest settings.json `"cleanup"` (default
   `keep_edit`): "Clean up, keep the edit: frees 25 GB (edit copies 19 GB, the saved videos, Resolve's export, B-roll
@@ -167,6 +169,33 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
 - He asks for a clean-up before exporting: show the list, and say plainly that the Resolve edit then misses its clips
   until `export --make-copies` runs again.
 
+## 8. Posting: YouTube, Facebook, and a teaser on Instagram (0.13.0)
+The owner's plan: the long video goes to **YouTube** (a normal video) and his **Facebook Page** (a normal Page video);
+**Instagram** gets a short vertical **teaser** with "full video on YouTube" and the link. Offer it after `final`
+("Shall I write the posting texts and make the Instagram teaser?"); on yes:
+1. **The texts:** write `output/<project>/final/post-texts.json` (the format is in `python3 run.py post -h`): the
+   YouTube title (at most 100 characters; a clear promise, the film's name), a few lines of description, tags, the
+   Facebook text, **chapters** by transcript line (`{"at": "L23", "title": ...}`, from `takes.txt` / `transcript.txt`;
+   at least 3, each at least 10 s; the first is 0:00 by itself), and the Instagram teaser caption with
+   `{youtube_link}` where the link goes. Write in his language (Hinglish in Roman letters unless he says otherwise).
+   `python3 run.py post <project> --check` until it prints no PROBLEM; the description gets the chapters and the
+   clips' credits (credits.md) by itself.
+2. **The teaser, made by ClipKaro** (it is the specialist for vertical clips: face framing, captions, sounds). ClipKaro
+   sits next to EditKaro (on the owner's laptop `~/Desktop/Claude_Clipper`). Read its `CLAUDE.md` and its `clip-video`
+   skill first, then, in its folder: `python3 run.py fetch "<output/<project>/final/<project>-upload.mp4>"` (a local
+   file: it transcribes it), and make **one** clip in **quick** mode: a 15-45 s teaser that makes people want the
+   full video: the strongest moment, or 2-3 short moments from different parts joined in the order said (one clip
+   with several `ranges`), ending before the payoff is given away. `cut`, then `edit` as its skill says. Don't run
+   ClipKaro's own `post` for it: the teaser goes out through EditKaro's post kit. A heavy job (transcription,
+   rendering): alone, in the background.
+3. `python3 run.py post <project> --teaser "<ClipKaro's edited teaser file>"` writes `final/post.json` and prints
+   PostKaro's **"Post it" link**: give it to him. In PostKaro he checks the texts and presses Schedule. PostKaro
+   uploads the YouTube video at once (private until its time), holds the Instagram teaser until then, puts the
+   video's link where the caption says `{youtube_link}`, and posts the teaser at least 15 minutes after the video.
+   Tell him: Instagram doesn't make links in captions clickable; putting the link in his Instagram bio helps.
+- Without a teaser (he says "no teaser"): `post <project>` alone (YouTube and Facebook).
+- PostKaro not installed: say "install PostKaro too" installs it (ClipKaro's README, step 7).
+
 ## Never
 - never change the order of what was said; never cut inside a word (the scripts enforce both);
 - never run `sudo`, never push, never use `gh`; commit only when asked, locally;
@@ -174,4 +203,5 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
 - never start a long job (render of a long video, edit copies, re-transcription) the owner didn't ask for,
   except the steps of this workflow he started by asking for an edit;
 - never save a video file (`render`) he didn't ask for (0.11.0): Resolve is where the edit is finished;
-- never delete anything (`cleanup --yes`) without his yes in this conversation (0.12.0).
+- never delete anything (`cleanup --yes`) without his yes in this conversation (0.12.0);
+- never post anything yourself: PostKaro posts only what he schedules there (0.13.0).

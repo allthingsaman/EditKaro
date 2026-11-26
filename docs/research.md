@@ -774,3 +774,18 @@ the plan inside covers all of these.
   could tell EditKaro an export is done; but the owner's Resolve lets scripts write no file (section 15), so EditKaro
   looks for the finished file instead (0.12.0).
 
+## 17. Posting a long video (26 Nov 2026)
+
+- **Instagram** (Meta's IG User Media reference): Reels only, 3 s to 15 min, at most 300 MB, MOV or MP4; 9:16
+  recommended (a horizontal video shows with empty space). So the long video doesn't go there; a vertical teaser does
+  (the owner's choice), made by ClipKaro.
+- **Facebook Page**: Reels are 3-90 s (PostKaro's Reels path). A long video goes to `/{page-id}/videos` with
+  `upload_phase` start / transfer / finish (the Page videos reference; on graph-video.facebook.com); scheduled as
+  `published=false` with `scheduled_publish_time` (the Page posts docs: 10 minutes to 30 days ahead; PostKaro keeps
+  its 29-day limit). Facebook's help: videos up to 240 minutes and 10 GB.
+- **YouTube**: over 15 minutes needs a verified (phone) account (YouTube Help 71673; the owner's is). Chapters (YouTube
+  Help 9884579): the first timestamp 0:00, at least 3 in ascending order, each at least 10 s.
+- **The link before the video is public**: PostKaro uploads a YouTube post at once as private with `publishAt`, so its
+  id (and `https://youtu.be/<id>`) is known long before the time; the teaser waits for that and goes out 15 minutes
+  after the video's time.
+

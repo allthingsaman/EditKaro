@@ -13,6 +13,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
+| "post it" / "write the posting texts" | the YouTube and Facebook texts with chapters, the Instagram teaser (made with ClipKaro), and PostKaro's "Post it" link (`post`) |
+| "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
@@ -140,6 +142,18 @@ Resolve export once the upload video was made from it, and the B-roll downloads 
 stay). It keeps the plan files, so `export --make-copies` can bring the edit back. Your recordings are never touched;
 a folder linked from another project (`resolve/media`) loses only the link; an export `final` hasn't seen yet is never
 deleted. Claude runs it with `--yes` only after you said yes.
+
+### post: YouTube, Facebook, and the Instagram teaser (0.13.0)
+```
+python run.py post <project> --check                     # check Claude's texts (final/post-texts.json)
+python run.py post <project> [--teaser "<teaser.mp4>"]   # final/post.json for PostKaro, and its "Post it" link
+```
+The long video (`final/<project>-upload.mp4`) goes to YouTube as a normal video (title, description with chapters and
+the clips' credits, tags) and to your Facebook Page as a normal Page video. The teaser (a vertical clip ClipKaro makes
+from the finished video) goes to Instagram only: PostKaro holds it until the YouTube video is uploaded, puts the
+video's link where the caption says `{youtube_link}`, and posts it at least 15 minutes after the video. Needs
+PostKaro 0.11 or newer. Chapters are written by transcript line (`L23`) and turned into the finished video's times; if
+you changed the timing in Resolve, `post` says so: check them.
 
 ### keep and remove: your changes
 ```

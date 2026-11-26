@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.13.0 (2026-11-26): posting: YouTube, Facebook, and a teaser on Instagram
+The owner's choice: the long video on YouTube (his account is phone-verified, so over 15 minutes is fine) and his
+Facebook Page; Instagram (Reels only, at most 15 min and 300 MB through Meta's API, a horizontal video shown small)
+gets a short vertical teaser with "full video on YouTube" and the link, posted only after the YouTube video is public.
+- **`python run.py post <project>`**: Claude writes `final/post-texts.json` (YouTube title, description, tags,
+  Facebook text, chapters by transcript line, the teaser's Instagram caption with `{youtube_link}`); `--check` holds
+  them to YouTube's rules (title at most 100 characters, description 5,000, no "<" or ">", at least 3 chapters from
+  0:00, each at least 10 s) and turns the chapters' lines into the finished video's times (after a cold open, later
+  by its length; a note when the exported video's length differs from EditKaro's edit). The description gets the
+  chapters and credits.md's "For the video description" block; Facebook gets the credit too.
+- `post` writes **`final/post.json`** (PostKaro's post kit): the long video (`kind: "long"`, YouTube and Facebook
+  only) and the teaser (Instagram only, `after` the YouTube post), and prints PostKaro's **"Post it"** link.
+- **The teaser is made by ClipKaro** from the finished video (the edit-video skill, step 8): one 15-45 s clip in quick
+  mode, the strongest moment or a few from different parts.
+- Needs **PostKaro 0.11.0** (same day): a long video as a normal YouTube video (tags, a `watch?v=` link) and a normal
+  Facebook Page video (Facebook's chunked upload to `/{page}/videos`, up to 4 hours / 10 GB, scheduled as an
+  unpublished video with its publish time); a clip for some platforms only; a post that waits for another, gets its
+  YouTube link and goes out at least 15 minutes after it.
+- `cleanup --all` keeps the posting texts (`final/post.json`, `post-texts.json`).
+- Tests: 4 new (the description with chapters and credits, YouTube's rules, the post kit, no upload video yet).
+  PostKaro: 6 new.
+
 ## 0.12.1 (2026-11-26): nothing lost by Resolve first
 The owner asked: does not saving a video make EditKaro's editing any weaker? Checked: no deciding step (takes, cut,
 B-roll, polish, storyboard, look) ever read the saved video; only the review studio plays one, and it still makes its

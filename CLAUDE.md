@@ -12,8 +12,9 @@ storyboard; 0.8.0 `qa --listen`, captions, moving pop-ups; 0.9.0 vertical videos
 --best`; 0.9.1-0.9.3 fixes from the owner's first own video, fan B-roll when nothing official, purple cards in
 Resolve; 0.10.0 voice cleanup (`voice`, DPDFNet, chosen by ear); 0.10.2 the one-click button in Lua; 0.11.0 **Resolve
 first**: no video saved unless asked, `resolve` opens Resolve, the button makes its own project, "v0"/"v1" timelines and
-sets the Deliver page; 0.12.0 `final` (finds the export, makes the upload MP4) and `cleanup` (always asked). Next: the
-first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
+sets the Deliver page; 0.12.0 `final` (finds the export, makes the upload MP4) and `cleanup` (always asked); 0.12.1 the
+jump zoom in Resolve, the finished-file checks in `final`; 0.13.0 `post` (texts, chapters, the Instagram teaser through
+ClipKaro, PostKaro 0.11). Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
@@ -57,9 +58,13 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
   `"save_video": "always"`.
 - **Exports waiting (0.12.0):** at the start of every session, and when the owner says "done" / "exported", run
   `python run.py final --look` (quiet when nothing waits). When it reports an export ready, ask him in one line
-  whether to make the upload video (`final <project>`) and then clean up. **The clean-up is always asked first**
+  whether to make the upload video (`final <project>`), then post it, then clean up. **The clean-up is always asked first**
   (`cleanup <project>` lists it; `--keep-edit` / `--all` with `--yes` only after his yes; settings `"cleanup"` is the
   choice you suggest). The edit-video skill, step 7.
+- **Posting (0.13.0):** after `final`, offer the posting texts and the Instagram teaser: the long video goes to
+  YouTube and his Facebook Page (`post <project>` -> PostKaro's "Post it" link); Instagram gets a short vertical
+  teaser made by ClipKaro from the finished video, posted by PostKaro after the YouTube video with its link. The
+  edit-video skill, step 8.
 - The owner's defaults are in `settings.json` (`docs/usage.md` explains each key).
 - **Claude usage matters** (the owner pays for his plan, and ClipKaro already uses a lot): read
   `takes.txt`, not the raw transcript; for long recordings use the `editkaro-take-decider` helpers on

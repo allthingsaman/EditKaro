@@ -164,6 +164,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `render.py` | clean.mp4: chunked frame-exact picture, sample-exact sound, loudness, jump zoom | `edit.video_encoder`, `mix_audio`, `encode_audio`, `true_peak` |
 | `export.py` | timeline.otio, timeline.xml (FCP 7, written directly), removed.otio, edit copies, size estimates | new |
 | `final.py` | 0.12.0: finds your export from Resolve (the final folder, then Videos / Desktop / Downloads / home), checks it is finished, makes the upload MP4 (H.264 at YouTube's rates, -14 LUFS) | new |
+| `post.py` | 0.13.0: the posting texts checked against YouTube's rules, chapters from transcript lines, credits; `final/post.json` for PostKaro (the long video for YouTube + Facebook, the Instagram teaser after YouTube) and its "Post it" link | new |
 | `cleanup.py` | 0.12.0: what a clean-up deletes and keeps ("keep the edit" / "all"), B-roll downloads only this project uses; deletes only with `--yes` | new |
 | `handoff.py` | 0.11.0: Resolve first: `resolve` (the button's plan, the Deliver page by free space, starting Resolve, what is left), the edit's sound for the checks, install.py's Resolve check | new |
 | `qa.py` | the automatic checks | `qa.media_stats` ideas, the report style |
