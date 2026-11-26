@@ -56,14 +56,16 @@ again (the candidates are renumbered).
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
 
-## 4. Place, preview, export, check
+## 4. Place, export, check, hand to Resolve
 ```
 python run.py broll <project> --place
 python run.py storyboard <project>    # unless polish comes next: the stills, approved by the owner (storyboard skill)
-python run.py render <project>        # clean.mp4 and preview.mp4 (B-roll + placeholder cards)
 python run.py export <project>        # V2 in timeline.otio/.xml, markers with lengths, candidates.otio
 python run.py qa <project>
+python run.py resolve <project>       # opens Resolve; the EditKaro button builds it there (0.11.0)
 ```
+A saved video (`render`: clean.mp4 and preview.mp4 with the B-roll and purple cards) only when the owner asks for one
+("save the video", "render it": the edit-video skill, step 4).
 After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --place` again (no new search).
 
 ## 5. Report (short, plain words)

@@ -6,7 +6,8 @@
                                               the logo on V4, sound effects on A3, the music bed on A2, still
                                               pictures moving, side pictures, transitions, the outro
     python run.py polish <project> --style    the style check only -> style-check.txt
-then  python run.py render <project>  (preview.mp4)  and  python run.py export <project>  (Resolve).
+then  python run.py export <project>  and  python run.py resolve <project>  (DaVinci Resolve; 0.11.0: preview.mp4 with
+`render` only when the owner asks to save the video).
 
 What Claude decides (polish.json) and what code does:
 - zooms: Claude marks the words worth a punch-in; code cuts in on that word, at the card's zoom (at most
@@ -1006,9 +1007,10 @@ def build(pdir, quiet=False):
             print('   ' + ln)
         print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['A3'])} sound(s) on A3, "
               f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")
-        print(f'next: python run.py storyboard {pdir.name}  (the stills, before the long render), then render and export'
+        print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else
-              f'next: python run.py render {pdir.name}  (preview.mp4)  and  python run.py export {pdir.name}')
+              f'next: python run.py export {pdir.name}  and  python run.py resolve {pdir.name}  (render: only when the '
+              'owner asks to save the video)')
     return timeline
 
 

@@ -747,3 +747,30 @@ Python script (`resolve_build.py`) stays, for running from a terminal with Resol
 file functions work there; Hindi letters in a media path through Lua's `ImportMedia` on Windows. The Lua script with
 the plan inside covers all of these.
 
+## 16. Resolve first: saving, the Deliver page, starting Resolve (26 Nov 2026)
+
+**The owner's rule:** an edit is checked, finished and exported in Resolve; EditKaro saves a video only when asked.
+
+- **The free Resolve on Linux makes no H.264 / H.265 / AAC** (Blackmagic's codec list: H.264/H.265 encoding on Linux
+  needs Studio and an NVIDIA card; Linux users and wikis say the same). The owner's Quick Export offered only
+  "ProRes 422 HQ" with Linear PCM sound. ProRes 422 HQ at 3840x2160 60 fps is about 1.4 Gbit/s (Apple's white paper:
+  707 Mbit/s at 29.97): about 50 GB for his 4:44 edit, with 17 GiB free. So the button picks the format by free space:
+  ProRes 422 LT (1.32 bits per pixel per frame), DNxHR SQ (2.33), DNxHR LB (0.74, measured on his edit copies), ProRes
+  Proxy (0.58); the MP4 for upload is made afterwards with ffmpeg (0.12.0).
+- **What a script inside Resolve can do** (the README and `DaVinciResolveScript.pyi` that ship with 21.2, in
+  `/opt/resolve/Developer/Scripting/`): `ProjectManager.CreateProject(name)` (None when the name exists),
+  `LoadProject(name)`, `SaveProject()`; `Timeline.DuplicateTimeline(name)`; `Project.GetRenderFormats()` (format ->
+  file extension), `GetRenderCodecs(extension)` (description -> codec name), `SetCurrentRenderFormatAndCodec(extension,
+  codec name)`, `SetRenderSettings({SelectAllFrames, TargetDir, CustomName, ...})` (the README's own example sets
+  `TargetDir` the same way); `MediaPoolItem.GetClipProperty('File Path')`. The free and Studio versions share these
+  ("a common superset"); a Studio-only call returns False. Codec names differ between systems, so the button matches
+  letters and digits only ("Apple ProRes 422 LT" -> `appleprores422lt` contains `prores422lt`).
+- **No way to open a project or run a script when Resolve starts** from outside: no command-line switch is documented
+  (`-nogui` is for Studio's scripting), and scripting from outside Resolve is Studio-only. So `resolve` starts Resolve
+  and the owner clicks the button once. On Linux it starts Resolve through the desktop launcher
+  (`gtk-launch com.blackmagicdesign.resolve`), which on the owner's laptop carries NVIDIA's PRIME switch
+  (`__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`).
+- **Render scripts:** the Deliver page can run a script at the end of a render job (README: "Render Scripts"), which
+  could tell EditKaro an export is done; but the owner's Resolve lets scripts write no file (section 15), so EditKaro
+  looks for the finished file instead (0.12.0).
+

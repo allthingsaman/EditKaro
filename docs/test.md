@@ -281,3 +281,25 @@ the studio on a made-up video.
   command it prints works in your ClipKaro folder.
 - Not built yet: **YouTube retention** (waits for PostKaro to read it back; the `retention.json` format is in the spec),
   dragging a B-roll's edges on the strip (trim with numbers instead), keeping a shortened pause from the page.
+
+## Resolve first (0.11.0)
+
+What it is: EditKaro no longer saves a video by itself. It builds the edit, checks it and opens DaVinci Resolve; one
+click on **Workspace > Scripts > EditKaro** builds it there, in its own project, with two timelines ("v0 EditKaro -
+don't touch" and "v1 my edit") and the Deliver page already set. Ask "save the video" when you want a file here.
+
+**How Claude tested it (26 Nov 2026):** the button (both the Lua one your Resolve runs and the Python one) against a
+stand-in Resolve: the project made and opened again, nothing imported twice, both timelines, the Deliver page with
+and without MP4; the choice by free space for your 4:44 4K edit; a made-up video from start to end without a saved
+video (qa, look, resolve) and then with one.
+
+- [x] ✅ **No video unless asked; the checks still work.** *The start-to-end test.*
+- [ ] 🧪 **The button in your Resolve:** run `resolve` on a project (or tell Claude "open it in Resolve"), click
+  Workspace > Scripts > EditKaro: is a project named after the video made, are "v0 ..." and "v1 my edit" there with
+  v1 open? Workspace > Console: what does "this Resolve can save" list? (Claude needs that line once.)
+- [ ] 🧪 **The Deliver page:** open it after the click: are the folder (`output/<project>/final`) and the name set,
+  and which format is chosen?
+- [ ] 🧪 **A second click** (after Claude changes something): the same project opens, "(2)" timelines are added, and
+  your own changes in the old v1 are still there.
+- [ ] 🧪 **"Save the video"**: Claude makes clean.mp4 / preview.mp4 only then.
+

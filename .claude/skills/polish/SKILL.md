@@ -70,18 +70,21 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)
 python run.py polish <project> --build     # zooms, V3 text, V4 logo, A3 sounds, A2 music, style-check.txt
 python run.py storyboard <project>         # the stills of every beat: the owner approves first (the storyboard skill)
-python run.py render <project>             # clean.mp4 (with the zooms) and preview.mp4 (everything) — long: background
 python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script + captions.srt
-python run.py qa <project> --listen        # every join heard again + sync (once, on the final version; GPU, alone)
+python run.py qa <project> --listen        # every join heard again (once, on the final version; GPU, alone)
+python run.py resolve <project>            # opens Resolve; the EditKaro button builds it there (0.11.0)
 ```
+A saved video (`render`: clean.mp4 with the zooms, preview.mp4 with everything; long: background) only when the owner
+asks for one ("save the video", "render it": the edit-video skill, step 4).
 After a change to the cut or the B-roll: `broll --place` (if B-roll), then `polish --build` again (no new plan).
 
 ## 4. Report (short, plain words)
 What was added (punch-ins, pop-ups, sounds, music or none and why), the style check's `check` lines with their
-suggestion, the captions (`preview.srt` to upload with the video; burned in only for vertical videos unless asked:
-`render --captions`), and how to bring it into Resolve: **Workspace > Scripts > EditKaro** (zooms and side pictures set in the
-Inspector), or File > Import > Timeline (`timeline.xml`, with "Use Sizing Information" ticked, for the zooms). Say
-plainly what travels only by hand (dips to black: green markers).
+suggestion, the captions (`resolve/captions.srt` to upload with the video; burned in only for vertical videos when a
+video is saved: `render --captions`), and Resolve: **Workspace > Scripts > EditKaro** (its own project, "v1 my edit" to
+work on, zooms and side pictures set in the Inspector, the Deliver page set), or File > Import > Timeline
+(`timeline.xml`, with "Use Sizing Information" ticked, for the zooms). Say plainly what travels only by hand (dips to
+black: green markers) and list what `resolve` printed as left for him.
 
 ## Never
 - Put music under the whole video when the card's channels don't; add sounds to every sentence; zoom on every line.

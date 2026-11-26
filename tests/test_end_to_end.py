@@ -110,6 +110,32 @@ class EndToEnd(unittest.TestCase):
             self.assertIn('keep tiny', review)
             self.assertEqual(len([m for m in tl['markers'] if m['color'] == 'red']), 3)   # take A + head + tail
 
+            # 0.11.0, Resolve first: no video is saved unless asked; qa checks the joins on the edit's sound, `look`
+            # takes its pictures from the recording, and `resolve` puts the edit in the button with the Deliver page
+            code, log = run('export', 'tiny', '--originals', out_dir=out)
+            self.assertEqual(code, 0, log)
+            self.assertIn('python run.py resolve tiny', log)
+            code, log = run('qa', 'tiny', out_dir=out)
+            self.assertEqual(code, 0, log)
+            self.assertIn('no video saved', log)
+            self.assertFalse((pdir / 'clean.mp4').exists())
+            self.assertTrue((pdir / 'check' / 'edit-sound.wav').exists())
+            code, log = run('look', 'tiny', out_dir=out)
+            self.assertEqual(code, 0, log)
+            self.assertIn('(the edit)', (pdir / 'look' / 'index.txt').read_text(encoding='utf-8'))
+            self.assertTrue((pdir / 'look' / 'sheet-01.jpg').exists())
+            plan = json.loads((pdir / 'resolve' / 'edit.json').read_text(encoding='utf-8'))
+            self.assertEqual(plan['project'], project.get('title') or 'tiny')   # the video's title
+            self.assertEqual(plan['deliver']['dir'], str((pdir / 'final').resolve()))
+            self.assertEqual(plan['timelines']['work'], 'v1 my edit')
+            code, log = run('resolve', 'tiny', '--no-launch', out_dir=out)
+            if code == 0:                                   # (Resolve installed here)
+                self.assertIn('Workspace > Scripts > EditKaro', log)
+                p2 = json.loads((pdir / 'project.json').read_text(encoding='utf-8'))
+                self.assertTrue(p2['resolve']['opened'])
+            else:
+                self.assertIn('not installed', log)
+
             code, log = run('render', 'tiny', out_dir=out)
             self.assertEqual(code, 0, log)
             dur = float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',

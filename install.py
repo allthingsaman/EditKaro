@@ -237,6 +237,11 @@ def main():
             print('[!] model download incomplete. Run  python install.py --models  again later '
                   '(or just start editing: it downloads what is missing).')
 
+    # 0.11.0: DaVinci Resolve is where every edit is finished: is it installed, and is the EditKaro button in it?
+    # (Resolve itself can't be installed from here: Blackmagic asks for a form, and Linux needs sudo, which you run)
+    if PY.exists():
+        subprocess.run([str(PY), '-m', 'editkaro.handoff', '--setup'], cwd=ROOT, env=hf_env(), check=False)
+
     if os.name == 'nt' and 'onedrive' in str(ROOT).lower():
         print('[!] EditKaro is inside a OneDrive folder. Videos and edit copies are big (many GB) and would '
               'fill your OneDrive. Move the EditKaro folder to C:\\Users\\<you>\\EditKaro and run install.py there.')

@@ -6,14 +6,15 @@ the best take of every line, and hands you a DaVinci Resolve timeline to finish 
 
 > "edit this video: /home/me/Videos/ramayana raw.mp4"
 
-That's all you type, in Claude Code. A few minutes later you have:
+That's all you type, in Claude Code. A few minutes later:
 
-- **`clean.mp4`**: your video without the retakes, stumbles and long pauses, evened to YouTube's
-  loudness, with a subtle zoom on every other piece to hide the jumps.
-- **A DaVinci Resolve timeline** where every cut is still editable, with a coloured marker at each one
-  (red = removed, yellow = unsure, please check). Undo any cut, move it, add your GIFs and memes,
-  render.
+- **DaVinci Resolve opens with your edit one click away** (Workspace > Scripts > EditKaro): your video
+  without the retakes, stumbles and long pauses, every cut still editable, a coloured marker at each one
+  (red = removed, yellow = unsure, please check), in its own project, with a copy to work on and the
+  export already set up. Check it, add your GIFs and memes, export.
 - **`review.md`**: every removal, numbered, the unsure ones first. "keep #12" brings one back.
+- **A video file only when you ask:** "save the video" makes `clean.mp4` (evened to YouTube's
+  loudness, with a subtle zoom on every other piece to hide the jumps) right here.
 
 ## What makes it good
 - **It never loses what you said.** A line said only once can't be removed without a written reason;
@@ -60,8 +61,8 @@ inside this folder. Details per system: [docs/installation.md](docs/installation
 Claude is the editor; the computer does the mechanics. Python writes down your words with their
 times (faster-whisper; a Hinglish model on NVIDIA cards), finds every candidate problem and writes a
 compact list. Claude reads the list (not the whole transcript, to save usage) and decides which take
-stays and why. Python checks those decisions, builds the clean timeline, renders the preview with
-ffmpeg and writes the Resolve files. Details: [docs/architecture.md](docs/architecture.md).
+stays and why. Python checks those decisions, builds the clean timeline, writes the Resolve files
+and opens Resolve (and renders a video with ffmpeg when you ask). Details: [docs/architecture.md](docs/architecture.md).
 
 All docs: [docs/README.md](docs/README.md). Part of a family: ClipKaro (shorts from long videos),
 PostKaro (posting), EditKaro (editing).

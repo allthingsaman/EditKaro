@@ -1030,9 +1030,10 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'A2', 'A3')) or timeline.get('zooms'):
             print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')
-        print(f'next: python run.py storyboard {pdir.name}  (the stills, before the long render), then render and export'
+        print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else
-              f'next: python run.py render {pdir.name}  (preview.mp4 with the B-roll) and  python run.py export {pdir.name}')
+              f'next: python run.py export {pdir.name}  and  python run.py resolve {pdir.name}  (render: only when the '
+              'owner asks to save the video)')
     return timeline
 
 

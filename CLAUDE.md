@@ -1,7 +1,7 @@
 # EditKaro
 
 This repo edits a raw talking-head recording (one long take, mistakes and all) into a clean first
-cut, and hands it to DaVinci Resolve for finishing. When the user gives a raw video (or several parts
+cut (or a full edit), and hands it to DaVinci Resolve, where the owner checks, finishes and exports it. When the user gives a raw video (or several parts
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
 
@@ -10,7 +10,9 @@ adds the first ideas from an AI-editing guide (sound effects before the word, th
 `output/<project>/mine/`, edit instructions said while recording, `data/edit_cues.txt`; brand fonts); 0.7.0 the
 storyboard; 0.8.0 `qa --listen`, captions, moving pop-ups; 0.9.0 vertical videos, `look`, built-in sounds, `style
 --best`; 0.9.1-0.9.3 fixes from the owner's first own video, fan B-roll when nothing official, purple cards in
-Resolve; 0.10.0 voice cleanup (`voice`, DPDFNet, chosen by ear). Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
+Resolve; 0.10.0 voice cleanup (`voice`, DPDFNet, chosen by ear); 0.10.2 the one-click button in Lua; 0.11.0 **Resolve
+first**: no video saved unless asked, `resolve` opens Resolve, the button makes its own project, "v0"/"v1" timelines and
+sets the Deliver page. Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
@@ -48,6 +50,10 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
 - Run everything through `python run.py <command>` (`python3` on macOS/Linux) from the repo root: it
   uses `.venv`, UTF-8 mode, finds ffmpeg and the NVIDIA libraries.
 - Results go to `output/<project>/` (git-ignored). Every step reads and writes plain JSON/text there.
+- **Resolve first (the owner, 2026-11-26):** an edit ends in DaVinci Resolve (`python run.py resolve <project>`: it
+  opens Resolve; the EditKaro button builds the edit there). **Save a video file (`render`) only when he asks**
+  ("save the video", "render it", "mp4 de do"), or when Resolve isn't installed. Way back: settings.json
+  `"save_video": "always"`.
 - The owner's defaults are in `settings.json` (`docs/usage.md` explains each key).
 - **Claude usage matters** (the owner pays for his plan, and ClipKaro already uses a lot): read
   `takes.txt`, not the raw transcript; for long recordings use the `editkaro-take-decider` helpers on

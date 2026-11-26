@@ -1,10 +1,11 @@
 """EditKaro: build the edit in DaVinci Resolve with one click.
 
-`python run.py export <project>` copies this script into Resolve's Scripts folder (Edit) and writes the project's
-resolve/edit.json. In Resolve: open (or make) a project, go to the Edit page, then Workspace > Scripts > EditKaro.
-It builds a new timeline from your latest export: your clips on V1/A1 with their zooms (punch-ins) set in the
-Inspector, B-roll on V2 (side pictures in their box), text pop-ups on V3, the logo on V4, the music bed on A2,
-sound effects on A3, and every marker with its colour, note and length. Nothing in your project is deleted.
+The Python version of editkaro/resolve_build.lua (the one the Scripts menu runs since 0.10.2), for running from a
+terminal with Resolve Studio: `python editkaro/resolve_build.py [output/<project>/resolve/edit.json]`. The same steps:
+a project named after the video (0.11.0), your clips on V1/A1 with their zooms (punch-ins) set in the Inspector,
+B-roll on V2 (side pictures in their box), text pop-ups on V3, the logo on V4, the music bed on A2, sound effects on
+A3, every marker with its colour, note and length, the timelines "v0 EditKaro - don't touch" and "v1 my edit", and
+the Deliver page's folder, name and format. Nothing in any project is deleted.
 
 It runs inside Resolve (free or Studio), where `resolve` is already defined. Plain Python 3.6, no other files.
 """
@@ -42,9 +43,92 @@ def load_plan(path=None):
         return json.load(f), path
 
 
+def pick_project(pm, plan):
+    """0.11.0: the project named after the video: made the first time, opened again later; the open one if neither."""
+    cur = pm.GetCurrentProject()
+    want = plan.get('project')
+    if not want or (cur and cur.GetName() == want):
+        return cur
+    try:
+        pm.SaveProject()                                    # the project you had open keeps your work
+    except Exception:
+        pass
+    p = pm.CreateProject(want)
+    if p:
+        say('made the project "%s"' % want)
+        return p
+    p = pm.LoadProject(want)
+    if p:
+        say('opened the project "%s" (made by an earlier click; the new timelines go next to the old ones)' % want)
+        return p
+    for n in range(2, 10):
+        p = pm.CreateProject('%s %d' % (want, n))
+        if p:
+            say('made the project "%s %d"' % (want, n))
+            return p
+    say('could not make or open the project "%s": building in the open project' % want)
+    return cur
+
+
+def norm(s):
+    return ''.join(ch for ch in str(s or '').lower() if ch.isalnum())
+
+
+def clips_by_path(folder):
+    """The clips already in a media pool folder, by their file: a second build imports nothing twice."""
+    out = {}
+    try:
+        for c in folder.GetClipList() or []:
+            p = c.GetClipProperty('File Path')
+            if isinstance(p, str) and p:
+                out[p] = c
+    except Exception:
+        pass
+    return out
+
+
+def folder_named(root, name):
+    try:
+        for f in root.GetSubFolderList() or []:
+            if f.GetName() == name:
+                return f
+    except Exception:
+        pass
+    return None
+
+
+def set_deliver(project, d):
+    """0.11.0: the Deliver page saves where EditKaro looks for your export, in the best format this Resolve makes."""
+    if not d:
+        return False
+    have, lines = {}, []
+    for desc, ext in sorted((project.GetRenderFormats() or {}).items()):
+        codecs = project.GetRenderCodecs(ext) or {}
+        for cdesc, cname in sorted(codecs.items()):
+            have.setdefault(ext, []).append((norm(cdesc) + '|' + norm(cname), cname, cdesc))
+        lines.append('%s (%s): %s' % (desc, ext, ', '.join(sorted(codecs))))
+    for ln in lines:
+        say('this Resolve can save: ' + ln)
+    for want in d.get('prefer') or []:
+        for key, cname, cdesc in have.get(want['ext'], []):
+            if any(n in key for n in want['codec']) and project.SetCurrentRenderFormatAndCodec(want['ext'], cname):
+                project.SetRenderSettings({'SelectAllFrames': True, 'TargetDir': d['dir'], 'CustomName': d['name']})
+                say('Deliver page set: %s (%s, %s), saved as %s in %s' % (want['label'], cdesc, want.get('size', ''),
+                                                                          d['name'], d['dir']))
+                if want.get('then_mp4'):
+                    say('(this Resolve makes no MP4: after your export,  python run.py final  turns it into the MP4 '
+                        'you upload)')
+                    if d.get('warning'):
+                        say('! ' + d['warning'])
+                return True
+    project.SetRenderSettings({'TargetDir': d['dir'], 'CustomName': d['name']})
+    say('Deliver page: the folder is set (%s); pick the format yourself' % d['dir'])
+    return False
+
+
 def build(resolve, plan):
     pm = resolve.GetProjectManager()
-    project = pm.GetCurrentProject()
+    project = pick_project(pm, plan)
     if not project:
         say('open a project first (File > New Project), then run this again')
         return False
@@ -54,24 +138,29 @@ def build(resolve, plan):
     project.SetSetting('timelineResolutionHeight', str(plan['height']))
     pool = project.GetMediaPool()
     root = pool.GetRootFolder()
-    folder = pool.AddSubFolder(root, plan['name'][:60]) or root
+    folder = folder_named(root, plan['name'][:60]) or pool.AddSubFolder(root, plan['name'][:60]) or root
     pool.SetCurrentFolder(folder)
     paths = sorted({c['path'] for c in plan['clips']})
-    items = {}
+    items, known = {}, clips_by_path(folder)
     for p in paths:
+        if p in known:
+            items[p] = known[p]
+            continue
         got = pool.ImportMedia([p]) or []
         if got:
             items[p] = got[0]
         else:
             say('could not import ' + p)
-    timeline, name = None, plan['name']
-    for n in range(1, 30):                                  # built before: "<name> 2", "<name> 3" ...
-        name = plan['name'] if n == 1 else '%s %d' % (plan['name'], n)
+    base = (plan.get('timelines') or {}).get('base') or plan['name']
+    timeline, name, nth = None, base, 1
+    for n in range(1, 30):                                  # built before: "<name> (2)", "<name> (3)" ...
+        name = base if n == 1 else '%s (%d)' % (base, n)
         timeline = pool.CreateEmptyTimeline(name, '00:00:00:00') or pool.CreateEmptyTimeline(name)
+        nth = n
         if timeline:
             break
     if not timeline:
-        say('could not make a timeline called "%s"' % plan['name'])
+        say('could not make a timeline called "%s"' % base)
         return False
     project.SetCurrentTimeline(timeline)
     for kind, need in (('video', plan['video_tracks']), ('audio', plan['audio_tracks'])):
@@ -114,6 +203,27 @@ def build(resolve, plan):
         say('not placed (%d): %s' % (len(failed), ', '.join(failed[:12])))
     for n in plan.get('by_hand') or []:
         say('by hand: ' + n)
+    work = (plan.get('timelines') or {}).get('work')
+    if work:                                                # 0.11.0: you edit a copy; EditKaro's edit stays as it was
+        wname = work if nth == 1 else '%s (%d)' % (work, nth)
+        try:
+            copy = timeline.DuplicateTimeline(wname)
+        except Exception:
+            copy = None
+        if copy:
+            project.SetCurrentTimeline(copy)
+            say('your working copy: "%s" (open now). "%s" stays as EditKaro made it; before a big change, right-click '
+                'your timeline in the media pool > Duplicate Timeline' % (wname, name))
+        else:
+            say('make your working copy yourself: right-click "%s" in the media pool > Duplicate Timeline' % name)
+    try:
+        set_deliver(project, plan.get('deliver'))
+    except Exception as e:
+        say('Deliver page not set (%s): pick the folder and format yourself' % e)
+    try:
+        pm.SaveProject()
+    except Exception:
+        pass
     return True
 
 

@@ -249,20 +249,28 @@ up too, they are linked and move together. If not:
 
 This matters before you trim (section 7).
 
-### The one-click build (after Phase 4, polish)
+### The one-click build: the EditKaro button
 
-Once EditKaro has added zooms, text, sound effects and music (`polish`), the surest way in is a script that builds
-the whole timeline inside Resolve. `python run.py export <project>` puts it in Resolve's Scripts folder for you
-(on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`) and writes
-`output/<project>/resolve/edit.setting` (and `edit.json`, the same plan). It is a Lua script (0.10.2): every Resolve runs
-Lua scripts, while some (the free Resolve 21.2 on Linux) list no Python scripts at all. It sits in "Utility", so it is
-listed on every page, and your latest plan is written inside it, because Resolve may let scripts read no file. If it
-isn't in the menu or nothing happens: section 9, "The EditKaro script isn't in the menu".
+The surest way in is a button that builds the whole edit inside Resolve. When Claude finishes an edit it runs
+`python run.py resolve <project>`: that puts the edit into the button, **starts Resolve for you** and lists what is
+left for you to do. (The button lives in Resolve's Scripts folder; on Linux
+`~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`. It is a Lua script, 0.10.2: every Resolve runs
+Lua scripts, while some, like the free Resolve 21.2 on Linux, list no Python scripts at all. Your latest edit is
+written inside it, because Resolve may let scripts read no file. If it isn't in the menu or nothing happens: section
+9, "The EditKaro script isn't in the menu".)
 
-1. **The first time only: restart Resolve** after the export. Resolve looks for scripts only when it starts.
-2. Make (or open) a project. Set its resolution and frame rate first (4.2).
-3. Open the menu **Workspace → Scripts → EditKaro** (on any page).
-4. Wait a few seconds. A new timeline appears, named after your video:
+1. **The first time only: restart Resolve** after the first edit. Resolve looks for scripts only when it starts.
+2. Open the menu **Workspace → Scripts → EditKaro** (on any page). You don't need to make a project first.
+3. Wait a few seconds. The button (0.11.0):
+   - **makes a project named after your video** (the project you had open is saved and left as it was). Clicking
+     again later opens that same project and adds new timelines next to the old ones; files already in it are not
+     brought in twice;
+   - builds **"v0 EditKaro - don't touch"**: the edit exactly as EditKaro made it, your "save point";
+   - makes a copy, **"v1 my edit"**, and opens it. **Edit v1.** Before a big change, right-click your timeline in the
+     media pool → Duplicate Timeline and name it v2: if you go too far, the older one is still there;
+   - fills in the **Deliver page**: where your export goes (`output/<project>/final/`) and its name
+     (`<project>-final`), in the best format your Resolve can make (8.2).
+4. In both timelines:
    - **V1 "You"**: your clips; the **punch-ins** are set in the Inspector (Zoom and Position), so you can change
      or remove any of them;
    - **V2 "B-roll"**: the B-roll (a side picture sits in its box beside you), and purple cards where a picture is still needed;
@@ -270,12 +278,11 @@ isn't in the menu or nothing happens: section 9, "The EditKaro script isn't in t
    - **V4 "Logo"**: your logo;
    - **A1 "Voice"**, **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
    - every marker with its colour, note and length.
-5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers") and anything it
-   couldn't place.
+5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers"), what this
+   Resolve can save, and anything it couldn't place.
 
-It builds from your **latest export**. Running it again makes a second timeline ("... 2"); nothing is deleted. On
-Linux, make the edit copies first (4.3) so the clips aren't offline. A script works in the free Resolve when you start
-it from inside Resolve, as here.
+It builds from your **latest edit**; nothing is ever deleted. On Linux, the edit copies come first (4.3): Claude makes
+them when you say yes. A script works in the free Resolve when you start it from inside Resolve, as here.
 
 **The other way, without the script:** File → Import → Timeline → `timeline.xml`, and **tick "Use Sizing
 Information"** in the window that appears: then the punch-ins come in as zooms too. (`timeline.otio` brings every

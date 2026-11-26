@@ -9,9 +9,11 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 ## What to tell Claude
 | You say | What happens |
 |---|---|
-| "edit this video: /home/me/Videos/ramayana raw.mp4" | the whole clean cut: ingest, takes, decisions, cut, render, export, qa, then a short report |
+| "edit this video: /home/me/Videos/ramayana raw.mp4" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
+| "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
+| "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
-| "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the video is made again |
+| "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
 | "remove the bit where I say 'phone band karo'" | Claude finds the words and removes them |
 | "that word is wrong: 'Ravn' should be 'Ravan'" | the transcript is fixed everywhere |
@@ -21,10 +23,10 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
 | "let me review it" / "open the studio" | Phase 5: the review page in your browser: play, approve, swap or remove every decision; Apply, Undo |
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
-| "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card; a polished preview and the one-click build in Resolve |
-| "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, a preview, `todo.md` for what wasn't found (never guessed) and `credits.md` |
-| "edit the whole video" / "full edit" | the clean cut, then 3 directions and 3 openings to pick from, B-roll and polish, the storyboard page, and after your "approved" the render |
-| "approved" / "Beat 7: no zoom" / "just render it" | the storyboard: render starts / that beat changes and a new storyboard is made / render without it |
+| "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card, in Resolve through the EditKaro button |
+| "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, `todo.md` for what wasn't found (never guessed; a purple card in Resolve) and `credits.md` |
+| "edit the whole video" / "full edit" | the clean cut, then 3 directions and 3 openings to pick from, B-roll and polish, the storyboard page, and after your "approved" Resolve opens with the edit |
+| "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: on to Resolve / that beat changes and a new storyboard is made / to Resolve without it |
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
@@ -64,11 +66,14 @@ python run.py cut <project>             # build timeline.json, removals.json, re
 python run.py cut <project> --merge     # first join the helpers' takes-parts/part-NN.json into cut.json
 ```
 
-### render: the preview
+### render: save the video (only when you ask)
 ```
 python run.py render <project> [--jump-zoom | --no-jump-zoom] [--encoder auto|nvenc|x264] [--size 1080] [--anyway]
                                [--captions | --no-captions]
 ```
+0.11.0: **Resolve first.** EditKaro saves no video by itself: the edit goes to DaVinci Resolve (`resolve`), where you
+check it, fill the purple cards and export. Ask Claude to "save the video" ("render it", "mp4 de do", "I want to
+watch it here") and it runs this. settings.json `"save_video": "always"` makes one for every edit (as before 0.11.0).
 `--size 1080`: a smaller preview of a 4K recording (faster). An edit with B-roll or finishing touches renders only
 after you approved its storyboard (0.7.0); `--anyway` renders it without ("just render it"). `clean.mp4` is always the
 plain cut; `preview.mp4` has everything, the cold open (if you chose one) first.
@@ -93,8 +98,21 @@ python run.py export <project> --make-copies         # make the edit copies (Lin
       [--codec dnxhr_sq] [--used-only | --full]
 python run.py export <project> --originals           # point at your original files (Windows / macOS)
 ```
+`--make-copies` cleans a noisy voice first (`voice`), so the copies carry the clean voice.
 If Resolve shows the clips as "offline", try plain paths:
 `EDITKARO_OTIO_PATHS=plain python run.py export <project>` (see [resolve.md](resolve.md)).
+
+### resolve: open the edit in DaVinci Resolve (0.11.0)
+```
+python run.py resolve <project> [--no-launch] [--anyway]
+```
+Puts the latest edit into the EditKaro button, chooses how Resolve's Deliver page saves (an MP4 where your Resolve
+makes one; on the free Resolve on Linux, which makes none, the best big format that fits on your disk, with the MP4
+made afterwards), starts Resolve (`--no-launch`: you start it) and lists what is left for you: each purple card with
+its time and what goes there, the yellow markers, dips to add by hand. In Resolve: Workspace > Scripts > EditKaro
+makes the project, "v0 EditKaro - don't touch" and "v1 my edit" (see [resolve.md](resolve.md), section 5). A full edit
+waits for its approved storyboard (`--anyway`: "just open it"). It runs `export` first when the Resolve files are
+older than the cut, and stops when Linux edit copies are missing. Without Resolve it prints where to get it.
 
 ### keep and remove: your changes
 ```
@@ -288,7 +306,9 @@ Your defaults. Change a value, save, and the next command uses it.
 | `voice_clean_limit_db` | `null` | 0.10.0: `null` takes out as much noise as it can (your choice, B); a number such as `20` keeps some background (at most that many dB less) |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
-| `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches renders only after you approve its storyboard; `false`: render straight away (as before 0.7.0) |
+| `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
+| `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
+| `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |

@@ -7,9 +7,10 @@
        (Claude reads takes.txt and writes cut.json, as the edit-video skill says)
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md
-    python run.py voice <project>              a noisy recording's voice cleaned (render does it by itself)
-    python run.py render <project>             clean.mp4 (a preview anyone can watch)
+    python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
+    python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
+    python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
     python run.py qa <project>                 automatic checks of the result
@@ -36,6 +37,7 @@ COMMANDS = {
     'cut': 'editkaro.cut',
     'render': 'editkaro.render',
     'export': 'editkaro.export',
+    'resolve': 'editkaro.handoff',
     'keep': 'editkaro.edits',
     'remove': 'editkaro.edits',
     'qa': 'editkaro.qa',

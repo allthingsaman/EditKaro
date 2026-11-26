@@ -1,11 +1,13 @@
---[[ EditKaro: build the edit in DaVinci Resolve with one click (0.10.2: Lua).
+--[[ EditKaro: build the edit in DaVinci Resolve with one click (0.10.2: Lua; 0.11.0: its own project).
 
-`python run.py export <project>` puts this script in Resolve's Scripts folder (Utility: listed on every page) and
-writes the project's resolve/edit.setting (the plan, one Lua table). In Resolve: open (or make) a project, then Workspace > Scripts > EditKaro.
-It builds a new timeline from your latest export: your clips on V1/A1 with their zooms (punch-ins) set in the
-Inspector, B-roll on V2 (side pictures in their box, purple cards where a picture is still needed), text pop-ups on
-V3, the logo on V4, the music bed on A2, sound effects on A3, and every marker with its colour, note and length.
-Nothing in your project is deleted. Workspace > Console shows what it did.
+`python run.py export <project>` (and `resolve <project>`) puts this script in Resolve's Scripts folder (Utility:
+listed on every page) with the latest edit inside it. In Resolve: Workspace > Scripts > EditKaro.
+It makes (or opens) a project named after your video and builds the edit there: your clips on V1/A1 with their zooms
+(punch-ins) set in the Inspector, B-roll on V2 (side pictures in their box, purple cards where a picture is still
+needed), text pop-ups on V3, the logo on V4, the music bed on A2, sound effects on A3, and every marker with its
+colour, note and length. Two timelines: "v0 EditKaro - don't touch" (the edit as EditKaro made it) and "v1 my edit"
+(the copy you work on). The Deliver page is set to save your export where EditKaro finds it. Nothing in any project
+is deleted; files already in the project's media pool are used again. Workspace > Console shows what it did.
 
 Lua, because every Resolve runs Lua scripts from its menu; some (the owner's free Resolve 21.2 on Linux) list no
 Python scripts at all. The same steps as editkaro/resolve_build.py (the Python version, kept for running from a
@@ -72,8 +74,108 @@ local function load_plan(path)
   return plan, path
 end
 
+-- 0.11.0: the project named after the video: made the first time, opened again later; the open one if neither works
+local function pick_project(pm, plan)
+  local cur = pm:GetCurrentProject()
+  local want = plan.project
+  if not want then return cur end
+  if cur and cur:GetName() == want then return cur end
+  pcall(function() pm:SaveProject() end)                  -- the project you had open keeps your work
+  local p = pm:CreateProject(want)
+  if p then
+    say('made the project "' .. want .. '"')
+    return p
+  end
+  p = pm:LoadProject(want)
+  if p then
+    say('opened the project "' .. want .. '" (made by an earlier click; the new timelines go next to the old ones)')
+    return p
+  end
+  for n = 2, 9 do
+    local name = string.format("%s %d", want, n)
+    p = pm:CreateProject(name)
+    if p then
+      say('made the project "' .. name .. '"')
+      return p
+    end
+  end
+  say('could not make or open the project "' .. want .. '": building in the open project')
+  return cur
+end
+
+local function norm(s)
+  return string.lower(tostring(s or "")):gsub("[^%w]", "")
+end
+
+-- the clips already in a media pool folder, by their file: a second build imports nothing twice
+local function clips_by_path(folder)
+  local out = {}
+  local ok, list = pcall(function() return folder:GetClipList() end)
+  if not ok or type(list) ~= "table" then return out end
+  for _, c in pairs(list) do
+    local ok2, p = pcall(function() return c:GetClipProperty("File Path") end)
+    if ok2 and type(p) == "string" and p ~= "" then out[p] = c end
+  end
+  return out
+end
+
+local function folder_named(root, name)
+  local ok, subs = pcall(function() return root:GetSubFolderList() end)
+  if ok and type(subs) == "table" then
+    for _, f in pairs(subs) do
+      if f:GetName() == name then return f end
+    end
+  end
+  return nil
+end
+
+-- 0.11.0: the Deliver page saves where EditKaro looks for your export (python run.py final), in the best format this
+-- Resolve can make (an MP4 where it can; the free Resolve on Linux can't, so a format that fits on your disk)
+local function set_deliver(project, d)
+  if type(d) ~= "table" then return end
+  local ok, formats = pcall(function() return project:GetRenderFormats() end)
+  local have, lines = {}, {}
+  if ok and type(formats) == "table" then
+    for desc, ext in pairs(formats) do
+      local ok2, codecs = pcall(function() return project:GetRenderCodecs(ext) end)
+      local names = {}
+      if ok2 and type(codecs) == "table" then
+        for cdesc, cname in pairs(codecs) do
+          names[#names + 1] = tostring(cdesc)
+          have[ext] = have[ext] or {}
+          have[ext][#have[ext] + 1] = {key = norm(cdesc) .. "|" .. norm(cname), name = cname, desc = tostring(cdesc)}
+        end
+        table.sort(names)
+        table.sort(have[ext] or {}, function(a, b) return a.desc < b.desc end)
+      end
+      lines[#lines + 1] = tostring(desc) .. " (" .. tostring(ext) .. "): " .. table.concat(names, ", ")
+    end
+  end
+  table.sort(lines)
+  for _, ln in ipairs(lines) do say("this Resolve can save: " .. ln) end
+  for _, want in ipairs(d.prefer or {}) do
+    for _, c in ipairs(have[want.ext] or {}) do
+      for _, needle in ipairs(want.codec or {}) do
+        if string.find(c.key, needle, 1, true) and project:SetCurrentRenderFormatAndCodec(want.ext, c.name) then
+          project:SetRenderSettings({SelectAllFrames = true, TargetDir = d.dir, CustomName = d.name})
+          say(string.format("Deliver page set: %s (%s, %s), saved as %s in %s", want.label, c.desc, want.size or "",
+                            d.name, d.dir))
+          if want.then_mp4 then
+            say("(this Resolve makes no MP4: after your export,  python run.py final  turns it into the MP4 you upload)")
+            if d.warning then say("! " .. d.warning) end
+          end
+          return true
+        end
+      end
+    end
+  end
+  project:SetRenderSettings({TargetDir = d.dir, CustomName = d.name})
+  say("Deliver page: the folder is set (" .. d.dir .. "); pick the format yourself")
+  return false
+end
+
 local function build(res, plan)
-  local project = res:GetProjectManager():GetCurrentProject()
+  local project = pick_project(res:GetProjectManager(), plan)
   if not project then
     say("open a project first (File > New Project), then run this again")
     return false
@@ -84,7 +186,8 @@ local function build(res, plan)
   project:SetSetting("timelineResolutionHeight", tostring(plan.height))
   local pool = project:GetMediaPool()
   local root = pool:GetRootFolder()
-  local folder = pool:AddSubFolder(root, string.sub(plan.name, 1, 60)) or root
+  local fname = string.sub(plan.name, 1, 60)
+  local folder = folder_named(root, fname) or pool:AddSubFolder(root, fname) or root
   pool:SetCurrentFolder(folder)
   say("project: " .. tostring(project:GetName()) .. "; media pool folder ready")
 
@@ -96,21 +199,29 @@ local function build(res, plan)
     end
   end
   table.sort(paths)
-  local items = {}
+  local items, known, reused = {}, clips_by_path(folder), 0
   for _, p in ipairs(paths) do
-    local got = pool:ImportMedia({p})
-    if got and got[1] then items[p] = got[1] else say("could not import " .. p) end
+    if known[p] then
+      items[p] = known[p]
+      reused = reused + 1
+    else
+      local got = pool:ImportMedia({p})
+      if got and got[1] then items[p] = got[1] else say("could not import " .. p) end
+    end
   end
 
-  say("imported " .. (function() local n = 0 for _ in pairs(items) do n = n + 1 end return n end)() .. " of " .. #paths .. " files")
-  local timeline, name
-  for n = 1, 29 do                                        -- built before: "<name> 2", "<name> 3" ...
-    name = (n == 1) and plan.name or string.format("%s %d", plan.name, n)
+  say("imported " .. (function() local n = 0 for _ in pairs(items) do n = n + 1 end return n end)() .. " of " .. #paths
+      .. " files" .. (reused > 0 and (" (" .. reused .. " already in the media pool)") or ""))
+  local base = (plan.timelines and plan.timelines.base) or plan.name
+  local timeline, name, nth
+  for n = 1, 29 do                                        -- built before: "<name> (2)", "<name> (3)" ...
+    name = (n == 1) and base or string.format("%s (%d)", base, n)
     timeline = pool:CreateEmptyTimeline(name, "00:00:00:00") or pool:CreateEmptyTimeline(name)
+    nth = n
     if timeline then break end
   end
   if not timeline then
-    say('could not make a timeline called "' .. plan.name .. '"')
+    say('could not make a timeline called "' .. base .. '"')
     return false
   end
   project:SetCurrentTimeline(timeline)
@@ -174,6 +285,21 @@ local function build(res, plan)
     say(string.format("not placed (%d): %s", #failed, table.concat(first, ", ")))
   end
   for _, n in ipairs(plan.by_hand or {}) do say("by hand: " .. n) end
+  local work = plan.timelines and plan.timelines.work
+  if work then                                            -- 0.11.0: you edit a copy; EditKaro's edit stays as it was
+    local wname = (nth == 1) and work or string.format("%s (%d)", work, nth)
+    local ok, copy = pcall(function() return timeline:DuplicateTimeline(wname) end)
+    if ok and copy then
+      project:SetCurrentTimeline(copy)
+      say('your working copy: "' .. wname .. '" (open now). "' .. name .. '" stays as EditKaro made it; '
+          .. "before a big change, right-click your timeline in the media pool > Duplicate Timeline")
+    else
+      say('make your working copy yourself: right-click "' .. name .. '" in the media pool > Duplicate Timeline')
+    end
+  end
+  local ok, err = pcall(set_deliver, project, plan.deliver)
+  if not ok then say("Deliver page not set (" .. tostring(err) .. "): pick the folder and format yourself") end
+  pcall(function() res:GetProjectManager():SaveProject() end)
   return true
 end
 

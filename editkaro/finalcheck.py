@@ -2,7 +2,8 @@
 
     python run.py qa <project> --listen
 
-Two checks, on clean.mp4 itself (not on the plan):
+Two checks, on clean.mp4 itself (not on the plan); 0.11.0: when no video is saved (it is made only when you ask), the
+joins are heard in the edit's sound (check/edit-sound.wav) and the sync check is left out (nothing of ours to drift):
   * **every join heard again:** the sound around each cut (2 s each side) is written down once more by the speech
     model, all joins in one go, and compared with the transcript by timing (not spelling): a word next to the cut that
     nothing heard covers (cut off?), or a word heard right at the cut that the transcript doesn't have there (a word
@@ -10,7 +11,7 @@ Two checks, on clean.mp4 itself (not on the plan):
     Hinglish is often better than the first, so some places are just words the first transcript missed;
   * **picture and sound in sync:** for pieces spread over the video, the sound is matched against the recording's
     own sound and the picture against the recording's own frames; either more than a frame off is a FAIL.
-Results go to qa-listen.json; the normal `qa` shows them for as long as clean.mp4 is the same file. It uses the
+Results go to qa-listen.json; the normal `qa` shows them for as long as the file heard is the same. It uses the
 graphics card for the speech model like `transcribe` (a 30-minute video: about a minute or two).
 
 The quick check in every `qa` (C2): the voice's level just before and just after each join; a jump of 6 dB or
@@ -249,31 +250,39 @@ def sync(pdir, timeline, clean, audio, raw16=None):
 
 # ---------------------------------------------------------------- the report
 
+def heard_file(pdir, timeline):
+    """(the file the joins are heard in, is it the saved video?): clean.mp4 when it is the current cut's, else
+    (0.11.0: no video is saved unless you ask) the edit's sound, check/edit-sound.wav."""
+    from .handoff import edit_sound, saved_video
+    clean = saved_video(pdir, timeline)
+    return (clean, True) if clean else (edit_sound(pdir, timeline), False)
+
+
 def listen(pdir, timeline, quiet=False, transcribe_fn=None):
-    clean = Path(pdir) / 'clean.mp4'
-    if not clean.exists():
-        raise SystemExit(f'no clean.mp4: python run.py render {Path(pdir).name}')
+    f, is_video = heard_file(Path(pdir), timeline)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
-    audio = decode(clean)
+    audio = decode(f)
     if not quiet:
         print(f'-> listening to the {len(joins_to_hear(timeline))} joins again (the speech model) ...', flush=True)
     found, n, raw = hear_joins(pdir, timeline, audio, words, transcribe_fn)
-    if not quiet:
+    if is_video and not quiet:
         print('-> picture and sound in sync? ...', flush=True)
-    sy = sync(pdir, timeline, clean, audio)
-    res = {'clean_mtime': clean.stat().st_mtime, 'joins': n, 'flagged': found, 'sync': sy, 'heard': raw}
+    sy = sync(pdir, timeline, f, audio) if is_video else []     # (no saved video: nothing of ours to be out of sync)
+    res = {'clean_mtime': f.stat().st_mtime, 'heard_file': f.name, 'joins': n, 'flagged': found, 'sync': sy, 'heard': raw}
     save_json(Path(pdir) / 'qa-listen.json', res)
     return res
 
 
 def lines(pdir):
-    """(fail, look, ok) lines from qa-listen.json, when it belongs to the current clean.mp4."""
+    """(fail, look, ok) lines from qa-listen.json, when it belongs to the file heard (clean.mp4 or the edit's
+    sound) as it is now."""
     res = load_json(Path(pdir) / 'qa-listen.json')
-    clean = Path(pdir) / 'clean.mp4'
-    if not res or not clean.exists():
+    name = (res or {}).get('heard_file', 'clean.mp4')
+    f = Path(pdir) / ('clean.mp4' if name == 'clean.mp4' else Path('check') / name)
+    if not res or not f.exists():
         return [], [], []
-    if abs(res.get('clean_mtime', 0) - clean.stat().st_mtime) > 1e-3:
-        return [], [f'clean.mp4 changed since the joins were heard: python run.py qa {Path(pdir).name} --listen'], []
+    if abs(res.get('clean_mtime', 0) - f.stat().st_mtime) > 1e-3:
+        return [], [f'the edit changed since the joins were heard: python run.py qa {Path(pdir).name} --listen'], []
     fail, look, ok = [], [], []
     for f in res['flagged'][:MAX_LISTED]:
         what = ([f"\"{' '.join(f['missing'])}\" not heard (cut off?)"] if f['missing'] else []) + \

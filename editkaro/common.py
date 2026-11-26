@@ -73,6 +73,12 @@ DEFAULT_SETTINGS = {
     'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off
     'voice_clean_below_db': 15,  # auto: noisy when the voice is less than this above the background
     'voice_clean_limit_db': None,   # None: remove as much as it can; a number keeps some background
+    # 0.11.0 (the owner, 2026-11-26: DaVinci Resolve is where an edit is checked, finished and exported)
+    'save_video': 'when_asked',  # clean.mp4 / preview.mp4 made only when you ask ("save the video", "render it") |
+                                 # "always" (every edit, as before 0.11.0)
+    'final_folder': '',          # where the EditKaro button tells Resolve's Deliver page to save ('' = output/<project>/final)
+    # 0.12.0
+    'cleanup': 'keep_edit',      # the clean-up Claude suggests after your export: keep_edit | all (it always asks first)
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").

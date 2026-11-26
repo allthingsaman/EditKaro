@@ -524,7 +524,8 @@ def build(pdir, quiet=False):
         (d / 'approved.json').unlink(missing_ok=True)
     if not quiet:
         print(f"-> {d / 'storyboard.html'}  (open it in your browser)  and  storyboard.txt")
-        print(f'next: the owner looks; "approved" ->  python run.py storyboard {pdir.name} --approve,  then render')
+        print(f'next: the owner looks; "approved" ->  python run.py storyboard {pdir.name} --approve,  then export and '
+              'resolve')
     return bs
 
 
@@ -554,13 +555,12 @@ def status(pdir, timeline):
 
 
 def gate(pdir, timeline):
-    """None when render may go on; otherwise what to do first."""
+    """None when render (and, 0.11.0, the handoff to Resolve) may go on; otherwise what to do first."""
     st = status(pdir, timeline)
     name = Path(pdir).name
-    back = (f'(Or render it anyway: python run.py render {name} --anyway; settings.json "storyboard": false turns '
-            'this step off.)')
+    back = ('(Or go on anyway: the same command with --anyway; settings.json "storyboard": false turns this step off.)')
     if st == 'none':
-        return (f'This edit has B-roll or finishing touches: look at its storyboard before the long render.\n'
+        return (f'This edit has B-roll or finishing touches: look at its storyboard before it goes to Resolve.\n'
                 f'  python run.py storyboard {name}   then, after "approved":   python run.py storyboard {name} --approve\n' + back)
     if st == 'changed':
         return (f'The edit changed since its storyboard: python run.py storyboard {name} again, then --approve.\n' + back)
@@ -577,7 +577,8 @@ def approve(pdir, note=''):
         die(f'make the storyboard for this edit first: python run.py storyboard {pdir.name}')
     save_json(sb_dir(pdir) / 'approved.json', {'sig': sig(timeline), 'at': datetime.datetime.now().isoformat(timespec='seconds'),
                                                'note': note})
-    print(f'-> approved. next: python run.py render {pdir.name}')
+    print(f'-> approved. next: python run.py export {pdir.name}  then  python run.py resolve {pdir.name}  (render: only '
+          'when the owner asks to save the video)')
 
 
 def main():

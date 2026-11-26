@@ -6,9 +6,9 @@ Like an editor watching the export before handing it over, but done by code:
   FAIL (fix before showing it to anyone):
     * a cut inside a kept word (0.12 s or more into it: Whisper's word times are +-0.1 s);
     * a click at a join (a sudden jump in the sound right at a cut);
-    * picture and sound of clean.mp4 not the same length;
-    * loudness 3 dB or more off -14 LUFS, or peaks above -1 dBTP;
-    * a black stretch (0.3 s or more) in clean.mp4;
+    * picture and sound of clean.mp4 not the same length;            (clean.mp4: only when a video is saved, 0.11.0;
+    * loudness 3 dB or more off -14 LUFS, or peaks above -1 dBTP;     without one the joins are checked on the edit's
+    * a black stretch (0.3 s or more) in clean.mp4;                   sound, loudness on your export: `final`)
     * timeline.otio doesn't read back, or its length differs from clean.mp4 by more than a frame;
     * timeline.xml doesn't parse;
     * the marker count doesn't match the removals (+ unsure decisions);
@@ -110,6 +110,32 @@ def clicks(path, joins, block=60.0):
     return found
 
 
+def sound_checks(pdir, timeline, path, fail, look, ok):
+    """The checks of the edit's sound at its joins: clicks, one take louder than the next (0.8.0), and the joins heard
+    again (qa --listen, when done). path: clean.mp4, or (0.11.0, no video saved) check/edit-sound.wav."""
+    joins = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+    bad = clicks(path, joins)
+    if bad:
+        fail.append(f"a click at {len(bad)} join(s): {', '.join(fmt_ts(t) for t in bad[:5])}")
+    else:
+        ok.append(f'no clicks at the {len(joins)} joins')
+    from .finalcheck import decode, level_jumps, take_joins
+    tj = take_joins(timeline, load_json(pdir / 'removals.json', []) or [])
+    jumps = level_jumps(decode(path), tj) if tj else []
+    for t, d0, d1 in jumps[:8]:
+        look.append(f'the voice jumps {abs(d1 - d0):.0f} dB where one take meets the next at {fmt_ts(t)} '
+                    f'({d0:.0f} -> {d1:.0f} dB): said louder or softer the second time? (in Resolve: that clip\'s volume)')
+    if len(jumps) > 8:
+        look.append(f'... and {len(jumps) - 8} more joins where the voice jumps')
+    if not jumps and tj:
+        ok.append(f'the voice keeps its level where one take meets the next ({len(tj)} joins)')
+    from .finalcheck import lines as listen_lines
+    lf, ll, lo = listen_lines(pdir)
+    fail += lf
+    look += ll
+    ok += lo
+
+
 def path_of_url(url):
     if url.startswith('file:'):
         return unquote(urlparse(url).path)
@@ -147,13 +173,22 @@ def check(pdir):
                 inside.append(f"a piece {side} inside the word \"{w['w']}\" at {fmt_ts(w['s'])}")
     (fail.extend(inside[:5]) if inside else ok.append('no cut inside a word'))
 
-    # 2. clean.mp4
+    # 2. the saved video, clean.mp4 (0.11.0: made only when you ask, or with settings "save_video": "always"); without
+    #    one, the joins are checked on the edit's sound (check/edit-sound.wav) and loudness on your final export
+    from .handoff import edit_sound, save_always, saved_video
     clean = pdir / 'clean.mp4'
-    if not clean.exists():
+    current = saved_video(pdir, timeline)
+    if not clean.exists() and save_always():
         fail.append(f'no clean.mp4: python run.py render {pdir.name}')
+    elif clean.exists() and not current:
+        (fail if save_always() else look).append(
+            f'the saved video (clean.mp4) is older than the edit: python run.py render {pdir.name} saves it again')
+    if not current:
+        snd = edit_sound(pdir, timeline)
+        ok.append('no video saved (it is made only when you ask): the joins are checked on the edit\'s sound; '
+                  'loudness and peaks on your final export (python run.py final)')
+        sound_checks(pdir, timeline, snd, fail, look, ok)
     else:
-        if clean.stat().st_mtime < built - 1:
-            fail.append(f'clean.mp4 is older than timeline.json: python run.py render {pdir.name}')
         v, a = stream_lengths(clean)
         if v is None or a is None:
             fail.append('clean.mp4 has no picture or no sound')
@@ -182,27 +217,7 @@ def check(pdir):
             fail.append(f"black picture at {', '.join(f'{fmt_ts(x)}-{fmt_ts(y)}' for x, y in ms['black'][:3])}")
         else:
             ok.append('no black frames')
-        joins = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
-        bad = clicks(clean, joins)
-        if bad:
-            fail.append(f"a click at {len(bad)} join(s): {', '.join(fmt_ts(t) for t in bad[:5])}")
-        else:
-            ok.append(f'no clicks at the {len(joins)} joins')
-        from .finalcheck import decode, level_jumps, take_joins   # 0.8.0: one take louder than the next
-        tj = take_joins(timeline, load_json(pdir / 'removals.json', []) or [])
-        jumps = level_jumps(decode(clean), tj) if tj else []
-        for t, d0, d1 in jumps[:8]:
-            look.append(f'the voice jumps {abs(d1 - d0):.0f} dB where one take meets the next at {fmt_ts(t)} '
-                        f'({d0:.0f} -> {d1:.0f} dB): said louder or softer the second time? (in Resolve: that clip\'s volume)')
-        if len(jumps) > 8:
-            look.append(f'... and {len(jumps) - 8} more joins where the voice jumps')
-        if not jumps and tj:
-            ok.append(f'the voice keeps its level where one take meets the next ({len(tj)} joins)')
-        from .finalcheck import lines as listen_lines   # 0.8.0: the joins heard again (qa --listen), when done
-        lf, ll, lo = listen_lines(pdir)
-        fail += lf
-        look += ll
-        ok += lo
+        sound_checks(pdir, timeline, clean, fail, look, ok)
 
     # 3. the Resolve files
     rdir = pdir / 'resolve'
@@ -224,7 +239,7 @@ def check(pdir):
                 ok.append(f'timeline.otio reads back ({len(list(t.tracks[0].find_clips()))} clips with their sound, '
                           f'{fmt_ts(dur)}' + (', with the outro' if timeline.get('outro') else '')
                           + (', with the cold open' if timeline.get('cold_open') else '') + ')')
-            if clean.exists():
+            if current:
                 v, _ = stream_lengths(clean)
                 if v is not None and abs(v + outro_s - dur) > frame + 1e-3:
                     fail.append(f'timeline.otio ({dur:.3f} s) and clean.mp4 ({v:.3f} s) differ by more than a frame')

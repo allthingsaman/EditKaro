@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: EditKaro 0.7.0. Before a full edit — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before the long render, a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"). Use for a full edit ("edit the whole video", B-roll and polish), when the owner says "storyboard", "show me the plan first", "approved", "Beat N: ...", or "just render it".
+description: EditKaro 0.7.0. Before a full edit — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"). Use for a full edit ("edit the whole video", B-roll and polish), when the owner says "storyboard", "show me the plan first", "approved", "Beat N: ...", or "just render it".
 ---
 
 # Storyboard (0.7.0)
@@ -46,7 +46,7 @@ python run.py cut <project>                      # the opening is part of the cu
 The owner said "you decide" / doesn't want to choose: pick your recommendation and say so. Then B-roll and polish as
 usual: their inputs carry the chosen DIRECTION line, which comes before the style card's amounts.
 
-## 2. The storyboard (after B-roll and polish are built, before `render`)
+## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 ```
 python run.py storyboard <project>
 ```
@@ -58,16 +58,17 @@ owner in a few lines: the number of beats, what to look at, and how to answer. G
 ## 3. The owner answers
 | The owner says | You do |
 |---|---|
-| "approved" / "looks good" | `python run.py storyboard <project> --approve --note "<their words>"`, then `render`, `export`, `qa` |
+| "approved" / "looks good" | `python run.py storyboard <project> --approve --note "<their words>"`, then `export`, `qa`, `resolve` (`render` only if he asked to save the video) |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |
 | "Beat 3: the text should say ..." | that text in polish.json |
 | "a different opening" / "the cold open is too long" | `storyboard --pick` again (or edit cut.json "opening"), then `cut`, `broll --place`, `polish --build` |
-| "just render it" | `python run.py render <project> --anyway` (no approval needed) |
+| "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.
 
 ## Never
-- Render a full edit before "approved" unless the owner said "just render it" (or settings `"storyboard": false`).
+- Hand a full edit to Resolve or render it before "approved" unless the owner said "just open it" / "just render it"
+  (or settings `"storyboard": false`).
 - Offer a cold open that doesn't keep the title's promise, or one that spoils the ending the video builds to.
 - Read the whole transcript for the choices: the choices input is enough.

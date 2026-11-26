@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro. It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds a clean preview (clean.mp4), a review report and a DaVinci Resolve timeline the owner finishes. Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro. It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -75,39 +75,58 @@ python3 run.py cut <project> --check
 them. Only when they are truly not for the viewer (talking to himself or to someone in the room,
 setup chatter) add `"said_once_ok": "<why>"` to that decision.
 
-## 4. Build, render, export, check
+## 4. Build, check, hand it to Resolve
+**Resolve first (0.11.0, the owner's rule):** DaVinci Resolve is where the owner checks, finishes and exports every
+edit. **Don't save a video file** (`render`: clean.mp4, preview.mp4) unless he asks for one in this message or an
+earlier one about this project: "save the video", "save the preview", "render it", "make the video file", "give me the
+mp4", "I want to watch it here", "video save karo", "preview bana do", "mp4 de do"; or Resolve isn't installed (then
+offer it). settings.json `"save_video": "always"` = every edit gets one (as before 0.11.0). A saved video made before
+the purple cards are filled shows the purple cards: say so.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
-python3 run.py render <project>       # clean.mp4 (background for long videos: about 1/3 of the video's length)
-                                      # (it cleans a noisy recording's voice first: `voice`, 0.10.0; report it)
-python3 run.py export <project>       # resolve/timeline.otio, timeline.xml, removed.otio
-python3 run.py qa <project>           # FAIL / check / ok
+python3 run.py export <project>       # resolve/: timeline.otio, timeline.xml, removed.otio, the button's plan
+python3 run.py qa <project>           # FAIL / check / ok (no video saved: the joins on the edit's sound)
+python3 run.py resolve <project>      # opens Resolve; the EditKaro button builds the edit there
 ```
-Fix any FAIL (it says how) before showing the owner. For the version the owner will finish or post, also run
-`python3 run.py qa <project> --listen` once (every join heard again by the speech model, and picture-sound sync; a
-minute or two on the GPU; a heavy job: alone). Listen to each join it lists (`find` the words) and fix it with
-`keep` / `remove` when a word really is cut or a piece of a removed word is left. `render` uses the jump zoom setting from
-settings.json (on: a subtle zoom on every other piece of clean.mp4; the Resolve timeline always gets
-plain cuts).
+Fix any FAIL (it says how) before handing it over. For the version the owner will finish or post, also run
+`python3 run.py qa <project> --listen` once (every join heard again by the speech model; with a saved video also the
+picture-sound sync; a minute or two on the GPU; a heavy job: alone). Listen to each join it lists (`find` the words)
+and fix it with `keep` / `remove` when a word really is cut or a piece of a removed word is left.
 
 **Edit copies (Linux).** The free DaVinci Resolve on Linux can't read normal phone/camera files, so
 `export` prints the size of the "edit copies" Resolve needs (DNxHR SQ by default, the owner's choice).
 They are big. **Ask before making them**, with the size and the free disk space it printed:
 "The copies for Resolve need about 38 GB; you have 46 GB free. Make them now? (Or kept parts only:
 about 26 GB, but then removed takes can't be dragged back in Resolve.)" On yes:
-`python3 run.py export <project> --make-copies` (add `--used-only` for kept parts only). It's a heavy
-job: background, alone. On Windows/macOS no copies are needed (`export <project> --originals`).
+`python3 run.py export <project> --make-copies` (add `--used-only` for kept parts only; it cleans a noisy voice first:
+`voice`, 0.10.0; report it). It's a heavy job: background, alone. On Windows/macOS no copies are needed
+(`export <project> --originals`). `resolve` stops and says so when the copies are missing.
+
+**`resolve`** puts the edit into the EditKaro button, chooses how Resolve's Deliver page saves (an MP4 where that
+Resolve makes one; the free Resolve on Linux makes none, so the best big format that fits on the disk, which `final`
+turns into the MP4 later), starts Resolve (`--no-launch`: the owner starts it) and prints what is left for him: every
+purple card (time, length, what goes there), the yellow markers, dips to add by hand. It waits for an approved
+storyboard on a full edit (`--anyway` when he says "just open it"). If Resolve isn't installed it prints the download
+page: give him the steps for his system (Linux: docs/resolve.md section 3, the sudo block he runs) or offer the saved
+video instead. The button (Workspace > Scripts > EditKaro) makes a project named after the video, the timeline
+"v0 EditKaro - don't touch" and his working copy "v1 my edit", and fills in the Deliver page (folder
+`output/<project>/final/`, name `<project>-final`). If the menu doesn't show EditKaro: restart Resolve once.
 
 **A full edit** (the owner asked for the whole edit, B-roll or polish): after the clean cut, offer the directions
-and openings and, after B-roll and polish, the storyboard before the long render: the `storyboard` skill.
+and openings and, after B-roll and polish, the storyboard before it goes to Resolve: the `storyboard` skill.
 
 ## 5. Report to the owner (short, plain words)
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;
-- the **unsure** items (yellow markers) and the "please check by watching" list, with clean-video times;
-- where the files are: `clean.mp4`, `review.md`, `resolve/timeline.otio` (and how to import it:
-  `docs/resolve.md`, "Importing EditKaro's timeline"), and the captions (`clean.srt`; for YouTube: Subtitles > Upload
-  file);
-- how to change anything: "keep #12" brings a removal back; "remove 3:12-3:15" takes something out.
+- the **unsure** items (yellow markers) and the "please check by watching" list, with the edit's times;
+- **Resolve:** that it is open (or how to open it), the one click (Workspace > Scripts > EditKaro), the two timelines
+  (edit "v1 my edit"; duplicate it before a big change, like a save point), and the list `resolve` printed of what is
+  left for him (each purple card with its time and what goes there);
+- **the export:** on the Deliver page the folder and name are already set: "Add to Render Queue", then "Render All".
+  On the free Resolve on Linux it saves a big file (no MP4): EditKaro makes the MP4 from it afterwards;
+- the files: `review.md`, the captions (`resolve/captions.srt`; in Resolve File > Import > Subtitle; for YouTube:
+  Subtitles > Upload file), and a saved video only if he asked for one;
+- how to change anything: "keep #12" brings a removal back; "remove 3:12-3:15" takes something out; "save the video"
+  makes a video file here.
 Don't paste review.md; point to it.
 
 ## 6. Changes after that
@@ -119,8 +138,12 @@ Don't paste review.md; point to it.
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
 | "make the Resolve copies" | step 4, edit copies |
-| "let me review it" / "open the studio" | the `studio` skill: `python3 run.py studio <project>` (a page in the browser) |
-After `keep` / `remove`: `cut`, `render`, `export`, `qa` again (one at a time).
+| "save the video" / "render it" / "mp4 de do" / "I want to watch it here" | `python3 run.py render <project>` (clean.mp4, and preview.mp4 when the edit has B-roll or polish; a full edit asks for its storyboard first: `--anyway` on "just render it") |
+| "open it in Resolve" / "Resolve link do" | `python3 run.py resolve <project>` |
+| "let me review it" / "open the studio" | the `studio` skill: `python3 run.py studio <project>` (a page in the browser; it shows the edit, so it makes its own small video) |
+After `keep` / `remove`: `cut`, `export`, `qa`, `resolve` again (one at a time; `render` too if a video was saved).
+In Resolve the button then makes new timelines next to the old ones ("v0 ... (2)"): the owner's own changes in his
+old "v1" stay there; say so.
 
 When the owner corrects a decision in a way that is a pattern ("never cut my 'toh dosto'"), offer to
 add it to "My preferences" in CLAUDE.md, in his own words.
@@ -130,4 +153,5 @@ add it to "My preferences" in CLAUDE.md, in his own words.
 - never run `sudo`, never push, never use `gh`; commit only when asked, locally;
 - never commit or upload the owner's footage or anything in `output/`;
 - never start a long job (render of a long video, edit copies, re-transcription) the owner didn't ask for,
-  except the steps of this workflow he started by asking for an edit.
+  except the steps of this workflow he started by asking for an edit;
+- never save a video file (`render`) he didn't ask for (0.11.0): Resolve is where the edit is finished.

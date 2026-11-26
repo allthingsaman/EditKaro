@@ -414,12 +414,32 @@ class FakeResolve:
         def SetClipColor(self, c):
             self.color = c
 
-    def __init__(self):
+    # 0.11.0: projects by name, the Deliver page's choices (the free Resolve on Linux: no MP4)
+    FORMATS = {'QuickTime': 'mov', 'MP4': 'mp4'}
+    CODECS = {'mov': {'Apple ProRes 422 HQ': 'ProRes422HQ', 'Apple ProRes 422 LT': 'ProRes422LT',
+                      'DNxHR LB': 'DNxHRLB', 'DNxHR SQ': 'DNxHRSQ'},
+              'mp4': {'H.264': 'H264', 'H.265': 'H265'}}
+
+    def __init__(self, projects=('Untitled Project',), current='Untitled Project', formats=None):
         self.imported, self.appended, self.markers, self.tracks = [], [], [], {'video': 1, 'audio': 1}
         self.settings, self.names, self.deleted = {}, {}, []
+        self.projects, self.current, self.saved, self.duplicated = list(projects), current, 0, []
+        self.render, self.format_codec, self.tl, self.pool_files = {}, None, {}, {}
+        self.formats = dict(self.FORMATS) if formats is None else formats
         fake = self
 
         class Timeline:
+            def __init__(self, name='t'):
+                self.name = name
+
+            def DuplicateTimeline(self, name):
+                fake.duplicated.append(name)
+                fake.tl.setdefault(fake.current, []).append(name)
+                return Timeline(name)
+
+            def GetName(self):
+                return self.name
+
             def GetTrackCount(self, k):
                 return fake.tracks[k]
 
@@ -437,23 +457,52 @@ class FakeResolve:
             def DeleteClips(self, items):
                 fake.deleted += items
 
+        class Clip:
+            def __init__(self, path):
+                self.path = path
+
+            def GetClipProperty(self, k):
+                return self.path if k == 'File Path' else ''
+
+        class Folder:
+            def __init__(self, name):
+                self.name, self.subs = name, []
+
+            def GetName(self):
+                return self.name
+
+            def GetSubFolderList(self):
+                return self.subs
+
+            def GetClipList(self):
+                return [Clip(p) for p in fake.pool_files.get(fake.current, [])] if self.name != 'Master' else []
+
         class Pool:
+            def __init__(self):
+                self.root = fake.roots.setdefault(fake.current, Folder('Master'))
+
             def GetRootFolder(self):
-                return 'root'
+                return self.root
 
             def AddSubFolder(self, root, name):
-                return 'folder'
+                f = Folder(name)
+                root.subs.append(f)
+                return f
 
             def SetCurrentFolder(self, f):
                 return True
 
             def ImportMedia(self, paths):
                 fake.imported += paths
+                fake.pool_files.setdefault(fake.current, []).extend(paths)
                 return [('mpi', paths[0])]
 
             def CreateEmptyTimeline(self, name, tc=None):
+                if name in fake.tl.setdefault(fake.current, []):
+                    return None
+                fake.tl[fake.current].append(name)
                 fake.timeline_name = name
-                return Timeline()
+                return Timeline(name)
 
             def AppendToTimeline(self, infos):
                 out = []
@@ -465,6 +514,12 @@ class FakeResolve:
                 return out
 
         class Project:
+            def __init__(self, name):
+                self.name = name
+
+            def GetName(self):
+                return self.name
+
             def SetSetting(self, k, v):
                 fake.settings[k] = v
                 return True
@@ -473,12 +528,47 @@ class FakeResolve:
                 return Pool()
 
             def SetCurrentTimeline(self, t):
+                fake.current_timeline = t.GetName()
+                return True
+
+            def GetRenderFormats(self):
+                return fake.formats
+
+            def GetRenderCodecs(self, ext):
+                return fake.CODECS.get(ext, {})
+
+            def SetCurrentRenderFormatAndCodec(self, f, c):
+                ok = f in fake.formats.values() and c in fake.CODECS.get(f, {}).values()
+                if ok:
+                    fake.format_codec = (f, c)
+                return ok
+
+            def SetRenderSettings(self, d):
+                fake.render.update(d)
                 return True
 
         class PM:
             def GetCurrentProject(self):
-                return Project()
+                return Project(fake.current) if fake.current else None
 
+            def SaveProject(self):
+                fake.saved += 1
+                return True
+
+            def CreateProject(self, name):
+                if name in fake.projects:
+                    return None
+                fake.projects.append(name)
+                fake.current = name
+                return Project(name)
+
+            def LoadProject(self, name):
+                if name not in fake.projects:
+                    return None
+                fake.current = name
+                return Project(name)
+
+        self.roots = {}
         self.pm = PM()
 
     def GetProjectManager(self):
@@ -497,17 +587,40 @@ local function item(info, kind)
           SetClipColor = function(self, c) end}
 end
 local tracks = {video = 1, audio = 1}
+log.imported, log.timelines, log.render = 0, {}, {}
 local timeline = {
   GetTrackCount = function(self, k) return tracks[k] end,
   AddTrack = function(self, k) tracks[k] = tracks[k] + 1 return true end,
   SetTrackName = function(self, k, i, n) log.names[k .. i] = n end,
   AddMarker = function(self, f, c, n, note, d) log.markers[#log.markers + 1] = {f, c, n, note, d} return true end,
-  DeleteClips = function(self, items) log.deleted = log.deleted + #items end}
+  DeleteClips = function(self, items) log.deleted = log.deleted + #items end,
+  DuplicateTimeline = function(self, name) log.duplicated = name return {GetName = function() return name end} end}
+-- 0.11.0: media pool folders that remember their clips (a second build imports nothing twice)
+local files = {}
+local folder = {GetName = function() return "My video (EditKaro)" end,
+                GetClipList = function()
+                  local out = {}
+                  for _, p in ipairs(files) do
+                    out[#out + 1] = {GetClipProperty = function(self, k) return k == "File Path" and p or "" end}
+                  end
+                  return out
+                end}
+local subs = {}
+local root = {GetName = function() return "Master" end, GetSubFolderList = function() return subs end}
 local pool = {
-  GetRootFolder = function() return "root" end, AddSubFolder = function() return "folder" end,
+  GetRootFolder = function() return root end,
+  AddSubFolder = function(self, r, name) subs[#subs + 1] = folder return folder end,
   SetCurrentFolder = function() return true end,
-  ImportMedia = function(self, paths) return {{path = paths[1]}} end,
-  CreateEmptyTimeline = function(self, name) return timeline end,
+  ImportMedia = function(self, paths)
+    log.imported = log.imported + 1
+    files[#files + 1] = paths[1]
+    return {{path = paths[1]}}
+  end,
+  CreateEmptyTimeline = function(self, name)
+    for _, n in ipairs(log.timelines) do if n == name then return nil end end
+    log.timelines[#log.timelines + 1] = name
+    return timeline
+  end,
   AppendToTimeline = function(self, infos)
     local out = {}
     for _, info in ipairs(infos) do
@@ -519,13 +632,38 @@ local pool = {
     end
     return out
   end}
-local project = {GetName = function() return "Test project" end,
+local current = "Test project"
+local projects = {["Test project"] = true}
+local project = {GetName = function() return current end,
                  SetSetting = function(self, k, v) log.settings[k] = v return true end,
-                 GetMediaPool = function() return pool end, SetCurrentTimeline = function() return true end}
+                 GetMediaPool = function() return pool end,
+                 SetCurrentTimeline = function(self, t) log.current_timeline = t.GetName and t:GetName() or "?" return true end,
+                 GetRenderFormats = function() return {{FORMATS}} end,
+                 GetRenderCodecs = function(self, ext)
+                   if ext == "mov" then return {["Apple ProRes 422 LT"] = "ProRes422LT", ["DNxHR LB"] = "DNxHRLB"} end
+                   if ext == "mp4" then return {["H.264"] = "H264", ["H.265"] = "H265"} end
+                   return {}
+                 end,
+                 SetCurrentRenderFormatAndCodec = function(self, f, c) log.format = f .. "/" .. c return true end,
+                 SetRenderSettings = function(self, d) for k, v in pairs(d) do log.render[k] = v end return true end}
+local pm = {GetCurrentProject = function() return project end,
+            SaveProject = function() log.saved = (log.saved or 0) + 1 return true end,
+            CreateProject = function(self, name)
+              if projects[name] then return nil end
+              projects[name] = true
+              current = name
+              log.made = name
+              return project
+            end,
+            LoadProject = function(self, name)
+              if not projects[name] then return nil end
+              current = name
+              log.loaded = name
+              return project
+            end}
 -- fuscript keeps each chunk's globals apart: the stand-in goes into the shared table itself, and Resolve() (which
 -- would reach a running Resolve) is replaced
-rawset(_G, "resolve", {GetProjectManager = function() return {GetCurrentProject = function() return project end} end,
-                       OpenPage = function() return true end})
+rawset(_G, "resolve", {GetProjectManager = function() return pm end, OpenPage = function() return true end})
 rawset(_G, "Resolve", function() return nil end)
 rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])
 -- as inside Resolve: no io and no dofile for the script (0.10.2: the first Lua version used io and stopped there)
@@ -533,6 +671,7 @@ local run, keep_io = dofile, io
 rawset(_G, "io", nil)
 rawset(_G, "dofile", nil)
 run([==[{SCRIPT}]==])
+for _ = 2, {RUNS} do run([==[{SCRIPT}]==]) end    -- a second click (the same project): nothing imported twice
 rawset(_G, "io", keep_io)
 print("RESULT\\t" .. tostring(rawget(_G, "EDITKARO_RESULT")))
 for _, a in ipairs(log.appended) do
@@ -542,7 +681,17 @@ for _, m in ipairs(log.markers) do print(table.concat({"MARKER", m[1], m[2], m[3
 print("NAMES\\t" .. tostring(log.names.video1) .. "\\t" .. tostring(log.names.audio1))
 print("SETTING\\t" .. tostring(log.settings.timelineFrameRate))
 print("DELETED\\t" .. tostring(log.deleted))
+print("PROJECT\\t" .. tostring(log.made) .. "\\t" .. tostring(log.loaded) .. "\\t" .. tostring(current))
+print("TIMELINES\\t" .. table.concat(log.timelines, "|") .. "\\t" .. tostring(log.duplicated) .. "\\t"
+      .. tostring(log.current_timeline))
+print("IMPORTED\\t" .. tostring(log.imported))
+print("DELIVER\\t" .. tostring(log.format) .. "\\t" .. tostring(log.render.TargetDir) .. "\\t"
+      .. tostring(log.render.CustomName) .. "\\t" .. tostring(log.render.SelectAllFrames))
 """
+
+
+LUA_BOTH = '["QuickTime"] = "mov", ["MP4"] = "mp4"'      # Windows / Mac: MP4 too
+LUA_LINUX = '["QuickTime"] = "mov"'                         # the free Resolve on Linux: no MP4
 
 
 class OneClickScript(unittest.TestCase):
@@ -608,7 +757,8 @@ class OneClickScript(unittest.TestCase):
                 with mock.patch('editkaro.common.CACHE', d):          # its log goes to the test's folder
                     (d / 'EditKaro.lua').write_text(export.lua_script(), encoding='utf-8')
                 (d / 'harness.lua').write_text(LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true' if counted else 'false')
-                                               .replace('{PLAN}', str(d / 'edit.setting')).replace('{SCRIPT}', str(d / 'EditKaro.lua')))
+                                               .replace('{PLAN}', str(d / 'edit.setting')).replace('{SCRIPT}', str(d / 'EditKaro.lua'))
+                                               .replace('{RUNS}', '1').replace('{FORMATS}', LUA_BOTH))
                 r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
                 log = (d / 'resolve-build.log').read_text(encoding='utf-8') if (d / 'resolve-build.log').exists() else ''
             lines = [ln.split('\t') for ln in r.stdout.splitlines() if '\t' in ln]
@@ -619,9 +769,9 @@ class OneClickScript(unittest.TestCase):
             self.assertIn(['NAMES', 'You'], [ln[:2] for ln in lines])
             self.assertIn(['SETTING', '25'], lines)
             self.assertIn(['DELETED', '0' if counted else '2'], lines)
-            self.assertIn('[EditKaro] built "My video (EditKaro)"', r.stdout)
+            self.assertIn('[EditKaro] built "v0 EditKaro - don\'t touch"', r.stdout)   # 0.11.0: EditKaro's timeline
             self.assertIn('built', log)                                               # the log file too
-            self.assertIn('My video (EditKaro)', log)
+            self.assertIn("v0 EditKaro - don't touch", log)
             # as in the owner's Resolve: no way to read a file at all; the plan written inside the script is used
             with tempfile.TemporaryDirectory() as d:
                 d = Path(d)
@@ -629,12 +779,95 @@ class OneClickScript(unittest.TestCase):
                     (d / 'EditKaro.lua').write_text(export.lua_script(plan), encoding='utf-8')
                 harness = (LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true' if counted else 'false')
                            .replace('rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])', 'rawset(_G, "bmd", nil)')
-                           .replace('{SCRIPT}', str(d / 'EditKaro.lua')))
+                           .replace('{SCRIPT}', str(d / 'EditKaro.lua')).replace('{RUNS}', '1')
+                           .replace('{FORMATS}', LUA_BOTH))
                 (d / 'harness.lua').write_text(harness)
                 r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
             lines = [ln.split('\t') for ln in r.stdout.splitlines() if '\t' in ln]
             self.assertEqual([tuple(int(float(v)) for v in ln[1:]) for ln in lines if ln[0] == 'APPEND'], want, r.stdout + r.stderr)
             self.assertIn('building from the plan inside this script', r.stdout)
+
+    def _plan(self, d):
+        from editkaro import handoff
+        t = ResolveFiles().zoomed()
+        with mock.patch.object(export, 'has_sound', return_value=True):
+            plan = export.resolve_plan(t, 'My video (EditKaro)', False)
+        plan['project'] = 'my-video'
+        plan['deliver'] = handoff.deliver(Path(d), 1920, 1080, 25.0, 60.0, free=10 ** 12)
+        return plan
+
+    def test_its_own_project_two_timelines_and_the_deliver_page(self):
+        """0.11.0: the button makes a project named after the video (the one you had open is saved, not touched),
+        builds "v0 EditKaro - don't touch", opens the copy "v1 my edit", and sets the Deliver page: an MP4 where Resolve
+        makes one, else (the free Resolve on Linux) ProRes 422 LT for `final` to turn into the MP4. A second click
+        opens the same project, imports nothing twice and adds "(2)" timelines."""
+        from editkaro import resolve_build
+        with tempfile.TemporaryDirectory() as d:
+            plan = self._plan(d)
+            fake = FakeResolve(current='Something else')
+            self.assertTrue(resolve_build.build(fake, plan))
+            self.assertEqual(fake.current, 'my-video')
+            self.assertGreaterEqual(fake.saved, 1)
+            self.assertEqual(fake.tl['my-video'], ["v0 EditKaro - don't touch", 'v1 my edit'])
+            self.assertEqual(fake.current_timeline, 'v1 my edit')
+            self.assertEqual(fake.format_codec, ('mp4', 'H264'))
+            self.assertEqual(fake.render['TargetDir'], str((Path(d) / 'final').resolve()))
+            self.assertEqual(fake.render['CustomName'], f'{Path(d).name}-final')
+            self.assertTrue(fake.render['SelectAllFrames'])
+            n = len(fake.imported)
+            fake.current = 'Something else'                                       # later: another project open
+            self.assertTrue(resolve_build.build(fake, plan))
+            self.assertEqual(fake.current, 'my-video')                            # the same project again
+            self.assertEqual(len(fake.imported), n)                               # nothing imported twice
+            self.assertEqual(fake.tl['my-video'][2:], ["v0 EditKaro - don't touch (2)", 'v1 my edit (2)'])
+            linux = FakeResolve(formats={'QuickTime': 'mov'})                     # the free Resolve on Linux
+            self.assertTrue(resolve_build.build(linux, plan))
+            self.assertEqual(linux.format_codec, ('mov', 'ProRes422LT'))
+
+    def test_the_lua_button_does_the_same(self):
+        import shutil
+        fuscript = shutil.which('fuscript') or next((p for p in ('/opt/resolve/libs/Fusion/fuscript',
+                                                                 '/opt/resolve/libs/Fusion/fuscript.bin') if Path(p).exists()), None)
+        if not fuscript:
+            self.skipTest('no fuscript (DaVinci Resolve not installed here)')
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            plan = self._plan(d)
+            for formats, want in ((LUA_BOTH, 'mp4/H264'), (LUA_LINUX, 'mov/ProRes422LT')):
+                with mock.patch('editkaro.common.CACHE', d):
+                    (d / 'EditKaro.lua').write_text(export.lua_script(plan), encoding='utf-8')
+                harness = (LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true')
+                           .replace('rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])', 'rawset(_G, "bmd", nil)')
+                           .replace('{SCRIPT}', str(d / 'EditKaro.lua')).replace('{RUNS}', '2')
+                           .replace('{FORMATS}', formats))
+                (d / 'harness.lua').write_text(harness)
+                r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
+                lines = {ln.split('\t')[0]: ln.split('\t')[1:] for ln in r.stdout.splitlines() if '\t' in ln}
+                self.assertEqual(lines['PROJECT'][0], 'my-video', r.stdout + r.stderr)      # made on the first click
+                self.assertEqual(lines['PROJECT'][2], 'my-video')
+                self.assertEqual(lines['TIMELINES'][0], "v0 EditKaro - don't touch|v0 EditKaro - don't touch (2)")
+                self.assertEqual(lines['TIMELINES'][1:], ['v1 my edit (2)', 'v1 my edit (2)'])
+                self.assertEqual(lines['IMPORTED'], ['1'])                                  # one file, imported once
+                self.assertEqual(lines['DELIVER'][0], want)
+                self.assertEqual(lines['DELIVER'][1:], [str((d / 'final').resolve()), f'{d.name}-final', 'true'])
+
+    def test_deliver_by_free_space(self):
+        """The big export formats are offered only when they and the MP4 made from them fit; else the smallest, with
+        a warning. The owner's video: 4:44 at 4K 60 fps with 17 GiB free (df's "17G") -> DNxHR LB, not ProRes 422 HQ
+        (about 50 GB, Resolve's Quick Export choice on his Linux)."""
+        from editkaro import handoff
+        with tempfile.TemporaryDirectory() as d:
+            dv = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=17 * 2 ** 30)
+            labels = [p['label'] for p in dv['prefer']]
+            self.assertEqual(labels[:3], ['H.264 MP4', 'H.265 MP4', 'H.264 QuickTime'])
+            self.assertEqual(labels[3:], ['DNxHR LB', 'ProRes 422 Proxy'])
+            self.assertIsNone(dv['warning'])
+            roomy = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=200 * 10 ** 9)
+            self.assertEqual([p['label'] for p in roomy['prefer']][3], 'ProRes 422 LT')
+            full = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=5 * 10 ** 9)
+            self.assertEqual([p['label'] for p in full['prefer']][3:], ['ProRes 422 Proxy'])
+            self.assertIn('nearly full', full['warning'])
+            self.assertTrue((Path(d) / 'final').is_dir())
 
     def test_script_is_installed_in_resolves_scripts_menu(self):
         """0.10.2: the Lua script in Utility (listed on every page); the Python copy older exports put in Edit goes."""

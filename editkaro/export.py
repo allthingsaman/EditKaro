@@ -631,10 +631,14 @@ def resolve_plan(timeline, name, use_copies):
     by_hand = [f"a dip to black ({d.get('dur', 0.4):.1f} s) at {fmt_ts(d['t'])} (green marker)" for d in timeline.get('transitions') or []]
     used_v = max([c['track'] for c in clips if c['track_kind'] == 'video'] or [1])
     used_a = max([c['track'] for c in clips if c['track_kind'] == 'audio'] or [1])
+    from .handoff import BASE_TIMELINE, WORK_TIMELINE
     return {'version': 1, 'name': name, 'fps': f'{tl_fps.numerator}/{tl_fps.denominator}', 'fps_resolve': resolve_fps(tl_fps),
             'width': W, 'height': H, 'video_tracks': used_v, 'audio_tracks': used_a,
             'video_names': TRACK_NAMES['video'][:used_v], 'audio_names': TRACK_NAMES['audio'][:used_a],
-            'clips': clips, 'markers': markers, 'by_hand': by_hand}
+            'clips': clips, 'markers': markers, 'by_hand': by_hand,
+            # 0.11.0: the button's own project and two timelines (EditKaro's edit, untouched, and your working copy)
+            'frames_total': max([c['record'] + c['frames'] for c in clips] or [0]),
+            'timelines': {'base': BASE_TIMELINE, 'work': WORK_TIMELINE}}
 
 
 def scripts_folder(page='Utility'):
@@ -693,9 +697,17 @@ def install_script(plan=None):
         return None
 
 
-def write_resolve_plan(pdir, timeline, name, use_copies):
+def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False):
     from .common import CACHE
+    from .handoff import deliver
     plan = resolve_plan(timeline, name, use_copies)
+    plan['project'] = project_name or pdir.name         # 0.11.0: the button makes (or opens) this Resolve project ...
+    plan['originals'] = bool(originals)                 # (export --originals: `resolve` asks for no edit copies)
+    try:                                                # ... and sets its Deliver page (folder, name, format)
+        plan['deliver'] = deliver(pdir, plan['width'], plan['height'], float(rate(plan['fps'])),
+                                  float(Fraction(plan['frames_total']) / rate(plan['fps'])))
+    except OSError:
+        plan['deliver'] = None
     path = pdir / 'resolve' / 'edit.json'
     save_json(path, plan)
     lua = path.with_suffix('.setting')                      # 0.10.2: the same plan for the Lua one-click script: one
@@ -731,6 +743,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     if need:
         reattach_copies(pdir, timeline, codec, used_only)
     if need and make:
+        from . import voice as vc                       # 0.11.0: render no longer runs first (it runs only when you ask
+        vc.prepare(pdir, quiet=quiet)                   # to save the video): the copies carry the cleaned voice
         make_copies(pdir, timeline, codec, used_only)
     have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))
     use_copies = need and have
@@ -741,7 +755,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     tl_otio = otio_timeline(shown, name, use_copies)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies), encoding='utf-8')
-    edit_json, script = write_resolve_plan(pdir, shown, name, use_copies)
+    edit_json, script = write_resolve_plan(pdir, shown, name, use_copies, project.get('title') or pdir.name, originals)
     from .captions import write_all
     n_cues = write_all(pdir, timeline)                  # 0.8.0: resolve/captions.srt (File > Import > Subtitle)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
@@ -839,7 +853,8 @@ def main():
         show_estimates(pdir)
         return
     export(pdir, a.make_copies, a.codec, a.used_only, a.originals)
-    print(f'next: python run.py qa {pdir.name}   (then import resolve/timeline.otio in DaVinci Resolve: docs/resolve.md)')
+    print(f'next: python run.py qa {pdir.name}   then   python run.py resolve {pdir.name}   (opens DaVinci Resolve; '
+          'the EditKaro button builds the edit there)')
 
 
 if __name__ == '__main__':

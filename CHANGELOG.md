@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.11.0 (2026-11-26): Resolve first
+The owner's direction: DaVinci Resolve is where an edit is checked, finished and exported; a video file made before
+that (with purple cards still in it) is no use, and it fills the disk.
+- **No video file unless you ask** (settings `"save_video": "when_asked"`): an edit ends in Resolve, not in clean.mp4 /
+  preview.mp4. "Save the video", "render it", "mp4 de do", "I want to watch it here" (or no Resolve installed) make one
+  with `render` as before. Way back: `"save_video": "always"`. On the owner's 4:44 4K edit that saves 5.2 GB and the
+  longest step, the one that ran the laptop out of memory twice.
+- The checks work without a video: `qa` checks the joins (clicks, one take louder than the next, `--listen`'s second
+  hearing) on the edit's sound (`check/edit-sound.wav`, the voice as Resolve plays it, cleaned where it was noisy;
+  about 6 MB a minute); loudness and peaks are checked on your export (0.12.0). `look` takes its pictures from your
+  recording at the edit's times. `export --make-copies` cleans a noisy voice first (render did that before).
+- **`python run.py resolve <project>`** puts the edit into the EditKaro button, starts Resolve (on Linux through your
+  desktop launcher, so it starts on the NVIDIA card as yours does; `--no-launch`) and lists what is left for you: each
+  purple card with its time, length and what goes there, the yellow markers, dips to add by hand. A full edit waits for
+  its approved storyboard (as render did; `--anyway`). Without Resolve it says where to get it.
+- **The button** (Workspace > Scripts > EditKaro):
+  - makes a project named after the video (the one you had open is saved and left alone); a later click opens it
+    again, adds "(2)" timelines and imports nothing twice (a second import of the same file may fail in Resolve);
+  - builds **"v0 EditKaro - don't touch"** (the edit as EditKaro made it) and opens the copy **"v1 my edit"** (the
+    owner's "commit" idea: duplicate your timeline before a big change);
+  - sets the **Deliver page**: folder `output/<project>/final/` (settings `final_folder`), name `<project>-final`, and
+    the format: an MP4 (H.264) where that Resolve makes one; the free Resolve on Linux makes none (its Quick Export
+    offered only ProRes 422 HQ: about 50 GB for the owner's 4:44 4K 60 fps edit, with 17 GiB free), so the best big
+    format that fits on the disk with the MP4 made from it (ProRes 422 LT, DNxHR SQ, DNxHR LB, ProRes 422 Proxy), with a
+    warning when nothing fits; the Console lists everything that Resolve can save.
+- `install.py` checks that Resolve is installed (else: the download page; Linux's sudo steps in docs/resolve.md) and
+  puts the button in.
+- Tests: the button (Python and Lua, in Resolve's own LuaJIT) against a stand-in Resolve with projects, folders that
+  remember their clips, timeline copies and the Deliver page's choices (with and without MP4); the Deliver choice by
+  free space; the handoff; the start-to-end run without a saved video. 162 fast, 165 with the start-to-end runs (9 new).
+
 ## 0.10.2 (2026-11-26): the one-click build in Lua, on every page
 - The owner's free DaVinci Resolve 21.2 (Linux) listed **no Python scripts** in Workspace > Scripts (a Lua test script
   showed, a Python one didn't), so the one-click build is now **Lua** (`editkaro/resolve_build.lua`), which every
