@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 (2026-11-26): the cleaned voice on time in the edit copies
+- **Fixed (Linux, wherever edit copies are made):** an edit copy that carries a noisy recording's cleaned voice
+  (0.10.0) had it 5 ms late. The limiter that keeps the voice's repaired peaks from clipping looks 5 ms ahead and, by
+  default, delays the sound by that much (about a third of a frame at 60 fps). Now it takes its look-ahead back out
+  (`latency=1`), as the render's mix and 0.14.0's `voice-part-NN.wav` already did. Nothing else in the copy changes.
+- A copy made before keeps the delay: `export` reuses it. To re-make one, delete it from `resolve/media/` and run
+  `export` again (a heavy job: one copy at a time).
+- Test: a 1 ms click in the cleaned voice lands on its sample in a copy of a stretch, and nothing is cut from the end.
+
 ## 0.14.0 (2026-11-26): Windows
 The owner asked for EditKaro to install and run on Windows 10/11 (most users are on Windows). EditKaro was built and
 tested on Fedora only; for this release every Windows step was read and fixed, and tests that pretend to be Windows

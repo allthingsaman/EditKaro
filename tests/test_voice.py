@@ -131,6 +131,30 @@ class EditCopySound(unittest.TestCase):
             spec = np.abs(np.fft.rfft(y[:48000]))
             self.assertAlmostEqual(np.argmax(spec) * 48000 / len(y[:48000]), 300, delta=5)   # the cleaned voice, not the 1 kHz
 
+    def test_the_cleaned_voice_is_not_late_in_the_copy(self):
+        """0.14.1: the limiter's 5 ms look-ahead is taken back out (latency=1): a click at 1.5 s of the cleaned voice is
+        at 0.5 s of a copy that starts at 1.0 s, not 5 ms later; the whole stretch is still there."""
+        from fractions import Fraction
+        import soundfile as sf
+        from editkaro import export
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            src = d / 'raw.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=25:d=3', '-f', 'lavfi',
+                            '-i', 'anullsrc=r=48000:cl=mono', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+                            '-c:a', 'aac', str(src)], check=True)
+            wav = d / 'clean.wav'
+            x = np.zeros(48000 * 3, np.float32)
+            x[72000:72048] = 0.8                                # a 1 ms click at 1.5 s
+            sf.write(str(wav), x, 48000, subtype='FLOAT')
+            out = d / 'copy.mov'
+            export.encode_copy(src, out, 'dnxhr_lb', Fraction(25), t0=1.0, dur=1.0, sound=wav)
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(out), '-ac', '1', '-f', 'f32le', '-'], capture_output=True)
+            y = np.frombuffer(r.stdout, np.float32)
+            at = int(np.argmax(np.abs(y)))
+            self.assertLessEqual(abs(at - 24000), 48, f'the click is {(at - 24000) / 48:.1f} ms off')   # within 1 ms
+            self.assertGreaterEqual(len(y), 48000 - 48)                                              # nothing lost
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -130,8 +130,10 @@ def encode_copy(src, dst, codec, fps, t0=None, dur=None, frames=None, sound=None
     other = sound and str(sound) != str(src)
     ins = ['-i', str(src)] + ([*seek, *length, '-i', str(sound)] if other else [])
     # (a cleaned voice is float and may peak over full scale where clipped peaks were repaired: a limiter, as the
-    # render's mix has, so the 16-bit copy doesn't clip them again)
-    amap = ['-map', '1:a:0', '-ac', '2', '-af', 'alimiter=limit=0.97:level=false'] if other else ['-map', '0:a?']
+    # render's mix has, so the 16-bit copy doesn't clip them again; 0.14.1: latency=1 takes its 5 ms look-ahead back
+    # out, so the voice isn't 5 ms behind the lips)
+    amap = (['-map', '1:a:0', '-ac', '2', '-af', 'alimiter=limit=0.97:level=false:latency=1'] if other
+            else ['-map', '0:a?'])
     r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-threads', str(COPY_THREADS), *seek, *length, *ins,
                         '-map', '0:v:0', *amap, '-vf', f'fps={fps.numerator}/{fps.denominator}', *nfr,
                         *args, '-threads', str(COPY_THREADS), '-c:a', 'pcm_s16le', '-ar', '48000', '-fps_mode', 'cfr', '-shortest', str(dst)],
