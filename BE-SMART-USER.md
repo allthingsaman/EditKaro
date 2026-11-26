@@ -1,0 +1,137 @@
+# Be a smart user: EditKaro
+
+How to get a pro edit **and** use as little of your Claude plan, your disk and your laptop's memory as possible:
+what to ask for, when, and the habits that make every next video easier.
+
+**Where the cost is.** EditKaro's own programs (writing down your words, cutting, the checks, the files for
+Resolve) run on your computer and use none of your Claude plan. **Claude's reading and deciding** is what costs
+usage, and the B-roll search is the biggest part of it. Your **disk** fills with video copies, and your **memory**
+(14 GB on this laptop) with heavy jobs run at the same time.
+
+---
+
+## 1. The biggest saver: record smart
+
+A clean recording needs less fixing, less deciding, less usage.
+
+| Habit | Why it helps |
+|---|---|
+| Messed up a line? **Pause a second, then say the whole sentence again from its start.** | EditKaro finds the retake for sure and keeps the complete take. |
+| Say **"ek baar phir se"** (or clap once) before a retake | Makes it even surer, with fewer unsure (yellow) markers to check. |
+| Say your edit wishes **while recording**: "yahan zoom karo", "yahan meri website dikhana", "screen pe likh dena 50 crore", "ye part hata dena" | Claude doesn't have to guess: the words are cut out and the wish is done. |
+| Record in a quiet place, mic close | No voice cleanup needed (it's automatic when noisy, but clean sound is always better). |
+| HDR and Log off on the phone (unless you'll grade colour) | No washed-out picture to fix. |
+| Keep the recording files where they are until the video is posted | EditKaro and Resolve read them there. |
+
+---
+
+## 2. Ask for the right amount of editing
+
+| You want | Say | What happens | Claude usage |
+|---|---|---|---|
+| **Just remove the mistakes** | "edit this video: (path)" | The clean cut: retakes, stumbles, long pauses out. Resolve opens with it. | **lowest** (Claude reads only a short list of likely mistakes, not your whole transcript) |
+| **The full pro edit** | "edit the whole video: (path)" | Clean cut, then a direction and an opening to pick, B-roll, zooms, text, sounds, music if it fits, a storyboard to approve, then Resolve. | **highest** (B-roll is most of it) |
+| Only pictures of what you name | "add B-roll" (after the clean cut) | Trailers, scenes, pictures of what you talk about; purple cards where nothing was found. | high |
+| Only zooms, text, sounds | "polish it" | No B-roll search: much lighter than the full edit. | low-medium |
+| Your own style, learned once | "make the style card" | Measures how the channels you like edit; every later video follows it. | once per set of channels, not per video |
+| To review in the browser | "let me review it" | Every decision on one page: approve, swap, remove; your corrections become rules. | low, and the rules save usage later |
+
+**Rough usage per hour of footage** (content only; your plan counts a few times more, as ClipKaro measured):
+clean cut 20-35k tokens · polish about 40k per 20 minutes · **B-roll about 6k per picture placed** (a 20-minute review
+with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#claude-usage-per-phase-rough-per-hour-of-footage).
+
+### Which request for which video
+
+| Your video | Smart choice |
+|---|---|
+| A quick talking-head update, a vlog you'll finish yourself | "edit this video": the clean cut, then add what you like in Resolve. |
+| A review or explainer you want to look pro | "edit the whole video". |
+| A long video (40+ minutes) on a small plan | "edit this video" + "polish it": B-roll only where it matters ("B-roll only for the films I name"). |
+| You already have the pictures and clips | Put them into `output/<project>/mine/` **before** "add B-roll" (best named in the order you talk about them: `01-website.mp4`, `02-dashboard.png`): no searching or judging needed for those. |
+| A vertical video for Shorts / Reels | Just record it vertical: EditKaro edits it as vertical (titles clear of the apps' buttons, B-roll as a band). |
+
+---
+
+## 3. Edit like a pro
+
+1. **Pick the direction and the opening** when Claude offers them: "tight and punchy" vs "a calm conversation"
+   changes how short the pauses are and how many zooms and sounds. A **cold open** (a strong line from later, played
+   first) is the pro hook for reviews.
+2. **Approve the storyboard by beat number:** "Beat 7: no zoom", "Beat 12: another clip". Change only what's wrong:
+   the rest stays, and nothing is searched again.
+3. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
+   right-click your timeline → Duplicate Timeline (v2, v3 ...): your save points.
+4. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't
+   sure, watch it; red = something was removed (hover to read what).
+5. **Export from the Deliver page** the button set up, then say **"done"**: EditKaro makes the video to upload at
+   YouTube's loudness and checks it.
+6. **"Post it"**: the YouTube and Facebook texts with chapters, and a vertical teaser for Instagram.
+7. **Teach it once:** "add to my preferences: never cut my intro 'Namaste dosto'", "keep pauses shorter",
+   "my videos are in Hinglish". Every later edit follows them, with no questions.
+
+---
+
+## 4. Save tokens: the habits
+
+1. **Choose the lightest request** that gives the video what it needs (section 2). A clean cut plus your own touches
+   in Resolve is often enough.
+2. **All your wishes in one message:** "edit the whole video: (path), the film is Ramayana (2026), cold open, no
+   music". Fewer questions back and forth.
+3. **Tell it the film or topic up front** ("the film is Ramayana (2026)"): B-roll doesn't have to ask.
+4. **Fewer B-roll items = much less usage:** "B-roll only where I name a film or a person".
+5. **Change one thing, not everything:** "Beat 7: another clip", "keep #12", "remove 3:12 to 3:15". Never "redo
+   the B-roll": that searches and judges every item again.
+6. **Your own files in `mine/`** instead of searching.
+7. **The style card once** for your reference channels; it's reused for every video.
+8. **A new chat for each video.** A long chat carries everything before it.
+9. **Don't ask for a saved video** ("save the video") unless you need one: Resolve shows you the edit, and a saved
+   video costs time and GB (no Claude usage, but your laptop's).
+10. **`qa --listen` once**, on the version you'll export, not after every small change (Claude knows this).
+
+---
+
+## 5. Disk and memory: no sudden "disk full" or crash
+
+| Habit | Why |
+|---|---|
+| Keep **20-30 GB free** before a video, more for long 4K ones | On Linux, Resolve needs **edit copies**: about 2.8 GB a minute at 4K 60 fps (DNxHR LB), about three times that in SQ. Claude shows the size and asks first. |
+| **"kept parts only"** when space is short | Copies about a third smaller (a removed take can't be dragged back in Resolve then). |
+| **One heavy job at a time** | Writing down words, edit copies, a Resolve export, a saved video: each can take GBs of memory. Two at once crashed this laptop. |
+| Close heavy apps (many Chrome tabs, games) during heavy steps | Memory for EditKaro and Resolve. |
+| **Clean up after every posted video**: "clean up, keep the edit" | Frees the copies, Resolve's big export, saved videos and unused B-roll downloads (the Ramayana demo: 25 GB). The plan files stay: the edit can be built again. |
+| "delete the whole project" for a video you're done with for good | Only the final video, the credits and the posting texts stay. |
+| Don't let projects pile up | One forgotten 4K project took 25 GB. Ask "what would a clean-up delete?" any time. |
+
+On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: much less disk.
+
+---
+
+## 6. Everything you can say, at a glance
+
+| Say | When |
+|---|---|
+| "edit this video: (path)" / "edit these, part 1 first: (path) (path)" | Start |
+| "edit the whole video: (path)" | The full pro edit |
+| "the film is (name, year)" | Reviews: tell it up front |
+| "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |
+| "approved" · "Beat 7: no zoom" · "just open it" | The storyboard |
+| "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |
+| "make the Resolve copies" · "kept parts only" | Linux edit copies |
+| "open it in Resolve" | Resolve with the edit one click away |
+| "save the video" · "mp4 de do" · "I want to watch it here" | A video file here (only when you need one) |
+| "done" · "exported" | After your export: the video to upload |
+| "post it" · "no teaser" | YouTube + Facebook, and the Instagram teaser (or not) |
+| "clean up, keep the edit" · "delete the whole project" · "what would a clean-up delete?" | Free the disk |
+| "add to my preferences: ..." | Teach it once |
+
+---
+
+## 7. With the other two apps
+
+- **DaVinci Resolve** (free): where you check, finish and export. EditKaro opens it with the edit one click away.
+- **ClipKaro** makes the vertical Instagram teaser from your finished video (and Shorts if you like: "clip this:
+  (path to the finished video)" in ClipKaro). Its own guide: `BE-SMART-USER.md` in the ClipKaro folder.
+- **PostKaro** posts: the long video to YouTube and your Facebook Page, the teaser to Instagram after the YouTube
+  video is public. Its own guide: `BE-SMART-USER.md` in the PostKaro folder.
+
+More: step by step in [docs/user-guide.md](docs/user-guide.md), every command in [docs/usage.md](docs/usage.md).

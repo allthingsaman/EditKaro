@@ -1,5 +1,10 @@
 # Changelog
 
+## Docs (2026-11-26)
+- `BE-SMART-USER.md` at the root, linked in the README: how to record so the edit is easy, which request fits which
+  video (the clean cut or the full pro edit), editing like a pro, saving the Claude plan, disk and memory, and every
+  phrase at a glance.
+
 ## 0.13.0 (2026-11-26): posting: YouTube, Facebook, and a teaser on Instagram
 The owner's choice: the long video on YouTube (his account is phone-verified, so over 15 minutes is fine) and his
 Facebook Page; Instagram (Reels only, at most 15 min and 300 MB through Meta's API, a horizontal video shown small)

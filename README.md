@@ -16,6 +16,9 @@ That's all you type, in Claude Code. A few minutes later:
 - **A video file only when you ask:** "save the video" makes `clean.mp4` (evened to YouTube's
   loudness, with a subtle zoom on every other piece to hide the jumps) right here.
 
+> 💡 **Use it smartly:** [BE-SMART-USER.md](BE-SMART-USER.md) shows how to record so the edit is easy, which request
+> fits which video (clean cut or the full pro edit), what to type, and how to save your Claude plan, disk and memory.
+
 ## What makes it good
 - **It never loses what you said.** A line said only once can't be removed without a written reason;
   when it isn't sure, it keeps the line and asks you to check. A wrong removal is worse than a missed one.
