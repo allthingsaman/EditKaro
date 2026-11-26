@@ -1,7 +1,7 @@
 --[[ EditKaro: build the edit in DaVinci Resolve with one click (0.10.2: Lua).
 
 `python run.py export <project>` puts this script in Resolve's Scripts folder (Utility: listed on every page) and
-writes the project's resolve/edit.lua. In Resolve: open (or make) a project, then Workspace > Scripts > EditKaro.
+writes the project's resolve/edit.setting (the plan, one Lua table). In Resolve: open (or make) a project, then Workspace > Scripts > EditKaro.
 It builds a new timeline from your latest export: your clips on V1/A1 with their zooms (punch-ins) set in the
 Inspector, B-roll on V2 (side pictures in their box, purple cards where a picture is still needed), text pop-ups on
 V3, the logo on V4, the music bed on A2, sound effects on A3, and every marker with its colour, note and length.
@@ -15,8 +15,25 @@ terminal with Resolve Studio).
 local POINTER = [==[{{POINTER}}]==]
 local COLORS = {red = "Red", yellow = "Yellow", blue = "Blue", purple = "Purple", green = "Green", cyan = "Cyan"}
 
+-- Inside Resolve a script has no `io` (and maybe no `dofile`): files are read and written with Resolve's own
+-- bmd.readfile / bmd.writefile, which hold one Lua table each (Fusion's .setting format).
+local LOG = string.gsub(POINTER, "resolve%-latest%.setting$", "resolve-build.log")
+local said = {}
+
 local function say(msg)
   print("[EditKaro] " .. msg)
+  said[#said + 1] = ((os and os.date) and os.date("%H:%M:%S ") or "") .. msg
+  if bmd and bmd.writefile then pcall(bmd.writefile, LOG, {said = said}) end   -- the log, for when the Console is shut
+end
+
+local function read_table(path)
+  if bmd and bmd.readfile then return bmd.readfile(path) end
+  local f = io and io.open(path, "r")                    -- (plain Lua, outside Resolve)
+  if not f then return nil end
+  local text = f:read("*a")
+  f:close()
+  local chunk = (loadstring or load)("return " .. text)
+  return chunk and chunk()
 end
 
 local function get_resolve()
@@ -31,14 +48,14 @@ end
 
 local function load_plan(path)
   if not path then
-    local ok, ptr = pcall(dofile, POINTER)
+    local ok, ptr = pcall(read_table, POINTER)
     if not ok or type(ptr) ~= "table" or not ptr.edit then
       return nil, "no export found (" .. POINTER .. ")"
     end
     path = ptr.edit
   end
-  local ok, plan = pcall(dofile, path)
-  if not ok or type(plan) ~= "table" then return nil, tostring(plan) end
+  local ok, plan = pcall(read_table, path)
+  if not ok or type(plan) ~= "table" then return nil, "could not read " .. path .. " (" .. tostring(plan) .. ")" end
   return plan, path
 end
 
@@ -56,6 +73,7 @@ local function build(res, plan)
   local root = pool:GetRootFolder()
   local folder = pool:AddSubFolder(root, string.sub(plan.name, 1, 60)) or root
   pool:SetCurrentFolder(folder)
+  say("project: " .. tostring(project:GetName()) .. "; media pool folder ready")
 
   local seen, paths = {}, {}
   for _, c in ipairs(plan.clips) do
@@ -71,6 +89,7 @@ local function build(res, plan)
     if got and got[1] then items[p] = got[1] else say("could not import " .. p) end
   end
 
+  say("imported " .. (function() local n = 0 for _ in pairs(items) do n = n + 1 end return n end)() .. " of " .. #paths .. " files")
   local timeline, name
   for n = 1, 29 do                                        -- built before: "<name> 2", "<name> 3" ...
     name = (n == 1) and plan.name or string.format("%s %d", plan.name, n)
@@ -82,6 +101,7 @@ local function build(res, plan)
     return false
   end
   project:SetCurrentTimeline(timeline)
+  say("timeline \"" .. name .. "\" made; placing clips ...")
   for _ = 1, 16 do
     if timeline:GetTrackCount("video") >= plan.video_tracks then break end
     timeline:AddTrack("video")
@@ -144,15 +164,22 @@ local function build(res, plan)
   return true
 end
 
-local res = get_resolve()
-if not res then
-  say("run this from inside DaVinci Resolve: Workspace > Scripts > EditKaro")
-else
+local function main()
+  say("started (" .. _VERSION .. ")")
+  local res = get_resolve()
+  if not res then
+    say("run this from inside DaVinci Resolve: Workspace > Scripts > EditKaro")
+    return
+  end
   local plan, where = load_plan(EDITKARO_PLAN)            -- (EDITKARO_PLAN: set by EditKaro's own tests)
   if not plan then
     say(where .. ": run  python run.py export <project>  first")
-  else
-    say("building from " .. where)
-    rawset(_G, "EDITKARO_RESULT", build(res, plan))   -- (for EditKaro's own tests)
+    return
   end
+  say("building from " .. where .. " (" .. #plan.clips .. " clips)")
+  local done = build(res, plan)
+  if rawset and _G then rawset(_G, "EDITKARO_RESULT", done) end   -- (for EditKaro's own tests)
 end
+
+local ok, err = xpcall(main, debug and debug.traceback or function(e) return e end)
+if not ok then say("ERROR: " .. tostring(err)) end

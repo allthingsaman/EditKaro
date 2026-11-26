@@ -254,7 +254,7 @@ This matters before you trim (section 7).
 Once EditKaro has added zooms, text, sound effects and music (`polish`), the surest way in is a script that builds
 the whole timeline inside Resolve. `python run.py export <project>` puts it in Resolve's Scripts folder for you
 (on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`) and writes
-`output/<project>/resolve/edit.lua` (and `edit.json`, the same plan). It is a Lua script (0.10.2): every Resolve runs
+`output/<project>/resolve/edit.setting` (and `edit.json`, the same plan). It is a Lua script (0.10.2): every Resolve runs
 Lua scripts, while some (the free Resolve 21.2 on Linux) list no Python scripts at all. It sits in "Utility", so it is
 listed on every page.
 

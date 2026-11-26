@@ -519,7 +519,8 @@ local pool = {
     end
     return out
   end}
-local project = {SetSetting = function(self, k, v) log.settings[k] = v return true end,
+local project = {GetName = function() return "Test project" end,
+                 SetSetting = function(self, k, v) log.settings[k] = v return true end,
                  GetMediaPool = function() return pool end, SetCurrentTimeline = function() return true end}
 -- fuscript keeps each chunk's globals apart: the stand-in goes into the shared table itself, and Resolve() (which
 -- would reach a running Resolve) is replaced
@@ -527,7 +528,12 @@ rawset(_G, "resolve", {GetProjectManager = function() return {GetCurrentProject 
                        OpenPage = function() return true end})
 rawset(_G, "Resolve", function() return nil end)
 rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])
-dofile([==[{SCRIPT}]==])
+-- as inside Resolve: no io and no dofile for the script (0.10.2: the first Lua version used io and stopped there)
+local run, keep_io = dofile, io
+rawset(_G, "io", nil)
+rawset(_G, "dofile", nil)
+run([==[{SCRIPT}]==])
+rawset(_G, "io", keep_io)
 print("RESULT\\t" .. tostring(rawget(_G, "EDITKARO_RESULT")))
 for _, a in ipairs(log.appended) do
   print(table.concat({"APPEND", a.trackIndex, a.recordFrame, a.startFrame, a.endFrame, a.mediaType or 0}, "\\t"))
@@ -598,11 +604,13 @@ class OneClickScript(unittest.TestCase):
                     for a in fake.appended]
             with tempfile.TemporaryDirectory() as d:
                 d = Path(d)
-                (d / 'edit.lua').write_text('return ' + export.to_lua(plan) + '\n', encoding='utf-8')
-                (d / 'EditKaro.lua').write_text(export.lua_script(), encoding='utf-8')
+                (d / 'edit.setting').write_text(export.to_lua(plan) + '\n', encoding='utf-8')
+                with mock.patch('editkaro.common.CACHE', d):          # its log goes to the test's folder
+                    (d / 'EditKaro.lua').write_text(export.lua_script(), encoding='utf-8')
                 (d / 'harness.lua').write_text(LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true' if counted else 'false')
-                                               .replace('{PLAN}', str(d / 'edit.lua')).replace('{SCRIPT}', str(d / 'EditKaro.lua')))
+                                               .replace('{PLAN}', str(d / 'edit.setting')).replace('{SCRIPT}', str(d / 'EditKaro.lua')))
                 r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
+                log = (d / 'resolve-build.log').read_text(encoding='utf-8') if (d / 'resolve-build.log').exists() else ''
             lines = [ln.split('\t') for ln in r.stdout.splitlines() if '\t' in ln]
             got = [tuple(int(float(v)) for v in ln[1:]) for ln in lines if ln[0] == 'APPEND']
             self.assertEqual(got, want, r.stdout + r.stderr)
@@ -612,6 +620,8 @@ class OneClickScript(unittest.TestCase):
             self.assertIn(['SETTING', '25'], lines)
             self.assertIn(['DELETED', '0' if counted else '2'], lines)
             self.assertIn('[EditKaro] built "My video (EditKaro)"', r.stdout)
+            self.assertIn('built', log)                                               # the log file too
+            self.assertIn('My video (EditKaro)', log)
 
     def test_script_is_installed_in_resolves_scripts_menu(self):
         """0.10.2: the Lua script in Utility (listed on every page); the Python copy older exports put in Edit goes."""
@@ -624,7 +634,7 @@ class OneClickScript(unittest.TestCase):
             self.assertEqual(dst, Path(d) / 'Utility' / 'EditKaro.lua')
             self.assertEqual(dst.read_text(encoding='utf-8'), export.lua_script())
             self.assertNotIn('{{POINTER}}', dst.read_text(encoding='utf-8'))
-            self.assertIn('resolve-latest.lua', dst.read_text(encoding='utf-8'))
+            self.assertIn('resolve-latest.setting', dst.read_text(encoding='utf-8'))
             self.assertFalse(old.exists())
         with mock.patch.object(sys, 'platform', 'linux'), mock.patch.object(Path, 'home', return_value=Path('/home/u')):
             self.assertEqual(str(export.scripts_folder()), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Utility')

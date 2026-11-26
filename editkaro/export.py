@@ -10,7 +10,7 @@ What you get in output/<project>/resolve/:
   timeline.otio    the clean timeline (OpenTimelineIO). In Resolve: File > Import > Timeline.
   timeline.xml     the same timeline as Final Cut Pro 7 XML (the other way in, if one gives trouble).
   removed.otio     a second timeline with every piece that was cut, in order, so you can drag one back.
-  edit.lua / .json everything for the one-click build in Resolve: Workspace > Scripts > EditKaro (a Lua script,
+  edit.setting/.json everything for the one-click build in Resolve: Workspace > Scripts > EditKaro (a Lua script,
                    put in Resolve's Scripts folder, Utility: every page): zooms and side pictures set in the
                    Inspector, every track and marker. The surest way in once Phase 4 has added zooms.
   media/           edit copies (Linux only, see below).
@@ -650,7 +650,7 @@ def scripts_folder(page='Utility'):
 
 
 def to_lua(x):
-    """A Lua value for a JSON-like Python value (the one-click script reads edit.lua with dofile: Lua has no JSON)."""
+    """A Lua value for a JSON-like Python value (the one-click script reads edit.setting with bmd.readfile)."""
     import math
     if x is None:
         return 'nil'
@@ -671,7 +671,7 @@ def lua_script():
     """The one-click script's text, pointing at this computer's resolve-latest.lua."""
     from .common import CACHE
     text = Path(__file__).with_name('resolve_build.lua').read_text(encoding='utf-8')
-    return text.replace('{{POINTER}}', str((CACHE / 'resolve-latest.lua').resolve()))
+    return text.replace('{{POINTER}}', str((CACHE / 'resolve-latest.setting').resolve()))
 
 
 def install_script():
@@ -697,15 +697,15 @@ def write_resolve_plan(pdir, timeline, name, use_copies):
     plan = resolve_plan(timeline, name, use_copies)
     path = pdir / 'resolve' / 'edit.json'
     save_json(path, plan)
-    lua = path.with_suffix('.lua')                          # 0.10.2: the same plan for the Lua one-click script
-    lua.write_text('return ' + to_lua(plan) + '\n', encoding='utf-8')
+    lua = path.with_suffix('.setting')                      # 0.10.2: the same plan for the Lua one-click script: one
+    lua.write_text(to_lua(plan) + '\n', encoding='utf-8')   # Lua table (Resolve's bmd.readfile; scripts there have no io)
     if os.environ.get('EDITKARO_NO_RESOLVE_INSTALL'):       # tests: leave the real Resolve folder and pointer alone
         return path, None
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         save_json(CACHE / 'resolve-latest.json', {'edit': str(path.resolve()), 'project': pdir.name})
-        (CACHE / 'resolve-latest.lua').write_text('return ' + to_lua({'edit': str(lua.resolve()), 'project': pdir.name})
-                                                  + '\n', encoding='utf-8')
+        (CACHE / 'resolve-latest.setting').write_text(to_lua({'edit': str(lua.resolve()), 'project': pdir.name}) + '\n',
+                                                      encoding='utf-8')
     except OSError:
         pass
     return path, install_script()
