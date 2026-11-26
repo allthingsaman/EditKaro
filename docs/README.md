@@ -6,7 +6,7 @@ Resolve, where you finish it. Start with the page that fits you.
 ## If you make the videos (the owner)
 | Page | What it holds |
 |---|---|
-| [user-guide.md](user-guide.md) | **Start here.** Step by step, from your raw footage to Resolve, in plain words |
+| [user-guide.md](user-guide.md) | **Start here: the best way to use EditKaro.** Step by step from your raw footage to Resolve, your export and the clean-up; what to say; keeping your disk and memory safe |
 | [vision.md](vision.md) | What EditKaro does and doesn't do, and what "good" looks like |
 | [resolve.md](resolve.md) | DaVinci Resolve for beginners: installing it, opening EditKaro's timeline, markers, fixing a cut, adding a GIF, rendering for YouTube |
 | [usage.md](usage.md) | Every command and setting, and what to say to Claude ("edit this video", "keep #12") |

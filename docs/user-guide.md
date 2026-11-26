@@ -1,137 +1,160 @@
-# User guide: from your raw recording to DaVinci Resolve
+# User guide: the best way to use EditKaro
 
-For you, the creator. No editing or programming knowledge needed. Words in **bold** that you don't
-know are in the [glossary](glossary.md).
+For you, the creator. No editing or programming knowledge needed. Words in **bold** that you don't know are in the
+[glossary](glossary.md).
 
-## What you'll have at the end
-- `clean.mp4`: your video with the bad takes, stumbles and long pauses taken out. Watch it anywhere.
-- `review.md`: a list of everything that was taken out, numbered, with a one-line way to bring any of
-  it back. The unsure ones are at the top.
-- A **timeline** for DaVinci Resolve: the same edit, but every cut is editable, with a coloured
-  **marker** at each one. There you add your GIFs, memes and anything else, and render the final video.
+EditKaro edits your raw recording with Claude and hands the edit to **DaVinci Resolve**, where you check it, finish
+it and export it. Used the way this guide shows, it stays fast and your laptop stays happy. Used carelessly (several
+heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: video files are big.
 
-Nothing is ever deleted from your original recording: EditKaro only reads it.
+## The best way, in one look
+1. **Record** with the tips below.
+2. **Tell Claude:** "edit this video: <path>". Wait; Claude keeps you posted.
+3. **Resolve opens by itself.** Click **Workspace → Scripts → EditKaro** once. Your edit appears in its own project.
+4. **Finish it in Resolve:** fill the purple cards, watch the yellow markers, change what you like.
+5. **Export** on Resolve's Deliver page (the folder and name are already set): "Add to Render Queue", "Render All".
+6. **Tell Claude "done"** (or "exported"). Claude finds your export, makes the video to upload, and asks before it
+   cleans up.
+7. **Clean up** when Claude asks: "clean up, keep the edit" frees many GB and keeps what is needed to build the edit
+   again.
 
-## Before the first video (once)
-1. EditKaro is set up (see [installation.md](installation.md); Claude can do it: "install this repo").
-2. DaVinci Resolve is installed (see [resolve.md](resolve.md); on Fedora it needs a few commands you
-   run yourself).
-3. Recording tip: when you mess up a line, **pause for a second, then say the whole sentence again
-   from its start**. Saying "ek baar phir se" or clapping once before the retake helps too. EditKaro
-   finds retakes without these, but they make it surer.
-4. Another tip: **tell your editor what you want while you record.** "Yahan zoom karna", "yahan pe meri website
-   dikhana", "screen pe likh dena 50 crore", "ye part hata dena", or in English "zoom in here", "put a text here".
-   EditKaro cuts those words out of the video and does what they say (the list of phrases it knows:
-   `data/edit_cues.txt`; add your own).
+## Before your first video (once)
+1. EditKaro is set up ([installation.md](installation.md); Claude can do it: "install this repo"). The setup checks
+   that DaVinci Resolve is installed and puts the EditKaro button into it.
+2. **DaVinci Resolve** is installed ([resolve.md](resolve.md), section 3). It is free. On Linux it needs a few
+   commands you run yourself; Claude gives you them in one block. On Windows and Mac it's a normal installer.
+3. **Recording tips:**
+   - When you mess up a line, **pause for a second, then say the whole sentence again from its start**. Saying
+     "ek baar phir se" or clapping once before the retake helps too.
+   - **Tell your editor what you want while you record:** "yahan zoom karna", "yahan pe meri website dikhana",
+     "screen pe likh dena 50 crore", "ye part hata dena", or "zoom in here", "put a text here". EditKaro cuts those
+     words out and does what they say (the phrases it knows: `data/edit_cues.txt`; add your own).
+   - Keep your recording files where they are until the video is published: EditKaro and Resolve read them there.
 
-## Step 1. Give Claude your video
+## Step by step
+
+### 1. Give Claude your video
 Open Claude Code in the EditKaro folder and type:
 
 > edit this video: /home/amanu/Videos/ramayana raw.mp4
 
-Several files? Say their order:
+Several files? Say their order: "edit these, part 1 first: /home/amanu/Videos/ram1.mp4 /home/amanu/Videos/ram2.mp4".
+Want the full edit (B-roll, zooms, text, sounds)? Say **"edit the whole video"**. Put a path in quotes if it has
+spaces. Tip: in the Files app, right-click the video → "Copy" and paste it into Claude Code.
 
-> edit these, part 1 first: /home/amanu/Videos/ram1.mp4 /home/amanu/Videos/ram2.mp4
+### 2. Wait: one heavy thing at a time
+Claude runs the steps one by one, never two heavy ones together (your laptop has 14 GB of memory; two heavy jobs at
+once have crashed it before). For a 40-minute video, roughly: writing down your words 10-15 minutes on your NVIDIA
+card, finding the retakes and deciding a few minutes. **While it runs, keep other heavy apps closed** (many Chrome
+tabs, a game, another video app); a crash in the middle costs more time than waiting.
 
-Put a path in quotes if it has spaces. Tip: in the Files app, right-click the video → "Copy" and paste
-it into Claude Code: the path comes with it.
-
-## Step 2. Wait (Claude keeps you posted)
-Claude runs the steps one at a time (your laptop has 14 GB of memory; running heavy jobs together can
-crash it). For a 40-minute video, roughly:
-- writing down your words: 10-15 minutes on your NVIDIA card;
-- finding the retakes and deciding: a few minutes;
-- making clean.mp4: 10-15 minutes.
-
-## Step 3. Edit copies (only on Linux, only the first time per video)
-The free DaVinci Resolve on Linux can't open normal phone and camera videos. So EditKaro makes **edit
-copies** Resolve can open. They are big. Claude tells you the size and your free disk space and asks
-first, for example:
+### 3. Edit copies (Linux only)
+The free Resolve on Linux can't open normal phone and camera videos, so EditKaro makes **edit copies** it can open.
+They are big: Claude tells you the size and your free space and asks first:
 
 > The copies for Resolve need about 35 GB; you have 46 GB free. Make them now?
 
-- **Yes**: the whole recording is copied (DNxHR SQ, your choice: good enough to render the final video from).
-- **Kept parts only**: smaller (about a third less), but then a removed take can't be dragged back
-  inside Resolve (bringing it back with "keep #N" still works; the copy is then made again).
-- On Windows, no copies are needed at all.
+- **Yes**: the whole recording is copied (good enough to export the final video from).
+- **Kept parts only**: about a third smaller, but a removed take can't be dragged back inside Resolve ("keep #N"
+  still works; the copy is made again).
+- On Windows and Mac no copies are needed.
 
-## Step 4. Check the result (10 minutes)
-1. Open `output/<project>/review.md` (any text editor; in VS Code press Ctrl+Shift+V for a nicer view).
-   - The top says how long the raw video was, how long the clean one is, and what was removed.
-   - **"Unsure: please check these first"**: the few things EditKaro wasn't sure about.
-   - **"Please check by watching"**: the 3-5 cuts most worth a look, with their time in clean.mp4.
-2. Watch `clean.mp4` at those times. Listen: is anything you meant to say missing? Does a join sound odd?
-3. Something wrong? Tell Claude:
-   - "keep #12": removal number 12 comes back;
-   - "remove 3:12 to 3:15": that bit goes (time in your raw recording; review.md shows both times);
-   - "that word is wrong: X should be Y".
-   Claude makes the video again.
+### 4. The full edit (when you asked for it)
+- First two quick choices: the **direction** (for example "tight and punchy" or "a calm conversation") and the
+  **opening** (as recorded, a stronger first line, or a **cold open**: a strong line from later plays first).
+- Then a **storyboard**: a page (`storyboard/storyboard.html`, opens in your browser) with a picture of every moment
+  where something happens. Say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
+- What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
+  in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
+  `P8.mp4`) and say "I put my files in".
 
-## Step 4b. The full edit (optional): B-roll, polish, your review
-Say **"edit the whole video"** (or ask for B-roll or polish). First Claude asks you two quick questions:
-- **the direction**: three ways the edit could feel, for example "tight and punchy", "a calm conversation", "a film
-  essay" (how short the pauses, how many zooms, pop-ups and sounds, music or not);
-- **the opening**: as recorded, start on a stronger line (the slow warm-up is cut), or a **cold open**: a strong line
-  from later in your video plays first, as a teaser, then the video from the start.
+### 5. In DaVinci Resolve
+Claude opens Resolve for you and lists what is left (each purple card: its time and what goes there).
+1. **Workspace → Scripts → EditKaro** (any page). The very first time, restart Resolve once if it isn't in the menu.
+2. It makes a **project named after your video** with two timelines:
+   - **"v0 EditKaro - don't touch"**: the edit as EditKaro made it. Your safe starting point.
+   - **"v1 my edit"**: your copy, already open. **Work here.**
+3. **Save points, like git:** before a big change, right-click your timeline in the media pool → **Duplicate
+   Timeline**, name it v2, and keep working. Gone too far? Open the older one. (Ctrl+Z only goes back so far, each
+   page has its own list, and it's lost when Resolve closes; Redo is **Ctrl+Shift+Z**, not Ctrl+Y.)
+4. Go from marker to marker: **purple** = put your clip on V2 right over the purple card, the same length;
+   **yellow** = EditKaro wasn't sure, watch it; **red** = something was removed (hover to read what).
+5. The basics of editing in Resolve in plain words: [resolve.md](resolve.md), section 7.
 
-Then, before the long render, you get a **storyboard**: a page (`storyboard/storyboard.html`, open it in your
-browser) with a picture of every moment where something happens (a clip, a zoom, a title, a sound), drawn from your
-own video with everything planned on it. Nothing is rendered yet. Say **"approved"**, or change things by number:
-"Beat 7: no zoom", "Beat 12: another clip". "Just render it" skips this.
+### 6. Export
+On the **Deliver** page the folder (`output/<project>/final/`) and the name are already set by the button. Check, then
+**Add to Render Queue** → **Render All**.
+- **Windows and Mac:** you get an MP4, ready to upload.
+- **Linux (the free Resolve):** it can't make MP4, so it saves a big file (the button picks a format that fits on your
+  disk, and warns you when space is short). EditKaro turns it into the MP4 in the next step.
 
-**Captions** come with every video as a file (`clean.srt`, `preview.srt`): upload it on YouTube with the video
-(Subtitles > Upload file). Vertical videos also get them burned into the picture. **Vertical videos** (9:16, for
-Shorts and Reels) are edited as such: titles high up where the apps' buttons don't cover them, film clips as a band
-so your face stays on screen.
+### 7. Tell Claude "done"
+Say **"done"**, "exported" or "I exported it". (Even days later, in a new chat: Claude looks for finished exports when
+you start.) Claude:
+1. finds your export and checks it is finished (a file Resolve is still writing is left alone);
+2. makes **`<project>-upload.mp4`**, the video you upload: picture as YouTube recommends, sound evened to YouTube's
+   loudness (-14 LUFS). An MP4 from Windows or Mac that is already right is used as it is;
+3. asks whether to **clean up**.
 
-Each step is one sentence to Claude, after the clean cut:
-1. **"Add B-roll"**: when you name a film or a person, the viewer sees it (a piece of the official trailer, a
-   picture). What it couldn't find gets a purple marker and a line in `todo.md`; nothing is guessed. Watch
-   `preview.mp4`. **Have the picture yourself?** Put it into `output/<project>/mine/` named after the marker
-   (`P8.jpg`, `P8.mp4`) and say "I put my files in": it goes in by itself. Screen recordings or screenshots you
-   already have (your website, an app): put them there *before* "add B-roll", named in the order you talk about them
-   (`01-website.mp4`, `02-dashboard.png`).
-2. **"Polish it"**: punch-in zooms on the words that land hardest, a film's title and year when you first name it,
-   sound effects on clear jokes (from your sounds folder), music only where your style card's channels use it, your
-   logo and outro. `preview.mp4` shows it all.
-3. **"Let me review it"**: a page opens in your browser with every decision. Play each one; approve, swap or remove
-   it; then **Apply** (the video is built again in a few minutes) or **Undo**. When you're done, tell Claude "I made
-   changes in the studio": it proposes rules from your corrections (you approve each), and the next video follows
-   them.
-4. In Resolve (step 5), use **Workspace → Scripts → EditKaro**: it builds the whole timeline in one click, with the
-   zooms set and every track and marker in place.
+### 8. Clean up (Claude always asks first)
+| Say | What goes | What stays |
+|---|---|---|
+| **"clean up, keep the edit"** (suggested) | edit copies, saved videos, Resolve's big export (once the upload video exists), B-roll downloads only this video used | your upload video, the plan files (a few MB): the edit can be built again later |
+| **"delete the whole project"** | everything else | your upload video, `credits.md` (who to credit for the B-roll), `project.json` |
+| "not now" | nothing | everything |
 
-## Step 5. Open it in DaVinci Resolve
-Full steps with pictures-in-words: [resolve.md](resolve.md), "Importing EditKaro's timeline". In short:
-1. Open Resolve, make a new project.
-2. File → Import → Timeline → pick `output/<project>/resolve/timeline.otio`.
-3. Tick "Automatically import source clips into media pool" → OK.
-4. Your edit appears: your video on track V1, your voice on A1, and coloured markers on the ruler:
-   - **red**: something was removed here (hover to read what);
-   - **yellow**: unsure, please check.
-5. Move between markers, fix what you like, add your GIFs and memes on track V2 above your face, then
-   render for YouTube (Deliver page). On Linux the free Resolve can't make an MP4: you render a .mov
-   and one ffmpeg command turns it into the YouTube file ([resolve.md](resolve.md), section 8.2; or ask
-   Claude to run it for you).
+Your recordings are **never** touched. After a clean-up the Resolve project shows its clips as missing (red); delete
+that project in Resolve's Project Manager if you don't need it. To see the sizes first: "what would a clean-up
+delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free about 25 GB.
+
+## What to say
+| You say | What happens |
+|---|---|
+| "edit this video: <path>" | the clean cut, checked, then Resolve opens with the edit one click away |
+| "edit the whole video" / "full edit" | the clean cut, directions and openings, B-roll, polish, the storyboard, then Resolve |
+| **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
+| "open it in Resolve" | Resolve starts with the latest edit in the button |
+| "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |
+| "make the Resolve copies" / "kept parts only" | the edit copies (Linux) |
+| **"done"** / "exported" | your export is found and the upload video made, then Claude asks about the clean-up |
+| **"clean up, keep the edit"** / **"delete the whole project"** | the clean-up (Claude shows the list and sizes first) |
+| "what would a clean-up delete?" | the list with sizes; nothing is deleted |
+| "let me review it" | the review studio in your browser (it makes its own small video to play) |
+| "add to my preferences: ..." | a line in CLAUDE.md, followed every time |
+
+## Keep your laptop happy: disk space and memory
+Video work is heavy. These habits avoid a full disk and crashes:
+- **Know the sizes.** Your phone's 4K 60 fps video is about 450 MB a minute. Edit copies are much bigger: about
+  2.8 GB a minute at 4K 60 fps in DNxHR LB, about three times that in DNxHR SQ. Resolve's export on Linux is about the
+  same as LB, or more (ProRes 422 HQ, Resolve's own suggestion, would be about 50 GB for a 5-minute 4K 60 fps video: the
+  EditKaro button picks a smaller one).
+- **Keep 20-30 GB free** before you start a video, more for long 4K ones. Claude shows the free space before every
+  big step.
+- **Clean up after every published video** ("clean up, keep the edit"). Don't let old projects pile up: on this laptop
+  one forgotten 4K project took 25 GB.
+- **Save a video file only when you need one:** Resolve already shows you the edit.
+- **One heavy job at a time:** transcription, edit copies, exports, a saved video. Don't export in Resolve while
+  Claude makes edit copies.
+- **Close heavy apps** (lots of Chrome tabs, games) while Claude works or Resolve exports.
+- On Windows, keep the EditKaro folder out of OneDrive (it would upload many GB).
 
 ## Things to know
-- **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file?
-  Put it back, or tell Claude the new path.
-- **Disk space:** edit copies are tens of GB per hour of video. Delete a project's `resolve/media/`
-  folder when the video is published (you can always make the copies again).
-- **The jump zoom:** clean.mp4 zooms in a little on every other piece, which hides the jumps
-  (your choice). The Resolve timeline has plain cuts: add zooms there if you like. After "polish it", the zooms (and
-  the punch-ins) come into Resolve too, with the one-click build.
-- **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models
-  the first time.
-- **Your preferences:** tell Claude "add to my preferences: ..." and it will follow it every time
-  (they live in CLAUDE.md under "My preferences").
+- **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file? Put it back,
+  or tell Claude the new path.
+- **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models (the first
+  time) and the B-roll it finds.
+- **Captions** come as a file (`resolve/captions.srt`): in Resolve File → Import → Subtitle; on YouTube Subtitles →
+  Upload file.
+- **Your preferences:** "add to my preferences: ..." and Claude follows it every time (CLAUDE.md, "My preferences").
 
 ## If something goes wrong
 | What you see | What to do |
 |---|---|
+| EditKaro isn't in Resolve's Scripts menu, or nothing happens when you click it | restart Resolve once; then [resolve.md](resolve.md), section 9 |
+| Resolve shows red "media offline" clips | on Linux the edit copies are missing (say "make the Resolve copies"), or a recording was moved; [resolve.md](resolve.md), section 5 |
+| "Your disk is nearly full" | say "what would a clean-up delete?" for this or an older project; empty the Trash |
+| The laptop froze or Chrome crashed during a step | close heavy apps and tell Claude "continue": it picks up where it stopped |
 | Claude says the GPU can't be used | it still works, slower. Ask Claude to run `python3 run.py gpu` and follow what it says |
-| A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line, so it learns the pattern |
-| Resolve shows red "media offline" clips | [resolve.md](resolve.md), "If the clips are offline" |
-| Resolve plays slowly | [resolve.md](resolve.md), troubleshooting (lower the playback resolution) |
-| The sound drifts out of sync in Resolve | the video has a variable frame rate: use the edit copies (Claude makes them) |
+| A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line |
+| Resolve plays slowly | [resolve.md](resolve.md), section 9 (lower the playback resolution) |
+| You pressed Ctrl+Z too often in Resolve | Edit → History → Open History Window, click the bottom line (only while Resolve is open); or click the EditKaro button again |

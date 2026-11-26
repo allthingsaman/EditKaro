@@ -486,68 +486,40 @@ Blue markers arrive with Phase 3. You can still do this by hand anywhere.
 
 ## 8. Make the video for YouTube
 
-To **render** means to turn the timeline into one finished video file. This happens on the
-**Deliver** page (the last button at the bottom).
+To **render** (export) means to turn the timeline into one finished video file. This happens on the
+**Deliver** page (the last button at the bottom). **The EditKaro button has already set it up** (0.11.0): the folder
+(`output/<project>/final/`), the file name (`<project>-final`) and the format. Workspace → Console shows what it
+chose and everything your Resolve can save.
 
 ### 8.1 On Windows or Mac
 
-1. Click **Deliver** at the bottom.
-2. At the top left (Render Settings), click the **YouTube** preset and choose **1080p**.
-3. Set **Filename** and **Location** (Browse).
-4. Click **Add to Render Queue** at the bottom of that panel.
-5. In the **Render Queue** on the right, click **Render All**.
-6. Upload the `.mp4` to YouTube.
+1. Click **Deliver** at the bottom. Check that your timeline ("v1 my edit", or your latest version) is the one open.
+2. The button chose **MP4, H.264**. Check the resolution and frame rate match your timeline.
+3. Click **Add to Render Queue**, then **Render All** in the Render Queue on the right.
+4. Tell Claude **"done"**: it checks the file and its loudness (a sound that is not at YouTube's -14 LUFS is evened,
+   the picture untouched) and gives you `<project>-upload.mp4`. Then it asks about the clean-up.
 
 ### 8.2 On Linux (the free version)
 
-**Plainly: the free Resolve on Linux can't make H.264 or H.265 video.**
+**Plainly: the free Resolve on Linux can't make H.264 or H.265 video, or AAC sound.**
 - Blackmagic's codec list says making H.264 or H.265 on Linux needs **Studio *and* an NVIDIA card**,
   both together. Your NVIDIA card alone isn't enough.
-- The YouTube preset uses H.264, so expect it to be missing or to fail.
-- Resolve could make AV1 with an NVIDIA card, but only on cards that have an AV1 encoder (RTX 40
-  series and newer). Your RTX 3050 doesn't.
+- Its Quick Export offers only **ProRes 422 HQ**, which is huge: about 50 GB for a 5-minute 4K 60 fps video.
 
-So you make a high-quality `.mov` in Resolve, then turn it into a YouTube MP4 with ffmpeg. That is one
-command.
+So Resolve makes one big, high-quality file, and EditKaro turns it into the MP4 you upload. **The button picks the
+big format by your free disk space** (it needs room for the big file and the MP4): ProRes 422 LT when there is
+plenty, then DNxHR SQ, DNxHR LB, ProRes 422 Proxy; when even that doesn't fit, it warns you in the Console: free up
+space first (ask Claude "what would a clean-up delete?" for an older project).
 
-**In Resolve:**
+1. Click **Deliver**. Check your timeline is open and the format (QuickTime, the codec the button chose).
+2. **Audio** tab: keep **Export Audio** ticked (Linear PCM).
+3. **Add to Render Queue**, then **Render All**.
+4. Tell Claude **"done"**. It runs `python run.py final <project>`: the picture becomes H.264 at YouTube's recommended
+   rates (on your NVIDIA card), the sound AAC at -14 LUFS with peaks at most -1 dBTP, and it checks the result:
+   `final/<project>-upload.mp4`. Then it asks before cleaning up (the big file can go then).
 
-1. Click **Deliver** at the bottom.
-2. At the top left, click **Custom Export**.
-3. **Video** tab:
-   - **Format:** QuickTime
-   - **Codec:** DNxHR SQ (or Apple ProRes 422 LT)
-   - **Resolution:** the same as your timeline (for example 1920 x 1080)
-   - **Frame rate:** the same as your timeline
-4. **Audio** tab: keep **Export Audio** ticked. **Codec:** Linear PCM.
-5. **File** tab: Filename, for example `my-review-master`. Location: for example your project's
-   `output` folder.
-6. **Add to Render Queue**, then **Render All** on the right.
-
-**Then, in a terminal, in the folder with that file:**
-
-```bash
-ffmpeg -i "my-review-master.mov" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "my-review-youtube.mp4"
-```
-
-What the parts mean:
-
-- `-c:v libx264 -preset slow -crf 18`: H.264 picture at very good quality. This is YouTube's
-  recommended codec.
-- `-pix_fmt yuv420p`: the colour format YouTube expects.
-- `-af loudnorm=I=-14:TP=-1.5:LRA=11`: evens the sound to -14 LUFS, the same loudness as
-  `clean.mp4`. If you already set the loudness yourself in Resolve, delete this part.
-- `-c:a aac -b:a 320k -ar 48000`: AAC sound at 48 kHz, YouTube's recommended sound.
-- `-movflags +faststart`: lets YouTube start processing sooner.
-
-It uses the processor (CPU), so a 20-minute video can take a while. To use the NVIDIA card instead
-(faster, the same settings EditKaro uses for `clean.mp4`), replace `-c:v libx264 -preset slow -crf 18`
-with `-c:v h264_nvenc -preset p6 -tune hq -rc vbr -cq 23 -b:v 0`.
-
-Upload `my-review-youtube.mp4`. You can delete the big `.mov` afterwards.
-
-(YouTube also accepts the DNxHR `.mov` directly, but it is huge, about 62 GB per hour at 1080p30, so
-uploading takes much longer.)
+(Without Claude: `python3 run.py final <project>` in the EditKaro folder does the same. Exported somewhere else?
+`python3 run.py final <project> --file "<path to your export>"`.)
 
 ---
 

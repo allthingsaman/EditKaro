@@ -11,6 +11,8 @@
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
     python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
+    python run.py final <project>              your export from Resolve -> the video you upload (0.12.0; --look)
+    python run.py cleanup <project>            what a clean-up would delete and keep (--keep-edit / --all --yes)
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
     python run.py qa <project>                 automatic checks of the result
@@ -38,6 +40,8 @@ COMMANDS = {
     'render': 'editkaro.render',
     'export': 'editkaro.export',
     'resolve': 'editkaro.handoff',
+    'final': 'editkaro.final',
+    'cleanup': 'editkaro.cleanup',
     'keep': 'editkaro.edits',
     'remove': 'editkaro.edits',
     'qa': 'editkaro.qa',

@@ -84,5 +84,159 @@ class Handoff(unittest.TestCase):
         self.assertIn('save the video', text)
 
 
+import shutil as _shutil  # noqa: E402
+import subprocess as _sp  # noqa: E402
+from editkaro import cleanup, final  # noqa: E402
+
+
+def make_export(path, seconds=2, codec='dnxhd'):
+    """A small export as the free Resolve on Linux makes it (DNxHR picture, PCM sound), or an MP4 (H.264, AAC)."""
+    v = ['-c:v', 'dnxhd', '-profile:v', 'dnxhr_lb', '-pix_fmt', 'yuv422p', '-c:a', 'pcm_s16le'] if codec == 'dnxhd' else \
+        ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac']
+    _sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s=320x240:r=25:d={seconds}', '-f', 'lavfi',
+             '-i', f'sine=f=440:d={seconds}:sample_rate=48000', '-af', 'volume=-20dB', '-shortest', *v, str(path)], check=True)
+
+
+@unittest.skipUnless(_shutil.which('ffmpeg') and _shutil.which('ffprobe'), 'no ffmpeg')
+class FinalVideo(unittest.TestCase):
+    """0.12.0: the export is found in the final folder (or elsewhere by name), checked, and the upload MP4 made."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.pdir = Path(self.tmp.name) / 'out' / 'demo'
+        (self.pdir / 'final').mkdir(parents=True)
+        self.project = {'title': 'demo', 'resolve': {'opened': '2000-01-01T00:00:00', 'seconds': 2.0,
+                                                     'final_dir': str(self.pdir / 'final'), 'name': 'demo-final',
+                                                     'timelines': ["v0 EditKaro - don't touch", 'v1 my edit'],
+                                                     'finished': None}}
+        (self.pdir / 'project.json').write_text(json.dumps(self.project), encoding='utf-8')
+        os.environ['EDITKARO_ENCODER'] = 'x264'
+
+    def tearDown(self):
+        os.environ.pop('EDITKARO_ENCODER', None)
+        self.tmp.cleanup()
+
+    def test_a_big_linux_export_becomes_the_upload_mp4(self):
+        make_export(self.pdir / 'final' / 'demo-final.mov')
+        with mock.patch.object(final, 'STABLE_S', 0.1):
+            lines = final.look(final.waiting(self.pdir.parent))
+        self.assertEqual(len(lines), 1)
+        self.assertIn('an export is ready', lines[0])
+        with mock.patch.object(final, 'STABLE_S', 0.0):
+            up = final.finish(self.pdir, quiet=True)
+        self.assertEqual(up, self.pdir / 'final' / 'demo-upload.mp4')
+        info = __import__('editkaro.common', fromlist=['probe']).probe(str(up))
+        self.assertEqual(info['codec'], 'h264')
+        self.assertEqual(info['audio'][0]['codec'], 'aac')
+        self.assertAlmostEqual(info['duration'], 2.0, delta=0.1)
+        lufs, tp = final.loudness(up)
+        self.assertAlmostEqual(lufs, -14.0, delta=1.0)
+        self.assertLessEqual(tp, -1.0)
+        p = json.loads((self.pdir / 'project.json').read_text(encoding='utf-8'))
+        self.assertEqual(p['resolve']['finished']['upload'], str(up))
+        self.assertEqual(final.waiting(self.pdir.parent), [])                   # nothing waits any more
+
+    def test_an_upload_ready_mp4_is_used_as_it_is(self):
+        make_export(self.pdir / 'final' / 'demo-final.mov')
+        with mock.patch.object(final, 'STABLE_S', 0.0):
+            up = final.finish(self.pdir, quiet=True)
+            again = final.make_upload(self.pdir, up, quiet=True)                 # already H.264 + AAC at -14 LUFS
+        self.assertEqual(again, up)
+
+    def test_a_half_written_file_is_left_alone(self):
+        f = self.pdir / 'final' / 'demo-final.mov'
+        f.write_bytes(b'\x00' * 4096)
+        ok, what = final.ready(f, 0)
+        self.assertFalse(ok)
+        self.assertIn('not readable yet', what)
+
+    def test_found_outside_the_final_folder_by_name(self):
+        home = Path(self.tmp.name) / 'home'
+        (home / 'Videos').mkdir(parents=True)
+        make_export(home / 'Videos' / 'v1 my edit.mov', seconds=1)
+        (home / 'Videos' / 'holiday.mp4').write_bytes(b'x')                     # not the export
+        c = final.candidates(self.pdir, self.project, home=home)
+        self.assertEqual([x['path'].name for x in c], ['v1 my edit.mov'])
+        self.assertEqual(c[0]['where'], 'elsewhere')
+
+
+class CleanUp(unittest.TestCase):
+    """0.12.0: what goes and what stays; never the final video, never a fresh export, never outside the project."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / 'out'
+        self.lib = Path(self.tmp.name) / 'lib'
+        self.pdir = self.out / 'demo'
+        for rel, size in (('resolve/media/Demo0.dnxhr_lb.mov', 5000), ('clean.mp4', 3000), ('preview.mp4', 2000),
+                          ('check/edit-sound.wav', 100), ('final/demo-final.mov', 4000), ('final/demo-upload.mp4', 500),
+                          ('timeline.json', 10), ('credits.md', 10)):
+            f = self.pdir / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b'x' * size)
+        (self.pdir / 'timeline.json').write_text(json.dumps({'media': {'m1': {
+            'edit_copy': str(self.pdir / 'resolve/media/Demo0.dnxhr_lb.mov')}}}), encoding='utf-8')
+        (self.pdir / 'broll').mkdir()
+        (self.pdir / 'broll' / 'finds.json').write_text('{"a": "yt:AAA", "b": "yt:SHARED"}', encoding='utf-8')
+        other = self.out / 'other'
+        other.mkdir()
+        (other / 'project.json').write_text('{}', encoding='utf-8')
+        (other / 'plan.json').write_text('{"x": "yt:SHARED"}', encoding='utf-8')
+        for aid in ('AAA', 'SHARED'):
+            (self.lib / 'yt' / aid).mkdir(parents=True)
+            (self.lib / 'yt' / aid / 'piece.mp4').write_bytes(b'y' * 700)
+        (self.lib / 'index.json').write_text(json.dumps({'version': 1, 'assets': {
+            'yt:AAA': {'source': 'youtube', 'folder': 'yt/AAA', 'used': [{'project': 'demo'}]},
+            'yt:SHARED': {'source': 'youtube', 'folder': 'yt/SHARED', 'used': [{'project': 'demo'}]}}}), encoding='utf-8')
+        self.project = {'sources': [{'path': '/home/me/raw.mp4'}], 'resolve': {'finished': {
+            'export': str(self.pdir / 'final/demo-final.mov'), 'upload': str(self.pdir / 'final/demo-upload.mp4')}}}
+        (self.pdir / 'project.json').write_text(json.dumps(self.project), encoding='utf-8')
+        self.patches = [mock.patch.object(cleanup, 'OUTPUT', self.out),
+                        mock.patch('editkaro.assets.library', return_value=self.lib)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def test_keep_the_edit(self):
+        gone, keep = cleanup.plan(self.pdir, 'keep_edit')
+        names = {g[1].name for g in gone}
+        self.assertEqual(names, {'media', 'clean.mp4', 'preview.mp4', 'check', 'demo-final.mov', 'AAA'})
+        self.assertIn(('your final video', self.pdir / 'final' / 'demo-upload.mp4'), keep)
+        freed = cleanup.run(self.pdir, 'keep_edit', quiet=True)
+        self.assertEqual(freed, 5000 + 3000 + 2000 + 100 + 4000 + 700)
+        self.assertTrue((self.pdir / 'final' / 'demo-upload.mp4').exists())
+        self.assertTrue((self.pdir / 'timeline.json').exists() and (self.pdir / 'broll' / 'finds.json').exists())
+        self.assertFalse((self.lib / 'yt' / 'AAA').exists())
+        self.assertTrue((self.lib / 'yt' / 'SHARED').exists())                 # another project uses it
+        ix = json.loads((self.lib / 'index.json').read_text(encoding='utf-8'))
+        self.assertEqual(list(ix['assets']), ['yt:SHARED'])
+        tl = json.loads((self.pdir / 'timeline.json').read_text(encoding='utf-8'))
+        self.assertIsNone(tl['media']['m1']['edit_copy'])                       # export makes the copies again
+        self.assertEqual(json.loads((self.pdir / 'project.json').read_text())['cleaned'][0]['how'], 'keep_edit')
+
+    def test_delete_all_but_the_final_video(self):
+        cleanup.run(self.pdir, 'all', quiet=True)
+        left = sorted(str(p.relative_to(self.pdir)) for p in self.pdir.rglob('*') if p.is_file())
+        self.assertEqual(left, ['credits.md', 'final/demo-upload.mp4', 'project.json'])
+
+    def test_a_fresh_export_and_a_shared_folder_are_never_deleted(self):
+        p = dict(self.project)
+        p['resolve'] = {}                                                       # `final` hasn't seen the export yet
+        (self.pdir / 'project.json').write_text(json.dumps(p), encoding='utf-8')
+        shared = Path(self.tmp.name) / 'shared-media'
+        shared.mkdir()
+        (shared / 'copy.mov').write_bytes(b'z' * 10)
+        _shutil.rmtree(self.pdir / 'resolve' / 'media')
+        (self.pdir / 'resolve' / 'media').symlink_to(shared)                    # resolve/media linked to another project's
+        cleanup.run(self.pdir, 'all', quiet=True)
+        self.assertTrue((self.pdir / 'final' / 'demo-final.mov').exists())
+        self.assertTrue((shared / 'copy.mov').exists())                         # only the link went
+        self.assertFalse((self.pdir / 'resolve').exists())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.12.0 (2026-11-26): your export, the video to upload, and the clean-up
+- **`python run.py final <project>`**: finds your export from Resolve (the folder the button set, then Videos,
+  Desktop, Downloads and your home folder: a video newer than the handoff with the project's or a timeline's name, or
+  about the edit's length), leaves a file Resolve is still writing alone (its size still growing, or unreadable), and
+  makes **`final/<project>-upload.mp4`**: an MP4 export that is already right is used as it is; another loudness gets
+  its sound evened to -14 LUFS (peaks at most -1 dBTP; the picture copied); a big export from the free Resolve on
+  Linux gets H.264 at YouTube's recommended upload rates (the NVIDIA encoder when it works; a closed GOP of half the
+  frame rate) and AAC sound. The result is checked (length, loudness, peaks). It stops when the disk lacks the room.
+- **`final --look`**: a quiet check Claude runs at the start of every session and when you say "done" / "exported":
+  which projects handed to Resolve have an export ready (or one still being written, or one found outside the final
+  folder). There is no watcher (the owner's choice: an edit may be exported days later); EditKaro can't see inside
+  Resolve, so it looks for the file.
+- **`python run.py cleanup <project>`** lists what each choice deletes and keeps, with sizes; nothing is deleted
+  without `--yes`, which Claude adds only after the owner's yes. **"Keep the edit"** (the suggested one, settings
+  `"cleanup": "keep_edit"`) deletes the edit copies, saved videos, the check sound, listening tests, left-over work
+  folders, your Resolve export once the upload video was made from it, and the B-roll downloads only this video uses
+  (shared ones stay; the library forgets the deleted ones); the plan files stay, so the edit can be built again.
+  **"All"** keeps only the final video, `credits.md` and `project.json`. Never touched: your recordings, an export
+  `final` hasn't checked yet, anything outside the project and the B-roll library (a linked `resolve/media` loses
+  only its link). On the Ramayana project "keep the edit" would free 25 GB.
+- **`docs/user-guide.md` is now "the best way to use EditKaro"** (the owner asked for a guide like ClipKaro's and
+  PostKaro's): the flow in one look, what to say ("save the video", "done", "clean up, keep the edit", "delete the
+  whole project"), the save points in Resolve, the export, and keeping the disk and memory safe.
+- Tests: 7 new (the upload MP4 from a Linux-style export, an MP4 used as it is, a half-written file, an export found
+  by name elsewhere, both clean-ups, the never-delete rules). 169 fast, 172 with the start-to-end runs.
+
 ## 0.11.0 (2026-11-26): Resolve first
 The owner's direction: DaVinci Resolve is where an edit is checked, finished and exported; a video file made before
 that (with purple cards still in it) is no use, and it fills the disk.

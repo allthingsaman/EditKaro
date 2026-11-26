@@ -148,10 +148,30 @@ old "v1" stay there; say so.
 When the owner corrects a decision in a way that is a pattern ("never cut my 'toh dosto'"), offer to
 add it to "My preferences" in CLAUDE.md, in his own words.
 
+## 7. After Resolve: the video to upload, then the clean-up (0.12.0)
+The owner finishes and exports in Resolve, maybe days later. EditKaro can't see inside Resolve; it looks for the file.
+- **When to look:** when he says "done", "exported", "render ho gaya", and once at the start of every session
+  (CLAUDE.md): `python3 run.py final --look` (a second or two; prints nothing when no export waits;
+  `final <project> --look` for one project). It says per project: an export is ready, is still being written, or
+  was found outside the final folder (then ask him if it is his export, and use `--file "<path>"`).
+- **An export is ready:** ask in one line: "I see your export (4:44, 13 GB). Shall I make the video to upload and then
+  clean up?" On yes: `python3 run.py final <project>` (a heavy job on a big export: background, alone). It makes
+  `final/<project>-upload.mp4` (H.264 at YouTube's rates, sound at -14 LUFS), or uses an MP4 export that is already
+  right as it is, and checks it. Report its path, length, size and loudness.
+- **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with
+  sizes (it deletes nothing). Show him the short version and suggest settings.json `"cleanup"` (default
+  `keep_edit`): "Clean up, keep the edit: frees 25 GB (edit copies 19 GB, the saved videos, Resolve's export, B-roll
+  only this video used); your upload video and the plan stay. Or delete the whole project except the video?" Only
+  after his yes: `cleanup <project> --keep-edit --yes` or `--all --yes`. His recordings are never touched; say that
+  the Resolve project then shows missing clips.
+- He asks for a clean-up before exporting: show the list, and say plainly that the Resolve edit then misses its clips
+  until `export --make-copies` runs again.
+
 ## Never
 - never change the order of what was said; never cut inside a word (the scripts enforce both);
 - never run `sudo`, never push, never use `gh`; commit only when asked, locally;
 - never commit or upload the owner's footage or anything in `output/`;
 - never start a long job (render of a long video, edit copies, re-transcription) the owner didn't ask for,
   except the steps of this workflow he started by asking for an edit;
-- never save a video file (`render`) he didn't ask for (0.11.0): Resolve is where the edit is finished.
+- never save a video file (`render`) he didn't ask for (0.11.0): Resolve is where the edit is finished;
+- never delete anything (`cleanup --yes`) without his yes in this conversation (0.12.0).

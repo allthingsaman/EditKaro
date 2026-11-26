@@ -12,6 +12,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit this video: /home/me/Videos/ramayana raw.mp4" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
+| "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
+| "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
@@ -113,6 +115,31 @@ its time and what goes there, the yellow markers, dips to add by hand. In Resolv
 makes the project, "v0 EditKaro - don't touch" and "v1 my edit" (see [resolve.md](resolve.md), section 5). A full edit
 waits for its approved storyboard (`--anyway`: "just open it"). It runs `export` first when the Resolve files are
 older than the cut, and stops when Linux edit copies are missing. Without Resolve it prints where to get it.
+
+### final: your export -> the video you upload (0.12.0)
+```
+python run.py final <project>                  # find your export, check it, make the upload MP4 when needed
+python run.py final --look                     # is any project's export ready? (Claude runs it when you start)
+python run.py final <project> --file "<path>"  # your export is somewhere else
+```
+It looks in the folder the EditKaro button set (`output/<project>/final/`), then in Videos, Desktop, Downloads and
+your home folder (a video newer than the handoff with the project's or a timeline's name, or about the edit's length).
+A file Resolve is still writing is left alone. It makes `final/<project>-upload.mp4`: an MP4 export that is already
+right (H.264 or H.265, AAC, -14 LUFS) is used as it is; another loudness gets its sound evened (the picture copied);
+a big export from the free Resolve on Linux gets H.264 at YouTube's recommended rates (the NVIDIA encoder when it
+works) and AAC sound at -14 LUFS, peaks at most -1 dBTP. The result is checked (length, loudness, peaks).
+
+### cleanup: free the disk after your export (0.12.0)
+```
+python run.py cleanup <project>                     # what each choice deletes and keeps, with sizes (deletes nothing)
+python run.py cleanup <project> --keep-edit --yes   # the big files go; the edit can be built again
+python run.py cleanup <project> --all --yes         # everything but the final video, credits.md, project.json
+```
+"Keep the edit" deletes the edit copies, saved videos, the check sound, listening tests, left-over work folders, your
+Resolve export once the upload video was made from it, and the B-roll downloads only this video uses (shared ones
+stay). It keeps the plan files, so `export --make-copies` can bring the edit back. Your recordings are never touched;
+a folder linked from another project (`resolve/media`) loses only the link; an export `final` hasn't seen yet is never
+deleted. Claude runs it with `--yes` only after you said yes.
 
 ### keep and remove: your changes
 ```
@@ -308,6 +335,7 @@ Your defaults. Change a value, save, and the next command uses it.
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
+| `cleanup` | `"keep_edit"` | 0.12.0: the clean-up Claude suggests after your export: `"keep_edit"` or `"all"` (it always asks first) |
 | `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |

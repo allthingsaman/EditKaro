@@ -49,7 +49,8 @@ See [docs/roadmap.md](docs/roadmap.md).
 1. Install: [docs/installation.md](docs/installation.md) (or open Claude Code here and say "install this repo").
 2. Install DaVinci Resolve: [docs/resolve.md](docs/resolve.md).
 3. Open Claude Code in this folder and say: `edit this video: "<path to your video>"`.
-4. Read [docs/user-guide.md](docs/user-guide.md): from raw footage to Resolve, step by step.
+4. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
+   export and the clean-up, step by step.
 
 ## For AI agents installing EditKaro
 Run `python install.py` (`python3` on Linux; `python3.13 install.py` on a Mac: Homebrew's default

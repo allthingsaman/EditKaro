@@ -303,3 +303,23 @@ video (qa, look, resolve) and then with one.
   your own changes in the old v1 are still there.
 - [ ] 🧪 **"Save the video"**: Claude makes clean.mp4 / preview.mp4 only then.
 
+## Your export and the clean-up (0.12.0)
+
+What it is: after you export in Resolve, tell Claude "done". It finds your export, makes the video to upload
+(`final/<project>-upload.mp4`: H.264, sound at YouTube's loudness) and asks whether to clean up: "keep the edit" (the
+big files go, the edit can be built again) or "delete the whole project" (only the final video stays).
+
+**How Claude tested it (26 Nov 2026):** a made-up export like the free Resolve on Linux makes (DNxHR, PCM sound)
+became an H.264 + AAC MP4 at -14 LUFS of the same length; an MP4 that is already right is used as it is; a half-written
+file is left alone; an export saved elsewhere is found by its name. The clean-up on a made-up project: the right files
+go, the final video, the plan files and B-roll another project uses stay, a linked folder loses only its link, an
+export not yet checked is never deleted. On your Ramayana project, only the list (nothing deleted): "keep the edit"
+would free 25 GB.
+
+- [x] ✅ **The upload MP4 from a Linux export; nothing deleted without --yes.** *The tests above.*
+- [ ] 🧪 **Your first real export:** export from the Deliver page the button set up, then say "done": does Claude find
+  it, make `<project>-upload.mp4`, and does it play and sound right (compare with Resolve)?
+- [ ] 🧪 **Days later, in a new chat:** export, close Claude, start a new chat: does Claude notice the export?
+- [ ] 🧪 **The clean-up:** say "clean up, keep the edit" on a finished video: the list and sizes first, then only after
+  your yes; your recordings and the upload video still there; how much space came back?
+
