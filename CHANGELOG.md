@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.1 (2026-11-26): nothing lost by Resolve first
+The owner asked: does not saving a video make EditKaro's editing any weaker? Checked: no deciding step (takes, cut,
+B-roll, polish, storyboard, look) ever read the saved video; only the review studio plays one, and it still makes its
+own. Two things the saved video carried were not reaching the final video, and now do:
+- **The jump zoom** (every other piece 8 % closer, the owner's preference) was drawn only into clean.mp4; the Resolve
+  timeline had plain jump cuts. It is now set in the Inspector of those clips (centred where render centres it), on an
+  edit without Phase 4's zooms. Way back: settings `"jump_zoom_resolve": false`.
+- **The checks of the finished file** (loudness, peaks, black picture: qa ran them on clean.mp4) now run on the video
+  you upload (`final`): a black stretch is listed unless it is a planned dip to black (a clip missing in Resolve shows
+  black).
+- Still drawn only by EditKaro's own renderer (a saved video): the pop-ups' fade-and-slide (Resolve: still pictures),
+  dips to black (Resolve: by hand, at the green markers) and burned-in captions on vertical videos (Resolve: import
+  `resolve/captions.srt`). Listed in docs/future-enhancements.md.
+- Tests: 173 (1 new).
+
 ## 0.12.0 (2026-11-26): your export, the video to upload, and the clean-up
 - **`python run.py final <project>`**: finds your export from Resolve (the folder the button set, then Videos,
   Desktop, Downloads and your home folder: a video newer than the handoff with the project's or a timeline's name, or

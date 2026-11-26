@@ -238,5 +238,26 @@ class CleanUp(unittest.TestCase):
         self.assertFalse((self.pdir / 'resolve').exists())
 
 
+class NoDowngrade(unittest.TestCase):
+    """0.12.1: what clean.mp4 had reaches Resolve too: the jump zoom on every other piece (the owner's preference)."""
+
+    def test_the_jump_zoom_in_resolve(self):
+        from editkaro import export
+        t = tl()
+        t['tracks']['V1'] = [{'media': 'm1', 'rec_f': 25 * k, 'len_f': 25, 'src_in': k * 2.0, 'src_out': k * 2.0 + 1.0,
+                              'rec_in': float(k)} for k in range(4)]
+        with mock.patch.object(export, 'settings', return_value={'jump_zoom': True, 'jump_zoom_scale': 1.08}):
+            z = [p['zoom'] for p in export.v1_pieces(t)]
+        self.assertEqual([x is not None for x in z], [False, True, False, True])
+        self.assertEqual(z[1]['scale'], 1.08)
+        self.assertAlmostEqual(z[1]['cy'], (0.08 * 0.40 + 0.5) / 1.08, places=3)     # where render's crop centres it
+        for off in ({'jump_zoom': False}, {'jump_zoom': True, 'jump_zoom_resolve': False}):
+            with mock.patch.object(export, 'settings', return_value=off):
+                self.assertEqual([p['zoom'] for p in export.v1_pieces(t)], [None] * 4)
+        t['zooms'] = []                                                          # polished: its own zooms only
+        with mock.patch.object(export, 'settings', return_value={'jump_zoom': True}):
+            self.assertEqual([p['zoom'] for p in export.v1_pieces(t)], [None] * 4)
+
+
 if __name__ == '__main__':
     unittest.main()

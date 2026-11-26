@@ -17,7 +17,8 @@ Then the video you upload, <project>-upload.mp4, next to your export:
   * an MP4 at another loudness: the sound is evened to -14 LUFS (peaks at most -1 dBTP), the picture copied as it is;
   * a big file from the free Resolve on Linux (DNxHR, ProRes; PCM sound): the picture made H.264 at YouTube's
     recommended rates (the NVIDIA encoder when it works), the sound evened to -14 LUFS as AAC.
-The upload video is checked (its length against your export, its loudness and peaks). Your export stays until you
+The upload video is checked as qa checked clean.mp4 (0.12.1): its length against your export, its loudness and
+peaks, and any black stretch (a clip missing in Resolve shows black; a planned dip to black is left out). Your export stays until you
 clean up (`python run.py cleanup <project>`; Claude asks first).
 """
 import argparse
@@ -261,16 +262,29 @@ def finish(pdir, file=None, quiet=False):
     if not ok:
         die(f'{export} is {info}: wait until Resolve has finished, then run it again')
     upload = make_upload(pdir, export, info, quiet=quiet)
-    lufs, tp = loudness(upload)
+    if not quiet:
+        print('-> checking the finished video (loudness, peaks, black picture) ...', flush=True)
+    from .qa import media_stats                         # 0.12.1: the checks qa ran on clean.mp4, on the real video now
+    ms = media_stats(upload)
+    lufs, tp, black = ms['lufs'], ms['peak'], ms['black']
     length = _length(upload)
+    dips = [d['t'] for d in (load_json(pdir / 'timeline.json', {}) or {}).get('transitions') or []]
+    odd = [(a, b) for a, b in black if not any(abs(a - t) < 1.0 for t in dips)]   # (a planned dip to black is fine)
     r = project.setdefault('resolve', {})
     r['finished'] = {'export': str(export), 'upload': str(upload), 'at': datetime.now().isoformat(timespec='seconds'),
-                     'seconds': round(length or 0, 3), 'lufs': lufs, 'peak': tp}
+                     'seconds': round(length or 0, 3), 'lufs': lufs, 'peak': tp,
+                     'black': [[round(a, 2), round(b, 2)] for a, b in odd]}
     save_json(pdir / 'project.json', project)
     if not quiet:
         print(f'-> the video to upload: {upload}')
         print(f'   {fmt_ts(length or 0)}, {fmt_size(upload.stat().st_size)}, {lufs if lufs is None else round(lufs, 1)} LUFS, '
               f'peaks {tp if tp is None else round(tp, 1)} dBTP')
+        for a, b in odd[:5]:
+            print(f'   ! black picture {fmt_ts(a)}-{fmt_ts(b)}: on purpose? (a clip missing in Resolve shows black)')
+        if lufs is not None and abs(lufs - LUFS) > LUFS_OK:
+            print(f'   ! loudness {lufs:.1f} LUFS, not {LUFS:.0f}')
+        if tp is not None and tp > MAX_TP:
+            print(f'   ! peaks at {tp:.1f} dBTP (the limit is {MAX_TP:.0f})')
         if upload != export:
             print(f'   your export ({export.name}, {fmt_size(export.stat().st_size)}) can go at the clean-up')
         print(f'next: clean up (python run.py cleanup {pdir.name}: Claude shows what goes and asks first)')

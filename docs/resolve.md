@@ -38,10 +38,11 @@ After `cut`, `render` and `export`, the folder `output/<project>/` holds:
 
 Two things to know:
 
-- **The zoom-ins at jump cuts are only in `clean.mp4`.** The Resolve timeline has plain cuts. Add
-  zooms in Resolve if you want them.
-- **The sound in Resolve is your original sound level.** It is not the evened -14 LUFS of
-  `clean.mp4`. Section 8 evens it at the end.
+- **The zoom-ins at jump cuts** (every other piece 8 % closer) are set in the Inspector of those clips (0.12.1), so you
+  can change or remove any of them (settings `"jump_zoom_resolve": false`: plain cuts). With the EditKaro button only;
+  `timeline.xml` brings them with "Use Sizing Information"; `timeline.otio` has none.
+- **The sound in Resolve is your original sound level** (the cleaned voice where it was noisy). EditKaro evens it to
+  YouTube's -14 LUFS at the end, when it makes the video to upload (section 8).
 
 ---
 

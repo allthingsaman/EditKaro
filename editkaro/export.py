@@ -251,19 +251,34 @@ def needs_copy(m):
     return m.get('kind') not in ('still', 'audio') and bool(m.get('fps'))
 
 
+def jump_zoom(timeline, k):
+    """0.12.1: the jump zoom in Resolve too (it was drawn only into clean.mp4, and with Resolve first a saved video is
+    rare): on an edit without Phase 4's zooms, every other piece 8 % closer (settings "jump_zoom_scale"), centred as
+    render centres it (a little above the middle), set in the Inspector, where you can change or remove it.
+    settings "jump_zoom_resolve": false = plain cuts in Resolve (before 0.12.1)."""
+    cfg = settings()
+    if timeline.get('zooms') is not None or not cfg.get('jump_zoom', True) or not cfg.get('jump_zoom_resolve', True) \
+            or k % 2 == 0:
+        return None
+    from .render import ZOOM_Y
+    s = float(cfg.get('jump_zoom_scale', 1.08))
+    return {'scale': s, 'cx': 0.5, 'cy': round(((s - 1) * ZOOM_Y + 0.5) / s, 4)} if s > 1.0 else None
+
+
 def v1_pieces(timeline):
-    """V1 for the Resolve files: each clip cut where a Phase 4 zoom starts or ends, with its zoom; the outro last."""
+    """V1 for the Resolve files: each clip cut where a Phase 4 zoom starts or ends, with its zoom (without Phase 4:
+    the jump zoom on every other piece, 0.12.1); the outro last."""
     fps = rate(timeline['fps'])
     zooms = timeline.get('zooms') or []
     out = []
-    for it in timeline['tracks']['V1']:
+    for k, it in enumerate(timeline['tracks']['V1']):
         a, b = it['rec_f'], it['rec_f'] + it['len_f']
         edges = sorted({a, b} | {z[k] for z in zooms for k in ('f0', 'f1') if a < z[k] < b})
         for x, y in zip(edges, edges[1:]):
             z = next((z for z in zooms if z['f0'] <= x and y <= z['f1'] and z['scale'] > 1.0), None)
             piece = dict(it, rec_f=x, len_f=y - x, src_in=round(it['src_in'] + float(Fraction(x - a) / fps), 6),
                          src_out=it['src_out'] if y == b else round(it['src_in'] + float(Fraction(y - a) / fps), 6))
-            piece['zoom'] = {'scale': z['scale'], 'cx': z['cx'], 'cy': z['cy']} if z else None
+            piece['zoom'] = {'scale': z['scale'], 'cx': z['cx'], 'cy': z['cy']} if z else jump_zoom(timeline, k)
             out.append(piece)
     o = timeline.get('outro')
     if o:

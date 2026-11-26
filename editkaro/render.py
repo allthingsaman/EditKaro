@@ -9,8 +9,8 @@ and AAC sound evened to -14 LUFS (YouTube's loudness) with a peak limiter. Alway
 original files (never from the Resolve edit copies).
 
 "jump zoom": a jump cut is a cut inside one continuous shot of you, so the picture jumps a little. A
-subtle zoom-in on every other piece hides the jump. It is only in clean.mp4: the Resolve timeline
-always gets plain cuts (add zooms there if you like). After Phase 4 (`polish --build`), the timeline's
+subtle zoom-in on every other piece hides the jump. 0.12.1: the Resolve timeline gets it too (an Inspector zoom on
+those clips; settings "jump_zoom_resolve": false = plain cuts there). After Phase 4 (`polish --build`), the timeline's
 own zooms are used instead (punch-ins centred on your face, and the jump zoom), here and in Resolve.
 
 How (memory stays small for any length): the picture is made in chunks of pieces, each one ffmpeg run

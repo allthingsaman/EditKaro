@@ -309,7 +309,8 @@ Your defaults. Change a value, save, and the next command uses it.
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
 | `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words) |
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
-| `jump_zoom` | `true` (your choice) | clean.mp4: every other piece 8 % closer, hiding the jumps |
+| `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |
+| `jump_zoom_resolve` | `true` | 0.12.1: the jump zoom in the Resolve timeline too (an Inspector zoom you can change); `false`: plain cuts there (as before) |
 | `jump_zoom_scale` | `1.08` | how far that zoom goes in |
 | `resolve_copies` | `"auto"` | edit copies: `auto` (Linux yes, Windows/macOS no), `yes`, `no` |
 | `edit_copy_codec` | `"dnxhr_sq"` (your choice) | `dnxhr_lb`, `dnxhr_sq`, `dnxhr_hq`, `prores_proxy`, `prores_lt`, `prores_422` |

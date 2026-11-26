@@ -51,7 +51,7 @@ section, never rewritten, so the history stays readable.
 | Question | Your answer | What it changed |
 |---|---|---|
 | Edit-copy quality for Resolve on Linux | **DNxHR SQ** ("good", YouTube-grade). About 52 GB per hour of 1080p at 25 fps (about 4x that for 4K); kept-parts-only copies are about a third smaller. | settings.json `"edit_copy_codec": "dnxhr_sq"`. EditKaro shows the size and asks before making copies. |
-| Jump zoom in clean.mp4 | **On** | settings.json `"jump_zoom": true`: every other piece of clean.mp4 is 8 % closer, which hides the jump. The Resolve timeline always has plain cuts. |
+| Jump zoom in clean.mp4 | **On** | settings.json `"jump_zoom": true`: every other piece of clean.mp4 is 8 % closer, which hides the jump. 0.12.1: in the Resolve timeline too (with Resolve first a saved video is rare), as an Inspector zoom; `"jump_zoom_resolve": false` = plain cuts there (before 0.12.1). |
 | Where you finish the edit, knowing Resolve 21 asks for 32 GB of memory and your laptop has 14 GB | **Resolve on Fedora** (via davincibox); Kdenlive if it is too slow | [resolve.md](resolve.md) has the Fedora steps and the tips for a smaller computer |
 | Your raw Ramayana footage | **not ready yet** | Phase 1 was tested on a made-up video and on your Hinglish voice sample (with one retake spliced in). The real test waits for the file. |
 
