@@ -5,13 +5,16 @@
   showed, a Python one didn't), so the one-click build is now **Lua** (`editkaro/resolve_build.lua`), which every
   Resolve runs. `export` writes the plan as `resolve/edit.setting` too (one Lua table; inside Resolve a script has no
   `io` and maybe no `dofile`, so it reads and writes with Resolve's own `bmd.readfile` / `bmd.writefile`; a first
-  version used `io` and stopped at once) and every step goes to `~/.cache/editkaro/resolve-build.log` as well as the
-  Console. Since some Resolve versions give scripts no way to read a file at all, `export` also writes the latest
-  plan **inside** the installed script, which then needs no file. The script goes into the
+  version used `io` and stopped at once). The owner's Resolve let scripts read and write **no** file at all (no
+  `io`, and `bmd.readfile` / `bmd.writefile` gave nothing either), so `export` writes the latest plan **inside** the
+  installed script, which needs no file; the log file is written only where Resolve allows it (not on the owner's
+  laptop): the Console always shows every step, its first line what the script can see. The script goes into the
   **Utility** scripts folder, listed on every page (before: Edit, listed only on the Edit page). The Python copy older
   exports put in Edit is removed. Restart Resolve once after the first export (it looks for scripts when it starts).
 - Tested with Resolve's own LuaJIT (fuscript) against a stand-in Resolve, without `io` and `dofile` as inside Resolve:
   every clip, marker and setting the same as the Python version, also when Resolve doesn't count a clip's end frame.
+- `docs/resolve.md` (When something goes wrong): "The EditKaro script isn't in the menu, or nothing happens when you
+  click it", what was found and a checklist for Linux, Windows and Mac; `docs/research.md` 15, the technical record.
 - Tests: 153 fast, 156 with the start-to-end runs (1 new).
 
 ## 0.10.1 (2026-11-25): the preview of a long 4K edit no longer runs out of memory

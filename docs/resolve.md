@@ -256,7 +256,8 @@ the whole timeline inside Resolve. `python run.py export <project>` puts it in R
 (on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`) and writes
 `output/<project>/resolve/edit.setting` (and `edit.json`, the same plan). It is a Lua script (0.10.2): every Resolve runs
 Lua scripts, while some (the free Resolve 21.2 on Linux) list no Python scripts at all. It sits in "Utility", so it is
-listed on every page.
+listed on every page, and your latest plan is written inside it, because Resolve may let scripts read no file. If it
+isn't in the menu or nothing happens: section 9, "The EditKaro script isn't in the menu".
 
 1. **The first time only: restart Resolve** after the export. Resolve looks for scripts only when it starts.
 2. Make (or open) a project. Set its resolution and frame rate first (4.2).
@@ -592,6 +593,56 @@ recording, and Resolve drifts on such files.
 ### Clips offline (red)
 
 See [section 5, "If clips are red"](#if-clips-are-red-or-say-media-offline).
+
+### The EditKaro script isn't in the menu, or nothing happens when you click it
+
+This happened on your laptop (Fedora 43, the free DaVinci Resolve 21.2, 26 Nov 2026). It took four rounds to find,
+so here is the whole story and what to do if it ever comes back, on Linux, Windows or a Mac.
+
+**What we found** (details for Claude: `docs/research.md`, section 15):
+
+| What you see | Why | What EditKaro does about it now |
+|---|---|---|
+| Workspace → Scripts → Edit says **"No Scripts"** while you are on the **Cut** page | Resolve lists scripts from its "Edit" folder only on the **Edit** page | the script is in the **"Utility"** folder, which Resolve lists on **every** page |
+| Even on the Edit page: **"No Scripts"**, though the file is there | this Resolve **doesn't list Python scripts at all** (a Lua test script showed up, a Python one didn't), even though Resolve 21.2 comes with its own Python | the script is **Lua** (`EditKaro.lua`), which every Resolve runs |
+| EditKaro is in the menu, you click it, **nothing happens** | inside Resolve, a script **can't read or write files**: Lua's file tools (`io`) are missing, and Resolve's own (`bmd.readfile`) didn't work either | `export` writes your whole plan **inside** the script, so it needs no file |
+
+**If it happens again: check these in order.**
+
+1. **Did you restart Resolve after the first export?** Resolve looks for scripts only when it starts. (After later
+   exports no restart is needed: the menu entry stays the same, Resolve reads the file fresh each time you click.)
+2. **Is the file there?** It should be:
+   - Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`
+   - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\EditKaro.lua`
+     (paste that into the File Explorer address bar)
+   - Mac: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/EditKaro.lua`
+
+   If it's missing, run `python run.py export <project>` again: it puts the script there.
+3. **Open the Console first, then click EditKaro.** Workspace → Console (or **F6**), leave it open, then Workspace →
+   Scripts → EditKaro. The first line says what the script can see, for example
+   `started (Lua 5.1; resolve table, ... io nil)`, and every step and any error follow. **Send Claude a screenshot of
+   it.** A line `resolve nil` (and no other way found) means Resolve didn't give the script its connection: tell
+   Claude, that is new.
+4. **Look in Resolve's own log** when the Console shows nothing: a crashing script writes its error there, with the
+   line number (that is how `attempt to index global 'io'` was found). Search it for `EditKaro`:
+   - Linux: `~/.local/share/DaVinciResolve/logs/ResolveDebug.txt` (checked on your laptop);
+   - Windows and Mac: **Help → Create Diagnostics Log on Desktop** (on a Mac the menu is called **DaVinci Resolve**)
+     saves a ZIP of all of Resolve's logs to your desktop; `ResolveDebug.txt` is inside. (Where the log itself lives on
+     Windows and Mac wasn't confirmed: a guide names `~/Library/Application Support/Blackmagic Design/DaVinci
+     Resolve/Logs` on a Mac. The ZIP always works.)
+5. **Test what kinds of script your Resolve runs.** Ask Claude to put two one-line test scripts (one Lua, one
+   Python) in the Utility folder, restart Resolve, and look at Workspace → Scripts: the ones listed are the ones it
+   runs. (Clicking the Lua test only prints one line in the Console.)
+6. **The way that never needs a script:** File → Import → Timeline → `resolve/timeline.xml`, ticking "Automatically
+   import source clips into media pool" and **"Use Sizing Information"** (section 5). Everything comes in: cuts with
+   their zooms, B-roll and the purple cards, text, sounds, markers. Only the tracks have no names.
+
+**On Windows, think of it the same way.** Nothing above is Linux-only: the menu rules (Utility on every page, a page's
+folder only on that page) and the locked-down scripts are Resolve's own, so the Lua script with the plan inside works
+the same. Two Windows differences: you don't need edit copies (Resolve on Windows reads phone video directly:
+`export <project> --originals`), and Resolve may list Python scripts there (Windows Resolve ships its own Python too):
+the Lua one still works. Not yet tried on Windows: a file path with Hindi letters in it (if a clip comes in offline,
+rename the folder to English letters and export again).
 
 ### No coloured markers, or no notes
 

@@ -711,3 +711,39 @@ to -3 dB). A blind listening test (three letters, the same loudness): the owner 
 librosa only for its STFT; the same steps in numpy match its output to 77 dB below the signal), on recordings measured
 as noisy (voice less than 15 dB above the background), the cleaned voice set back to its own loudness.
 
+## 15. The one-click script in the owner's Resolve (26 Nov 2026)
+
+**Setup:** Fedora 43, DaVinci Resolve 21.2 (free), installed in `/opt/resolve`; it ships its own Python 3.14.4
+(`/opt/resolve/bin/ResolvePython`) and LuaJIT 2.1 (`/opt/resolve/libs/Fusion/fuscript`). Resolve's README
+(`/opt/resolve/Developer/Scripting/README.md`): scripts are found when Resolve starts, in `Fusion/Scripts/<folder>`
+of the per-user folder (Linux `~/.local/share/DaVinciResolve`, Windows `%APPDATA%\Blackmagic Design\DaVinci
+Resolve\Support`, Mac `~/Library/Application Support/Blackmagic Design/DaVinci Resolve`); `Utility` is listed on
+every page, `Edit` / `Color` / `Deliver` only on that page, `Comp` / `Tool` on the Fusion page.
+
+**What happened, in order:**
+1. `EditKaro.py` in `Scripts/Edit`, the owner on the Cut page: Workspace > Scripts > Edit > "No Scripts".
+2. On the Edit page: still "No Scripts". The file was ASCII, parsed with Resolve's own Python, the path map in
+   `Fusion/Profiles/Default/Fusion.prefs` was the default (`Scripts:` = `UserPaths:Scripts`), Fusion's script settings
+   default (`PythonVersion = 3`), and `ResolveDebug.txt` said nothing.
+3. Test scripts in `Utility` (a one-line Lua, a one-line Python, a copy of EditKaro.py), Resolve restarted: **only the
+   Lua test was listed.** This Resolve lists no Python scripts. Why is not known (not a missing Python: it ships one).
+4. `EditKaro.lua` (the same steps in Lua) in `Utility`: listed; clicked, nothing. `ResolveDebug.txt`:
+   `EditKaro.lua:22: attempt to index global 'io' (a nil value)`: **menu scripts get no `io` library** (in `fuscript`
+   outside Resolve, `io`, `os`, `dofile`, `loadstring` and `bmd.readfile` / `bmd.writefile` all exist; inside, not).
+5. Reading the plan and writing the log with `bmd.readfile` / `bmd.writefile`: no error, no log file, no timeline: the
+   script could read no file this way either (`bmd` missing, or its file functions blocked; the Console line that
+   would say which wasn't captured).
+6. **The plan written inside the installed script** (`local EMBEDDED_PLAN = {...}`, by every `export`): it worked; the
+   timeline was built (11 text, 30 on V2 with the 6 purple cards, 32 voice clips, the sound effect, the markers).
+
+**Kept:** the script is Lua, in `Utility`, the plan inside it (a file is still tried second, for a Resolve that allows
+it); its first Console line names what it can see (`resolve`, `Resolve`, `fusion`, `app`, `bmd`, `io`); `resolve` is
+found as the global, then `Resolve()`, then `fusion:GetResolve()` / `app:GetResolve()`, then `bmd.scriptapp`. The test
+runs the script in Resolve's own LuaJIT (`fuscript -l lua`) with a stand-in Resolve and with `io`, `dofile` and `bmd`
+taken away (`rawset(_G, ...)`: fuscript keeps each chunk's globals apart, so the stand-in goes into `_G` itself). The
+Python script (`resolve_build.py`) stays, for running from a terminal with Resolve Studio.
+
+**Not known yet:** whether Windows and Mac Resolve list Python scripts (both ship their own Python); whether `bmd`
+file functions work there; Hindi letters in a media path through Lua's `ImportMedia` on Windows. The Lua script with
+the plan inside covers all of these.
+
