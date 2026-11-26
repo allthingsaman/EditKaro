@@ -82,3 +82,6 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# local plans (name other creators; never on GitHub)
+docs/plan-pro-editor.md
