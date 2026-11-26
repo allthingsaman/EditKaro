@@ -424,7 +424,7 @@ class FakeResolve:
         self.imported, self.appended, self.markers, self.tracks = [], [], [], {'video': 1, 'audio': 1}
         self.settings, self.names, self.deleted = {}, {}, []
         self.projects, self.current, self.saved, self.duplicated = list(projects), current, 0, []
-        self.render, self.format_codec, self.tl, self.pool_files = {}, None, {}, {}
+        self.render, self.format_codec, self.tl, self.pool_files, self.linked = {}, None, {}, {}, []
         self.formats = dict(self.FORMATS) if formats is None else formats
         fake = self
 
@@ -456,6 +456,10 @@ class FakeResolve:
 
             def DeleteClips(self, items):
                 fake.deleted += items
+
+            def SetClipsLinked(self, items, on):            # 0.14.0: a picture and its cleaned voice
+                fake.linked.append(([(i.kind, i.info['recordFrame']) for i in items], on))
+                return True
 
         class Clip:
             def __init__(self, path):
@@ -594,6 +598,7 @@ local timeline = {
   SetTrackName = function(self, k, i, n) log.names[k .. i] = n end,
   AddMarker = function(self, f, c, n, note, d) log.markers[#log.markers + 1] = {f, c, n, note, d} return true end,
   DeleteClips = function(self, items) log.deleted = log.deleted + #items end,
+  SetClipsLinked = function(self, items, on) if #items == 2 and on then log.linked = (log.linked or 0) + 1 end return true end,
   DuplicateTimeline = function(self, name) log.duplicated = name return {GetName = function() return name end} end}
 -- 0.11.0: media pool folders that remember their clips (a second build imports nothing twice)
 local files = {}
@@ -685,6 +690,7 @@ print("PROJECT\\t" .. tostring(log.made) .. "\\t" .. tostring(log.loaded) .. "\\
 print("TIMELINES\\t" .. table.concat(log.timelines, "|") .. "\\t" .. tostring(log.duplicated) .. "\\t"
       .. tostring(log.current_timeline))
 print("IMPORTED\\t" .. tostring(log.imported))
+print("LINKED\\t" .. tostring(log.linked or 0))
 print("DELIVER\\t" .. tostring(log.format) .. "\\t" .. tostring(log.render.TargetDir) .. "\\t"
       .. tostring(log.render.CustomName) .. "\\t" .. tostring(log.render.SelectAllFrames))
 """

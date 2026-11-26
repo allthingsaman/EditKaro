@@ -74,6 +74,15 @@ def norm(s):
     return ''.join(ch for ch in str(s or '').lower() if ch.isalnum())
 
 
+def pathkey(p):
+    """0.14.0: a file's key: a Windows path (C:\\... or \\\\server\\...) the same with either slash and in any case, as
+    Windows treats it; others as they are."""
+    p = str(p or '')
+    if (len(p) > 2 and p[0].isalpha() and p[1] == ':' and p[2] in '\\/') or p.startswith('\\\\'):
+        return p.replace('\\', '/').lower()
+    return p
+
+
 def clips_by_path(folder):
     """The clips already in a media pool folder, by their file: a second build imports nothing twice."""
     out = {}
@@ -81,7 +90,7 @@ def clips_by_path(folder):
         for c in folder.GetClipList() or []:
             p = c.GetClipProperty('File Path')
             if isinstance(p, str) and p:
-                out[p] = c
+                out[pathkey(p)] = c
     except Exception:
         pass
     return out
@@ -143,8 +152,8 @@ def build(resolve, plan):
     paths = sorted({c['path'] for c in plan['clips']})
     items, known = {}, clips_by_path(folder)
     for p in paths:
-        if p in known:
-            items[p] = known[p]
+        if pathkey(p) in known:
+            items[p] = known[pathkey(p)]
             continue
         got = pool.ImportMedia([p]) or []
         if got:
@@ -169,7 +178,7 @@ def build(resolve, plan):
     for kind, names in (('video', plan.get('video_names') or []), ('audio', plan.get('audio_names') or [])):
         for k, n in enumerate(names, 1):
             timeline.SetTrackName(kind, k, n)
-    end_fix, failed, zoomed = None, [], 0
+    end_fix, failed, zoomed, links = None, [], 0, {}
     for c in sorted(plan['clips'], key=lambda c: (c['track_kind'] != 'video', c['track'], c['record'])):
         mpi = items.get(c['path'])
         if not mpi:
@@ -195,6 +204,21 @@ def build(resolve, plan):
                 zoomed += 1
             if c.get('color'):
                 it.SetClipColor(c['color'])
+            if c.get('link'):                           # 0.14.0: the picture and its cleaned voice, linked below
+                links.setdefault(c['link'], []).append(it)
+    # 0.14.0: a picture and its cleaned voice (Resolve reads your original files, whose own sound is the noisy one) are
+    # linked, so they move and trim together like a clip with its own sound
+    groups = [g for g in links.values() if len(g) > 1]
+    linked = 0
+    for g in groups:
+        try:
+            linked += 1 if timeline.SetClipsLinked(g, True) else 0
+        except Exception:
+            pass
+    if groups:
+        say('the voice track plays the cleaned voice: %d of %d clips linked to their picture%s'
+            % (linked, len(groups), ' (select a picture and its voice, right-click > Link Clips)' if linked < len(groups)
+               else ''))
     for m in plan['markers']:
         timeline.AddMarker(m['frame'], COLORS.get(m['color'], 'Red'), m['name'], m['note'], max(1, m['duration']))
     say('built "%s": %d clips, %d zooms and boxes set, %d markers' % (name, len(plan['clips']) - len(failed), zoomed,

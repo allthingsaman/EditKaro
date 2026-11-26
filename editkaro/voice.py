@@ -247,6 +247,43 @@ def sound_of(pdir, media):
     return wav if wav and Path(wav).exists() else media['path']
 
 
+def resolve_sound(pdir, media, quiet=True):
+    """0.14.0: a recording's cleaned voice, ready for DaVinci Resolve's voice track (A1) when Resolve reads the original
+    files (Windows and Mac; Linux with --originals): resolve/media/voice-part-NN.wav, 48 kHz 16-bit stereo through the
+    same limiter as the edit copies, so A1 sounds as it does from a Linux edit copy (a stereo file on Resolve's stereo
+    track; the cleaned voice itself is mono float and may peak over full scale). The limiter's look-ahead is taken back
+    (latency=1): the voice stays on the very sample it was said. None when the recording has no cleaned
+    voice. Made again when the cleaned voice changes; when Resolve holds the old one open (Windows), it stays."""
+    import os
+    src = sound_of(pdir, media)
+    if src == media['path']:
+        return None
+    src = Path(src)
+    out = Path(pdir) / 'resolve' / 'media' / f'voice-{src.stem}.wav'
+    if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+        return str(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.stem + '.tmp.wav')
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(src), '-ac', '2', '-af',
+                        'alimiter=limit=0.97:level=false:latency=1', '-c:a', 'pcm_s16le', '-ar', str(SR), str(tmp)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        print(f'   ! the cleaned voice could not be made ready for Resolve ({r.stderr.strip()[-200:]}): Resolve plays '
+              'the recording\'s own sound')
+        return str(out) if out.exists() else None
+    try:
+        os.replace(tmp, out)
+    except PermissionError:                             # Windows: Resolve has the earlier one open
+        tmp.unlink(missing_ok=True)
+        print(f'   ! {out.name} is open in DaVinci Resolve: it keeps the voice as it was cleaned before. Close Resolve '
+              'and run export again for the new one.')
+        return str(out)
+    if not quiet:
+        print(f'   {out.name}: the cleaned voice for Resolve\'s voice track')
+    return str(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')

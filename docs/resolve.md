@@ -101,12 +101,20 @@ the fallback ([research.md](research.md), section 2).
 
 1. Download **DaVinci Resolve** (free) for **Windows** from
    https://www.blackmagicdesign.com/products/davinciresolve (same form as above).
-2. Run the installer. Keep the default choices. Restart if asked.
+2. Run the installer. Keep the default choices (the folder `C:\Program Files\Blackmagic Design\DaVinci Resolve`, where
+   EditKaro looks for it). Installed somewhere else? Write the path of `Resolve.exe` into `settings.json` as
+   `"resolve_app"` (0.14.0). Restart if asked. No commands, no password: it is a normal installer.
 3. Keep your NVIDIA driver up to date. Resolve 21 asks for the NVIDIA **Studio** driver 581.57 or
    newer.
 4. **No edit copies are needed.** On Windows, Resolve reads your phone files directly.
    `python run.py export <project>` points the timeline at your original files.
    - If your recording has a variable frame rate, EditKaro makes copies anyway and tells you why.
+   - If your recording was noisy and EditKaro cleaned its voice, the voice track (A1) plays the **cleaned voice**: a
+     sound file `output/<project>/resolve/media/voice-part-01.wav` next to your video, linked to the picture so they
+     move together (0.14.0; on Linux the edit copies carry the cleaned voice). The way back: settings
+     `"resolve_clean_voice": false`.
+5. `python run.py resolve <project>` starts Resolve for you (from its own folder, so it stays open when Claude's
+   terminal closes).
 
 **Important:** run EditKaro on the **same system you edit on**. A timeline made on Fedora points to
 Fedora's folders (`/home/...`), which Windows can't see. If you edit on Windows, run EditKaro on
@@ -255,7 +263,8 @@ This matters before you trim (section 7).
 The surest way in is a button that builds the whole edit inside Resolve. When Claude finishes an edit it runs
 `python run.py resolve <project>`: that puts the edit into the button, **starts Resolve for you** and lists what is
 left for you to do. (The button lives in Resolve's Scripts folder; on Linux
-`~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`. It is a Lua script, 0.10.2: every Resolve runs
+`~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`, on Windows
+`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\EditKaro.lua`. It is a Lua script, 0.10.2: every Resolve runs
 Lua scripts, while some, like the free Resolve 21.2 on Linux, list no Python scripts at all. Your latest edit is
 written inside it, because Resolve may let scripts read no file. If it isn't in the menu or nothing happens: section
 9, "The EditKaro script isn't in the menu".)
@@ -277,7 +286,8 @@ written inside it, because Resolve may let scripts read no file. If it isn't in 
    - **V2 "B-roll"**: the B-roll (a side picture sits in its box beside you), and purple cards where a picture is still needed;
    - **V3 "Text"**: the text pop-ups, as see-through pictures;
    - **V4 "Logo"**: your logo;
-   - **A1 "Voice"**, **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
+   - **A1 "Voice"** (the cleaned voice when your recording was noisy and Resolve reads your original files, linked to
+     its picture), **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
    - every marker with its colour, note and length.
 5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers"), what this
    Resolve can save, and anything it couldn't place.
@@ -294,7 +304,8 @@ track and marker, but not the zooms.)
 **Offline** means Resolve can't find the file at the place the timeline says. Try these in order:
 
 1. **Check the files are still there.** On Linux: `output/<project>/resolve/media/`. On Windows or
-   Mac: your original recording.
+   Mac: your original recording (and, for a cleaned voice, `output/<project>/resolve/media/voice-part-NN.wav`: after
+   a clean-up, `python run.py export <project>` makes it again).
 2. **Relink** (point Resolve at the files again):
    1. In the Media Pool, select the offline clips.
    2. Right-click and choose **Relink Selected Clips…**. In some versions there is a red chain-link
@@ -621,8 +632,10 @@ so here is the whole story and what to do if it ever comes back, on Linux, Windo
 folder only on that page) and the locked-down scripts are Resolve's own, so the Lua script with the plan inside works
 the same. Two Windows differences: you don't need edit copies (Resolve on Windows reads phone video directly:
 `export <project> --originals`), and Resolve may list Python scripts there (Windows Resolve ships its own Python too):
-the Lua one still works. Not yet tried on Windows: a file path with Hindi letters in it (if a clip comes in offline,
-rename the folder to English letters and export again).
+the Lua one still works. Not yet tried on Windows (0.14.0 was checked by reading and by tests that pretend to be
+Windows): a file path with Hindi letters in it (if a clip comes in offline, rename the folder to English letters and
+export again), and Resolve giving a file's path back with other slashes or capitals (the button treats
+`C:\Users\...` and `c:/users/...` as the same file, so a second click imports nothing twice).
 
 ### No coloured markers, or no notes
 
@@ -636,6 +649,16 @@ Resolve on Linux is still on the to-test list.
 | "Unsupported GPU processing mode" | `sudo setsebool -P container_use_devices=true`, then start Resolve again |
 | "unresolvable CDI devices" | `sudo systemctl restart nvidia-cdi-refresh.service`, then start Resolve again |
 | Resolve doesn't use the NVIDIA card any more | Restart the computer. If it stays, tell Claude |
+
+### Windows-only messages (0.14.0)
+
+| Message | What to do |
+|---|---|
+| "DaVinci Resolve is not installed" though it is | it is in another folder: write the path of `Resolve.exe` into `settings.json` as `"resolve_app"` |
+| The clean-up says "N file(s) could not be deleted: another program has them open" | close Resolve (and any video player), then say "clean up" again: Windows can't delete a file a program has open |
+| "... is open in another program (DaVinci Resolve or a video player?)" | the same: close it and run the step again |
+| "voice-part-01.wav is open in DaVinci Resolve: it keeps the voice as it was cleaned before" | close Resolve and say "export again": the newly cleaned voice comes in |
+| Resolve doesn't start by itself | start it from the Start menu; then Workspace → Scripts → EditKaro as usual |
 
 When you ask for help, give Claude the exact message, and what you clicked just before it.
 

@@ -220,7 +220,8 @@ def search_copy(vid):
 
 def _codec(path):
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name',
-                        '-of', 'csv=p=0', str(path)], capture_output=True, text=True)
+                        '-of', 'csv=p=0', str(path)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     return (r.stdout or '').strip()
 
 

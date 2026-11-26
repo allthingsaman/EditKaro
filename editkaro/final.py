@@ -30,7 +30,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, save_json
+from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, replace_file, save_json
 
 VIDEO_EXT = {'.mp4', '.mov', '.mxf', '.mkv', '.m4v'}
 MP4_VIDEO = {'h264', 'hevc'}
@@ -74,7 +74,7 @@ def _opened(info):
 def _length(path):
     try:
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         return float(r.stdout.strip())
     except (ValueError, OSError, subprocess.SubprocessError):
         return None
@@ -97,10 +97,14 @@ def candidates(pdir, project, home=None):
     home = Path(home or Path.home())
     names = [n.lower() for n in [Path(pdir).name, project.get('title'), info.get('name')] + list(info.get('timelines') or [])
              if n]
-    for folder in (home / 'Videos', home / 'Desktop', home / 'Downloads', home):
+    for folder in export_folders(home):
         if not folder.is_dir():
             continue
-        for f in folder.iterdir():
+        try:
+            listing = list(folder.iterdir())
+        except OSError:                                  # (a folder you may not read)
+            continue
+        for f in listing:
             try:
                 if not f.is_file() or f.suffix.lower() not in VIDEO_EXT or f.stat().st_mtime < since:
                     continue
@@ -112,6 +116,47 @@ def candidates(pdir, project, home=None):
             if named or (length and want and abs(length - want) <= NEAR * want):
                 out.append({'path': f, 'where': 'elsewhere', 'size': f.stat().st_size, 'mtime': f.stat().st_mtime})
     return sorted(out, key=lambda c: -c['mtime'])
+
+
+WIN_SHELL_FOLDERS = ('My Video', 'Desktop', '{374DE290-123F-4565-9164-39C4925E467B}')   # Videos, Desktop, Downloads
+
+
+def windows_folders(read=None):
+    """0.14.0: where Windows really keeps your Videos, Desktop and Downloads: OneDrive often moves Desktop (and Videos)
+    to C:\\Users\\<you>\\OneDrive\\..., and you can move any of them to another drive. Read from the registry (the
+    "User Shell Folders" Windows itself uses); read: a stand-in for the tests."""
+    if read is None:
+        def read(name):
+            import winreg
+            key = r'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
+                return winreg.QueryValueEx(k, name)[0]
+    out = []
+    for name in WIN_SHELL_FOLDERS:
+        try:
+            v = read(name)
+        except (OSError, ImportError):
+            continue
+        if v:
+            out.append(Path(os.path.expandvars(v)))
+    return out
+
+
+def export_folders(home, windows=None):
+    """Where to look for an export outside the final folder, in order: Videos, Desktop, Downloads and your home folder;
+    on Windows first where Windows really keeps them (OneDrive, another drive), and OneDrive's own Videos and Desktop."""
+    win = os.name == 'nt' if windows is None else windows
+    places = [home / 'Videos', home / 'Desktop', home / 'Downloads', home]
+    if win:
+        one = [Path(os.environ[k]) for k in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') if os.environ.get(k)]
+        places = windows_folders() + places[:3] + [o / sub for o in one for sub in ('Videos', 'Desktop')] + places[3:]
+    seen, out = set(), []
+    for p in places:
+        key = os.path.normcase(str(p))
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
 
 
 def ready(path, wait=None):
@@ -164,7 +209,8 @@ def loudness(path):
     """(integrated LUFS, true peak dBTP) of a file's sound, or (None, None)."""
     import re
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-vn', '-af',
-                        'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True)
+                        'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     i = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)
     p = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', r.stderr)
     return (float(i[-1]) if i else None), (float(p[-1]) if p and p[-1] != '-inf' else None)
@@ -172,7 +218,7 @@ def loudness(path):
 
 def _ffmpeg(args, quiet):
     cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y'] + ([] if quiet else ['-stats']) + [str(a) for a in args]
-    r = subprocess.run(cmd, stderr=subprocess.PIPE if quiet else None, text=True)
+    r = subprocess.run(cmd, stderr=subprocess.PIPE if quiet else None, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         die('ffmpeg failed' + (':\n' + '\n'.join((r.stderr or '').strip().splitlines()[-8:]) if quiet else ''))
 
@@ -235,7 +281,7 @@ def make_upload(pdir, export, info=None, quiet=False):
         got = _length(tmp)
         if got is None or abs(got - dur) > 0.15:
             die(f'the upload video is {got} s long, your export {dur:.2f} s: something went wrong (kept in {work})')
-        tmp.replace(upload)
+        replace_file(tmp, upload)                       # (Windows: not while a player has the old one open)
     finally:
         if upload.exists():
             shutil.rmtree(work, ignore_errors=True)

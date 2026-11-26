@@ -14,7 +14,8 @@ Resolve; 0.10.0 voice cleanup (`voice`, DPDFNet, chosen by ear); 0.10.2 the one-
 first**: no video saved unless asked, `resolve` opens Resolve, the button makes its own project, "v0"/"v1" timelines and
 sets the Deliver page; 0.12.0 `final` (finds the export, makes the upload MP4) and `cleanup` (always asked); 0.12.1 the
 jump zoom in Resolve, the finished-file checks in `final`; 0.13.0 `post` (texts, chapters, the Instagram teaser through
-ClipKaro, PostKaro 0.11). Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
+ClipKaro, PostKaro 0.11); 0.14.0 Windows (checked by reading and tests; the cleaned voice reaches Resolve without edit
+copies; the owner's first real Windows run: `docs/test.md`, "Windows"). Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
 asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
 the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and

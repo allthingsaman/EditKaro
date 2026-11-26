@@ -100,7 +100,10 @@ They are big. **Ask before making them**, with the size and the free disk space 
 about 26 GB, but then removed takes can't be dragged back in Resolve.)" On yes:
 `python3 run.py export <project> --make-copies` (add `--used-only` for kept parts only; it cleans a noisy voice first:
 `voice`, 0.10.0; report it). It's a heavy job: background, alone. On Windows/macOS no copies are needed
-(`export <project> --originals`). `resolve` stops and says so when the copies are missing.
+(`export <project> --originals`). `resolve` stops and says so when the copies are missing. Without copies (Windows,
+Mac, `--originals`) `export` cleans a noisy voice itself and puts it on A1 (`resolve/media/voice-part-NN.wav`, linked
+to the picture; 0.14.0): report the line it prints. Cleaning takes about half the recording's length the first time
+(cached after; qa would do it otherwise), so on a noisy recording run that `export` in the background.
 
 **`resolve`** puts the edit into the EditKaro button, chooses how Resolve's Deliver page saves (an MP4 where that
 Resolve makes one; the free Resolve on Linux makes none, so the best big format that fits on the disk, which `final`
@@ -165,7 +168,8 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   `keep_edit`): "Clean up, keep the edit: frees 25 GB (edit copies 19 GB, the saved videos, Resolve's export, B-roll
   only this video used); your upload video and the plan stay. Or delete the whole project except the video?" Only
   after his yes: `cleanup <project> --keep-edit --yes` or `--all --yes`. His recordings are never touched; say that
-  the Resolve project then shows missing clips.
+  the Resolve project then shows missing clips. On Windows ask him to close Resolve first: a file Resolve holds open
+  can't be deleted there (the clean-up skips it, finishes the rest and says so; run it again after he closed Resolve).
 - He asks for a clean-up before exporting: show the list, and say plainly that the Resolve edit then misses its clips
   until `export --make-copies` runs again.
 

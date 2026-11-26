@@ -32,15 +32,21 @@ The rest of this page is the same setup by hand.
 
 **Python versions (as of November 2026):**
 - 3.12 or 3.13: everything installs from ready-made packages. **Use one of these.**
-- 3.14: works, but the timeline library (OpenTimelineIO) has no ready-made package for 3.14 yet, so pip
+- 3.14: works on Linux, but the timeline library (OpenTimelineIO) has no ready-made package for 3.14 yet, so pip
   builds it on your computer, which needs a C++ compiler and cmake. On Fedora that worked out of the
-  box (it's how it was tested); on Windows and Mac it usually fails: use 3.13.
+  box (it's how it was tested); on a Mac it usually fails: use 3.13. **On Windows `install.py` stops early on 3.14**
+  and tells you to use 3.13 (the timeline library has Windows packages for 3.10-3.13 only, checked 26 Nov 2026).
 - 3.15 (what `brew install python` gives on a Mac now): too new for the speech engine. `install.py`
   stops early and tells you what to do.
 
 ---
 
 ## Windows 10 and 11
+EditKaro was built and tested on Linux. **Its Windows support (0.14.0) was checked by reading every Windows step and
+by tests that pretend to be Windows**, not yet on a real Windows computer: the first real run is the "Windows" list at
+the end of [test.md](test.md). Tell Claude anything that looks wrong.
+
+### 1. The tools
 Open **Terminal** (Start → type "Terminal") and run, one by one:
 ```powershell
 winget install -e --id Python.Python.3.13
@@ -50,24 +56,54 @@ winget install -e --id OpenJS.NodeJS.LTS
 ```
 **Close the window and open a new one** (new programs only show up in new windows). EditKaro also
 finds ffmpeg by itself right after winget installs it, even in an old window.
+- **Python 3.13** (3.12 works too). Not 3.14 or newer: the timeline library has no Windows package for it yet, and
+  `install.py` stops and says so. From python.org instead of winget? Tick **"Add python.exe to PATH"**, and take the
+  usual **64-bit (x64)** installer, also on a laptop with an ARM (Snapdragon) processor.
+- **`Gyan.FFmpeg`** is the full ffmpeg (with libx264, libass, DNxHR and ProRes), which EditKaro needs; `install.py`
+  checks it has them.
+- If `python` opens the Microsoft Store: Settings → Apps → Advanced app settings → App execution aliases →
+  switch off the two "python" entries.
 
-Then download EditKaro and set it up. A new Terminal starts in `C:\Users\<you>`, which is a good
-place. **Don't put EditKaro in Documents, Desktop or any folder OneDrive backs up**: your videos'
-results and the edit copies are many GB and would fill your OneDrive and slow everything down.
+### 2. EditKaro
+A new Terminal starts in `C:\Users\<you>`, which is a good place. **Don't put EditKaro in Documents, Desktop or any
+folder OneDrive backs up**: your videos' results and the edit copies are many GB and would fill your OneDrive and slow
+everything down (`install.py` warns when it is in one).
 ```powershell
 git clone <your EditKaro repository link> EditKaro
 cd EditKaro
 py -3.13 install.py
 ```
-After that, `python run.py ...` works with any Python: EditKaro uses its own.
+After that, `python run.py ...` works with any Python: EditKaro uses its own (`.venv\Scripts\python.exe`).
 
-If `python` opens the Microsoft Store: Settings → Apps → Advanced app settings → App execution aliases
-→ switch off the two "python" entries.
+**Long paths.** Windows refuses file paths longer than 260 letters unless "long paths" are switched on. EditKaro's own
+file names are short, so in `C:\Users\<you>\EditKaro` this never matters; `install.py` warns when EditKaro sits deep
+inside other folders. To switch long paths on anyway, open **Terminal as administrator** (right-click Start →
+"Terminal (Admin)") and run this one line yourself, then restart the computer:
+```powershell
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
+```
 
-**NVIDIA card?** Install or update its driver with the NVIDIA App first; `install.py` then sets it up.
+### 3. An NVIDIA graphics card
+Install or update its driver with the [NVIDIA App](https://www.nvidia.com/en-us/software/nvidia-app/) first (check:
+`nvidia-smi` in a new Terminal shows the card). `install.py` then finds the card by itself, installs NVIDIA's
+helper files into `.venv` (about 1.5-2.5 GB; on Windows they are DLL files in `.venv\Lib\site-packages\nvidia\...\bin`,
+which EditKaro loads itself) and runs a short GPU test. No CUDA Toolkit install is needed. Without an NVIDIA card it
+still works, more slowly.
 
-On Windows, DaVinci Resolve opens your phone and camera videos directly: no edit copies are needed
-(`export --originals`, or settings `"resolve_copies": "no"`).
+### 4. DaVinci Resolve for Windows
+The normal installer from Blackmagic's site ([resolve.md](resolve.md), section 3.2): keep the folder it suggests
+(`C:\Program Files\Blackmagic Design\DaVinci Resolve`), or tell EditKaro where it is in `settings.json`:
+`"resolve_app": "D:\\Resolve\\Resolve.exe"`. Differences from Linux:
+- **No edit copies.** Resolve for Windows opens phone and camera video (H.264/H.265, AAC sound) directly
+  (`export --originals`, or settings `"resolve_copies": "no"`). A recording with a variable frame rate still gets
+  copies, because Resolve drifts out of sync on it; EditKaro says so.
+- **A noisy recording's cleaned voice** reaches Resolve as a sound file next to your video on the voice track (A1),
+  linked to the picture (0.14.0; on Linux the edit copies carry it).
+- **Resolve makes the MP4 itself.** The EditKaro button sets the Deliver page to H.264 MP4; `final` then only evens
+  the sound to YouTube's loudness (the picture is copied, nothing re-made).
+- The EditKaro button goes to `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\EditKaro.lua`.
+- **Close Resolve before a clean-up**: Windows can't delete a file a program has open (the clean-up skips those and
+  tells you).
 
 ## macOS
 Install [Homebrew](https://brew.sh) if needed, then:
@@ -143,7 +179,7 @@ python install.py --models   # also download the speech models now (useful witho
 3. **Looks for an NVIDIA card.** If it finds one, it installs NVIDIA's helper files into `.venv` (about
    1.5-2.5 GB; reused from pip's cache if ClipKaro got them already), runs a quick GPU test, and makes
    sure the speech models are there.
-4. Warns if the folder is inside OneDrive (Windows).
+4. On Windows: warns if the folder is inside OneDrive, or so deep that long paths could fail.
 
 It changes nothing outside the EditKaro folder, except the downloaded models (below). **You can run
 it again any time**; finished work is skipped, and a broken download continues where it stopped.
@@ -172,8 +208,8 @@ python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model 
 | What | Where | Size |
 |---|---|---|
 | EditKaro's private parts | `.venv` inside EditKaro | about 1 GB, about 3 GB with an NVIDIA card |
-| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` | 0.6-3 GB |
-| The sound-event model (YAMNet) | `~/.cache/editkaro/models/` (`EDITKARO_CACHE` changes it) | 16 MB |
+| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 0.6-3 GB |
+| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it) | 16 MB and up |
 | Your projects | `output/` inside EditKaro | a few hundred MB per video, plus the edit copies (tens of GB per hour of video) |
 
 ## Updating

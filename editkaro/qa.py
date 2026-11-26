@@ -28,7 +28,6 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
 import numpy as np
 from fractions import Fraction
@@ -47,7 +46,8 @@ def media_stats(path):
     down first: black is black at any size, and a small picture is much faster to check)."""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path),
                         '-vf', 'scale=320:-2,blackdetect=d=0.3:pix_th=0.10',
-                        '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True)
+                        '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     err = r.stderr
     lufs = re.findall(r'I:\s+(-?[\d.]+) LUFS', err)
     peak = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', err)
@@ -59,7 +59,7 @@ def media_stats(path):
 def stream_lengths(path):
     """(picture seconds, sound seconds) of a file."""
     r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'csv=p=0',
-                        str(path)], capture_output=True, text=True)
+                        str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace')
     v = a = None
     for ln in r.stdout.split():
         kind, _, d = ln.partition(',')
@@ -137,9 +137,8 @@ def sound_checks(pdir, timeline, path, fail, look, ok):
 
 
 def path_of_url(url):
-    if url.startswith('file:'):
-        return unquote(urlparse(url).path)
-    return url
+    from .export import path_of_url as back           # 0.14.0: Windows drive letters and network shares too
+    return back(url)
 
 
 def check(pdir):
@@ -379,8 +378,9 @@ def polish_checks(pdir, timeline, fail, look, ok):
         shown = with_cold_open(timeline)                # the cold open's clips are in the plan too
         want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
         want += len(placeholders_needed(shown))        # 0.9.3: the purple card clips
-        (ok.append(f"edit.json: {len(plan['clips'])} clips for the one-click build in Resolve") if len(plan['clips']) == want else
-         fail.append(f"edit.json has {len(plan['clips'])} clips, the timeline {want}: python run.py export {pdir.name}"))
+        n = sum(1 for c in plan['clips'] if not c.get('voice'))   # 0.14.0: the cleaned voice's A1 clips come extra
+        (ok.append(f"edit.json: {n} clips for the one-click build in Resolve") if n == want else
+         fail.append(f"edit.json has {n} clips, the timeline {want}: python run.py export {pdir.name}"))
     for ln in (timeline.get('polish') or {}).get('report') or []:
         if 'skipped' in ln or 'longer than' in ln:
             look.append('polish: ' + ln)

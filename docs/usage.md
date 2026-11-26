@@ -351,6 +351,8 @@ Your defaults. Change a value, save, and the next command uses it.
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
 | `cleanup` | `"keep_edit"` | 0.12.0: the clean-up Claude suggests after your export: `"keep_edit"` or `"all"` (it always asks first) |
+| `resolve_clean_voice` | `true` | 0.14.0: when Resolve reads your original files (Windows, Mac, `--originals`), the voice track (A1) plays a noisy recording's cleaned voice (`resolve/media/voice-part-NN.wav`, linked to its picture); `false`: the recording's own sound there (as before). On Linux the edit copies carry the cleaned voice either way |
+| `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |
 | `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |

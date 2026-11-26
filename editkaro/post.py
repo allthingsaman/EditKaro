@@ -173,7 +173,7 @@ def link_from_postkaro(app, kit):
 def _probe_len(path):
     try:
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         return float(r.stdout.strip())
     except (ValueError, OSError, subprocess.SubprocessError):
         return None

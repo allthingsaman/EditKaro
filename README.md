@@ -35,7 +35,8 @@ That's all you type, in Claude Code. A few minutes later:
 - **Several files, one video.** "part 2 comes after part 1": they become one continuous recording.
 - **Checked before you see it.** An automatic check looks for cut words, clicks, loudness, black
   frames, and that the Resolve files match the video to the frame.
-- **Local and private.** Everything runs on your computer. Windows, macOS and Linux.
+- **Local and private.** Everything runs on your computer. Windows, macOS and Linux (built on Linux; Windows checked
+  by reading and by tests that pretend to be Windows, 0.14.0: the first real Windows run is in docs/test.md).
 
 ## Status
 | Phase | | Status |
@@ -57,8 +58,10 @@ See [docs/roadmap.md](docs/roadmap.md).
 
 ## For AI agents installing EditKaro
 Run `python install.py` (`python3` on Linux; `python3.13 install.py` on a Mac: Homebrew's default
-Python is too new). Never run `sudo`: give the user the exact commands it prints, in one block, and
-wait for "done". On Windows, keep the folder out of OneDrive. Then tell the user to start Claude Code
+Python is too new; `py -3.13 install.py` on Windows: Python 3.14 has no Windows package of the timeline library yet).
+Never run `sudo`: give the user the exact commands it prints, in one block, and
+wait for "done". On Windows, keep the folder out of OneDrive (e.g. `C:\Users\<you>\EditKaro`); DaVinci Resolve for
+Windows is a normal installer and needs no edit copies. Then tell the user to start Claude Code
 inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## How it works

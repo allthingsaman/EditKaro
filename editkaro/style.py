@@ -21,6 +21,7 @@ never reused: they are deleted when the card is made; numbers, labels and small 
 import argparse
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -326,15 +327,38 @@ def _split_here(wd, quiet=False):
     return voice, rest
 
 
-def free_memory_gb():
-    """Memory free for a new job (Linux: MemAvailable), or None where it can't be read."""
+def free_memory_gb(kernel32=None):
+    """Memory free for a new job (Linux: MemAvailable; Windows: the available physical memory, 0.14.0), or None where it
+    can't be read. kernel32: a stand-in for the tests."""
+    if os.name == 'nt' or kernel32 is not None:
+        return _windows_free_gb(kernel32)
     try:
-        for ln in Path('/proc/meminfo').read_text().splitlines():
+        for ln in Path('/proc/meminfo').read_text(encoding='utf-8').splitlines():
             if ln.startswith('MemAvailable:'):
                 return int(ln.split()[1]) / 1e6
     except OSError:
         return None
     return None
+
+
+def _windows_free_gb(kernel32=None):
+    """GlobalMemoryStatusEx's available physical memory, in GB (what Task Manager calls "Available")."""
+    import ctypes
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong), ('ullTotalPhys', ctypes.c_ulonglong),
+                    ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong),
+                    ('ullAvailPageFile', ctypes.c_ulonglong), ('ullTotalVirtual', ctypes.c_ulonglong),
+                    ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+    try:
+        k32 = kernel32 or ctypes.windll.kernel32
+        st = MEMORYSTATUSEX()
+        st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if not k32.GlobalMemoryStatusEx(ctypes.byref(st)):
+            return None
+        return st.ullAvailPhys / 1e9
+    except Exception:
+        return None
 
 
 def level_db(wav, frame=FRAME):

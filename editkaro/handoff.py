@@ -100,10 +100,14 @@ def edit_sound(pdir, timeline=None, quiet=True):
 # ---------------------------------------------------------------- DaVinci Resolve on this computer
 
 def resolve_app():
-    """The DaVinci Resolve program on this computer, or None."""
+    """The DaVinci Resolve program on this computer, or None. settings "resolve_app" (0.14.0): where it is when it isn't
+    in the usual place (Windows: its installer lets you pick another folder or drive)."""
+    own = str(settings().get('resolve_app') or '').strip().strip('"')
+    if own and Path(os.path.expanduser(own)).exists():
+        return Path(os.path.expanduser(own))
     if sys.platform.startswith('win'):
-        for base in (os.environ.get('ProgramFiles', r'C:\Program Files'), r'C:\Program Files'):
-            p = Path(base) / 'Blackmagic Design' / 'DaVinci Resolve' / 'Resolve.exe'
+        for base in (os.environ.get('ProgramFiles'), os.environ.get('ProgramW6432'), r'C:\Program Files'):
+            p = Path(base or r'C:\Program Files') / 'Blackmagic Design' / 'DaVinci Resolve' / 'Resolve.exe'
             if p.exists():
                 return p
         return None
@@ -120,11 +124,14 @@ def resolve_app():
 def resolve_running():
     try:
         if sys.platform.startswith('win'):
-            r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq Resolve.exe', '/NH'], capture_output=True, text=True)
-            return 'resolve.exe' in r.stdout.lower()
+            # (tasklist answers in the console's own code page, not UTF-8: a German or Hindi Windows says "no tasks" with
+            # letters UTF-8 can't read, so it is read leniently; CSV lines start with the program's name in quotes)
+            r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq Resolve.exe', '/FO', 'CSV', '/NH'], capture_output=True,
+                               text=True, encoding='utf-8', errors='replace', timeout=20)
+            return any(ln.strip().lower().startswith('"resolve.exe"') for ln in r.stdout.splitlines())
         pat = ['-f', 'DaVinci Resolve.app/Contents/MacOS'] if sys.platform == 'darwin' else ['-x', 'resolve']
         return subprocess.run(['pgrep', *pat], capture_output=True).returncode == 0
-    except OSError:
+    except (OSError, subprocess.SubprocessError, ValueError):
         return False
 
 
@@ -145,19 +152,33 @@ def launch_command(app):
     return [str(app)], env
 
 
+WIN_DETACHED = 0x00000008 | 0x00000200       # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+WIN_BREAKAWAY = 0x01000000                     # CREATE_BREAKAWAY_FROM_JOB
+
+
 def launch(app):
     cmd, env = launch_command(app)
     kw = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
-    if sys.platform.startswith('win'):
-        kw['creationflags'] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    else:
+    if not sys.platform.startswith('win'):
         kw['start_new_session'] = True
-    subprocess.Popen(cmd, **kw)
+        subprocess.Popen(cmd, **kw)
+        return
+    # Windows (0.14.0): started from Resolve's own folder, as its Start-menu entry does, and out of the terminal's job,
+    # so Resolve stays open when the command (or Claude Code's terminal) ends. Some terminals don't allow leaving
+    # their job: then it starts without that.
+    kw['cwd'] = str(Path(app).parent)
+    try:
+        subprocess.Popen(cmd, creationflags=WIN_DETACHED | WIN_BREAKAWAY, **kw)
+    except OSError:
+        subprocess.Popen(cmd, creationflags=WIN_DETACHED, **kw)
 
 
 def install_help():
     """What to do when Resolve isn't installed (install.py and `resolve` print it)."""
-    if sys.platform.startswith('win') or sys.platform == 'darwin':
+    if sys.platform.startswith('win'):
+        how = ('download the free DaVinci Resolve for Windows and run its installer (keep the folder it suggests, or '
+               'write where you put it into settings.json as "resolve_app"); no edit copies are needed on Windows')
+    elif sys.platform == 'darwin':
         how = 'download the free DaVinci Resolve and run its installer'
     else:
         how = ('the Linux installer needs a few commands with sudo, which you run yourself: docs/resolve.md, '
@@ -269,7 +290,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
             return 1
     project = load_json(pdir / 'project.json', {}) or {}
     edit = pdir / 'resolve' / 'edit.json'
-    if not edit.exists() or edit.stat().st_mtime < built_time(pdir, timeline) - 1:
+    cleaned = max([p.stat().st_mtime for p in (pdir / 'voice').glob('part-*.wav')] or [0])   # a voice cleaned since
+    if not edit.exists() or edit.stat().st_mtime < max(built_time(pdir, timeline) - 1, cleaned):
         export(pdir, quiet=True)                          # the Resolve files of this cut (cheap: no copies)
         timeline = load_json(pdir / 'timeline.json')
     plan = load_json(edit)
@@ -296,7 +318,9 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
     save_json(pdir / 'project.json', project)
     app = resolve_app()
     if not quiet:
-        print(f'-> the edit is in the EditKaro button: {fmt_ts(seconds)}, {len(plan["clips"])} clips, '
+        voiced = sum(1 for c in plan['clips'] if c.get('voice'))         # 0.14.0: the cleaned voice's A1 clips
+        print(f'-> the edit is in the EditKaro button: {fmt_ts(seconds)}, {len(plan["clips"]) - voiced} clips'
+              + (f' (+ the cleaned voice under {voiced} of them)' if voiced else '') + ', '
               f'{len(plan.get("markers") or [])} markers' + (f' ({script})' if script else ''))
     if not app:
         for ln in install_help():

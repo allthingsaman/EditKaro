@@ -156,5 +156,5 @@ def folder():
             x = np.asarray(make(), dtype=np.float64)
             x = x / (np.abs(x).max() or 1.0) * 10 ** (-3 / 20)            # peak at -3 dBFS
             sf.write(str(d / f'{name}.wav'), x.astype(np.float32), SR, subtype='PCM_16')
-    mark.write_text('made by editkaro/synth.py\n')
+    mark.write_text('made by editkaro/synth.py\n', encoding='utf-8')
     return root

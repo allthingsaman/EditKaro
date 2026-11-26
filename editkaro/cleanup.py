@@ -22,22 +22,37 @@ import argparse
 import os
 import re
 import shutil
+import stat
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from .common import OUTPUT, die, fmt_size, load_json, project_dir, save_json, settings
+from .common import OUTPUT, die, fmt_size, load_json, project_dir, save_json, settings, within
 
 HEAVY = ['clean.mp4', 'preview.mp4', 'check', 'listening-test', '.render', '.estimate', 'studio/proxy.mp4',
          'studio/proxy.webm', 'abtest']
 KEEP_ALL = ('credits.md', 'project.json')
 
 
+def is_link(p):
+    """A symbolic link, or (Windows) a junction: a folder that is only a pointer to another one. Deleting it deletes
+    only the pointer, never what it points to."""
+    p = Path(p)
+    if p.is_symlink():
+        return True
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    # (Windows: FILE_ATTRIBUTE_REPARSE_POINT with the mount-point tag; Python 3.12+ also has os.path.isjunction)
+    return bool(getattr(st, 'st_file_attributes', 0) & 0x400) and getattr(st, 'st_reparse_tag', 0) == 0xA0000003
+
+
 def size_of(p):
     p = Path(p)
-    if p.is_symlink() or p.is_file():
+    if is_link(p) or p.is_file():
         try:
-            return p.lstat().st_size if p.is_symlink() else p.stat().st_size
+            return p.lstat().st_size if is_link(p) else p.stat().st_size
         except OSError:
             return 0
     total = 0
@@ -103,7 +118,7 @@ def plan(pdir, how):
     gone, keep = [], []
 
     def add(what, p):
-        if p is not None and (Path(p).exists() or Path(p).is_symlink()):
+        if p is not None and (Path(p).exists() or is_link(p)):
             gone.append((what, Path(p), size_of(p), None))
 
     if how == 'keep_edit':
@@ -176,30 +191,69 @@ def report(pdir):
           '(Project Manager, right-click > Delete).')
 
 
+def _writable_again(func, path, _exc):
+    """rmtree's helper: a read-only file (Windows won't delete one; files copied from a camera card often are) is made
+    writable and deleted again; a file another program holds open stays (counted by remove())."""
+    try:
+        os.chmod(path, os.lstat(path).st_mode | stat.S_IWRITE)     # (only adds "writable": a folder stays open)
+        func(path)
+    except OSError:
+        pass
+
+
+def remove(p):
+    """Delete a file, a folder (with everything in it) or only a link. Never stops halfway: what can't go (Windows: a
+    file DaVinci Resolve or a player still has open) is left. -> (bytes freed, [paths left])."""
+    p = Path(p)
+    before = size_of(p)
+    if is_link(p) or p.is_file():
+        try:
+            p.unlink()                                     # a link (resolve/media shared with another project): only it
+        except FileNotFoundError:
+            pass
+        except PermissionError:
+            try:                                           # (read-only on Windows)
+                os.chmod(p, os.lstat(p).st_mode | stat.S_IWRITE)
+                p.unlink()
+            except OSError:
+                return 0, [p]
+        except OSError:
+            return 0, [p]
+        return before, []
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(p, onexc=_writable_again)
+    else:
+        shutil.rmtree(p, onerror=_writable_again)
+    if not p.exists() and not is_link(p):
+        return before, []
+    left = [f for f in p.rglob('*') if f.is_file()] or [p]
+    return max(0, before - size_of(p)), left
+
+
 def run(pdir, how, quiet=False):
-    """Delete what plan() lists. -> bytes freed."""
+    """Delete what plan() lists. -> bytes freed. On Windows a file another program holds open (DaVinci Resolve keeps
+    the clips of an open project open) can't be deleted: it is skipped, everything else goes, and the owner is told to
+    close Resolve and run it again (0.14.0; before, the clean-up stopped halfway with an error)."""
     from . import assets
     pdir = Path(pdir).resolve()
     gone, _ = plan(pdir, how)
     lib = assets.library().resolve()
-    freed = 0
+    freed, left = 0, []
     ix = assets.index()
     for what, p, s, aid in gone:
         p = Path(p)
-        inside = str(p.resolve() if not p.is_symlink() else p.parent.resolve() / p.name)
-        if not (inside.startswith(str(pdir) + os.sep) or inside.startswith(str(lib) + os.sep)):
+        inside = p.parent.resolve() / p.name if is_link(p) else p.resolve()
+        if not (within(inside, pdir) or within(inside, lib)):
             continue                                       # (never anything outside the project and the library)
-        if p.is_symlink() or p.is_file():
-            p.unlink(missing_ok=True)                      # a link (resolve/media shared with another project): only it
-        else:
-            shutil.rmtree(p, ignore_errors=True)
-        freed += s
-        if aid and aid in ix.get('assets', {}):
+        got, stays = remove(p)
+        freed += got
+        left += stays
+        if aid and aid in ix.get('assets', {}) and not stays:
             del ix['assets'][aid]                          # the library forgets it (a new search downloads it again)
     assets.save_index(ix)
     project = load_json(pdir / 'project.json', {}) or {}
     project.setdefault('cleaned', []).append({'how': how, 'at': datetime.now().isoformat(timespec='seconds'),
-                                              'freed': freed})
+                                              'freed': freed, **({'left': len(left)} if left else {})})
     if how == 'keep_edit':
         timeline = load_json(pdir / 'timeline.json')
         if timeline:                                       # the copies are gone: export makes them again when asked
@@ -212,6 +266,10 @@ def run(pdir, how, quiet=False):
         print(f'-> freed {fmt_size(freed)}' + (f'; kept the plan files: the edit can be built again '
                                                f'(python run.py export {pdir.name} --make-copies)'
                                                if how == 'keep_edit' else ''))
+    if left:
+        print(f'   ! {len(left)} file(s) could not be deleted: another program has them open (DaVinci Resolve keeps the '
+              f'clips of an open project open, a video player its video). Close Resolve (and any player), then run the '
+              f'same command again. For example: {left[0]}')
     return freed
 
 

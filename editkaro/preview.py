@@ -233,7 +233,7 @@ def add_cold_open(video, timeline, enc_args, work):
 
 def _has_audio(path):
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0',
-                        str(path)], capture_output=True, text=True)
+                        str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace')
     return bool(r.stdout.strip())
 
 

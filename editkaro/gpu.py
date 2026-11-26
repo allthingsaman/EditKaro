@@ -77,7 +77,8 @@ def enable_nvidia_libs():
                 _handles.append(os.add_dll_directory(str(d)))
             except OSError:
                 pass
-        patterns, loader = ('cublasLt64_*.dll', 'cublas64_*.dll', 'cudnn64_*.dll'), ctypes.WinDLL
+        # (nvrtc too, as on Linux: cuDNN 9 compiles some of its steps at run time with it; 0.14.0)
+        patterns, loader = ('cublasLt64_*.dll', 'cublas64_*.dll', 'cudnn64_*.dll', 'nvrtc64_*_0.dll'), ctypes.WinDLL
     else:
         patterns = ('libcublasLt.so.*', 'libcublas.so.*', 'libcudnn*.so.*', 'libnvrtc*.so.*')
 

@@ -192,7 +192,8 @@ def write_voice(timeline, out_wav, sound=None):
 def true_peak(path):
     """The true peak (dBFS) of a file's sound, or None. (ClipKaro's edit.true_peak)"""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-af',
-                        'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True)
+                        'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     m = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', r.stderr)
     return float(m[-1]) if m and m[-1] != '-inf' else None
 
@@ -200,7 +201,7 @@ def true_peak(path):
 def integrated(path):
     """A file's integrated loudness (LUFS), or None."""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     m = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)
     return float(m[-1]) if m else None
 

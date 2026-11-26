@@ -107,6 +107,16 @@ local function norm(s)
   return string.lower(tostring(s or "")):gsub("[^%w]", "")
 end
 
+-- 0.14.0: a file's key: a Windows path (C:\... or \\server\...) the same with either slash and in any case, as
+-- Windows treats it; others as they are
+local function pathkey(p)
+  p = tostring(p or "")
+  if string.match(p, "^%a:[\\/]") or string.match(p, "^\\\\") then
+    return string.lower((string.gsub(p, "\\", "/")))
+  end
+  return p
+end
+
 -- the clips already in a media pool folder, by their file: a second build imports nothing twice
 local function clips_by_path(folder)
   local out = {}
@@ -114,7 +124,7 @@ local function clips_by_path(folder)
   if not ok or type(list) ~= "table" then return out end
   for _, c in pairs(list) do
     local ok2, p = pcall(function() return c:GetClipProperty("File Path") end)
-    if ok2 and type(p) == "string" and p ~= "" then out[p] = c end
+    if ok2 and type(p) == "string" and p ~= "" then out[pathkey(p)] = c end
   end
   return out
 end
@@ -201,8 +211,8 @@ local function build(res, plan)
   table.sort(paths)
   local items, known, reused = {}, clips_by_path(folder), 0
   for _, p in ipairs(paths) do
-    if known[p] then
-      items[p] = known[p]
+    if known[pathkey(p)] then
+      items[p] = known[pathkey(p)]
       reused = reused + 1
     else
       local got = pool:ImportMedia({p})
@@ -245,7 +255,7 @@ local function build(res, plan)
     if a.track ~= b.track then return a.track < b.track end
     return a.record < b.record
   end)
-  local end_fix, failed, zoomed = nil, {}, 0
+  local end_fix, failed, zoomed, links = nil, {}, 0, {}
   for _, c in ipairs(clips) do
     local mpi = items[c.path]
     if not mpi then
@@ -270,9 +280,27 @@ local function build(res, plan)
         for _, it in ipairs(got) do                       -- picture and sound come back; the zoom sticks to the picture
           if c.transform and it:SetProperties(c.transform) then zoomed = zoomed + 1 end
           if c.color then it:SetClipColor(c.color) end
+          if c.link then                                  -- 0.14.0: the picture and its cleaned voice, linked below
+            links[c.link] = links[c.link] or {}
+            links[c.link][#links[c.link] + 1] = it
+          end
         end
       end
     end
+  end
+  -- 0.14.0: a picture and its cleaned voice (Resolve reads your original files, whose own sound is the noisy one) are
+  -- linked, so they move and trim together like a clip with its own sound
+  local n_links, linked = 0, 0
+  for _, group in pairs(links) do
+    if #group > 1 then
+      n_links = n_links + 1
+      local ok, done = pcall(function() return timeline:SetClipsLinked(group, true) end)
+      if ok and done then linked = linked + 1 end
+    end
+  end
+  if n_links > 0 then
+    say(string.format("the voice track plays the cleaned voice: %d of %d clips linked to their picture%s", linked,
+                      n_links, linked < n_links and " (select a picture and its voice, right-click > Link Clips)" or ""))
   end
   for _, m in ipairs(plan.markers or {}) do
     timeline:AddMarker(m.frame, COLORS[m.color] or "Red", m.name, m.note, math.max(1, m.duration))

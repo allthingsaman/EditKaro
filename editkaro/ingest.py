@@ -45,7 +45,7 @@ def frame_times(path, at, seconds=VFR_SAMPLE_S):
     """Presentation times of the video frames in [at, at + seconds] (sorted)."""
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-read_intervals',
                         f'{at:.2f}%+{seconds}', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', str(path)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     out = []
     for ln in r.stdout.split():
         try:

@@ -40,6 +40,8 @@ Open Claude Code in the EditKaro folder and type:
 
 > edit this video: /home/amanu/Videos/ramayana raw.mp4
 
+On Windows the path looks like `"C:\Users\you\Videos\ramayana raw.mp4"` (in File Explorer: right-click the video →
+"Copy as path").
 Several files? Say their order: "edit these, part 1 first: /home/amanu/Videos/ram1.mp4 /home/amanu/Videos/ram2.mp4".
 Want the full edit (B-roll, zooms, text, sounds)? Say **"edit the whole video"**. Put a path in quotes if it has
 spaces. Tip: in the Files app, right-click the video → "Copy" and paste it into Claude Code.
@@ -59,7 +61,8 @@ They are big: Claude tells you the size and your free space and asks first:
 - **Yes**: the whole recording is copied (good enough to export the final video from).
 - **Kept parts only**: about a third smaller, but a removed take can't be dragged back inside Resolve ("keep #N"
   still works; the copy is made again).
-- On Windows and Mac no copies are needed.
+- On Windows and Mac no copies are needed. If your recording was noisy and its voice was cleaned, Resolve's voice track
+  plays the cleaned voice there too (a sound file next to your video, linked to it; 0.14.0).
 
 ### 4. The full edit (when you asked for it)
 - First two quick choices: the **direction** (for example "tight and punchy" or "a calm conversation") and the
@@ -118,6 +121,9 @@ captions clickable: put the link in your Instagram bio too. Say "no teaser" to p
 | **"delete the whole project"** | everything else | your upload video, `credits.md` (who to credit for the B-roll), `project.json` |
 | "not now" | nothing | everything |
 
+On Windows, **close Resolve before the clean-up**: Windows can't delete a file a program still has open. If you forget,
+nothing breaks: the clean-up deletes everything else and tells you which files to try again after closing Resolve.
+
 Your recordings are **never** touched. After a clean-up the Resolve project shows its clips as missing (red); delete
 that project in Resolve's Project Manager if you don't need it. To see the sizes first: "what would a clean-up
 delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free about 25 GB.
@@ -170,7 +176,7 @@ Video work is heavy. These habits avoid a full disk and crashes:
 | Resolve shows red "media offline" clips | on Linux the edit copies are missing (say "make the Resolve copies"), or a recording was moved; [resolve.md](resolve.md), section 5 |
 | "Your disk is nearly full" | say "what would a clean-up delete?" for this or an older project; empty the Trash |
 | The laptop froze or Chrome crashed during a step | close heavy apps and tell Claude "continue": it picks up where it stopped |
-| Claude says the GPU can't be used | it still works, slower. Ask Claude to run `python3 run.py gpu` and follow what it says |
+| Claude says the GPU can't be used | it still works, slower. Ask Claude to run `python run.py gpu` (`python3` on Linux and Mac) and follow what it says |
 | A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line |
 | Resolve plays slowly | [resolve.md](resolve.md), section 9 (lower the playback resolution) |
 | You pressed Ctrl+Z too often in Resolve | Edit → History → Open History Window, click the bottom line (only while Resolve is open); or click the EditKaro button again |

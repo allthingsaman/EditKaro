@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.14.0 (2026-11-26): Windows
+The owner asked for EditKaro to install and run on Windows 10/11 (most users are on Windows). EditKaro was built and
+tested on Fedora only; for this release every Windows step was read and fixed, and tests that pretend to be Windows
+were added. **Not yet run on a real Windows computer**: docs/test.md, "Windows", is that first run. Nothing changes on
+the owner's Linux laptop except the small fixes marked "(all systems)".
+- **The cleaned voice reaches Resolve on Windows and Mac.** There Resolve reads the original recordings (no edit
+  copies), so a noisy recording's cleaned voice (0.10.0) never got to Resolve: A1 played the noisy sound. Now `export`
+  cleans a noisy voice itself (cached; `qa` did it right after anyway) and, when a clip points at the original file,
+  the Resolve files take A1 from `resolve/media/voice-part-NN.wav` (48 kHz 16-bit stereo through the edit copies'
+  limiter, without its 5 ms look-ahead delay): the button places the picture alone on V1 and the cleaned voice on A1
+  at the same frames, and links the two (Resolve's `SetClipsLinked`, both the Lua and the Python button);
+  timeline.otio and timeline.xml point A1 at it too; `resolve` hands over again when the voice was cleaned since.
+  Linux with edit copies: unchanged (the copies carry it). Way back: settings `"resolve_clean_voice": false`.
+- **install.py on Windows:** stops early on Python 3.14 (OpenTimelineIO has Windows packages for 3.10-3.13 only,
+  PyPI 2026-11-26; on Linux 3.14 still builds it) and on an ARM-only Python, with the winget line for 3.13; never stops
+  on a letter the console can't print (a Hindi user name through a pipe); reads ffmpeg's, node's and Python's
+  answers as UTF-8 that never fails; warns about OneDrive also through Windows' own OneDrive folder setting, and about
+  a deep folder when Windows' long paths are off.
+- **Paths for Resolve on Windows:** `file:///C:/...` in timeline.otio, `file://localhost/C:/...` in timeline.xml, a
+  network share (or a mapped drive Windows turns into one) as `file://server/share/...`; `qa` reads them back right
+  (before: `/C:/...`, which Windows can't find, so qa would have said every file was missing). The button treats
+  `C:\Users\...` and `c:/users/...` as one file, so a second click imports nothing twice.
+- **Names Windows refuses:** a project can't be called `con`, `nul`, `aux`, `com1` ... (it becomes `con-video`), and a
+  purple card's file name loses `: ? * " < > |` (all systems).
+- **Starting Resolve on Windows:** found in Program Files (also `ProgramW6432`) or where settings `"resolve_app"` says
+  (new); started from its own folder and out of the terminal's job, so it stays open when Claude's command ends;
+  "is it running?" reads `tasklist` in any Windows language (before, a German or Hindi Windows could stop `resolve`
+  with a decoding error).
+- **The clean-up never stops halfway:** Windows can't delete a file a program has open (Resolve keeps an open
+  project's clips open). Such files are skipped, everything else is deleted, the freed space counts only what went,
+  a B-roll download is forgotten only when it is really gone, and the owner is told to close Resolve and run it again.
+  Read-only files are made writable first; a Windows junction folder is deleted as a link, never what it points to.
+- **A file in use is waited for:** saving a JSON file, an edit copy or the upload video tries again for a moment when
+  Windows says the file is busy (a virus scanner, the studio, a player), then stops with a plain message.
+- **Your export on Windows:** `final` also looks where Windows really keeps Videos, Desktop and Downloads (OneDrive or
+  another drive, from Windows' own folder settings) and in OneDrive's Videos and Desktop.
+- **The NVIDIA GPU on Windows:** NVRTC's DLL is loaded too, as on Linux (cuDNN 9 needs it for some steps).
+- **Free memory on Windows** is read from Windows (before: only Linux's /proc/meminfo), so the voice separation's
+  memory check works there too.
+- **UTF-8 by name everywhere (all systems):** every program's text answer and every text file is read and written as
+  UTF-8 explicitly, not by the system's default (Windows' default is an old code page outside run.py's UTF-8 mode).
+- Docs: installation.md (a new Windows section: Python 3.13, ffmpeg, NVIDIA, Resolve for Windows, OneDrive, long
+  paths), resolve.md (Windows install, the cleaned voice on A1, Windows-only messages), usage.md (the two new
+  settings), user-guide.md, architecture.md, the README and the edit-video skill; test.md ends with the Windows list.
+- Found, not changed (ask first): the Linux edit copies' limiter delays the cleaned voice by 5 ms (inaudible).
+- Tests: 208 fast (34 new in tests/test_windows.py; the stand-in Resolves learnt `SetClipsLinked`), 211 with `--full`.
+
 ## Docs (2026-11-26)
 - `BE-SMART-USER.md` at the root, linked in the README: how to record so the edit is easy, which request fits which
   video (the clean cut or the full pro edit), editing like a pro, saving the Claude plan, disk and memory, and every

@@ -342,3 +342,38 @@ the teaser failing plainly when the video fails, and Facebook's chunked Page-vid
 - [ ] 🧪 **The teaser:** in PostKaro, does its caption show the youtu.be link after the YouTube upload, and its time
   15 minutes after the video? Does it go out on Instagram then?
 
+
+## Windows (0.14.0)
+
+What it is: EditKaro on Windows 10/11. It was built on Linux; for Windows every step was read and fixed, and tests that
+pretend to be Windows were added (`tests/test_windows.py`). **Nothing here has run on a real Windows computer yet**:
+this list is that first run. Do it in order; when something fails, copy the exact message to Claude.
+
+**How Claude tested it (26 Nov 2026):** 34 tests that pretend to be Windows: the install checks (Python 3.13 yes,
+3.14 stops early, a console that can't print Hindi letters, OneDrive, long paths, ffmpeg found after winget), file
+URLs with `C:\`, spaces, Hindi letters and network shares (and back, for qa), names Windows refuses, Resolve found in
+Program Files or where you said, `tasklist` in any language, Resolve started from its own folder, the plan inside the
+Lua button with Windows paths and Hindi letters (run by Resolve's own Lua), a file Resolve holds open during the
+clean-up, a junction folder, exports on a OneDrive Desktop. The cleaned voice on A1 was also run start to end on a
+tiny video here (`export --originals` + `qa`).
+
+- [x] ✅ **The Windows steps, by reading and the tests above.**
+- [ ] 🧪 **Install:** in a new Terminal, `py -3.13 install.py` in `C:\Users\<you>\EditKaro`. Every line `[ok]` (or
+  `[!]` only for things you don't have, like an NVIDIA card)? Then `python run.py test`: all ok?
+- [ ] 🧪 **NVIDIA card (if you have one):** install.py says "NVIDIA GPU found" and "ran on the GPU"; then
+  `python run.py gpu large-v3-turbo`. A message about a missing `.dll`: send it to Claude.
+- [ ] 🧪 **Resolve found:** install.py says `[ok] DaVinci Resolve (C:\Program Files\...\Resolve.exe)` and puts the
+  button in `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\EditKaro.lua`.
+- [ ] 🧪 **A first edit:** a short phone recording, with a space in its file name (and once with Hindi letters in the
+  folder or file name). "edit this video: <path>". Does `ingest` work, does Claude get to the cut?
+- [ ] 🧪 **Resolve opens by itself** (`resolve <project>`), and stays open after Claude's command ends. Restart it once,
+  then Workspace → Scripts → EditKaro: the project, "v0" and "v1" timelines, every clip online (none red), the jump
+  zooms, the markers. A second click: nothing imported twice (the media pool shows each file once).
+- [ ] 🧪 **A noisy recording** (outside, with traffic): Claude's export says "the voice track (A1) plays the cleaned
+  voice". In Resolve: does A1 sound clean, in sync with your lips, and do picture and sound move together when you
+  drag a clip (they are linked)? If one moves alone: select both, right-click → Link Clips, and tell Claude.
+- [ ] 🧪 **Export from the Deliver page the button set** (H.264 MP4 in `output\<project>\final\`), then "done": does
+  Claude find it and make `<project>-upload.mp4` without re-making the picture?
+- [ ] 🧪 **Clean-up with Resolve still open:** say "clean up, keep the edit". Does it finish and list the files Resolve
+  holds? Close Resolve, say it again: are they gone?
+- [ ] 🧪 **The review studio** (`studio <project>`): does the page open in your browser and play the video?

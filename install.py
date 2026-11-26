@@ -8,6 +8,7 @@
     python install.py --models   # also download the speech models ahead of time (without a GPU)
 
 On macOS and Linux type python3 (on a Mac: python3.13 install.py, see docs/installation.md).
+On Windows: py -3.13 install.py (0.14.0: the Windows checks below were written by reading, see docs/installation.md).
 Safe to run again at any time.
 """
 import os
@@ -72,7 +73,8 @@ def ffmpeg_missing_features():
     """Parts of ffmpeg EditKaro needs: the libx264 encoder (clean.mp4), the libass filter (text, from
     Phase 4 on), and the DNxHR / ProRes encoders (edit copies for DaVinci Resolve on Linux)."""
     def listing(what):
-        r = subprocess.run(['ffmpeg', '-hide_banner', what], capture_output=True, text=True, errors='replace')
+        r = subprocess.run(['ffmpeg', '-hide_banner', what], capture_output=True, text=True, encoding='utf-8',
+                           errors='replace')
         return r.stdout
     missing = []
     enc = listing('-encoders')
@@ -120,7 +122,7 @@ def find_ffmpeg():
 
 
 PYTHON_HINT = {
-    'nt': 'winget install -e --id Python.Python.3.12   then run:  py -3.12 install.py',
+    'nt': 'winget install -e --id Python.Python.3.13   then, in a NEW terminal:  py -3.13 install.py',
     'darwin': 'brew install python@3.13   then run:  python3.13 install.py',
 }
 
@@ -128,7 +130,10 @@ PYTHON_HINT = {
 def python_problem(version=None, system_name=None, machine=None):
     """A sentence when this Python can't run EditKaro, else None. The speech engine needs onnxruntime,
     which has no version for Python 3.15 yet (checked 2026-11-17), and none for Intel Macs after 3.13.
-    `brew install python` gives 3.15 today, so this catches it before a long failed install."""
+    `brew install python` gives 3.15 today, so this catches it before a long failed install.
+    Windows (0.14.0, checked on PyPI 2026-11-26): the timeline library (OpenTimelineIO 0.18.1) has ready-made Windows
+    packages for Python 3.10-3.13 only, and building it there needs Visual Studio's C++ tools: 3.14 stops here. A
+    Windows Python for ARM processors finds none of the speech and timeline packages: the usual (x64) one works there."""
     import platform
     v = tuple(version or sys.version_info[:2])
     sysn = system_name or system()
@@ -140,14 +145,65 @@ def python_problem(version=None, system_name=None, machine=None):
         return f'Python {shown} is too new: the speech engine (onnxruntime) has no version for it yet. Use 3.12 or 3.13.'
     if sysn == 'darwin' and mach in ('x86_64', 'i386') and v >= (3, 14):
         return f'On an Intel Mac the speech engine (onnxruntime) stops at Python 3.13 (you have {shown}). Use 3.12 or 3.13.'
+    if sysn == 'nt' and mach in ('arm64', 'aarch64'):
+        return ('This Python is made for ARM processors; the speech engine and the timeline library have no Windows ARM '
+                'version. Install the usual 64-bit Python 3.13 (it runs on ARM laptops too).')
+    if sysn == 'nt' and v >= (3, 14):
+        return (f'On Windows, Python {shown} can\'t install the DaVinci Resolve timeline library (OpenTimelineIO has no '
+                'ready-made Windows package for it yet). Use Python 3.13 (3.12 works too).')
     return None
+
+
+def safe_console():
+    """Windows (0.14.0): the Python that runs install.py isn't in UTF-8 mode, and when its output goes through a pipe
+    (Claude Code reads it that way) a letter the old code page lacks (a Hindi user name in a path) would stop the
+    install with an error. Such a letter is printed as "?" instead."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors='replace')
+        except (AttributeError, ValueError):
+            pass
+
+
+def onedrive_warning(root, system_name=None, env=None):
+    """A line when EditKaro sits in a folder OneDrive backs up (Windows), else None."""
+    if (system_name or system()) != 'nt':
+        return None
+    env = os.environ if env is None else env
+    low = str(root).lower()
+    synced = [env[k].lower().rstrip('\\/') for k in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') if env.get(k)]
+    if 'onedrive' in low or any(low.startswith(o + '\\') for o in synced):
+        return ('[!] EditKaro is inside a OneDrive folder. Videos and edit copies are big (many GB) and would fill your '
+                'OneDrive. Move the EditKaro folder to C:\\Users\\<you>\\EditKaro and run install.py there.')
+    return None
+
+
+def long_paths_note(root, system_name=None, enabled=None):
+    """Windows: a file path longer than 260 letters fails unless "long paths" are switched on (an administrator's
+    setting). EditKaro's own names are short; a deep folder for EditKaro itself is what makes them long. A line when
+    that could bite, else None. enabled: a stand-in for the tests (else the registry is read)."""
+    if (system_name or system()) != 'nt':
+        return None
+    if enabled is None:
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\FileSystem') as k:
+                enabled = bool(winreg.QueryValueEx(k, 'LongPathsEnabled')[0])
+        except (OSError, ImportError):
+            enabled = False
+    if enabled or len(str(root)) <= 80:
+        return None
+    return (f'[!] EditKaro\'s folder path is long ({len(str(root))} letters) and Windows\' "long paths" are off: some '
+            'files inside it may get paths over 260 letters, which Windows refuses. Move EditKaro to C:\\Users\\<you>\\'
+            'EditKaro, or switch long paths on (docs/installation.md, Windows).')
 
 
 def venv_python_version():
     """(major, minor) of the Python inside .venv, or None."""
     if not PY.exists():
         return None
-    r = subprocess.run([str(PY), '-c', 'import sys; print(*sys.version_info[:2])'], capture_output=True, text=True)
+    r = subprocess.run([str(PY), '-c', 'import sys; print(*sys.version_info[:2])'], capture_output=True, text=True,
+                       encoding='utf-8', errors='replace')
     try:
         return tuple(int(x) for x in r.stdout.split())
     except ValueError:
@@ -156,6 +212,7 @@ def venv_python_version():
 
 def main():
     ok = True
+    safe_console()
     print('== EditKaro setup ==')
 
     problem = python_problem()
@@ -183,7 +240,8 @@ def main():
 
     node = shutil.which('node')
     if node:
-        v = subprocess.run([node, '--version'], capture_output=True, text=True).stdout.strip()
+        v = subprocess.run([node, '--version'], capture_output=True, text=True, encoding='utf-8',
+                           errors='replace').stdout.strip()
         m = re.match(r'v?(\d+)', v)
         if m and int(m.group(1)) < 20:
             print(f'[!] node {v} is old. YouTube downloads work best with Node.js 20 or newer:  {hint("node")}')
@@ -242,9 +300,9 @@ def main():
     if PY.exists():
         subprocess.run([str(PY), '-m', 'editkaro.handoff', '--setup'], cwd=ROOT, env=hf_env(), check=False)
 
-    if os.name == 'nt' and 'onedrive' in str(ROOT).lower():
-        print('[!] EditKaro is inside a OneDrive folder. Videos and edit copies are big (many GB) and would '
-              'fill your OneDrive. Move the EditKaro folder to C:\\Users\\<you>\\EditKaro and run install.py there.')
+    for note in (onedrive_warning(ROOT), long_paths_note(ROOT)):
+        if note:
+            print(note)
 
     print()
     if ok:
@@ -278,7 +336,8 @@ def setup_gpu(asked=False):
         return False
     env = hf_env()
     q = subprocess.run([str(PY), '-c', 'from editkaro import gpu; print(gpu.cuda_device_count()); '
-                        'print(" ".join(gpu.pip_packages()))'], cwd=ROOT, capture_output=True, text=True, env=env)
+                        'print(" ".join(gpu.pip_packages()))'], cwd=ROOT, capture_output=True, text=True, env=env,
+                       encoding='utf-8', errors='replace')
     lines = q.stdout.split('\n')
     if q.returncode != 0 or not lines[0].strip().isdigit():
         print('[!] could not check for an NVIDIA GPU (is the Python install above ok?)')

@@ -135,6 +135,13 @@ A1 and the markers.
 - **Edit copies:** `edit_copy` is filled when the Resolve copies exist; the exporters point at them,
   the renderer always uses the originals. `edit_copy_map` (kept-parts-only copies): `[[orig_a, orig_b,
   copy_a], ...]`, every time inside a kept stretch maps to `copy_a + (t - orig_a)`.
+- **The cleaned voice without copies (0.14.0):** when a clip points at the original recording (Windows, Mac,
+  `--originals`) and that recording has a cleaned voice, the Resolve files take A1 from
+  `resolve/media/voice-part-NN.wav` (made by `voice.resolve_sound`: 48 kHz 16-bit stereo, the copies' limiter, no
+  delay): `export.voice_of` decides per clip; the plan places the picture alone (`media_type` 1) and the sound alone
+  (`media_type` 2, `"voice": true`, counted in timeline frames from the same second), with a shared `"link"` that both
+  builders (Lua and Python) pass to `Timeline.SetClipsLinked`. OTIO and FCP 7 XML point A1 at the wav with the same
+  in/out. `qa` counts the plan's clips without the voice ones. settings `"resolve_clean_voice": false` = before.
 - **Markers** (one per frame at most: Resolve keeps one marker per frame) and their colours:
 
 | Colour | Meaning | From |
@@ -199,5 +206,8 @@ lines around them for the B-roll and polish inputs), `output/<project>/mine/` (t
 7. **Compact text for Claude.** Claude reads takes.txt (about 100 tokens per group), not the transcript.
 8. **Warn, never block** on the owner's choices (copyright, disk space); refuse only what would lose
    his words without a reason.
-9. **Works on Windows, macOS and Linux:** UTF-8 everywhere, safe picture I/O for Hindi paths, ffmpeg
-   found where installers put it, paths written as URLs for Resolve.
+9. **Works on Windows, macOS and Linux:** UTF-8 everywhere (also named in every file and program read, 0.14.0), safe
+   picture I/O for Hindi paths, ffmpeg found where installers put it, paths written as URLs for Resolve
+   (`file:///C:/...` and network shares on Windows, read back by `qa`), file names Windows accepts (`safe_name`, no
+   "con"/"nul" projects), a file in use waited for and never a half-done clean-up (Windows locks open files).
+   Windows is checked by tests that pretend to be it (`tests/test_windows.py`).

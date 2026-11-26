@@ -61,7 +61,7 @@ def audio_tracks(path):
     import json as _json
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries',
                         'stream=index:stream_tags=title,handler_name', '-of', 'json', str(path)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     try:
         streams = _json.loads(r.stdout or '{}').get('streams') or []
     except ValueError:

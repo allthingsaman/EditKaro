@@ -561,7 +561,8 @@ class Jobs:
 
     def _run(self, args):
         r = subprocess.run([sys.executable, str(ROOT / 'run.py'), args[0], self.pdir.name if self.pdir.parent == OUTPUT
-                            else str(self.pdir), *args[1:]], capture_output=True, text=True, encoding='utf-8', errors='replace')
+                            else str(self.pdir), *args[1:]],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
         return r.returncode, (r.stdout + r.stderr).strip()
 
     def start(self, steps, on_fail=None, after=None):
@@ -832,7 +833,7 @@ def _ab_render(vdir, cfg):
     for args in (['polish', '--build'] if (vdir / 'polish.json').exists() else [], ['render', '--size', str(PROXY_H), '--anyway']):
         if args:
             r = subprocess.run([sys.executable, str(ROOT / 'run.py'), args[0], str(vdir), *args[1:]], env=env,
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode != 0:
                 raise StudioError(f'version {vdir.name}: {args[0]} failed:\n' + (r.stdout + r.stderr)[-800:])
     return vdir / ('preview.mp4' if (vdir / 'preview.mp4').exists() else 'clean.mp4')

@@ -79,6 +79,10 @@ DEFAULT_SETTINGS = {
     'final_folder': '',          # where the EditKaro button tells Resolve's Deliver page to save ('' = output/<project>/final)
     # 0.12.0
     'cleanup': 'keep_edit',      # the clean-up Claude suggests after your export: keep_edit | all (it always asks first)
+    # 0.14.0 (Windows)
+    'resolve_clean_voice': True,  # Resolve reads your original files (Windows, Mac, --originals): its voice track plays
+                                  # the cleaned voice of a noisy recording (false: the recording's own sound, as before)
+    'resolve_app': '',           # where DaVinci Resolve is, when it isn't in the usual place (e.g. "D:\\Resolve\\Resolve.exe")
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
@@ -165,7 +169,21 @@ def slugify(text, maxlen=50):
     # keep letters, digits and combining marks (Hindi vowel signs), drop punctuation
     text = ''.join(c for c in text if unicodedata.category(c)[0] in 'LMN' or c in ' \t_-').strip().lower()
     text = re.sub(r'[\s_-]+', '-', text)
-    return text[:maxlen].strip('-') or 'video'
+    text = text[:maxlen].strip('-') or 'video'
+    return f'{text}-video' if text in WINDOWS_RESERVED else text
+
+
+# 0.14.0 (Windows): names Windows keeps for devices (a folder "con" or "nul" can't be made there), and the letters it
+# forbids in file names. EditKaro's own file names avoid both on every system, so a project moves between computers.
+WINDOWS_RESERVED = {'con', 'prn', 'aux', 'nul', *(f'com{k}' for k in range(1, 10)), *(f'lpt{k}' for k in range(1, 10))}
+_FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def safe_name(text, fallback='file'):
+    """A file name every system accepts: Windows' forbidden letters (< > : " / \\ | ? *) become "-", no dot or space
+    at the end, never a device name (con, nul, com1 ...). Hindi and other letters stay."""
+    text = _FORBIDDEN.sub('-', str(text or '')).strip().rstrip('. ') or fallback
+    return f'{text}-{fallback}' if text.split('.')[0].lower() in WINDOWS_RESERVED else text
 
 
 # ---------------- comparing words by sound (from ClipKaro's clipper/asrbench.py) ----------------
@@ -287,7 +305,33 @@ def save_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
-    tmp.replace(path)                   # never a half-written file, even if the step is stopped
+    replace_file(tmp, path)             # never a half-written file, even if the step is stopped
+
+
+def replace_file(src, dst, tries=6, wait=0.25):
+    """os.replace that waits a moment on Windows (0.14.0): there a file can't be replaced while another program has it
+    open (the review studio reading it, a virus scanner looking at a new file, DaVinci Resolve playing it). It tries a
+    few times, then stops with a clear message. Linux and macOS never refuse."""
+    import time
+    for k in range(tries):
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if k == tries - 1:
+                die(f'{Path(dst).name} is open in another program (DaVinci Resolve or a video player?): close it and run '
+                    f'this again ({dst})')
+            time.sleep(wait * (k + 1))
+
+
+def within(child, parent, windows=None):
+    """Is `child` inside the folder `parent`? Both are already resolved. Windows paths compare without case and with
+    either slash (windows: tests pretend to be on Windows)."""
+    win = os.name == 'nt' if windows is None else windows
+    c, p = str(child), str(parent).rstrip('\\/')
+    if win:
+        c, p = c.replace('/', '\\').lower(), p.replace('/', '\\').lower()
+        return c.startswith(p + '\\')
+    return c.startswith(p + '/')
 
 
 def project_dir(name_or_path):

@@ -37,7 +37,8 @@ from fractions import Fraction
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .common import die, ffmpeg, fmt_size, fmt_ts, load_json, project_dir, rate, save_json, settings
+from .common import (die, ffmpeg, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, safe_name, save_json,
+                     settings)
 
 # the edit-copy formats: ffmpeg settings, and what they are good for (docs/resolve.md)
 CODECS = {
@@ -208,7 +209,7 @@ def make_copies(pdir, timeline, codec, used_only):
         else:
             encode_copy(m['path'], tmp, codec, fps, sound=sound)
             m['edit_copy_map'] = None
-        tmp.replace(dst)
+        replace_file(tmp, dst)                          # (Windows: not while Resolve plays the old copy)
         m['edit_copy'] = str(dst)
         m['edit_copy_codec'] = codec
         m['edit_copy_sound'] = sound_sig
@@ -249,6 +250,17 @@ def needs_copy(m):
     if m.get('polish') and m.get('kind') != 'outro':
         return False
     return m.get('kind') not in ('still', 'audio') and bool(m.get('fps'))
+
+
+def voice_of(timeline, item, use_copies, voices):
+    """0.14.0: the cleaned voice a clip's sound comes from in Resolve, or None. Only where the clip points at your
+    original recording (Windows and Mac read it directly, or --originals): an edit copy carries the cleaned voice
+    inside it already (Linux)."""
+    wav = (voices or {}).get(item.get('media'))
+    if not wav:
+        return None
+    path = media_for(timeline, item, use_copies)[0]
+    return wav if path == timeline['media'][item['media']]['path'] else None
 
 
 def jump_zoom(timeline, k):
@@ -296,7 +308,8 @@ def has_sound(m):
         return False
     if m.get('kind') == 'outro':
         r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
-                            '-of', 'csv=p=0', m['path']], capture_output=True, text=True)
+                            '-of', 'csv=p=0', m['path']],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
         return bool(r.stdout.strip())
     return True
 
@@ -305,18 +318,67 @@ def frames(t, fps):
     return int(round(Fraction(t).limit_denominator(100000) * fps))
 
 
+def _url_path(p, windows=None):
+    """(server, path with "/") of a resolved path. Windows (0.14.0): C:\\Users\\... -> ('', 'C:/Users/...'); a network
+    share \\\\server\\share\\... (Windows also turns a mapped drive like Z: into one) -> ('server', '/share/...');
+    Windows' long-path prefix \\\\?\\ dropped."""
+    win = os.name == 'nt' if windows is None else windows
+    p = str(p)
+    if not win:
+        return '', p
+    p = p.replace('\\', '/')
+    if p.startswith('//?/'):
+        p = p[4:]
+        if p[:4].upper() == 'UNC/':
+            p = '//' + p[4:]
+    if p.startswith('//'):
+        server, _, rest = p[2:].partition('/')
+        return server, '/' + rest
+    return '', p
+
+
+def file_url(path, windows=None):
+    """file:///... with spaces and Hindi letters %-encoded: file:///home/..., file:///C:/Users/... on Windows,
+    file://server/share/... for a network share (the same as Python's Path.as_uri, which is going away)."""
+    return 'file://' + _url_rest(*_url_path(path, windows))
+
+
+def _url_rest(server, p):
+    """What follows "file://": the server (a network share) or nothing, then the path %-encoded; a Windows drive
+    letter keeps its ":" (C:/...)."""
+    if server:
+        return urllib.parse.quote(server) + urllib.parse.quote(p, safe='/')
+    if len(p) > 1 and p[1] == ':':
+        return '/' + p[:2] + urllib.parse.quote(p[2:], safe='/')
+    return urllib.parse.quote(p, safe='/')
+
+
+def path_of_url(url, windows=None):
+    """A file URL back to the path (qa checks every file the timeline points at exists). Windows: file:///C:/x%20y.mp4
+    -> C:\\x y.mp4 (not "/C:/x y.mp4", which Windows can't find), file://server/share/x -> \\\\server\\share\\x."""
+    if not url.startswith('file:'):
+        return url
+    win = os.name == 'nt' if windows is None else windows
+    u = urllib.parse.urlparse(url)
+    p = urllib.parse.unquote(u.path)
+    if u.netloc and u.netloc.lower() != 'localhost':
+        p = '//' + urllib.parse.unquote(u.netloc) + p
+    elif win and len(p) > 2 and p[0] == '/' and p[2] == ':':
+        p = p[1:]
+    return p.replace('/', '\\') if win else p
+
+
 def otio_url(path):
     if (os.environ.get('EDITKARO_OTIO_PATHS') or PATH_STYLE) == 'url':
-        return Path(path).resolve().as_uri()
+        return file_url(Path(path).resolve())
     return str(Path(path).resolve())
 
 
-def xml_url(path):
-    """FCP 7 XML wants a file URL: file://localhost/... with spaces and Hindi letters %-encoded."""
-    p = Path(path).resolve().as_posix()
-    if os.name == 'nt' or (len(p) > 1 and p[1] == ':'):
-        return 'file://localhost/' + urllib.parse.quote(p, safe='/:')
-    return 'file://localhost' + urllib.parse.quote(p, safe='/')
+def xml_url(path, windows=None):
+    """FCP 7 XML wants a file URL: file://localhost/... with spaces and Hindi letters %-encoded
+    (file://localhost/C:/... on Windows, file://server/share/... for a network share)."""
+    server, p = _url_path(path if windows is not None else Path(path).resolve(), windows)
+    return 'file://' + ('' if server else 'localhost') + _url_rest(server, p)
 
 
 # ---------------------------------------------------------------- OpenTimelineIO
@@ -347,10 +409,10 @@ def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
     return track
 
 
-def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0):
+def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0, voices=None):
     """The timeline as an opentimelineio Timeline. items: the V1 list (default: the timeline's, cut at Phase 4's
     zooms, with the outro); markers: the timeline markers. gaps: seconds of empty space between clips
-    (removed.otio and candidates.otio)."""
+    (removed.otio and candidates.otio). voices: {media id: cleaned voice wav} (0.14.0: A1 plays it)."""
     import opentimelineio as otio
     RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
     tl_fps = rate(timeline['fps'])
@@ -365,10 +427,12 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
         path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
         f = float(fps)
         n_in, n_out = frames(s_in, fps), frames(s_out, fps)
+        wav = voice_of(timeline, it, use_copies, voices)
         for track in (v, a):
             if gaps and k:
                 track.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(int(round(gaps * fr)), fr))))
-            ref = otio.schema.ExternalReference(target_url=otio_url(path),
+            # (the cleaned voice is as long as the recording, from its first second: the same times fit it)
+            ref = otio.schema.ExternalReference(target_url=otio_url(wav if wav and track is a else path),
                                                 available_range=TR(RT(0, f), RT(frames(dur, fps), f)))
             clip = otio.schema.Clip(name=it.get('name') or Path(path).name, media_reference=ref,
                                     source_range=TR(RT(n_in, f), RT(n_out - n_in, f)))
@@ -438,9 +502,10 @@ def box_motion(box):
     return box['scale'], box['cx'] - 0.5, box['cy'] - 0.5
 
 
-def fcp7_xml(timeline, name, use_copies):
+def fcp7_xml(timeline, name, use_copies, voices=None):
     """The timeline as Final Cut Pro 7 XML (xmeml), written directly: the library's writer leaves out
-    marker notes, the picture size, the sound format and the link between picture and sound."""
+    marker notes, the picture size, the sound format and the link between picture and sound. voices: {media id:
+    cleaned voice wav} (0.14.0: A1 plays it)."""
     tl_fps = rate(timeline['fps'])
     W, H = timeline['width'], timeline['height']
     rt = _rate(tl_fps)
@@ -474,7 +539,8 @@ def fcp7_xml(timeline, name, use_copies):
         fid = files[path][0]
         n_in, n_out = frames(s_in, fps), frames(s_out, fps)
         start, end = it['rec_f'], it['rec_f'] + it['len_f']
-        sound = has_sound(m)
+        wav = voice_of(timeline, it, use_copies, voices)
+        sound = has_sound(m) or bool(wav)
         links = (f'<link><linkclipref>v-{k}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex>'
                  f'<clipindex>{k}</clipindex></link>'
                  + (f'<link><linkclipref>a-{k}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex>'
@@ -483,7 +549,11 @@ def fcp7_xml(timeline, name, use_copies):
                   f'<start>{start}</start><end>{end}</end><in>{n_in}</in><out>{n_out}</out>')
         motion = basic_motion(*zoom_motion(it['zoom'])) if it.get('zoom') else ''
         out_v.append(f'<clipitem id="v-{k}">{common}{file_xml}{motion}{links}</clipitem>')
-        if sound:
+        if wav:                                         # 0.14.0: the cleaned voice, at the same times
+            named = common.replace(escape(Path(path).name), escape(Path(wav).name), 1)
+            out_a.append(f'<clipitem id="a-{k}">{named}{file_ref(wav, {"kind": "audio"}, fps, dur)}'
+                         f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
+        elif sound:
             out_a.append(f'<clipitem id="a-{k}">{common}<file id="{fid}"/>'
                          f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
 
@@ -584,7 +654,7 @@ def with_placeholders(pdir, timeline, rdir):
     n = 0
     for k, (mk, f0, nf) in enumerate(cards):
         small = mk['color'] == 'blue'
-        name = str(mk.get('id') or f'card-{k:03d}')
+        name = safe_name(mk.get('id') or f'card-{k:03d}', f'card-{k:03d}')   # (an id like "?" can't be a Windows file name)
         one = d / f'{name}-card.png'
         if band and not small:                          # a landscape clip's band, in the half away from the face
             from .polish import V_SAFE_Y, face_centres
@@ -613,13 +683,15 @@ def with_placeholders(pdir, timeline, rdir):
     return tl, n
 
 
-def resolve_plan(timeline, name, use_copies):
-    """resolve/edit.json: everything the one-click script needs, in Resolve's own terms."""
+def resolve_plan(timeline, name, use_copies, voices=None):
+    """resolve/edit.json: everything the one-click script needs, in Resolve's own terms. voices: {media id: cleaned
+    voice wav}: a clip with one is placed as its picture (V1) and the cleaned voice (A1, a sound file counted in timeline
+    frames from the same second), the two linked (0.14.0)."""
     tl_fps = rate(timeline['fps'])
     W, H = timeline['width'], timeline['height']
     clips = []
 
-    def clip(it, kind, track, media_type=None, transform=None):
+    def clip(it, kind, track, media_type=None, transform=None, link=None):
         path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
         m = timeline['media'][it['media']]
         if m.get('kind') == 'still' or not m.get('fps') or m.get('kind') == 'audio':
@@ -630,9 +702,20 @@ def resolve_plan(timeline, name, use_copies):
         clips.append({'path': str(Path(path).resolve()), 'track_kind': kind, 'track': track, 'record': it['rec_f'],
                       'start': start, 'end': start + n - 1, 'frames': it['len_f'], 'media_type': media_type,
                       'transform': transform, 'name': it.get('label') or it.get('name') or Path(path).name})
-    for it in v1_pieces(timeline):
+        if link:
+            clips[-1]['link'] = link
+    for k, it in enumerate(v1_pieces(timeline), 1):
         sound = has_sound(timeline['media'][it['media']])
-        clip(it, 'video', 1, None if sound else 1, zoom_transform(it['zoom'], W, H) if it.get('zoom') else None)
+        zoom = zoom_transform(it['zoom'], W, H) if it.get('zoom') else None
+        wav = voice_of(timeline, it, use_copies, voices)
+        if not wav:
+            clip(it, 'video', 1, None if sound else 1, zoom)
+            continue
+        clip(it, 'video', 1, 1, zoom, link=k)                   # the picture alone, then its cleaned voice on A1
+        start = frames(media_for(timeline, it, use_copies)[1], tl_fps)
+        clips.append({'path': str(Path(wav).resolve()), 'track_kind': 'audio', 'track': 1, 'record': it['rec_f'],
+                      'start': start, 'end': start + it['len_f'] - 1, 'frames': it['len_f'], 'media_type': 2,
+                      'transform': None, 'name': it.get('name') or Path(wav).name, 'voice': True, 'link': k})
     for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4')):
         for it in timeline['tracks'].get(tr) or []:
             side = it.get('layout') == 'side' and it.get('box')
@@ -712,10 +795,10 @@ def install_script(plan=None):
         return None
 
 
-def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False):
+def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False, voices=None):
     from .common import CACHE
     from .handoff import deliver
-    plan = resolve_plan(timeline, name, use_copies)
+    plan = resolve_plan(timeline, name, use_copies, voices)
     plan['project'] = project_name or pdir.name         # 0.11.0: the button makes (or opens) this Resolve project ...
     plan['originals'] = bool(originals)                 # (export --originals: `resolve` asks for no edit copies)
     try:                                                # ... and sets its Deliver page (folder, name, format)
@@ -737,6 +820,31 @@ def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, orig
     except OSError:
         pass
     return path, install_script(plan)
+
+
+def resolve_voices(pdir, timeline, quiet=True):
+    """0.14.0: {media id: cleaned voice for Resolve} when Resolve reads your original files (Windows and Mac need no edit
+    copies, or --originals): the edit copies used to be the only way a cleaned voice reached Resolve, so on Windows and
+    Mac Resolve played the noisy sound. Cleans the noisy recordings first (cached; qa did it right after export anyway).
+    settings "resolve_clean_voice": false = the recording's own sound in Resolve (before 0.14.0); "voice_clean": "off"
+    cleans nothing at all."""
+    if not settings().get('resolve_clean_voice', True):
+        return {}
+    raws = {mid: m for mid, m in timeline['media'].items() if m.get('kind') in (None, 'raw')}
+    if not raws or not (Path(pdir) / 'audio16k.wav').exists():
+        return {}
+    from . import voice as vc
+    try:
+        vc.prepare(Path(pdir), quiet=quiet)
+    except (Exception, SystemExit) as e:                # (no voice cleaned: Resolve gets the recording's own sound)
+        print(f'   ! the voice could not be cleaned ({type(e).__name__}): Resolve plays the recording\'s own sound')
+        return {}
+    out = {}
+    for mid, m in raws.items():
+        wav = vc.resolve_sound(Path(pdir), m, quiet=quiet)
+        if wav:
+            out[mid] = wav
+    return out
 
 
 # ---------------------------------------------------------------- the command
@@ -763,14 +871,16 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         make_copies(pdir, timeline, codec, used_only)
     have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))
     use_copies = need and have
+    voices = {} if need else resolve_voices(pdir, timeline, quiet)   # 0.14.0: Resolve reads the originals: the cleaned voice
     name = f"{project.get('title') or pdir.name} (EditKaro)"
     from .timeline import with_cold_open
     shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
     shown, n_cards = with_placeholders(pdir, shown, rdir)   # 0.9.3: purple cards on V2 where a picture is still needed
-    tl_otio = otio_timeline(shown, name, use_copies)
+    tl_otio = otio_timeline(shown, name, use_copies, voices=voices)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
-    (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies), encoding='utf-8')
-    edit_json, script = write_resolve_plan(pdir, shown, name, use_copies, project.get('title') or pdir.name, originals)
+    (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies, voices), encoding='utf-8')
+    edit_json, script = write_resolve_plan(pdir, shown, name, use_copies, project.get('title') or pdir.name, originals,
+                                         voices)
     from .captions import write_all
     n_cues = write_all(pdir, timeline)                  # 0.8.0: resolve/captions.srt (File > Import > Subtitle)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
@@ -785,7 +895,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                                'kind': 'removed', 'num': None})
             t += (it['src_out'] - it['src_in']) + 1.0
         tl_rm = otio_timeline(timeline, f"{project.get('title') or pdir.name} (removed pieces)", full_copies,
-                              items=rem, markers=rm_markers, gaps=1.0)
+                              items=rem, markers=rm_markers, gaps=1.0, voices=voices)
         otio.adapters.write_to_file(tl_rm, str(rdir / 'removed.otio'))
     else:
         (rdir / 'removed.otio').unlink(missing_ok=True)
@@ -797,7 +907,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
             cm.append({'frame': frames(t, fr), 'color': 'purple', 'name': it['name'], 'note': it['note'], 'kind': 'candidate'})
             t += (it['src_out'] - it['src_in']) + 1.0
         tl_c = otio_timeline(timeline, f"{project.get('title') or pdir.name} (B-roll candidates)", use_copies,
-                             items=cands, markers=cm, gaps=1.0)
+                             items=cands, markers=cm, gaps=1.0, voices=voices)
         otio.adapters.write_to_file(tl_c, str(rdir / 'candidates.otio'))
     else:
         (rdir / 'candidates.otio').unlink(missing_ok=True)
@@ -814,6 +924,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        if voices:
+            print(f"   the voice track (A1) plays the cleaned voice ({', '.join(Path(w).name for w in voices.values())}): "
+                  'Resolve reads your original files, and their own sound is the noisy one (settings '
+                  '"resolve_clean_voice": false: the recording\'s own sound)')
         if n_cards:
             print(f'   {n_cards} purple card(s) on V2 where a picture is still needed (resolve/placeholders/): drop your '
                   'clip on V2 over each one (settings "resolve_placeholders": false: markers only)')
