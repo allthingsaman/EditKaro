@@ -136,7 +136,6 @@ blind A/B test in the studio to check it sounds right.
 | **Inserts** (a film clip with its own sound between two lines) | a B-roll kind that also places the clip's sound on A1 and pushes the voice later; rules from the playbook (never over a punchline) |
 | **"Eyes closed" in the face check** | a blink detector on the face crops; long closed eyes become a stretch to cover with B-roll |
 | **Split screens** (you and the film side by side) | a polish layout like the side box, with both pictures cropped to half the frame |
-| **A Lua version of the one-click script** | only if the free Resolve refuses the Python script on some computer: the same steps in Lua, which every Resolve runs |
 | **Chapters and the description written for you** | from the sections in polish.json and `credits.md`, handed to PostKaro |
 | **Animated titles in Resolve** (the pop-ups as Resolve's own text, still editable there) | the one-click script inserts a Fusion title per pop-up and sets its words; needs trying inside Resolve first (the preview already animates them) |
 | **The frames around each cut and one score** | compare the last frame before and the first after each cut (a tiny head move without a zoom looks like a glitch); sum every check into one number for the report |

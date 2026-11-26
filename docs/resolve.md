@@ -253,20 +253,23 @@ This matters before you trim (section 7).
 
 Once EditKaro has added zooms, text, sound effects and music (`polish`), the surest way in is a script that builds
 the whole timeline inside Resolve. `python run.py export <project>` puts it in Resolve's Scripts folder for you
-(on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Edit/EditKaro.py`) and writes
-`output/<project>/resolve/edit.json`.
+(on Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/EditKaro.lua`) and writes
+`output/<project>/resolve/edit.lua` (and `edit.json`, the same plan). It is a Lua script (0.10.2): every Resolve runs
+Lua scripts, while some (the free Resolve 21.2 on Linux) list no Python scripts at all. It sits in "Utility", so it is
+listed on every page.
 
-1. Open Resolve and make (or open) a project. Go to the **Edit** page.
-2. Open the menu **Workspace → Scripts → EditKaro**.
-3. Wait a few seconds. A new timeline appears, named after your video:
+1. **The first time only: restart Resolve** after the export. Resolve looks for scripts only when it starts.
+2. Make (or open) a project. Set its resolution and frame rate first (4.2).
+3. Open the menu **Workspace → Scripts → EditKaro** (on any page).
+4. Wait a few seconds. A new timeline appears, named after your video:
    - **V1 "You"**: your clips; the **punch-ins** are set in the Inspector (Zoom and Position), so you can change
      or remove any of them;
-   - **V2 "B-roll"**: the B-roll (a side picture sits in its box beside you);
+   - **V2 "B-roll"**: the B-roll (a side picture sits in its box beside you), and purple cards where a picture is still needed;
    - **V3 "Text"**: the text pop-ups, as see-through pictures;
    - **V4 "Logo"**: your logo;
    - **A1 "Voice"**, **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
    - every marker with its colour, note and length.
-4. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers") and anything it
+5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers") and anything it
    couldn't place.
 
 It builds from your **latest export**. Running it again makes a second timeline ("... 2"); nothing is deleted. On

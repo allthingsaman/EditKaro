@@ -10,9 +10,9 @@ What you get in output/<project>/resolve/:
   timeline.otio    the clean timeline (OpenTimelineIO). In Resolve: File > Import > Timeline.
   timeline.xml     the same timeline as Final Cut Pro 7 XML (the other way in, if one gives trouble).
   removed.otio     a second timeline with every piece that was cut, in order, so you can drag one back.
-  edit.json        everything for the one-click build in Resolve: Workspace > Scripts > EditKaro (the script is
-                   copied into Resolve's Scripts folder): zooms and side pictures set in the Inspector, every track
-                   and marker. The surest way in once Phase 4 has added zooms.
+  edit.lua / .json everything for the one-click build in Resolve: Workspace > Scripts > EditKaro (a Lua script,
+                   put in Resolve's Scripts folder, Utility: every page): zooms and side pictures set in the
+                   Inspector, every track and marker. The surest way in once Phase 4 has added zooms.
   media/           edit copies (Linux only, see below).
 Every removal and every unsure decision is a marker (red = removed, yellow = unsure, please check).
 
@@ -637,8 +637,8 @@ def resolve_plan(timeline, name, use_copies):
             'clips': clips, 'markers': markers, 'by_hand': by_hand}
 
 
-def scripts_folder():
-    """Resolve's per-user Scripts folder for the Edit page (Resolve's scripting README)."""
+def scripts_folder(page='Utility'):
+    """Resolve's per-user Scripts folder for a page (Resolve's scripting README): Utility is listed on every page."""
     home = Path.home()
     if sys.platform.startswith('win'):
         base = Path(os.environ.get('APPDATA', home / 'AppData' / 'Roaming')) / 'Blackmagic Design' / 'DaVinci Resolve' / 'Support'
@@ -646,17 +646,47 @@ def scripts_folder():
         base = home / 'Library' / 'Application Support' / 'Blackmagic Design' / 'DaVinci Resolve'
     else:
         base = home / '.local' / 'share' / 'DaVinciResolve'
-    return base / 'Fusion' / 'Scripts' / 'Edit'
+    return base / 'Fusion' / 'Scripts' / page
+
+
+def to_lua(x):
+    """A Lua value for a JSON-like Python value (the one-click script reads edit.lua with dofile: Lua has no JSON)."""
+    import math
+    if x is None:
+        return 'nil'
+    if x is True or x is False:
+        return 'true' if x else 'false'
+    if isinstance(x, (int, float)):
+        return repr(x) if math.isfinite(x) else '0'
+    if isinstance(x, str):
+        return '"' + x.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r') + '"'
+    if isinstance(x, dict):
+        return '{' + ', '.join(f'[{to_lua(str(k))}] = {to_lua(v)}' for k, v in x.items() if v is not None) + '}'
+    if isinstance(x, (list, tuple)):
+        return '{\n' + ',\n'.join(to_lua(v) for v in x) + '}'
+    raise TypeError(f'no Lua value for {type(x).__name__}')
+
+
+def lua_script():
+    """The one-click script's text, pointing at this computer's resolve-latest.lua."""
+    from .common import CACHE
+    text = Path(__file__).with_name('resolve_build.lua').read_text(encoding='utf-8')
+    return text.replace('{{POINTER}}', str((CACHE / 'resolve-latest.lua').resolve()))
 
 
 def install_script():
-    """Copy the one-click script into Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None."""
-    src = Path(__file__).with_name('resolve_build.py')
-    dst = scripts_folder() / 'EditKaro.py'
+    """Put the one-click script in Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None.
+    0.10.2: the Lua version, in Utility (listed on every page): the owner's free Resolve 21.2 on Linux lists no Python
+    scripts at all, and Edit-page scripts only on the Edit page. The Python copy older exports put in Edit goes."""
+    dst = scripts_folder('Utility') / 'EditKaro.lua'
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if not dst.exists() or dst.read_bytes() != src.read_bytes():
-            shutil.copyfile(src, dst)
+        text = lua_script()
+        if not dst.exists() or dst.read_text(encoding='utf-8') != text:
+            dst.write_text(text, encoding='utf-8')
+        old = scripts_folder('Edit') / 'EditKaro.py'
+        if old.exists() and 'EditKaro: build the edit in DaVinci Resolve' in old.read_text(encoding='utf-8', errors='replace'):
+            old.unlink()
         return dst
     except OSError:
         return None
@@ -667,11 +697,15 @@ def write_resolve_plan(pdir, timeline, name, use_copies):
     plan = resolve_plan(timeline, name, use_copies)
     path = pdir / 'resolve' / 'edit.json'
     save_json(path, plan)
+    lua = path.with_suffix('.lua')                          # 0.10.2: the same plan for the Lua one-click script
+    lua.write_text('return ' + to_lua(plan) + '\n', encoding='utf-8')
     if os.environ.get('EDITKARO_NO_RESOLVE_INSTALL'):       # tests: leave the real Resolve folder and pointer alone
         return path, None
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         save_json(CACHE / 'resolve-latest.json', {'edit': str(path.resolve()), 'project': pdir.name})
+        (CACHE / 'resolve-latest.lua').write_text('return ' + to_lua({'edit': str(lua.resolve()), 'project': pdir.name})
+                                                  + '\n', encoding='utf-8')
     except OSError:
         pass
     return path, install_script()
@@ -756,8 +790,9 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         print(f'   captions: resolve/captions.srt ({n_cues} cues; in Resolve: File > Import > Subtitle, then drag it onto '
               'the timeline)')
         print(f'   one-click build in Resolve: {edit_json.name}'
-              + (f'; the script is in Resolve (Workspace > Scripts > EditKaro): {script}' if script else
-                 f'; copy editkaro/resolve_build.py into {scripts_folder()} as EditKaro.py'))
+              + (f'; the script is in Resolve (restart Resolve once, then Workspace > Scripts > EditKaro, on any page): '
+                 f'{script}' if script else
+                 f'; copy editkaro/resolve_build.lua into {scripts_folder()} as EditKaro.lua'))
         if need and not have:
             print(f'   ! edit copies are needed: {why}.')
             try:

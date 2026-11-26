@@ -488,6 +488,57 @@ class FakeResolve:
         return True
 
 
+LUA_FAKE_RESOLVE = """
+local END_COUNTED = {COUNTED}
+local log = {appended = {}, markers = {}, names = {}, deleted = 0, settings = {}}
+local function item(info, kind)
+  return {GetDuration = function(self) return info.endFrame - info.startFrame + (END_COUNTED and 1 or 0) end,
+          SetProperties = function(self, p) return kind ~= "audio" end,
+          SetClipColor = function(self, c) end}
+end
+local tracks = {video = 1, audio = 1}
+local timeline = {
+  GetTrackCount = function(self, k) return tracks[k] end,
+  AddTrack = function(self, k) tracks[k] = tracks[k] + 1 return true end,
+  SetTrackName = function(self, k, i, n) log.names[k .. i] = n end,
+  AddMarker = function(self, f, c, n, note, d) log.markers[#log.markers + 1] = {f, c, n, note, d} return true end,
+  DeleteClips = function(self, items) log.deleted = log.deleted + #items end}
+local pool = {
+  GetRootFolder = function() return "root" end, AddSubFolder = function() return "folder" end,
+  SetCurrentFolder = function() return true end,
+  ImportMedia = function(self, paths) return {{path = paths[1]}} end,
+  CreateEmptyTimeline = function(self, name) return timeline end,
+  AppendToTimeline = function(self, infos)
+    local out = {}
+    for _, info in ipairs(infos) do
+      local copy = {}
+      for k, v in pairs(info) do copy[k] = v end
+      log.appended[#log.appended + 1] = copy
+      local kinds = (info.mediaType == 1 and {"video"}) or (info.mediaType == 2 and {"audio"}) or {"video", "audio"}
+      for _, k in ipairs(kinds) do out[#out + 1] = item(copy, k) end
+    end
+    return out
+  end}
+local project = {SetSetting = function(self, k, v) log.settings[k] = v return true end,
+                 GetMediaPool = function() return pool end, SetCurrentTimeline = function() return true end}
+-- fuscript keeps each chunk's globals apart: the stand-in goes into the shared table itself, and Resolve() (which
+-- would reach a running Resolve) is replaced
+rawset(_G, "resolve", {GetProjectManager = function() return {GetCurrentProject = function() return project end} end,
+                       OpenPage = function() return true end})
+rawset(_G, "Resolve", function() return nil end)
+rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])
+dofile([==[{SCRIPT}]==])
+print("RESULT\\t" .. tostring(rawget(_G, "EDITKARO_RESULT")))
+for _, a in ipairs(log.appended) do
+  print(table.concat({"APPEND", a.trackIndex, a.recordFrame, a.startFrame, a.endFrame, a.mediaType or 0}, "\\t"))
+end
+for _, m in ipairs(log.markers) do print(table.concat({"MARKER", m[1], m[2], m[3], m[4], m[5]}, "\\t")) end
+print("NAMES\\t" .. tostring(log.names.video1) .. "\\t" .. tostring(log.names.audio1))
+print("SETTING\\t" .. tostring(log.settings.timelineFrameRate))
+print("DELETED\\t" .. tostring(log.deleted))
+"""
+
+
 class OneClickScript(unittest.TestCase):
     def test_builds_the_timeline_in_a_stand_in_resolve(self):
         from editkaro import resolve_build
@@ -521,12 +572,63 @@ class OneClickScript(unittest.TestCase):
             got, where = resolve_build.load_plan(str(p))
             self.assertEqual(got['name'], 'My video (EditKaro)')
 
+    def test_the_lua_script_builds_exactly_as_the_python_one(self):
+        """0.10.2: the owner's free Resolve 21.2 (Linux) lists no Python scripts: the one-click script is Lua. Run by
+        Resolve's own LuaJIT (fuscript) against a stand-in Resolve, it must place every clip, marker and setting as
+        the Python version does, also when Resolve doesn't count the end frame."""
+        import shutil
+        import subprocess
+        fuscript = shutil.which('fuscript') or next((p for p in ('/opt/resolve/libs/Fusion/fuscript',
+                                                                 '/opt/resolve/libs/Fusion/fuscript.bin') if Path(p).exists()), None)
+        if not fuscript:
+            self.skipTest('no fuscript (DaVinci Resolve not installed here)')
+        from editkaro import resolve_build
+        t = ResolveFiles().zoomed()
+        t['markers'] = [{'frame': 30, 'color': 'purple', 'name': 'P3 "quoted"', 'note': 'add it\\nnow', 'dur': 2.0}]
+        with mock.patch.object(export, 'has_sound', return_value=True):
+            plan = export.resolve_plan(t, 'My video (EditKaro)', False)
+        for counted in (True, False):
+            FakeResolve.END_COUNTED = counted
+            try:
+                fake = FakeResolve()
+                resolve_build.build(fake, plan)
+            finally:
+                FakeResolve.END_COUNTED = True
+            want = [(a['trackIndex'], a['recordFrame'], a['startFrame'], a['endFrame'], a.get('mediaType') or 0)
+                    for a in fake.appended]
+            with tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                (d / 'edit.lua').write_text('return ' + export.to_lua(plan) + '\n', encoding='utf-8')
+                (d / 'EditKaro.lua').write_text(export.lua_script(), encoding='utf-8')
+                (d / 'harness.lua').write_text(LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true' if counted else 'false')
+                                               .replace('{PLAN}', str(d / 'edit.lua')).replace('{SCRIPT}', str(d / 'EditKaro.lua')))
+                r = subprocess.run([fuscript, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
+            lines = [ln.split('\t') for ln in r.stdout.splitlines() if '\t' in ln]
+            got = [tuple(int(float(v)) for v in ln[1:]) for ln in lines if ln[0] == 'APPEND']
+            self.assertEqual(got, want, r.stdout + r.stderr)
+            self.assertIn(['RESULT', 'true'], lines)
+            self.assertIn(['MARKER', '30', 'Purple', 'P3 "quoted"', 'add it\\nnow', '50'], lines)
+            self.assertIn(['NAMES', 'You'], [ln[:2] for ln in lines])
+            self.assertIn(['SETTING', '25'], lines)
+            self.assertIn(['DELETED', '0' if counted else '2'], lines)
+            self.assertIn('[EditKaro] built "My video (EditKaro)"', r.stdout)
+
     def test_script_is_installed_in_resolves_scripts_menu(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(export, 'scripts_folder', return_value=Path(d) / 'Edit'):
+        """0.10.2: the Lua script in Utility (listed on every page); the Python copy older exports put in Edit goes."""
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(export, 'scripts_folder', side_effect=lambda page='Utility': Path(d) / page):
+            (Path(d) / 'Edit').mkdir()
+            old = Path(d) / 'Edit' / 'EditKaro.py'
+            old.write_bytes((ROOT / 'editkaro' / 'resolve_build.py').read_bytes())
             dst = export.install_script()
-            self.assertEqual(dst.read_bytes(), (ROOT / 'editkaro' / 'resolve_build.py').read_bytes())
+            self.assertEqual(dst, Path(d) / 'Utility' / 'EditKaro.lua')
+            self.assertEqual(dst.read_text(encoding='utf-8'), export.lua_script())
+            self.assertNotIn('{{POINTER}}', dst.read_text(encoding='utf-8'))
+            self.assertIn('resolve-latest.lua', dst.read_text(encoding='utf-8'))
+            self.assertFalse(old.exists())
         with mock.patch.object(sys, 'platform', 'linux'), mock.patch.object(Path, 'home', return_value=Path('/home/u')):
-            self.assertEqual(str(export.scripts_folder()), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Edit')
+            self.assertEqual(str(export.scripts_folder()), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Utility')
+            self.assertEqual(str(export.scripts_folder('Edit')), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Edit')
 
 
 class PreviewUpToDate(unittest.TestCase):

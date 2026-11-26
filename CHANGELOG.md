@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.2 (2026-11-26): the one-click build in Lua, on every page
+- The owner's free DaVinci Resolve 21.2 (Linux) listed **no Python scripts** in Workspace > Scripts (a Lua test script
+  showed, a Python one didn't), so the one-click build is now **Lua** (`editkaro/resolve_build.lua`), which every
+  Resolve runs. `export` writes the plan as `resolve/edit.lua` too (Lua has no JSON) and the script goes into the
+  **Utility** scripts folder, listed on every page (before: Edit, listed only on the Edit page). The Python copy older
+  exports put in Edit is removed. Restart Resolve once after the first export (it looks for scripts when it starts).
+- Tested with Resolve's own LuaJIT (fuscript) against a stand-in Resolve: every clip, marker and setting the same as the
+  Python version, also when Resolve doesn't count a clip's end frame.
+- Tests: 153 fast, 156 with the start-to-end runs (1 new).
+
 ## 0.10.1 (2026-11-25): the preview of a long 4K edit no longer runs out of memory
 - `preview.mp4` was drawn in passes of 12 overlays, each over the whole video: the owner's 4K 60 fps edit (24 B-roll,
   7 cards, 11 pop-ups, a dip) ran the 14 GB laptop out of memory. It is now made in stretches of about 30 s, cut only
