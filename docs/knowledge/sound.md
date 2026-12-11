@@ -75,17 +75,17 @@ real footage.
   14. Normalise the full mix to its final loudness and limit true peak.
   15. Encode, then measure again.
 - **When:** Always.
-- **Why:** Each step makes the next one work better. Compression raises noise, echo and sibilance, so those are
-  reduced before it. iZotope says the de-plosive step must run before a high-pass filter, because the filter hides
-  the plosives from the detector.
+- **Why:** Each step makes the next one work better. Compression raises noise, echo and sibilance, so those are reduced
+  before it. A paid audio-repair tool says the de-plosive step must run before a high-pass filter, because the filter
+  hides the plosives from the detector.
 - **Detect / fix:** Write this as a pipeline. Each stage reads the measurements and is skipped when they show nothing
   to fix.
 - **EditKaro:** It has no repair stages. The compressor comes before any noise handling, and loudness is set on the
   voice alone, before the music.
-- **Sources:** davinciresolveclub.com "Voice Isolation vs Dialogue Leveler" (recommended order); iZotope De-plosive
-  docs (de-plosive before the high-pass filter); Jason Yadlovski "Proper Audio Levels for Video Editors"
-  (sbCd91VG22w): set levels, then edit and repair, then mix, then master. Confidence: widely agreed on the broad
-  order; the exact order of the middle steps is my synthesis.
+- **Sources:** a Resolve fan site comparing Voice Isolation and Dialogue Leveler (recommended order); the paid
+  audio-repair tool's de-plosive docs (de-plosive before the high-pass filter); an editor's video on audio levels: set
+  levels, then edit and repair, then mix, then master. Confidence: widely agreed on the broad order; the exact order of
+  the middle steps is my synthesis.
 
 ### A2. Clean the whole recording first, then cut
 - **Rule:** Run noise reduction, hum removal and levelling on the whole continuous recording, with its natural
@@ -97,7 +97,8 @@ real footage.
   6 dB is a fault.
 - **EditKaro:** It processes the cut voice WAV (`render.encode_audio` runs on the joined pieces), so the effect is
   mostly fine. The single-pass `loudnorm`, however, rides the gain across the cuts.
-- **Sources:** frame.io "Room tone" guide (handles, noise popping in and out); my synthesis. Confidence: my synthesis.
+- **Sources:** a video-collaboration site's room-tone guide (handles, noise popping in and out); my synthesis.
+  Confidence: my synthesis.
 
 ### A3. Gentle and in several passes beats strong in one pass
 - **Rule:** For noise and echo, use two or three light passes, or one pass with a dry/wet blend, rather than one
@@ -108,8 +109,8 @@ real footage.
 - **Detect:** Compare speech before and after processing. If the 4-8 kHz energy during words drops by more than
   3 dB, or the loudness during words drops by more than 1 dB, the reduction is too strong. Back it off.
 - **Fix:** Use `arnndn=m=<model>:mix=0.7..0.85` (`mix` blends in the original), or run `afftdn` twice with `nr=6..8`.
-- **Sources:** iZotope "RX tips for content creators" (multiple passes with less reduction); iZotope de-reverb
-  tutorial and Accentize, CEDAR and Acon manuals (back off the amount); davinciresolveclub (Voice Isolation: start at
+- **Sources:** an audio-repair tool's tips for creators (multiple passes with less reduction); the same tool's de-reverb
+  tutorial and other audio-repair makers' manuals (back off the amount); a Resolve fan site (Voice Isolation: start at
   70-80%, lower it if consonants smear). Confidence: widely agreed.
 
 ---
@@ -129,8 +130,8 @@ real footage.
   expander threshold.
 - **Fix tools:** `astats` reports `Noise_floor`, `RMS_trough` and `Peak_count`. `silencedetect=n=-50dB:d=0.3` finds
   gaps if no transcript is available.
-- **Sources:** ffmpeg docs (`astats`, `silencedetect`); Mix Online review of RX 8 (about 12 dB of voice de-noise was
-  enough to meet audiobook noise-floor standards). Confidence: my synthesis for the thresholds.
+- **Sources:** ffmpeg docs (`astats`, `silencedetect`); an audio magazine's review of a paid audio-repair tool (about 12
+  dB of voice de-noise was enough to meet audiobook noise-floor standards). Confidence: my synthesis for the thresholds.
 
 ### B2. Look for hum at 50 Hz and its multiples (India's mains is 50 Hz)
 - **Rule:** In the pause segments, take a long FFT (1-2 s windows, about 1 Hz resolution). Check the bins at 50·k Hz
@@ -139,9 +140,9 @@ real footage.
 - **When:** Every recording. Hum comes from earthing faults, chargers plugged in near the mic, and transformers and
   fans. Transformer and motor hum is often strongest at 100 Hz, twice the mains frequency, rather than at 50 Hz.
 - **Why:** Notching only the harmonics actually present keeps the voice's low end intact.
-- **Sources:** iZotope De-hum docs (removes up to 7 harmonics above the base frequency; read them off the
-  spectrogram); Audacity forum and manual (mains hum has only a few harmonics, often up to about 300 Hz; notch Q of
-  2-10). Confidence: widely agreed.
+- **Sources:** the paid audio-repair tool's de-hum docs (removes up to 7 harmonics above the base frequency; read them
+  off the spectrogram); a free audio editor's forum and manual (mains hum has only a few harmonics, often up to about
+  300 Hz; notch Q of 2-10). Confidence: widely agreed.
 
 ### B3. Count clipped samples
 - **Rule:** Look for runs of 3 or more consecutive samples within 0.1 dB of the file's largest absolute sample value.
@@ -149,8 +150,9 @@ real footage.
   lowered after the recording clipped, so search at the file's own maximum, not only at 0 dBFS.
 - **Flag levels:** Under 0.01% of samples clipped: ignore. Up to 0.1%: run a de-clipper on those ranges only. More
   than that: tell the user, and use the phone's backup track for those ranges if there is one.
-- **Sources:** iZotope De-clip docs (a clipped level shows as a flat line across the histogram; set the threshold
-  just under it); ffmpeg `astats` docs. Confidence: widely agreed on the method; my synthesis for the levels.
+- **Sources:** the paid audio-repair tool's de-clip docs (a clipped level shows as a flat line across the histogram; set
+  the threshold just under it); ffmpeg `astats` docs. Confidence: widely agreed on the method; my synthesis for the
+  levels.
 
 ### B4. Measure how much the room echoes
 - **Rule:** Using the word timestamps, find word endings that are followed by at least 300 ms of pause. Average the
@@ -159,16 +161,16 @@ real footage.
   research models estimate C50 or DRR from speech).
 - **Why:** Echo cannot be fixed well for free (rule C5). The best automated action is to fix it lightly, avoid
   making it worse (less compression, no treble boost), and tell the creator.
-- **Sources:** My synthesis. The iZotope Dialogue De-reverb docs and the de-reverb tutorial confirm the trade-off
-  between removal and artefacts. Confidence: my synthesis.
+- **Sources:** My synthesis. The paid audio-repair tool's dialogue de-reverb docs and the de-reverb tutorial confirm the
+  trade-off between removal and artefacts. Confidence: my synthesis.
 
 ### B5. Measure the loudness range of the speech
 - **Rule:** Run `ebur128` on the cleaned voice. Talk and discussion usually measure about 5 LU, and news reading
   about 3 LU. For YouTube, aim for 4-8 LU after levelling. More than 10 LU means quiet stretches will be lost on a
   phone speaker.
-- **Sources:** Auphonic loudness docs (news 3 LU, talks 5 LU); YouTube Help "stable volume" (YouTube's mobile app
-  evens out loud and quiet parts by default, except for music). Confidence: one source for the LRA numbers; YouTube's
-  own page for stable volume.
+- **Sources:** an online loudness service's loudness docs (news 3 LU, talks 5 LU); YouTube Help "stable volume"
+  (YouTube's mobile app evens out loud and quiet parts by default, except for music). Confidence: one source for the LRA
+  numbers; YouTube's own page for stable volume.
 
 ---
 
@@ -185,10 +187,10 @@ real footage.
 - **Fix:** `highpass=f=<fc>:poles=2` gives 12 dB per octave; chain two for about 24 dB per octave.
 - **EditKaro:** A fixed 70 Hz filter is safe for male voices and leaves some rumble on female voices. Make it follow
   F0.
-- **Sources:** In The Mix "Vocal EQ Zones" (pjMCyLsRNig): 12 or 24 dB per octave at about 50 Hz is safe, and
-  100-120 Hz thins the voice. Casey Faris / Sam (SpDvYgUC01w): about 100 Hz. Songs By Spencer (cqfift-Tlio): strong
-  cut below 100 Hz. Broadcast Bridge and others: about 100 Hz against plosives. Confidence: widely agreed on the
-  idea; the exact frequency varies by voice.
+- **Sources:** a music-mixing video on vocal EQ zones: 12 or 24 dB per octave at about 50 Hz is safe, and 100-120 Hz
+  thins the voice. A Resolve editor's video: about 100 Hz. A music producer's vocal-mixing video: strong cut below 100
+  Hz. A broadcast-engineering site and others: about 100 Hz against plosives. Confidence: widely agreed on the idea; the
+  exact frequency varies by voice.
 
 ### C2. Hum: notch only the harmonics you detected, narrowly
 - **Rule:** For each harmonic found in B2, apply `equalizer=f=<50·k>:t=q:w=8..10:g=-25..-30`. Do not touch
@@ -197,8 +199,8 @@ real footage.
 - **Why:** Wide or numerous notches remove the warmth of the voice between 100 and 300 Hz.
 - **What makes it worse:** Using a broad low cut to "kill hum" (thin voice), or applying 60 Hz settings to Indian
   footage.
-- **Sources:** iZotope De-hum docs; Audacity Notch Filter manual (Q 2-10); Blackmagic Fairlight page (De-Hummer
-  "to remove power line hum"). Confidence: widely agreed.
+- **Sources:** the paid audio-repair tool's de-hum docs; a free audio editor's notch-filter manual (Q 2-10); Blackmagic
+  Fairlight page (De-Hummer "to remove power line hum"). Confidence: widely agreed.
 
 ### C3. Steady noise (fan, AC, fridge, hiss): learn it from a pause, then reduce it 6-12 dB
 - **Rule:** Train the noise profile on a known noise-only pause from B1, ideally 0.4-1 s long. Reduce by 6-12 dB,
@@ -210,9 +212,10 @@ real footage.
   an automatic speech mode and a "learn" mode.
 - **What makes it worse:** Too much reduction ("musical noise", a lisp, a phone-call sound). Learning the profile
   from a stretch that contains breath or speech. Denoising after compression; denoise before it.
-- **Sources:** ffmpeg filter docs (`afftdn` options and examples); iZotope "RX tips for content creators" (teach the
+- **Sources:** ffmpeg filter docs (`afftdn` options and examples); an audio-repair tool's tips for creators (teach the
   profile on exposed noise; several light passes); Blackmagic Fairlight page (noise reduction "can detect noise
-  automatically or you can teach it"); Mix Online (about -12 dB is enough). Confidence: widely agreed.
+  automatically or you can teach it"); an audio magazine's review of a paid audio-repair tool (about -12 dB is enough).
+  Confidence: widely agreed.
 
 ### C4. Changing noise (traffic, horns, crowds, dogs, a fan chopping): use a neural denoiser, blended
 - **Rule:** When B1 gives an SNR under about 25 dB, or the noise is not steady, run a neural speech denoiser and blend
@@ -225,10 +228,10 @@ real footage.
   - Resolve **Studio** only: Voice Isolation (Amount 0-100%; start at about 70-80%).
 - **Fix guard:** Apply rule A3's check to the speech after processing. Handle isolated events (a horn, a dog) by
   cutting around them, by hand-editing the spectrum, or by lowering their level and filling with room tone.
-- **Sources:** ffmpeg docs (`arnndn`); DeepFilterNet GitHub README (licence, 48 kHz, command); MDPI Sensors 2025
-  study of a video-conference setting (DeepFilterNet3 best overall, RNNoise good subjectively); arXiv 2025 (DFN
-  weak at de-reverb); davinciresolveclub; Blackmagic Studio page (AI voice isolation listed under Studio).
-  Confidence: widely agreed that neural beats FFT for changing noise; one source for the model ranking.
+- **Sources:** ffmpeg docs (`arnndn`); DeepFilterNet GitHub README (licence, 48 kHz, command); a 2025 journal study of a
+  video-conference setting (DeepFilterNet3 best overall, RNNoise good subjectively); a 2025 research paper (DFN weak at
+  de-reverb); a Resolve fan site; Blackmagic Studio page (AI voice isolation listed under Studio). Confidence: widely
+  agreed that neural beats FFT for changing noise; one source for the model ranking.
 
 ### C5. Room echo: prevent it, reduce it a little, and never make it worse
 - **Rule:** When B4 flags echo:
@@ -242,9 +245,10 @@ real footage.
   so on phone speakers.
 - **What makes it worse:** Heavy compression or levelling (raises the tails), a treble boost, and full-strength
   de-reverb (sounds metallic).
-- **Sources:** iZotope Dialogue De-reverb docs (raise Reduction or Sensitivity and you get more artefacts; lower
-  Sensitivity first); iZotope "Reducing reverb" (several light passes); iZotope "RX tips" (de-reverb works when the
-  voice is exposed); Songs By Spencer (soft furnishings and foam prevent reflections). Confidence: widely agreed.
+- **Sources:** the paid audio-repair tool's dialogue de-reverb docs (raise Reduction or Sensitivity and you get more
+  artefacts; lower Sensitivity first); the same tool maker's guide to reducing reverb (several light passes); an
+  audio-repair tool's tips for creators (de-reverb works when the voice is exposed); a music producer's vocal-mixing
+  video (soft furnishings and foam prevent reflections). Confidence: widely agreed.
 
 ### C6. Clicks and mouth noise: repair lightly, only near speech, never globally at full strength
 - **Rule:** Run `adeclick` only on the speech ranges, with a higher threshold than the default (`t=4..8`; the
@@ -252,9 +256,9 @@ real footage.
   softened. Loud lip smacks in pauses are simpler to lower by 10-20 dB, or to replace with room tone.
 - **When:** Close-mic recordings (lav, or a phone held near the mouth) of a dry-mouthed speaker.
 - **Why:** Click removers built for vinyl crackle can soften speech transients.
-- **Sources:** ffmpeg docs (`adeclick` options); iZotope "RX tips" (Mouth De-click misses some clicks, so use other
-  tools as well); iZotope "6 dialogue repair problems" (De-click for thumps at word ends). Confidence: one source for
-  the method; my synthesis for the ffmpeg values. This needs testing.
+- **Sources:** ffmpeg docs (`adeclick` options); an audio-repair tool's tips for creators (its mouth de-click misses
+  some clicks, so use other tools as well); an audio-repair tool's article on dialogue repair problems (de-click for
+  thumps at word ends). Confidence: one source for the method; my synthesis for the ffmpeg values. This needs testing.
 
 ### C7. Plosives (p, b, ph, bh): find the low-frequency bursts and high-pass only those 60-120 ms
 - **Rule:** For words starting with p, b, ph or bh (and Hindi aspirated stops), compare the energy below about
@@ -265,9 +269,10 @@ real footage.
 - **When:** Close-mic and lav recordings without a pop filter.
 - **What makes it worse:** A permanent 150 Hz high-pass filter (thins the whole voice), or putting the main
   high-pass filter before the detector, which then misses the bursts.
-- **Sources:** iZotope De-plosive docs (plosives sit at 20-300 Hz, sometimes up to 500 Hz; run De-plosive before a
-  high-pass filter); Broadcast Bridge (start the high-pass at about 100 Hz); Songs By Spencer (pop filters prevent
-  plosives). Confidence: widely agreed on the method; the Hindi consonant list is my synthesis.
+- **Sources:** the paid audio-repair tool's de-plosive docs (plosives sit at 20-300 Hz, sometimes up to 500 Hz; run
+  de-plosive before a high-pass filter); a broadcast-engineering site (start the high-pass at about 100 Hz); a music
+  producer's vocal-mixing video (pop filters prevent plosives). Confidence: widely agreed on the method; the Hindi
+  consonant list is my synthesis.
 
 ### C8. Sibilance: a split-band de-esser at 5-9 kHz, 3-6 dB at most on the "s" sounds
 - **Rule:** Find the sibilance band by measuring short-term energy from 4 to 10 kHz during "s" and "sh" sounds.
@@ -278,40 +283,41 @@ real footage.
   It lowered the band above 5 kHz by 4.3 dB and left the band below 1 kHz unchanged. In the same quick test,
   ffmpeg's own `deesser` did nothing at `i` 0-0.5 and cut about 11 dB at `i=1`, and `adynamicequalizer` hardly acted
   at all. Do not trust either of those without calibrating it on real speech.
-- **Simpler fallback:** One or two narrow fixed cuts of 2-3 dB at the harsh frequencies (In The Mix found 5 kHz and
-  8.5 kHz on his voice). "For 80-90% of tasks, a little EQ cut" is enough.
+- **Simpler fallback:** One or two narrow fixed cuts of 2-3 dB at the harsh frequencies (the presenter of a music-mixing
+  video on vocal EQ zones found 5 kHz and 8.5 kHz on his voice). "For 80-90% of tasks, a little EQ cut" is enough.
 - **What makes it worse:** Over-de-essing gives a lisp. Never boost above 8 kHz on phone audio (rule D3).
-- **Sources:** Apple Logic Pro support (female 5-8 kHz, male 3-6 kHz); Wikipedia "De-esser"; Produce Like A Pro;
-  Resolve 21 manual via tryuncle.com (6-7 kHz); Røde podcast guide (sibilance at 4-7 kHz); In The Mix (pjMCyLsRNig);
-  ffmpeg docs. Confidence: widely agreed on the bands; my synthesis and test for the recipe.
+- **Sources:** a music-software maker's support page (female 5-8 kHz, male 3-6 kHz); an encyclopedia article on
+  de-essers; a home-studio tutorial site; a Resolve 21 manual copy on a third-party site (6-7 kHz); a microphone maker's
+  podcast guide (sibilance at 4-7 kHz); a music-mixing video on vocal EQ zones; ffmpeg docs. Confidence: widely agreed
+  on the bands; my synthesis and test for the recipe.
 
 ### C9. Clipping: repair only light clipping, and say so when it is heavy
 - **Rule:** For the ranges B3 flags, lower the gain by about 3 dB, then run `adeclip` on those ranges only (default
   `t=10`, `a=8`). If clipping covers long stretches, fall back to the camera or phone track for those ranges, or
   warn the user. Compression and limiting do **not** fix clipping, and making it louder makes it worse.
 - **Why:** De-clippers rebuild short flattened peaks. Long flat stretches have lost the information.
-- **Sources:** iZotope "How to fix audio clipping" and De-clip docs (lower the gain first; heavy clipping is
-  "pretty much" beyond repair); Audacity Clip Fix manual; iZotope "6 dialogue repair problems" (De-clip alone leaves
-  artefacts on badly distorted vocals). Confidence: widely agreed.
+- **Sources:** the paid audio-repair tool's guide to fixing clipped audio and de-clip docs (lower the gain first; heavy
+  clipping is "pretty much" beyond repair); a free audio editor's clip-fix manual; an audio-repair tool's article on
+  dialogue repair problems (de-clip alone leaves artefacts on badly distorted vocals). Confidence: widely agreed.
 
 ### C10. Use a gentle expander (6-12 dB of range), not a hard gate
 - **Rule:** If the pauses are still noisy after C3 and C4, set an expander about 6 dB above the measured noise
   floor, with only 6-12 dB of range, a 10-20 ms attack and a 150-300 ms release. In ffmpeg:
   `agate=threshold=<10^((floor+6)/20)>:range=0.25..0.5:ratio=2..3:attack=10:release=250:knee=4`. The `range` value
   0.25 is -12 dB; the default 0.06125 is -24 dB, which is too much.
-- **What makes it worse:** A hard gate (Sam in Casey Faris's video gates at -35 dB) makes the background switch on
-  and off with every word ("pumping"), cuts off soft word endings and breaths, and calls attention to cuts. The
-  gentle approach is also safer for Hindi words with quiet final syllables.
-- **Sources:** ffmpeg `agate` docs; Audacity Noise Gate manual (milder settings sound more natural; default
-  -24 dB); Sweetwater, Sound On Sound and tutsplus on expanders vs gates; Casey Faris (SpDvYgUC01w) as the
-  hard-gate example; Røde guide (a -40 dB gate example). Confidence: widely agreed.
+- **What makes it worse:** A hard gate (the speaker in a Resolve editor's video gates at -35 dB) makes the background
+  switch on and off with every word ("pumping"), cuts off soft word endings and breaths, and calls attention to cuts.
+  The gentle approach is also safer for Hindi words with quiet final syllables.
+- **Sources:** ffmpeg `agate` docs; a free audio editor's noise-gate manual (milder settings sound more natural; default
+  -24 dB); a music-gear shop, an audio magazine and a tutorial site on expanders vs gates; a Resolve editor's video as
+  the hard-gate example; a microphone maker's guide (a -40 dB gate example). Confidence: widely agreed.
 
 ### C11. Wind: prevent it; after recording, use a high-pass filter and a denoiser and accept what is left
 - **Rule:** For wind gusts (low-frequency bursts below 150 Hz that do not match between the two mics of a stereo
   phone), apply a 120-150 Hz high-pass filter to the gust ranges and a neural denoiser. iPhones (16 and later)
   reduce wind by themselves when recording, and Android's camcorder audio path has a noise suppressor tuned for wind.
-- **Sources:** Android AOSP "Implement pre-processing" (camcorder noise suppressor "tuned for wind"); Apple
-  coverage by MacRumors and others (wind noise reduction, set in Settings > Camera > Record Sound). Confidence: one
+- **Sources:** Android AOSP "Implement pre-processing" (camcorder noise suppressor "tuned for wind"); iPhone
+  coverage by tech news sites (wind noise reduction, set in Settings > Camera > Record Sound). Confidence: one
   source each.
 
 ---
@@ -327,13 +333,14 @@ real footage.
   - 4-8 kHz: de-ess (C8).
   - Above 8 kHz: leave it ("sounds sizzly and harsh 95% of the time").
   - If you find yourself needing many cuts, the recording itself is the problem.
-- **Detect:** Compare the long-term average spectrum (LTAS) of the speech with a reference voice curve of the same
-  type. Correct only differences larger than 3 dB, with corrections capped at ±4 dB. iZotope's Dialogue Match is the
-  manual, professional version of this idea.
-- **Sources:** In The Mix "Vocal EQ Zones" (pjMCyLsRNig); Songs By Spencer (cut below 100 Hz, small boost at
-  100-200 Hz, small cut at 300 Hz-1 kHz, small boost at 2-4 kHz); Casey Faris / Sam (find harsh bands with a narrow
-  Q, then cut about 6 dB; Fairlight EQ presets "Dialogue Male/Female" as starting points, saved per mic); Røde guide
-  (vowels 350 Hz-2 kHz, consonants 1.5-4 kHz). Confidence: widely agreed. The automatic matching is my synthesis.
+- **Detect:** Compare the long-term average spectrum (LTAS) of the speech with a reference voice curve of the same type.
+  Correct only differences larger than 3 dB, with corrections capped at ±4 dB. A paid audio-repair tool's
+  dialogue-matching module is the manual, professional version of this idea.
+- **Sources:** a music-mixing video on vocal EQ zones; a music producer's vocal-mixing video (cut below 100 Hz, small
+  boost at 100-200 Hz, small cut at 300 Hz-1 kHz, small boost at 2-4 kHz); a Resolve editor's video (find harsh bands
+  with a narrow Q, then cut about 6 dB; Fairlight EQ presets "Dialogue Male/Female" as starting points, saved per mic);
+  a microphone maker's guide (vowels 350 Hz-2 kHz, consonants 1.5-4 kHz). Confidence: widely agreed. The automatic
+  matching is my synthesis.
 
 ### D2. Compressor: ratio 2-4:1, attack 5-20 ms, release 60-150 ms, 3-6 dB of gain reduction, with the threshold relative to the voice's level
 - **Rule:** Bring the voice to a set loudness first, for example a fixed gain to -20 LUFS integrated. Then compress
@@ -345,23 +352,25 @@ real footage.
 - **EditKaro:** The settings are fine (`threshold=-20dB:ratio=2.5:attack=8:release=120`), but the threshold is
   absolute and the input level is not set first. A quiet phone file at -30 LUFS gets almost no compression; a hot
   lav file gets 10 dB or more. Add `volume=<-20 - measured_I>dB` before the compressor.
-- **Sources:** iZotope "Mixing audio for video, part 4" ("no more than -6 dB of compression"; clip gain to lift
-  line endings); Røde guide (2:1-4:1, fast attack, soft knee); Adobe Audition reference (attack plus release under
-  30 ms gives artefacts); StudioDaily (2:1 starting point); Songs By Spencer, Casey Faris, Joris Hermans (reduce the
-  peaks, then add makeup gain). Confidence: widely agreed.
+- **Sources:** the audio-repair maker's mixing-for-video series, part 4 ("no more than -6 dB of compression"; clip gain
+  to lift line endings); a microphone maker's guide (2:1-4:1, fast attack, soft knee); a pro audio editor's reference
+  (attack plus release under 30 ms gives artefacts); a video-industry magazine (2:1 starting point); a music producer's
+  video, a Resolve editor's video and a creator's video on voice and music levels (reduce the peaks, then add makeup
+  gain). Confidence: widely agreed.
 
 ### D3. Phone and lav mics: no treble boosts on denoised phone audio; cut chest resonance on lavs
 - **Rule:**
   - Phone built-in mic: the phone has already processed the sound (automatic gain, noise suppression), and the hiss
     and artefacts sit high. Do not boost above 6-8 kHz. If it sounds boxy, cut 2-3 dB at 300-500 Hz.
-  - Chest-worn lav: cut 2-4 dB around 700-800 Hz for chest resonance (DPA suggests 800 Hz). Add a high-shelf boost
-    of +2-3 dB at 4-8 kHz only if the mic has no built-in presence boost (many lavs boost 4-6 kHz by about 5 dB
-    already). Watch for clothing rustle (broadband bursts) and cut it out or lower it.
+  - Chest-worn lav: cut 2-4 dB around 700-800 Hz for chest resonance (a lavalier-mic maker suggests 800 Hz). Add a
+    high-shelf boost of +2-3 dB at 4-8 kHz only if the mic has no built-in presence boost (many lavs boost 4-6 kHz by
+    about 5 dB already). Watch for clothing rustle (broadband bursts) and cut it out or lower it.
   - Close directional mic: the proximity effect boosts the bass; use a 100-200 Hz low-shelf cut of 2-4 dB rather
     than raising the high-pass filter.
-- **Sources:** DPA d:screet 6060/6061 data sheet ("attenuate at 800 Hz" when the mic is on the chest); DPA 4071
-  (4-6 kHz boost of about 5 dB); In The Mix (boosting the top end sounds sizzly); Android AOSP (the camcorder path
-  applies automatic gain control). Confidence: one source each for the lav numbers.
+- **Sources:** a lavalier-mic maker's data sheet ("attenuate at 800 Hz" when the mic is on the chest); the same maker's
+  data sheet for another lav mic (4-6 kHz boost of about 5 dB); a music-mixing video on vocal EQ zones (boosting the top
+  end sounds sizzly); Android AOSP (the camcorder path applies automatic gain control). Confidence: one source each for
+  the lav numbers.
 
 ### D4. Levelling: work on phrases, not syllables, and never lift the pauses
 - **Rule:** Before or instead of heavy compression, level whole phrases: aim for each sentence within about ±2-3 dB
@@ -375,10 +384,10 @@ real footage.
   a gain per phrase.
 - **What makes it worse:** Levellers with no threshold lift the noise in the pauses, which sounds like breathing
   background noise. Phone automatic gain control already does some of this (rule P3).
-- **Sources:** ffmpeg docs (`dynaudnorm` threshold "useful if digital noise is not wanted to be amplified";
-  `speechnorm` examples); iZotope RX Leveler docs (higher responsiveness levels phrases, not syllables);
-  davinciresolveclub (Dialogue Leveler controls); iZotope part 4 (use clip gain). Confidence: widely agreed on
-  phrase-level levelling; the settings are my synthesis.
+- **Sources:** ffmpeg docs (`dynaudnorm` threshold "useful if digital noise is not wanted to be amplified"; `speechnorm`
+  examples); the paid audio-repair tool's leveler docs (higher responsiveness levels phrases, not syllables); a Resolve
+  fan site (Dialogue Leveler controls); the audio-repair maker's mixing-for-video series, part 4 (use clip gain).
+  Confidence: widely agreed on phrase-level levelling; the settings are my synthesis.
 
 ---
 
@@ -399,10 +408,10 @@ real footage.
 - **EditKaro:** `join_fade` gives 10/30, 30/50 or 60/80 ms fades that **do not overlap**, so each join briefly goes
   silent. Change to overlapping fades. EditKaro already keeps air from the original pause around each cut, so the
   overlap can come from that air.
-- **Sources:** Derek Lieu "How to Quickly Fix Audio Pops on Jump Cuts" (nu1yql8M4jM; two-frame transitions);
-  Inside The Edit "The Biggest Dialogue Editing Mistake" (xiJmwycUxTY; 6-8 frame centred crossfade); search-collected
-  guides (descript, Boris FX, Videomaker: 2-10 ms at dialogue edits, 20-100 ms to blend room tone, beyond 50 ms
-  blurs). Confidence: widely agreed on crossfading; the exact lengths vary between sources.
+- **Sources:** a trailer editor's video on fixing audio pops at jump cuts (two-frame transitions); a video on dialogue
+  editing mistakes (6-8 frame centred crossfade); search-collected guides (a video-editing tool's, an effects-software
+  maker's and a video-making site's: 2-10 ms at dialogue edits, 20-100 ms to blend room tone, beyond 50 ms blurs).
+  Confidence: widely agreed on crossfading; the exact lengths vary between sources.
 
 ### E2. Never leave digital silence; fill gaps with room tone from the same take
 - **Rule:** Wherever a pause is shortened or replaced, or a sound is removed, fill it with that take's own room tone.
@@ -410,9 +419,9 @@ real footage.
   them with crossfades. Denoise the room tone the same way as the speech. Do not lay continuous room tone *under*
   speech that already has its own background; that doubles the noise.
 - **Why:** If the background drops in and out with the dialogue, every edit is audible.
-- **Sources:** frame.io "Room tone" (handles, splicing, pieces under 10 frames are a problem, covering breaths and
-  rustles); Videomaker (record room tone; fades at region edges); search-collected crossfade guides (watch for
-  doubling). Confidence: widely agreed.
+- **Sources:** a video-collaboration site's room-tone guide (handles, splicing, pieces under 10 frames are a problem,
+  covering breaths and rustles); a video-making site (record room tone; fades at region edges); search-collected
+  crossfade guides (watch for doubling). Confidence: widely agreed.
 
 ### E3. Keep pitch and breathing natural across cuts
 - **Rule:** Prefer cuts where the sentence before the cut ends with a falling, finished pitch. Avoid joining a
@@ -423,16 +432,17 @@ real footage.
   crossfade.
 - **Why:** Viewers feel a broken speech melody before they understand why. Edits that are correct in meaning but
   not in tone sound "constructed".
-- **Sources:** Inside The Edit (xiJmwycUxTY). Confidence: one source; the thresholds are my synthesis.
+- **Sources:** a video on dialogue editing mistakes. Confidence: one source; the thresholds are my synthesis.
 
 ### E4. Breaths: lower them by 6-12 dB rather than deleting them all
 - **Rule:** Find breaths: noise-like segments of 150-600 ms just before a speech onset, 15-30 dB below the speech.
   Lower them by 6-12 dB. Remove a breath fully only when it is loud or gasping, or when it sits right at a cut. Keep
   the pause length natural unless the edit style is deliberately tight. Removing every breath makes speech sound
   machine-made, and "the viewer stops breathing with the speaker".
-- **Sources:** Auphonic breath reduction (in 3 dB steps; 12 dB "medium" sounds natural, full removal gives
-  unnatural pauses); iZotope Breath Control docs ("Target" mode reduces only loud breaths and sounds more natural);
-  Steinberg forum (-10 dB); Inside The Edit. Confidence: widely agreed (a range of about 6-12 dB).
+- **Sources:** an online loudness service's breath reduction (in 3 dB steps; 12 dB "medium" sounds natural, full removal
+  gives unnatural pauses); the paid audio-repair tool's breath-control docs ("Target" mode reduces only loud breaths and
+  sounds more natural); a music-software maker's forum (-10 dB); a video on dialogue editing mistakes. Confidence:
+  widely agreed (a range of about 6-12 dB).
 
 ---
 
@@ -450,16 +460,16 @@ real footage.
 - **Why:** Separate devices run on separate clocks. A measured 33 ppm error drifts 15 ms in about 7.5 minutes, so
   about 60 ms in 30 minutes. Viewers notice sound that *leads* the picture by about +45 ms and sound that lags by
   about -125 ms (ITU-R BT.1359). When unsure, let the sound be slightly late rather than early.
-- **Sources:** Hackaday (measured 7 ppm and 33 ppm); caliscope GitHub discussion (chunked cross-correlation fails
-  over an hour because of drift, which is linear); Adobe forum (split long takes); ITU-R BT.1359-1 thresholds (via
-  search summary). Confidence: widely agreed.
+- **Sources:** a hobby-electronics site (measured 7 ppm and 33 ppm); a GitHub discussion of a camera-sync project
+  (chunked cross-correlation fails over an hour because of drift, which is linear); a video-software forum (split long
+  takes); ITU-R BT.1359-1 thresholds (via search summary). Confidence: widely agreed.
 
 ### P2. Use the lav as the main track and the phone as backup; patch lav dropouts from the phone
 - **Rule:** After syncing, use the external mic for speech. Find wireless dropouts and glitches: moments inside
   speech where the lav goes silent or drops by more than 20 dB for under 500 ms while the phone track still has
   speech. Patch those moments from the phone track, EQ-matched (LTAS difference), with crossfades.
-- **Sources:** My synthesis. Casey Faris / Sam (an external mic is much better than the camera mic). Confidence: my
-  synthesis.
+- **Sources:** My synthesis. A Resolve editor's video (an external mic is much better than the camera mic). Confidence:
+  my synthesis.
 
 ### P3. Expect phone processing: automatic gain, wind suppression, "Audio Mix"
 - **Rule:**
@@ -476,18 +486,18 @@ real footage.
   - Advice to give creators: an app with manual gain (Blackmagic Camera sets gain for compatible external sources),
     an external mic, and speech averaging around -12 dBFS with peaks below -6 dBFS.
 - **Sources:** Android AOSP "Implement pre-processing" and the MediaRecorder.AudioSource reference; Android CDD 5.11
-  (unprocessed means no automatic gain control or high-pass filter); MacRumors, Tom's Guide and BGR on iPhone Audio
-  Mix and wind reduction; Blackmagic Camera tech specs; Joris Hermans (fLDmqpr_Rec; about -12 dB average when
-  recording). Confidence: official documentation for Android; secondary coverage for Apple.
+  (unprocessed means no automatic gain control or high-pass filter); tech news sites on iPhone Audio Mix and wind
+  reduction; Blackmagic Camera tech specs; a creator's video on voice and music levels (about -12 dB average when
+  recording). Confidence: official documentation for Android; secondary coverage for iPhones.
 
 ### P4. Free DaVinci Resolve on Linux does not decode AAC: always give it WAV
 - **Rule:** Give Resolve the audio as PCM WAV, 48 kHz, preferably 24-bit, never AAC inside MP4. Phone MP4s carry
   AAC, so they import silent on Linux.
 - **EditKaro:** `export.py` already writes `pcm_s16le` at 48 kHz. Consider `pcm_s24le` if the user will process
   further in Fairlight; it gives more headroom for gain changes.
-- **Sources:** Blackmagic forum threads ("Resolve Studio 18 on Linux vs MPEG-4 AAC - no sound"; "Linux workflow
-  for Android recorded videos"), Arch forum, ProVideo Coalition. Confidence: widely agreed. Whether Studio is
-  affected is disputed, but it does not matter for the free version.
+- **Sources:** Blackmagic forum threads (on Resolve Studio 18 on Linux with MPEG-4 AAC and no sound; on a Linux workflow
+  for Android recorded videos), a Linux distribution forum, a video-production site. Confidence: widely agreed. Whether
+  Studio is affected is disputed, but it does not matter for the free version.
 
 ---
 
@@ -502,10 +512,10 @@ real footage.
 - **Check:** Use "Stats for nerds" in the player: Volume / Normalized shows "content loudness"; a positive value
   means YouTube turns the video down.
 - **EditKaro:** The -14 target and the true-peak check after encoding are right (`MAX_TP -1`, `TP -1.5`).
-- **Sources:** Production Advice "YouTube loudness" and "Stats for nerds" (reference -14; "YouTube doesn't turn up
-  quieter videos"); YouTube Help 14106294 (stable volume on by default, off for music); frame.io loudness guide;
-  Youlean, via search (-14 LUFS and -1 dBTP rule of thumb); Jason Yadlovski (aim about 1 LU under -14). Confidence:
-  widely agreed. YouTube itself publishes no official LUFS figure.
+- **Sources:** a video-production site's YouTube loudness guide and "Stats for nerds" (reference -14; "YouTube doesn't
+  turn up quieter videos"); YouTube Help 14106294 (stable volume on by default, off for music); a video-collaboration
+  site's loudness guide; a loudness-meter maker, via search (-14 LUFS and -1 dBTP rule of thumb); an editor's video on
+  audio levels (aim about 1 LU under -14). Confidence: widely agreed. YouTube itself publishes no official LUFS figure.
 
 ### L2. Measure, then apply one fixed gain (two-pass loudnorm, linear), on the final mix
 - **Rule:**
@@ -533,14 +543,15 @@ real footage.
     made no difference there.
   - AAC encoding can add 1-3 dB of peak.
 - **EditKaro:** It already re-measures after encoding and lowers the limiter. Keep that.
-- **Sources:** iZotope part 4 ("no more than -2 dB or so of gain reduction" on bus limiters); Jason Yadlovski
-  (limiter at -1 dB on the master); ffmpeg `alimiter` docs; my test. Confidence: widely agreed.
+- **Sources:** the audio-repair maker's mixing-for-video series, part 4 ("no more than -2 dB or so of gain reduction" on
+  bus limiters); an editor's video on audio levels (limiter at -1 dB on the master); ffmpeg `alimiter` docs; my test.
+  Confidence: widely agreed.
 
 ### L4. A mono voice measures 3 LU quieter than the same voice on both stereo channels
 - **Rule:** Measure loudness on the file exactly as it will be delivered (stereo). If you measure a mono voice WAV,
   use `loudnorm` with `dual_mono=true`, or upmix it first; otherwise the targets are off by 3 LU. Never compare
   measurements from the 16 kHz analysis WAVs with delivery targets.
-- **Sources:** ffmpeg loudnorm docs (`dual_mono`); Fora Soft LUFS table (mono -19 matches stereo -16).
+- **Sources:** ffmpeg loudnorm docs (`dual_mono`); a loudness-targets site's LUFS table (mono -19 matches stereo -16).
   Confidence: official documentation.
 
 ### L5. Other platforms, briefly
@@ -551,10 +562,10 @@ real footage.
   - AES TD1008 for speech streams: -18 LUFS.
   - EBU R128 broadcast: -23 LUFS, -1 dBTP.
   - Netflix: -27 LKFS dialogue-gated, -2 dBTP.
-- **Sources:** Fora Soft "LUFS targets per platform 2026" (gives the official or estimated status of each);
-  production-expert and Telos, via search (TD1008 at -18 for speech); iZotope part 4 (VOD streaming -15 to -18 LKFS;
-  the author delivers -16 LKFS stereo by default). Confidence: official for Spotify, Apple, EBU and Netflix;
-  estimated for the social platforms.
+- **Sources:** a loudness-targets site's per-platform LUFS table for 2026 (gives the official or estimated status of
+  each); a pro-audio news site and a broadcast-audio maker, via search (TD1008 at -18 for speech); the audio-repair
+  maker's mixing-for-video series, part 4 (VOD streaming -15 to -18 LKFS; the author delivers -16 LKFS stereo by
+  default). Confidence: official for Spotify, Apple Podcasts, EBU and Netflix; estimated for the social platforms.
 
 ---
 
@@ -567,16 +578,17 @@ real footage.
   - For accessibility, and for fast Hinglish speech on phone speakers: 20 dB below.
   - In pauses of 2 s or more: let the music come up to about -20 to -24 LUFS.
   - Music-only stretches (intro, montage, outro): about -14 to -18 LUFS, close to the voice level.
-- **What the sources say, translated:** Jason Yadlovski: dialogue peaks at about -10 dBFS, music under dialogue at
-  -20 to -30 (sometimes -15 to -20), music alone at about -10. Casey Faris / Sam: music starts at -15, then -24 under
-  dialogue. Joris Hermans: voice peaks at about -5, music at about -25. An Adobe user: about 12 dB under the voice.
-  Pixflow: -18 to -25 dB. WCAG G56: speech at least 20 dB above the background.
+- **What the sources say, translated:** An editor's video on audio levels: dialogue peaks at about -10 dBFS, music under
+  dialogue at -20 to -30 (sometimes -15 to -20), music alone at about -10. A Resolve editor's video: music starts at
+  -15, then -24 under dialogue. A creator's video on voice and music levels: voice peaks at about -5, music at about
+  -25. A video-software community user: about 12 dB under the voice. A sound-effects shop: -18 to -25 dB. WCAG G56:
+  speech at least 20 dB above the background.
 - **EditKaro:** The bed is at -21 LUFS before ducking, and the sidechain then removes roughly 6-9 dB while speech is
   loud. That lands at about 13-16 LU under, which is in range, but how deep it ducks depends on how loud the key
   signal is (see M2).
-- **Sources:** Jason Yadlovski (sbCd91VG22w); Casey Faris (SpDvYgUC01w); Joris Hermans (fLDmqpr_Rec); W3C WCAG
-  Technique G56; search-collected (Adobe community, Pixflow, CapCut, a 6-12 dB duck). Confidence: widely agreed on a
-  12-20 dB gap. The LUFS translation is my synthesis.
+- **Sources:** an editor's video on audio levels; a Resolve editor's video; a creator's video on voice and music levels;
+  W3C WCAG Technique G56; search-collected (a video-software community, a sound-effects shop, a phone video-editing app,
+  a 6-12 dB duck). Confidence: widely agreed on a 12-20 dB gap. The LUFS translation is my synthesis.
 
 ### M2. Ducking: from the word timings, with look-ahead, a fast dip, a slow rise, and holding through short gaps
 - **Rule:** Build the music gain envelope from the transcript:
@@ -585,7 +597,8 @@ real footage.
   - Stay down through gaps shorter than about 1.5-2 s.
   - After a phrase ends, wait about 0.5 s, then come back up over 0.8-1.5 s.
 
-  Derek Lieu: "at the beginning of the dialogue I typically add very short fades and at the end longer ones."
+  A trailer editor's video on mixing dialogue and music: "at the beginning of the dialogue I typically add very
+  short fades and at the end longer ones."
   Apply the envelope with `volume=...:eval=frame` expressions, or in numpy. Export the same envelope to Resolve as
   volume keyframes, or keep the separate "dry" music file, as EditKaro already does, so the user can redo it by
   hand.
@@ -595,23 +608,25 @@ real footage.
   barely ducks the music at all.
 - **If you keep the sidechain:** Key it from the normalised voice, use `attack=20..50:release=600..1000`, and
   delay the music bus by about 100 ms relative to the key (`adelay`) to get look-ahead.
-- **Sources:** Derek Lieu "How Professional Video Editors Mix Dialogue and Music" (aTXrSagx7b4); Jason Yadlovski
-  ("music swells when I'm not talking"); MrJustinEdits (udEc8Ub1LQ4; Fairlight sidechain ducking); iZotope part 4
-  (sidechain compressor on the music submaster); Audio Network (pauses let the music "step forward"). Confidence:
-  widely agreed on ducking and on letting music swell in pauses; the timings are my synthesis.
+- **Sources:** a trailer editor's video on mixing dialogue and music; an editor's video on audio levels ("music swells
+  when I'm not talking"); a Fairlight tutorial video (Fairlight sidechain ducking); the audio-repair maker's
+  mixing-for-video series, part 4 (sidechain compressor on the music submaster); a music library's guide (pauses let the
+  music "step forward"). Confidence: widely agreed on ducking and on letting music swell in pauses; the timings are my
+  synthesis.
 
 ### M3. Make space in the music's frequencies, not just its level
-- **Rule:** While speech plays, cut a wide 3-6 dB dip in the music at about 1-4 kHz (sources give 800 Hz-2.5 kHz,
-  1-4 kHz and 2.5-5 kHz). Ideally key it from the voice: iZotope uses a multiband compressor on 1.5-4 kHz keyed from
-  the dialogue. A static version in ffmpeg: `equalizer=f=2000:t=q:w=0.7:g=-5`. Optional extras:
+- **Rule:** While speech plays, cut a wide 3-6 dB dip in the music at about 1-4 kHz (sources give 800 Hz-2.5 kHz, 1-4
+  kHz and 2.5-5 kHz). Ideally key it from the voice: the audio-repair maker's series uses a multiband compressor on
+  1.5-4 kHz keyed from the dialogue. A static version in ffmpeg: `equalizer=f=2000:t=q:w=0.7:g=-5`. Optional extras:
   - a gentle low-pass filter on the music (sounds "in another room");
-  - cuts at 7 kHz and 4 kHz to take the edge off drums (MrJustinEdits);
-  - mild stereo widening so the voice sits alone in the centre (Jason). Check that the mono sum loses less than
-    1-2 dB, because phone speakers are often mono.
-- **Sources:** iZotope part 4 (1-4 kHz dip; keyed multiband compressor at 1.5-4 kHz); Jason Yadlovski "3 tips to
-  blend dialogue and music" (geZT8ikUy9Q; 800-2500 Hz dip, low-pass, stereo width); Casey Faris / Sam (about 1 kHz
-  dip of 6-7 dB); MrJustinEdits (cut above 7 kHz, dip at 4 kHz and 1 kHz); ProSoundWeb, via search (2.5-5 kHz, 2-4 dB).
-  Confidence: widely agreed on the idea; the band varies by source.
+  - cuts at 7 kHz and 4 kHz to take the edge off drums (a Fairlight tutorial video);
+  - mild stereo widening so the voice sits alone in the centre (the same editor's video on blending
+    dialogue and music). Check that the mono sum loses less than 1-2 dB, because phone speakers are often mono.
+- **Sources:** the audio-repair maker's mixing-for-video series, part 4 (1-4 kHz dip; keyed multiband compressor at
+  1.5-4 kHz); the same editor's video on blending dialogue and music (800-2500 Hz dip, low-pass, stereo width); a
+  Resolve editor's video (about 1 kHz dip of 6-7 dB); a Fairlight tutorial video (cut above 7 kHz, dip at 4 kHz and 1
+  kHz); a live-sound magazine, via search (2.5-5 kHz, 2-4 dB). Confidence: widely agreed on the idea; the band varies by
+  source.
 
 ### M4. Choose music that does not fight the voice: no lyrics, steady dynamics, sparse midrange
 - **Rule:** Under speech, use only instrumental tracks. Lyrics hurt understanding of the spoken words regardless of
@@ -624,11 +639,11 @@ real footage.
   - Reject tracks whose 1-4 kHz energy share is high.
   - Reject beds whose loudness range is above about 8 LU.
   - Prefer tracks that offer stems, so a lead melody can be muted under speech.
-- **Sources:** Audio Network "How to choose music for a voiceover heavy video" (softer instrumentation, room in the
-  midrange, no constant builds, audition with the dialogue); ProSoundWeb, via search (lyrics always fight dialogue;
-  instrument clashes by voice type); arXiv 1803.05058, via search (lyrics hurt word recognition); Descript "How to
-  sound design a YouTube video" (change the song after looping 30 s to 1 min; avoid dense tracks; use stems).
-  Confidence: widely agreed.
+- **Sources:** a music library's guide to choosing music for voiceover-heavy video (softer instrumentation, room in the
+  midrange, no constant builds, audition with the dialogue); a live-sound magazine, via search (lyrics always fight
+  dialogue; instrument clashes by voice type); a research paper, via search (lyrics hurt word recognition); a
+  video-editing tool's guide to sound design for YouTube videos (change the song after looping 30 s to 1 min; avoid
+  dense tracks; use stems). Confidence: widely agreed.
 
 ### M5. Use music to mark structure: change or lift it at section changes, crossfade 1-2 s, end on the phrase
 - **Rule:** Change track or mood, or drop out and bring back an instrument, at topic or section changes. Crossfade
@@ -636,8 +651,9 @@ real footage.
   on a key line.
 - **EditKaro:** It already crossfades over 2 s between sections (`MUSIC_XFADE`), never repeats a track, and fades
   out at the end. Good.
-- **Sources:** Descript (change songs to mark sections; small instrument drops); Casey Faris (a cut plus a
-  crossfade from intro to talking); search-collected (1-2 s for music transitions). Confidence: widely agreed.
+- **Sources:** a video-editing tool's guide (change songs to mark sections; small instrument drops); a Resolve editor's
+  video (a cut plus a crossfade from intro to talking); search-collected (1-2 s for music transitions). Confidence:
+  widely agreed.
 
 ---
 
@@ -657,9 +673,9 @@ real footage.
   peaks.
 - **EditKaro:** `GAIN` sets peak-normalised levels from -11 to -18 dB. Switch to loudness-based levels, and keep the
   per-category offsets.
-- **Sources:** Jason Yadlovski (effects -2 to -30 dBFS against dialogue at -10, and not competing with dialogue);
-  Pixflow, via search (-12 to -18 dB, not louder than dialogue); my synthesis for the LU numbers. Confidence: widely
-  agreed that effects stay under the dialogue; the numbers are my synthesis.
+- **Sources:** an editor's video on audio levels (effects -2 to -30 dBFS against dialogue at -10, and not competing with
+  dialogue); a sound-effects shop, via search (-12 to -18 dB, not louder than dialogue); my synthesis for the LU
+  numbers. Confidence: widely agreed that effects stay under the dialogue; the numbers are my synthesis.
 
 ### S2. Timing: on the frame, with whoosh peaks at the cut, risers ending on the hit, impacts on the visual frame
 - **Rule:**
@@ -685,9 +701,10 @@ real footage.
   themselves". A sound effect over a joke kills it.
 - **EditKaro:** `SFX_MIN_GAP` of 0.5 s is a spacing rule, not a density budget. Add a per-minute budget and a check
   that no effect overlaps a word.
-- **Sources:** Descript (cartoony sounds draw attention; sound design is mostly subtraction); search-collected
-  YouTube sound-design guide (overused whooshes; contrast; remove unexplained sounds); iZotope sound-mixing-in-film
-  (the *Hacks* team kept effects off the jokes). Confidence: widely agreed; the budget number is my synthesis.
+- **Sources:** a video-editing tool's guide (cartoony sounds draw attention; sound design is mostly subtraction);
+  search-collected YouTube sound-design guide (overused whooshes; contrast; remove unexplained sounds); the audio-repair
+  maker's article on sound mixing in film (the sound team of a TV comedy kept effects off the jokes). Confidence: widely
+  agreed; the budget number is my synthesis.
 
 ---
 
@@ -707,20 +724,21 @@ real footage.
   - stems already cleaned and levelled (a dialogue track, a music track, an effects track, plus the dry music);
   - the ducking as volume keyframes, or as a ducked music file next to the dry one;
   - Fairlight's loudness target set to YouTube -14 (Project Settings > Fairlight).
-- **Sources:** Blackmagic Studio page (AI voice isolation, music remixer and dialogue separator under Studio;
-  "more Fairlight FX" in Studio); Blackmagic forum (Dialogue Separator, Music Remix and Ducker are Studio-only; the
-  watermark rule); davinciresolveclub (Dialogue Leveler free and Studio, from the 21.1 manual); MrJustinEdits
-  (udEc8Ub1LQ4; YouTube loudness target in Fairlight settings, separate buses); Casey Faris (EQ and dynamics
-  presets saved per mic). Confidence: Studio-only status confirmed by Blackmagic for Voice Isolation; one source
-  for Dialogue Leveler being free; unresolved for Noise Reduction.
+- **Sources:** Blackmagic Studio page (AI voice isolation, music remixer and dialogue separator under Studio; "more
+  Fairlight FX" in Studio); Blackmagic forum (Dialogue Separator, Music Remix and Ducker are Studio-only; the watermark
+  rule); a Resolve fan site (Dialogue Leveler free and Studio, from the 21.1 manual); a Fairlight tutorial video
+  (YouTube loudness target in Fairlight settings, separate buses); a Resolve editor's video (EQ and dynamics presets
+  saved per mic). Confidence: Studio-only status confirmed by Blackmagic for Voice Isolation; one source for Dialogue
+  Leveler being free; unresolved for Noise Reduction.
 
 ### R2. Lay out the Resolve timeline as dialogue, music and effects tracks, each going to its own bus
 - **Rule:** One track per mic or speaker for dialogue, one for music, and effects on their own tracks. Route them to
   Dialogue, Music and Effects buses, which feed the main bus. Clip gain sets each clip's level; faders and buses
   set the mix.
 - **Why:** The user can adjust a whole group with one fader. This is the standard way to organise a mix.
-- **Sources:** Jason Yadlovski (separate tracks by mic, speaker and location; faders for mixing); MrJustinEdits
-  (buses); iZotope parts 2-4 (sub-masters per group). Confidence: widely agreed.
+- **Sources:** an editor's video on audio levels (separate tracks by mic, speaker and location; faders for mixing); a
+  Fairlight tutorial video (buses); the audio-repair maker's mixing-for-video series, parts 2-4 (sub-masters per group).
+  Confidence: widely agreed.
 
 ---
 
@@ -740,19 +758,19 @@ real footage.
 
   Then listen once on a phone speaker, and once on earphones for clicks.
 - **EditKaro:** `qa.py` already checks LUFS and true peak. Add the rest.
-- **Sources:** Jason Yadlovski (trust the meters; test on phone, headphones and monitors); the rules above.
-  Confidence: my synthesis of the rules above.
+- **Sources:** an editor's video on audio levels (trust the meters; test on phone, headphones and monitors); the rules
+  above. Confidence: my synthesis of the rules above.
 
 ---
 
 ## Things I would *not* do automatically
 - **Hard gating, or full noise or echo removal.** The artefacts are worse than the noise (C10, A3).
 - **Treble "air" boosts on phone audio**, and a master EQ "sweetening" (+highs and lows, under 5 dB) on top of an
-  already-processed voice. Jason Yadlovski suggests that sweetening; it is fine for a clean mic, risky on denoised
+  already-processed voice. An editor's video suggests that sweetening; it is fine for a clean mic, risky on denoised
   phone sound.
-- **Pitch-shifting the voice down (-30 cents for "oomph").** Casey Faris / Sam does this; it changes how the creator
-  sounds.
-- **Adding reverb or delay to dialogue.** Songs By Spencer's music-vocal tips are for singing, not talking-head
+- **Pitch-shifting the voice down (-30 cents for "oomph").** A Resolve editor's video does this; it changes how the
+  creator sounds.
+- **Adding reverb or delay to dialogue.** A music producer's vocal tips are for singing, not talking-head
   speech.
 - **Upward levellers with no threshold** (`dynaudnorm` defaults: up to +20 dB), on phone audio that already went
   through automatic gain control.
@@ -761,59 +779,48 @@ real footage.
 
 ## Sources I actually read
 
+Each source other than official documents is described without its name (the owner's rule: no other creators'
+names on GitHub).
+
 **Web pages and documents (fetched in full or in large part)**
 - ffmpeg filter documentation: https://ffmpeg.org/ffmpeg-filters.html (sections for loudnorm, afftdn, arnndn,
   deesser, agate, speechnorm, dynaudnorm, astats, silencedetect, adynamicequalizer). I also read the local
   `ffmpeg -h filter=...` output for ffmpeg 7.1.5 and ran small tests of loudnorm, afftdn, deesser,
   adynamicequalizer, a crossover de-esser and alimiter.
-- iZotope, "6 dialogue repair problems": https://www.izotope.com/en/learn/6-dialogue-repair-problems
-- iZotope, "RX tips for content creators": https://www.izotope.com/en/learn/rx-tips-for-content-creators
-- iZotope, "Mixing audio for video, part 4: mixing techniques":
-  https://www.izotope.com/en/learn/mixing-audio-for-video-part-4-mixing-techniques
-- Production Advice, YouTube loudness: https://productionadvice.co.uk/youtube-loudness/
-- Production Advice, Stats for nerds: https://productionadvice.co.uk/stats-for-nerds/
-- frame.io, Loudness for YouTube: https://workflow.frame.io/guide/loudness-for-youtube
-- frame.io, Room tone: https://workflow.frame.io/guide/roomtone
+- An audio-repair tool's guides: six dialogue repair problems; tips for content creators; mixing audio for video,
+  part 4 (mixing techniques).
+- A mastering engineer's blog: YouTube loudness, and "Stats for nerds".
+- A post-production workflow guide: loudness for YouTube, and room tone.
 - YouTube Help, stable volume: https://support.google.com/youtube/answer/14106294
-- Røde, "Audio processing and FX for podcasting": https://rode.com/en/blog/all/audio-processing-and-fx-for-podcasting
+- A microphone maker's blog: audio processing and effects for podcasting.
 - Blackmagic, DaVinci Resolve Studio page: https://www.blackmagicdesign.com/products/davinciresolve/studio
-- DaVinci Resolve Club, "Voice Isolation vs Dialogue Leveler":
-  https://davinciresolveclub.com/voice-isolation-vs-dialogue-leveler/
+- A Resolve fan site: Voice Isolation versus Dialogue Leveler.
 - W3C WCAG Technique G56: https://www.w3.org/WAI/WCAG21/Techniques/general/G56.html
-- Descript, "How to sound design a YouTube video":
-  https://www.descript.com/blog/article/how-to-sound-design-a-youtube-video
-- Audio Network, "How to choose music for a voiceover heavy video":
-  https://blog.audionetwork.com/the-edit/music/how-to-choose-music-for-a-voiceover-heavy-video/
-- Fora Soft, "LUFS targets per platform 2026":
-  https://www.forasoft.com/learn/audio-for-video/articles-audio/lufs-targets-per-platform-2026
+- An editing tool's blog: sound design for a YouTube video.
+- A music library's blog: choosing music for a voiceover-heavy video.
+- A software company's article: LUFS targets per platform, 2026.
 - Android AOSP, "Implement pre-processing": https://source.android.com/docs/core/audio/implement-pre-processing
-- DeepFilterNet README: https://github.com/Rikorose/DeepFilterNet
-- Videomaker, "How to hide audio transitions":
-  https://www.videomaker.com/how-to/audio-how-to/audio-editing/how-to-hide-audio-transitions-for-a-cleaner-sounding-video/
+- The DeepFilterNet README (an open-source voice cleaner).
+- A video-making magazine: hiding audio transitions.
 
-**YouTube tutorials (English subtitles only)**
-- "Make Your Voice Sound Better - Vocal EQ Zones" (In The Mix, pjMCyLsRNig)
-- "Proper Audio Levels for Video Editors (Dialogue, Music & SFX Explained)" (Jason Yadlovski, sbCd91VG22w)
-- "Better Audio in DaVinci Resolve for Beginners! - Clear Dialogue, Mixing, Music & More!" (Casey Faris, SpDvYgUC01w)
-- "3 TIPS to Blend Together DIALOGUE and MUSIC Better in DaVinci Resolve 18" (Jason Yadlovski, geZT8ikUy9Q)
-- "How to MIX Dialogue, Music & SFX in Davinci Resolve for PERFECT AUDIO" (MrJustinEdits, udEc8Ub1LQ4)
-- "5 Proven Tricks to Make ANY MICROPHONE Sound Professional" (Songs By Spencer, cqfift-Tlio)
-- "How to Quickly Fix Audio Pops on Jump Cuts (Premiere Pro)" (Derek Lieu, nu1yql8M4jM)
-- "How Professional Video Editors Mix Dialogue and Music in Offline Edits" (Derek Lieu, aTXrSagx7b4)
-- "HOW LOUD Should Your Videos Be? DaVinci Resolve 19 Tutorial" (Joris Hermans, fLDmqpr_Rec)
-- "The Biggest Dialogue Editing Mistake" (Inside The Edit, xiJmwycUxTY)
+**YouTube tutorials (English subtitles only)**, 10 videos: vocal EQ zones; proper audio levels for video editors, and
+blending dialogue and music (two by one editor); better audio in DaVinci Resolve for beginners; mixing dialogue, music
+and effects in DaVinci Resolve; making any microphone sound professional; fixing audio pops on jump cuts, and mixing
+dialogue and music in offline edits (two by one trailer editor); how loud videos should be (DaVinci Resolve 19); the
+biggest dialogue-editing mistake.
 
 **Known only from search-result summaries (secondary; worth opening before relying on them)**
-- iZotope RX docs for De-hum, De-plosive, De-clip, Breath Control and Dialogue De-reverb (s3.amazonaws.com/izotopedownloads/...).
-- Auphonic blog (LRA for news and talks; breath reduction amounts).
-- DPA d:screet 6060/6061 data sheet (800 Hz chest cut) and DPA 4071 specs.
-- Apple Logic Pro support 102006 (sibilance bands); Wikipedia "De-esser"; tryuncle.com on the Resolve 21 De-Esser.
+- An audio-repair tool's documentation for de-hum, de-plosive, de-clip, breath control and dialogue de-reverb.
+- An online loudness service's blog (LRA for news and talks; breath reduction amounts).
+- A lavalier-mic maker's data sheets (800 Hz chest cut).
+- A music app's support page (sibilance bands); an encyclopedia article on the de-esser; a website on the Resolve 21
+  De-Esser.
 - ITU-R BT.1359-1 (lip-sync thresholds).
 - Android MediaRecorder.AudioSource reference and CDD 5.11.
 - Blackmagic forum threads (Studio-only FX and watermark; Linux AAC).
-- Hackaday drift log; caliscope GitHub discussion.
-- MDPI Sensors 2025 speech-enhancement comparison; arXiv on DeepFilterNet's dereverberation; arXiv 1803.05058
+- A hardware blog's drift log; a camera-calibration project's discussion page.
+- A 2025 journal comparison of speech enhancement; arXiv on DeepFilterNet's dereverberation; arXiv 1803.05058
   (lyrics and speech recognition).
-- Audacity Notch Filter manual and forum (hum harmonics, Q 2-10).
-- Gate and expander guides (Sweetwater, Sound On Sound, tutsplus).
-- Search-collected level and crossfade figures (Adobe community, Pixflow, CapCut, Descript crossfade, Boris FX).
+- A free audio editor's notch filter manual and forum (hum harmonics, Q 2-10).
+- Gate and expander guides (a music store, an audio magazine, a tutorial site).
+- Search-collected level and crossfade figures (editing-software forums and vendors).

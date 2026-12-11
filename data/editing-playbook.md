@@ -34,7 +34,7 @@ the numbers below apply.
 ## Universal
 
 ### What decides a cut
-1. **Emotion first, then story, then rhythm, then where the eye is** (Murch's order). When a cleaner cut would lose a
+1. **Emotion first, then story, then rhythm, then where the eye is** (the classic film-editing order). When a cleaner cut would lose a
    feeling (a laugh, a voice breaking, a punchline's beat), keep the feeling.
 2. **Never change what someone meant.** No join that drops a "not" or an "if", strengthens a claim or glues half
    sentences from different topics. Check every join against the original words.

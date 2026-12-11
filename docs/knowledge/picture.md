@@ -61,7 +61,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - For 8-bit limited range: `IRE = (Y − 16) / 219 × 100`, so 0 IRE = 16, 40 = 104, 50 = 126, 60 = 147, 70 = 169, 90 = 213 and 100 = 235.
   - For 10-bit: `IRE = (Y − 64) / 876 × 100`, so 0 IRE = 64 and 100 IRE = 940.
   - Resolve's "video level" scopes show these legal limits as 64 and 940.
-    Source: "How to use resolve SCOPES - In-depth with a Pro Colourist" (Darren Mostyn, IwqucXqb2zY).
+    Source: a professional colourist's video on Resolve's scopes.
 - **Use ffmpeg's `signalstats` filter for frame statistics.**
   - It gives YMIN, YLOW (the 10th percentile), YAVG, YHIGH (the 90th percentile), YMAX, U and V statistics, SATAVG, HUEMED and YDIF.
   - The documentation says the values are on a 0–255 scale.
@@ -75,7 +75,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   Use the middle 50–60 % of the face box from the face detector (cheeks and forehead), and leave out the eyes, hair and background.
   Use the **median**, not the mean, and drop the top 2 % of pixels (shine on the skin).
   Average the result over 5–10 frames spread across the shot.
-  **(my estimate)** Larry Jordan's article (citing Van Hurkman) suggests measuring bare skin, not made-up skin.
+  **(my estimate)** A video trainer's article (citing a colour-correction handbook) suggests measuring bare skin, not made-up skin.
 - **The skin hue angle:**
   Compute it yourself, as `θ = atan2(Cr − mid, Cb − mid)` in degrees, using the BT.709 colour matrix.
   - On this scale, 75 % red sits at about 103°, 75 % yellow at about 175°, and the skin-tone line (the I-line) at about **123°**.
@@ -102,8 +102,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** The waveform, parade, vectorscope and histogram are all free.
   You can draw your own reference lines on the scope (for example 64 and 940).
 - **Sources:**
-  - Videomaker, false colour article: white skin at 60–70 IRE, brown skin at 48–52, darker subjects at 40–48, the "flesh line" at 55–60, skin overall anywhere from 42 to 78.
-  - Larry Jordan, citing Van Hurkman's *Color Correction Handbook*, which gives luma in percent: Caucasian 45–70, Asian 35–60, Hispanic 30–50, Black 15–35.
+  - A video-making site's false colour article: white skin at 60–70 IRE, brown skin at 48–52, darker subjects at 40–48, the "flesh line" at 55–60, skin overall anywhere from 42 to 78.
+  - A video trainer, citing a colour-correction handbook, which gives luma in percent: Caucasian 45–70, Asian 35–60, Hispanic 30–50, Black 15–35.
   - The ranges above blend these two.
   - **Confidence:** widely agreed that the target depends on the skin. The exact numbers differ by source.
 
@@ -124,11 +124,11 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Fix:**
   - ffmpeg: a small negative offset or a black-point curve, for example `curves=all='0/0 0.06/0.02 1/1'` **(my estimate)**, or the CDL offset in rule I1.
   - Resolve: Lift or Offset, or Contrast with Pivot.
-    Watch the waveform with reference lines at 64 and 940 (Darren Mostyn).
+    Watch the waveform with reference lines at 64 and 940 (the professional colourist's scopes video).
 - **Free Resolve:** All free.
 - **Sources:**
-  - Videomaker: absolute black below 10 %, super-black 0–7 %, absolute white 86–96 %, a typical scene 10–85 IRE.
-  - Darren Mostyn (IwqucXqb2zY): legal limits 64 and 940.
+  - The video-making site's article: absolute black below 10 %, super-black 0–7 %, absolute white 86–96 %, a typical scene 10–85 IRE.
+  - The professional colourist's scopes video: legal limits 64 and 940.
   - YouTube upload help (answer 1722171).
   - **Confidence:** widely agreed on the legal range. The 10–12 IRE milky-black threshold is my estimate.
 
@@ -148,8 +148,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Scopes are free.
   The **False Color** tool is Studio-only (Resolve 21.2 manual).
 - **Sources:**
-  - Cullen Kelly, Frame.io Insider, "How to Grade Under- and Over-Exposed Footage": some highlights are "pinned" and "burned into the negative".
-  - Videomaker: the clipping zone is 100–108 on a false colour scale.
+  - A colourist's article on grading under- and over-exposed footage: some highlights are "pinned" and "burned into the negative".
+  - The video-making site's article: the clipping zone is 100–108 on a false colour scale.
   - **Confidence:** widely agreed.
 
 ### A4. Skin hue sits on the skin-tone line, or slightly toward red, and never toward green
@@ -173,13 +173,13 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Then nudge the tint or temperature, or use a narrow hue shift on red and yellow.
   - ffmpeg: `huesaturation=hue=-4:colors=r+y:strength=…`. The hue option ranges ±180.
   - Resolve: Hue vs Hue on red and yellow, or Temp and Tint.
-    Waqas Qazi recommends Temp and Tint with the node's gamma set to linear.
+    A colourist's tutorial recommends Temp and Tint with the node's gamma set to linear.
 - **Free Resolve:** The vectorscope's skin-tone indicator, the curves and the qualifiers are free.
   Face Refinement is Studio-only.
 - **Sources:**
-  - Darren Mostyn (IwqucXqb2zY): "you want to be sitting on that line or slightly … to the right of it … you certainly don't want to be to the left of it … you basically get a green face".
-  - Larry Jordan, citing Van Hurkman: every group within ±2° of the line; saturation about 15–40 %.
-  - Boris FX documentation (search summary): the line is at 123° and matches the NTSC I-line.
+  - The professional colourist's scopes video: "you want to be sitting on that line or slightly … to the right of it … you certainly don't want to be to the left of it … you basically get a green face".
+  - A video trainer, citing a colour-correction handbook: every group within ±2° of the line; saturation about 15–40 %.
+  - A visual-effects software maker's documentation (search summary): the line is at 123° and matches the NTSC I-line.
   - **Confidence:** widely agreed. The tolerance band is my estimate.
 
 ### A5. Use neutral objects to judge white balance
@@ -191,7 +191,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **When:** On every shot that has neutral surfaces.
   Not when the "neutral" objects are not really neutral (a cream wall, wooden furniture).
 - **Why:** If the whites are neutral, skin falls into place without touching saturation.
-  Waqas Qazi: "Always be looking for anchors … blacks and whites, all the neutral colors".
+  A colourist's tutorial: "Always be looking for anchors … blacks and whites, all the neutral colors".
 - **Detect:**
   - Take pixels with low chroma (`hypot(Cb, Cr)` below about 6–8 in 8-bit) and luma between 25 and 85 IRE, outside the face box.
   - Compute the mean R, G and B.
@@ -205,7 +205,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** All free.
   The **A** (Auto Color) button is free, but the manual calls it "somewhat hit-or-miss".
 - **Sources:**
-  - "Your Skin Tones Look Fake Because You're Making These Mistakes" (Waqas Qazi, 0GZSn6nDlnM).
+  - A colourist's video on skin tones.
   - Resolve 21.2 manual, Auto Color section.
   - **Confidence:** widely agreed on the method. The thresholds are my estimates.
 
@@ -234,8 +234,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
     The manual adds: inside a single node, "noise reduction is processed first, followed by color adjustments".
 - **Free Resolve:** Nodes are free.
 - **Sources:**
-  - Cullen Kelly on Frame.io Insider, in both articles listed in the sources: "prioritize exposure before contrast ratio"; his node template is Exposure, Ratio, Balance; his order is set exposure, then contrast and saturation, then local fixes and noise.
-  - Waqas Qazi (0xO5-jZWymI): "use your noise reduction before any change".
+  - A colourist's articles, both listed in the sources: "prioritize exposure before contrast ratio"; his node template is Exposure, Ratio, Balance; his order is set exposure, then contrast and saturation, then local fixes and noise.
+  - A colourist's video on fixing underexposure: "use your noise reduction before any change".
   - Resolve 16 manual, "Controlling the Order of Operations for Noise Reduction".
   - **Confidence:** widely agreed.
 
@@ -259,13 +259,13 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Fix:**
   - ffmpeg: the CDL LUT (I1) with slope s, or `colorlevels=rimax=<1/s>:gimax=<1/s>:bimax=<1/s>` with 1/s worked out as a number, which is the same multiplication.
   - Resolve: the CDL slope, the Gain wheel, or the **HDR palette, Global Exposure** in stops.
-  - Waqas pulled "about three stops" of exposure in the HDR palette on RED footage, but that was RAW, not phone footage.
+  - A colourist's underexposure video pulled "about three stops" of exposure in the HDR palette on cinema-camera footage, but that was RAW, not phone footage.
 - **Free Resolve:** The Gain wheel, the HDR palette and CDL are free.
   The 21.2 manual does not list the HDR palette as Studio-only, but "HDR tools" for HDR delivery are Studio-only.
 - **Sources:**
-  - Cullen Kelly on Frame.io (Offset for exposure in a colour-managed or Log workflow).
-  - "Your Skin Tones Look Fake Because You're Making These Mistakes" (Waqas Qazi, 0GZSn6nDlnM): "your gain becomes your offset in linear".
-  - "This Tool Can Fix ANY Underexposed Shot" (Waqas Qazi, 0xO5-jZWymI).
+  - A colourist's article (Offset for exposure in a colour-managed or Log workflow).
+  - A colourist's video on skin tones: "your gain becomes your offset in linear".
+  - A colourist's video on fixing underexposure.
   - **Confidence:** widely agreed on the method. The slope numbers are derived.
 
 ### B2. Brighten the midtones with power (gamma) when the face is dark but the highlights are already fine
@@ -280,7 +280,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Free.
 - **Sources:**
   - The maths: power keeps 0 and 1 fixed.
-  - Cullen Kelly on Frame.io: "All images have places they can go and places they really can't go."
+  - A colourist's article: "All images have places they can go and places they really can't go."
   - **Confidence:** the maths is certain. The values are my estimate.
 
 ### B3. Know how far a phone shot can be lifted
@@ -300,8 +300,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Lifting is free.
   Noise reduction is Studio-only, so do it in ffmpeg.
 - **Sources:**
-  - Cullen Kelly on Frame.io: push Offset to inspect, and look where the noise floor shows (in his example, the subject's beard).
-  - Search summaries (MPB, DIYPhotography): 8-bit bands sooner than 10-bit.
+  - A colourist's article: push Offset to inspect, and look where the noise floor shows (in his example, the subject's beard).
+  - Search summaries (a camera retailer's blog, a photography site): 8-bit bands sooner than 10-bit.
   - "Exposing properly at 800 ISO beats underexposing 200 ISO by two stops" (forum, search summary).
   - **Confidence:** no source gives a stop limit for phones. The numbers are my estimate.
 
@@ -319,7 +319,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Resolve: Lift, or Contrast and Pivot.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Cullen Kelly on Frame.io: after raising Offset, "soften contrast", add saturation, add light noise reduction.
+  - A colourist's article: after raising Offset, "soften contrast", add saturation, add light noise reduction.
   - **Confidence:** the black-point practice is widely agreed. The numbers are my estimate.
 
 ### B5. Add back a little saturation after a big lift, and only a little
@@ -336,7 +336,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Resolve: CDL Saturation, or the Sat control in Primaries.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Cullen Kelly on Frame.io: "add saturation to compensate".
+  - A colourist's article: "add saturation to compensate".
   - **Confidence:** one source. The numbers are mine.
 
 ### B6. Do the maths in high bit depth, and do not throw away 10-bit
@@ -353,9 +353,9 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Resolve processes internally in 32-bit float.
   The phone file still has to reach it as 10-bit DNxHR (F8).
 - **Sources:**
-  - Search summaries (MPB, Fstoppers): 8-bit versus 10-bit banding.
+  - Search summaries (a camera retailer's blog, a photography magazine): 8-bit versus 10-bit banding.
   - YouTube HDR help: HDR must be "10 bits or 12 bits".
-  - ProVideo Coalition (search summary): "Resolve works in 32bit float".
+  - A video-production news site (search summary): "Resolve works in 32bit float".
   - **Confidence:** widely agreed.
 
 ---
@@ -379,7 +379,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Noise reduction is **Studio-only** (point 2 of section 0), so do it in ffmpeg.
   Bake it into the DNxHR file you hand to Resolve.
 - **Sources:**
-  - Waqas Qazi (0xO5-jZWymI): "You want to use your noise reduction before any change … This is only available in the studio version".
+  - A colourist's video on fixing underexposure: "You want to use your noise reduction before any change … This is only available in the studio version".
   - Resolve 16 manual (both placements).
   - YouTube HDR help.
   - **Confidence:** widely agreed. The placement is a trade-off.
@@ -404,15 +404,15 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Studio-only.
 - **Sources:**
   - Resolve 16 manual, "Try Applying Temporal NR First, then Applying Spatial NR".
-  - "How to Remove Noise in DaVinci Resolve (Free + Studio)" (Victor Melchor, T8dKVuUps24): "I recommend sticking between two and three frames … static tripod shot … small".
-  - Waqas Qazi: "about three frames … better".
+  - A Resolve tutorial video on removing noise: "I recommend sticking between two and three frames … static tripod shot … small".
+  - A colourist's tutorial: "about three frames … better".
   - **Confidence:** widely agreed.
 
 ### C3. Clean colour noise harder than brightness noise
 - **Rule:**
   - Chroma (coloured blotches) can take stronger noise reduction than luma (grain).
   - Keep luma noise reduction light to keep skin texture.
-  - Victor Melchor's example settings were temporal luma threshold about 12.8 and chroma about 9.6, and spatial about 28 in "Better" mode.
+  - The noise-removal tutorial's example settings were temporal luma threshold about 12.8 and chroma about 9.6, and spatial about 28 in "Better" mode.
     These are Studio values; use them only as a feel for proportions.
 - **When:** Low-light phone footage.
   It usually shows green and magenta blotches in the shadows.
@@ -426,7 +426,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Studio-only.
 - **Sources:**
   - Resolve 16 manual.
-  - Victor Melchor (T8dKVuUps24).
+  - A Resolve tutorial video on removing noise.
   - **Confidence:** widely agreed.
 
 ### C4. ffmpeg denoisers and safe starting strengths
@@ -458,7 +458,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Sources:**
   - ffmpeg 7.1.5 man page and `ffmpeg -h filter=…`, which I read locally.
   - FFmpeg-user list (search summary: hqdn3d fast, nlmeans slow, bm3d very slow).
-  - Shotcut forum (search summary: nlmeans at 1080p and above).
+  - A video-editor's forum (search summary: nlmeans at 1080p and above).
   - **Confidence:** the defaults are from the documentation. The strengths are my estimates.
 
 ### C5. Do not overdo it: blend back, and judge at the viewing size
@@ -469,19 +469,19 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **When:** Always after noise reduction.
 - **Why:**
   - The manual: zooming far in "may encourage you to use higher quality settings than are necessary".
-  - Waqas Qazi showed Resolve's noise reduction leaving "a little smear effect".
-  - Victor Melchor: "drop the noise just a little bit to give it slightly more natural feel".
+  - A colourist's tutorial showed Resolve's noise reduction leaving "a little smear effect".
+  - The noise-removal tutorial: "drop the noise just a little bit to give it slightly more natural feel".
 - **Detect:** Compare the face's high-frequency energy before and after (C4).
 - **Fix:** As above.
   Adding fine monochrome grain after noise reduction can hide smearing.
-  Waqas Qazi puts grain last ("monochromatic grain is very different than noise").
+  A colourist's tutorial puts grain last ("monochromatic grain is very different than noise").
   Grain costs YouTube bitrate, though, so keep it very low or skip it.
 - **Free Resolve:** Film Grain is Studio-only.
   ffmpeg: `noise=alls=2:allf=t` for very light grain **(my estimate)**.
 - **Sources:**
   - Resolve 16 manual.
-  - Waqas Qazi (0xO5-jZWymI).
-  - Victor Melchor (T8dKVuUps24).
+  - A colourist's video on fixing underexposure.
+  - A Resolve tutorial video on removing noise.
   - **Confidence:** widely agreed.
 
 ### C6. Measure noise in flat areas
@@ -499,7 +499,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Not applicable.
 - **Sources:**
   - Resolve 16 manual (noise is most visible in "nonmoving areas").
-  - Victor Melchor ("make sure that you have your parade waveform open … to read the noise").
+  - The noise-removal tutorial ("make sure that you have your parade waveform open … to read the noise").
   - The method itself is mine.
   - **Confidence:** the method is mine.
 
@@ -513,17 +513,17 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Only then judge skin and saturation.
   - Pulling saturation down to hide a cast "strips the life" out of the picture.
 - **When:** On every shot with a measurable cast (A5).
-- **Why:** Waqas Qazi: "the problem always is start with balance … the reason why the skin tones look … muted and lifeless is because there's more green in our image".
+- **Why:** A colourist's tutorial: "the problem always is start with balance … the reason why the skin tones look … muted and lifeless is because there's more green in our image".
 - **Detect:** A5 (the neutral pixels' RGB), plus the face hue angle (A4).
 - **Fix:**
   - CDL slope per channel (I1).
   - Resolve: the Gain wheel, or Temp and Tint.
-    Waqas does Temp and Tint "only in linear": right-click the node, set Gamma to Linear.
+    The tutorial does Temp and Tint "only in linear": right-click the node, set Gamma to Linear.
     That only works in Resolve.
     In ffmpeg, the slope approach is the equivalent.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Waqas Qazi (0GZSn6nDlnM).
+  - A colourist's video on skin tones.
   - **Confidence:** one source, but it matches general colourist practice.
 
 ### D2. Correct only part of the way, and keep the mood of the room
@@ -532,12 +532,12 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Under warm indoor light, a slightly warm white is natural.
 - **When:** Indoors under warm light, at golden hour, or in a scene with one dominant light colour.
 - **Why:** Neutralising fully makes warm rooms look cold and clinical.
-  Waqas Qazi kept "a little bit of tint that you would have indoors", and "a little bit more red … because that's the lighting".
+  A colourist's tutorial kept "a little bit of tint that you would have indoors", and "a little bit more red … because that's the lighting".
 - **Detect:** A5. A warm cast plus a known indoor scene means correct partly.
 - **Fix:** Scale the correction gains toward 1.0: `g' = 1 + 0.7·(g − 1)`.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Waqas Qazi (0GZSn6nDlnM).
+  - A colourist's video on skin tones.
   - **Confidence:** one source. The percentage is my estimate.
 
 ### D3. Fix green and magenta casts on the tint axis
@@ -552,12 +552,12 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Fix:**
   - ffmpeg: scale G with `colorchannelmixer=gg=…`, or use the CDL slope on G.
   - Resolve: Tint.
-    Waqas Qazi fixed a strongly green Blackmagic shot with tint alone: "just go in our tint … park it somewhere around here".
+    A colourist's tutorial fixed a strongly green Blackmagic shot with tint alone: "just go in our tint … park it somewhere around here".
 - **Free Resolve:** Free.
 - **Sources:**
-  - Waqas Qazi (0GZSn6nDlnM).
-  - Darren Mostyn on green faces.
-  - "Samsung Log Gets the Pro Treatment in DaVinci Resolve 20" (Epic Tutorials for Mobile Filmmaking, xQq7RYFmKCg).
+  - A colourist's video on skin tones.
+  - A professional colourist's scopes video, on green faces.
+  - A mobile-filmmaking channel's video on Samsung Log in Resolve 20.
   - **Confidence:** widely agreed.
 
 ### D4. Mixed light (window daylight plus a tungsten lamp): balance for the face, and leave the rest
@@ -579,7 +579,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Power windows, qualifiers and tracking are free.
   Magic Mask and Relight are Studio-only.
 - **Sources:**
-  - Creative COW forum (search summary): an LED that matched tungsten still went "yellow-green" and needed "a lot of secondary correction tools and masks".
+  - A video-editing forum (search summary): an LED that matched tungsten still went "yellow-green" and needed "a lot of secondary correction tools and masks".
   - Common colourist practice (not quoted from a source I read).
   - **Confidence:** the face-first principle is widely agreed. The detection is mine.
 
@@ -600,7 +600,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** The curves are free.
   Face Refinement ("Soften and Sharpen Skin" and so on) is Studio-only.
 - **Sources:**
-  - Waqas Qazi (0GZSn6nDlnM): "hue versus hue is your huge huge friend … we're compressing these discolorations".
+  - A colourist's video on skin tones: "hue versus hue is your huge huge friend … we're compressing these discolorations".
   - **Confidence:** one source.
 
 ### D6. Leave the phone's saturation alone unless there is a reason
@@ -610,13 +610,13 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Lower it only when the face saturation is clearly above the same person's reference shot.
 - **When:** Always.
 - **Why:** Phone footage is already punchy.
-  Waqas Qazi showed global desaturation "stripped the life out", and the boost that follows looks "artificial".
+  A colourist's tutorial showed global desaturation "stripped the life out", and the boost that follows looks "artificial".
 - **Detect:** Face saturation against the reference shot. SATAVG for the whole frame.
 - **Fix:** CDL saturation (I1).
 - **Free Resolve:** Free.
 - **Sources:**
-  - Waqas Qazi (0GZSn6nDlnM).
-  - Cullen Kelly calls saturation "a distraction" (Frame.io).
+  - A colourist's video on skin tones.
+  - A colourist's article calls saturation "a distraction".
   - **Confidence:** widely agreed. The range is my estimate.
 
 ---
@@ -631,8 +631,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Rebuilding highlights from the other channels ("Highlight Recovery") is for RAW files only.
 - **When:** Always.
 - **Why:**
-  - Juan Melara: "it's not really recovering highlights, cause if they're blown out, they're gone".
-  - Cullen Kelly: "Cranking the Offset isn't going to reveal details that aren't there".
+  - A Resolve tutorial on recovering highlights: "it's not really recovering highlights, cause if they're blown out, they're gone".
+  - A colourist's article: "Cranking the Offset isn't going to reveal details that aren't there".
 - **Detect:** A3, per channel.
   A pink or magenta tint in the brightest areas means the blue (or the blue and green) channel clipped first.
 - **Fix:**
@@ -641,8 +641,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Highlight Recovery is for RAW only.
   The RGB Mixer and the curves are free.
 - **Sources:**
-  - Juan Melara, "Recovering highlights with DaVinci Resolve".
-  - Cullen Kelly on Frame.io.
+  - A Resolve tutorial on recovering highlights.
+  - A colourist's article.
   - Blackmagic forum (search summary) on channel copying.
   - **Confidence:** widely agreed.
 
@@ -651,20 +651,20 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Expose for the face (A1), and accept a blown background.
   - If the shot is darkened until the window holds detail, the face goes too dark and the clipped areas turn flat grey.
 - **When:** A window or the sky behind the speaker, or a bright lamp in frame.
-- **Why:** Cullen Kelly warns that recovering the face can reveal pinned highlights, and that the fix must not be "worse than the problem it solves".
+- **Why:** A colourist's article warns that recovering the face can reveal pinned highlights, and that the fix must not be "worse than the problem it solves".
 - **Detect:** The background is clipped while the face is inside its range.
   Then take no exposure action on the background.
 - **Fix:** At most, soften the edge of the clipped area (E3).
 - **Free Resolve:** Not applicable.
 - **Sources:**
-  - Cullen Kelly on Frame.io.
+  - A colourist's article.
   - **Confidence:** widely agreed.
 
 ### E3. Roll the highlights off softly, and remove colour near the clip point
 - **Rule:**
   - Bend the top of the tone curve, so highlights above about **85–90 IRE** compress toward 100 instead of hitting a hard edge **(my estimate)**.
   - Lower saturation in the top few percent of the luma range, so clipped areas fade to white instead of cyan, magenta or yellow.
-    Cullen Kelly's Lum vs Sat move: "dip the rightmost point … to about 0.8".
+    The colourist article's Lum vs Sat move: "dip the rightmost point … to about 0.8".
 - **When:** On shots with visible clipped areas.
 - **Why:** Clipped edges with a hard edge and a colour fringe look like a fault.
   A soft, white rolloff looks like a lens.
@@ -675,12 +675,12 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
     split the stream, make a grey copy (`hue=s=0`), and blend it in where luma is high.
     Or use a 3D LUT that lowers saturation as luma rises (the I1 generator can add this).
   - Resolve: Custom curves with **Soft Clip** (free), the Lum vs Sat curve, and the HDR palette's highlight zones.
-    Juan Melara: Log wheels with the High Range lowered to about 0.333, plus a luma-qualified highlight desaturation node.
+    The highlights tutorial: Log wheels with the High Range lowered to about 0.333, plus a luma-qualified highlight desaturation node.
 - **Free Resolve:** Soft Clip, the curves, the Log wheels and the HDR palette are free.
 - **Sources:**
-  - Cullen Kelly on Frame.io.
-  - Juan Melara.
-  - PremiumBeat (search summary, soft clipping).
+  - A colourist's article.
+  - A Resolve tutorial on recovering highlights.
+  - A stock-media site's blog (search summary, soft clipping).
   - **Confidence:** widely agreed on the technique. The curve values are my estimate.
 
 ### E4. A hot spot on the face: pull down only the top of the face's range
@@ -697,7 +697,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** Free.
   Face Refinement's shine removal is Studio-only.
 - **Sources:**
-  - Juan Melara (highlight wheel and range).
+  - A Resolve tutorial on recovering highlights (highlight wheel and range).
   - **Confidence:** the technique is widely agreed. The numbers are my estimate.
 
 ### E5. A high-contrast scene: lift the shadows with gamma, and soften contrast around a higher pivot
@@ -708,14 +708,14 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
     - add back a little saturation.
   - Do not try to make a hard-lit scene look evenly lit. Make it readable.
 - **When:** The face is under its target while the 99th percentile is above about 95 IRE.
-- **Why:** In Cullen Kelly's snow example, he lowered Offset slightly, lowered Contrast while raising Pivot "to soften the highlight transition", and added saturation.
+- **Why:** In a colourist's snow example, he lowered Offset slightly, lowered Contrast while raising Pivot "to soften the highlight transition", and added saturation.
 - **Detect:** A wide gap between the face's median and the frame's 99th percentile (more than about 45 IRE **(my estimate)**).
 - **Fix:**
   - ffmpeg: a combined `curves` (midtone lift plus soft shoulder), or the CDL power plus a LUT shoulder.
   - ffmpeg has no local tone mapping that suits this.
 - **Free Resolve:** Contrast and Pivot, the HDR palette and Soft Clip are free.
 - **Sources:**
-  - Cullen Kelly on Frame.io.
+  - A colourist's article.
   - **Confidence:** one source, but standard practice.
 
 ---
@@ -758,14 +758,14 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - The CST is free. It is not listed as Studio-only in the 21.2 manual.
   - The Resolve 20 readme adds "Support for Samsung Log".
   - LUTs are free.
-  - The Epic Tutorials video called it "DaVinci Resolve Studio's color space transform", but the manual does not mark the CST as Studio-only.
+  - The mobile-filmmaking video called it "DaVinci Resolve Studio's color space transform", but the manual does not mark the CST as Studio-only.
 - **Do not:** use P3-D65 with ARRI LogC3 as the input.
-  One popular tutorial does (Umar Naqshbandi, E11gtcVPxK8), but it contradicts Samsung's own BT.2020 definition.
+  One popular tutorial does, but it contradicts Samsung's own BT.2020 definition.
 - **Sources:**
   - Samsung Developer, "Samsung Log Video": 10-bit HEVC; supported on the S26, S25 and S24 series; the Rec.709 3D LUT and Linear 1D LUT; zebra preset "70 to 100".
     The white paper and LUT downloads need a Samsung account, so I could not read the white paper.
   - Samsung CamCyclopedia (search summary): "ITU-R Recommendation BT.2020".
-  - "Samsung Log Gets the Pro Treatment in DaVinci Resolve 20" (Epic Tutorials for Mobile Filmmaking, xQq7RYFmKCg).
+  - A mobile-filmmaking channel's video on Samsung Log in Resolve 20.
   - Resolve 20 readme.
   - My inspection of the local LUT files.
   - **Confidence:** widely agreed on BT.2020 and Samsung Log. The claim that the CST looks better than the official LUT comes from one source plus one more opinion.
@@ -799,7 +799,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Fix:** CDL slope on G up, or R and B down. Resolve Tint.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Epic Tutorials for Mobile Filmmaking (xQq7RYFmKCg): "as soon as you lock your white balance, the video pipeline breaks and applies a really ugly magenta shift".
+  - The mobile-filmmaking channel's video on Samsung Log in Resolve 20: "as soon as you lock your white balance, the video pipeline breaks and applies a really ugly magenta shift".
   - **Confidence:** one source.
 
 ### F4. HDR phone clips (HLG, HDR10 or HDR10+): tone map them to SDR Rec.709. Do not clip them, and do not just change the gamma.
@@ -870,7 +870,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 ### F6. Gamma 2.4 or 2.2 for web viewing
 - **Rule:**
   - Grade on a Rec.709 timeline as usual.
-  - Be aware that for web and mobile delivery, Cullen Kelly sets the output gamma to **2.2**, and keeps 2.4 for "traditional broadcast or streaming".
+  - Be aware that for web and mobile delivery, a colourist's article sets the output gamma to **2.2**, and keeps 2.4 for "traditional broadcast or streaming".
   - Pick one, use it the same way on every video, and tag the file as BT.709.
 - **When:** In the Resolve project settings and the output transform.
 - **Why:** Different players apply different display curves.
@@ -880,7 +880,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Fix:** Resolve: in color-managed projects, choose Output Gamma 2.2 or 2.4. Keep ffmpeg's tags at BT.709.
 - **Free Resolve:** Free.
 - **Sources:**
-  - Cullen Kelly, Frame.io Insider, "A New Approach to Grading Color in DaVinci Resolve".
+  - A colourist's article on a new approach to grading colour in DaVinci Resolve.
   - **Confidence:** one source. Practice on this point varies.
 
 ### F7. Variable frame rate: make it constant before editing
@@ -904,7 +904,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Sources:**
   - Samsung support "Camera modes and settings" (search summary: Auto FPS "optimizing the frame rate" in low light).
   - Samsung community (search summary: clips at 24–29 fps even with it off).
-  - Blackmagic forum and DaVinci Resolve Club (search summaries: variable-frame-rate sync drift).
+  - Blackmagic forum and a Resolve fan site (search summaries: variable-frame-rate sync drift).
   - YouTube upload help (same frame rate as recorded).
   - **Confidence:** widely agreed.
 
@@ -926,7 +926,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Free Resolve:** This is the workaround for the free version.
 - **Sources:**
   - Blackmagic forum (search summary): Linux "does not offer native licensed APIs for these codecs".
-  - DaVinci Resolve Club "vs Studio", which covers 21.2: on Rocky Linux, H.264 and H.265 decoding is Studio-only.
+  - A Resolve fan site's free-versus-Studio comparison, which covers 21.2: on Rocky Linux, H.264 and H.265 decoding is Studio-only.
   - GitHub gist (search summary): AAC is unsupported on Linux.
   - `ffmpeg -h encoder=dnxhd` (profiles dnxhr_hqx and dnxhr_444; 10-bit pixel formats).
   - **Confidence:** widely agreed.
@@ -943,7 +943,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   Never on footage that is already soft.
 - **Why:**
   - Sharpening makes the halos worse and amplifies noise, which YouTube compression then turns into artefacts.
-  - Softening slightly reduces the "digital" edge (the Epic Tutorials reviewer adds "image softness … to take the digital edge off").
+  - Softening slightly reduces the "digital" edge (the mobile-filmmaking reviewer adds "image softness … to take the digital edge off").
 - **Detect:** Overshoot next to strong edges in the face and the shirt.
   The luma profile across an edge shows a bright band beside a dark band.
   The ratio of high-pass energy to edge contrast is clearly above that of the same phone's clean shots **(my estimate)**.
@@ -953,9 +953,9 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - The Blur palette (blur, sharpen, mist) and Midtone Detail are free.
   - The ResolveFX Sharpen, Sharpen Edges, Soften and Sharpen, UltraSharpen and Detail Recovery are **Studio-only** (21.2 manual).
 - **Sources:**
-  - Epic Tutorials for Mobile Filmmaking (xQq7RYFmKCg).
-  - Umar Naqshbandi (E11gtcVPxK8, "it doesn't look oversharpened" after the right conversion).
-  - VideoHelp and CyberLink forums (search summaries: halo removal costs crispness).
+  - A mobile-filmmaking channel's video on Samsung Log in Resolve 20.
+  - The popular tutorial video ("it doesn't look oversharpened" after the right conversion).
+  - A video-help site and a video-software maker's forum (search summaries: halo removal costs crispness).
   - Resolve 16 manual (Blur palette Radius default 0.50; lower sharpens, higher blurs).
   - **Confidence:** widely agreed. The values are my estimate.
 
@@ -978,7 +978,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   Keyframed Gain is free.
 - **Sources:**
   - ffmpeg documentation for deflicker.
-  - Adobe community and VideoHelp (search summaries: it "only works when the light source stays constant"; it is tedious; AE lock is not a complete fix).
+  - An editing-software community forum and a video-help site (search summaries: it "only works when the light source stays constant"; it is tedious; AE lock is not a complete fix).
   - Resolve 21.2 manual (Deflicker is Studio-only).
   - **Confidence:** one source for each part. The thresholds are my estimate.
 
@@ -1005,7 +1005,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - Rolling bands: flag the shot for a reshoot with a 1/50 or 1/100 shutter, or accept it.
 - **Free Resolve:** Deflicker is Studio-only.
 - **Sources:**
-  - KF Concept (search summary): in 50 Hz regions, "Shoot 25fps at 1/50s or 50fps at 1/100s".
+  - A camera-gear blog (search summary): in 50 Hz regions, "Shoot 25fps at 1/50s or 50fps at 1/100s".
   - Samsung guide (search summary): on Samsung, use Pro mode with shutter 1/50, and turn off HDR video, "since HDR can amplify flicker".
   - Samsung community (search summary): "Samsung smartphones still can't record video in 25 fps".
   - ffmpeg documentation.
@@ -1084,7 +1084,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Sources:**
   - ffmpeg documentation (cas, unsharp).
   - Resolve 16 manual (Blur palette Radius, Level and Coring Softness).
-  - CapCut guide (search summary): for talking heads, "start with a subtle sharpening pass only after the edit is resized … sharpening early and then resizing can amplify edge halos".
+  - A phone video-editor's guide (search summary): for talking heads, "start with a subtle sharpening pass only after the edit is resized … sharpening early and then resizing can amplify edge halos".
   - **Confidence:** widely agreed on "sharpen last, a little". The values are my estimate.
 
 ### G4. Limits for zooming in (punch-ins)
@@ -1110,7 +1110,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - **Super Scale** (AI upscaling) and **Smart Reframe** are Studio-only.
   - The scripting keys `ZoomX`, `ZoomY`, `Pan`, `Tilt` and `CropLeft/Right/Top/Bottom` exist, but scripting may not be available (I2).
 - **Sources:**
-  - Adobe and Apple forums (search summaries: "only if scaled to 200%"; editors punch in "110%, 120%, maybe even 150%, knowing the drawbacks").
+  - Editing-software forums (search summaries: "only if scaled to 200%"; editors punch in "110%, 120%, maybe even 150%, knowing the drawbacks").
   - Resolve 21.2 manual's Studio list.
   - Resolve scripting README (21.2, local).
   - **Confidence:** 2.0× for 4K-to-1080 is plain arithmetic. The 1.1–1.2× limit is forum consensus.
@@ -1127,12 +1127,12 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **When:** Multi-camera videos, or a phone mixed with another camera.
 - **Why:**
   - The Resolve manual: Shot Match "works best with normalized clips … is not the right tool to use to try and match un-normalized log-encoded clips that use different types of log encoding".
-  - Rob Ellis: the sensors "render colors differently so applying the exact same adjustments to each clip doesn't work", and after the CST, "our colors are matching up nicely".
+  - A colourist's video on matching cameras: the sensors "render colors differently so applying the exact same adjustments to each clip doesn't work", and after the CST, "our colors are matching up nicely".
 - **Detect:** Not applicable. Use metadata or the user's settings.
 - **Fix:** CST in Resolve, or the matching LUT or tone map in ffmpeg (F1, F4).
 - **Free Resolve:** The CST is free.
 - **Sources:**
-  - "How To Match Different Cameras - Colour Space Transform in Resolve" (Rob Ellis, 4ZWmtZnsQP4).
+  - A colourist's video on matching cameras with a colour space transform in Resolve.
   - Resolve 21.2 manual.
   - **Confidence:** widely agreed.
 
@@ -1160,7 +1160,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   - They give "a reasonably neutral starting point … not meant to create creative or artistic grades", and are "designed to do no harm".
 - **Sources:**
   - Resolve 21.2 manual, "Automated Grading Commands".
-  - Larry Jordan (search summary): Shot Match makes clips "look the same … not good".
+  - A video trainer (search summary): Shot Match makes clips "look the same … not good".
   - The tolerances are mine.
   - **Confidence:** the method is widely agreed. The tolerances are my estimate.
 
@@ -1175,7 +1175,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   Neutral pixels may be taken from the face's own surroundings (a shirt collar) if they are reliable.
 - **Fix:** As H2.
 - **Free Resolve:** Free.
-- **Sources:** None. My note, consistent with D4 and Waqas Qazi's "skin is what viewers judge" approach.
+- **Sources:** None. My note, consistent with D4 and a colourist's "skin is what viewers judge" approach.
   - **Confidence:** none (my note).
 
 ### H4. Automated matching by statistics transfer, done gently
@@ -1236,7 +1236,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   For running scripts, see I2.
 - **Sources:**
   - Resolve scripting README and `DaVinciResolveScript.pyi` (21.2, local).
-  - Autodesk CTF and Wikipedia ASC CDL (search summaries): the formula and the Rec.709 saturation weights.
+  - A colour-transform file specification and an encyclopedia article on the ASC CDL (search summaries): the formula and the Rec.709 saturation weights.
   - My test.
   - **Confidence:** widely agreed on the format. The ranges are my estimate.
 
@@ -1255,7 +1255,7 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **When:** Before building any feature that runs inside Resolve.
 - **Why:**
   - The 21.1 readme: "We have moved the ability to script in Python to the Studio version" and "Advanced scripting now requires DaVinci Resolve Studio".
-  - Puget Systems: "tools … that rely on scripting can no longer run on the free version of Resolve", and they advise staying on free 21.0.
+  - A workstation maker's benchmark blog: "tools … that rely on scripting can no longer run on the free version of Resolve", and they advise staying on free 21.0.
   - The 21.2 README still lists the Console and the Scripts menu, and says Studio functions return False in the free version.
 - **Detect:** A script that returns False or None, or a menu that does nothing.
 - **Fix:** As above.
@@ -1263,8 +1263,8 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
   Python is blocked from 21.1 on, according to Blackmagic.
 - **Sources:**
   - Resolve 21.1 readme.
-  - Puget Systems, "How DaVinci Resolve Free v21.1 Scripting Changes Affect Puget Bench".
-  - DaVinci Resolve Club "vs Studio" (21.2: "Python scripting, 21.1 and later: Requires Studio").
+  - A workstation maker's benchmark blog, on how Resolve Free v21.1 scripting changes affect its benchmark.
+  - A Resolve fan site's free-versus-Studio comparison (21.2: "Python scripting, 21.1 and later: Requires Studio").
   - Local `/opt/resolve/Developer/Scripting/README.md`.
   - Resolve manuals (ColorTrace CDL import, EDL with SOP comments; search summary).
   - **Confidence:** widely agreed that Python is Studio-only from 21.1. The status of Lua is not verified.
@@ -1280,14 +1280,14 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
     Examples of conflict: the face wants more gain, but the highlights forbid it.
 - **When:** Always.
 - **Why:**
-  - Cullen Kelly: "Exposure is an expressive tool" and "we don't want our solution to be worse than the problem".
+  - A colourist's article: "Exposure is an expressive tool" and "we don't want our solution to be worse than the problem".
   - The Resolve manual's Shot Match is "designed to do no harm".
   - Automatic tools should be conservative too.
 - **Detect:** The before and after measurements.
 - **Fix:** Scale the CDL toward identity (slope 1, offset 0, power 1, saturation 1).
 - **Free Resolve:** Not applicable.
 - **Sources:**
-  - Cullen Kelly on Frame.io.
+  - A colourist's article.
   - Resolve 21.2 manual.
   - **Confidence:** the principle is widely agreed. The percentage is my estimate.
 
@@ -1304,11 +1304,11 @@ Its manual, `/opt/resolve/docs/DaVinci_Resolve_Manual.pdf`, is the source for wh
 - **Detect:** Check the export with `ffprobe` tags.
 - **Fix:** `-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv`.
 - **Free Resolve:** Free Resolve renders at most Ultra HD.
-  On Linux, its H.264 and H.265 encoding is Studio-only and needs an NVIDIA card (DaVinci Resolve Club).
+  On Linux, its H.264 and H.265 encoding is Studio-only and needs an NVIDIA card (a Resolve fan site).
   Render DNxHR or ProRes from Resolve and encode for upload with ffmpeg.
 - **Sources:**
   - YouTube upload help (answer 1722171).
-  - DaVinci Resolve Club "vs Studio".
+  - A Resolve fan site's free-versus-Studio comparison.
   - **Confidence:** widely agreed.
 
 ---
@@ -1331,6 +1331,9 @@ The table comes from the installed manual, `/opt/resolve/docs/DaVinci_Resolve_Ma
 
 ## Sources I read
 
+Each source other than official documents is described without its name (the owner's rule: no other creators'
+names on GitHub).
+
 ### Web pages, official documents and local documents (read in full or in the relevant part)
 - Samsung Developer, "Samsung Log Video". https://developer.samsung.com/mobile/samsung-log-video.html
   The white paper and LUT downloads need a Samsung account, so I could not read them.
@@ -1343,47 +1346,45 @@ The table comes from the installed manual, `/opt/resolve/docs/DaVinci_Resolve_Ma
   - the release notes in `/opt/resolve/docs/ReadMe.html`;
   - the scripting README and API stub in `/opt/resolve/Developer/Scripting/README.md` and `DaVinciResolveScript.pyi`;
   - the LUT files in `/opt/resolve/LUT/Samsung/*.cube`.
-- DaVinci Resolve 16 Reference Manual, the chapters on the Motion Effects and Blur palettes and on Sizing and Image Stabilization. https://ltbits.github.io/davinci-resolve-manuals/DR16/DR16-RM-10–ColorPageEffects.pdf
-- Resolve API readme (an older community mirror). https://resolvedevdoc.readthedocs.io/en/latest/readme_resolveapi.html
-- Puget Systems, "How DaVinci Resolve Free v21.1 Scripting Changes Affect Puget Bench". https://www.pugetsystems.com/blog/2026/09/10/how-davinci-resolve-free-v21-1-scripting-changes-affect-puget-bench/
-- DaVinci Resolve Club, "DaVinci Resolve vs DaVinci Resolve Studio" (covers 21.2). https://davinciresolveclub.com/davinci-resolve-vs-studio.md
-- CineD, "DaVinci Resolve – an in-depth comparison between the free and Studio version" (2023, Resolve 18). https://www.cined.com/davinci-resolve-an-in-depth-comparison-between-the-free-and-studio-version/
 - FFmpeg 7.1.5 filter documentation: the local `man ffmpeg-filters` and `ffmpeg -h filter=<name>`.
   I read hqdn3d, nlmeans, bm3d, atadenoise, deflicker, vidstabdetect, vidstabtransform, tonemap, zscale, libplacebo, lut3d, cas, unsharp, colortemperature, colorcorrect, huesaturation and signalstats.
 - YouTube Help, "Upload High Dynamic Range (HDR) videos". https://support.google.com/youtube/answer/7126552
 - YouTube Help, "YouTube recommended upload encoding settings". https://support.google.com/youtube/answer/1722171
-- Cullen Kelly, Frame.io Insider, "How to Grade Under- and Over-Exposed Footage". https://blog.frame.io/2023/10/09/how-to-grade-under-and-over-exposed-footage-images/
-- Cullen Kelly, Frame.io Insider, "A New Approach to Grading Color in DaVinci Resolve". https://blog.frame.io/2024/04/01/new-resolve-template-node-graphs-color-grading/
-- Videomaker, "How to use false color in your next project". https://www.videomaker.com/how-to/shooting/how-to-use-false-color-in-your-next-project/
-- Larry Jordan, "The Secret to Setting Skin Colors Accurately" (reproduces Van Hurkman's skin table). https://larryjordan.com/articles/the-secret-to-setting-skin-colors-accurately/
-- Juan Melara, "Recovering highlights with DaVinci Resolve". https://juan-melara.squarespace.com/blog/recovering-highlights-with-davinci-resolve
-- Mixing Light, "Temporal And Spatial Noise Reduction 101" and "Pat's DaVinci Node Tree".
+- The DaVinci Resolve 16 Reference Manual (an online copy), the chapters on the Motion Effects and Blur palettes and on Sizing and Image Stabilization.
+- The Resolve API readme (an older community copy).
+- A workstation maker's benchmark blog on how the scripting changes in free Resolve 21.1 affect its benchmark.
+- A Resolve fan site, "DaVinci Resolve vs DaVinci Resolve Studio" (covers 21.2).
+- A film-gear news site's in-depth comparison of the free and Studio versions (2023, Resolve 18).
+- A colourist's two articles on a post-production blog: grading under- and over-exposed footage; a new approach to grading colour in DaVinci Resolve.
+- A video-making magazine on using false colour.
+- An editing trainer's article on setting skin colours accurately (it reproduces a colour-correction handbook's skin table).
+- Another colourist's article on recovering highlights in DaVinci Resolve.
+- A colour-grading training site's pages on temporal and spatial noise reduction and on a node tree.
   Only the free summaries are visible. They gave no numbers.
 
-### YouTube (English subtitles only)
-- "This Tool Can Fix ANY Underexposed Shot - No Exceptions!! DaVinci Resolve Tutorial" (Waqas Qazi, 0xO5-jZWymI)
-- "How to use resolve SCOPES - In-depth with a Pro Colourist" (Darren Mostyn, IwqucXqb2zY)
-- "Your Skin Tones Look Fake Because You're Making These Mistakes" (Waqas Qazi, 0GZSn6nDlnM)
-- "Samsung Log Gets the Pro Treatment in DaVinci Resolve 20 – Game Changer for Mobile Filmmakers!" (Epic Tutorials for Mobile Filmmaking, xQq7RYFmKCg)
-- "Master Color Grading for STUNNING Samsung Galaxy S25 Ultra LOG Videos" (Umar Naqshbandi, E11gtcVPxK8).
+### YouTube (English subtitles only), 7 videos
+- Two videos by one colourist: fixing any underexposed shot in DaVinci Resolve; why skin tones look fake.
+- A professional colourist's in-depth video on Resolve's scopes.
+- A mobile-filmmaking channel on grading Samsung Log in DaVinci Resolve 20.
+- A video on grading Samsung Galaxy S25 Ultra Log footage.
   I used it only as a counter-example for the input colour space.
-- "How to Remove Noise in DaVinci Resolve (Free + Studio)" (Victor Melchor, T8dKVuUps24).
+- A video on removing noise in DaVinci Resolve (free and Studio).
   Note: it says temporal and spatial noise reduction are in the free version.
   Blackmagic's readmes and the 21.2 manual say they are Studio-only, and using them in the free version adds a watermark.
-- "How To Match Different Cameras - Colour Space Transform in Resolve" (Rob Ellis, 4ZWmtZnsQP4)
+- A video on matching different cameras with Colour Space Transform in Resolve.
 
 ### Known only from search-result summaries (I did not open the page)
 These are cited above as "(search summary)":
-- Boris FX and Kdenlive vectorscope documentation (the 123° I-line);
-- KF Concept and Samsung guides on 50 Hz flicker;
+- vectorscope documentation from an effects maker and from a free video editor (the 123° I-line);
+- a lighting maker's guide and Samsung guides on 50 Hz flicker;
 - the Samsung support page on Auto FPS, and Samsung community threads (25 fps, Auto FPS, Resolve 19.1.4 LUTs, P3-D65 debate);
 - Blackmagic forum threads on Linux H.264 and H.265 decoding, on the free stabilizer, and on channel-copy highlight repair;
-- Adobe and Apple forums on punch-in sharpness and on variable-frame-rate drift;
+- editing-software forums on punch-in sharpness and on variable-frame-rate drift;
 - the FFmpeg-user list on denoiser speed and the zscale tone-map chain;
-- PremiumBeat and ProVideo Coalition on soft clip and 32-bit float;
-- MPB, DIYPhotography and Fstoppers on 8-bit versus 10-bit;
-- the CapCut guide on sharpening after resizing;
-- Autodesk CTF and Wikipedia on the ASC CDL formula.
+- an editing blog and a video-industry website on soft clip and 32-bit float;
+- a camera store and two photography websites on 8-bit versus 10-bit;
+- an editing app's guide on sharpening after resizing;
+- a 3D-software maker's CTF documentation and an encyclopedia article on the ASC CDL formula.
 
 ### My own checks (ffmpeg 7.1.5 on this laptop)
 - The zscale HDR-to-SDR chain: it fails on untagged input and works after `setparams`.

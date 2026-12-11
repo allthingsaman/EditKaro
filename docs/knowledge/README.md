@@ -2,7 +2,8 @@
 
 The research behind `data/editing-playbook.md` (the short rules Claude reads before each edit). Each file gives rules
 with concrete numbers, when they apply, how EditKaro can apply them, their sources (web pages and the English
-subtitles of YouTube tutorials) and how sure we are ("widely agreed" or "one source").
+subtitles of YouTube tutorials, each described without its name: no other creators' names on GitHub) and how sure we
+are ("widely agreed" or "one source").
 
 | File | What it covers |
 |---|---|

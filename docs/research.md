@@ -263,7 +263,7 @@ changing Fedora itself.
 
 - **Relinking.** The import dialog's "Automatically import source clips into media pool" finds the
   media by its stored paths
-  ([Larry Jordan, 5 Oct 2024](https://larryjordan.com/articles/sending-sequences-between-adobe-premiere-pro-and-davinci-resolve/)).
+  (an editing trainer's article, 5 Oct 2024).
   Offline clips can be fixed with Relink.
 - **Several timelines in one file.** For FCP 7 XML with several sequences, Resolve asks you to pick
   **one** (Resolve 18.6 manual, seen as a search snippet). For OTIO, nothing was found.

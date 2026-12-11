@@ -51,6 +51,8 @@ styles/*/downloads/
 styles/*/work/
 # 1.0.0: which channels a style card measured (names, links): on this computer only; the card says channel-1, -2 ...
 styles/*/sources.json
+# the research notes' sources with their names and links (docs/knowledge/ describes them without names)
+docs/knowledge/sources.md
 
 # unfinished downloads (yt-dlp) and converted models
 *.part

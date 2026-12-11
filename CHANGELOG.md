@@ -1,5 +1,12 @@
 # Changelog
 
+## Docs (2026-12-11)
+- The research notes in `docs/knowledge/` and two other lines (the playbook, `docs/research.md`) no longer name other
+  creators, channels, editing websites or paid editing tools: each source is described by what it is ("a colourist's
+  video on skin tones"), and its title, video id and link are gone. Every rule, number and quote stays. The original
+  lists, with names and links, stay on the owner's computer only (`docs/knowledge/sources.md`, git-ignored). The
+  genres notes' source keys have neutral names now (`[BIG-MEMO]`, `[LEARN-RES]` ...).
+
 ## 1.0.0 (2026-12-11): the first stable version, checked on Windows
 The owner asked for a stable version on GitHub with Windows as his computer, and for the best ideas from the sibling
 projects (mostly ClipKaro). Code copied from ClipKaro says so at the top of its file.
