@@ -1,0 +1,63 @@
+name: Windows check
+
+# A real Windows computer from GitHub (free for public repos) sets EditKaro up the way docs/installation.md says,
+# runs all of its tests, and edits a short spoken test video from a folder with Hindi letters and spaces.
+# It can't check DaVinci Resolve or an NVIDIA card (the machine has neither): those stay in docs/test.md, "Windows".
+# The results are also written as notes on the run (the "Annotations" box), so they can be read without signing in.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python 3.13 (as docs/installation.md says)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: ffmpeg with winget (as docs/installation.md says)
+        id: ffmpeg
+        shell: pwsh
+        run: |
+          winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::warning::winget could not install ffmpeg here (exit $LASTEXITCODE); using Chocolatey's ffmpeg-full instead"
+            choco install ffmpeg-full -y --no-progress
+          }
+          exit 0
+
+      - name: install.py (no NVIDIA card on this machine)
+        id: install
+        run: py -3.13 install.py --cpu 2>&1 | tee install.log; exit ${PIPESTATUS[0]}
+
+      - name: Tests, the full run
+        id: tests
+        if: always() && steps.install.outcome == 'success'
+        run: python run.py test --full 2>&1 | tee tests.log; exit ${PIPESTATUS[0]}
+
+      - name: A spoken test video, from a folder with Hindi letters and spaces
+        id: speech
+        if: always() && steps.install.outcome == 'success'
+        run: .venv/Scripts/python.exe .github/windows_check.py speech 2>&1 | tee speech.log; exit ${PIPESTATUS[0]}
+
+      - name: Facts (text drawing, ffmpeg's parts)
+        id: facts
+        if: always() && steps.install.outcome == 'success'
+        run: .venv/Scripts/python.exe .github/windows_check.py facts 2>&1 | tee facts.log; exit ${PIPESTATUS[0]}
+
+      - name: Results as notes on the run
+        if: always()
+        env:
+          OUT_INSTALL: ${{ steps.install.outcome }}
+          OUT_TESTS: ${{ steps.tests.outcome }}
+          OUT_SPEECH: ${{ steps.speech.outcome }}
+          OUT_FACTS: ${{ steps.facts.outcome }}
+        run: python .github/windows_check.py notes
