@@ -42,7 +42,7 @@ That's all you type, in Claude Code. A few minutes later:
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (tested; waiting for the first real video) |
-| 2 | Learn a style from your favourite channels | **built** (the movie-review card from PJ Explained, BnfTV, ComicVerse) |
+| 2 | Learn a style from your favourite channels | **built** (the movie-review card, from three Hindi movie-review channels) |
 | 3 | B-roll: movie clips, pictures, GIF slots | **built** (tried on a public video; nothing guessed) |
 | 4 | Polish: zooms, sound effects, music, text | **built** (and a one-click build in DaVinci Resolve) |
 | 5 | Review page; your corrections become rules | **built** |

@@ -55,7 +55,7 @@ If a number looks wrong (a face share of 90 % on a channel full of B-roll), say 
 ## 6. The owner's comments
 - "they use fewer memes than that": `--override memes.per_min=0.5 --why "fewer memes than they use"`. The
   measured value stays visible on the card.
-- "more like BnfTV": use `per_channel` numbers for the overrides, with that reason.
+- "more like <a channel>": find its channel-N in `sources.json` (names stay there, on this computer only), use `per_channel` numbers for the overrides, with that reason.
 - "it feels right": `--confirm`.
 
 ## Never

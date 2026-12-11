@@ -62,7 +62,7 @@ phir se"). Then "edit this video: <path>".
 
 ## Phase 2: the style card
 
-What it is: EditKaro measured how PJ Explained, BnfTV and ComicVerse edit their reviews (how often the picture
+What it is: EditKaro measured how your three favourite movie-review channels edit their reviews (how often the picture
 changes, how much of the time the face is on screen, how soon a named film appears, memes, zooms, text, sound
 effects, music) and wrote it as a card: `styles/movie-review/style.md`. Later phases edit your videos in that style.
 It runs when you ask ("make the style card", "add <channel> to the style card"); you never have to run it per video.
@@ -136,7 +136,7 @@ to-do list not saying why, and long placeholder cards.
 ## Phase 4: polish
 
 What it is: the finishing touches, as much as your style card shows. **Punch-ins**: the picture cuts closer to your face
-on the words that land hardest (about once a minute at up to 127 %, like PJ Explained, BnfTV and ComicVerse).
+on the words that land hardest (about once a minute at up to 127 %, like your three reference channels).
 **Text pop-ups**: a film's title and year when you first name it, people's names, numbers. **Sound effects** on clear
 jokes and reveals (from your sounds folder), **music** under your voice where a section calls for it (from your music
 folder; these channels barely use music, so usually none), your **logo** in a corner and your **outro** at the end. It
@@ -242,7 +242,7 @@ his real voice: 12 dB lower while he speaks. A tiny made-up video runs the whole
 - [x] ✅ **Built-in sound effects** (a ding, a boom, a whoosh ... made by code) are used only when no sounds folder has
   files. *`tests/`.*
 - [ ] 👀 **Listen to them** (`~/.cache/editkaro/sounds-builtin/`): good enough as a fallback?
-- [x] ✅ **The most-viewed videos for a style card** (`style movie-review --list --best`): PJ Explained's most-viewed
+- [x] ✅ **The most-viewed videos for a style card** (`style movie-review --list --best`): channel-1's most-viewed
   long videos of its latest 30 came back with their views (1.7 M, 2x its middle video ...). *Listing only; nothing was
   measured or changed.*
 

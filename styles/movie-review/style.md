@@ -19,12 +19,12 @@
 - Action and hype get fast bursts of 3-6 very short shots (0.3-1 s each); calm talk gets one 1.5-2 s shot.
 - The same shot comes back each time the talk returns to that moment; a detail being pointed at gets a freeze frame held 2-15 s.
 - No memes and no reaction GIFs on any of the three channels.
-- Posters or comic art pop up beside the host instead of cutting away (BnfTV, ComicVerse); the trailer's own title cards are reused.
+- Posters or comic art pop up beside the host instead of cutting away (channels 2 and 3); the trailer's own title cards are reused.
 - The videos open cold on a hook line or the trailer, with no greeting.
 
 **Per channel:**
-- pj-explained: face 72 %, a shot every 1.2 s, memes 0.0/min, zoom cuts 0.0/min
-- bnftv: face 89 %, a shot every 2.0 s, memes 0.0/min, zoom cuts 10.6/min
-- comicverse: face 43 %, a shot every 1.9 s, memes 0.0/min, zoom cuts 1.1/min
+- channel-1: face 72 %, a shot every 1.2 s, memes 0.0/min, zoom cuts 0.0/min
+- channel-2: face 89 %, a shot every 2.0 s, memes 0.0/min, zoom cuts 10.6/min
+- channel-3: face 43 %, a shot every 1.9 s, memes 0.0/min, zoom cuts 1.1/min
 
 Confirmed by you: not yet (python run.py style movie-review --confirm)

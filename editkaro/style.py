@@ -109,12 +109,23 @@ def add_channel(nd, url):
         die('could not read that channel:\n' + '\n'.join((r.stderr or '').strip().splitlines()[-3:]))
     name, cid, handle = (line[0].split('\t') + ['', '', ''])[:3]
     src = sources(nd)
-    slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or (cid or 'channel').lower()
     link = f'https://www.youtube.com/{handle}' if handle.startswith('@') else url
+    slug = channel_slug(src, name, link)
     src['channels'] = [c for c in src['channels'] if c['slug'] != slug] + [
         {'slug': slug, 'name': name, 'url': link, 'confirmed': datetime.date.today().isoformat(), 'videos': []}]
     save_json(nd / 'sources.json', src)
     print(f'-> remembered {name} ({link}) as "{slug}"')
+
+
+def channel_slug(src, name, link):
+    """The channel's short name in the style card: channel-1, channel-2, ... (1.0.0: the card is on GitHub, so it
+    never carries other creators' names; which channel is which stays in sources.json, on this computer only).
+    A channel added again keeps its number."""
+    same = next((c for c in src['channels'] if c.get('url') == link or c.get('name') == name), None)
+    if same:
+        return same['slug']
+    taken = {c['slug'] for c in src['channels']}
+    return next(f'channel-{i}' for i in range(1, len(taken) + 2) if f'channel-{i}' not in taken)
 
 
 def latest_videos(url, n, look=20):
@@ -243,7 +254,7 @@ def transcribe_one(wd):
 SFX_JUMP = 12.0           # an effect: the non-voice sound jumps at least this many dB above the second before ...
 SFX_FLOOR = -50.0         # ... is loud enough to hear (dBFS) ...
 SFX_DECAY = 6.0           # ... and dies away again (this many dB down 1.2-2.4 s later: film sound that keeps
-                          # playing after a cut to the trailer is not an effect). Measured on PJ Explained's voice
+                          # playing after a cut to the trailer is not an effect). Measured on a reference channel's voice
                           # with 5 real effects mixed in 3 dB under it: the effects stood 10-40 dB above (24 Nov)
 FRAME = 0.05
 SPLIT_NEEDS_GB = 9.0      # the separation model's working memory: 6.4 GB on 30 s of sound, about 8.4 GB on

@@ -26,7 +26,7 @@ Decide from the first lines and what the video shows; write it into project.json
 | `documentary` | a story told with interviews, archive, places and dates, narration |
 | `short-story` | under ~3 minutes, one emotional arc, music-led |
 
-The movie-review style card (PJ Explained, BnfTV, ComicVerse) fits `review` and `talking-head` videos; for the others,
+The movie-review style card (three Hindi movie-review channels) fits `review` and `talking-head` videos; for the others,
 the numbers below apply.
 
 ---

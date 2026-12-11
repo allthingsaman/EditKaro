@@ -830,6 +830,14 @@ class StyleCard(unittest.TestCase):
         rows = stylecard.per_channel([('a', long_a), ('b', b)])
         self.assertEqual((rows['a']['face_share'], rows['b']['face_share']), (0.2, 0.6))
 
+    def test_channels_get_numbers_not_names(self):
+        from editkaro.style import channel_slug
+        src = {'channels': [{'slug': 'channel-1', 'name': 'Some Channel', 'url': 'https://www.youtube.com/@some'},
+                            {'slug': 'channel-3', 'name': 'Third', 'url': 'https://www.youtube.com/@third'}]}
+        self.assertEqual(channel_slug(src, 'New One', 'https://www.youtube.com/@new'), 'channel-2')     # the free number
+        self.assertEqual(channel_slug(src, 'Some Channel', 'https://www.youtube.com/@some'), 'channel-1')  # added again
+        self.assertEqual(channel_slug({'channels': []}, 'X', 'u'), 'channel-1')
+
     def test_make_override_confirm_and_clean_up(self):
         from editkaro import stylecard
         doc, labels, words = self.doc()
@@ -950,7 +958,7 @@ class BrollSourceNames(unittest.TestCase):
         no = [('The War of the Roses (1989) Trailer #1', 'The Roses', 2025),            # a longer title, another year
               ('THE ROSES | Official Trailer | Searchlight Pictures', 'The War of the Roses', 1989),
               ('Regretting You | Official Trailer (2025)', 'The Roses', 2025),
-              ('The Revolutionaries - Official Trailer | Bhuvan Bam', 'Revolutionary Road', 2008),
+              ('The Revolutionaries - Official Trailer | New Series', 'Revolutionary Road', 2008),
               ('Marriage Story (2024) Official Trailer', 'Marriage Story', 2019),
               ('Prafull Shiledar.JPG', 'Vinod Kumar Shukla', None),
               ('Sudha Shukla.jpg', 'Vinod Kumar Shukla', None)]

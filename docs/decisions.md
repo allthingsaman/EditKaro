@@ -40,8 +40,8 @@ section, never rewritten, so the history stays readable.
    - There is no free GIF service anymore: Google shut down Tenor's API on 30 June 2026, and GIPHY's
      API is paid. EditKaro builds on neither.
 5. **Style references (Phase 2)**, first niche movie review / movie explanation (Hindi/Hinglish):
-   PJ Explained, BNF TV and Comicverse on YouTube (you wrote "PJX Bin" and "VNF TV": the exact channels
-   are confirmed with you before anything is downloaded). Their latest 2-3 videos each. Other niches
+   three Hindi movie-review channels on YouTube that you named (the exact channels are confirmed with you
+   before anything is downloaded). Their latest 2-3 videos each. Other niches
    (gaming, tech) come later with their own channels.
 6. **Name:** EditKaro (the family: ClipKaro, PostKaro, EditKaro).
 7. **Order:** Phase 1 first, tested on your raw Ramayana footage.
@@ -80,8 +80,8 @@ section, never rewritten, so the history stays readable.
   what only you can check goes into [test.md](test.md). You test everything before the first stable release,
   once you have recorded a raw video. (Before, a phase started only after the one before was tried on your
   footage.)
-- **The reference channels are confirmed (24 Nov):** PJ Explained (youtube.com/@PJExplained), BnfTV
-  (youtube.com/@BnfTV) and ComicVerse (youtube.com/@comicverseog).
+- **The reference channels are confirmed (24 Nov):** the three you named. Which they are is kept on your
+  computer only (`styles/movie-review/sources.json`, never on GitHub); the card calls them channel-1, -2 and -3.
 - **EditKaro uses DaVinci Resolve to the full (23 Nov).** ClipKaro keeps its simple Resolve export; EditKaro is
   where the real, film-style edit happens: cuts, B-roll, sound, colour, titles, finished and exported in Resolve.
   Found in Resolve 21's own scripting notes: a program outside Resolve can only drive it in the paid Studio
@@ -133,7 +133,7 @@ section, never rewritten, so the history stays readable.
 | Question | When | Status |
 |---|---|---|
 | The path of your raw Ramayana footage (one file, or several in order) | now | waiting for you |
-| The exact reference channels | before Phase 2 downloads anything | **confirmed 24 Nov:** PJ Explained, BnfTV, ComicVerse |
+| The exact reference channels | before Phase 2 downloads anything | **confirmed 24 Nov:** your three channels (local only) |
 | Phase 3's command name | when Phase 3 starts | **`broll`** (24 Nov) |
 | Does the "verbatim" option catch more of your fumbles on your footage, without loops? | after the first real video | to measure |
 | Full edit copies or kept parts only, for each video (disk space: about 46 GB free) | each video, when `export` shows the size | you decide each time |

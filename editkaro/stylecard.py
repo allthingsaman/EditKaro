@@ -266,7 +266,7 @@ def make(nd, keep_videos=False):
         shots_n += len(doc['shots'])
         habits += [{'channel': c['slug'], 'text': h} for h in (labels or {}).get('habits', [])]
         if (labels or {}).get('notes'):
-            notes.append({'channel': c['slug'], 'video': v['id'], 'text': labels['notes']})
+            notes.append({'channel': c['slug'], 'text': labels['notes']})     # (1.0.0: no video id on GitHub)
     if not per_video:
         die('nothing measured yet: run without --card first')
     if missing:

@@ -609,7 +609,7 @@ Tick them off in this file as they are tested.
 
 ### Sound effects and music under a voice (measured 24 Nov 2026)
 - **YAMNet can't hear effects under a voice.** Five real effects (two whooshes, a horror hit, a bell, a boing)
-  mixed into PJ Explained's voice, 3 dB under it: YAMNet's effect classes scored 0.01-0.03, the same as plain
+  mixed into a reference channel's voice, 3 dB under it: YAMNet's effect classes scored 0.01-0.03, the same as plain
   speech (99th percentile 0.024). A plain jump in high-pitched energy didn't separate them either (ordinary
   speech jumps as high: 90th percentile 21 dB, the effects 18-31 dB).
 - **Splitting the voice off first works.** [demucs-onnx](https://pypi.org/project/demucs-onnx/) 0.3.4 (MIT; numpy

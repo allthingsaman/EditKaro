@@ -7,7 +7,7 @@ goes into [test.md](test.md); you test everything once before the first stable r
 | Phase | What | Status (2026-11-25) |
 |---|---|---|
 | 1 | **Clean cut** and the export to DaVinci Resolve | **built** (2026-11-17); tested on made-up video and your voice sample |
-| 2 | **Style card**: how PJ Explained, BnfTV and ComicVerse edit | **built** (2026-11-24); measured on 6 of their videos |
+| 2 | **Style card**: how three Hindi movie-review channels edit | **built** (2026-11-24); measured on 6 of their videos |
 | 3 | **B-roll**: movie clips, pictures, GIF slots, covering weak face moments | **built** (2026-11-24); tried on a public 5:37 Hinglish conversation ([phase-3-broll.md](phase-3-broll.md)) |
 | 4 | **Polish**: zooms, sound effects, music, text, picture motion, matched to the style card, built in DaVinci Resolve | **built** (2026-11-24); tried on the same conversation; the one-click build in Resolve ([phase-4-polish.md](phase-4-polish.md)) |
 | 5 | **Review studio** and learning from your corrections | **built** (2026-11-24); tried through the real server ([phase-5-review-studio.md](phase-5-review-studio.md)) |

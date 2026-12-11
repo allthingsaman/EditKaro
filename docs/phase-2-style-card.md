@@ -30,8 +30,8 @@
 You like how certain channels edit their movie reviews. Phase 2 **measures** how they do it, so later
 phases can edit your videos in that style.
 
-- EditKaro watches the latest 2-3 videos of each reference channel (PJ Explained, BNF TV and
-  Comicverse, to be confirmed with you first: you wrote "PJX Bin" and "VNF TV").
+- EditKaro watches the latest 2-3 videos of each reference channel you name (confirmed with you
+  first). Which channels they are stays on your computer (`sources.json`); the card calls them channel-1, -2, -3.
 - It counts things a human editor would notice: how often the picture changes, how much of the time
   the host's face is on screen, how soon a named film appears after it is mentioned, how often a meme,
   a zoom, a sound effect or a text pop-up comes, how loud the music is under the voice.
@@ -94,7 +94,7 @@ produces the style card, which Phases 3 and 4 read.
 {
   "niche": "movie-review",
   "channels": [
-    {"slug": "pj-explained", "name": "PJ Explained", "url": "https://www.youtube.com/@<handle>",
+    {"slug": "channel-1", "name": "<the channel's name>", "url": "https://www.youtube.com/@<handle>",
      "confirmed": "2026-12-01",
      "videos": [{"id": "abc123XYZ00", "title": "<title>", "published": "2026-11-20", "duration": 1122.4}]}
   ]
@@ -105,7 +105,7 @@ produces the style card, which Phases 3 and 4 read.
 
 ```json
 {
-  "video": "abc123XYZ00", "channel": "pj-explained", "duration": 1122.4, "fps": "25/1",
+  "video": "abc123XYZ00", "channel": "channel-1", "duration": 1122.4, "fps": "25/1",
   "shots": [
     {"i": 41, "start": 92.36, "end": 95.12, "transition": "cut",
      "face": {"host": true, "size": 0.41, "center": [0.52, 0.38], "faces": 1},
@@ -135,7 +135,7 @@ The text is one short line per shot, with the words being said. Host shots that 
 about are counted, not listed, and not put on a sheet.
 
 ```
-VIDEO abc123XYZ00 "<title>" 18:42, 412 shots (median 2.6 s), channel pj-explained
+VIDEO abc123XYZ00 "<title>" 18:42, 412 shots (median 2.6 s), channel channel-1
 HOST (sure, not on the sheets): 141 shots, 34 % of the time; sheet H shows 12 of them
 SHEET 1 (shots 42-77)
 S42 1:35.1-1:38.0 2.9s auto movie_clip .77         text "IN CINEMAS"  said "...aur phir [Pushpa] ka woh scene..."
@@ -248,9 +248,9 @@ running time (0.35 = 35 %).
     "a whoosh on most B-roll entries"
   ],
   "per_channel": {
-    "pj-explained": {"face_share": 0.31, "shot_length_s": 2.6, "memes_per_min": 1.1},
-    "bnf-tv": {"face_share": 0.42, "shot_length_s": 3.1, "memes_per_min": 0.5},
-    "comicverse": {"face_share": 0.33, "shot_length_s": 2.7, "memes_per_min": 0.9}
+    "channel-1": {"face_share": 0.31, "shot_length_s": 2.6, "memes_per_min": 1.1},
+    "channel-2": {"face_share": 0.42, "shot_length_s": 3.1, "memes_per_min": 0.5},
+    "channel-3": {"face_share": 0.33, "shot_length_s": 2.7, "memes_per_min": 0.9}
   },
   "overrides": [
     {"field": "memes.per_min", "was": 0.8, "now": 0.5, "why": "you said: fewer memes than they use", "date": "2026-12-03"}
@@ -260,7 +260,7 @@ running time (0.35 = 35 %).
 ```
 
 The numbers above are made-up examples of the format, not measurements. `per_channel` holds the main
-numbers for each channel, so you can later say "more like BNF TV" and get a card leaning that way.
+numbers for each channel, so you can later say "more like <a channel>" and get a card leaning that way.
 `overrides` records every change you asked for, with the reason; the measured value stays visible.
 `confirmed` gets the date when you say the card feels right.
 
@@ -280,7 +280,7 @@ numbers for each channel, so you can later say "more like BNF TV" and get a card
 - Music under the voice most of the time, about 18 dB quieter than the voice.
 - The intro is about 25 s, and most videos open with a hook line before the greeting.
 
-Per channel: PJ Explained is the fastest (a shot every 2.6 s) ...
+Per channel: channel-1 is the fastest (a shot every 2.6 s) ...
 Your changes: fewer memes than measured (0.5 a minute) — 2026-12-03.
 ```
 
@@ -368,7 +368,7 @@ rebuilds the card.
 
 | Claude decides (judgment) | Code does (mechanics) |
 |---|---|
-| Which channels are meant ("PJX Bin" = PJ Explained?), shown to you for a yes | Lists channel videos, filters out Shorts and live streams, downloads small copies |
+| Which channels are meant, shown to you for a yes | Lists channel videos, filters out Shorts and live streams, downloads small copies |
 | The final kind of each non-host shot (movie clip, meme, poster ...) from the contact sheets | Finds every cut; takes three frames per shot; recognises the host's face |
 | Which spoken word a B-roll belongs to (the "trigger": a film name, a character, a thing) | First sort with the image-text model; OCR; zoom and motion measures |
 | Where each video's intro ends, and whether it opens with a hook | Sound events, effects at cuts, music under speech, music level |
@@ -407,7 +407,7 @@ and free the GPU between them.
 
 | Risk | What could go wrong | What we do |
 |---|---|---|
-| Wrong channels | "PJX Bin" and "VNF TV" are unclear names | confirm every channel with you before any download |
+| Wrong channels | a channel name said aloud can be unclear | confirm every channel with you before any download |
 | A small sample | 9 videos can mislead (one unusual video pulls the numbers) | ranges, not single numbers; per-video numbers kept; `--videos 5` to measure more |
 | Memes look like movie stills | Indian memes are often film stills with a caption | the automatic sort is only a first guess; Claude decides from the sheets; OCR captions help |
 | No host on camera | a channel that is all voice-over has no "face" share | the card says so; that channel's face numbers are left out of the blend |

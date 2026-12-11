@@ -100,8 +100,8 @@ delivers:
    - There is no free GIF API anymore: Google shut down Tenor's API on 30 June 2026, and GIPHY's API is
      paid. **Don't build on either.**
 5. **Style references** (Phase 2), first niche **movie review / movie explanation** (Hindi/Hinglish):
-   - **PJ Explained**, **BNF TV** and **Comicverse** (YouTube). The owner wrote "PJX Bin" and "VNF TV":
-     confirm the exact channels with him before downloading.
+   - **Three Hindi movie-review channels on YouTube** that the owner names: confirm the exact channels with him
+     before downloading (keep their names on his computer only, never on GitHub).
    - Analyse their **latest 2-3 videos each**.
    - Other niches (gaming, tech) come later, with their own reference channels.
 6. **Name:** EditKaro (the family: ClipKaro, PostKaro, EditKaro).
@@ -492,7 +492,7 @@ Each phase gets its own doc (`docs/phase-N-*.md`) with these sections:
 - "done when".
 
 ### Phase 2: the style card (about 3-5 days)
-- **Inputs:** the latest 2-3 videos of PJ Explained, BNF TV and Comicverse. Download them small
+- **Inputs:** the latest 2-3 videos of each of the three channels. Download them small
   (480p/720p, yt-dlp) for analysis only, and delete them afterwards; keep only the numbers, the contact
   sheets and the notes.
 - **Measure:**

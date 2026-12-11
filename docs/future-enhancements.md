@@ -20,7 +20,7 @@ owner will give reference videos of each kind, edited the way they like, for Edi
   B-roll, zooms, text, opening and ending, sound, picture), researched from editors' guides and tutorials (0.5.1).
 - **Written rules for 9 kinds** (talking head, review, vlog, tutorial, explainer, podcast, gaming, documentary, short
   story) and for vertical videos; Claude reads the section for the video's kind (project.json `"genre"`).
-- **A learned style card for one kind only: movie reviews** (measured from PJ Explained, BnfTV and ComicVerse). The
+- **A learned style card for one kind only: movie reviews** (measured from three Hindi movie-review channels). The
   measuring itself (`style`) works on any channel, but it measures a review's habits: how much face, film clips,
   memes, punch-ins, pop-ups, sounds and music.
 - **Not there yet:** news as a kind; learned cards for the other kinds; the tools some kinds need (below).
