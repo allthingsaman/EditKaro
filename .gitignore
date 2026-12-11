@@ -66,6 +66,9 @@ dist/
 .cache/
 *.log
 
+# your private settings (1.0.0: your folders, your usual brand; settings.json holds the shared defaults)
+settings.local.json
+
 # personal Claude Code settings (the shared skill in .claude/skills/ IS committed)
 .claude/settings.local.json
 

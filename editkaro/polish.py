@@ -25,8 +25,9 @@ What Claude decides (polish.json) and what code does:
   (never one twice), crossfades between sections, sets the level from the card and ducks it under your voice
   (ClipKaro's sidechain settings), as one file: polish/music/bed.wav.
 - still pictures move slowly (Ken Burns) only if the card's channels do it or settings "still_motion" says so;
-  "side" pictures sit in a box beside your face; "dip_to_black" between big sections; your logo (brand/logo.png,
-  70 % visible) and outro (brand/outro.mp4, at most 20 s) from your brand folder.
+  "side" pictures sit in a box beside your face; "dip_to_black" between big sections; your logo (70 % visible, made
+  round when its background fills its square) and outro (at most 20 s) from the video's brand (1.0.0, editkaro/brand.py:
+  brand/logo.png, or one folder per channel as ClipKaro keeps them, brand/<name>/logo.png).
 Everything is tied to words, so after a change to the cut, `polish --build` lays it all again for free.
 
 Folders (settings.json, or found by themselves): "sounds_folder", "music_folder", "brand_folder". Without
@@ -101,11 +102,13 @@ def folder(kind):
     if s:
         return Path(s).expanduser()
     own = ROOT / kind
-    if _has_files(own):
+    exts = (AUDIO_EXTS + ('.png', '.jpg', '.jpeg', '.webp', '.mp4', '.mov', '.ttf', '.otf') if kind == 'brand' else
+            AUDIO_EXTS + ('.png', '.mp4', '.mov'))
+    if _has_files(own, exts):
         return own
     for sib in ('Claude_Clipper', 'ClipKaro', 'clipkaro'):
         p = ROOT.parent / sib / kind
-        if _has_files(p):
+        if _has_files(p, exts):
             return p
     if kind == 'sounds' and settings().get('builtin_sounds', True):   # 0.9.0: simple sounds made by code
         from .synth import folder as builtin
@@ -474,17 +477,23 @@ def covered_fn(timeline):
 FONT_EXT = ('.ttf', '.otf')
 
 
+_FONT_DIRS = []      # 1.0.0: the fonts/ folders of the brand being built (set by build), looked at first
+
+
 def brand_font():
-    """Your font for the pop-ups: settings.json "brand_font" (a file), else the first .ttf / .otf in the brand
-    folder's fonts/ (a Bold / Black / Heavy one first), else None (EditKaro's own fonts)."""
+    """Your font for the pop-ups: settings.json "brand_font" (a file), else the first .ttf / .otf in the video's
+    brand's fonts/ (1.0.0), then in the brand folder's own fonts/ (a Bold / Black / Heavy one first), else None
+    (EditKaro's own fonts)."""
     s = settings().get('brand_font')
     if s:
         p = Path(s).expanduser()
         return p if p.is_file() else None
-    d = folder('brand') / 'fonts'
-    fonts = sorted(f for f in d.iterdir() if f.suffix.lower() in FONT_EXT) if d.is_dir() else []
-    strong = [f for f in fonts if any(w in f.stem.lower() for w in ('extrabold', 'black', 'heavy', 'bold'))]
-    return (strong or fonts or [None])[0]
+    for d in [*_FONT_DIRS, folder('brand') / 'fonts']:
+        fonts = sorted(f for f in d.iterdir() if f.suffix.lower() in FONT_EXT) if d.is_dir() else []
+        strong = [f for f in fonts if any(w in f.stem.lower() for w in ('extrabold', 'black', 'heavy', 'bold'))]
+        if strong or fonts:
+            return (strong or fonts)[0]
+    return None
 
 
 _COVER = {}
@@ -569,8 +578,11 @@ def _plain_background(img):
 
 
 def logo_png(src, path, W, H, corner='bottom-right'):
-    """The logo in a corner of a see-through frame-sized picture, 70 % visible (built into the picture)."""
+    """The logo in a corner of a see-through frame-sized picture, 70 % visible (built into the picture). A logo whose
+    own background fills its square (a channel picture, a photo) is made round (1.0.0, as ClipKaro 2.17; settings
+    "logo_shape": "square" leaves it)."""
     from PIL import Image
+    from .brand import fills_its_box, round_it, round_off
     lg = Image.open(src).convert('RGBA')
     a = np.asarray(lg).copy()
     if a[..., 3].min() == 255:                          # no transparency: a plain background is made see-through
@@ -578,6 +590,8 @@ def logo_png(src, path, W, H, corner='bottom-right'):
         if bg is not None:
             near = np.abs(a[..., :3].astype(int) - np.array(bg)).max(axis=2) < 30
             a[near, 3] = 0
+    if round_it() and fills_its_box(a):
+        a = round_off(a)
     a[..., 3] = (a[..., 3].astype(float) * LOGO_ALPHA).astype(np.uint8)
     lg = Image.fromarray(a, 'RGBA')
     target_h = int(H * 0.09)
@@ -820,6 +834,13 @@ def build(pdir, quiet=False):
     timeline.pop('outro', None)
     timeline.pop('transitions', None)
     report = []
+    # 1.0.0: the video's brand (one of ClipKaro's brand folders, or the one brand in the folder): logo, outro, fonts
+    from .brand import choose
+    global _FONT_DIRS
+    bk, brand_note = choose(pdir)
+    _FONT_DIRS = list(bk['fonts']) if bk else []
+    if brand_note:
+        report.append(brand_note)
     words, rows = _lines(pdir, timeline)
     rows_by_line = {f"L{ln['n']}": (a, b) for ln, ws, a, b in rows}
 
@@ -896,15 +917,16 @@ def build(pdir, quiet=False):
                                          'font': Path(getattr(font_for(it['text'].strip(), 40), 'path', '') or 'default').name})
     # 3. the logo on V4
     brand = plan.get('brand') or {}
-    bdir = folder('brand')
-    logo_src = next((p for p in (bdir / 'logo.png', bdir / 'logo.jpg') if p.exists()), None)
+    logo_src = bk['logo'] if bk else None
+    if bk and not logo_src and brand.get('logo', True) and cfg.get('logo', True):
+        report.append(f"! the brand \"{bk['name']}\" has no logo yet: put logo.png in {bk['folder']}")
     if brand.get('logo', True) and cfg.get('logo', True) and logo_src:
         png = pol / 'overlays' / 'logo.png'
         logo_png(logo_src, png, W, H, cfg.get('logo_corner', 'bottom-right'))
         add_media('logo', png, 'still')
         timeline['tracks']['V4'].append({'media': 'logo', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
                                          'len_f': timeline['frames'], 'kind': 'logo', 'label': 'logo'})
-        report.append(f'logo: {logo_src}')
+        report.append(f"logo: {logo_src} (brand {bk['name']})")
     # 4. sound effects on A3
     catalog = sound_catalog()
     cues = [(it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'))
@@ -980,7 +1002,7 @@ def build(pdir, quiet=False):
                                             '(the preview has it; a transition does not travel in the timeline file)',
                                     'by': 'polish', 'kind': 'transition', 'dur': DIP_S})
     # 9. the outro
-    outro = next((p for p in (bdir / 'outro.mp4', bdir / 'outro.mov') if p.exists()), None)
+    outro = bk['outro'] if bk else None
     if brand.get('outro', True) and cfg.get('outro', True) and outro:
         info = probe(str(outro))
         dur = float(info.get('duration') or 0)

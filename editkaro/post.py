@@ -231,6 +231,16 @@ def kit(pdir, teaser=None):
     out = pdir / 'final' / 'post.json'
     save_json(out, {'postkit': 1, 'made_by': f'EditKaro {version()}'.strip(), 'project': pdir.name,
                     'title': project.get('title') or pdir.name, 'source': {}, 'clips': clips})
+    # 1.0.0: the video's brand, where PostKaro looks for it (kit.json next to the post kit, as ClipKaro 2.16 writes it),
+    # so the video goes to the accounts named like the brand when nobody picked others
+    from .brand import choose
+    b, _ = choose(pdir)
+    side = pdir / 'final' / 'kit.json'
+    if b:
+        save_json(side, {'brand': b['name'], 'made_by': 'EditKaro'})
+        notes.append(f"brand {b['name']}: PostKaro picks the accounts named like it")
+    elif side.exists():
+        side.unlink()
     return out, [], notes
 
 

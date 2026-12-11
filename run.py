@@ -19,10 +19,11 @@
     python run.py qa <project>                 automatic checks of the result
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
+    python run.py brand [<project> [<name>]]   your brands; the brand (logo, outro, fonts) of a video (1.0.0)
     python run.py gpu [model]                  check that transcription runs on the NVIDIA GPU
     python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
 
-Run `python run.py <command> -h` for the options of each step. Defaults live in settings.json.
+Run `python run.py <command> -h` for the options of each step. Defaults live in settings.json (yours, private: settings.local.json).
 On macOS and Linux, type python3 if python isn't found.
 """
 import os
@@ -57,6 +58,7 @@ COMMANDS = {
     'storyboard': 'editkaro.storyboard',
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
+    'brand': 'editkaro.brand',
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

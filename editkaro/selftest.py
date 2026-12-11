@@ -7,6 +7,7 @@
 Run them after changing the code. (The runner is copied from ClipKaro's clipper/selftest.py.)
 """
 import argparse
+import os
 import sys
 import unittest
 
@@ -18,6 +19,7 @@ def main():
     ap.add_argument('--full', action='store_true', help='also run the tiny video from start to end')
     ap.add_argument('-k', default=None, help='only tests whose name contains this')
     a = ap.parse_args()
+    os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
     loader = unittest.defaultTestLoader
     if a.k:
         loader.testNamePatterns = [f'*{a.k}*']
@@ -30,6 +32,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_voice.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_handoff.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_windows.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_brand.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))
     result = unittest.TextTestRunner(verbosity=1).run(suite)

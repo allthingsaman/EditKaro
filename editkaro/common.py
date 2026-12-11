@@ -49,7 +49,12 @@ DEFAULT_SETTINGS = {
     'sounds_folder': '',         # your sound effects, one folder per mood ('' = EditKaro's sounds/, or ClipKaro's
                                  # next to EditKaro when EditKaro's is empty)
     'music_folder': '',          # your music, one folder per mood (same rule)
-    'brand_folder': '',          # logo.png and outro.mp4 (same rule)
+    'brand_folder': '',          # logo.png and outro.mp4, or one folder per brand (same rule; 1.0.0: ClipKaro's brand
+                                 # folders, e.g. brand/mychannel/logo.png)
+    'brand': '',                 # 1.0.0: the brand most of your videos are for, when you have several (a folder's
+                                 # name; best in settings.local.json). "Brand: name" in a message wins for a video
+    'logo_shape': 'circle',      # 1.0.0: a logo whose background fills its square is made round (as ClipKaro 2.17);
+                                 # "square" leaves every logo as it is
     'max_zoom': 0,               # the strongest punch-in (0 = by the footage: 120 % for 1080p, 150 % for 4K)
     'still_motion': 'auto',      # still pictures zoom slowly: auto (if the style card's channels do it) | true | false
     'logo': True,                # your logo in a corner, 70 % visible (when brand/logo.png exists)
@@ -99,10 +104,27 @@ def die(msg):
     sys.exit(1)
 
 
+def local_settings_file():
+    """settings.local.json (1.0.0, as ClipKaro 2.16): your private settings. What is in it wins over settings.json, and
+    git never sees it, so your folders, your default brand or a personal choice stay on your computer. The
+    EDITKARO_LOCAL_SETTINGS environment variable names another file, or "off" for none (the tests, so they don't
+    depend on yours)."""
+    env = os.environ.get('EDITKARO_LOCAL_SETTINGS')
+    if env is None:
+        return ROOT / 'settings.local.json'
+    return None if env.strip().lower() in ('', 'off', 'none') else Path(env)
+
+
 def settings():
-    """DEFAULT_SETTINGS, then settings.json, then (tests) the file named by EDITKARO_SETTINGS."""
+    """DEFAULT_SETTINGS, then settings.json, then your private settings.local.json, then (tests) the file named by
+    EDITKARO_SETTINGS."""
     s = dict(DEFAULT_SETTINGS)
-    for path in [ROOT / 'settings.json'] + ([Path(os.environ['EDITKARO_SETTINGS'])] if os.environ.get('EDITKARO_SETTINGS') else []):
+    local = local_settings_file()
+    paths = [ROOT / 'settings.json'] + ([local] if local else [])
+    paths += [Path(os.environ['EDITKARO_SETTINGS'])] if os.environ.get('EDITKARO_SETTINGS') else []
+    for path in paths:
+        if path is local and not path.exists():
+            continue
         try:
             s.update(load_json(path, {}) or {})
         except (ValueError, OSError) as e:
