@@ -180,3 +180,19 @@ Video work is heavy. These habits avoid a full disk and crashes:
 | A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line |
 | Resolve plays slowly | [resolve.md](resolve.md), section 9 (lower the playback resolution) |
 | You pressed Ctrl+Z too often in Resolve | Edit → History → Open History Window, click the bottom line (only while Resolve is open); or click the EditKaro button again |
+| B-roll or a style card stops with "Sign in to confirm you're not a bot" | YouTube wants your login once: see below |
+
+### YouTube asks you to sign in
+Sometimes YouTube asks a computer to prove it is a person ("Sign in to confirm you're not a bot"), and the B-roll
+search or the style card can't download. EditKaro then needs your YouTube login, saved as a small file (once, about
+2 minutes):
+
+1. In the browser where you are logged in to YouTube, add the extension **Get cookies.txt LOCALLY**.
+2. Open youtube.com, click the extension and press **Export**. It saves `www.youtube.com_cookies.txt`.
+3. Move that file into the EditKaro folder and try again. EditKaro finds it by itself.
+
+- Your login is sent only when YouTube asks, so most downloads never use it.
+- The file is never put on GitHub. Keep it private: it opens your YouTube account.
+- Already made one for ClipKaro? EditKaro uses that one too (ClipKaro's folder, next to EditKaro).
+- If YouTube asks again weeks later, the login has run out: export it again and replace the file.
+- On Windows, Chrome, Edge and Brave lock their logins, so the file is the way that always works.

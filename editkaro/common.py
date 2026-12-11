@@ -45,6 +45,8 @@ DEFAULT_SETTINGS = {
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop
     'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
+    'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the
+                                 # EditKaro folder, else in ClipKaro's); used only when YouTube asks
     # Phase 4 (polish)
     'sounds_folder': '',         # your sound effects, one folder per mood ('' = EditKaro's sounds/, or ClipKaro's
                                  # next to EditKaro when EditKaro's is empty)

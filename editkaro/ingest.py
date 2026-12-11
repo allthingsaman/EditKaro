@@ -20,7 +20,6 @@ Writes output/<project>/project.json and audio16k.wav.
 import argparse
 import hashlib
 import subprocess
-import sys
 import time
 from datetime import datetime
 from fractions import Fraction
@@ -88,22 +87,18 @@ def timeline_rate(info, vfr):
 
 def download(url, pdir):
     """A public video from a link (for testing): best quality up to 1080p, into the project folder."""
-    import shutil
     src = pdir / 'source'
     src.mkdir(parents=True, exist_ok=True)
     found = [p for p in src.glob('video.*') if p.suffix in ('.mp4', '.mkv', '.webm')]
     if found:
         return found[0]
-    cmd = [sys.executable, '-m', 'yt_dlp', '--no-progress', '--no-playlist', '--retries', '5']
-    if shutil.which('node'):
-        cmd += ['--js-runtimes', 'node']
-    cmd += ['-f', 'bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b',
-            '--merge-output-format', 'mp4', '-o', str(src / 'video.%(ext)s'), url]
+    from .youtube import problem, run
     print('-> downloading the video (max 1080p) ...', flush=True)
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    r = run('--no-playlist', '-f', 'bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b',
+            '--merge-output-format', 'mp4', '-o', str(src / 'video.%(ext)s'), url, timeout=None, tell=False)
     found = [p for p in src.glob('video.*') if p.suffix in ('.mp4', '.mkv', '.webm')]
     if r.returncode != 0 or not found:
-        die('download failed:\n' + '\n'.join((r.stderr or '').strip().splitlines()[-6:]))
+        die('download failed:\n' + problem(r.stderr, r.cookies_file))
     return found[0]
 
 

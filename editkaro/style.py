@@ -90,11 +90,8 @@ def niche_dir(niche):
 
 
 def ytdlp(*args, timeout=900):
-    cmd = [sys.executable, '-m', 'yt_dlp', '--no-progress', '--retries', '5']
-    if shutil.which('node'):
-        cmd += ['--js-runtimes', 'node']
-    return subprocess.run(cmd + list(args), capture_output=True, text=True, encoding='utf-8', errors='replace',
-                          timeout=timeout)
+    from .youtube import run          # 1.0.0: YouTube's sign-in check handled there (a cookies file, only when asked)
+    return run(*args, timeout=timeout)
 
 
 # ---------------------------------------------------------------- channels and videos

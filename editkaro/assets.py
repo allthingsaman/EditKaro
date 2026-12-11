@@ -18,7 +18,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import time
 import urllib.parse
 import urllib.request
@@ -148,11 +147,8 @@ def _get(url, params=None, headers=None, timeout=30):
 # ---------------------------------------------------------------- YouTube
 
 def ytdlp(*args, timeout=900):
-    cmd = [sys.executable, '-m', 'yt_dlp', '--no-progress', '--retries', '5']
-    if shutil.which('node'):
-        cmd += ['--js-runtimes', 'node']
-    return subprocess.run(cmd + list(args), capture_output=True, text=True, encoding='utf-8', errors='replace',
-                          timeout=timeout)
+    from .youtube import run          # 1.0.0: YouTube's sign-in check handled there (a cookies file, only when asked)
+    return run(*args, timeout=timeout)
 
 
 def youtube_search(query, n=8, max_len=900):
