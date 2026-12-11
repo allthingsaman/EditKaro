@@ -242,12 +242,13 @@ def _has_audio(path):
 
 def burn_captions(video, timeline, pdir, enc_args, work):
     """The captions burned into the picture (0.8.0): one more pass with ffmpeg's ASS renderer."""
-    from .captions import ass, cues
+    from .captions import ass, cues, spelling
     from .common import ROOT, ffmpeg
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     W, H = int(timeline['width']), int(timeline['height'])
     f = work / 'captions.ass'
-    f.write_text(ass(cues(timeline, words, max_chars=84 if W >= H else 24), W, H, vertical=H > W), encoding='utf-8')
+    f.write_text(ass(cues(timeline, words, max_chars=84 if W >= H else 24, table=spelling(pdir)), W, H, vertical=H > W),
+                 encoding='utf-8')
     fonts = str(ROOT / 'assets' / 'fonts').replace('\\', '/').replace(':', '\\:')
     out = work / 'captioned.mp4'
     ffmpeg('-i', video, '-vf', f"ass=filename=captions.ass:fontsdir='{fonts}'", '-c:a', 'copy', *enc_args,
