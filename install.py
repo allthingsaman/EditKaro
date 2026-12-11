@@ -69,18 +69,28 @@ def hint(tool):
     return INSTALL_HINTS[tool][system()]
 
 
+def ffmpeg_version():
+    """"8.0.1" or so (1.0.0: shown with the [ok] line, so a wrong ffmpeg found first is easy to spot)."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-version'], capture_output=True, text=True, encoding='utf-8',
+                       errors='replace')
+    m = re.match(r'ffmpeg version (\S+)', r.stdout or '')
+    return f'version {m.group(1)}' if m else 'version unknown'
+
+
 def ffmpeg_missing_features():
     """Parts of ffmpeg EditKaro needs: the libx264 encoder (clean.mp4), the libass filter (text, from
     Phase 4 on), and the DNxHR / ProRes encoders (edit copies for DaVinci Resolve on Linux)."""
-    def listing(what):
-        r = subprocess.run(['ffmpeg', '-hide_banner', what], capture_output=True, text=True, encoding='utf-8',
+    def listing(*what):
+        r = subprocess.run(['ffmpeg', '-hide_banner', *what], capture_output=True, text=True, encoding='utf-8',
                            errors='replace')
-        return r.stdout
+        return (r.stdout or '') + (r.stderr or '')
     missing = []
     enc = listing('-encoders')
     if 'libx264' not in enc:
         missing.append('libx264 (video encoder)')
-    if not re.search(r'^\s*\S{3}\s+ass\s', listing('-filters'), re.M):
+    # 1.0.0: ask ffmpeg about the filter itself ("Filter ass" / "Unknown filter 'ass'"): the filter list's columns
+    # differ between ffmpeg versions, and the newer ffmpeg winget installs on Windows failed the old pattern
+    if not re.search(r'^Filter ass\b', listing('-h', 'filter=ass'), re.M):
         missing.append('libass (text on video)')
     if not re.search(r'\sdnxhd\s', enc) or 'prores_ks' not in enc:
         missing.append('dnxhd / prores_ks (edit copies for DaVinci Resolve)')
@@ -160,7 +170,8 @@ def safe_console():
     install with an error. Such a letter is printed as "?" instead."""
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(errors='replace')
+            # 1.0.0: line by line, so the lines of the helpers it starts come in order when an AI helper reads it
+            stream.reconfigure(errors='replace', line_buffering=True)
         except (AttributeError, ValueError):
             pass
 
@@ -225,7 +236,7 @@ def main():
     find_ffmpeg()
     for tool in ('ffmpeg', 'ffprobe'):
         if shutil.which(tool):
-            print(f'[ok] {tool}')
+            print(f'[ok] {tool}' + (f' ({ffmpeg_version()}, {shutil.which(tool)})' if tool == 'ffmpeg' else ''))
         else:
             ok = False
             print(f'[X] {tool} not found. Install it:  {hint("ffmpeg")}')
