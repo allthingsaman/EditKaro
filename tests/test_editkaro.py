@@ -584,9 +584,11 @@ class Media(unittest.TestCase):
             self.assertAlmostEqual(at, 7.0 + 3.0, places=3)
 
             def frame(path, sec):
+                # the brightness (Y plane) as stored, nothing converted: ffmpeg 8+ stretches a "tv range" copy to full
+                # range on the way to grey while it leaves this untagged source alone (found on Windows, ffmpeg 9.1)
                 r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1',
-                                    '-vf', 'format=gray', '-f', 'rawvideo', '-'], capture_output=True)
-                return np.frombuffer(r.stdout, np.uint8).astype(float)
+                                    '-f', 'rawvideo', '-'], capture_output=True)
+                return np.frombuffer(r.stdout, np.uint8)[:320 * 240].astype(float)
             same = np.abs(frame(src, 26.0) - frame(m['edit_copy'], at)).mean()
             other = np.abs(frame(src, 26.0) - frame(m['edit_copy'], at + 0.4)).mean()
             self.assertLess(same, 3.0)                                  # the same picture (DNxHR is a little lossy)

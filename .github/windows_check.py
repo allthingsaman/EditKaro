@@ -4,7 +4,8 @@
                                                                 with Hindi letters and spaces: ingest, transcribe, takes
     .venv/Scripts/python.exe .github/windows_check.py facts    what Windows gives for drawing Hindi text, ffmpeg's parts,
                                                                 and a Hindi pop-up drawn by EditKaro (as a PNG in the log)
-    .venv/Scripts/python.exe .github/windows_check.py copies   which frame a kept-parts edit copy lands on (ffmpeg 9)
+    .venv/Scripts/python.exe .github/windows_check.py copies   which frame a kept-parts edit copy lands on, and how
+                                                                ffmpeg 9 reads its brightness
     python .github/windows_check.py notes [png]                 every log as notes on the run (readable without signing
                                                                 in); GitHub cuts a note at 4,096 letters: sent in parts
 """
@@ -138,26 +139,39 @@ def copies():
                             'format=start_time', '-of', 'compact', copy], capture_output=True, text=True)
         print('copy:', r.stdout.strip(), flush=True)
 
-        # the picture itself, in RGB, for each edit-copy codec: as made now, and with the range set to "tv" by hand
+        # how each way of reading a grey frame treats the copy (tagged "tv" range, bt709) and the untagged source: the
+        # test's old way (format=gray), the final check's way (-pix_fmt gray), the Y plane as stored, extractplanes
+        ways = {'format=gray': ['-vf', 'format=gray', '-f', 'rawvideo', '-pix_fmt', 'gray'],
+                'pix_fmt gray': ['-f', 'rawvideo', '-pix_fmt', 'gray'],
+                'as stored': ['-f', 'rawvideo'],
+                'extractplanes': ['-vf', 'extractplanes=y', '-f', 'rawvideo', '-pix_fmt', 'gray']}
+        for name, args in ways.items():
+            got = {}
+            for who, path, sec in (('source', src, 26.0), ('copy', copy, 10.0)):
+                r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1',
+                                    *args, '-'], capture_output=True)
+                got[who] = np.frombuffer(r.stdout, np.uint8)[:320 * 240].astype(float)
+            a, b = got['source'], got['copy']
+            print(f'{name:<14} source mean {a.mean():6.2f} min {a.min():3.0f} max {a.max():3.0f} | copy mean '
+                  f'{b.mean():6.2f} min {b.min():3.0f} max {b.max():3.0f} | diff {diff(a, b):5.2f}', flush=True)
+
+        # DNxHR vs ProRes at 1080p (on Linux, ffmpeg 7.1.5: rgb diff 9.07 / 0.93, contrast 118.0 / 124.8 vs 125.2)
         def rgb(path, sec):
             r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1',
                                 '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
             return np.frombuffer(r.stdout, np.uint8).astype(float)
-        want = rgb(src, 26.0)
-        for codec in ('dnxhr_lb', 'dnxhr_sq', 'prores_lt'):
-            for how, extra in (('now', []), ('tv', ['-color_range', 'tv'])):
-                out = d / f'{codec}-{how}.mov'
-                vf = 'fps=25/1' + (',scale=out_range=tv' if how == 'tv' else '')
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '25.6', '-t', '0.8', '-i', str(src), '-map', '0:v:0',
-                                '-vf', vf, '-frames:v', '20', *export.CODECS[codec][0], *extra, '-fps_mode', 'cfr',
-                                str(out)], check=True)
-                tags = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-                                       'stream=pix_fmt,color_range,color_space', '-of', 'compact=p=0:nk=1', str(out)],
-                                      capture_output=True, text=True).stdout.strip()
-                got = rgb(out, 0.4)
-                print(f'{codec:<10} {how:<4} {tags:<28} rgb diff {diff(want, got):.2f} '
-                      f'mean {got.mean() if got.size else float("nan"):.1f} vs {want.mean():.1f}, contrast '
-                      f'{got.std() if got.size else float("nan"):.1f} vs {want.std():.1f}', flush=True)
+        s1080 = d / 'src-1080.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1920x1080:r=25:d=2', '-c:v',
+                        'libx264', '-crf', '10', '-pix_fmt', 'yuv420p', str(s1080)], check=True)
+        want = rgb(s1080, 1.0)
+        for codec in ('dnxhr_sq', 'prores_lt'):
+            out = d / f'{codec}-1080.mov'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(s1080), '-map', '0:v:0', '-vf', 'fps=25/1',
+                            *export.CODECS[codec][0], '-threads', str(export.COPY_THREADS), '-fps_mode', 'cfr', str(out)],
+                           check=True)
+            got = rgb(out, 1.0)
+            print(f'1920x1080 {codec:<9} rgb diff {diff(want, got):6.2f} contrast '
+                  f'{got.std() if got.size else float("nan"):5.1f} vs {want.std():5.1f}', flush=True)
 
 
 def esc(s, prop=False):
@@ -175,11 +189,13 @@ PART = 3900                     # GitHub keeps 4,096 letters of a note
 def notes(png=False):
     steps = {k: os.environ.get(f'OUT_{k.upper()}', '?') for k in ('install', 'tests', 'speech', 'facts', 'copies')}
     if png:
-        text = (ROOT / 'facts.log').read_text(encoding='utf-8', errors='replace') if (ROOT / 'facts.log').exists() else ''
-        for i, p in enumerate(ln for ln in text.splitlines() if ln.startswith('PNG_BASE64:')):
-            data = p.split(':', 1)[1]
-            for j in range(0, len(data), PART):
-                note('notice', f'hindi popup png {i + 1} part {j // PART + 1:02d}', data[j:j + PART])
+        for name in ('facts', 'copies'):
+            log = ROOT / f'{name}.log'
+            text = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
+            for i, p in enumerate(ln for ln in text.splitlines() if ln.startswith('PNG_BASE64:')):
+                data = p.split(':', 1)[1]
+                for j in range(0, len(data), PART):
+                    note('notice', f'png {name} {i + 1} part {j // PART + 1:02d}', data[j:j + PART])
         return
     note('notice', 'outcomes', ' '.join(f'{k}={v}' for k, v in steps.items()))
     for name, outcome in steps.items():
