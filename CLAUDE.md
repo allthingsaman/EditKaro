@@ -89,5 +89,5 @@ message says otherwise. Change them freely, or ask Claude: "add to my preference
 Examples: "never cut my intro 'Namaste dosto'", "keep pauses shorter", "my videos are in Hinglish".
 
 - My videos are usually in Hinglish (Hindi + English), recorded in one long take.
-- I finish my edits in DaVinci Resolve on Fedora (edit copies: DNxHR SQ).
+- I finish my edits in DaVinci Resolve on Windows (it reads my videos directly; edit copies, when needed: DNxHR SQ).
 - clean.mp4 gets the jump zoom (a subtle zoom on every other piece).
