@@ -19,7 +19,9 @@
     python run.py qa <project>                 automatic checks of the result
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
+    python run.py captions <project>           the caption check: every caption line as viewers read it (1.0.0)
     python run.py brand [<project> [<name>]]   your brands; the brand (logo, outro, fonts) of a video (1.0.0)
+    python run.py sounds [starter]             the sound effects by mood; the free starter set (1.0.0)
     python run.py gpu [model]                  check that transcription runs on the NVIDIA GPU
     python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
 
@@ -59,6 +61,8 @@ COMMANDS = {
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
     'brand': 'editkaro.brand',
+    'sounds': 'editkaro.sounds',
+    'captions': 'editkaro.captions',
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

@@ -6,6 +6,7 @@
     python install.py --cpu      # skip the NVIDIA GPU part
     python install.py --gpu      # the same as the default, but explain clearly when no GPU can be used
     python install.py --models   # also download the speech models ahead of time (without a GPU)
+    python install.py --no-sounds  # skip the free starter sound effects (1.0.0; Mixkit, no credit needed)
 
 On macOS and Linux type python3 (on a Mac: python3.13 install.py, see docs/installation.md).
 On Windows: py -3.13 install.py (0.14.0: the Windows checks below were written by reading, see docs/installation.md).
@@ -310,6 +311,16 @@ def main():
     # (Resolve itself can't be installed from here: Blackmagic asks for a form, and Linux needs sudo, which you run)
     if PY.exists():
         subprocess.run([str(PY), '-m', 'editkaro.handoff', '--setup'], cwd=ROOT, env=hf_env(), check=False)
+
+    # 1.0.0: sound effects by mood. ClipKaro's next to EditKaro are shared; else the free starter set (Mixkit, the
+    # same 33 sounds ClipKaro uses) comes into sounds/, straight from Mixkit (its terms don't allow them on GitHub)
+    if PY.exists() and '--no-sounds' not in sys.argv:
+        subprocess.run([str(PY), '-m', 'editkaro.sounds', 'starter'], cwd=ROOT, env=hf_env(), check=False)
+
+    # 1.0.0: PostKaro, the posting app (optional): the last step of an edit hands the video to it
+    if PY.exists():
+        subprocess.run([str(PY), '-c', 'from editkaro.post import install_line; print(install_line())'], cwd=ROOT,
+                       env=hf_env(), check=False)
 
     for note in (onedrive_warning(ROOT), long_paths_note(ROOT)):
         if note:

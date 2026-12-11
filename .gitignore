@@ -39,9 +39,13 @@ assets/*
 !assets/fonts/
 memes/
 gifs/
-music/
-sounds/
-brand/
+# (1.0.0: only each folder's README is on GitHub)
+music/*
+!music/README.md
+sounds/*
+!sounds/README.md
+brand/*
+!brand/README.md
 styles/*/downloads/
 # Phase 2: other channels' measurements (thumbnails of their videos): local only, never published
 styles/*/work/

@@ -133,6 +133,15 @@ def texts(pdir, timeline, total):
 
 # ---------------------------------------------------------------- PostKaro (from ClipKaro's clipper/post.py)
 
+def install_line():
+    """The line `install.py` prints about PostKaro (1.0.0, as ClipKaro 3.1)."""
+    if postkaro_app():
+        return '[ok] PostKaro (the posting app) is installed: a finished video goes to YouTube and Facebook from it'
+    return ('-> PostKaro (the posting app, optional) is not installed. It posts your finished video to YouTube and your '
+            'Facebook Page, and its Instagram teaser after it: say "install PostKaro" in Claude Code to add it '
+            '(https://github.com/allthingsaman/PostKaro).')
+
+
 def postkaro_app():
     """PostKaro's app.json (where it is installed, its port), or None when it isn't installed."""
     if os.environ.get('POSTKARO_HOME'):
@@ -280,7 +289,8 @@ def main():
         return 0
     app = postkaro_app()
     if not app:
-        print('   PostKaro is not installed: tell Claude "install PostKaro too" (ClipKaro\'s README, step 7)')
+        print('   PostKaro is not installed: tell Claude "install PostKaro" (https://github.com/allthingsaman/PostKaro, '
+              'its README says how)')
         return 0
     link, err = link_from_postkaro(app, out)
     print(f'-> Post it: {link}' if link else f'   ! PostKaro did not give a link ({err})')

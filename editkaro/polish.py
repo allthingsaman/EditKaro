@@ -125,9 +125,18 @@ def _decode(path, mono=True):
 
 def sound_catalog():
     """Every sound in the sounds folder: [{path, mood, length, peak, norm_db}]; the mood is its folder's name
-    (or 'whoosh' for a whoosh anywhere). Cached by the files' sizes."""
+    (or 'whoosh' for a whoosh anywhere). Cached by the files' sizes. 1.0.0: a mood the folder has no sound for (often
+    the whoosh: ClipKaro's sounds/ has none) gets the simple built-in one (settings "builtin_sounds"); yours win."""
     root = folder('sounds')
     found = sorted(p for p in root.rglob('*') if p.suffix.lower() in AUDIO_EXTS) if root.exists() else []
+    if settings().get('builtin_sounds', True):
+        from .synth import folder as builtin
+        broot = builtin()
+        if broot != root:
+            moods = {('whoosh' if any(w in p.stem.lower() for w in WHOOSH_WORDS) else p.parent.name.lower())
+                     for p in found if p.parent != root}
+            found += sorted(p for p in broot.rglob('*') if p.suffix.lower() in AUDIO_EXTS and
+                            p.parent.name.lower() not in moods)
     sig = [[str(p), p.stat().st_size] for p in found]
     cache = CACHE / 'sounds-catalog.json'
     cat = load_json(cache, {}) or {}
