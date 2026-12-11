@@ -188,7 +188,8 @@ class FramesExactly(unittest.TestCase):
 
             def frames(path, first, n):
                 r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vf', f"select='between(n,{first},{first + n - 1})'",
-                                    '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True)
+                                    '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
+                                   capture_output=True)              # (-vsync is gone from ffmpeg 9, Windows has 9.1)
                 return np.frombuffer(r.stdout, np.uint8).reshape(-1, 90, 160).astype(float)
             video_chunk(str(src), [{'src_in': 2.0, 'src_out': 2.5, 'len_f': 20}], [False], Fraction(60), 160, 90, 1.08,
                         ['-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0'], out)

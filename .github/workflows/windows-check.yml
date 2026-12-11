@@ -53,6 +53,11 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: .venv/Scripts/python.exe .github/windows_check.py facts 2>&1 | tee facts.log; exit ${PIPESTATUS[0]}
 
+      - name: Which frame a kept-parts edit copy lands on
+        id: copies
+        if: always() && steps.install.outcome == 'success'
+        run: .venv/Scripts/python.exe .github/windows_check.py copies 2>&1 | tee copies.log; exit ${PIPESTATUS[0]}
+
       - name: Results as notes on the run
         if: always()
         env:
@@ -60,4 +65,9 @@ jobs:
           OUT_TESTS: ${{ steps.tests.outcome }}
           OUT_SPEECH: ${{ steps.speech.outcome }}
           OUT_FACTS: ${{ steps.facts.outcome }}
+          OUT_COPIES: ${{ steps.copies.outcome }}
         run: python .github/windows_check.py notes
+
+      - name: The Hindi pop-up as notes (a picture in parts)
+        if: always()
+        run: python .github/windows_check.py notes png

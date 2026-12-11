@@ -45,7 +45,8 @@ def is_link(p):
     except OSError:
         return False
     # (Windows: FILE_ATTRIBUTE_REPARSE_POINT with the mount-point tag; Python 3.12+ also has os.path.isjunction)
-    return bool(getattr(st, 'st_file_attributes', 0) & 0x400) and getattr(st, 'st_reparse_tag', 0) == 0xA0000003
+    return bool((getattr(st, 'st_file_attributes', 0) or 0) & 0x400) and \
+        (getattr(st, 'st_reparse_tag', 0) or 0) == 0xA0000003
 
 
 def size_of(p):
@@ -108,13 +109,22 @@ def asset_path(a):
     return assets.library() / rel if rel else None
 
 
+def real(p):
+    """The path in one spelling (1.0.0): Windows' short names (C:\\Users\\RUNNER~1), a junction or a link resolved, so a
+    path saved in project.json and the same file found in the folder compare as the same."""
+    try:
+        return Path(p).resolve()
+    except OSError:
+        return Path(p)
+
+
 def plan(pdir, how):
     """[(what, path or asset, bytes)] the clean-up would delete, and [(what, path)] it keeps."""
-    pdir = Path(pdir)
+    pdir = real(pdir)
     project = load_json(pdir / 'project.json', {}) or {}
     done = (project.get('resolve') or {}).get('finished') or {}
-    upload = Path(done['upload']) if done.get('upload') else None
-    export = Path(done['export']) if done.get('export') else None
+    upload = real(done['upload']) if done.get('upload') else None
+    export = real(done['export']) if done.get('export') else None
     gone, keep = [], []
 
     def add(what, p):
@@ -236,8 +246,9 @@ def run(pdir, how, quiet=False):
     close Resolve and run it again (0.14.0; before, the clean-up stopped halfway with an error)."""
     from . import assets
     pdir = Path(pdir).resolve()
-    gone, _ = plan(pdir, how)
+    gone, keep = plan(pdir, how)
     lib = assets.library().resolve()
+    finals = [real(p) for what, p in keep if what == 'your final video']
     freed, left = 0, []
     ix = assets.index()
     for what, p, s, aid in gone:
@@ -245,6 +256,8 @@ def run(pdir, how, quiet=False):
         inside = p.parent.resolve() / p.name if is_link(p) else p.resolve()
         if not (within(inside, pdir) or within(inside, lib)):
             continue                                       # (never anything outside the project and the library)
+        if any(f == inside or within(f, inside) for f in finals):
+            continue                                       # 1.0.0: never the final video, nor a folder holding it
         got, stays = remove(p)
         freed += got
         left += stays

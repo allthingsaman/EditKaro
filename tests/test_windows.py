@@ -132,9 +132,10 @@ class PathsOnWindows(unittest.TestCase):
         self.assertEqual(export.file_url(r'\\?\UNC\nas\v\a.mp4', windows=True), 'file://nas/v/a.mp4')
         # Linux and Mac: exactly as before (Python's Path.as_uri; the form Resolve 21.1 took)
         posix = '/home/me/Videos/मेरी वीडियो:1.mp4'
-        self.assertEqual(export.file_url(posix, windows=False), Path(posix).as_uri())
-        self.assertEqual(export.path_of_url(Path(posix).as_uri(), windows=False), posix)
-        self.assertEqual(export.xml_url(posix, windows=False), 'file://localhost' + Path(posix).as_uri()[7:])
+        from pathlib import PurePosixPath                   # (a Linux path, also when the test runs on Windows)
+        self.assertEqual(export.file_url(posix, windows=False), PurePosixPath(posix).as_uri())
+        self.assertEqual(export.path_of_url(PurePosixPath(posix).as_uri(), windows=False), posix)
+        self.assertEqual(export.xml_url(posix, windows=False), 'file://localhost' + PurePosixPath(posix).as_uri()[7:])
 
     def test_names_windows_refuses(self):
         self.assertEqual(common.slugify('CON'), 'con-video')

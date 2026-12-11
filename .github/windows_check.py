@@ -4,7 +4,9 @@
                                                                 with Hindi letters and spaces: ingest, transcribe, takes
     .venv/Scripts/python.exe .github/windows_check.py facts    what Windows gives for drawing Hindi text, ffmpeg's parts,
                                                                 and a Hindi pop-up drawn by EditKaro (as a PNG in the log)
-    python .github/windows_check.py notes                       every log as notes on the run (readable without signing in)
+    .venv/Scripts/python.exe .github/windows_check.py copies   which frame a kept-parts edit copy lands on (ffmpeg 9)
+    python .github/windows_check.py notes [png]                 every log as notes on the run (readable without signing
+                                                                in); GitHub cuts a note at 4,096 letters: sent in parts
 """
 import base64
 import io
@@ -90,6 +92,53 @@ def facts():
     print('PNG_BASE64:' + base64.b64encode(buf.getvalue()).decode(), flush=True)
 
 
+def copies():
+    """The kept-parts edit copy test (tests/test_editkaro.py, Media), with every nearby frame measured."""
+    import tempfile
+    import numpy as np
+    ffmpeg_on_path()
+    sys.path.insert(0, str(ROOT))
+    from editkaro import export
+    from tests.test_editkaro import tiny_timeline
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        src = d / 'raw.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=25:d=40', '-f', 'lavfi',
+                        '-i', 'sine=f=300:d=40:sample_rate=48000', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+                        '-c:a', 'aac', str(src)], check=True)
+        t = tiny_timeline(src)
+        t['width'], t['height'] = 320, 240
+        t['media']['m1'].update(duration=40.0, width=320, height=240)
+        t['tracks']['V1'] = [{'media': 'm1', 'src_in': 2.0, 'src_out': 5.0, 'rec_in': 0.0, 'rec_f': 0, 'len_f': 75},
+                             {'media': 'm1', 'src_in': 25.0, 'src_out': 30.0, 'rec_in': 3.0, 'rec_f': 75, 'len_f': 125}]
+        (d / 'resolve').mkdir()
+        export.make_copies(d, t, 'dnxhr_lb', True)
+        m = t['media']['m1']
+        copy = m['edit_copy']
+        print('map', m['edit_copy_map'], flush=True)
+
+        def frame(path, sec, seek=True):
+            cmd = (['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1'] if seek else
+                   ['ffmpeg', '-v', 'error', '-i', str(path), '-vf', f"select='eq(n,{int(round(sec * 25))})'",
+                    '-fps_mode', 'passthrough', '-frames:v', '1'])
+            r = subprocess.run(cmd + ['-vf' if seek else '-an', 'format=gray' if seek else '-sn', '-f', 'rawvideo',
+                                      '-pix_fmt', 'gray', '-'], capture_output=True)
+            return np.frombuffer(r.stdout, np.uint8).astype(float)
+
+        def diff(a, b):
+            return float(np.abs(a - b).mean()) if a.size and a.size == b.size else float('nan')
+        ref = frame(src, 26.0)
+        print('source: -ss 26.0 vs decoded frame 650:', round(diff(ref, frame(src, 26.0, seek=False)), 2))
+        for k in range(-5, 6):
+            at = 10.0 + k / 25
+            print(f'copy -ss {at:.2f} ({k:+d} frames): {diff(ref, frame(copy, at)):.2f} | decoded frame '
+                  f'{int(round(at * 25))}: {diff(ref, frame(copy, at, seek=False)):.2f}', flush=True)
+        r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                            'stream=start_time,nb_frames,r_frame_rate,time_base:format=start_time', '-of', 'compact',
+                            copy], capture_output=True, text=True)
+        print('copy:', r.stdout.strip(), flush=True)
+
+
 def esc(s, prop=False):
     s = s.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
     return s.replace(':', '%3A').replace(',', '%2C') if prop else s
@@ -99,12 +148,18 @@ def note(kind, title, text):
     print(f'::{kind} title={esc(title, True)}::{esc(text)}', flush=True)
 
 
-def notes():
-    try:
-        sys.stdout.reconfigure(encoding='utf-8')
-    except Exception:
-        pass
-    steps = {k: os.environ.get(f'OUT_{k.upper()}', '?') for k in ('install', 'tests', 'speech', 'facts')}
+PART = 3900                     # GitHub keeps 4,096 letters of a note
+
+
+def notes(png=False):
+    steps = {k: os.environ.get(f'OUT_{k.upper()}', '?') for k in ('install', 'tests', 'speech', 'facts', 'copies')}
+    if png:
+        text = (ROOT / 'facts.log').read_text(encoding='utf-8', errors='replace') if (ROOT / 'facts.log').exists() else ''
+        for i, p in enumerate(ln for ln in text.splitlines() if ln.startswith('PNG_BASE64:')):
+            data = p.split(':', 1)[1]
+            for j in range(0, len(data), PART):
+                note('notice', f'hindi popup png {i + 1} part {j // PART + 1:02d}', data[j:j + PART])
+        return
     note('notice', 'outcomes', ' '.join(f'{k}={v}' for k, v in steps.items()))
     for name, outcome in steps.items():
         log = ROOT / f'{name}.log'
@@ -116,19 +171,25 @@ def notes():
             note('notice', 'tests summary', '\n'.join(tail) or text[-1500:])
             blocks = text.split('=' * 70)[1:]
             for i, b in enumerate(blocks[:9]):
-                note('error', f'test problem {i + 1}', b.strip()[:6000])
+                b = b.strip()
+                note('error', f'test problem {i + 1}', b if len(b) <= PART else b[:500] + '\n...\n' + b[-(PART - 510):])
             if len(blocks) > 9:
                 note('error', 'more test problems', f'{len(blocks) - 9} more, not shown')
             continue
-        png = [ln for ln in text.splitlines() if ln.startswith('PNG_BASE64:')]
         text = '\n'.join(ln for ln in text.splitlines() if not ln.startswith('PNG_BASE64:'))
         kind = 'notice' if outcome == 'success' else 'error'
-        note(kind, f'{name} log', text[-6000:])
-        for i, p in enumerate(png):
-            data = p.split(':', 1)[1]
-            for j in range(0, len(data), 30000):
-                note('notice', f'hindi popup png {i + 1} part {j // 30000 + 1}', data[j:j + 30000])
+        tail = text[-2 * PART:]
+        for j in range(0, len(tail), PART):
+            note(kind, f'{name} log {j // PART + 1}', tail[j:j + PART])
 
 
 if __name__ == '__main__':
-    {'speech': speech, 'facts': facts, 'notes': notes}[sys.argv[1]]()
+    for stream in (sys.stdout, sys.stderr):              # Hindi folder names in the log (the console is cp1252)
+        try:
+            stream.reconfigure(encoding='utf-8', errors='replace')
+        except Exception:
+            pass
+    if sys.argv[1] == 'notes':
+        notes(png=sys.argv[2:] == ['png'])
+    else:
+        {'speech': speech, 'facts': facts, 'copies': copies}[sys.argv[1]]()

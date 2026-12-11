@@ -65,13 +65,16 @@ def card(path, text, W, H, color, small=False):
     else:
         w, h = W, H
         img = Image.new('RGBA', (w, h), (18, 14, 26, 255))
+    from . import textdraw                              # 1.0.0: Hindi letters joined on Windows too
+    from .common import has_devanagari
+    from .polish import font_for
     d = ImageDraw.Draw(img)
     b = max(6, w // 80)
     d.rectangle([b // 2, b // 2, w - b // 2, h - b // 2], outline=color + (255,), width=b)
     most = 5 if small else 6
     size = max(18, h // (9 if small else 14))
     while True:                                         # smaller letters until it fits; past the smallest, cut short
-        font = _font(size)
+        font = font_for(text, size) if has_devanagari(text) else _font(size)   # a font with Hindi letters for Hindi
         lines = _wrap(d, text, font, w * 0.86)
         if len(lines) <= most or size <= 16:
             break
@@ -82,7 +85,7 @@ def card(path, text, W, H, color, small=False):
     lh = font.size * 1.3
     y = (h - lh * len(lines)) / 2
     for ln in lines:
-        d.text(((w - d.textlength(ln, font=font)) / 2, y), ln, font=font, fill=(255, 255, 255, 255))
+        textdraw.text(img, ((w - textdraw.length(d, ln, font)) / 2, y), ln, font, (255, 255, 255, 255))
         y += lh
     img.save(path)
     return w, h

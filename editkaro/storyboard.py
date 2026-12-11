@@ -415,12 +415,13 @@ def still(pdir, timeline, t, cache=None):
     for mk in timeline['markers']:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
                 mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):
+            from . import textdraw                      # 1.0.0: Hindi letters joined on Windows too
             from .polish import font_for
             d = ImageDraw.Draw(img)
             if mk['color'] == 'purple':
                 d.rectangle([0, 0, W, H], fill=(76, 29, 149))
                 head = f"{mk.get('id')}: a picture is still needed"
-                d.text((W // 2, H // 2 - 22), head, fill=(255, 255, 255), anchor='mm', font=font_for(head, 22))
+                textdraw.text(img, (W // 2, H // 2 - 22), head, font_for(head, 22), (255, 255, 255), anchor='mm')
                 words, rows, cur = str(mk.get('what') or '').split(), [], ''
                 small = font_for(' '.join(words), 15)
                 for w in words:
@@ -431,7 +432,7 @@ def still(pdir, timeline, t, cache=None):
                         cur = (cur + ' ' + w).strip()
                 rows.append(cur)
                 for k, r in enumerate(rows[:3]):
-                    d.text((W // 2, H // 2 + 8 + 20 * k), r, fill=(225, 215, 255), anchor='mm', font=small)
+                    textdraw.text(img, (W // 2, H // 2 + 8 + 20 * k), r, small, (225, 215, 255), anchor='mm')
             else:
                 d.rectangle([W - W // 4, H // 20, W - W // 30, H // 20 + H // 6], fill=(30, 64, 175))
                 d.text((W - W // 4 + 8, H // 20 + 8), f"{mk.get('id')} GIF", fill=(255, 255, 255),

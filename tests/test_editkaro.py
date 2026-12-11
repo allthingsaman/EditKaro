@@ -505,7 +505,7 @@ class Export(unittest.TestCase):
             self.assertTrue(url.startswith('file:///'), url)
             self.assertNotIn(' ', url)                          # 'my raw video.mp4': spaces %-encoded
             from editkaro.qa import path_of_url
-            self.assertEqual(path_of_url(url), str(src))
+            self.assertEqual(Path(path_of_url(url)).resolve(), src.resolve())   # (Windows: short 8.3 names spelled out)
             self.assertEqual([c.source_range for c in a.find_clips()], [c.source_range for c in clips])
             self.assertAlmostEqual(back.duration().to_seconds(), 3.0)
             ms = list(back.tracks.markers)
@@ -1334,7 +1334,7 @@ class BrollPlaceProject(unittest.TestCase):
             self.assertEqual(sorted(placed), ['P1', 'P2', 'P3'])
             self.assertTrue(placed['P3']['still'])
             p1 = tl['media'][placed['P1']['media']]
-            self.assertTrue(p1['path'].endswith('mine-copies/P1.mp4'))                    # the GIF, as an mp4
+            self.assertTrue(Path(p1['path']).as_posix().endswith('mine-copies/P1.mp4'))   # the GIF, as an mp4
             self.assertAlmostEqual(placed['P1']['src_out'] - placed['P1']['src_in'], 3.0, delta=1.0)
             self.assertNotIn('P1', [m.get('id') for m in tl['markers'] if m.get('by') == 'broll'])
             credits = (pdir / 'credits.md').read_text()

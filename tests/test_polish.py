@@ -889,8 +889,8 @@ class OneClickScript(unittest.TestCase):
             self.assertIn('resolve-latest.setting', dst.read_text(encoding='utf-8'))
             self.assertFalse(old.exists())
         with mock.patch.object(sys, 'platform', 'linux'), mock.patch.object(Path, 'home', return_value=Path('/home/u')):
-            self.assertEqual(str(export.scripts_folder()), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Utility')
-            self.assertEqual(str(export.scripts_folder('Edit')), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Edit')
+            self.assertEqual(export.scripts_folder().as_posix(), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Utility')
+            self.assertEqual(export.scripts_folder('Edit').as_posix(), '/home/u/.local/share/DaVinciResolve/Fusion/Scripts/Edit')
 
 
 class PreviewUpToDate(unittest.TestCase):

@@ -205,7 +205,7 @@ class CleanUp(unittest.TestCase):
         gone, keep = cleanup.plan(self.pdir, 'keep_edit')
         names = {g[1].name for g in gone}
         self.assertEqual(names, {'media', 'clean.mp4', 'preview.mp4', 'check', 'demo-final.mov', 'AAA'})
-        self.assertIn(('your final video', self.pdir / 'final' / 'demo-upload.mp4'), keep)
+        self.assertIn(('your final video', cleanup.real(self.pdir / 'final' / 'demo-upload.mp4')), keep)
         freed = cleanup.run(self.pdir, 'keep_edit', quiet=True)
         self.assertEqual(freed, 5000 + 3000 + 2000 + 100 + 4000 + 700)
         self.assertTrue((self.pdir / 'final' / 'demo-upload.mp4').exists())
@@ -220,8 +220,24 @@ class CleanUp(unittest.TestCase):
 
     def test_delete_all_but_the_final_video(self):
         cleanup.run(self.pdir, 'all', quiet=True)
-        left = sorted(str(p.relative_to(self.pdir)) for p in self.pdir.rglob('*') if p.is_file())
+        left = sorted(p.relative_to(self.pdir).as_posix() for p in self.pdir.rglob('*') if p.is_file())
         self.assertEqual(left, ['credits.md', 'final/demo-upload.mp4', 'project.json'])
+
+    @unittest.skipIf(os.name == 'nt', 'a folder link needs admin rights on Windows (there short 8.3 names do the same)')
+    def test_the_final_video_saved_under_another_name_of_the_folder_is_kept(self):
+        """1.0.0, found by the Windows check: project.json held the final video's path in another spelling of the same
+        folder (Windows' short C:\\Users\\RUNNER~1 names; here a link to the folder), so `final/` counted as "the
+        project" and the clean-up deleted the final video with it."""
+        alias = Path(self.tmp.name) / 'alias'
+        alias.symlink_to(self.out, target_is_directory=True)
+        p = dict(self.project)
+        p['resolve'] = {'finished': {'export': str(alias / 'demo' / 'final/demo-final.mov'),
+                                     'upload': str(alias / 'demo' / 'final/demo-upload.mp4')}}
+        (self.pdir / 'project.json').write_text(json.dumps(p), encoding='utf-8')
+        cleanup.run(self.pdir, 'all', quiet=True)
+        self.assertTrue((self.pdir / 'final' / 'demo-upload.mp4').exists())
+        cleanup.run(self.pdir, 'keep_edit', quiet=True)
+        self.assertTrue((self.pdir / 'final' / 'demo-upload.mp4').exists())
 
     def test_a_fresh_export_and_a_shared_folder_are_never_deleted(self):
         p = dict(self.project)

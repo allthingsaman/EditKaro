@@ -540,17 +540,18 @@ def text_png(path, text, W, H, side='left', kind='other', accent=(255, 214, 10))
     """A see-through picture the size of the frame with a lower-third pop-up: white bold text on a dark box with
     an accent bar, inside the safe area. -> the box (x, y, w, h) in pixels."""
     from PIL import Image, ImageDraw
+    from . import textdraw                              # 1.0.0: Hindi letters joined on Windows too
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     tall = H > W
     x_lo, x_hi = (int(W * V_SAFE_X[0]), int(W * V_SAFE_X[1])) if tall else (int(W * SAFE), int(W * (1 - SAFE)))
     size = max(24, int((W * 0.055) if tall else H * (0.052 if kind in ('film_title', 'number') else 0.045)))
     font = font_for(text, size)
-    tw = d.textlength(text, font=font)
+    tw = textdraw.length(d, text, font)
     while tw > (x_hi - x_lo) * 0.9 - size and size > 18:
         size = int(size * 0.9)
         font = font_for(text, size)
-        tw = d.textlength(text, font=font)
+        tw = textdraw.length(d, text, font)
     asc, desc = font.getmetrics()
     pad, bar = int(size * 0.45), max(4, int(size * 0.14))
     bw, bh = int(tw + 2 * pad + bar), int(asc + desc + 1.2 * pad)
@@ -561,7 +562,7 @@ def text_png(path, text, W, H, side='left', kind='other', accent=(255, 214, 10))
         y = int(H * (1 - SAFE * 1.6) - bh)
     d.rounded_rectangle([x, y, x + bw, y + bh], radius=int(size * 0.18), fill=(12, 12, 16, 205))
     d.rectangle([x, y + int(bh * 0.18), x + bar, y + bh - int(bh * 0.18)], fill=accent + (255,))
-    d.text((x + bar + pad, y + (bh - asc - desc) / 2), text, font=font, fill=(255, 255, 255, 255))
+    textdraw.text(img, (x + bar + pad, y + (bh - asc - desc) / 2), text, font, (255, 255, 255, 255))
     img.save(path)
     return x, y, bw, bh
 

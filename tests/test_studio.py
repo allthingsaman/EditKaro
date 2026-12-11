@@ -298,7 +298,7 @@ class Handoff(unittest.TestCase):
             final = Path(d) / "my final's video.mp4"
             final.write_bytes(b'x')
             path, cmd = studio.shorts(pdir, str(final))
-            self.assertIn(str(final).replace("'", "'\\''"), cmd)
+            self.assertIn(f'"{final}"' if os.name == 'nt' else str(final).replace("'", "'\\''"), cmd)  # Windows: "..." 
             self.assertEqual(studio.clipkaro_command("/home/u/my final's video.mp4", False),
                              "python3 run.py fetch '/home/u/my final'\\''s video.mp4'")
             self.assertEqual(studio.clipkaro_command(r'C:\Videos\my final.mp4', True), r'python run.py fetch "C:\Videos\my final.mp4"')
