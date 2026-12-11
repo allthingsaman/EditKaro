@@ -134,9 +134,30 @@ def copies():
             print(f'copy -ss {at:.2f} ({k:+d} frames): {diff(ref, frame(copy, at)):.2f} | decoded frame '
                   f'{int(round(at * 25))}: {diff(ref, frame(copy, at, seek=False)):.2f}', flush=True)
         r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-                            'stream=start_time,nb_frames,r_frame_rate,time_base:format=start_time', '-of', 'compact',
-                            copy], capture_output=True, text=True)
+                            'stream=start_time,nb_frames,r_frame_rate,time_base,pix_fmt,color_range,color_space:'
+                            'format=start_time', '-of', 'compact', copy], capture_output=True, text=True)
         print('copy:', r.stdout.strip(), flush=True)
+
+        # the picture itself, in RGB, for each edit-copy codec: as made now, and with the range set to "tv" by hand
+        def rgb(path, sec):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{sec:.3f}', '-i', str(path), '-frames:v', '1',
+                                '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+            return np.frombuffer(r.stdout, np.uint8).astype(float)
+        want = rgb(src, 26.0)
+        for codec in ('dnxhr_lb', 'dnxhr_sq', 'prores_lt'):
+            for how, extra in (('now', []), ('tv', ['-color_range', 'tv'])):
+                out = d / f'{codec}-{how}.mov'
+                vf = 'fps=25/1' + (',scale=out_range=tv' if how == 'tv' else '')
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '25.6', '-t', '0.8', '-i', str(src), '-map', '0:v:0',
+                                '-vf', vf, '-frames:v', '20', *export.CODECS[codec][0], *extra, '-fps_mode', 'cfr',
+                                str(out)], check=True)
+                tags = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                       'stream=pix_fmt,color_range,color_space', '-of', 'compact=p=0:nk=1', str(out)],
+                                      capture_output=True, text=True).stdout.strip()
+                got = rgb(out, 0.4)
+                print(f'{codec:<10} {how:<4} {tags:<28} rgb diff {diff(want, got):.2f} '
+                      f'mean {got.mean() if got.size else float("nan"):.1f} vs {want.mean():.1f}, contrast '
+                      f'{got.std() if got.size else float("nan"):.1f} vs {want.std():.1f}', flush=True)
 
 
 def esc(s, prop=False):
