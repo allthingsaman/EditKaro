@@ -86,7 +86,7 @@ class SignInCheck(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertNotIn('--cookies', self.calls[0])
         self.assertIn('--cookies', self.calls[1])
-        self.assertEqual(youtube.signed_in['file'], '/x/cookies.txt')
+        self.assertEqual(youtube.signed_in['file'], str(Path('/x/cookies.txt')))
         with redirect_stdout(io.StringIO()):
             youtube.run('--print', 'id', 'url2')
         self.assertEqual(len(self.calls), 3)                               # straight in with the login
