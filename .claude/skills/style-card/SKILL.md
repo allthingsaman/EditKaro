@@ -32,6 +32,8 @@ Per video: a 480p download, the words (the speech model on the GPU, in its own p
 shot, faces and the host, a first sort of each shot (SigLIP 2), text on screen, zooms, sound effects at cuts,
 music. About 3-6 minutes per 10-minute video. It skips what is done; `--redo shots` / `--redo words` repeats.
 Tell the owner how long it will take. Don't run other heavy jobs meanwhile (14 GB laptop).
+A download stopped by YouTube's sign-in check ("confirm you're not a bot"): give the owner the cookies-file steps it
+prints (docs/user-guide.md, "YouTube asks you to sign in"), then run it again (it skips what is done).
 
 ## 4. Claude reads (helpers)
 For each `styles/<niche>/work/<id>/input.txt` without a `labels.json`, start one **`editkaro-style-analyst`**

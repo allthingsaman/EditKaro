@@ -93,6 +93,15 @@ Fix any FAIL (it says how) before handing it over. For the version the owner wil
 picture-sound sync; a minute or two on the GPU; a heavy job: alone). Listen to each join it lists (`find` the words)
 and fix it with `keep` / `remove` when a word really is cut or a piece of a removed word is left.
 
+**The caption check (1.0.0).** On the version he will post, before `resolve`: `python3 run.py captions <project>`
+prints every caption line as viewers will read it, with its recording second, and the rules. Read it like a viewer
+and fix only real mistakes: names of films, actors and characters (the title and the B-roll plan help), an English
+word written as a Hindi look-alike, amounts and years as digits. Each fix: `python3 run.py fixword <project> "wrong"
+"right" --at <second>` (it fixes the transcript, so the captions, review and posting texts all get it). Never guess a
+name: list the unsure ones in the report. Then `python3 run.py export <project>` again (it writes
+`resolve/captions.srt`). A recording the Hinglish model wrote down gets the house spelling in its captions (nahi,
+accha, kyunki); the transcript itself stays as heard (settings `"captions_respell": false` = the old spelling).
+
 **Edit copies (Linux).** The free DaVinci Resolve on Linux can't read normal phone/camera files, so
 `export` prints the size of the "edit copies" Resolve needs (DNxHR SQ by default, the owner's choice).
 They are big. **Ask before making them**, with the size and the free disk space it printed:
@@ -140,6 +149,7 @@ Don't paste review.md; point to it.
 | "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
+| "Brand: allthings" / "this one is for my anime channel" | `python3 run.py brand <project> <name>` (`brand` alone lists his brands; `none` = no logo or outro); then `polish --build` again if polished |
 | "make the Resolve copies" | step 4, edit copies |
 | "save the video" / "render it" / "mp4 de do" / "I want to watch it here" | `python3 run.py render <project>` (clean.mp4, and preview.mp4 when the edit has B-roll or polish; a full edit asks for its storyboard first: `--anyway` on "just render it") |
 | "open it in Resolve" / "Resolve link do" | `python3 run.py resolve <project>` |

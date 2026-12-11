@@ -113,6 +113,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "edit this video: (path)" / "edit these, part 1 first: (path) (path)" | Start |
 | "edit the whole video: (path)" | The full pro edit |
 | "the film is (name, year)" | Reviews: tell it up front |
+| "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |
 | "approved" · "Beat 7: no zoom" · "just open it" | The storyboard |
 | "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |

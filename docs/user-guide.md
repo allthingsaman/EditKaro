@@ -32,19 +32,22 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
      "screen pe likh dena 50 crore", "ye part hata dena", or "zoom in here", "put a text here". EditKaro cuts those
      words out and does what they say (the phrases it knows: `data/edit_cues.txt`; add your own).
    - Keep your recording files where they are until the video is published: EditKaro and Resolve read them there.
+4. **Your logo and outro** (for the full edit): one channel? Put `logo.png` (and `outro.mp4`) in the `brand` folder.
+   Several channels? One folder each (`brand\allthings\logo.png`, as ClipKaro keeps them), and tell Claude which
+   channel a video is for: "Brand: allthings". Details: [brand/README.md](../brand/README.md).
 
 ## Step by step
 
 ### 1. Give Claude your video
 Open Claude Code in the EditKaro folder and type:
 
-> edit this video: /home/amanu/Videos/ramayana raw.mp4
+> edit this video: "C:\Users\you\Videos\ramayana raw.mp4"
 
-On Windows the path looks like `"C:\Users\you\Videos\ramayana raw.mp4"` (in File Explorer: right-click the video →
-"Copy as path").
-Several files? Say their order: "edit these, part 1 first: /home/amanu/Videos/ram1.mp4 /home/amanu/Videos/ram2.mp4".
+Tip: in File Explorer, right-click the video → "Copy as path", and paste it. (On Linux or a Mac the path looks like
+`/home/you/Videos/ramayana raw.mp4`.)
+Several files? Say their order: "edit these, part 1 first: "C:\Users\you\Videos\ram1.mp4" "C:\Users\you\Videos\ram2.mp4"".
 Want the full edit (B-roll, zooms, text, sounds)? Say **"edit the whole video"**. Put a path in quotes if it has
-spaces. Tip: in the Files app, right-click the video → "Copy" and paste it into Claude Code.
+spaces.
 
 ### 2. Wait: one heavy thing at a time
 Claude runs the steps one by one, never two heavy ones together (your laptop has 14 GB of memory; two heavy jobs at

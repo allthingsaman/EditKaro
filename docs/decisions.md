@@ -129,6 +129,20 @@ section, never rewritten, so the history stays readable.
   `"genre"` says which. The movie-review style card applies only to reviews and talking heads. Features the research
   points to are proposed to the owner before any are built.
 
+## 2026-12-11: 1.0.0, Windows, no other creators' names
+- **A stable version now, on Windows (11 Dec).** You plan to use EditKaro on Windows only, and asked for a stable
+  version on GitHub with a clear installation guide, after borrowing what the sibling projects do better. 1.0.0 is that
+  version; the open boxes in [test.md](test.md) became the checks for your first videos on Windows.
+- **Windows is checked on a real Windows computer** (GitHub lends one free to a public repo, on every change): install,
+  every test, a video in a folder with Hindi letters. It found four real problems, all fixed (CHANGELOG 1.0.0).
+- **From ClipKaro:** brands per channel, private settings, free starter sounds, the Hinglish caption spelling and the
+  caption check, YouTube's sign-in check, the PostKaro line at setup. Left out for now: notes on a raised voice or
+  laughter (medium work, smaller gain), re-listening with extra speech models (matters less with one clean mic),
+  animated titles from TulikaAI (large work, adds Node to the install), stars on swear words (your taste call).
+- **No other creators' names on GitHub (11 Dec):** the style card calls its channels channel-1, -2, -3; which channels
+  they are stays in `styles/<niche>/sources.json` on your computer only. Older versions on GitHub keep their history
+  (not rewritten, your choice).
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

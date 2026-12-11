@@ -16,9 +16,13 @@ sets the Deliver page; 0.12.0 `final` (finds the export, makes the upload MP4) a
 jump zoom in Resolve, the finished-file checks in `final`; 0.13.0 `post` (texts, chapters, the Instagram teaser through
 ClipKaro, PostKaro 0.11); 0.14.0 Windows (checked by reading and tests; the cleaned voice reaches Resolve without edit
 copies; the owner's first real Windows run: `docs/test.md`, "Windows"); 0.14.1 the cleaned voice no longer 5 ms late in
-the edit copies. Next: the first stable release after the owner tests everything (`docs/test.md`)** (2026-11-24: the owner
-asked to build every phase in turn, each tested by Claude on public videos, and to test everything himself before
-the first stable release; `docs/test.md` lists what he tests). The style card: **use the `style-card` skill**.
+the edit copies; **1.0.0 the first stable version** (2026-12-11, the owner's ask; Windows is his computer now): a real
+Windows computer installs and tests it on every change (`.github/workflows/windows-check.yml`), and from ClipKaro: brands
+(`run.py brand`), `settings.local.json`, free starter sounds, Hinglish caption spelling and the caption check (`run.py
+captions`), YouTube's sign-in check (`editkaro/youtube.py`); no other creators' names on GitHub (style card channels are
+channel-1/2/3; `styles/*/sources.json` local only). Next: the owner's first videos on Windows (`docs/test.md`, the open
+boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
+lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. A full edit's directions and openings, and the storyboard before the long render

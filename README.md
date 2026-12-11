@@ -4,7 +4,7 @@
 mistakes and all. EditKaro removes the bad takes, the restarts, the stumbles and the dead air, keeps
 the best take of every line, and hands you a DaVinci Resolve timeline to finish it.
 
-> "edit this video: /home/me/Videos/ramayana raw.mp4"
+> "edit this video: C:\Users\me\Videos\ramayana raw.mp4"
 
 That's all you type, in Claude Code. A few minutes later:
 
@@ -35,34 +35,57 @@ That's all you type, in Claude Code. A few minutes later:
 - **Several files, one video.** "part 2 comes after part 1": they become one continuous recording.
 - **Checked before you see it.** An automatic check looks for cut words, clicks, loudness, black
   frames, and that the Resolve files match the video to the frame.
-- **Local and private.** Everything runs on your computer. Windows, macOS and Linux (built on Linux; Windows checked
-  by reading and by tests that pretend to be Windows, 0.14.0: the first real Windows run is in docs/test.md).
+- **Your channels, your look.** Your logo, outro and fonts per channel (one brand folder each), captions in the
+  Hinglish spelling creators use, sound effects ready from the first day (a free starter set).
+- **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
+  Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status
+## Status: 1.0.0, the first stable version
 | Phase | | Status |
 |---|---|---|
-| 1 | Clean cut + DaVinci Resolve export | **built** (tested; waiting for the first real video) |
+| 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
 | 2 | Learn a style from your favourite channels | **built** (the movie-review card, from three Hindi movie-review channels) |
 | 3 | B-roll: movie clips, pictures, GIF slots | **built** (tried on a public video; nothing guessed) |
 | 4 | Polish: zooms, sound effects, music, text | **built** (and a one-click build in DaVinci Resolve) |
 | 5 | Review page; your corrections become rules | **built** |
 
+After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
+with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).
 See [docs/roadmap.md](docs/roadmap.md).
 
 ## Get started
-1. Install: [docs/installation.md](docs/installation.md) (or open Claude Code here and say "install this repo").
-2. Install DaVinci Resolve: [docs/resolve.md](docs/resolve.md).
-3. Open Claude Code in this folder and say: `edit this video: "<path to your video>"`.
-4. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
-   export and the clean-up, step by step.
+**The easy way:** open [Claude Code](https://claude.com/claude-code) in the folder where EditKaro should go (on Windows
+a Terminal in `C:\Users\<you>`) and say: **install https://github.com/allthingsaman/EditKaro**
+
+**By hand, on Windows** (in Terminal):
+```powershell
+winget install -e --id Python.Python.3.13
+winget install -e --id Gyan.FFmpeg
+winget install -e --id Git.Git
+```
+Close Terminal, open a new one (new programs only show up there), then:
+```powershell
+git clone https://github.com/allthingsaman/EditKaro.git EditKaro
+cd EditKaro
+py -3.13 install.py
+```
+macOS and Linux, an NVIDIA card, and what each step does: [docs/installation.md](docs/installation.md).
+
+Then:
+1. Install DaVinci Resolve (free): [docs/resolve.md](docs/resolve.md).
+2. Open Claude Code in the EditKaro folder and say: `edit this video: "<path to your video>"`.
+3. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
+   export, posting and the clean-up, step by step.
 
 ## For AI agents installing EditKaro
-Run `python install.py` (`python3` on Linux; `python3.13 install.py` on a Mac: Homebrew's default
+Clone `https://github.com/allthingsaman/EditKaro.git` (on Windows into `C:\Users\<you>\EditKaro`), then
+run `python install.py` (`python3` on Linux; `python3.13 install.py` on a Mac: Homebrew's default
 Python is too new; `py -3.13 install.py` on Windows: Python 3.14 has no Windows package of the timeline library yet).
 Never run `sudo`: give the user the exact commands it prints, in one block, and
 wait for "done". On Windows, keep the folder out of OneDrive (e.g. `C:\Users\<you>\EditKaro`); DaVinci Resolve for
-Windows is a normal installer and needs no edit copies. Then tell the user to start Claude Code
-inside this folder. Details per system: [docs/installation.md](docs/installation.md).
+Windows is a normal installer and needs no edit copies. install.py's last lines say whether DaVinci Resolve and
+PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) are installed: ask the user before
+installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## How it works
 Claude is the editor; the computer does the mechanics. Python writes down your words with their

@@ -13,7 +13,13 @@ files). Claude never watches video: it reads `polish/polish-input.txt` (one line
 - The project has a clean cut (`timeline.json`); B-roll (Phase 3) is placed if the owner wanted it (`broll --place`).
 - The style card (`styles/<style>/style.json`) sets how much of each: its line is at the top of the input.
 - Sounds, music and brand files: settings.json `sounds_folder`, `music_folder`, `brand_folder`, else EditKaro's own
-  folders, else ClipKaro's next to EditKaro. The input's MOODS line says which moods have files.
+  folders, else ClipKaro's next to EditKaro. The input's MOODS line says which moods have files (1.0.0: a mood the
+  folder lacks gets EditKaro's simple built-in sound; `python run.py sounds` shows the folder and each mood's count).
+- **The brand (1.0.0)**: which logo, outro and fonts this video gets. `python run.py brand <project>` says it and why.
+  With several brands (one folder per channel, as ClipKaro keeps them) and none chosen, the video gets **no** logo or
+  outro, never a guessed one: ask the owner once which channel it is for, then `python run.py brand <project> <name>`.
+  His usual one can go in `settings.local.json` `"brand"` (private, wins over settings.json). The brand also goes to
+  PostKaro with the post kit, so it posts to the matching accounts.
 
 ## 1. Input
 ```

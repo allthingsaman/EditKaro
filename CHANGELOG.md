@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.0.0 (2026-12-11): the first stable version, checked on Windows
+The owner asked for a stable version on GitHub with Windows as his computer, and for the best ideas from the sibling
+projects (mostly ClipKaro). Code copied from ClipKaro says so at the top of its file.
+
+**Windows, checked on a real Windows computer**
+- **The Windows check** (`.github/workflows/windows-check.yml`): on every change GitHub lends a fresh Windows computer
+  that installs EditKaro exactly as docs/installation.md says (winget's ffmpeg 9.1, Python 3.13, `py -3.13
+  install.py`), runs all the tests (243 pass; 5 are for Linux only), and puts a spoken test video kept in a folder
+  with Hindi letters and spaces through `ingest`, `transcribe` and `takes`. Its results are notes on the run, readable
+  without signing in. It can't check DaVinci Resolve, an NVIDIA card or a real recording (docs/test.md, "Windows").
+- **Fixed, found by it:**
+  - `install.py` said winget's ffmpeg had no libass (ffmpeg 9 lists its filters in other columns): it now asks ffmpeg
+    about the filter itself. The ffmpeg line shows its version and where it is.
+  - **Hindi text on pictures was drawn with its letters unjoined on Windows** (Pillow there can't join them). Text
+    with Hindi letters is now drawn by libass through ffmpeg, in the same font and size, laid out as before: pop-ups,
+    B-roll cards (with a Hindi font now), storyboard labels. Linux and English text unchanged.
+  - **"Clean up everything" could delete the final video** when the same folder was written in two ways (Windows'
+    short `RUNNER~1` names, or a link to the folder on any system). Paths are now compared in one spelling, and the
+    clean-up never deletes the final video or a folder holding it.
+  - Tests that only failed because of how they were written: slashes, quoting, short names, ffmpeg 9 dropping
+    `-vsync`, and ffmpeg 8+ reading a "tv range" copy's grey frames differently (the copy itself is the same picture).
+
+**From ClipKaro**
+- **Brands** (ClipKaro 2.16/2.17): one folder per channel (`brand/allthings/logo.png` ...), or one brand right in the
+  folder. A video gets the brand named for it ("Brand: allthings", `run.py brand <project> <name>`), else your usual
+  one (settings `"brand"`), else the only one there is; with several and none chosen it gets none, with a note
+  (another channel's logo is worse than none). `run.py brand` lists them. A logo whose background fills its square is
+  made round (settings `"logo_shape"`). The brand goes to PostKaro with the post kit (`final/kit.json`), so it posts
+  to the matching accounts. **Fixed:** since ClipKaro 2.16 moved its logos into brand folders, EditKaro silently found
+  no logo, outro or brand fonts there.
+- **Private settings:** `settings.local.json` next to settings.json (git-ignored) wins over it: your folders, your
+  usual brand, where Resolve is. Tests never read it.
+- **Free starter sound effects** (ClipKaro 2.7/3.1): `install.py` downloads 33 short Mixkit sounds (free for videos,
+  no credit needed) straight from Mixkit into `sounds/` when none of your folders has sounds yet; a failed one comes
+  on the next setup, a deleted one stays deleted (`sounds/.starter.json`); `--no-sounds` skips them. `run.py sounds
+  [starter]`. A mood your folder lacks (often the whoosh) now gets the simple built-in sound; yours always win.
+- **Captions in the Hinglish spelling creators type** (ClipKaro's table): for a video the Hinglish model wrote down,
+  "nahin" -> "nahi", "achchha" -> "accha", "kyonki" -> "kyunki" ... in the captions only; the transcript is unchanged.
+  Way back: settings `"captions_respell": false`.
+- **The caption check:** `run.py captions <project>` prints every caption line as viewers will read it, with its
+  recording second, and the rules; Claude fixes wrong names and numbers with `fixword --at` before Resolve (the
+  edit-video skill, step 4) and never guesses a name.
+- **YouTube's sign-in check** (ClipKaro 3): every download (B-roll, the style card, a test video by link) goes through
+  one place (`editkaro/youtube.py`). When YouTube asks "confirm you're not a bot", your cookies file is tried once and
+  kept for the run (settings `"cookies_file"`, else a `*cookies*.txt` in the EditKaro folder, else ClipKaro's), and a
+  plain tip says how to make one. No login is sent unless YouTube asks. docs/user-guide.md, "YouTube asks you to sign in".
+- `install.py` ends with a line about PostKaro (installed, or how to add it); `post` points at PostKaro's own page.
+- The `sounds/`, `music/` and `brand/` folders have a README on GitHub (only the README: your files stay yours).
+
+**No other creators' names on GitHub**
+- The style card calls its channels channel-1, -2, -3 (a channel added later gets the next number). Which channels
+  they are stays on your computer only (`styles/<niche>/sources.json`, now git-ignored); the card's notes no longer
+  carry video ids; the docs say "three Hindi movie-review channels".
+
+**Docs:** README and docs/installation.md Windows first, with the real link and what to copy when moving to a new
+computer; docs/usage.md (brand, sounds, captions, settings.local.json, the new settings); docs/test.md (what the
+Windows check proved, the 1.0.0 checks); the skills (the caption check, brand choice, the sign-in tip).
+
 ## 0.14.1 (2026-11-26): the cleaned voice on time in the edit copies
 - **Fixed (Linux, wherever edit copies are made):** an edit copy that carries a noisy recording's cleaned voice
   (0.10.0) had it 5 ms late. The limiter that keeps the voice's repaired peaks from clipping looks 5 ms ahead and, by

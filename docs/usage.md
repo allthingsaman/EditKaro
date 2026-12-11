@@ -34,6 +34,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
+| "Brand: allthings" / "this one is for my anime channel" | 1.0.0: that brand's logo, outro and fonts for this video (`brand`); with several brands and none chosen Claude asks once |
+| "check the captions" | 1.0.0: Claude reads every caption line like a viewer and fixes wrong names and numbers (`captions`; it does this anyway before Resolve) |
 | "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
 
 ## The commands
@@ -186,6 +188,15 @@ or off, and YouTube reads it. Lines of at most 42 letters, two at most, broken a
 **Burned in** (part of the picture): `render <project> --captions` (or `--no-captions`); by default only vertical
 videos get them (they play muted in feeds), settings `"burn_captions"`.
 
+**The caption check (1.0.0).** `python run.py captions <project>` prints every caption line as viewers will read it,
+with the second of your recording it comes from. Claude reads it like a viewer before the edit goes to Resolve and
+fixes only real mistakes (a film's or actor's name, an English word written as a Hindi look-alike, years and amounts
+as digits) with `fixword <project> "wrong" "right" --at <second>`; a name it isn't sure of is left alone and listed
+for you. `captions <project> --write` writes the `.srt` files again (`export` and `render` do it too).
+**Hinglish spelling (1.0.0):** when the Hinglish speech model wrote your words down, the captions spell its common
+words the way creators type them: "nahi" not "nahin", "accha" not "achchha", "kyunki" not "kyonki". The transcript
+itself is not changed. Settings `"captions_respell": false` keeps the model's spelling.
+
 ### style: the style card (Phase 2)
 ```
 python run.py style movie-review --add "https://www.youtube.com/@Channel"   # a channel you confirmed
@@ -247,6 +258,23 @@ barely use music or sounds gets little of them). After a change to the cut: `cut
 `polish --build` again (no new plan). Sounds, music, logo and outro come from your folders (settings below); nothing
 is downloaded in this phase.
 
+**Your brands (1.0.0).** One brand: `logo.png` (and `outro.mp4`, `fonts/`) right inside the brand folder. Several
+channels: one folder per brand, as ClipKaro keeps them (`brand/allthings/logo.png`, `brand/animethings/logo.jpg`).
+```
+python run.py brand                       # your brands and what each has (logo, outro, fonts)
+python run.py brand <project>             # the brand this video gets, and why
+python run.py brand <project> allthings   # this video is for that brand (or say "Brand: allthings" to Claude)
+python run.py brand <project> none        # no logo and no outro for this video
+```
+With several brands and none chosen, a video gets no logo: EditKaro never guesses (another channel's logo would be
+worse). Your usual one can go in `settings.local.json` as `"brand"`. A logo whose background fills its square (a
+profile picture) is made round, like a channel icon (`"logo_shape": "square"` leaves it as it is). The video's brand
+goes to PostKaro too, so it posts to the matching accounts.
+
+**Sound effects (1.0.0).** `python run.py sounds` shows which folder is used and how many sounds each mood has. Setup
+downloads 33 free starter sounds when none of your folders has any (`python run.py sounds starter` gets the ones
+missing; a sound you delete stays deleted). A mood your folder lacks gets EditKaro's simple built-in sound.
+
 ### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
 ```
 python run.py storyboard <project> --choices     # the input for Claude's 3 directions and 3 openings
@@ -307,12 +335,19 @@ if you recorded in Log.
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
 python run.py find <project> "Lanka" --near 470     # only near 470 s
 python run.py fixword <project> "Ravn" "Ravan"      # fix a misheard word everywhere (--at 92.5: one place; --dry: show only)
+python run.py captions <project>                    # 1.0.0: every caption line as viewers will read it (the caption check)
+python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and which one a video gets
+python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
 python run.py gpu                                   # check that transcription can use the NVIDIA card
 python run.py test [--full]                         # EditKaro's own tests
 ```
 
 ## settings.json
 Your defaults. Change a value, save, and the next command uses it.
+
+**Your private settings (1.0.0):** put the values that are only yours (your folders, your usual brand, where Resolve
+is) in **`settings.local.json`** next to it, for example `{"brand": "allthings"}`. It wins over `settings.json`, is
+never put on GitHub, and stays when you update EditKaro.
 | Key | Default | What it does |
 |---|---|---|
 | `language` | `"auto"` | `auto`, `hinglish`, `en` or `hi` |
@@ -337,7 +372,7 @@ Your defaults. Change a value, save, and the next command uses it.
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
-| `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups. Hindi text keeps Poppins when your font has no Hindi letters |
+| `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups, or (1.0.0) one folder per brand with the same inside. Hindi text keeps Poppins when your font has no Hindi letters |
 | `burn_captions` | `"vertical"` | 0.8.0: captions burned into preview.mp4: `"vertical"` (vertical videos only), `true` or `false`. The `.srt` files are always written |
 | `captions_script` | `"as_heard"` | 0.8.0: `"roman"` writes Devanagari words of the captions in Roman letters (roughly) |
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
@@ -359,6 +394,10 @@ Your defaults. Change a value, save, and the next command uses it.
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |
 | `logo`, `logo_corner`, `outro` | `true`, `bottom-right`, `true` | Phase 4: your logo (70 % visible) and your outro, when the files exist |
 | `asset_cache_gb` | `30` | the asset library's size limit; over it, the oldest unused items go (`broll --library --clean`) |
+| `cookies_file` | `""` | 1.0.0: your YouTube login, for when YouTube asks "confirm you're not a bot" (`""` = a `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder, else in ClipKaro's). Sent only when YouTube asks: [user-guide.md](user-guide.md), "YouTube asks you to sign in" |
+| `brand` | `""` | 1.0.0: your usual brand when the brand folder has several (a folder's name; best in `settings.local.json`). "Brand: name" for one video wins |
+| `logo_shape` | `"circle"` | 1.0.0: a logo whose background fills its square is made round; `"square"` leaves every logo as it is |
+| `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |
 
 ## Your cue list
 `data/retake_cues.txt` holds the phrases you say to yourself before a retake ("ek baar phir se",

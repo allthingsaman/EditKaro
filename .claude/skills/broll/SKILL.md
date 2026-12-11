@@ -49,6 +49,8 @@ Wikimedia Commons pictures, TMDB stills, stock clips, the owner's meme folder; e
 once (the asset library) and the best moments found. It writes `broll/finds.json`, contact sheets and
 `broll/judge-NN.txt`. Tell the owner how many items and roughly how long (a few minutes per new trailer).
 An interrupted search goes on where it stopped; a search with nothing new keeps the judges' answers.
+If it prints YouTube's sign-in check ("confirm you're not a bot"), give the owner the cookies-file steps it prints
+(docs/user-guide.md, "YouTube asks you to sign in"; about 2 minutes, once) and run the search again after.
 `--again` (or `--again P6,P8`) searches again, e.g. after a better search phrase in plan.json; the judges then look
 again (the candidates are renumbered).
 

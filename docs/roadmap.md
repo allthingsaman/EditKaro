@@ -2,7 +2,9 @@
 
 Five phases, built in this order. **How we build since 24 November 2026 (your decision):** Claude builds each
 phase in turn and tests it itself on public videos (and re-tests the earlier phases); what only you can check
-goes into [test.md](test.md); you test everything once before the first stable release, with your own raw video.
+goes into [test.md](test.md); you test it with your own raw videos. **1.0.0, the first stable version, is out
+(11 December 2026, your ask; Windows is your computer now):** the open boxes in test.md are the checks for your first
+videos there.
 
 | Phase | What | Status (2026-11-25) |
 |---|---|---|
@@ -42,8 +44,9 @@ goes into [test.md](test.md); you test everything once before the first stable r
   burned in, the short-form rules), contact sheets of the footage for vlogs, tutorials, games and documentaries, HDR
   noticed at ingest, built-in sound effects, a style card from a channel's most-viewed videos.
 
-Every idea from the guide that the owner said yes to is now built. **The first stable release** comes once you have
-tested everything with your own recording ([test.md](test.md)).
+Every idea from the guide that the owner said yes to is now built. **1.0.0 (11 Dec 2026)**, the first stable version:
+checked on a real Windows computer on every change, plus brands, starter sound effects, the caption check and Hinglish
+caption spelling, YouTube's sign-in check and private settings, borrowed from ClipKaro ([CHANGELOG](../CHANGELOG.md)).
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),

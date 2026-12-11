@@ -11,12 +11,12 @@ Resolve, where you finish it. Start with the page that fits you.
 | [vision.md](vision.md) | What EditKaro does and doesn't do, and what "good" looks like |
 | [resolve.md](resolve.md) | DaVinci Resolve for beginners: installing it, opening EditKaro's timeline, markers, fixing a cut, adding a GIF, rendering for YouTube |
 | [usage.md](usage.md) | Every command and setting, and what to say to Claude ("edit this video", "keep #12") |
-| [installation.md](installation.md) | Setting EditKaro up on Windows, macOS and Linux |
+| [installation.md](installation.md) | Setting EditKaro up: Windows first, then macOS and Linux; moving to a new computer |
 | [requirements.md](requirements.md) | What computer you need: graphics card, memory, disk space, how long each step takes |
 | [glossary.md](glossary.md) | Editing words explained: B-roll, jump cut, marker, edit copy, LUFS ... |
 | [roadmap.md](roadmap.md) | The five phases, the next versions, what is done, what waits on you |
 | [future-enhancements.md](future-enhancements.md) | Ideas for later (avatar videos and voice cloning, made B-roll and music, voice cleanup ...), each with how we could do it |
-| [test.md](test.md) | **What you test before the first stable release**, phase by phase (marked: Claude tested / quick look / you must test) |
+| [test.md](test.md) | **What you test on your first videos**, phase by phase (marked: Claude tested / quick look / you must test); what the Windows check proved |
 | [decisions.md](decisions.md) | Your decisions, dated, and the open questions |
 | [assets-and-copyright.md](assets-and-copyright.md) | Where movie clips and pictures come from (Phase 3), what is free to use, Content ID |
 | [editors.md](editors.md) | DaVinci Resolve vs CapCut vs Kdenlive, and why Resolve |

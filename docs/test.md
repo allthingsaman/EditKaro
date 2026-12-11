@@ -1,8 +1,9 @@
-# What you test before EditKaro's first stable release
+# What you test on your first videos
 
 You decided on 24 November 2026: Claude builds every phase in turn and tests each one itself on public videos
-it downloads; you test everything here once you have recorded a raw video. Your notes under a failed box become
-the fixes before the release. This list grows with each phase.
+it downloads; you test everything here once you have recorded a raw video. On 11 December 2026 you asked for the first
+stable version (1.0.0) to go on GitHub, with Windows as your computer: the boxes still open below are what to check on
+your first videos there. Your notes under a failed box become the next fixes.
 
 **The marks:**
 - ✅ **Claude tested it**: the box is ticked, with how it was tested. Skip it, or glance at the result.
@@ -343,11 +344,30 @@ the teaser failing plainly when the video fails, and Facebook's chunked Page-vid
   15 minutes after the video? Does it go out on Instagram then?
 
 
-## Windows (0.14.0)
+## Windows (0.14.0; checked on a real Windows computer in 1.0.0)
 
 What it is: EditKaro on Windows 10/11. It was built on Linux; for Windows every step was read and fixed, and tests that
-pretend to be Windows were added (`tests/test_windows.py`). **Nothing here has run on a real Windows computer yet**:
-this list is that first run. Do it in order; when something fails, copy the exact message to Claude.
+pretend to be Windows were added (`tests/test_windows.py`). **Since 1.0.0 a real Windows computer runs it on every
+change** (below). What it can't do is the rest of this list: your first run with Resolve. Do it in order; when
+something fails, copy the exact message to Claude.
+
+**The Windows check (1.0.0, 11 Dec 2026).** GitHub lends a fresh Windows computer (no NVIDIA card, no Resolve) to
+`.github/workflows/windows-check.yml` on every change. It installs exactly as [installation.md](installation.md) says
+(winget's ffmpeg 9.1, Python 3.13, `py -3.13 install.py`), runs all of EditKaro's tests (243; 5 are for Linux only),
+and puts a spoken test video (made with Windows' own voice) in `C:\Users\...\वीडियो टेस्ट\raw files\मेरा video 1.mp4`
+through `ingest`, `transcribe` and `takes`: 33 words heard, its retake found. What its first runs found, all fixed:
+1. `install.py` said winget's ffmpeg had no libass (ffmpeg 9 lists its filters differently).
+2. Hindi letters on pictures came out unjoined (Windows' Pillow can't join them): Hindi text is now drawn by ffmpeg's
+   libass in the same font and size (pop-ups, B-roll cards, storyboard labels). Checked by its picture.
+3. **"Clean up everything" could delete the final video** when Windows wrote the same folder in two ways (a short
+   `RUNNER~1` name and the long one). The clean-up now compares one spelling, and never deletes the final video or a
+   folder holding it, whatever the spelling (a test on Linux makes the same mistake with a link to the folder).
+4. Tests that only failed because of how they were written (slashes, quoting, short folder names, ffmpeg 9 removing
+   `-vsync` and reading grey frames differently).
+The edit copies made by ffmpeg 9.1 are the same picture as on Linux (the check measures it).
+
+- [x] ✅ **Install, every test, ingest/transcribe/takes from a Hindi folder, Hindi text drawn joined: on a real Windows
+  computer** (no NVIDIA card, no Resolve, no microphone recording: those are below).
 
 **How Claude tested it (26 Nov 2026):** 34 tests that pretend to be Windows: the install checks (Python 3.13 yes,
 3.14 stops early, a console that can't print Hindi letters, OneDrive, long paths, ffmpeg found after winget), file
@@ -358,8 +378,9 @@ clean-up, a junction folder, exports on a OneDrive Desktop. The cleaned voice on
 tiny video here (`export --originals` + `qa`).
 
 - [x] ✅ **The Windows steps, by reading and the tests above.**
-- [ ] 🧪 **Install:** in a new Terminal, `py -3.13 install.py` in `C:\Users\<you>\EditKaro`. Every line `[ok]` (or
-  `[!]` only for things you don't have, like an NVIDIA card)? Then `python run.py test`: all ok?
+- [ ] 👀 **Install on your computer:** in a new Terminal, `py -3.13 install.py` in `C:\Users\<you>\EditKaro`. Every line
+  `[ok]` (or `[!]` only for things you don't have, like an NVIDIA card)? Then `python run.py test`: all ok? (The
+  Windows check does exactly this; yours adds your own Windows and your folders.)
 - [ ] 🧪 **NVIDIA card (if you have one):** install.py says "NVIDIA GPU found" and "ran on the GPU"; then
   `python run.py gpu large-v3-turbo`. A message about a missing `.dll`: send it to Claude.
 - [ ] 🧪 **Resolve found:** install.py says `[ok] DaVinci Resolve (C:\Program Files\...\Resolve.exe)` and puts the
@@ -377,3 +398,22 @@ tiny video here (`export --originals` + `qa`).
 - [ ] 🧪 **Clean-up with Resolve still open:** say "clean up, keep the edit". Does it finish and list the files Resolve
   holds? Close Resolve, say it again: are they gone?
 - [ ] 🧪 **The review studio** (`studio <project>`): does the page open in your browser and play the video?
+
+## 1.0.0: brands, sound effects, captions, YouTube's sign-in check
+
+How Claude tested it: tests for each (243 in all, on Linux and on the Windows check); the brands on ClipKaro's three
+brand folders (`brand` lists allthings, animethings and gamingthings; a video with no brand named gets none, with a
+note); the Hinglish spelling on the ramayana demo's captions ("Accha", "nahi", "kyunki"); the starter sounds downloaded
+on the Windows check (33 of 33); a YouTube search through the new sign-in handling (no login sent, as YouTube didn't ask).
+
+- [ ] 🧪 **Your brand on a video:** say "Brand: allthings" (or `python run.py brand <project> allthings`) before
+  polish. In Resolve: the right logo in its corner, round if it is a profile picture? A video with no brand named: no
+  logo, and Claude asked you once?
+- [ ] 👀 **The caption check:** before Resolve, Claude reads every caption line and fixes names and numbers. Open
+  `resolve/captions.srt`: film and actor names right, years as digits, "nahi" / "accha" the way you'd type them?
+- [ ] 👀 **The starter sounds** (`python run.py sounds`): do the moods sound right for your videos? Delete any you
+  dislike; they don't come back.
+- [ ] 🧪 **YouTube's sign-in check** (only if B-roll or a style card stops with "confirm you're not a bot"): export the
+  cookies file as [user-guide.md](user-guide.md) says, put it in the EditKaro folder, and say "try again".
+- [ ] 👀 **Your private settings:** anything only yours (your usual brand, where Resolve is) in `settings.local.json`;
+  it stays when you update EditKaro.
