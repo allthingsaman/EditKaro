@@ -503,18 +503,22 @@ def check_plan(pdir, quiet=False):
 
 # ---------------------------------------------------------------- the search
 
-def _video_sources(queries, film, notes, per_query=2, name=None, year=None):
+def _video_sources(queries, film, notes, per_query=2, name=None, year=None, names=None, fan=False, seen=None):
     """YouTube sources for some searches: [{'asset', 'title', 'official', 'fp', 'video'}], fingerprinted once.
     With a name (the film or person the item shows), only videos whose title names it (and no other year) count:
-    an official trailer of another film is never a candidate."""
+    an official trailer of another film is never a candidate. names (1.2.0): [(name, year)], any of them will do (a
+    fan edit names the character or the actor). fan (1.2.0, the ladder's second step): the first hits, official or
+    not (fan edits, scene packs; never other creators' reviews or reactions: the search leaves those out)."""
     from . import assets, moments
-    out, seen = [], set()
+    out, seen = [], set() if seen is None else seen
+    want = names or ([(name, year)] if name else [])
     for q in queries:
         hits = assets.youtube_search(q)
-        named = [h for h in hits if not name or assets.names_it(h['title'], name, year)]
-        notes.append({'source': 'youtube', 'query': q, 'results': len(hits), 'naming_it': len(named)})
+        named = [h for h in hits if not want or any(assets.names_it(h['title'], n, y) for n, y in want if n)]
+        notes.append({'source': 'youtube' + (' (fan edits, scene packs)' if fan else ''), 'query': q,
+                      'results': len(hits), 'naming_it': len(named)})
         hits = named
-        kept = [h for h in hits if h['official']][:per_query] or hits[:1]
+        kept = hits[:per_query] if fan else [h for h in hits if h['official']][:per_query] or hits[:1]
         for h in kept:
             if h['id'] in seen:
                 continue
@@ -596,16 +600,37 @@ def search_item(item, film):
     loose = False
     if status != 'strong' and item.get('also_ok') and sources:
         c2, s2 = moments.candidates(sources, [item['also_ok']], dur, want_text)
-        if {'none': 0, 'weak': 1, 'strong': 2}[s2] > {'none': 0, 'weak': 1, 'strong': 2}[status]:
+        if RANK[s2] > RANK[status]:
             cands, status, loose = c2, s2, True
+    mine = []
     if given_v:
         mine, s3 = moments.candidates(given_v, texts or [item.get('what', '')], dur, want_text, n=GIVEN_SHOWN)
         cands = with_given(cands, mine, given_ids)
         if status == 'none' and mine:
             status = s3
+    # 1.2.0, the ladder (the owner: "the first option is YouTube official source or fan made edits or anything. Then
+    # GIF is a easy way out"): his links and official videos first (above); nothing clear yet -> fan edits and scene
+    # packs of the character or the actor; still nothing clear -> GIFs; then pictures, then a purple card.
+    if status != 'strong' and wants_footage(item) and settings().get('broll_fan_material', True):
+        fan_q = fan_queries(item)
+        more = _video_sources(fan_q, film, tried, per_query=FAN_PER_QUERY, names=fan_names(item, film), fan=True,
+                              seen={s['asset'] for s in sources}) if fan_q else []
+        if more:
+            sources = sources + more
+            c2, s2 = moments.candidates(sources, texts, dur, want_text)
+            if RANK[s2] >= RANK[status]:                 # the exact moment, now among the fan edits too
+                cands, status, loose = c2, s2, False
+                if given_v:
+                    cands = with_given(cands, mine, given_ids)
     for c in cands:
         src = next(s for s in sources if s['asset'] == c['asset'])
         c['video'] = src['video']
+    cands = by_quality(cands, reorder=status != 'strong')     # a clear match stays first
+    if status != 'strong' and wants_footage(item):
+        gifs = gif_candidates(item, texts, dur, tried)
+        if gifs:
+            cands = _into_top(cands, gifs[:GIF_SHOWN], given_ids, SHEET_SHOWN, keep_others=2)
+            status = 'weak' if status == 'none' else status      # a GIF always goes to the judge: it decides
     pics, n_given_pics = [], 0
     if stills:
         ranked = moments.still_scores(stills, texts or [item.get('what', '')])
@@ -629,6 +654,139 @@ def search_item(item, film):
             c['given'] = True
     return {'status': status, 'tried': tried, 'candidates': cands, 'suggest': cands[0]['c'] if cands else None,
             'loose': loose}
+
+
+RANK = {'none': 0, 'weak': 1, 'strong': 2}
+FAN_PER_QUERY = 2          # 1.2.0, the ladder: fan edits and scene packs kept per search (2 searches an item)
+GIF_COUNT = 4              # ... GIFs fetched for an item still without a clear clip (GIPHY: 100 searches an hour)
+GIF_SHOWN = 2              # ... of them, on the judge's sheet
+QUALITY_PENALTY = 0.5      # 1.2.0: a soft, marked or low (under 720p) source counts as this much less sure (z)
+NOT_FOOTAGE = ('still', 'text_card', 'screenshot', 'poster')
+
+
+def who_of(item):
+    """1.2.0: (character, actor) an item shows, from subject.who ("Jean Grey (Famke Janssen)"), else the person's
+    name for a person item: (None, name)."""
+    subj = item.get('subject') or {}
+    who = ' '.join(str(subj.get('who') or '').split())
+    if not who:
+        return (None, subj.get('title')) if subj.get('type') == 'person' else (None, None)
+    m = re.match(r'^(.*?)\s*\((.*?)\)$', who)
+    if m:
+        return m.group(1).strip() or None, m.group(2).strip() or None
+    return who, None
+
+
+def wants_footage(item):
+    """A B-roll item that wants moving pictures of a film, a series or a person (the ladder's fan edits and GIFs)."""
+    st = (item.get('subject') or {}).get('type')
+    return (item.get('type') == 'broll' and item.get('kind') not in NOT_FOOTAGE
+            and st in ('reviewed_film', 'referenced_film', 'person'))
+
+
+def _film_of(item, film):
+    subj = item.get('subject') or {}
+    if subj.get('type') == 'reviewed_film':
+        return subj.get('title') or (film or {}).get('title'), subj.get('year') or (film or {}).get('year')
+    if subj.get('type') == 'referenced_film':
+        return subj.get('title'), subj.get('year')
+    return None, None
+
+
+def fan_queries(item):
+    """1.2.0: the ladder's searches for fan edits and scene packs: the planner's own ("fan_search"), else made from
+    who it shows: a scene -> "<character> <actor> scene pack 4k"; a mood -> "<character> <actor> edit 4k" and
+    "<character> cute moments"."""
+    if item.get('fan_search'):
+        qs = item['fan_search'] if isinstance(item['fan_search'], list) else [item['fan_search']]
+        return [q for q in qs if q][:2]
+    ch, actor = who_of(item)
+    lead = ' '.join(x for x in (ch, actor) if x)
+    if not lead:
+        return []
+    if item.get('clip_kind') == 'scene':
+        qs = [f'{lead} scene pack 4k', f'{lead} edit 4k']
+    else:
+        qs = [f'{lead} edit 4k', f"{ch or actor} {'cute moments' if ch else 'behind the scenes'}"]
+    return list(dict.fromkeys(' '.join(q.split()) for q in qs))
+
+
+def fan_names(item, film):
+    """The names a fan edit's title may use for this item: the character, the actor, the film."""
+    ch, actor = who_of(item)
+    title, year = _film_of(item, film)
+    return [(n, y) for n, y in ((ch, None), (actor, None), (title, year)) if n]
+
+
+def gif_query(item):
+    """1.2.0: the GIF search: the planner's own ("gif_search"), else the character (or the actor) and the film."""
+    if item.get('gif_search'):
+        return item['gif_search']
+    ch, actor = who_of(item)
+    subj = item.get('subject') or {}
+    film = subj.get('title') if subj.get('type') in ('reviewed_film', 'referenced_film') else None
+    q = ' '.join(x for x in (ch or actor, film) if x)
+    return ' '.join(re.sub(r'[^\w\s\'-]', ' ', q).split()) or None
+
+
+def gif_candidates(item, texts, dur, tried):
+    """1.2.0, the ladder's GIF step (the owner: "if you can't find a video on YouTube, search a high quality GIF"):
+    GIPHY's GIFs for the item, as looped clips, best first by how well their middle frame matches. [] without a
+    GIPHY key (keys.json "giphy")."""
+    from . import assets, moments
+    q = gif_query(item)
+    if not q or not assets.keys().get('giphy'):
+        return []
+    got = assets.giphy(q, GIF_COUNT)
+    tried.append({'source': 'giphy', 'query': q, 'results': len(got)})
+    imgs = []
+    for g in got:
+        img = _still_frame(Path(g['file']))
+        if img is not None:
+            imgs.append({**g, 'file': str(img), 'video': g['file']})
+    out = []
+    for im, sc, z in moments.still_scores(imgs, texts or [item.get('what', '')]) if imgs else []:
+        length = _length(im['video'])
+        out.append({'asset': im['id'], 'title': im['title'], 'official': im['official'], 'video': im['video'],
+                    'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
+                    'score': sc, 'z': z, 'gif': True, 'q': {'height': im.get('height')}})
+    return out
+
+
+def _length(path):
+    from .common import probe
+    try:
+        return float(probe(str(path)).get('duration') or 0) or 12.0
+    except Exception:
+        return 12.0
+
+
+def by_quality(cands, reorder=True):
+    """1.2.0 (the owner: "do not select a low-quality clip just because its content is relevant"): each found video
+    measured once (quality.py), and the right-looking ones in order with a soft, marked or low source a little behind
+    (QUALITY_PENALTY) a clean one."""
+    from . import assets, quality
+    vids = [c for c in cands if not c.get('still') and c.get('video')]
+    for c in vids:
+        h = None
+        if c['asset'].startswith('yt:'):
+            try:
+                h = assets.best_height(c['asset'][3:])
+            except Exception:
+                h = None
+        try:
+            c['q'] = quality.of(c['asset'], c['video'], h)
+        except Exception:
+            c['q'] = {}
+
+    def worse(c):
+        q = c.get('q') or {}
+        return bool(q.get('soft') or q.get('mark') or 0 < (q.get('height') or 720) < 720)
+    if not reorder:
+        return cands
+    order = sorted(vids, key=lambda c: -(c['z'] - (QUALITY_PENALTY if worse(c) else 0.0)))
+    it = iter(order)
+    return [next(it) if (not c.get('still') and c.get('video')) else c for c in cands]
 
 
 SHEET_SHOWN = 4            # the candidates of an item the judge sees on its sheet
@@ -671,8 +829,13 @@ def search_gif(item):
     from . import assets, moments
     files = assets.meme_files().get(str(item.get('emotion', '')).lower(), [])
     if not files:
-        return {'status': 'none', 'tried': [{'source': 'meme_folder', 'query': item.get('emotion'), 'results': 0}],
-                'candidates': [], 'suggest': None}
+        tried = [{'source': 'meme_folder', 'query': item.get('emotion'), 'results': 0}]
+        q = item.get('gif_search') or ' '.join(x for x in (item.get('emotion'), 'reaction') if x)
+        gifs = gif_candidates({**item, 'gif_search': q}, [item.get('describe', '')], float(item.get('dur', 1.5)), tried)
+        for k, c in enumerate(gifs[:4], 1):                 # 1.2.0: GIPHY when the folder has none of this feeling
+            c['c'] = f'M{k}'
+        return {'status': 'weak' if gifs else 'none', 'tried': tried, 'candidates': gifs[:4],
+                'suggest': gifs[0]['c'] if gifs else None}
     imgs = []
     for p in files:
         img = _still_frame(p)
@@ -825,6 +988,148 @@ def kept_answers(pdir, keep_ids):
     return out
 
 
+def _choose_block(iid, it, f, ix, d):
+    """One item on a judge's sheet: (its row of candidates as a picture, its lines for judge-NN.txt). 1.2.0: an exact
+    scene not clearly found also gets the whole of its best official (or linked) source, every shot (look_harder)."""
+    import cv2
+    want = float(it.get('dur', 0) or 0)
+    cells = [_cand_cell(c, want) for c in f['candidates'][:4]]
+    tall = max(x.shape[0] for x in cells)            # a long clip's four frames next to a short one's two
+    cells = [np.vstack([x, np.zeros((tall - x.shape[0], x.shape[1], 3), np.uint8)]) for x in cells]
+    while len(cells) < 4:
+        cells.append(np.zeros_like(cells[0]))
+    row = np.hstack([np.hstack([c, np.zeros((c.shape[0], 6, 3), np.uint8)]) for c in cells])
+    head = np.zeros((22, row.shape[1], 3), np.uint8)
+    cv2.putText(head, f"{iid} at {fmt_ts(it.get('at', 0))} {float(it.get('dur', 0)):.1f}s".encode('ascii', 'replace').decode(),
+                (4, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+    block = np.vstack([head, row, np.zeros((8, row.shape[1], 3), np.uint8)])
+    say = (it.get('anchor') or {}).get('say', '')
+    until = (it.get('until') or {}).get('say')
+    lines = [f"ITEM {iid} at {fmt_ts(it.get('at', 0))}, {float(it.get('dur', 0)):.1f} s: {it.get('what') or it.get('describe')}"
+             f"\n  also ok: {it.get('also_ok') or 'only the exact moment'}; you say: \"{say}\""
+             + (f' ... "{until}" (the clip lasts until these words: give in/out about {want:.1f} s apart, '
+                'every frame between them showing it; the sheet shows four frames across that stretch)'
+                if until else '')
+             + ('; (matched on the looser description)' if f.get('loose') else '')]
+    for c in f['candidates'][:SHEET_SHOWN]:
+        run = stretch(c, want)
+        where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
+            (f", frames shown {run[0]:.1f}-{run[1]:.1f} s" if run else '')
+        lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | z {c['z']}{_quality(c, ix)}")
+    for c, tiles in look_harder(it, f):
+        files = whole_sheet(c, tiles, d, f"W-{iid}-{c['c']}")
+        lines.append(f"  WHOLE {c['c']}: every shot of \"{c.get('title')}\" ({_source_kind(c)}), in order, each frame "
+                     'labelled with its seconds (start-end): ' + ', '.join(f'broll/sheets/{x}' for x in files)
+                     + f". The moment may be anywhere in it: if you see it, pick {c['c']} with in/out in those seconds.")
+    return block, lines
+
+
+WHOLE_MAX_S = 330.0        # 1.2.0, look harder (the Thor lesson): a source this long or shorter can be shown whole
+WHOLE_COLS, WHOLE_ROWS = 8, 10
+WHOLE_STEP = 3.0           # ... a long shot: a frame every this many seconds
+WTW, WTH = 160, 90         # ... one frame
+
+
+def whole_tiles(c):
+    """[(start, end)] of every shot of a candidate's whole source (a long shot in steps), or None when the source is
+    longer than WHOLE_MAX_S or its shots aren't known."""
+    from . import assets
+    a = assets.index()['assets'].get(c.get('asset')) or {}
+    fr = load_json(assets.library() / a['folder'] / 'frames.json') if a.get('folder') else None
+    shots = (fr or {}).get('shots') or []
+    if not shots or shots[-1][1] > WHOLE_MAX_S:
+        return None
+    out = []
+    for s0, s1 in shots:
+        n = max(1, int((s1 - s0) // WHOLE_STEP)) if s1 - s0 > WHOLE_STEP + 1 else 1
+        step = (s1 - s0) / n
+        out += [(round(s0 + k * step, 1), round(s0 + (k + 1) * step, 1)) for k in range(n)]
+    return out
+
+
+def look_harder(it, f):
+    """1.2.0, the Thor lesson (the owner knew Thor's charge at Doom was in the Doomsday trailer; the matching missed it
+    until every shot of that trailer was looked at): [(candidate, tiles)] whose whole source the judge sees, for an
+    exact scene not clearly found (or asked for: broll --look): the owner's links first, then official videos, at most
+    WHOLE_MAX_S long; 1 source (2 for a must-have). [] for a mood clip ("clip_kind": "vibe")."""
+    unclear = f.get('status') != 'strong' or f.get('loose')
+    if not (it.get('look') or unclear) or it.get('clip_kind') == 'vibe' or not wants_footage(it):
+        return []
+    out, seen = [], set()
+    for c in sorted(f.get('candidates') or [], key=lambda c: not c.get('given')):
+        if (c.get('still') or c.get('gif') or not c.get('video') or c['asset'] in seen
+                or not (c.get('official') or c.get('given'))):
+            continue
+        tiles = whole_tiles(c)
+        if tiles:
+            seen.add(c['asset'])
+            out.append((c, tiles))
+        if len(out) >= (2 if it.get('priority') == 1 else 1):
+            break
+    return out
+
+
+def whole_sheet(c, tiles, d, stem):
+    """The whole-source sheets of one candidate (WHOLE_COLS x WHOLE_ROWS frames each, labelled with their seconds)
+    -> [file names]."""
+    import cv2
+    from .common import imwrite
+    names, per = [], WHOLE_COLS * WHOLE_ROWS
+    for k in range(0, len(tiles), per):
+        cells = [_label(cv2.resize(_frame(c, (a + b) / 2), (WTW, WTH), interpolation=cv2.INTER_AREA), f'{a:.1f}-{b:.1f}')
+                 for a, b in tiles[k:k + per]]
+        while len(cells) % WHOLE_COLS:
+            cells.append(np.zeros_like(cells[0]))
+        grid = np.vstack([np.hstack(cells[j:j + WHOLE_COLS]) for j in range(0, len(cells), WHOLE_COLS)])
+        name = f'{stem}-{k // per + 1}.jpg'
+        imwrite(d / name, grid, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        names.append(name)
+    return names
+
+
+def look_again(pdir, ids):
+    """1.2.0: broll --look P14: these items' sheets again with the whole of their best official or linked source, every
+    shot (even when a match looked clear), for the judges: broll/judge-look-NN.txt. No new search; the other answers
+    stay, and the new answers about these items win."""
+    import cv2
+    from .assets import index as asset_index
+    from .common import imwrite
+    plan = load_json(pdir / 'plan.json') or {}
+    finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
+    items = {it['id']: it for it in plan.get('items', [])}
+    d = pdir / 'broll' / 'sheets'
+    d.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while (pdir / 'broll' / f'judge-look-{n:02d}.txt').exists():
+        n += 1
+    ix = asset_index()
+    blocks, lines = [], []
+    for iid in ids:
+        f = finds.get(iid)
+        if iid not in items or not f or not f.get('candidates'):
+            print(f'   {iid}: nothing found to look through. Give it a link (its "sources" in plan.json), then '
+                  f'python run.py broll {pdir.name} --again {iid}')
+            continue
+        block, item_lines = _choose_block(iid, {**items[iid], 'look': True}, f, ix, d)
+        if not any(x.startswith('  WHOLE') for x in item_lines):
+            print(f'   {iid}: no official or linked video of at most {WHOLE_MAX_S / 60:.1f} minutes among its finds: give it '
+                  f'a link (its "sources" in plan.json), then python run.py broll {pdir.name} --again {iid}')
+            continue
+        blocks.append(block)
+        lines += item_lines
+    if not blocks:
+        return None
+    name = f'L{n:02d}.jpg'
+    width = max(b.shape[1] for b in blocks)
+    blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
+    imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
+    path = pdir / 'broll' / f'judge-look-{n:02d}.txt'
+    path.write_text('\n'.join([f'SHEET broll/sheets/{name}'] + lines + ['', f'WRITE: broll/judge-look-{n:02d}.json']) + '\n',
+                    encoding='utf-8')
+    print(f'-> {path.relative_to(pdir)}: one editkaro-asset-judge helper for it, then  python run.py broll {pdir.name} --place')
+    return path
+
+
 def sheets(pdir, plan, finds, searched=None):
     """broll/sheets/ and judge-NN.txt: items that need a choice (3 a sheet), strong official items on
     quick-check sheets (12 a sheet); items with nothing found get no sheet. searched (1.1.0): the items this search
@@ -859,31 +1164,9 @@ def sheets(pdir, plan, finds, searched=None):
     for k in range(0, len(choose), SHEET_ITEMS):
         blocks, lines = [], []
         for iid in choose[k:k + SHEET_ITEMS]:
-            it, f = items.get(iid, {}), finds[iid]
-            want = float(it.get('dur', 0) or 0)
-            cells = [_cand_cell(c, want) for c in f['candidates'][:4]]
-            tall = max(x.shape[0] for x in cells)            # a long clip's four frames next to a short one's two
-            cells = [np.vstack([x, np.zeros((tall - x.shape[0], x.shape[1], 3), np.uint8)]) for x in cells]
-            while len(cells) < 4:
-                cells.append(np.zeros_like(cells[0]))
-            row = np.hstack([np.hstack([c, np.zeros((c.shape[0], 6, 3), np.uint8)]) for c in cells])
-            head = np.zeros((22, row.shape[1], 3), np.uint8)
-            cv2.putText(head, f"{iid} at {fmt_ts(it.get('at', 0))} {float(it.get('dur', 0)):.1f}s".encode('ascii', 'replace').decode(),
-                        (4, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
-            blocks.append(np.vstack([head, row, np.zeros((8, row.shape[1], 3), np.uint8)]))
-            say = (it.get('anchor') or {}).get('say', '')
-            until = (it.get('until') or {}).get('say')
-            lines.append(f"ITEM {iid} at {fmt_ts(it.get('at', 0))}, {float(it.get('dur', 0)):.1f} s: {it.get('what') or it.get('describe')}"
-                         f"\n  also ok: {it.get('also_ok') or 'only the exact moment'}; you say: \"{say}\""
-                         + (f' ... "{until}" (the clip lasts until these words: give in/out about {want:.1f} s apart, '
-                            'every frame between them showing it; the sheet shows four frames across that stretch)'
-                            if until else '')
-                         + ('; (matched on the looser description)' if f.get('loose') else ''))
-            for c in f['candidates'][:SHEET_SHOWN]:
-                run = stretch(c, want)
-                where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
-                    (f", frames shown {run[0]:.1f}-{run[1]:.1f} s" if run else '')
-                lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | z {c['z']}{_quality(c, ix)}")
+            block, item_lines = _choose_block(iid, items.get(iid, {}), finds[iid], ix, d)
+            blocks.append(block)
+            lines += item_lines
         name = f'S{len(names) + 1:02d}.jpg'
         width = max(b.shape[1] for b in blocks)
         blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
@@ -931,12 +1214,13 @@ def merge_picks(pdir):
         out = load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
     else:
         out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
-        for j in judges:
+        for j in judges:                                    # 1.2.0: a later answer about an item wins (--look)
             d = load_json(j) or {}
-            out['picks'] += d.get('picks', [])
             q = d.get('quick_check') or {}
-            out['quick_check']['ok'] += q.get('ok', [])
-            out['quick_check']['reject'] += q.get('reject', [])
+            new = {p.get('item') for p in d.get('picks', [])} | set(q.get('ok', [])) | {r.get('item') for r in q.get('reject', [])}
+            out['picks'] = [p for p in out['picks'] if p.get('item') not in new] + d.get('picks', [])
+            out['quick_check']['ok'] = [i for i in out['quick_check']['ok'] if i not in new] + q.get('ok', [])
+            out['quick_check']['reject'] = [r for r in out['quick_check']['reject'] if r.get('item') not in new] + q.get('reject', [])
         save_json(pdir / 'picks.json', out)
     mine = (load_json(pdir / 'broll' / 'owner-picks.json', {}) or {}).get('items') or {}
     if mine:
@@ -1462,6 +1746,33 @@ def place(pdir, quiet=False):
     return timeline
 
 
+def search_phrase(it):
+    """1.2.0: words to look for an item by hand: who it shows and the film, else the start of what it shows."""
+    if it.get('type') == 'gif_slot':
+        return it.get('gif_search') or ' '.join(x for x in (it.get('emotion'), 'reaction') if x) or it.get('describe', '')
+    ch, actor = who_of(it)
+    subj = it.get('subject') or {}
+    film = subj.get('title') if subj.get('type') in ('reviewed_film', 'referenced_film') else None
+    q = ' '.join(x for x in (ch or actor, film) if x)
+    if not q:
+        q = ' '.join(re.split(r'[:,(]', it.get('what') or '')[0].split()[:8])
+    return ' '.join(q.split())
+
+
+def search_links(it):
+    """1.2.0: ready searches for an item not found (the owner finds the rarest clips himself, "with effort"): YouTube,
+    GIPHY, posts with videos on X, Google Images. The one he likes: a link to Claude, or a file into mine/."""
+    from urllib.parse import quote, quote_plus
+    q = search_phrase(it)
+    if not q:
+        return ''
+    scene = q if it.get('type') == 'gif_slot' else f'{q} scene'
+    return (f'Search: [YouTube](https://www.youtube.com/results?search_query={quote_plus(scene)}) · '
+            f'[GIPHY](https://giphy.com/search/{quote("-".join(q.split()))}) · '
+            f'[X](https://x.com/search?q={quote_plus(q)}&f=media) · '
+            f'[Google Images](https://www.google.com/search?tbm=isch&q={quote_plus(q)})')
+
+
 def write_todo(pdir, items, timeline, finds, todo, reasons, words):
     gif = [i for i in todo if items[i]['type'] == 'gif_slot']
     pics = [i for i in todo if i not in gif]
@@ -1476,7 +1787,8 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
     if pics:
         L.append('## B-roll I couldn\'t place (purple markers)')
         L.append(f'Have one yourself? Put it into `{YOURS}/` named after its marker (`{pics[0]}.mp4`, `.jpg` or `.png`), '
-                 'then run `broll --place`: it goes in by itself.')
+                 'then run `broll --place`: it goes in by itself. Found one online (the search links below)? Give Claude '
+                 'the link: it searches inside it for the moment.')
         L.append('')
         for i in pics:
             it = items[i]
@@ -1487,12 +1799,16 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
                 extra += f' Or make it with an AI video tool: "{gp}"'
             L.append(f"- [ ] {i} at {fmt_ts(it['at'] + shift)} (raw {fmt_ts(raw)}), {float(it.get('dur', 3)):.1f} s"
                      f"{', must-have' if it.get('priority') == 1 else ''}: {it.get('what')}.{extra}")
+            if (it.get('subject') or {}).get('type') in ('reviewed_film', 'referenced_film', 'person') and search_links(it):
+                L.append(f'  {search_links(it)}')
         L.append('')
     if gif:
         L.append('## GIF slots (blue markers)')
         for i in gif:
             it = items[i]
             L.append(f"- [ ] {i} at {fmt_ts(it['at'] + shift)}, {float(it.get('dur', 1.5)):.1f} s: {it.get('describe')} ({it.get('reason', '')}).")
+            if search_links(it):
+                L.append(f'  {search_links(it)}')
         L.append('')
     (pdir / 'todo.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
@@ -1526,13 +1842,20 @@ def credit_kind(c, a_ix):
 
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
+    if c.get('gif') or str(c.get('asset', '')).startswith('giphy:'):
+        kind = f'a GIF on GIPHY, {"from an official account" if c.get("official") else "NOT official"}'
     return f"THE OWNER'S OWN LINK ({kind})" if c.get('given') else kind
 
 
 def _quality(c, ix):
-    """1.1.0: the source's picture height, for the judge (prefer the sharper of two right shots)."""
-    h = (ix.get('assets', {}).get(c.get('asset')) or {}).get('height')
-    return f' | {h}p' if h else ''
+    """The source's quality for the judge: its height (1.1.0) and, 1.2.0, sharp or soft and a watermark's corner
+    ("| 1080p, sharp, a mark top-right"): between two right shots it prefers the clean, sharp one."""
+    from .quality import words
+    a = ix.get('assets', {}).get(c.get('asset')) or {}
+    q = {**(a.get('quality') or {}), **(c.get('q') or {})}
+    q['height'] = q.get('height') or a.get('height')
+    w = words(q)
+    return f' | {w}' if w else ''
 
 
 def write_credits(pdir, credits):
@@ -1543,6 +1866,7 @@ def write_credits(pdir, credits):
         L.append(f"- {c['item']} at {fmt_ts(c['clean'][0])}-{fmt_ts(c['clean'][1])}: {c['title']}{src}"
                  f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
                  + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
+                    else ' (a GIF on GIPHY, not official)' if c['asset'].startswith('giphy:')
                     else ' (fan-made, not official)' if _fan(c) else ' (WARNING: not an official source)'))
     L += ['', '## For the video description', '']
     films = []                                          # the films by name, in the order they appear
@@ -1555,6 +1879,8 @@ def write_credits(pdir, credits):
         L.append('Clips used for review and commentary: ' + ', '.join(films) + '. All rights belong to their owners.')
     if pics:
         L.append('Pictures: ' + '; '.join(pics) + ' (Wikimedia Commons).')
+    if any(c['asset'].startswith('giphy:') for c in credits):
+        L.append('GIFs via GIPHY.')
     (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -1587,6 +1913,9 @@ def main():
     ap.add_argument('--clean', action='store_true', help='--library: remove expired and over-the-limit items')
     ap.add_argument('--again', nargs='?', const='all', metavar='P6,P8',
                     help='search these items again (all without a list); the judges then look again')
+    ap.add_argument('--look', metavar='P14',
+                    help='no new search: the judges look through the whole of these items\' best official or linked '
+                         'video, every shot (a scene you know is in it, but not found)')
     a = ap.parse_args()
     if a.library:
         library_report(a.clean)
@@ -1600,6 +1929,8 @@ def main():
         check_plan(pdir)
     elif a.place:
         place(pdir)
+    elif a.look:
+        look_again(pdir, [x.strip().upper() for x in a.look.split(',') if x.strip()])
     else:
         again = a.again if a.again in (None, 'all') else [x.strip().upper() for x in a.again.split(',') if x.strip()]
         search_all(pdir, again=again)

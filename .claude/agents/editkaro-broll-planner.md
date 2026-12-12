@@ -31,7 +31,8 @@ Write `plan.json` (or the part file named in the input's last line), in this for
    "until": {"line": "L101", "say": "walks alone in the rain"},
    "lag": 0.3, "dur": 3.0, "dur_range": [2.0, 4.0], "layout": "full", "kind": "movie_clip",
    "what": "The Batman (2022): Batman walking in the rain",
-   "subject": {"type": "referenced_film", "title": "The Batman", "year": 2022},
+   "subject": {"type": "referenced_film", "title": "The Batman", "year": 2022, "who": "Batman (Robert Pattinson)"},
+   "clip_kind": "scene",
    "look_for": ["a man in a dark bat costume walking in heavy rain at night"],
    "also_ok": "any shot of Batman in costume from this film",
    "search": ["The Batman 2022 rain scene", "The Batman official trailer"],
@@ -62,6 +63,10 @@ The rules:
    show and fill `also_ok`; `null` means only the exact moment will do.
 5. `subject.type`: `reviewed_film`, `referenced_film`, `person`, `art`, `place` or `thing`. `kind`: `movie_clip`,
    `still`, `poster`, `stock`, `art`, `screenshot`. `search`: 1-3 search phrases (English, with the year).
+   **`subject.title` is always the film or series** ("X-Men", "Doctor Strange in the Multiverse of Madness"), never a
+   character; a person item's title is the person. **`subject.who`** names the character the clip shows and its
+   actor: `"Jean Grey (Famke Janssen)"`, `"Thor (Chris Hemsworth)"` (a person item: leave it out). The search uses it
+   for fan edits, scene packs and GIFs when no official video shows the moment (rule 23).
 6. **GIF slots** only where the card puts memes (jokes, sarcasm, shock) and never against the RULES; `emotion` is
    one word (facepalm, shocked, laughing, slow-clap, cringe, angry, sad, confused, mind-blown, celebrate).
 7. **Keep the face** where it matters: the verdict, a strong emotion, a direct appeal to viewers (`keep_face`).
@@ -136,5 +141,14 @@ The rules:
     or another film's shot sits next to the moment (`what`: "... without the studio logo").
 22. **The owner's files in his recording folder** (GIFs, clips he put next to his raw videos, like "Thor Odin force",
     "Loki peak form"): they are his picks; when YOUR FILES lists them, use them where their subject is explained.
+23. **The search ladder** (the owner: "the first option is YouTube official source or fan made edits or anything. Then
+    GIF is an easy way out"). The search goes: his links (`sources`), official videos (`search`), then, when nothing
+    clear was found, fan edits and scene packs of `subject.who`, then GIFs (GIPHY), then pictures, then a purple card.
+    You may steer the later steps: `"fan_search": ["Wanda Maximoff scenepack 4k"]` (1-2 phrases) and `"gif_search":
+    "Thor Doctor Doom"` (2-4 words: who and the film or the action, as GIF sites name them). A GIF slot's
+    `gif_search` ("facepalm reaction", "Michael Scott no") picks its GIF when the meme folder has none of its feeling.
+    For a moment he names in an official video ("it's in the Doomsday trailer"), put that video first in `search`
+    ("Avengers Doomsday official trailer"): when the moment isn't found clearly, the judges look through every shot of
+    it.
 
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

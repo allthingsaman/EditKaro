@@ -275,7 +275,9 @@ are split into parts of about 20 minutes (with a little overlap), one per planne
 | `sound` | `off` (default: your voice continues) or `on` (inserts only) |
 | `kind` | `movie_clip`, `still`, `poster`, `stock`, `art`, `screenshot`, `text_card` |
 | `what` | what the viewer should see, in plain words; this is what the judge checks against |
-| `subject` | what it is about: `reviewed_film`, `referenced_film`, `person`, `art`, `place`, `thing`, with title and year for films |
+| `subject` | what it is about: `reviewed_film`, `referenced_film`, `person`, `art`, `place`, `thing`, with title and year for films; 1.2.0: `who`, the character and the actor the clip shows ("Jean Grey (Famke Janssen)"), for fan edits and GIFs |
+| `clip_kind` | 1.2.0: `scene` (a specific event: that exact scene; looked harder for when not found) or `vibe` (someone only introduced: footage in the video's mood) |
+| `fan_search`, `gif_search` | 1.2.0, optional: the searches for the ladder's fan-edit and GIF steps (otherwise made from `who`) |
 | `look_for` | 1-3 short **English** descriptions of the picture, for the image-text model |
 | `also_ok` | a looser description the planner accepts if the exact moment can't be found; `null` = only the exact moment |
 | `dialogue` | a line to search for in subtitles (only when you quoted it or a subtitle file exists) |
@@ -532,7 +534,30 @@ the code, with a comment saying why.
 | A person (actor, director) | the film's lead actor | Wikimedia Commons photo → TMDB profile photo → purple |
 | Art, myth, history | "Ravan's ten heads" | Wikimedia Commons (public-domain paintings) → the reviewed film's trailer → purple |
 | A place or a thing | "a packed cinema hall" | Pexels or Pixabay → Wikimedia Commons → purple |
-| A reaction (GIF slot) | facepalm | your meme folder, on a clear match only → otherwise a blue marker |
+| A reaction (GIF slot) | facepalm | your meme folder, on a clear match only → GIPHY (1.2.0, with its key; the judge decides) → otherwise a blue marker |
+
+**The ladder (1.2.0).** For a film or a person (the owner: "the first option is YouTube official source or fan made
+edits or anything. Then GIF is an easy way out"): your links and official videos, as in the table; when no shot
+stands out clearly, **fan edits and scene packs** of the character or actor the item names (`subject.who`, "Jean Grey
+(Famke Janssen)": "Jean Grey Famke Janssen scene pack 4k" for a scene, "... edit 4k" and "... cute moments" for a mood;
+or the planner's own `fan_search`), two videos of each search whose title names the character, the actor or the film;
+still nothing clear: **GIFs from GIPHY** (`gif_search`, or the character and the film; up to 4, 2 on the judge's
+sheet), each kept as an MP4 looped to 12 s; then pictures; then a purple marker. A GIF from a studio's verified GIPHY
+account counts as official (`data/official_channels.txt`); the others are "a GIF on GIPHY, not official" in
+`credits.md`, whose description text then says "GIFs via GIPHY". Free key: `keys.json` `"giphy"`.
+
+**Quality on the judge's sheet (1.2.0, `editkaro/quality.py`).** Each found video is measured once, on its 360p search
+copy: its best height (YouTube's list of formats), sharp or soft (fine detail against itself at half size; under 0.16:
+an old or blown-up picture), and a channel's logo in a corner (edges that stay put while the picture changes). The line
+reads "| 1080p, sharp, a mark top-right". A soft, marked or under-720p source counts half a step (z 0.5) less sure, so
+the clean one of two right shots comes first; a clearly found match keeps its place. Kept in the asset index
+(`quality`, `height`).
+
+**Looking harder (1.2.0, the Thor lesson).** An exact scene not found clearly (not a mood clip, `"clip_kind":
+"vibe"`) also gets a sheet with **every shot** of its best official video or linked video (at most 5.5 minutes; 80
+frames a sheet, each labelled with its seconds; a long shot every 3 s): `broll/sheets/W-<item>-<C>-1.jpg`, named on a
+`WHOLE` line of the judge's file. The judge picks that candidate with `in`/`out` anywhere in it. `broll --look P14`
+makes it for any item without a new search (`judge-look-NN.txt`; its answer replaces the earlier one about that item).
 
 Rules for YouTube results:
 - **It must name the film.** A result counts only when its title names the film (or the person): the
@@ -653,8 +678,10 @@ results are fingerprinted and scored; the sheet shows the best 8.
   (and preferably not in your last 3 videos). It goes on V2 (a GIF is turned into a short video copy
   first, so Resolve's GIF support doesn't matter), and `review.md` lists it under "placed from your
   folder" so you can swap it.
-- **Anything else** is a GIF slot: a blue marker with the slot's length, a `todo.md` line, and a small
-  placeholder card in the preview.
+- **No file of that feeling** (1.2.0): GIPHY's GIFs for the slot (`gif_search`, else "<emotion> reaction"), when
+  the GIPHY key is there; the judge picks one or none.
+- **Anything else** is a GIF slot: a blue marker with the slot's length, a `todo.md` line (with a GIPHY search link),
+  and a small placeholder card in the preview.
 - **Length:** the card's meme length (usually 1-2.5 s); a GIF may loop to fill it; a video never loops.
 
 ### 3.8 Placing on the timeline

@@ -117,12 +117,13 @@ The normal installer from Blackmagic's site ([resolve.md](resolve.md), section 3
   tells you).
 
 ### 5. Moving from another computer
-`git clone` brings everything that is on GitHub, your preferences in `CLAUDE.md` included. Your own files are never on
-GitHub: copy them across (a USB stick or a cloud folder) into the same places, if you have them:
+`git clone` brings everything that is on GitHub. Your own files are never on GitHub: copy them across (a USB stick or
+a cloud folder) into the same places, if you have them:
 
 | What | Where |
 |---|---|
 | your private settings | `settings.local.json` in the EditKaro folder |
+| your preferences (1.2.0) | `CLAUDE.local.md` in the EditKaro folder |
 | which channels your style card measured (needed only to update the card) | `styles/movie-review/sources.json` |
 | your music, sound effects, logo and outro | `music/`, `sounds/`, `brand/` in the EditKaro folder, or the same folders in ClipKaro's folder (clone ClipKaro next to EditKaro first) |
 | your YouTube login file | `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder (or export it again: [user-guide.md](user-guide.md), "YouTube asks you to sign in") |

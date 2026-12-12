@@ -45,10 +45,13 @@ over the face or the middle cannot. He said plainly: respect copyright, and neve
 - **Corner pictures:** 30 % of the frame, 4 % from the edges; several in a row alternate corners where his hands
   aren't.
 
-## 4. Still to build: a researcher that searches like him
+## 4. A researcher that searches like him (built in 1.2.0, after his ask: "make EditKaro better")
 
-Each part needs the usual research first (the owner's rule 1: the current best free option, written down in
-`docs/research.md`), and his yes before it is built.
+Built: the ladder (his links, official, fan edits and scene packs of the character, GIFs from GIPHY, pictures, a
+purple card), his search phrases for fan material, the quality numbers on every find (height, sharp or soft, a logo in
+a corner) with a clean source ranked first, a sheet of every shot of a trailer for a scene not found (the Thor
+lesson), and ready search links in `todo.md` (`docs/research.md`, section 19). Still open: compression measured on its
+own, search pages on X (they need a login), and learning from his swaps (5). The plan as it was written:
 
 1. **More places to search.** Picture and GIF searches on the web (which service has a free, allowed way in:
    to research); search pages on X need a login, so only posts he links work today; GIF libraries with free keys.

@@ -531,6 +531,81 @@ def stock_videos(query, n=6):
     return got
 
 
+# ---------------------------------------------------------------- GIFs on the web (1.2.0)
+# The owner: "if you couldn't find a video on YouTube, you just search a high quality GIF ... a GIF is like an easy
+# way". GIPHY: a free key (keys.json "giphy"; 100 searches an hour), its official search API, MP4 copies of every GIF.
+# Tenor's API, the other big one, closed on 30 June 2026 (docs/research.md, section 19).
+
+GIPHY_LOOP_S = 12.0          # a GIF lasts 2-5 s; its copy is looped to at least this (the words about it often last longer)
+GIPHY_RATING = 'pg-13'
+
+
+def giphy(query, n=4):
+    """GIFs for a search: [{id, file, title, author, official, height, url}], each kept as an MP4 looped to at least
+    GIPHY_LOOP_S seconds. [] without a key, or when GIPHY can't be reached."""
+    import math
+    k = keys().get('giphy')
+    if not k:
+        return []
+    try:
+        j = json.loads(_get('https://api.giphy.com/v1/gifs/search',
+                            {'api_key': k, 'q': query, 'limit': n, 'rating': GIPHY_RATING, 'lang': 'en'}))
+    except Exception:
+        return []
+    folder = library() / 'giphy'
+    folder.mkdir(parents=True, exist_ok=True)
+    out = []
+    for g in j.get('data') or []:
+        imgs = g.get('images') or {}
+        best = imgs.get('original') or {}
+        src = best.get('mp4') or (imgs.get('original_mp4') or {}).get('mp4')
+        gid = str(g.get('id') or '')
+        if not src or not re.fullmatch(r'[A-Za-z0-9]+', gid):
+            continue
+        f = folder / f'{gid}.mp4'
+        if not f.exists():
+            raw = folder / f'{gid}.raw.mp4'
+            try:
+                raw.write_bytes(_get(src, timeout=120))
+                r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(raw)],
+                                   capture_output=True, text=True, encoding='utf-8', errors='replace')
+                once = float((r.stdout or '0').strip() or 0)
+                loops = max(0, math.ceil(GIPHY_LOOP_S / once) - 1) if once > 0 else 0
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', str(loops), '-i', str(raw), '-an',
+                                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
+                                '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', str(f)], check=False)
+            except Exception:
+                pass
+            raw.unlink(missing_ok=True)
+            if not f.exists():
+                continue
+        user = g.get('user') or {}
+        author = user.get('display_name') or g.get('username') or 'GIPHY'
+        official = is_official(author, g.get('title'), bool(user.get('is_verified'))) or \
+            is_official(g.get('username'), g.get('title'), bool(user.get('is_verified')))
+        try:
+            height = int(best.get('height') or 0) or None
+        except ValueError:
+            height = None
+        title = f"GIF on GIPHY: {g.get('title') or query} (by {author})"
+        remember(f'giphy:{gid}', source='giphy', url=g.get('url'), title=title, author=author, official=official,
+                 height=height, file=str(f.relative_to(library())),
+                 licence=OFFICIAL_LICENCE if official else 'a GIF on GIPHY: copyright with its owner, unclear')
+        out.append({'id': f'giphy:{gid}', 'file': str(f), 'title': title, 'author': author, 'official': official,
+                    'height': height, 'url': g.get('url')})
+    return out
+
+
+def best_height(vid):
+    """The best picture height a YouTube video has (one look at its list of formats; kept in the index)."""
+    a = index()['assets'].get(f'yt:{vid}') or {}
+    if a.get('height'):
+        return a['height']
+    r = ytdlp('--skip-download', '--print', '%(height)s', f'https://www.youtube.com/watch?v={vid}', timeout=120)
+    h = ((r.stdout or '').strip().splitlines() or [''])[-1]
+    return int(h) if h.isdigit() else None
+
+
 # ---------------------------------------------------------------- your meme folder
 
 MEDIA_EXT = ('.gif', '.mp4', '.webm', '.mov', '.png', '.jpg', '.jpeg', '.webp')

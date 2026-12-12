@@ -345,7 +345,7 @@ everything again with no Claude usage.
   never stays over his face after the clip it names has gone. Settings `titles_follow_footage`: `false` = the card's
   length from the word, as before.
 - **The words:** Claude writes the exact text and spelling (film titles as officially written; Hindi
-  names in Roman or Devanagari letters, as you prefer: a setting in "My preferences" in `CLAUDE.md`).
+  names in Roman or Devanagari letters, as you prefer: a line in your preferences, `CLAUDE.local.md`).
 - **The look:** ClipKaro's fonts and look, or **your brand font** (0.6.0: a `.ttf` / `.otf` in the brand
   folder's `fonts/`, a Bold one first, or settings `brand_font`; Hindi text keeps Poppins when your font has
   no Hindi letters, checked letter by letter); inside the safe area (a margin from the frame's edges, so

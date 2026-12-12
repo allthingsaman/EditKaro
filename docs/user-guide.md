@@ -145,7 +145,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | **"clean up, keep the edit"** / **"delete the whole project"** | the clean-up (Claude shows the list and sizes first) |
 | "what would a clean-up delete?" | the list with sizes; nothing is deleted |
 | "let me review it" | the review studio in your browser (it makes its own small video to play) |
-| "add to my preferences: ..." | a line in CLAUDE.md, followed every time |
+| "add to my preferences: ..." | a line in `CLAUDE.local.md` (private), followed every time |
 
 ## Keep your laptop happy: disk space and memory
 Video work is heavy. These habits avoid a full disk and crashes:
@@ -170,7 +170,8 @@ Video work is heavy. These habits avoid a full disk and crashes:
   time) and the B-roll it finds.
 - **Captions** come as a file (`resolve/captions.srt`): in Resolve File → Import → Subtitle; on YouTube Subtitles →
   Upload file.
-- **Your preferences:** "add to my preferences: ..." and Claude follows it every time (CLAUDE.md, "My preferences").
+- **Your preferences:** "add to my preferences: ..." and Claude follows it every time (`CLAUDE.local.md`: yours,
+  on this computer only; EditKaro's own defaults are in CLAUDE.md, "My preferences").
 
 ## If something goes wrong
 | What you see | What to do |

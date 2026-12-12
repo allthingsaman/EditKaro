@@ -30,7 +30,8 @@ per sentence (the planner) and contact sheets (the judge).
 - **Corner pictures (1.1.0):** where his face and hands tell the joke, the planner uses `"layout": "corner"`
   (small, in a corner; his face stays). Plan several in a row in alternating corners, away from his hands.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
-  (stock video). Without them those sources are skipped. Ask the owner the first time a key would help.
+  (stock video), `giphy` (1.2.0: GIFs when no video has the moment; developers.giphy.com, "Create an API key", free,
+  100 searches an hour). Without them those sources are skipped. Ask the owner the first time a key would help.
 
 **The owner's rules for clips (1.2.0, the playbook's 10a-10c and 12a):** every character or person he names gets a
 picture; a described event gets that exact scene, a person he only introduces gets footage in the video's mood
@@ -56,10 +57,16 @@ until it prints no PROBLEM (fix plan.json: a `say` not found in its line, a miss
 ```
 python run.py broll <project>
 ```
-For every item: official trailers and scenes on YouTube (other creators' reviews and reactions are skipped),
-Wikimedia Commons pictures, TMDB stills, stock clips, the owner's meme folder; each source's frames are fingerprinted
-once (the asset library) and the best moments found. It writes `broll/finds.json`, contact sheets and
-`broll/judge-NN.txt`. Tell the owner how many items and roughly how long (a few minutes per new trailer).
+For every item, **the ladder** (1.2.0, the owner: "the first option is YouTube official source or fan made edits or
+anything. Then GIF is an easy way out"): his links (`sources`), official trailers and scenes on YouTube; nothing clear
+yet: fan edits and scene packs of the character or actor (`subject.who`; other creators' reviews and reactions are
+always skipped); still nothing clear: GIFs from GIPHY (with the `giphy` key); then Wikimedia Commons pictures, TMDB
+stills, stock clips; a GIF slot: the owner's meme folder, else GIPHY. Each source's frames are fingerprinted once (the
+asset library), the best moments found, and each found video's quality measured once (its height, sharp or soft, a
+watermark's corner: the judge reads it; a soft or marked source ranks a little behind a clean one). It writes
+`broll/finds.json`, contact sheets and `broll/judge-NN.txt`; an exact scene not clearly found also gets a sheet of
+**every shot** of its best official or linked video (at most 5.5 minutes), so the judge finds a moment the matching
+missed. Tell the owner how many items and roughly how long (a few minutes per new trailer).
 An interrupted search goes on where it stopped; a search with nothing new keeps the judges' answers.
 If it prints YouTube's sign-in check ("confirm you're not a bot"), give the owner the cookies-file steps it prints
 (docs/user-guide.md, "YouTube asks you to sign in"; about 2 minutes, once) and run the search again after.
@@ -81,11 +88,23 @@ names the character he talks about. Never a role where the actor plays a child, 
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
 
+**He says the moment is in a video you have** ("Thor's look is in the Doomsday teaser"; the judge said none):
+`python run.py broll <project> --look P14` (no new search): a sheet of every shot of that item's best official or
+linked video, with seconds; one judge for `broll/judge-look-NN.txt`; its answer replaces the old one; then `--place`.
+Never tell him a moment isn't there before every shot was looked at.
+
+**Where is it? (a scene not found in any video you have)**: before a purple card on a must-have scene, find out
+where it is: a web search for the scene ("Avengers Doomsday trailer Thor Stormbreaker Doctor Doom two fingers"),
+which official video holds it and at what time (news pages and fan sites name the trailer and the second). Add that
+video's link to the item's `"sources"` in plan.json and run `--again <item>`: its whole-video sheet follows by itself.
+Tell the owner in one line where it was found.
+
 **No clip shows that moment** (the judge says none, or only a part of the explanation; the owner, 2026-12-12: "if you
 couldn't find a video on YouTube, search a high quality GIF, Vader and Obi-Wan clashing their lightsabers"): first
 look at the scene uploads the search kept but ranked low (dark scenes rank below bright trailer shots; give a good one
-to the item as `"sources"` and search it again), then look for a GIF of that exact moment on the web (official
-accounts first, the biggest version, at least 480p; look at its frames before using it). Put it in
+to the item as `"sources"` and search it again), then look for a GIF of that exact moment (the search's GIF step does
+it by itself with the `giphy` key; without one, or when its GIFs miss: on the web, official accounts first, the biggest
+version, at least 480p; look at its frames before using it). Put it in
 `output/<project>/mine/<item>.gif` (it loops for the whole explanation), tell the owner where it came from and its
 size, and run `--place`. A GIF is mostly 480p: soft full screen in a 4K video, so say so.
 
@@ -105,7 +124,9 @@ After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --pl
 How many placed, the `NOTE face first` lines it printed (a minute mostly clips, a long run of clips: bring his face
 back; his rule: the face stays the main picture, about 60 %), how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
 `preview.mp4`, `todo.md`, `credits.md`. For each one still needed, `todo.md` names the file to drop into `mine/`
-(then `broll --place`), and for things and places (never a real film or person) a ready prompt for an AI video tool. Warn once about copyright (studio clips can get a Content ID claim;
+(then `broll --place`) and, for a film, a person or a GIF slot, ready search links (YouTube, GIPHY, X, Google
+Images: he finds the rarest clips himself; his link back to you, `--again`); for things and places (never a real
+film or person) a ready prompt for an AI video tool. Warn once about copyright (studio clips can get a Content ID claim;
 `credits.md` has the description text). Never claim more than was placed.
 
 ## Never

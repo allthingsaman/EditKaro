@@ -178,7 +178,7 @@ In Resolve the button then makes new timelines next to the old ones ("v0 ... (2)
 old "v1" stay there; say so.
 
 When the owner corrects a decision in a way that is a pattern ("never cut my 'toh dosto'"), offer to
-add it to "My preferences" in CLAUDE.md, in his own words.
+add it to his preferences in `CLAUDE.local.md` (private; CLAUDE.md, "My preferences"), in his own words.
 
 ## 7. After Resolve: the video to upload, then the clean-up (0.12.0)
 The owner finishes and exports in Resolve, maybe days later. EditKaro can't see inside Resolve; it looks for the file.

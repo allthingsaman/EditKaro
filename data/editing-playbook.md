@@ -2,7 +2,12 @@
 
 The rules Claude follows on every edit, for any kind of video. Short and actionable; the reasons and sources are in
 `docs/knowledge/` (cutting, genres, picture, sound; researched 24 Nov 2026). Numbers are starting points: the
-owner's rules (`rules.md`) come first, then a style card that fits the video, then this playbook.
+owner's preferences (`CLAUDE.local.md`) and rules (`rules.md`) come first, then a style card that fits the video, then
+this playbook.
+
+**"The owner, 2026-12-12"** marks a rule learned from EditKaro's first creator, over seven review rounds of his first
+full edit (`docs/knowledge/broll-research.md`, section 6). They are EditKaro's defaults for every creator now; anyone's
+own preferences come first.
 
 **How to use it:** read "Universal", then the section for this video's kind (project.json `"genre"`, set at the start;
 see "Which kind of video"). Mixed videos are normal (a review vlog, a podcast with a screen share): follow the playbook
@@ -56,9 +61,11 @@ the numbers below apply.
 7. **Keep the breath before a sentence**; lower a loud breath rather than delete it.
 8. **A line said twice: keep the last complete, fluent take** (right about 95 % of the time); choose an earlier take
    only when it is clearly better (energy, no stumble), and say why. Even a short line said twice in a row that could
-   pass for emphasis ("and there is endless possibilities. And there is endless possibilities."): the owner repeats
-   to get it right, not for emphasis, so keep the last (his preference). The cold open and every later use of that
-   passage come from the cut, so they follow it.
+   pass for emphasis ("and there is endless possibilities. And there is endless possibilities."): most creators who
+   record in one take never say "retake", they just say the line again to get it right, so keep the last (EditKaro's
+   first creator works this way). **A fumble the creator calls intentional stays** ("that was intentional", "maine
+   jaan-boojh ke bola"): a joke may live in it. The cold open and every later use of that passage come from the cut,
+   so they follow it.
 
 ### Jump cuts
 9. On YouTube talking heads jump cuts are fine if they look deliberate; in documentary or serious pieces, cover them.

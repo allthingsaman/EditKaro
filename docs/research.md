@@ -848,3 +848,49 @@ stretch with no one in front of the camera (a laptop shot: the model finds the f
 the model looks at every other frame (the frames between get the outline of both sides): about 0.21 s a frame on
 the processor (80 minutes for the 6 minutes of 4K 60 fps doom-team uses), 0.104 s with the graphics card (40). The phone's frames come a little unevenly (up to 0.15 s off their number in a 10-minute file),
 so the copy is laid out by time, as the edit copies are: the picture stays with the voice.
+
+## 19. The B-roll researcher: fan edits, GIFs, quality, looking harder (1.2.0, 12 Dec 2026)
+
+The owner, after his first full edit: "the first option is YouTube official source or fan made edits or anything. Then
+GIF is an easy way out"; and "do not select a low-quality clip just because its content is relevant"; and the Thor
+moment he knew was in the Doomsday trailer, that the search said wasn't there until every shot was looked at.
+
+**The ladder** (`broll.search_item`): his links and official videos first, as before; when nothing clear was found
+(no shot stands out), fan edits and scene packs of the character or actor (`subject.who`, two searches of two videos
+each; other creators' reviews and reactions are still left out by their titles; settings `broll_fan_material: false`
+skips this step); then GIFs; then pictures; then a purple card. Each step runs only when the one before found nothing
+clear, so a video with official clips costs no extra searches.
+
+**GIFs: GIPHY.** Looked up the current options (12 Dec 2026):
+- **Tenor's API** (Google): switched off on 30 June 2026. Gone.
+- **GIPHY's API**: a free key in a minute (developers.giphy.com), 100 searches an hour (more than any one video
+  needs), every GIF also as an MP4, a rating filter, and each GIF's uploader with a "verified" mark: a studio's own
+  account (Marvel Entertainment) counts as official through the same list of official channels as YouTube. Chosen.
+- **KLIPY** (a newer free API): its free plan puts ads among the results and its terms for use in videos were unclear.
+  Not used.
+
+A GIF lasts 2-5 s; EditKaro keeps its MP4 looped to at least 12 s (`library/giphy/<id>.mp4`), so it can cover a whole
+explanation. GIFs are mostly 270-480 pixels high: soft full screen in a 4K video. The judge sees the height and prefers
+a sharp clip; a GIF is for when no clip has the moment.
+
+**Quality, measured** (`editkaro/quality.py`, once per source on its 360p search copy, a second or two):
+- *Height:* the best picture the source has, from YouTube's own list of formats (one look, kept in the library).
+- *Sharp or soft:* how much fine detail each frame keeps against itself at half size. A plain sharpness number was
+  tried first and failed: dark trailers scored low whatever their real sharpness. Measured this way on the library's
+  real sources, sharp ones gave 0.19-0.30; the same sources blown up from half size or less gave under 0.16. Soft
+  means under 0.16.
+- *A watermark:* edges that stay in one place in a corner (in 70 % of 16 frames spread over the video) while the
+  picture changes, after cutting away black bars. A made-up logo inside the picture was found at 0.6-2.3 % of its
+  corner; the real trailers and fan edits in the library showed none. A source whose middle stands still too (an
+  interview's room) is not judged.
+A soft, marked or low (under 720p) source counts half a step less sure than a clean one, so between two right shots
+the clean one comes first; a clearly found match keeps its place.
+
+**Looking harder (the Thor lesson).** The matching compares each shot of a trailer with words ("a blond hero with an
+axe in lightning"); in a fast trailer full of lightning, the right shot can rank below others. When an exact scene is
+not found clearly, the judge now also gets one sheet with every shot of its best official video (or the owner's own
+link), in order, each frame labelled with its seconds (up to 5.5 minutes: 80 frames a sheet, long shots every 3 s). On
+his Doomsday trailer the sheet shows Thor's charge and Doom stopping it at 93.6-99.3 s, the moment that earlier took a
+web search and two hand-made sheets. `broll --look P14` makes the sheet for any item without a new search (when the
+creator says "it's in that trailer"); for a scene in no video yet, the broll skill searches the web for which official
+video holds it, adds that link to the item, and searches it again: its whole-video sheet follows by itself.

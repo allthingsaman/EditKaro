@@ -90,41 +90,21 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
 - Keep the docs (`docs/`, start at `docs/README.md`) in sync with behaviour and options, in simple words.
 - Code copied from ClipKaro says so at the top of the file. Don't import across the two repos:
   EditKaro stands alone.
-- When the owner asks to add something to his preferences, add it as a new line under "My
-  preferences" below, in his own words.
+- When the owner asks to add something to his preferences, add it as a new line in `CLAUDE.local.md` (private,
+  git-ignored; make it from "My preferences" below the first time), in his own words. A lesson that would help every
+  creator goes into the playbook too (ask him first: rule 2).
 
 ## My preferences
-The personal wishes of whoever uses this copy of EditKaro. Claude follows them every time, unless a
-message says otherwise. Change them freely, or ask Claude: "add to my preferences: ...".
-Examples: "never cut my intro 'Namaste dosto'", "keep pauses shorter", "my videos are in Hinglish".
+The personal wishes of whoever uses this copy of EditKaro live in **`CLAUDE.local.md`** in this folder (private: on
+this computer only, never on GitHub; Claude Code reads it by itself every session). Claude follows them every time,
+unless a message says otherwise, and they come before EditKaro's defaults. Ask Claude: "add to my preferences: ...",
+and it adds a line there in your words (making the file the first time). Examples: "never cut my intro 'Namaste
+dosto'", "keep pauses shorter", "my videos are in Hinglish", "I finish my edits in DaVinci Resolve on Windows".
 
-- My videos are usually in Hinglish (Hindi + English), recorded in one long take.
-- I finish my edits in DaVinci Resolve on Windows (it reads my videos directly; edit copies, when needed: DNxHR SQ).
-- clean.mp4 gets the jump zoom (a subtle zoom on every other piece).
-- I don't say "retake". When a line is repeated, the last one is the one I accepted.
-- After a hook from later in the video, the video starts from where it actually starts: on that hard gap, a TV beep
-  (colour bars), not a simple whoosh or transition (my example: settings.local.json "cold_open_break").
-- When you show a clip at an explanation, match it to the explanation: about 5 seconds of explaining, about 5 seconds
-  of clip, not 2. The full line gets the clip ("we have seen in Star Wars ... Darth Vader versus Obi-Wan": the whole
-  line), and the clip shows what I explain (Obi-Wan and Darth Vader both).
-- If you can't find a video on YouTube for that moment, search a high quality GIF of it (like Vader and Obi-Wan
-  clashing their lightsabers, or Joker and Batman).
-- Use the links I give you (character-specific references): I find them with effort.
-- Text that credits a clip (a film's title) shows only while that clip is on screen; my picks (#1, #2 with the
-  character's name) can stay while I talk.
-- If we are talking about any specific character name in the video, we should add a B-roll for that.
-- If the background is not purely plain, apply the blur filter by default; only when I ask not to add it, don't. Only
-  on my videos in which I speak in front of the camera, never on B-roll; it shouldn't blur my body edges.
-- My talking-head footage should remain the primary visual. B-roll supports my narration, it doesn't replace my
-  presence (my accepted edit: my face about 60 % of the time; not a movie compilation with my voice behind it).
-- If I am describing a specific event, action, confrontation or movie scene, show that exact footage. If I am simply
-  discussing or introducing a character, choose footage that matches the mood of the video: cute, funny, charming,
-  aesthetic or behind-the-scenes (in a playful video, never crying or grim scenes).
-- When I explain something funny, my face, expressions and hand movements stay on screen: small pictures around me,
-  not a full-screen clip over me.
-- Some fumbles are on purpose: when I say so in the video ("that was intentional"), keep them.
-- When I ask for a change in a part that also plays in the hook, change only the part I point at; the hook stays as
-  it was. Keep what I said was good.
-- Don't hold back to official trailers: fan edits, scene packs, ads, behind-the-scenes and the actor's other shows are
-  fine (adults only, never a child role). A clip starts and ends on its subject: no "Marvel Studios" logo in it.
-- A soundtrack at the end must be heard: about as loud as my voice.
+**What EditKaro already knows** (its defaults for everyone, learned from its first creator's edits: the playbook's
+rules 8, 10-12a, 17, 19, 25a and 27a, the B-roll planner and judge): a repeated line keeps its last take, and a fumble
+called intentional stays; every named character or person gets a picture; a described scene gets that exact scene, a
+person only introduced gets footage in the video's mood; a clip lasts as long as its explanation; the face stays the
+main picture (about 60 %), small pictures beside it on jokes; the search goes the creator's links, official videos,
+fan edits and scene packs, then GIFs; a clip starts and ends on its subject; a film's title shows only with its clip;
+a busy room behind the speaker is blurred; a song at the end is heard; a change touches only the part pointed at.

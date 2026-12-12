@@ -51,7 +51,10 @@ That's all you type, in Claude Code. A few minutes later:
 
 1.2.0 (12 Dec 2026) carries what the first full edit of a real video taught: seven rounds of the owner's notes became
 rules (every character he names gets a picture, the exact scene when he describes one, his face first) and features
-(effects over the picture, the room behind him blurred on the graphics card, on by default when it isn't plain).
+(effects over the picture, the room behind him blurred on the graphics card, on by default when it isn't plain). Its
+B-roll researcher searches like a creator: official videos, then fan edits and scene packs, then GIFs; it measures
+every find's quality, and looks through every shot of a trailer when a scene isn't found. All of it is built in, so
+every creator who installs EditKaro starts with it; your own wishes go in your private `CLAUDE.local.md`.
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

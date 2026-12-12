@@ -27,8 +27,35 @@ Everything of 1.1.0-1.1.5 is in it; new:
   logo); a change asked for a passage that also plays in the hook changes only where he points; what he praised
   stays; a song that ends the video is heard; some fumbles are on purpose when he says so. The learning note
   (`docs/knowledge/broll-research.md`, section 6) keeps what each of his seven looks taught.
+- **The B-roll researcher** ("I want you to make EditKaro in a way anyone who will use it has this much of knowledge
+  already installed ... a researcher which researches B-roll from the internet. The first option is YouTube official
+  source or fan made edits or anything. Then GIF is an easy way out"):
+  - **the ladder**: his links and official videos first; when no shot stands out, fan edits and scene packs of the
+    character or actor (the planner's new `subject.who`, "Jean Grey (Famke Janssen)"; or its `fan_search`); then
+    GIFs from **GIPHY** (`assets.giphy`, a free key in keys.json `"giphy"`; looped to 12 s; a studio's verified account
+    counts as official; "GIFs via GIPHY" in the description credits); then pictures; then a purple card. A GIF slot
+    whose feeling has no file in the meme folder gets GIPHY's GIFs too. Tenor's API, the other one, closed on 30 June
+    2026 (`docs/research.md`, section 19);
+  - **quality on every find** (`editkaro/quality.py`, "do not select a low-quality clip just because its content is
+    relevant"): its best height, sharp or soft (fine detail against itself at half size; a blown-up picture reads under
+    0.16), a channel's logo in a corner; the judge reads "1080p, sharp, a mark top-right", and a soft, marked or
+    under-720p source ranks half a step behind a clean one (a clear match keeps its place);
+  - **looking harder, the Thor lesson** ("you said it is not ... then you watched that video yourself and found Thor
+    ... optimize that"): an exact scene not found clearly also gets a sheet with every shot of its best official or
+    linked video (up to 5.5 minutes, each frame with its seconds); on his Doomsday trailer it shows Thor's charge and
+    Doom stopping it at 93.6-99.3 s on one picture. `broll --look P14` makes it without a new search
+    (`judge-look-NN.txt`; its answer replaces the earlier one). The broll skill's "where is it?" step: a web search for
+    which official video holds a scene, its link on the item, `--again`;
+  - **`todo.md` search links** for each film, person or GIF slot still missing: YouTube, GIPHY, X, Google Images.
+- **His preferences in his own file** (open source: "it's not just my preference"): his "My preferences" lines moved,
+  word for word, to `CLAUDE.local.md` (git-ignored; Claude Code reads it by itself next to CLAUDE.md; copy it to a new
+  computer). CLAUDE.md now explains where a user's preferences go, and lists what EditKaro already knows for everyone;
+  the playbook says its dated rules came from its first creator and are the defaults now; rule 8 for every creator
+  (the last take wins when nobody says "retake"; a fumble called intentional stays).
 - Tests: the two that failed only on his computer now pass there (one looked in his real Downloads folder; one needed
-  a Windows right to make a folder link, now a junction, which needs none and is what the clean-up must handle).
+  a Windows right to make a folder link, now a junction, which needs none and is what the clean-up must handle); the
+  researcher's (`tests/test_researcher.py`: the ladder, GIPHY with the network faked, quality on made-up videos, the
+  whole-video sheet and `--look`, the search links).
 
 ## 1.1.5 (2026-12-12): the background behind you blurred, the song at the end heard
 The owner's seventh look at doom-team in Resolve (three screenshots).

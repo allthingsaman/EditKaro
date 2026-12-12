@@ -23,7 +23,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "remove the bit where I say 'phone band karo'" | Claude finds the words and removes them |
 | "that word is wrong: 'Ravn' should be 'Ravan'" | the transcript is fixed everywhere |
 | "make the Resolve copies" / "kept parts only" | the edit copies for DaVinci Resolve on Linux (Claude shows the size first) |
-| "add to my preferences: never cut my intro" | a new line under "My preferences" in CLAUDE.md, followed every time |
+| "add to my preferences: never cut my intro" | a new line in `CLAUDE.local.md` (yours, private, never on GitHub), followed every time |
 | "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
 | "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
 | "let me review it" / "open the studio" | Phase 5: the review page in your browser: play, approve, swap or remove every decision; Apply, Undo |
@@ -269,18 +269,28 @@ python run.py broll <project> --check    # the plan's words are found and kept; 
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
 python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
                                                 #   (1.1.0: only at the items searched again; the other answers stay)
+python run.py broll <project> --look P14        # 1.2.0: no new search; the judge looks through every shot of P14's
+                                                #   best official (or your linked) video: "it IS in that trailer"
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
                                          #   (1.2.0: NOTE face first: a minute over 60 % clips, 10 s of clips in a row)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
 python run.py broll --library [--clean]  # the asset library: size; remove expired / over-the-limit items
 ```
-Where things come from (in order, per item): the film you review (its official trailers and teasers on YouTube,
-TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting (Wikimedia Commons), a
-place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIF slot, a blue marker).
+Where things come from (in order, per item): your own links first; the film you review (its official trailers and
+teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
+(Wikimedia Commons), a place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIPHY
+GIF, or a GIF slot, a blue marker). **1.2.0, the ladder:** when nothing official shows a film's or a person's moment
+clearly, fan edits and scene packs of that character or actor come next, then GIFs from GIPHY (with its free key),
+then pictures, then a purple card. Each found video's quality is measured once (its height, sharp or soft, a channel's
+logo in a corner): the judge reads it and prefers a clean, sharp clip. An exact scene not found clearly also gets a
+sheet with every shot of its best official video, so the judge finds a moment the search missed.
 Other creators' reviews and reactions are never used. A weak or unsure match is never placed: it gets a purple
-marker, a `todo.md` line, and goes into `resolve/candidates.otio` so you can drag it in if you like it.
-Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "..."}`.
+marker, a `todo.md` line (1.2.0: with ready search links: YouTube, GIPHY, X, Google Images; send Claude the link you
+like), and goes into `resolve/candidates.otio` so you can drag it in if you like it.
+Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "...",
+"giphy": "..."}`. The GIPHY key (1.2.0): developers.giphy.com, sign in, "Create an API key" (free, about a minute;
+100 searches an hour, plenty for one video).
 After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
 A B-roll is at least 1 s long, but trailers cut fast: when the right shot is shorter (or the plan asks for a quick
 burst), it goes in as a flash, down to 0.4 s (1.1.0; settings `broll_flash`).
@@ -462,7 +472,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `titles_follow_footage` | `true` | 1.1.0: a film's title shows exactly while that film's clips are on screen, and is left out when they never show; `false`: 3-4 s from the word (as before) |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
-| `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); `false`: never (as before) |
+| `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |

@@ -41,11 +41,20 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
 
 1. Read your `judge-NN.txt` in full. For each item it gives: its id, the time, what the viewer should see (`what`),
    what else is acceptable (`also_ok`, or "only the exact moment"), what the owner says there, the length, and its
-   candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, and how
-   strongly it matched (z: 3 or more stands out clearly).
+   candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, how
+   strongly it matched (z: 3 or more stands out clearly) and its quality ("1080p, sharp, a mark top-right": soft
+   means an old or blown-up picture; a mark is a channel's logo in that corner). Sources come in this order of
+   preference: the owner's own links, official videos, fan edits and scene packs, then **GIFs** ("a GIF on GIPHY":
+   a short loop; fine for a reaction or a well-known moment when no video shows it).
 2. Look at each sheet the file names. Each candidate shows two pictures: the start and the end of its trim. A clip
    that must last longer than its matched moment (the ITEM line says "the clip lasts until these words") shows
    **four pictures across the whole stretch it would play** instead (their source seconds above each one).
+   **WHOLE lines (1.2.0, "look harder"):** when the exact moment wasn't found clearly, the file also names a sheet with
+   **every shot of one source** (an official trailer, or the owner's link), in order, each frame labelled with its
+   seconds ("93.6-95.8"). Look through all of it: the moment the owner described may be there even when no candidate
+   above shows it (in the owner's first video, Thor's charge at Doctor Doom was at 1:35 of the trailer, and the
+   matching had missed it). If it is there, pick that candidate with `in`/`out` in those seconds, the item's length
+   apart, on the moment itself (it may be far from the candidate's own time).
 3. For each item decide:
    - the candidate that clearly shows `what` (or what `also_ok` allows), **from the right film** (check the source
      title and what you see: costumes, actors, the look of the film);
@@ -61,7 +70,8 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
      `"sure": false`. It never goes on the timeline; it waits in `candidates.otio` for the owner. An unofficial or
      fan-made source that clearly shows the right thing is `"sure": true` (the rule above).
 4. Quick-check items (one picture each, already strong and official): `ok`, or reject with a reason.
-5. Write `judge-NN.json` next to it:
+5. Write `judge-NN.json` next to it (`judge-look-NN.txt` -> `judge-look-NN.json`: its answers replace the earlier
+   ones about those items):
 
 ```json
 {"picks": [

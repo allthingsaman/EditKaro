@@ -46,6 +46,18 @@ In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.
   plain, without asking (say "no blur" when you don't want it). Every character you name gets a picture, the exact
   scene when you describe one, a cheerful clip when you only introduce someone (in a fun video), and your face stays
   on screen about 60 % of the time. Note where it gets one of these wrong.
+- [ ] 🧪 **The B-roll researcher, your next video** (first make the free GIPHY key: developers.giphy.com, "Create an
+  API key", then put it in `~/.cache/editkaro/keys.json` as `"giphy": "..."`, or give it to Claude): where no
+  official clip has a character's moment, a fan edit or scene pack of that character comes next, then a GIF. Note
+  any clip that looks soft or has a channel's logo over the subject.
+- [ ] 🧪 **"It IS in that trailer":** when Claude says a moment wasn't found and you know where it is, say so; Claude
+  runs `broll --look <item>` (a sheet of every shot of that trailer) instead of searching by hand.
+- [ ] 🧪 **`todo.md`** has search links (YouTube, GIPHY, X, Google Images) for each purple card: click one, and send
+  Claude the link you like.
+- [ ] 🧪 **Your preferences are in `CLAUDE.local.md`** now (only on this computer): say "add to my preferences: ..."
+  once and check the new line lands there. On a new computer, copy that file too.
+- [x] ✅ **Thor, looked for harder:** on your Doomsday trailer, the new sheet of every shot shows Thor's charge and Doom
+  stopping it at 93.6-99.3 s, on one picture (the moment that took a web search and two hand-made sheets before).
 - [x] ✅ **The blur on the graphics card:** 6:10 of talking clips in 34 minutes (80 on the processor), the picture
   the same to the bit as the processor's; a stopped run went on where it stopped.
 - [x] ✅ **Face first check:** your accepted edit (40 % clips, 57 % in its busiest minute, 8 s the longest run) gets no
