@@ -615,7 +615,8 @@ def cold_open_skip(pdir, src):
     if not co or Path(src).name != 'preview.mp4':
         return []
     from .common import rate
-    return ['-ss', f"{float(co['len_f']) / float(rate(tl['fps'])):.3f}"]
+    from .timeline import front_frames
+    return ['-ss', f"{float(front_frames(tl)) / float(rate(tl['fps'])):.3f}"]
 
 
 def make_proxy(pdir, fmt='mp4'):

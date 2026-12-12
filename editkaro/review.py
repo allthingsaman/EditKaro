@@ -7,11 +7,12 @@
     ("keep 4", or tell Claude "keep #4");
   * at the end, "please check by watching": the 3-5 riskiest cuts.
 """
-from .common import fmt_ts
+from .common import fmt_ts, part_zero
 
 KIND_NAMES = {'retake': 'repeated lines (retakes)', 'restart': 'restarted sentences', 'fumble': 'fumbles and stutters',
               'cue': 'talking to yourself', 'unclear': 'unclear mumbles', 'extra': 'other removals (setup chatter ...)',
-              'manual': 'removed by hand', 'dead air': 'dead air at the start or end'}
+              'manual': 'removed by hand', 'dead air': 'dead air at the start or end',
+              'lone word': 'a lone "to"/"so" left by a removed take'}
 
 
 def risk(r):
@@ -34,7 +35,10 @@ def item(r, project):
     if len(parts) > 1:
         from .timeline import part_of
         k = part_of(parts, a)
-        where += f' (part {k + 1}: {fmt_ts(a - parts[k]["offset"])})'
+        if any(s.get('in') for s in parts):         # 1.1.0: lines were moved: the file's own name and second
+            where += f' ({parts[k]["name"]} at {fmt_ts(a - part_zero(parts[k]))})'
+        else:
+            where += f' (part {k + 1}: {fmt_ts(a - parts[k]["offset"])})'
     what = r['group'] or r['kind']
     if r.get('label'):
         what += f" take {r['label']}" if len(r['label']) == 1 and r['label'] != 'X' else f" {r['label']}"

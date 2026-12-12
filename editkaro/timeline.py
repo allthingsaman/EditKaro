@@ -12,8 +12,9 @@ The pause rules come from ClipKaro's clipper/cut.py (`jump_pieces`, `snap_range`
 """
 import bisect
 from fractions import Fraction
+from pathlib import Path
 
-from .common import FILLERS, norm_token, rate
+from .common import FILLERS, norm_token, part_zero, rate
 
 # ---- every threshold of the clean cut, in one place ----
 PAD_IN_SHARE = 0.6     # air kept before the next word = this share of "pad" (0.15 s for pad 0.25): a breath
@@ -58,6 +59,15 @@ def word_range(words, a, b, starts=None):
 
 # ---------------------------------------------------------------- removals -> regions to cut
 
+def half_inside(w, a, b):
+    """A word counts as inside a range when at least half of it is; a word with no length (the speech model
+    sometimes gives one, such as a lone "To,") when it is inside at all (1.1.0: it never counted, so it stayed)."""
+    d = w['e'] - w['s']
+    if d < 1e-3:
+        return a <= w['s'] <= b
+    return overlap(w['s'], w['e'], a, b) >= 0.5 * d
+
+
 def removed_mask(words, ranges):
     """[bool per word]: True when at least half of the word lies inside one of the ranges."""
     out = [False] * len(words)
@@ -65,9 +75,38 @@ def removed_mask(words, ranges):
     for a, b in ranges:
         lo, hi = word_range(words, a, b, starts)
         for i in range(lo, hi):
-            w = words[i]
-            if overlap(w['s'], w['e'], a, b) >= 0.5 * max(1e-3, w['e'] - w['s']):
+            if half_inside(words[i], a, b):
                 out[i] = True
+    return out
+
+
+LONE_WORDS = frozenset(('to', 'toh', 'so', 'aur', 'and', 'ya', 'phir', 'fir', 'then', 'matlab', 'yaani', 'lekin',
+                        'but', 'ok', 'okay', 'haan', 'acha', 'achha', 'accha'))
+LONE_PAUSE = 1.0       # the quiet on its other side, at least this long
+LONE_LONGEST = 0.6     # a lone word lasts at most this long
+
+
+def lone_words(words, gone, hold=()):
+    """1.1.0: a short connecting word ("to", "so", "aur") left alone between a removed take and a long pause (1 s or
+    more): the start or end of the take, not a line of its own. Kept, it leaves a flash of a piece or keeps the whole
+    pause (dead air). [[s, e, word], ...] to remove with the take. Never when the pause is kept on purpose or is
+    laughter (hold: [(a, b)])."""
+    out, n = [], len(words)
+    for i, w in enumerate(words):
+        if gone[i] or w['e'] - w['s'] > LONE_LONGEST or norm_token(w['w']) not in LONE_WORDS:
+            continue
+        took_before = i > 0 and gone[i - 1]
+        took_after = i + 1 < n and gone[i + 1]
+        prv = next((j for j in range(i - 1, -1, -1) if not gone[j]), None)
+        if took_before and not took_after and i + 1 < n and words[i + 1]['s'] - w['e'] >= LONE_PAUSE:
+            quiet = (w['e'], words[i + 1]['s'])
+        elif took_after and not took_before and prv is not None and w['s'] - words[prv]['e'] >= LONE_PAUSE:
+            quiet = (words[prv]['e'], w['s'])
+        else:
+            continue
+        if any(x < quiet[1] and quiet[0] < y for x, y in hold):
+            continue
+        out.append([w['s'], w['e'], w['w']])
     return out
 
 
@@ -78,22 +117,25 @@ def _between(lo, hi, want):
     return min(hi, max(lo, want))
 
 
-def removal_regions(words, removals, total, pad_out, pad_in):
+def removal_regions(words, removals, total, pad_out, pad_in, keep=(), max_pause=None, protect=()):
     """The stretches of the recording a set of removals takes out, snapped to whole words.
     removals: [{"range": [a, b], ...}] in recording seconds. -> [[a, b, removal index], ...] sorted.
 
     The words decide, not the exact numbers: a word at least half inside a removal goes, the others
     stay whole. Each edge then sits in the quiet between a kept word and a removed one, keeping
     pad_out of air after the kept word before, and pad_in before the kept word after. A removal with
-    no word inside (a cough, dead air) is cut as given, but never into a kept word."""
+    no word inside (a cough, dead air) is cut as given, but never into a kept word.
+    keep: [(a, b)] pauses Claude keeps on purpose (cut.json "keep_pauses"): an edge never reaches into one
+    (1.1.0: a beat after the last kept word, such as getting up and leaving after "bye bye", stays).
+    max_pause (1.1.0): a removal with no word inside, in a pause longer than this, takes the pause with it
+    (`_pause_around`; protect: laughter it never reaches into)."""
     gone = removed_mask(words, [r['range'] for r in removals])
     starts = [w['s'] for w in words]
     out = []
     for k, r in enumerate(removals):
         a, b = r['range']
         lo, hi = word_range(words, a, b, starts)
-        inside = [i for i in range(lo, hi) if gone[i] and
-                  overlap(words[i]['s'], words[i]['e'], a, b) >= 0.5 * max(1e-3, words[i]['e'] - words[i]['s'])]
+        inside = [i for i in range(lo, hi) if gone[i] and half_inside(words[i], a, b)]
         if inside:
             i0, i1 = inside[0], inside[-1]
             lo_w, hi_w = words[i0]['s'], words[i1]['e']
@@ -109,6 +151,11 @@ def removal_regions(words, removals, total, pad_out, pad_in):
                 end = _between(hi_w + EDGE_GAP, nxt['s'] - EDGE_GAP, nxt['s'] - pad_in)
             else:
                 end = min(total, max(b, hi_w + EDGE_GAP))
+            for x, y in keep:                          # a kept pause next to the removal stays whole
+                if start < y <= lo_w:
+                    start = max(start, y)
+                if hi_w <= x < end:
+                    end = min(end, x)
         else:
             # no word inside (a cough, dead air): the range as given, moved off any word it touches
             start, end = a, b
@@ -118,11 +165,35 @@ def removal_regions(words, removals, total, pad_out, pad_in):
                     start = w['e'] + EDGE_GAP
                 if w['s'] < end < w['e'] + INSIDE:
                     end = w['s'] - EDGE_GAP
+            if max_pause is not None:
+                start, end = _pause_around(words, gone, starts, start, end, max_pause, pad_out, pad_in,
+                                           list(keep) + list(protect))
         start, end = max(0.0, start), min(total, end)
         if end - start > 0.04:
             out.append([round(start, 3), round(end, 3), k])
     out.sort()
     return out
+
+
+def _pause_around(words, gone, starts, start, end, max_pause, pad_out, pad_in, hold):
+    """1.1.0: a removal with no word inside (a clap, a cough) sitting in a long pause takes the pause with it, as
+    the pause would have been shortened anyway (a removal between two words stops `pause_cuts` there): pad_out of
+    air stays after the kept word before, pad_in before the kept word after. Never into a kept pause or laughter
+    (hold); one over the removal itself leaves the removal as given."""
+    j = bisect.bisect_left(starts, end - INSIDE)
+    nxt = next((words[i] for i in range(j, len(words)) if not gone[i]), None)
+    prev = next((words[i] for i in range(j - 1, -1, -1) if not gone[i] and words[i]['e'] <= start + INSIDE), None)
+    if not prev or not nxt or nxt['s'] - prev['e'] <= max_pause:
+        return start, end
+    lo, hi = prev['e'] + pad_out, nxt['s'] - pad_in
+    for x, y in hold:
+        if x < end and start < y:
+            return start, end
+        if prev['e'] < y <= start:
+            lo = max(lo, y)
+        if end <= x < nxt['s']:
+            hi = min(hi, x)
+    return min(start, lo), max(end, hi)
 
 
 def head_tail(words, gone, total):
@@ -255,16 +326,21 @@ def to_frame(t, fps):
 
 def snap_pieces(stretches, sources, words):
     """Recording-time stretches -> pieces on each file's frame grid:
-    [{"part", "f_in", "f_out", "src_in", "src_out", "a", "b"}] (f_* in that file's frames). An edge that
-    rounding would push into a kept word moves out by one frame instead."""
+    [{"part", "f_in", "f_out", "src_in", "src_out", "a", "b"}] (f_* in that file's frames, src_* in that file's
+    seconds: a part that is a stretch of its file (1.1.0, `move`) starts at its "in"). An edge that rounding would
+    push into a kept word moves out by one frame instead."""
     out = []
     starts = [w['s'] for w in words]
     for a, b, k in split_at_parts(stretches, sources):
+        if b - a < MIN_PIECE and not any(w['e'] > a and w['s'] < b for w in
+                                         (words[i] for i in range(*word_range(words, a, b, starts)))):
+            continue            # a few silent frames left over where a kept pause crosses into the next file: a flash
         src = sources[k]
         fps = rate(src['fps'])
-        off = src['offset']
-        last = to_frame(src['duration'], fps)
-        f_in, f_out = to_frame(a - off, fps), min(last, to_frame(b - off, fps))
+        off = part_zero(src)                                # where the file starts, in recording time
+        first = to_frame(float(src.get('in', 0.0)), fps)
+        last = to_frame(float(src.get('in', 0.0)) + src['duration'], fps)
+        f_in, f_out = max(first, to_frame(a - off, fps)), min(last, to_frame(b - off, fps))
         near = [words[i] for x in (a, b) for i in range(*word_range(words, x - 0.5, x + 0.5, starts))]
         for w in near:
             if w.get('part', k) != k:
@@ -272,7 +348,7 @@ def snap_pieces(stretches, sources, words):
             ws, we = w['s'] - off, w['e'] - off
             t_in = float(f_in / fps)
             if ws + INSIDE < t_in < we and ws < a - off + 1e-3:
-                f_in = max(0, f_in - 1)                      # rounded into the word it starts before
+                f_in = max(first, f_in - 1)                  # rounded into the word it starts before
             t_out = float(f_out / fps)
             if ws < t_out < we - INSIDE and we > b - off - 1e-3:
                 f_out = min(last, f_out + 1)
@@ -349,6 +425,72 @@ def clean_time(pieces, t, tl_fps):
 # ---------------------------------------------------------------- the cold open (0.7.0)
 
 IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
+BREAK_S = 1.0               # 1.1.1: EditKaro's own TV break: colour bars, a beep from 0.1 s
+BREAK_VERSION = 1           # (a new look: a new file in the cache)
+
+
+def tv_break_file():
+    """EditKaro's own TV break (1.1.1): 1 s of colour bars with a little noise and a 1 kHz beep, made once by ffmpeg
+    into the cache. -> its path, or None when ffmpeg can't make it."""
+    import subprocess
+    from .common import CACHE
+    out = CACHE / f'tv-break-v{BREAK_VERSION}.mp4'
+    if out.exists() and out.stat().st_size > 0:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    beep = r"if(between(t\,0.1\,0.95)\,0.22*sin(2*PI*1000*t)\,0)"
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'smptehdbars=s=1920x1080:r=30:d={BREAK_S}',
+                        '-f', 'lavfi', '-i', f'aevalsrc={beep}:s=48000:d={BREAK_S}', '-vf', 'noise=alls=14:allf=t,format=yuv420p',
+                        '-ac', '2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-c:a', 'aac', '-b:a', '192k',
+                        '-shortest', str(out)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return out if r.returncode == 0 and out.exists() and out.stat().st_size > 0 else None
+
+
+def cold_open_break(tl_fps, quiet=False):
+    """1.1.1 (the owner, 2026-12-12: "we have used a hook from later on in the video, but after that hook we want to
+    start our video from where it actually starts. So in between there is a hard gap, and on that hard gap we just
+    cannot add a simple whoosh sound or simple transition: we need that beep, that television beep"): what plays
+    between the cold open and the video's real start. settings "cold_open_break": "tv" (EditKaro's own: colour bars
+    and a beep, 1 s), the path of a video of yours with its sound (his: colour bars with a beep), or false (a straight
+    cut, as before 1.1.1). -> {'path', 'fps', 'duration', 'len_f', 'yours'} or None."""
+    from .common import probe, settings
+    want = settings().get('cold_open_break', 'tv')
+    if want in (False, None) or str(want).strip().lower() in ('', 'false', 'none', 'off', 'no'):
+        return None
+    path, yours = None, False
+    if str(want).strip().lower() != 'tv':
+        f = Path(str(want)).expanduser()
+        if f.exists():
+            path, yours = f, True
+        elif not quiet:
+            print(f'   ! settings "cold_open_break": {want} not found: EditKaro\'s own TV break instead')
+    path = path or tv_break_file()
+    if not path:
+        return None
+    try:
+        info = probe(str(path))
+        dur = float(info['duration'])
+    except Exception:
+        return None
+    fps = info.get('avg_frame_rate') or info.get('r_frame_rate') or '30/1'
+    return {'path': str(Path(path).resolve()), 'fps': fps, 'duration': round(dur, 4), 'yours': yours,
+            'len_f': max(1, int(round(Fraction(dur).limit_denominator(100000) * tl_fps)))}
+
+
+def cold_open_edges(fa, fb, first_f, last_f, cuts):
+    """1.1.1 (the owner's review: "you add an unnecessary zoom clip of mine" at the cold open's end): the cold open's
+    padding never runs over a cut into the next take (there it flashed a quarter second of another shot, zoomed) nor
+    starts with the end of the take before. fa, fb: its padded first and end frame; first_f, last_f: its first word's
+    start and last word's end; cuts: where V1's pieces meet. -> (fa, fb)."""
+    fb = min([c for c in cuts if last_f <= c < fb] or [fb])
+    fa = max([c for c in cuts if fa < c <= first_f] or [fa])
+    return fa, fb
+
+
+def front_frames(timeline):
+    """Frames before the clean video starts in the Resolve files: the cold open and its TV break (1.1.1); 0 without."""
+    co = timeline.get('cold_open') or {}
+    return int(co.get('len_f') or 0) + int((co.get('break') or {}).get('len_f') or 0)
 
 
 def with_cold_open(timeline):
@@ -362,6 +504,8 @@ def with_cold_open(timeline):
         return timeline
     fps = rate(timeline['fps'])
     f0, f1 = int(co['f0']), int(co['f1'])
+    brk = co.get('break') if co.get('break') and Path(co['break']['path']).exists() else None
+    g = int(brk['len_f']) if brk else 0                 # 1.1.1: the TV break between the cold open and the start
     n = f1 - f0
 
     def sec(f):
@@ -390,23 +534,30 @@ def with_cold_open(timeline):
                     new['fade_out'] = bool(it.get('fade_out')) or y == f1
                 front.append(new)
             moved = copy.deepcopy(it)
-            moved['rec_f'] = it['rec_f'] + n
+            moved['rec_f'] = it['rec_f'] + n + g
             if 'rec_in' in it:
-                moved['rec_in'] = round(it['rec_in'] + sec(n), 6)
+                moved['rec_in'] = round(it['rec_in'] + sec(n + g), 6)
             rest.append(moved)
+        if brk and name in ('V1', 'A1'):                # the TV break: its picture on V1, its beep on A1
+            front.append({'media': 'cold-open-break', 'src_in': 0.0, 'src_out': round(min(brk['duration'], sec(g)), 6),
+                          'rec_f': n, 'len_f': g, 'rec_in': round(sec(n), 6), 'cold_open_break': True,
+                          'name': 'TV break', 'label': 'TV break (after the cold open)'})
         out['tracks'][name] = front + rest
+    if brk:
+        out['media']['cold-open-break'] = {'path': brk['path'], 'kind': 'break', 'fps': brk['fps'],
+                                           'duration': brk['duration'], 'edit_copy': None}
     zooms = []
     for z in timeline.get('zooms') or []:
         x, y = max(z['f0'], f0), min(z['f1'], f1)
         if y > x:
             zooms.append({**z, 'f0': x - f0, 'f1': y - f0, 'cold_open': True})
-    out['zooms'] = zooms + [{**z, 'f0': z['f0'] + n, 'f1': z['f1'] + n} for z in timeline.get('zooms') or []]
+    out['zooms'] = zooms + [{**z, 'f0': z['f0'] + n + g, 'f1': z['f1'] + n + g} for z in timeline.get('zooms') or []]
     for m in out['markers']:
-        m['frame'] = m['frame'] + n
-        m['at'] = round(m['at'] + sec(n), 4)
+        m['frame'] = m['frame'] + n + g
+        m['at'] = round(m['at'] + sec(n + g), 4)
     for d in out.get('transitions') or []:
-        d['t'] = round(d['t'] + sec(n), 4)
-    out['frames'] = timeline['frames'] + n
+        d['t'] = round(d['t'] + sec(n + g), 4)
+    out['frames'] = timeline['frames'] + n + g
     out['duration'] = round(sec(out['frames']), 4)
     out['cold_open'] = {**co, 'applied': True}
     return out

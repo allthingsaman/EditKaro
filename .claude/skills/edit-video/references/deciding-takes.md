@@ -16,6 +16,9 @@ Every group gets exactly one decision. The code then checks it (`cut --check`) a
 4. **A passage said again that is longer or shorter:** keep the take that makes sense with the lines
    before and after it (read `before:` and `after:`). A longer take often adds a detail he forgot:
    then the longer one stays, even if it is earlier.
+   **A whole passage recorded again in another file** (put next to the old one with `move`, SKILL.md step 2): the new
+   take is the one he accepted, so its lines lead; an old line that adds something the new take lacks (a joke, a
+   fact) can stay where it fits, as long as the result says nothing twice. Write in `notes` which old lines you kept.
 5. **Never change the order** of what was said; you only choose what stays. Never cut inside a word
    (the code snaps to whole words anyway).
 6. **"Talking to himself"** ("ruko", "ek baar phir se", "galat bola", "wait, let me redo that", or to

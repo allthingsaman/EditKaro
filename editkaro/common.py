@@ -90,6 +90,9 @@ DEFAULT_SETTINGS = {
     'resolve_clean_voice': True,  # Resolve reads your original files (Windows, Mac, --originals): its voice track plays
                                   # the cleaned voice of a noisy recording (false: the recording's own sound, as before)
     'resolve_app': '',           # where DaVinci Resolve is, when it isn't in the usual place (e.g. "D:\\Resolve\\Resolve.exe")
+    # 1.1.1
+    'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
+                                 # the path of a video of yours with its sound, or false (a straight cut)
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
@@ -436,6 +439,12 @@ def probe(path):
                    fps=float(a_rate), nb_frames=int(v.get('nb_frames') or 0),
                    start_time=float(v.get('start_time') or 0.0))
     return out
+
+
+def part_zero(src):
+    """1.1.0: the recording time where a part's FILE starts. A part is a file, or since `move` a stretch of one
+    (its "in": where the part starts inside the file), so: file time = recording time - part_zero(src)."""
+    return float(src.get('offset', 0.0)) - float(src.get('in', 0.0))
 
 
 def fmt_ts(t):

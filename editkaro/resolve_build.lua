@@ -41,6 +41,23 @@ local function read_table(path)
   return chunk and chunk()
 end
 
+-- 1.1.0: only the objects in a list Resolve gives back (folders, clips): the owner's Resolve 21 on Windows puts a
+-- plain number among a project's media pool folders, and the first build stopped there
+local function objects(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  local keys = {}
+  for k, v in pairs(list) do
+    if type(v) == "userdata" or type(v) == "table" then keys[#keys + 1] = k end
+  end
+  table.sort(keys, function(a, b)                         -- in Resolve's order (1, 2, 3 ...), whatever the keys are
+    if type(a) == type(b) and (type(a) == "number" or type(a) == "string") then return a < b end
+    return type(a) == "number"
+  end)
+  for _, k in ipairs(keys) do out[#out + 1] = list[k] end
+  return out
+end
+
 local function get_resolve()
   if resolve then return resolve end
   if Resolve then
@@ -122,7 +139,7 @@ local function clips_by_path(folder)
   local out = {}
   local ok, list = pcall(function() return folder:GetClipList() end)
   if not ok or type(list) ~= "table" then return out end
-  for _, c in pairs(list) do
+  for _, c in ipairs(objects(list)) do
     local ok2, p = pcall(function() return c:GetClipProperty("File Path") end)
     if ok2 and type(p) == "string" and p ~= "" then out[pathkey(p)] = c end
   end
@@ -132,8 +149,9 @@ end
 local function folder_named(root, name)
   local ok, subs = pcall(function() return root:GetSubFolderList() end)
   if ok and type(subs) == "table" then
-    for _, f in pairs(subs) do
-      if f:GetName() == name then return f end
+    for _, f in ipairs(objects(subs)) do
+      local ok2, n = pcall(function() return f:GetName() end)
+      if ok2 and n == name then return f end
     end
   end
   return nil
@@ -215,8 +233,8 @@ local function build(res, plan)
       items[p] = known[pathkey(p)]
       reused = reused + 1
     else
-      local got = pool:ImportMedia({p})
-      if got and got[1] then items[p] = got[1] else say("could not import " .. p) end
+      local got = objects(pool:ImportMedia({p}))
+      if got[1] then items[p] = got[1] else say("could not import " .. p) end
     end
   end
 
@@ -255,7 +273,33 @@ local function build(res, plan)
     if a.track ~= b.track then return a.track < b.track end
     return a.record < b.record
   end)
-  local end_fix, failed, zoomed, links = nil, {}, 0, {}
+  -- 1.1.1: Resolve 21 gives back only the picture of a clip placed with its sound (the sound is linked to it)
+  local function with_linked(got)
+    local out, seen = {}, {}
+    local function add(it)
+      local ok, id = pcall(function() return it:GetUniqueId() end)
+      local key = (ok and id) or it
+      if not seen[key] then
+        seen[key] = true
+        out[#out + 1] = it
+      end
+    end
+    for _, it in ipairs(got) do add(it) end
+    for _, it in ipairs(got) do
+      local ok, more = pcall(function() return it:GetLinkedItems() end)
+      if ok then for _, m in ipairs(objects(more)) do add(m) end end
+    end
+    return out
+  end
+  -- 1.1.1: a clip Resolve placed longer or shorter than planned (a picture gets Resolve's still length, 5 s; a clip
+  -- one frame short where the end frame isn't counted) is trimmed where it is, its sound with it (Resolve 21.2.1+)
+  local function trim(it, c)
+    local ok, done = pcall(function() return it:SetEnd(c.record + c.frames) end)
+    local ok2, dur = pcall(function() return it:GetDuration() end)
+    return ok and done and ok2 and dur == c.frames
+  end
+  local end_fix, failed, zoomed, links, leveled, to_level, long = nil, {}, 0, {}, 0, 0, {}
+  for _, c in ipairs(clips) do if c.volume then to_level = to_level + 1 end end
   for _, c in ipairs(clips) do
     local mpi = items[c.path]
     if not mpi then
@@ -264,22 +308,35 @@ local function build(res, plan)
       local info = {mediaPoolItem = mpi, startFrame = c.start, endFrame = c["end"] + (end_fix or 0),
                     trackIndex = c.track, recordFrame = c.record}
       if c.media_type then info.mediaType = c.media_type end
-      local got = pool:AppendToTimeline({info})
-      if not got or not got[1] then
+      local got = objects(pool:AppendToTimeline({info}))
+      if not got[1] then
         failed[#failed + 1] = c.name
       else
-        if end_fix == nil and c.media_type ~= 2 then     -- is the end frame counted? measured on the first clip
+        if end_fix == nil and c.media_type ~= 2 and not c.still then  -- is the end frame counted? the first clip
           local dur = got[1]:GetDuration()
           end_fix = dur and (c.frames - dur) or 0
-          if end_fix ~= 0 then
-            timeline:DeleteClips(got)
+          if end_fix ~= 0 and not trim(got[1], c) then  -- an older Resolve: out with its sound, and in again
+            timeline:DeleteClips(with_linked(got))
             info.endFrame = c["end"] + end_fix
-            got = pool:AppendToTimeline({info}) or {}
+            local again = objects(pool:AppendToTimeline({info}))
+            if not again[1] then                        -- its place still taken: as it was (a frame short at most)
+              info.endFrame = c["end"]
+              again = objects(pool:AppendToTimeline({info}))
+            end
+            if not again[1] then failed[#failed + 1] = c.name end
+            got = again
           end
+        elseif got[1]:GetDuration() ~= c.frames and not trim(got[1], c) and c.still then
+          long[#long + 1] = c.name                      -- an older Resolve: the picture stays 5 s long
         end
+        got = with_linked(got)
         for _, it in ipairs(got) do                       -- picture and sound come back; the zoom sticks to the picture
           if c.transform and it:SetProperties(c.transform) then zoomed = zoomed + 1 end
           if c.color then it:SetClipColor(c.color) end
+          if c.volume then                                -- 1.1.0: a take evened out with the next (the sound's volume)
+            local ok, done = pcall(function() return it:SetProperties({AudioVolume = c.volume}) end)
+            if ok and done then leveled = leveled + 1 end
+          end
           if c.link then                                  -- 0.14.0: the picture and its cleaned voice, linked below
             links[c.link] = links[c.link] or {}
             links[c.link][#links[c.link] + 1] = it
@@ -301,6 +358,14 @@ local function build(res, plan)
   if n_links > 0 then
     say(string.format("the voice track plays the cleaned voice: %d of %d clips linked to their picture%s", linked,
                       n_links, linked < n_links and " (select a picture and its voice, right-click > Link Clips)" or ""))
+  end
+  if to_level > 0 then
+    say(string.format("the voice evened out on %d clip(s) where one take is much louder than the next%s", to_level,
+                      leveled >= to_level and "" or " (this Resolve took no volume from a script: set those clips' volume in the Inspector)"))
+  end
+  if #long > 0 then
+    say(string.format("%d picture(s) kept Resolve's own length (this Resolve can't trim from a script): shorten them "
+                      .. "to their marker by hand: %s", #long, table.concat(long, ", ", 1, math.min(12, #long))))
   end
   for _, m in ipairs(plan.markers or {}) do
     timeline:AddMarker(m.frame, COLORS[m.color] or "Red", m.name, m.note, math.max(1, m.duration))

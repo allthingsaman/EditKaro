@@ -284,7 +284,10 @@ def events(pdir, timeline):
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     for it in timeline['tracks'].get('V2') or []:
         where = ('as a band, your face visible' if (it.get('box') or {}).get('band') else
-                 'in a box beside you' if it.get('layout') == 'side' else 'full screen')
+                 'in a box beside you' if it.get('layout') == 'side' else
+                 f"small, {(it.get('box') or {}).get('corner', 'in a corner')}, your face visible"
+                 if it.get('layout') == 'corner' else
+                 'small, one more photo in the ring around your face' if it.get('layout') == 'ring' else 'full screen')
         out.append((sec(it['rec_f']), f"B-roll {it.get('label') or it.get('plan')} ({where}, {sec(it['len_f']):.1f} s)",
                     [it.get('plan')]))
     for z in timeline.get('zooms') or []:
@@ -400,12 +403,12 @@ def still(pdir, timeline, t, cache=None):
             pic = _grab(p, it['src_in'] + (t - float(Fraction(it['rec_f']) / fps)), W)
         if pic is None:
             continue
-        box = it.get('box') if it.get('layout') == 'side' else None
+        box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
         if box and box.get('band'):                     # a vertical video's band (0.9.0)
             bh = max(2, int(H * box['h']))
             img.paste(_fit(pic, W, bh), (0, int(H * box['cy'] - bh / 2)))
         elif box:
-            bw, bh = int(W * box['scale']), int(H * box['scale'])
+            bw, bh = int(W * box.get('w', box['scale'])), int(H * box.get('h', box['scale']))
             small = _fit(pic, bw - 4, bh - 4)
             framed = Image.new('RGB', (bw, bh), (255, 255, 255))
             framed.paste(small, (2, 2))

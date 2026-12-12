@@ -125,7 +125,7 @@ def overlays(timeline, work):
             args = ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']]
         else:
             args = ['-ss', f"{it['src_in']:.3f}", '-t', f'{t1 - t0 + 0.2:.3f}', '-i', m['path']]
-        box = it.get('box') if it.get('layout') == 'side' else None
+        box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None   # (1.1.0: corner pictures too)
         tw, th = W, H
         if box and box.get('band'):                     # 0.9.0: a vertical video's band, the full width
             th = max(2, int(H * box['h']) // 2 * 2)
@@ -137,7 +137,7 @@ def overlays(timeline, work):
         if box and box.get('band'):
             y = int(H * box['cy'] - th / 2)
         elif box:                                       # Phase 4: a box beside your face, with a thin white border
-            bw, bh = int(W * box['scale']) // 2 * 2, int(H * box['scale']) // 2 * 2
+            bw, bh = int(W * box.get('w', box['scale'])) // 2 * 2, int(H * box.get('h', box['scale'])) // 2 * 2
             f += f",scale={bw - 8}:{bh - 8},pad={bw}:{bh}:4:4:color=white"
             x, y = int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)
         out.append(('broll', args, t0, t1, f, x, y))
@@ -229,6 +229,19 @@ def add_cold_open(video, timeline, enc_args, work):
            '-af', f'afade=t=in:st=0:d=0.03,afade=t=out:st={d - fade:.3f}:d={fade:.3f}', *enc_args,
            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
     out = work / 'with-cold-open.mp4'
+    brk = co.get('break')                               # 1.1.1: the TV break before the video's real start
+    if brk and Path(brk['path']).exists():
+        from .common import probe
+        info = probe(str(video))
+        W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
+        tv = work / 'tv-break.mp4'
+        ffmpeg('-i', brk['path'], '-vf', f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,'
+               f'setsar=1,fps={fr},format=yuv420p', '-af', 'aresample=48000', '-ac', '2', *enc_args, '-c:a', 'aac',
+               '-b:a', '192k', '-ar', '48000', tv)
+        ffmpeg('-i', part, '-i', tv, '-i', video, '-filter_complex',
+               '[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]', '-map', '[v]', '-map', '[a]', *enc_args,
+               '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
+        return out
     ffmpeg('-i', part, '-i', video, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
            '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
     return out

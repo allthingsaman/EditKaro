@@ -185,6 +185,8 @@ def write_voice(timeline, out_wav, sound=None):
                 piece = x[a:a + (s1 - s0)]
                 if len(piece) < s1 - s0:                    # sound shorter than the picture: silence
                     piece = np.concatenate([piece, np.zeros((s1 - s0 - len(piece), 2), np.float32)])
+                if it.get('gain_db'):                       # 1.1.0: a take much louder or softer than the next, evened
+                    piece = piece * np.float32(10 ** (float(it['gain_db']) / 20))
                 out.write(fade(piece, it.get('fade_in', 0.01), it.get('fade_out', 0.03)))
     return out_wav
 

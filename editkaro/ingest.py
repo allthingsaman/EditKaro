@@ -145,7 +145,8 @@ def write_audio16k(sources, dst):
         for k, src in enumerate(sources):
             want = int(round(src['duration'] * SR))
             pick = ['-map', f"0:a:{src['mic_track']}"] if src.get('mic_track') is not None else ['-map', '0:a:0']
-            p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', src['path'], *pick, '-vn', '-ac', '1', '-ar', str(SR),
+            seek = ['-ss', f"{src['in']:.6f}"] if src.get('in') else []     # 1.1.0: a part that is a stretch of its file
+            p = subprocess.Popen(['ffmpeg', '-v', 'error', *seek, '-i', src['path'], *pick, '-vn', '-ac', '1', '-ar', str(SR),
                                   '-f', 's16le', '-'], stdout=subprocess.PIPE)
             got = 0
             while got < want:

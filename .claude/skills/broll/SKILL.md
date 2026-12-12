@@ -22,6 +22,13 @@ per sentence (the planner) and contact sheets (the judge).
 - **The owner's own files** (`output/<project>/mine/`): a file named after a marker (`P8.mp4`, `P8.jpg`, `G3.gif`)
   fills that marker over anything found, with no judge; other files (best named in speaking order:
   `01-website.mp4`, `02-dashboard.png`) are listed for the planner as YOUR FILES. GIFs become mp4 copies.
+- **The owner's own links (1.1.0):** links he gives (a fan edit, a scene pack, an ad, a post on X) go into
+  project.json `"references"`: `[{"for": "Kat Dennings", "url": "..."}]` (`"for"`: the person, film or item). The
+  planner puts them on items as `"sources"`; the search looks inside them first, and the judge sees them marked.
+  For items already planned, add `"sources"` to them in plan.json yourself and search those items again
+  (`--again P7,P8`). How he searches and judges quality: `docs/knowledge/broll-research.md`.
+- **Corner pictures (1.1.0):** where his face and hands tell the joke, the planner uses `"layout": "corner"`
+  (small, in a corner; his face stays). Plan several in a row in alternating corners, away from his hands.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video). Without them those sources are skipped. Ask the owner the first time a key would help.
 
@@ -52,11 +59,30 @@ An interrupted search goes on where it stopped; a search with nothing new keeps 
 If it prints YouTube's sign-in check ("confirm you're not a bot"), give the owner the cookies-file steps it prints
 (docs/user-guide.md, "YouTube asks you to sign in"; about 2 minutes, once) and run the search again after.
 `--again` (or `--again P6,P8`) searches again, e.g. after a better search phrase in plan.json; the judges then look
-again (the candidates are renumbered).
+again (the candidates are renumbered). 1.1.0: with a list (or when only some items' `what` changed), the judges'
+answers about every other item stay (`broll/judge-00-kept.json`) and the new sheets hold only the items searched
+again: start judges only for the new judge-NN.txt files. An item whose `search` or `look_for` changed but not its
+`what` is not searched again by itself: name it in `--again`.
+**Any material, when no official clip has it** (the owner, 1.1.0): fan uploads of a scene, fan edits, compilations,
+music videos and photoshoots are fine. The search keeps a video only when its title names the item's subject, word
+for word, so for fan material give the subject the short name such uploads use ("Clea", "Reed Richards", "Jane
+Foster"), not the film's full title. Pictures of real people: only from their adult years; glamorous is fine,
+nudity never. **When the film itself has nothing** (not out digitally yet, a role only teased), use the actor's other
+films and shows (the owner, 2026-12-12: "any previous shows or movies of these actors"; his examples: 2 Broke Girls for
+Kat Dennings, Sinners for Hailee Steinfeld, X-Men edits or The Hunger Games for Jennifer Lawrence); the pop-up still
+names the character he talks about. Never a role where the actor plays a child, under a glamour or "obvious reason" line.
 
 ## 3. Judge
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
+
+**No clip shows that moment** (the judge says none, or only a part of the explanation; the owner, 2026-12-12: "if you
+couldn't find a video on YouTube, search a high quality GIF, Vader and Obi-Wan clashing their lightsabers"): first
+look at the scene uploads the search kept but ranked low (dark scenes rank below bright trailer shots; give a good one
+to the item as `"sources"` and search it again), then look for a GIF of that exact moment on the web (official
+accounts first, the biggest version, at least 480p; look at its frames before using it). Put it in
+`output/<project>/mine/<item>.gif` (it loops for the whole explanation), tell the owner where it came from and its
+size, and run `--place`. A GIF is mostly 480p: soft full screen in a 4K video, so say so.
 
 ## 4. Place, export, check, hand to Resolve
 ```

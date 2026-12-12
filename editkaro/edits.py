@@ -14,7 +14,7 @@ import re
 import sys
 from datetime import datetime
 
-from .common import die, fmt_ts, load_json, project_dir, save_json
+from .common import die, fmt_ts, load_json, part_zero, project_dir, save_json
 
 
 def parse_time(text):
@@ -87,7 +87,13 @@ def remove(pdir, what, part=None, reason=None):
             srcs = project.get('sources') or []
             if not 1 <= part <= len(srcs):
                 die(f'there is no part {part} (the project has {len(srcs)})')
-            a, b = a + srcs[part - 1]['offset'], b + srcs[part - 1]['offset']
+            # seconds inside that part's own file; since `move` (1.1.0) a file can be in several parts: the one
+            # holding that second
+            src = srcs[part - 1]
+            if src.get('path'):
+                src = next((s for s in srcs if s.get('path') == src['path']
+                            and float(s.get('in', 0.0)) - 1e-3 <= a < float(s.get('in', 0.0)) + s['duration']), src)
+            a, b = a + part_zero(src), b + part_zero(src)
         if b > (project.get('duration') or b) + 0.5:
             die(f'{fmt_ts(b)} is after the end of the recording ({fmt_ts(project.get("duration") or 0)})')
         words = load_json(pdir / 'transcript' / 'words.json') or []

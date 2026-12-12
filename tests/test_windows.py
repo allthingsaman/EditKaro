@@ -29,10 +29,7 @@ os.environ.setdefault('EDITKARO_NO_RESOLVE_INSTALL', '1')
 import install  # noqa: E402
 import run as launcher  # noqa: E402
 from editkaro import cleanup, common, export, final, gpu, handoff, resolve_build, style, voice  # noqa: E402
-from tests.test_polish import LUA_BOTH, LUA_FAKE_RESOLVE, FakeResolve, tl  # noqa: E402
-
-FUSCRIPT = shutil.which('fuscript') or next((p for p in ('/opt/resolve/libs/Fusion/fuscript',
-                                                         '/opt/resolve/libs/Fusion/fuscript.bin') if Path(p).exists()), None)
+from tests.test_polish import FUSCRIPT, LUA_BOTH, LUA_FAKE_RESOLVE, FakeResolve, tl  # noqa: E402
 
 
 def lua(code, d):

@@ -70,6 +70,14 @@ def pick_project(pm, plan):
     return cur
 
 
+def call(obj, name, *args):
+    """obj.name(*args), or None where this Resolve has no such call (1.1.1: SetEnd, GetLinkedItems are new in 21)."""
+    try:
+        return getattr(obj, name)(*args)
+    except Exception:
+        return None
+
+
 def norm(s):
     return ''.join(ch for ch in str(s or '').lower() if ch.isalnum())
 
@@ -178,7 +186,22 @@ def build(resolve, plan):
     for kind, names in (('video', plan.get('video_names') or []), ('audio', plan.get('audio_names') or [])):
         for k, n in enumerate(names, 1):
             timeline.SetTrackName(kind, k, n)
-    end_fix, failed, zoomed, links = None, [], 0, {}
+    def with_linked(got):
+        """1.1.1: Resolve 21 gives back only the picture of a clip placed with its sound (the sound is linked to it)."""
+        out, seen = [], set()
+        for it in list(got) + [m for it in got for m in (call(it, 'GetLinkedItems') or [])]:
+            key = call(it, 'GetUniqueId') or id(it)
+            if key not in seen:
+                seen.add(key)
+                out.append(it)
+        return out
+
+    def trim(it, c):
+        """1.1.1: a clip Resolve placed longer or shorter than planned (a picture gets Resolve's still length, 5 s; a
+        clip one frame short where the end frame isn't counted) is trimmed where it is, its sound with it (21.2.1+)."""
+        return bool(call(it, 'SetEnd', c['record'] + c['frames'])) and call(it, 'GetDuration') == c['frames']
+
+    end_fix, failed, zoomed, links, long = None, [], 0, {}, []
     for c in sorted(plan['clips'], key=lambda c: (c['track_kind'] != 'video', c['track'], c['record'])):
         mpi = items.get(c['path'])
         if not mpi:
@@ -192,18 +215,32 @@ def build(resolve, plan):
         if not got:
             failed.append(c['name'])
             continue
-        if end_fix is None and c.get('media_type') != 2:   # is the end frame counted? measured on the first clip
+        if end_fix is None and c.get('media_type') != 2 and not c.get('still'):   # is the end frame counted? the first clip
             dur = got[0].GetDuration()
             end_fix = c['frames'] - dur if dur else 0
-            if end_fix:
-                timeline.DeleteClips(got)
+            if end_fix and not trim(got[0], c):         # an older Resolve: out with its sound, and in again
+                timeline.DeleteClips(with_linked(got))
                 info['endFrame'] = c['end'] + end_fix
-                got = pool.AppendToTimeline([info]) or []
+                again = pool.AppendToTimeline([info]) or []
+                if not again:                           # its place still taken: as it was (a frame short at most)
+                    info['endFrame'] = c['end']
+                    again = pool.AppendToTimeline([info]) or []
+                if not again:
+                    failed.append(c['name'])
+                got = again
+        elif got[0].GetDuration() != c['frames'] and not trim(got[0], c) and c.get('still'):
+            long.append(c['name'])                      # an older Resolve: the picture stays 5 s long
+        got = with_linked(got)
         for it in got:                                  # picture and sound come back; the zoom sticks to the picture
             if c.get('transform') and it.SetProperties(c['transform']):
                 zoomed += 1
             if c.get('color'):
                 it.SetClipColor(c['color'])
+            if c.get('volume'):                         # 1.1.0: a take evened out with the next (the sound's volume)
+                try:
+                    it.SetProperties({'AudioVolume': c['volume']})
+                except Exception:                       # (an older Resolve: no volume from a script)
+                    pass
             if c.get('link'):                           # 0.14.0: the picture and its cleaned voice, linked below
                 links.setdefault(c['link'], []).append(it)
     # 0.14.0: a picture and its cleaned voice (Resolve reads your original files, whose own sound is the noisy one) are
@@ -219,6 +256,9 @@ def build(resolve, plan):
         say('the voice track plays the cleaned voice: %d of %d clips linked to their picture%s'
             % (linked, len(groups), ' (select a picture and its voice, right-click > Link Clips)' if linked < len(groups)
                else ''))
+    if long:
+        say("%d picture(s) kept Resolve's own length (this Resolve can't trim from a script): shorten them to their "
+            "marker by hand: %s" % (len(long), ', '.join(long[:12])))
     for m in plan['markers']:
         timeline.AddMarker(m['frame'], COLORS.get(m['color'], 'Red'), m['name'], m['note'], max(1, m['duration']))
     say('built "%s": %d clips, %d zooms and boxes set, %d markers' % (name, len(plan['clips']) - len(failed), zoomed,

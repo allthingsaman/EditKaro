@@ -11,6 +11,7 @@ are ("widely agreed" or "one source").
 | [genres.md](genres.md) | a playbook per kind of video (talking head, vlog, tutorial, explainer, podcast, gaming, product review, documentary, short story), the professional workflow, YouTube facts, the amateur-vs-pro checklist |
 | [picture.md](picture.md) | judging and fixing exposure, low light, noise, white balance, skin, highlights, phone Log/HDR, frame rate, shake, matching cameras; what free DaVinci Resolve can and can't do (52 rules) |
 | [sound.md](sound.md) | measuring and cleaning the voice, EQ, compression, crossfades, room tone, breaths, sync, loudness, music under speech, sound effects (47 rules) |
+| [broll-research.md](broll-research.md) | 12 December 2026: what the owner's review of his first full edit taught (blank screens, repeats, titles, loudness, B-roll on the explanation), how he searches for B-roll, and the plan for a researcher that searches like him |
 
 Many numbers come from one source and are starting points to tune on real videos. Nothing here was tested on the
 owner's own footage yet.

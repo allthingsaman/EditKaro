@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 from fractions import Fraction
 
-from .common import die, fmt_ts, load_json, project_dir, rate
+from .common import die, fmt_ts, load_json, part_zero, project_dir, rate
 from .timeline import INSIDE, word_range
 
 LUFS_TARGET, LUFS_CHECK, LUFS_FAIL, MAX_TP = -14.0, 1.5, 3.0, -1.0
@@ -164,7 +164,7 @@ def check(pdir):
     starts = [w['s'] for w in words]
     for it in timeline['tracks']['V1']:
         part = timeline['media'][it['media']]['part']
-        off = srcs[part]['offset'] if part < len(srcs) else 0.0
+        off = part_zero(srcs[part]) if part < len(srcs) else 0.0     # src_in/src_out are file times
         for edge, side in ((it['src_in'] + off, 'starts'), (it['src_out'] + off, 'ends')):
             lo, hi = word_range(words, edge, edge, starts)
             w = next((w for w in words[lo:hi] if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
@@ -230,8 +230,9 @@ def check(pdir):
             import opentimelineio as otio
             t = otio.adapters.read_from_file(str(otio_path))
             dur = t.duration().to_seconds()
+            from .timeline import front_frames
             outro_s = float(Fraction(((timeline.get('outro') or {}).get('len_f') or 0)
-                                     + ((timeline.get('cold_open') or {}).get('len_f') or 0)) / rate(timeline['fps']))
+                                     + front_frames(timeline)) / rate(timeline['fps']))
             if abs(dur - timeline['duration'] - outro_s) > frame + 1e-3:
                 fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"] + outro_s:.3f} s')
             else:
@@ -321,9 +322,17 @@ def broll_checks(pdir, timeline, frame, fail, look, ok):
     uncredited = [it.get('plan') for it in v2 if f"- {it.get('plan')} at" not in credits]
     if uncredited:
         fail.append(f"placed but not in credits.md: {', '.join(uncredited)}")
-    shorts = [it.get('plan') for it in v2 if it['len_f'] * frame < 1.0 - frame]
+    from .broll import FLASH, MIN_BROLL
+    from .common import settings
+    flash = float(settings().get('broll_flash', FLASH) or 0) or MIN_BROLL       # 1.1.0: short flashes are allowed
+    others = [it for it in v2 if not it.get('ring')]     # 1.1.1: a ring's photos come quickly on purpose, and stay
+    shorts = [it.get('plan') for it in others if it['len_f'] * frame < min(flash, MIN_BROLL) - frame]
+    flashes = [it.get('plan') for it in others if it.get('plan') not in shorts and it['len_f'] * frame < MIN_BROLL - frame]
     if shorts:
-        look.append(f"B-roll shorter than 1 s: {', '.join(shorts)}")
+        look.append(f"B-roll shorter than {min(flash, MIN_BROLL):g} s: {', '.join(shorts)}")
+    if flashes:
+        ok.append(f"{len(flashes)} quick flash(es) under 1 s (their shot is that short, or a planned burst): "
+                  f"{', '.join(flashes)}")
     if not (bad or over or missing or uncredited):
         ok.append(f"B-roll: {len(v2)} on V2, {sum(m['color'] == 'purple' for m in bm)} still needed, "
                   f"{sum(m['color'] == 'blue' for m in bm)} GIF slot(s); files, overlaps, todo.md and credits.md checked")
@@ -333,12 +342,18 @@ def polish_checks(pdir, timeline, fail, look, ok):
     """Phase 4: the preview's loudness and peak, the music dipping under the voice, no sound effect louder than the
     voice, every file on V3/V4/A2/A3 there, and the one-click plan for Resolve."""
     import soundfile as sf
+    from .handoff import save_always
     pv = pdir / 'preview.mp4'
     sig = (timeline.get('polish') or {}).get('sig')
-    if not pv.exists():
-        fail.append(f'no preview.mp4: python run.py render {pdir.name}')
+    if not pv.exists():                                    # 1.1.0: like clean.mp4 (0.11.0), made only when you ask
+        if save_always():
+            fail.append(f'no preview.mp4: python run.py render {pdir.name}')
+        else:
+            ok.append('no preview saved (it is made only when you ask): loudness and peaks on your final export '
+                      f'(python run.py final {pdir.name})')
     elif sig and (load_json(pdir / '.preview.json', {}) or {}).get('sig') != sig:
-        fail.append(f'preview.mp4 does not show the latest polish: python run.py render {pdir.name}')
+        (fail if save_always() else look).append(
+            f'preview.mp4 does not show the latest polish: python run.py render {pdir.name} saves it again')
     else:
         ms = media_stats(pv)
         if ms['lufs'] is None or abs(ms['lufs'] - LUFS_TARGET) > LUFS_CHECK:

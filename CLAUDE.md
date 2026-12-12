@@ -20,7 +20,10 @@ the edit copies; **1.0.0 the first stable version** (2026-12-11, the owner's ask
 Windows computer installs and tests it on every change (`.github/workflows/windows-check.yml`), and from ClipKaro: brands
 (`run.py brand`), `settings.local.json`, free starter sounds, Hinglish caption spelling and the caption check (`run.py
 captions`), YouTube's sign-in check (`editkaro/youtube.py`); no other creators' names on GitHub (style card channels are
-channel-1/2/3; `styles/*/sources.json` local only). Next: the owner's first videos on Windows (`docs/test.md`, the open
+channel-1/2/3; `styles/*/sources.json` local only); 1.1.0 `move` (a passage recorded again, often after the goodbye, plays next to
+the old one; `takes` points at it; a part can be a stretch of a file), and the owner's review of his first full edit
+(titles with their footage, the whole picture over a blur, corner pictures, even voice between takes, his own links as
+sources: `docs/knowledge/broll-research.md`). Next: the owner's first videos on Windows (`docs/test.md`, the open
 boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
@@ -91,3 +94,14 @@ Examples: "never cut my intro 'Namaste dosto'", "keep pauses shorter", "my video
 - My videos are usually in Hinglish (Hindi + English), recorded in one long take.
 - I finish my edits in DaVinci Resolve on Windows (it reads my videos directly; edit copies, when needed: DNxHR SQ).
 - clean.mp4 gets the jump zoom (a subtle zoom on every other piece).
+- I don't say "retake". When a line is repeated, the last one is the one I accepted.
+- After a hook from later in the video, the video starts from where it actually starts: on that hard gap, a TV beep
+  (colour bars), not a simple whoosh or transition (my example: settings.local.json "cold_open_break").
+- When you show a clip at an explanation, match it to the explanation: about 5 seconds of explaining, about 5 seconds
+  of clip, not 2. The full line gets the clip ("we have seen in Star Wars ... Darth Vader versus Obi-Wan": the whole
+  line), and the clip shows what I explain (Obi-Wan and Darth Vader both).
+- If you can't find a video on YouTube for that moment, search a high quality GIF of it (like Vader and Obi-Wan
+  clashing their lightsabers, or Joker and Batman).
+- Use the links I give you (character-specific references): I find them with effort.
+- Text that credits a clip (a film's title) shows only while that clip is on screen; my picks (#1, #2 with the
+  character's name) can stay while I talk.

@@ -1,5 +1,150 @@
 # Changelog
 
+## 1.1.2 (2026-12-12): a clip lasts as long as the words about it
+The owner, a third look at doom-team in Resolve: "Hamne Star Wars mein dekha hai, Darth Vader versus Obi-Wan: this
+full line should contain the same length of clip, in which Obi-Wan and Darth Vader both appear." The clips were 1.3 s
+and 0.5 s: the judges had picked one trailer shot each, and 31 of 57 clips were much shorter than what he said about
+them.
+- **`"until"`** in the B-roll plan (`{"line": "L8", "say": "Darth Vader versus Obi-Wan"}`): the clip lasts until
+  those words end; `broll --check` sets `dur` from it (and keeps following the words when the cut changes). The
+  planner gives every clip at an explanation an `until`, from where he names it to where the explanation ends, and
+  says what the whole stretch shows (both people, when he names two).
+- **The judges see the whole stretch:** a clip that must last longer than its matched moment shows four pictures
+  across the stretch it would play on the judge's sheet (not the moment's first and last frame), and the judge gives
+  a trim of about that length where every picture fits (a trailer that cuts away to other scenes doesn't).
+- **`broll --check` notes a clip much shorter than its explanation** (under 60 % of the time to the end of its line
+  or the next clip, for explanations of 2.5 s or more): a NOTE, nothing is blocked.
+- **A long clip is never a quick check:** an item whose clip must last longer than its matched moment always goes on
+  a judge's sheet (a quick check shows one picture, and the clip then stopped at its shot).
+- **A GIF in `mine/` loops** as many times as the words about it need (it played once before). The owner: "if you
+  couldn't find a video on YouTube, search a high quality GIF". The broll skill says how: scene uploads the search
+  kept first, then a GIF of that moment, into `mine/`.
+- `qa` no longer lists a ring's photos as "B-roll shorter than 0.4 s" (they come quickly on purpose, and stay).
+- **A link to an official channel's video stays official:** Marvel's own Doomsday trailer, DC's own Batman and Joker
+  scene and Marvel's Doctor Strange clip, given as links, were marked "the owner's link: copyright unclear (WARNING:
+  not an official source)" in `credits.md` and "NOT official" on the judge's sheet. Now the channel decides, as in a
+  search (`data/official_channels.txt`); clips already placed get the right credit at the next `broll --place`, with
+  no new search. A link still always goes on a judge's sheet (never a quick check).
+
+## 1.1.1 (2026-12-12): the owner's second look, in Resolve
+The owner opened his first full edit (doom-team) in Resolve 21.2.1 on Windows and found:
+- **Fixed: the first 2 s had his voice but no picture, and the corner photos stayed 5 s,** pushing out the clips
+  after them (and every text pop-up stayed 5 s too: a film's title went on over his face). Two things in Resolve 21
+  the button didn't expect: a clip placed with its sound gives back only its picture (the sound is linked to it), and
+  a picture is placed for Resolve's own still length (5 s) whatever length is asked. The button measured the first
+  clip (Resolve 21 doesn't count the end frame), took its picture out to place it again; its sound stayed, so the
+  picture had no place left. Now a clip placed at the wrong length is trimmed where it is, its sound with it
+  (`SetEnd`, Resolve 21.2.1); an older Resolve takes out the clip with its linked sound and places it again (and puts
+  it back as it was if the place is still taken). Every picture is trimmed to its length; a Resolve that can't (no
+  `SetEnd`) says which pictures to shorten by hand. The plan marks pictures (`"still": true`). The volume of an evened
+  take (1.1.0) now reaches its sound in Resolve 21 too (it went to the picture). The test Resolve now behaves like
+  his: it gives back only the picture, places pictures for 5 s, refuses a place already taken, and can trim.
+- **After the cold open, a TV break** (the owner: "on that hard gap we just cannot add a simple whoosh sound or a
+  simple transition: we need that beep, that television beep"): between the hook and the video's real start, 1 s of
+  colour bars with a beep, on V1 with its sound (in Resolve and in a saved video). Settings `"cold_open_break"`: `"tv"`
+  (the default: EditKaro makes its own), the path of a video of yours with its sound (his: `settings.local.json`), or
+  `false` (a straight cut, as before). Every time after it (the to-do list, markers, captions, chapters, qa) counts it.
+- **Fixed: the cold open ended with a quarter second of the next take, zoomed** ("an unnecessary zoom clip of mine"):
+  its padding ran over the cut into the next take. It now ends at that cut (and never starts with the end of the take
+  before).
+- **A ring of photos around your face** (`"layout": "ring"`, `"ring": "R1"`; the owner: actresses "from top left,
+  then next, then next, to the top right, a rectangular edge loop"): small portrait photos appear one after another
+  down the left side, along the bottom and up the right side, and stay, so the face ends up framed by them; the top
+  middle stays clear. Each photo is cropped around its face with a white border and a soft shadow. One track can't
+  hold several pictures at once, so `export` makes one frame-sized see-through picture per step (`resolve/rings/`), as
+  the purple cards are made. A photo not found makes the ring one smaller (no purple card over the face). A ring
+  inside the cold open plays twice, and each time it builds up from one photo.
+- **A clip on an explanation lasts the whole explanation** (the owner: "the explanation is around 5 seconds and you
+  are showing only a 2-second clip"): a clip from one of his own links (a scene pack, a compilation, an edit of that
+  character) now runs on past its first shot for as long as the words need (at most 12 s); the planner sets `dur` to
+  the explanation's length and `"run_on": true` for other sources that stay on the same thing. A trailer still stops
+  at its shot (the next shot is often someone else), unless the plan says so.
+- **His links, used:** his review gave character-specific links (Wanda, Sadie Sink, Clea, Mystique, Kat Dennings, a
+  Marvel heroines edit), and few were used, for 1-2 s. The planner's rules now say: every link he gives is used where
+  its character is explained, for the whole explanation.
+
+## 1.1.0 (2026-12-11): a part recorded again goes in its place
+From the owner's first Windows video: after the goodbye he recorded the Wanda passage again in a separate file, to
+replace the old one, with some old lines still worth keeping.
+- **`move`** (`editkaro/move.py`): `move <project> L104-L118 --after L25` (or `--before L20`) plays lines somewhere
+  else in the edit; `--list` shows the order of the stretches; `--undo` puts everything back. Used to put a re-recorded
+  passage right after the old one, so `takes` sees old and new as retakes and the best lines of both can stay. The
+  recording is cut in the pauses (never inside a word); the words, the 16 kHz sound and the sound events are
+  re-ordered with it (nothing transcribed again), and `takes` runs again. An existing cut.json is refused (`--force`
+  keeps it aside).
+- **A part can be a stretch of a file:** project.json parts may have `"in"` and `"file_duration"`; every step that
+  turns recording time into file time uses one rule (`common.part_zero`): the pieces, the edit's media (the whole file,
+  shared when several parts use it; edit copies of only the used parts get one file per part), the voice cleaning (once
+  per file), `remove --part`, the qa check for cuts inside words, and the review (which names the file and its time).
+- **`takes` points at a re-recorded passage:** `[AFTER THE GOODBYE]` (a new file recorded after a goodbye line) and
+  `[RECORDED AGAIN?]` (a later file says 2+ lines of an earlier one again, beyond the 180 s retake window).
+- **Fixed:** a pause kept on purpose (`keep_pauses`) right next to a removal was cut short (the removal's edge
+  snapped back to the last kept word); it now stays whole. A few silent frames left where a kept pause crossed into
+  the next file no longer become a flash of a clip. A clap or cough removed in the middle of a long pause took only
+  itself: the pause around it was never shortened (8 s of dead air in the owner's video); such a removal now takes
+  the pause with it, keeping the usual air on both sides, never into a kept pause or laughter.
+- **Three lessons the owner said yes to** (after his first storyboard):
+  - **Short flashes of B-roll:** trailers cut fast, and a found shot under 1 s was dropped (10 of 45 in his video:
+    Doctor Doom at the start, two heroines' reveals). Now such a shot goes in whole, down to 0.4 s, and a planned
+    quick burst (the plan asks for less than 1 s) works too. Shots that can run 1 s keep the old rule. The way back:
+    settings `"broll_flash": 0`.
+  - **Searching some items again keeps the other judges' answers** (`broll/judge-00-kept.json`): before, any new
+    search threw every answer away and all the judges had to look again. Now only the items searched again get new
+    sheets. `--again` alone (everything) starts fresh as before.
+  - **A lone "to" / "so" / "aur" left by a removed take goes with it:** a connecting word left alone between a
+    removed take and a pause of 1 s or more kept the whole pause (2.8 s of dead air in his video). It now goes with
+    the take, numbered and listed in review.md ("lone word"), so `keep` brings it back. Never in a kept pause or
+    laughter, never a real word. Also fixed: a word the speech model gave no length never counted as removed,
+    even inside a removal, and could leave a 10-frame flash of a clip.
+- **qa:** a polished edit no longer FAILs for having no preview.mp4 (a leftover from before 0.11.0: a video is saved
+  only when the owner asks; with settings `"save_video": "always"` it still does). B-roll flashes under 1 s are listed
+  as flashes, not as something to look at; only a clip shorter than the flash setting is.
+- **B-roll from any material** (the owner): for scenes no trailer has, fan uploads, fan edits, compilations, music
+  videos and photoshoots are fine; the broll skill says how to name the subject so such uploads are found. When the
+  film itself has nothing (not out digitally yet), the actor's other films and shows are fine too (the owner's
+  examples: 2 Broke Girls for Kat Dennings, Sinners for Hailee Steinfeld, X-Men edits or The Hunger Games for
+  Jennifer Lawrence). Never a role where the actor plays a child, in a glamour moment.
+- **The EditKaro button in Resolve on Windows** (found on the owner's first real click, Resolve 21): it made the
+  project, then stopped, leaving an empty Edit page, because Resolve listed a plain number among the project's
+  media pool folders. The button now keeps only real folders and clips from every list Resolve gives back. Its Lua
+  tests now find Resolve's own Lua runner on Windows and Mac too (before, they ran on Linux only and were skipped on
+  his computer), and their stand-in Resolve lists a stray number the same way.
+- The owner's preference, in his words: "I don't say "retake". When a line is repeated, the last one is the one I
+  accepted."
+- **The owner's review of his first full edit (2026-12-12)**, seven changes he said yes to:
+  - **Film titles come and go with their footage** (polish): a yellow title used to stay 3-4 s from the word, even
+    when the clip it names showed for 0.2 s. Now it shows exactly while that film's clips are on screen (clips close
+    together count as one); a title whose film never shows (or for less than 1 s) is left out, and the report says
+    so. Way back: settings `"titles_follow_footage": false`.
+  - **The whole picture, over a blurred copy of itself** (export, new `editkaro/fit.py`): a full-screen clip or photo
+    of another shape (a portrait photo, a trailer with black bars baked in) showed in Resolve with the talking head
+    or black bars around it, which looked like a blank screen. Now export makes a small file of only the seconds used,
+    the bars cut away and the picture whole over a blurred, slightly darker copy (`resolve/fit/`), and the Resolve
+    files use it. A clip in a box (beside the face, in a corner) only loses its black bars. Settings `"broll_fit"`:
+    `"blur"` (new default), `"fill"` (cropped to fill), `"as_is"` (the way back).
+  - **Small pictures in a corner, the face still talking** (B-roll): a plan item can have `"layout": "corner"` (and
+    `"corner": "top-right"` / `"top-left"` / `"bottom-right"` / `"bottom-left"`): a small picture (30 % of the
+    frame) in that corner, for funny lines and hand gestures where his face must stay. The preview, the storyboard,
+    the Resolve files and the button all show it there; a corner picture still missing gets a small purple card in
+    its corner (never a full-screen one over his face).
+  - **One take much louder than the next is evened out** (cut): where a removed take meets the next one and the voice
+    jumps 6 dB or more (qa's own check), the clip further from the video's usual level moves towards it (3-10 dB).
+    The edit's sound, a saved video and the EditKaro button (each clip's volume in Resolve) all play it so; `cut`
+    prints each change. Way back: settings `"level_voice": false`.
+  - **His own links as sources** (B-roll): project.json `"references"` (`[{"for": "Kat Dennings", "url": "..."}]`)
+    go to the planner, who puts them on the items as `"sources"`; the search looks through each linked video
+    (YouTube, a post on X with its video or photos, a picture on the web) besides its own finds, and the judge sees
+    "THE OWNER'S OWN LINK" and each clip's height (720p, 1080p) on the sheet. An item whose links change is searched
+    again by itself (like a changed `what`); a link that gives nothing is printed and skipped.
+  - **The planner and the judge** got his rules: B-roll on the line that explains, not the one that only names (the
+    Star Wars example; a quick flash on the name when the name is the joke); keep his face on funny lines and
+    gestures (corner pictures instead); search like he does (fan edits, song edits, scene packs, ads, other films of
+    the same actor); prefer sharp, high-resolution clips, none or a small watermark off the main subject (never
+    counting on removing one), real footage before an AI-made fan video of a real person; adults only, nothing nude,
+    never a child role or a childhood photo under a glamour line.
+  - **The editing playbook** says all of it (rules 8, 10, 12 and 17), and a learning note keeps what this review
+    taught and the plan for a researcher that searches like him (`docs/knowledge/broll-research.md`).
+
 ## Docs (2026-12-11)
 - The research notes in `docs/knowledge/` and two other lines (the playbook, `docs/research.md`) no longer name other
   creators, channels, editing websites or paid editing tools: each source is described by what it is ("a colourist's

@@ -37,6 +37,7 @@ EditKaro, ClipKaro's folders are used (one set of sounds for both tools).
 import argparse
 import datetime
 import hashlib
+import re
 import shutil
 import subprocess
 from fractions import Fraction
@@ -76,6 +77,9 @@ TEXT_KINDS = ('film_title', 'character_name', 'number', 'quote', 'other')
 TEXT_LEN_DEFAULT, TEXT_MIN_S = 3.0, 1.5
 TEXT_QUICK_S = 0.8                       # a title in a quick montage of films may be this short
 TEXT_MAX_CHARS = 48
+# 1.1.0 (the owner's review): a film or show title names the footage on screen: it comes and goes with that footage
+TITLE_LOOK_BEFORE, TITLE_LOOK_AFTER = 1.5, 6.0   # its footage starts this close to the title's words
+TITLE_MIN_S = 1.0                                # shorter footage (a flash) gets no title: too quick to read
 SAFE = 0.05                              # a margin from the frame's edges, as a share of its width / height
 # brand (ClipKaro's brand kit: 70 % visible; outros longer than this get a warning)
 LOGO_ALPHA, OUTRO_MAX_S = 0.7, 20.0
@@ -813,6 +817,56 @@ def speech_spans(words, timeline, join=0.15):
 
 # ---------------------------------------------------------------- the build
 
+def _title_parts(s):
+    """'Thor (2011) · WandaVision (2021)' -> [('thor', 2011), ('wandavision', 2021)]: each title's words, its year."""
+    out = []
+    for part in re.split(r'\s*[·|/]\s*|\s+-\s+', str(s or '')):
+        m = re.search(r'\((\d{4})', part)
+        year = int(m.group(1)) if m else None
+        words = re.sub(r'\(.*?\)', ' ', part).lower()
+        words = ' '.join(re.sub(r'[^0-9a-z]+', ' ', words).split())
+        if words:
+            out.append((words, year))
+    return out
+
+
+def _same_title(a, b):
+    """One title's words inside the other's ('multiverse of madness' in 'doctor strange in the multiverse of
+    madness'); when both have a year, the same year (Thor (2011) is not Thor: Ragnarok (2017))."""
+    (wa, ya), (wb, yb) = a, b
+    if ya and yb and ya != yb:
+        return False
+    return f' {wa} ' in f' {wb} ' or f' {wb} ' in f' {wa} '
+
+
+def title_footage(text, t0, v2, items, fps, total):
+    """1.1.0 (the owner's review): where a film or show title belongs: (start, end) of the B-roll showing that film
+    near the title's words (clips of it back to back count as one), or None when none is on screen there (then the
+    title would sit over his face: it is left out). v2: the V2 items; items: the plan's items by id."""
+    want = _title_parts(text)
+    if not want:
+        return None
+    runs = []
+    for it in sorted(v2, key=lambda x: x['rec_f']):
+        p = items.get(it.get('plan')) or {}
+        names = _title_parts(p.get('show')) + _title_parts((p.get('subject') or {}).get('title'))
+        if (p.get('subject') or {}).get('year'):
+            names = [(w, y or p['subject']['year']) for w, y in names]
+        a = float(Fraction(it['rec_f']) / fps)
+        b = float(Fraction(it['rec_f'] + it['len_f']) / fps)
+        if not any(_same_title(w, n) for w in want for n in names):
+            continue
+        if runs and a - runs[-1][1] <= 0.25:
+            runs[-1][1] = b
+        else:
+            runs.append([a, b])
+    near = [r for r in runs if r[1] > t0 - TITLE_LOOK_BEFORE and r[0] < t0 + TITLE_LOOK_AFTER]
+    if not near:
+        return None
+    a, b = min(near, key=lambda r: abs(r[0] - t0))
+    return (max(0.0, a), min(b, total))
+
+
 def build(pdir, quiet=False):
     from .export import CODECS
     from .render import write_voice
@@ -838,7 +892,8 @@ def build(pdir, quiet=False):
     for it in timeline['tracks'].get('V2') or []:
         if it.get('still_media'):
             it['media'] = it.pop('still_media')
-        it.pop('box', None)
+        if it.get('layout') not in ('corner', 'ring'):  # (a corner or ring picture's box comes from the B-roll plan)
+            it.pop('box', None)
         if it.get('layout') == 'side' and it.get('side_by') == 'polish':
             it['layout'], it['side_by'] = 'full', None
     timeline.pop('outro', None)
@@ -906,14 +961,33 @@ def build(pdir, quiet=False):
                   f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
     # 2. text pop-ups on V3
     text_len = float(_t(c, 'text_popups', 'length_s', default=TEXT_LEN_DEFAULT))
-    texts = sorted((it for it in plan.get('text') or [] if it.get('at')), key=lambda x: x['at']['t'])
-    for k, it in enumerate(texts):
+    follow = cfg.get('titles_follow_footage', True)
+    plan_items = {i['id']: i for i in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
+    spans = []
+    for it in (x for x in plan.get('text') or [] if x.get('at')):
         t0 = it['at']['t']
-        nxt = texts[k + 1]['at']['t'] if k + 1 < len(texts) else total
-        t1 = min(t0 + max(TEXT_MIN_S, min(6.0, text_len)), nxt - 0.1, total)
-        if t1 - t0 < TEXT_QUICK_S:                        # films named in a row may swap titles each second
+        if follow and it.get('kind') == 'film_title':     # 1.1.0: with its footage only, never over your face
+            got = title_footage(it['text'], t0, v2s, plan_items, fps, total)
+            if not got:
+                report.append(f"text {it.get('id')} \"{it['text']}\": none of its footage is on screen there: left out")
+                continue
+            if got[1] - got[0] < TITLE_MIN_S:
+                report.append(f"text {it.get('id')} \"{it['text']}\": its footage is a {got[1] - got[0]:.1f} s flash, too "
+                              'quick to read: left out')
+                continue
+            spans.append((got[0], got[1], it, True))
+        else:
+            spans.append((t0, t0 + max(TEXT_MIN_S, min(6.0, text_len)), it, False))
+    spans.sort(key=lambda s: s[0])
+    texts = []
+    for k, (t0, t1, it, fixed) in enumerate(spans):
+        nxt = spans[k + 1][0] if k + 1 < len(spans) else total
+        t1 = min(t1, nxt - 0.1, total)
+        if t1 - t0 < (TITLE_MIN_S if fixed else TEXT_QUICK_S):   # films named in a row may swap titles each second
             report.append(f"text {it.get('id')}: no room before the next one: skipped")
             continue
+        texts.append((t0, t1, it))
+    for k, (t0, t1, it) in enumerate(texts):
         piece = next((p for p in timeline['tracks']['V1'] if p['rec_f'] <= frame(t0) < p['rec_f'] + p['len_f']), None)
         face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
         side = 'right' if face and face[0] < 0.42 and face[1] > 0.55 else 'left'
@@ -988,7 +1062,7 @@ def build(pdir, quiet=False):
         n_kb = 0
         for k, it in enumerate(v2s):
             m = timeline['media'].get(it['media']) or {}
-            if m.get('kind') != 'still':
+            if m.get('kind') != 'still' or it.get('layout') == 'ring':     # (1.1.1: a ring's photos stay still)
                 continue
             dur = float(Fraction(it['len_f']) / fps)
             out = pol / 'motion' / f"{it.get('plan') or k}-kb.mov"

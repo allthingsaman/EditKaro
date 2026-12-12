@@ -28,6 +28,7 @@ Write `plan.json` (or the part file named in the input's last line), in this for
 {"version": 1, "film": {"title": "Ramayana", "year": 2026},
  "items": [
   {"id": "P1", "type": "broll", "anchor": {"line": "L101", "say": "the new Batman movie"},
+   "until": {"line": "L101", "say": "walks alone in the rain"},
    "lag": 0.3, "dur": 3.0, "dur_range": [2.0, 4.0], "layout": "full", "kind": "movie_clip",
    "what": "The Batman (2022): Batman walking in the rain",
    "subject": {"type": "referenced_film", "title": "The Batman", "year": 2022},
@@ -77,5 +78,39 @@ The rules:
     it points back), priority 1, `"instruction": "<its group id>"`; a file of YOUR FILES that fits comes first. A
     thing nobody can find online (the owner's own website, app, screen) still gets its item: it becomes a marker and
     a to-do line asking for the file. `note` instructions: follow what applies to pictures.
+14. **The whole explanation, showing what is explained** (the owner, 2026-12-12, said twice: "this full line should
+    contain the same length of clip, in which Obi-Wan and Darth Vader both appear"). "Hamne Star Wars mein dekha hai
+    Darth Vader versus Obi-Wan, hamne Batman mein dekha hai Joker versus Batman": two clips, each playing its whole
+    half of the sentence. The first comes on "Star Wars" (where) and lasts until "Obi-Wan" ends (what happened), and
+    shows what is explained: Darth Vader and Obi-Wan, both. Write `"until": {"line": "L8", "say": "Darth Vader versus
+    Obi-Wan"}` (the line may be left out when it is the anchor's): the clip lasts until those words end and code sets
+    `dur` from it (`broll --check` NOTEs the clips much shorter than their explanation). `what` says what the whole
+    stretch shows ("Darth Vader and Obi-Wan facing each other, both in the shot or one after the other"). Every clip
+    at an explanation gets `until` (often 3-8 s), not a quick 2 s; read the whole sentence and the next one first:
+    never react to a keyword. Only a name that IS the whole point ("aisa same hua tha Batman se Superman ke time")
+    gets a clip of just the name's length. The judges look for a stretch that shows it the whole time (four pictures
+    across it on their sheet); a source that stays on the same thing (his link, a scene pack, a compilation or an
+    edit of that character) also gets `"run_on": true` (his links do so anyway). Search for scenes ("... scene",
+    "... fight scene", "... official clip"), not only trailers: a trailer cuts away after a second.
+15. **Funny lines, gestures, strong expressions: the face stays** (the owner: "my expressions and hand movements are
+    important ... removing my face reduces the impact"). A joke, a cheeky line or a line said with big gestures gets
+    no full-screen clip; when a picture helps it, use `"layout": "corner"` with `"corner": "top-left"` /
+    `"top-right"` / `"bottom-left"` / `"bottom-right"` (a small picture, about a third of the frame, beside his head
+    and away from his hands; a **ring** (`"layout": "ring"`, `"ring": "R1"`, the items in the order they appear, one
+    anchor with `lag` steps of 0.25-0.3 s, the last one long) puts many small photos around the frame's edge, from the
+    top-left down, along the bottom and up to the top-right, and they stay: only when the owner asks for one; a quick
+    run of corner pictures, 0.6-0.9 s each, alternating corners, works for "she could
+    become anyone").
+16. **Search like the owner does** (`search`): not only official trailers. For a person or character, also: their
+    fan edits ("<name> edit", "<name> aesthetic edit", "<name> fan edit", "<name> + <a song used in edits>"), scene
+    packs ("<name> scenepack"), the actor's other films and shows, their ads and photoshoots ("Sadie Sink Calvin
+    Klein"), interviews and red carpets. Fan edits are good sources: one edit holds many scenes, angles and outfits.
+    Pick the search for what the sentence needs (a power, a look, a confrontation, an ad he mentions), not just the
+    name. Adults only, no nudity; never a role where the actor plays a child under a glamour line.
+17. **`sources`**: links to search inside (YouTube, X posts, other video pages, picture links), listed under
+    REFERENCES in the input when the owner gave some. Give each item the links that may hold its moment (a general
+    edit of many characters can serve many items); the search looks through the whole video, not just its title.
+    **Every link he gives gets used** (the owner, 2026-12-12: "I found them very hardly ... use them"): where its
+    character is explained, for the whole explanation (rule 14), not a 0.5 s flash in a burst.
 
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

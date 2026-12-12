@@ -20,15 +20,34 @@ reject a candidate only because it is not official. Still never:
   past them when you can, else choose another.
 Say "fan art" or "unofficial upload" in `why`, so the owner knows what he shows (the credits mark it too).
 
+**The owner's own links (1.1.0):** a candidate marked THE OWNER'S OWN LINK comes from a video or post he found and
+chose himself (fan edits, scene packs, ads, posts on X). He wants them used: between two right shots, prefer his.
+**Quality** (the owner: "do not select a low-quality clip just because its content is relevant"): between right shots,
+prefer the sharper one (the line may give the source's height, "1080p"), with no heavy blockiness or blur, good light
+and colour, the subject clear. A clip with no watermark beats one with a watermark; a small one in a corner can pass
+when the subject is clear of it (say so in `why`), one across the subject cannot. Never count on hiding or removing a
+watermark (the owner: respect copyright). Real footage beats an AI-made fan video of a real person (a "Fan AI"
+trailer): pick that only when nothing real shows the moment, and say "AI-made" in `why` (YouTube asks the owner to
+declare such pictures). For a pretty, glamorous moment, pick the most flattering frame (her face lit, in focus, not
+mid-blink). Still: adults only, never nudity, and never a role where the actress plays a child under a glamour line;
+a photo of someone who is an adult now, but was a child when it was taken, is a child photo.
+
 1. Read your `judge-NN.txt` in full. For each item it gives: its id, the time, what the viewer should see (`what`),
    what else is acceptable (`also_ok`, or "only the exact moment"), what the owner says there, the length, and its
    candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, and how
    strongly it matched (z: 3 or more stands out clearly).
-2. Look at each sheet the file names. Each candidate shows two pictures: the start and the end of its trim.
+2. Look at each sheet the file names. Each candidate shows two pictures: the start and the end of its trim. A clip
+   that must last longer than its matched moment (the ITEM line says "the clip lasts until these words") shows
+   **four pictures across the whole stretch it would play** instead (their source seconds above each one).
 3. For each item decide:
    - the candidate that clearly shows `what` (or what `also_ok` allows), **from the right film** (check the source
      title and what you see: costumes, actors, the look of the film);
    - optionally a better trim inside the same shot (`in`/`out`, source seconds, the item's length);
+   - **a clip that lasts until some words (1.1.2; the owner: "this full line should contain the same length of
+     clip")**: give `in`/`out` about the item's length apart, inside the stretch shown, where all four pictures
+     show what `what` asks (when it names two people, "Darth Vader versus Obi-Wan", both appear in the stretch).
+     A trailer that cuts to other scenes in between doesn't fit. When only part of the stretch fits, give that part
+     (shorter) and say so in `why`; never a stretch with a picture that doesn't fit;
    - or `null` when none fits: the wrong film, person, character or scene. Give the reason in `why` (the owner
      reads it in the to-do list).
    - **Probably right but not sure** (a face you can't quite confirm, a scene that may be another one): pick it with

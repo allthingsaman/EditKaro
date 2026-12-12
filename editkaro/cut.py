@@ -268,8 +268,23 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         r['restored'] = is_restored(r, restored)
     real = [r for r in removals if not r.get('keep_only')]
     active = [r for r in real if not r['restored']]
-    regions = tl.removal_regions(words, active, total, pad_out, pad_in)
+    keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
+    sounds = load_json(pdir / 'sounds.json', {}) or {}
+    protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
+    max_pause = float(cfg.get('max_pause', 0.6))
     gone = tl.removed_mask(words, [r['range'] for r in active])
+    # 1.1.0: a lone "to" / "so" / "aur" left between a removed take and a long pause goes with the take (numbered, so
+    # `keep` brings it back)
+    for s, e, wd in tl.lone_words(words, gone, keep_p + protect):
+        r = {'range': [round(s - 0.02, 3), round(e + 0.02, 3)], 'kind': 'lone word', 'group': None, 'label': wd,
+             'reason': f'"{wd}" was left alone between a removed take and a long pause: it goes with the take',
+             'sure': True}
+        r['restored'] = is_restored(r, restored)
+        real.append(r)
+        if not r['restored']:
+            active.append(r)
+    gone = tl.removed_mask(words, [r['range'] for r in active])
+    regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p, max_pause, protect)
     # the dead air at both ends: numbered removals too, so `keep` can bring them back
     for a, b, which in tl.head_tail(words, gone, total):
         r = {'range': [a, b], 'kind': 'dead air', 'group': None, 'label': which,
@@ -280,9 +295,6 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
             regions.append([a, b, len(active) - 1])
-    sounds = load_json(pdir / 'sounds.json', {}) or {}
-    protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
-    keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
     pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p)
     final = tl.drop_slivers(tl.merge_cuts([[a, b, 'removal'] for a, b, _ in regions]) + pauses, total)
     pauses = [c for c in final if c[2] in ('pause', 'filler')]
@@ -306,12 +318,16 @@ def build(pdir, project, words, takes, cut, cfg, removals):
 
     media = {}
     for k, s in enumerate(sources):
-        media[f'm{k + 1}'] = {'path': s['path'], 'edit_copy': None, 'duration': s['duration'], 'fps': s['fps'],
-                              'kind': 'raw', 'part': k, 'vfr': s.get('vfr', False), 'width': s['width'],
+        # 'duration': the whole file's (a part moved with `move` is a stretch of its file; src_in/src_out are file times)
+        media[f'm{k + 1}'] = {'path': s['path'], 'edit_copy': None, 'duration': s.get('file_duration', s['duration']),
+                              'fps': s['fps'], 'kind': 'raw', 'part': k, 'vfr': s.get('vfr', False), 'width': s['width'],
                               'height': s['height'], 'audio_tracks': s.get('audio_tracks', 1)}
+        if sum(1 for x in sources if x['path'] == s['path']) > 1:
+            media[f'm{k + 1}']['shared_file'] = True            # one file in several parts (moved lines)
     old = load_json(pdir / 'timeline.json', {}) or {}
     for mid, m in (old.get('media') or {}).items():           # edit copies made earlier stay known
-        if mid in media and m.get('path') == media[mid]['path'] and m.get('edit_copy'):
+        if mid in media and m.get('path') == media[mid]['path'] and m.get('edit_copy') \
+                and bool(m.get('shared_file')) == bool(media[mid].get('shared_file')):
             media[mid]['edit_copy'] = m['edit_copy']
             media[mid]['edit_copy_map'] = m.get('edit_copy_map')
     v1, a1 = [], []
@@ -377,10 +393,20 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             fa = int(round(Fraction(max(0.0, tl.clean_time(pieces, ra, tl_fps) - 0.08)).limit_denominator(100000) * tl_fps))
             fb = int(round(Fraction(tl.clean_time(pieces, rb, tl_fps) + 0.25).limit_denominator(100000) * tl_fps))
             fa, fb = max(0, fa), min(n_end, fb)
+            # 1.1.1 (the owner's review): its padding never runs over a cut into the next take (a quarter second of
+            # another shot, zoomed, flashed at its end) or starts with the end of the take before
+            cuts = [it['rec_f'] for it in v1[1:]]
+            if inside:
+                first_f = int(round(Fraction(tl.clean_time(pieces, inside[0]['s'], tl_fps)).limit_denominator(100000) * tl_fps))
+                last_f = int(round(Fraction(tl.clean_time(pieces, inside[-1]['e'], tl_fps)).limit_denominator(100000) * tl_fps))
+                fa, fb = tl.cold_open_edges(fa, fb, first_f, last_f, cuts)
             if fb - fa >= int(tl_fps):
                 cold_open = {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
                              't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [op.get('from'), op.get('to')],
                              'say': ' '.join(w['w'] for w in inside)[:200]}
+                brk = tl.cold_open_break(tl_fps)        # 1.1.1: the TV break before the video's real start
+                if brk:
+                    cold_open['break'] = brk
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,
@@ -463,6 +489,12 @@ def main():
         print('-> cut.json is fine. next: python run.py cut ' + pdir.name)
         return
     timeline, numbered = build(pdir, project, words, takes, cut, cfg, removals)
+    if cfg.get('level_voice', True):                     # 1.1.0: one take much louder than the next: evened out
+        from .finalcheck import level_voice
+        try:
+            level_voice(pdir, timeline, numbered)
+        except (OSError, ValueError, KeyError) as e:
+            print(f'   ! the voice levels could not be measured ({e}): left as recorded', flush=True)
     save_json(pdir / 'timeline.json', timeline)
     save_json(pdir / 'removals.json', [{k: r.get(k) for k in ('num', 'range', 'cut', 'kind', 'group', 'label', 'text',
                                                               'reason', 'sure', 'restored', 'clean_at', 'said_again')}

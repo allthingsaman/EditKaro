@@ -17,6 +17,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
+| "the last file is the Wanda part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
 | "remove the bit where I say 'phone band karo'" | Claude finds the words and removes them |
@@ -64,6 +65,8 @@ python run.py transcribe <project> [--again] [--lang hinglish] [--model large-v3
 python run.py takes <project>
 ```
 Writes `takes.txt` (what Claude reads) and `takes.json`. For long recordings also `takes-parts/`.
+With several files it also points at a file recorded after the goodbye, or one that says earlier lines again: a part
+you recorded again, which `move` puts in its place (1.1.0).
 
 ### cut: check the decisions and build the clean timeline
 ```
@@ -168,6 +171,23 @@ python run.py remove <project> 4                    # take #4 out again after a 
 ```
 Then `cut`, `render`, `export` and `qa` again.
 
+### move: a part you recorded again, in its place (1.1.0)
+```
+python run.py move <project> L104-L118 --after L25   # lines L104 to L118 play right after line L25
+python run.py move <project> L104 --before L20       # line L104 plays just before line L20
+python run.py move <project> --list                  # in which order the stretches of your files play
+python run.py move <project> --undo                  # everything back in recording order
+```
+For a passage you recorded again later, often a separate file after the goodbye: Claude moves the new lines right
+after the old ones, so they are found as a retake and the best lines of both stay (the last take wins, line by line).
+`takes` points at such a file by itself: `[AFTER THE GOODBYE]` (a new file recorded after "bye bye") and `[RECORDED
+AGAIN?]` (a later file says the same lines again).
+- The recording is cut in the pauses, never inside a word. Your files are not changed or copied.
+- Nothing is transcribed again; `takes` runs again by itself. Line numbers change after a move.
+- Move before the takes are decided: a `cut.json` that already exists no longer fits (`--force` keeps it aside as
+  `cut.before-move-<time>.json`).
+- In Resolve each stretch is a clip of your original file, so a moved part plays from the right place in it.
+
 ### qa: the automatic check
 ```
 python run.py qa <project>
@@ -221,6 +241,7 @@ python run.py broll <project> --plan     # face check + the planner's input (Cla
 python run.py broll <project> --check    # the plan's words are found and kept; fields; clashes
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
 python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
+                                                #   (1.1.0: only at the items searched again; the other answers stay)
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
@@ -233,10 +254,32 @@ Other creators' reviews and reactions are never used. A weak or unsure match is 
 marker, a `todo.md` line, and goes into `resolve/candidates.otio` so you can drag it in if you like it.
 Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "..."}`.
 After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
+A B-roll is at least 1 s long, but trailers cut fast: when the right shot is shorter (or the plan asks for a quick
+burst), it goes in as a flash, down to 0.4 s (1.1.0; settings `broll_flash`).
+A clip or photo of another shape (a portrait photo, a trailer with black bars) is shown whole over a blurred copy of
+itself, never with your face or black bars around it (1.1.0; settings `broll_fit`). Where your face and hands tell
+the joke, the plan can put small pictures in a corner instead (`"layout": "corner"`, `"corner": "top-left"`): you
+keep talking, the picture sits beside you. Or a **ring of photos** (1.1.1, `"layout": "ring"`): small photos appear one
+after another from the top-left corner, down the left side, along the bottom and up to the top-right corner, and stay,
+so your face ends up framed by them (in Resolve: one see-through picture per photo added, on V2).
+A clip that shows what you explain stays for the whole explanation, not just a second or two (1.1.1): a clip from one
+of your own links runs on past its first shot for as long as your words need (at most 12 s). Since 1.1.2 every clip
+on an explanation lasts until the explanation's last words ("Hamne Star Wars mein dekha hai, Darth Vader versus
+Obi-Wan": one clip of Vader and Obi-Wan for that whole half of the sentence), and it shows what you explain the whole
+time (both of them, when you name two).
+
+**Your own links (1.1.0):** found a good fan edit, ad or post yourself? Put it in `output/<project>/project.json`:
+```json
+"references": [{"for": "Kat Dennings", "url": "https://www.youtube.com/watch?v=..."},
+               {"for": "Kat Dennings", "url": "https://x.com/someone/status/..."}]
+```
+The planner puts each link on the items it may help (`"sources"`), the search looks through the whole linked video
+(YouTube, a post on X with its video or photos, a picture's address), and the judge sees it marked as your link and
+picks it first when it shows the moment. A link that no longer works is said once and skipped.
 
 **Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
 (`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after
-`broll <project> --place`; a GIF becomes an mp4 copy. Other files (best named in speaking order: `01-website.mp4`,
+`broll <project> --place`; a GIF becomes an mp4 copy, looped as many times as your words about it need (1.1.2). Other files (best named in speaking order: `01-website.mp4`,
 `02-dashboard.png`) are offered to the planner, which puts each where your words talk about it (`"mine"` on the plan
 item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which name to use, and for a thing or a place
 (never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
@@ -288,8 +331,10 @@ python run.py storyboard <project> --status      # off / not needed / none / wai
 how many punch-ins, pop-ups and sounds, music or not, more or less B-roll. The B-roll and polish plans follow the one
 you pick before the style card's amounts. **Openings:** as recorded; start on a later, stronger line (the warm-up
 before it is cut); or a **cold open**: a strong line from later in the video (3-40 s) plays first, then the video from
-the start (the line plays again in its place). The cold open is in `preview.mp4` and the Resolve files; `clean.mp4`
-and every time in review.md, todo.md and the studio stay the plain cut's.
+the start (the line plays again in its place). Between the two, a **TV break** (1.1.1): 1 s of colour bars with a
+beep, so the jump back to the start feels on purpose (settings `cold_open_break`). The cold open and its break are in
+`preview.mp4` and the Resolve files; `clean.mp4` and every time in review.md and the studio stay the plain cut's
+(todo.md and the `resolve` list give Resolve's times, with them in front).
 **The page** (`output/<project>/storyboard/storyboard.html`, open it in your browser): one card per beat (a B-roll,
 a punch-in, a pop-up, a sound, a missing picture, a new part), with a still drawn from your video with everything
 planned on it, the time, your words and what happens. Answer Claude by beat number ("Beat 7: no zoom", "Beat 12:
@@ -354,7 +399,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `model` | `"auto"` | the speech model (auto: large-v3-turbo on the GPU for English) |
 | `hinglish_model` | `"auto"` | Hindi/Hinglish: the Hinglish model on an NVIDIA card, else large-v3-turbo |
 | `device` | `"auto"` | `auto` (NVIDIA if usable), `cuda` or `cpu` |
-| `max_pause` | `0.6` | pauses longer than this (seconds) are shortened |
+| `max_pause` | `0.6` | pauses longer than this (seconds) are shortened (1.1.0: also around a removed clap or cough; a lone "to" / "so" / "aur" left between a removed take and a pause of 1 s or more goes with the take, numbered so `keep` brings it back) |
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
 | `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words) |
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
@@ -381,6 +426,11 @@ never put on GitHub, and stays when you update EditKaro.
 | `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
 | `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |
 | `voice_clean_limit_db` | `null` | 0.10.0: `null` takes out as much noise as it can (your choice, B); a number such as `20` keeps some background (at most that many dB less) |
+| `broll_flash` | `0.4` | 1.1.0: the shortest a B-roll may be when its right shot is shorter than 1 s (trailers cut fast) or the plan asks for a quick burst; `0`: never under 1 s (as before) |
+| `broll_fit` | `"blur"` | 1.1.0: a full-screen B-roll of another shape (a portrait photo, a trailer with black bars) is shown whole over a blurred copy of itself in Resolve too (export makes small files in `resolve/fit/`); `"fill"`: cropped to fill the frame; `"as_is"`: as it is (before 1.1.0: your face or black bars around it) |
+| `titles_follow_footage` | `true` | 1.1.0: a film's title shows exactly while that film's clips are on screen, and is left out when they never show; `false`: 3-4 s from the word (as before) |
+| `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
+| `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |

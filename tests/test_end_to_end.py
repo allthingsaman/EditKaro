@@ -193,7 +193,9 @@ class EndToEnd(unittest.TestCase):
         def length(f):
             return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
                                          str(f)], capture_output=True, text=True).stdout)
-        self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + co['len_f'] / 25, delta=0.1)
+        from editkaro.timeline import front_frames
+        self.assertTrue(co.get('break'))                                   # 1.1.1: the TV break after the hook
+        self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + front_frames(tl) / 25, delta=0.1)
         self.assertAlmostEqual(length(pdir / 'clean.mp4'), tl['duration'], delta=0.05)    # the plain cut stays plain
         sb = (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8')
         self.assertIn('Cold open: L4-L4', sb)
@@ -359,6 +361,10 @@ class VerticalEndToEnd(unittest.TestCase):
                                    'plan': 'P1', 'layout': 'full', 'still': True, 'label': 'P1 a poster'}]
             (pdir / 'timeline.json').write_text(json.dumps(tl), encoding='utf-8')
             (pdir / 'credits.md').write_text('- P1 at 0:04.0-0:06.0: a poster. your own file.\n', encoding='utf-8')
+            # 1.1.0: a film's title shows only while that film is on screen: the poster is the film's
+            (pdir / 'plan.json').write_text(json.dumps({'version': 1, 'items': [
+                {'id': 'P1', 'type': 'broll', 'subject': {'type': 'reviewed_film', 'title': 'Nayi Film', 'year': 2026}}]}),
+                encoding='utf-8')
             (pdir / 'polish.json').write_text(json.dumps({'text': [{'id': 'T01', 'anchor': {'line': 'L1', 'say': 'nayi film'},
                                                                     'text': 'Nayi Film (2026)', 'kind': 'film_title'}],
                                                            'brand': {'logo': False, 'outro': False}}), encoding='utf-8')

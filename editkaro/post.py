@@ -54,7 +54,8 @@ def line_times(pdir, timeline):
     shift = 0.0
     co = timeline.get('cold_open')
     if co:
-        shift = float(Fraction(int(co['f1']) - int(co['f0'])) / rate(timeline['fps']))
+        from .timeline import front_frames
+        shift = float(Fraction(front_frames(timeline)) / rate(timeline['fps']))   # (1.1.1: and its TV break)
     return {f"L{r[0]['n']}": r[2] + shift for r in rows}
 
 

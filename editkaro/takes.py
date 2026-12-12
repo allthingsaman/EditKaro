@@ -309,6 +309,63 @@ def chain_passages(pairs):
     return out
 
 
+FAR_MIN_LINES = 2        # 1.1.0: a later file that says 2+ lines again from far back is a passage recorded again
+
+
+def far_retakes(words, lines, keys, sources, window):
+    """1.1.0: a later file (or stretch) that says again lines from farther back than the retake window: a passage
+    recorded again later (often after the outro). The retake finder can't pair them (too far apart); `move` puts the
+    new take next to the old one, and then it can. -> [{'part', 'new': [first, last line n], 'old': [first, last]}]"""
+    out = []
+    lk = [[keys[p] for p in content_positions(keys, ln['i0'], ln['i1'])] for ln in lines]
+    for k in range(1, len(sources)):
+        path = sources[k].get('path')
+        if path is not None and any(s.get('path') == path for s in sources[:k]):
+            continue                                    # a stretch of a file already seen (moved lines): not new
+        mine = [j for j, ln in enumerate(lines) if ln.get('part', 0) == k]
+        hits = []
+        for j in mine:
+            b = lk[j] + (lk[j + 1] if j + 1 < len(lines) and lines[j + 1].get('part', 0) == k else [])
+            best = None
+            for i, li in enumerate(lines):
+                if li.get('part', 0) >= k or lines[j]['s'] - li['e'] <= window or len(lk[i]) < MIN_LINE_TOKENS \
+                        or (path is not None and sources[li.get('part', 0)].get('path') == path):
+                    continue
+                got, _ = match_blocks(lk[i], b)
+                score = got / len(lk[i])
+                need = RETAKE_STRONG if len(lk[i]) <= SHORT_LINE else RETAKE_SIM
+                if got >= MIN_LINE_TOKENS and score >= need and (best is None or score > best[1]):
+                    best = (i, score)
+            if best:
+                hits.append(best[0])
+        if len(set(hits)) >= FAR_MIN_LINES:
+            out.append({'part': k, 'new': [lines[mine[0]]['n'], lines[mine[-1]]['n']],
+                        'old': [lines[min(hits)]['n'], lines[max(hits)]['n']], 'lines': len(hits)})
+    return out
+
+
+GOODBYES = ('bye', 'see you', 'next video', 'milte hain', 'agle video', 'alvida', 'subscribe')
+
+
+def after_goodbye(lines, sources, far=()):
+    """1.1.0: later files recorded after the video already said goodbye: an outro, or a passage recorded again (often
+    in other words, so the retake finder can't see it; Claude reads it and finds the passage by its meaning).
+    -> [{'part', 'lines': [first, last line n], 'seconds', 'first': its first line, 'goodbye': line n}]"""
+    out, seen = [], {f['part'] for f in far}
+    bye = next((ln for ln in lines if any(g in ln['text'].lower() for g in GOODBYES)), None)
+    if bye is None:
+        return out
+    for k in range(1, len(sources)):
+        mine = [ln for ln in lines if ln.get('part', 0) == k]
+        path = sources[k].get('path')
+        if k in seen or not mine or mine[0]['s'] <= bye['e'] or bye.get('part', 0) == k \
+                or (path is not None and any(s.get('path') == path for s in sources[:k])):
+            continue
+        out.append({'part': k, 'lines': [mine[0]['n'], mine[-1]['n']], 'seconds': round(float(sources[k]['duration']), 1),
+                    'first': mine[0]['text'][:90], 'goodbye': bye['n']})
+    return out
+
+
 def retake_groups(words, lines, keys, window):
     """Matches joined into groups of takes. -> [{'takes': [[i0, i1], ...], 'score', 'lines'}]."""
     matches = chain_passages(find_retakes(words, lines, keys, window))
@@ -737,6 +794,10 @@ def header(project, data, extra=''):
     if p['longest']:
         rows.append('[LONG PAUSES] ' + ', '.join(f"{g:.0f} s at {fmt_ts(t)}" for t, g in p['longest'])
                     + '  (shortened by itself; say in notes if something happens there)')
+    for f in data.get('far') or []:
+        rows.append(f"[RECORDED AGAIN?] {far_text(project.get('name') or 'PROJECT', f)}")
+    for f in data.get('after_goodbye') or []:
+        rows.append(f"[AFTER THE GOODBYE] {late_text(project.get('name') or 'PROJECT', f)}")
     rows.append('')
     return rows
 
@@ -796,12 +857,14 @@ def run(pdir, quiet=False):
         audio, _ = sf.read(str(pdir / 'audio16k.wav'), dtype='float32')
     except Exception:
         pass
-    groups, _ = build(pdir, project, words, lines, sounds, cfg, audio)
+    groups, keys = build(pdir, project, words, lines, sounds, cfg, audio)
     counts = {k: sum(1 for g in groups if g['kind'] == k) for k in PRIORITY}
     total = project.get('duration') or words[-1]['e']
+    far = far_retakes(words, lines, keys, project.get('sources') or [], float(cfg.get('retake_window', 180)))
+    late = after_goodbye(lines, project.get('sources') or [], far)
     data = {'v': TAKES_V, 'groups': groups, 'counts': counts, 'lines': len(lines),
             'max_pause': cfg.get('max_pause', 0.6), 'pauses': pause_info(words, cfg, sounds),
-            'head_tail': head_tail_info(words, lines, total)}
+            'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late}
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
     save_json(pdir / 'takes.json', data)
@@ -812,7 +875,26 @@ def run(pdir, quiet=False):
         if parts:
             print(f"   long: also split into {len(parts)} parts for helper agents: "
                   + ', '.join(f"takes-parts/{p['name']}.txt ({p['groups'][0]}-{p['groups'][-1]})" for p in parts))
+        for f in far:
+            print(f"   ! {far_text(pdir.name, f)}")
+        for f in late:
+            print(f"   ! {late_text(pdir.name, f)}")
     return data
+
+
+def far_text(name, f):
+    return (f"part {f['part'] + 1} (L{f['new'][0]}-L{f['new'][1]}) says again {f['lines']} lines of L{f['old'][0]}-"
+            f"L{f['old'][1]}: recorded again later? To choose between them line by line, put it next to the old take: "
+            f"python run.py move {name} L{f['new'][0]}-L{f['new'][1]} --after L{f['old'][1]}  (check where the old "
+            f"passage really ends in transcript.txt first)")
+
+
+def late_text(name, f):
+    return (f"part {f['part'] + 1} (L{f['lines'][0]}-L{f['lines'][1]}, {fmt_ts(f['seconds'])}) was recorded after the "
+            f"goodbye (L{f['goodbye']}); it starts \"{f['first']}\". An outro, or a passage recorded again (maybe in "
+            f"other words)? If it redoes something said earlier, find that passage by its meaning in transcript.txt and "
+            f"put the new take right after it: python run.py move {name} L{f['lines'][0]}-L{f['lines'][1]} --after "
+            f"<the old passage's last line>")
 
 
 def main():

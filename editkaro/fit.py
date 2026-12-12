@@ -1,0 +1,323 @@
+"""1.1.0 (the owner's review, 2026-12-12): a full-screen B-roll picture that doesn't fill the frame (another shape, a
+portrait photo, or black bars baked into a trailer) is shown WHOLE, over a blurred, slightly darker copy of itself,
+in the Resolve files too (the saved preview has always drawn it so). Before, Resolve showed such a clip with your
+talking head, or black bars, around it.
+
+export makes one small file per such clip (resolve/fit/), only the seconds used, and points the Resolve files at it.
+settings "broll_fit": "blur" (the default), "fill" (cropped to fill the frame, nothing around it) or "as_is" (before
+1.1.0: the clip as it is).
+"""
+import copy
+import hashlib
+import math
+import re
+import subprocess
+from pathlib import Path
+
+from .common import rate, settings
+
+SAME_SHAPE = 1.03          # a picture within 3 % of the frame's shape fills it as it is
+BAR_SHARE = 0.97           # black bars: the real picture is less than 97 % of the width or the height
+MIN_PICTURE = 0.40         # a "picture" smaller than 40 % of the frame is a dark scene, not bars
+BLUR = 'boxblur=20:2'      # the same blur as the saved preview's
+DARKER = 'eq=brightness=-0.06'
+OUT_LONG_SIDE = 1920       # the files are 1080p (the B-roll itself is at most 1080p); Resolve scales them up
+
+
+def mode():
+    m = str(settings().get('broll_fit', 'blur')).lower()
+    return m if m in ('blur', 'fill', 'as_is') else 'blur'
+
+
+def picture_box(path, a=None, b=None):
+    """(x, y, w, h) of the real picture inside a video (black bars left out), measured over [a, b]; None if unknown."""
+    cmd = ['ffmpeg', '-v', 'info', '-hide_banner']
+    if a is not None:
+        cmd += ['-ss', f'{max(0.0, a):.3f}']
+    if a is not None and b is not None:
+        cmd += ['-t', f'{max(0.2, b - a):.3f}']
+    cmd += ['-i', str(path), '-an', '-vf', 'fps=4,cropdetect=limit=24:round=2:reset=0', '-f', 'null', '-']
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    found = re.findall(r'crop=(\d+):(\d+):(\d+):(\d+)', r.stderr or '')
+    if not found:
+        return None
+    w, h, x, y = (int(v) for v in found[-1])
+    return (x, y, w, h)
+
+
+def size_of(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                        '-of', 'csv=p=0:s=x', str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    m = re.match(r'(\d+)x(\d+)', (r.stdout or '').strip())
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def needs_fit(iw, ih, box, W, H):
+    """Does this picture (iw x ih, its real picture `box` inside) leave part of a W x H frame empty or black?"""
+    if not (iw and ih):
+        return False
+    x, y, w, h = box or (0, 0, iw, ih)
+    if w * h < MIN_PICTURE * iw * ih:                 # a dark scene, not bars: measure the whole picture
+        x, y, w, h = 0, 0, iw, ih
+    bars = w < BAR_SHARE * iw or h < BAR_SHARE * ih
+    shape = abs(math.log((w / h) / (W / H))) > math.log(SAME_SHAPE)
+    return bars or shape
+
+
+def out_size(W, H):
+    k = OUT_LONG_SIDE / max(W, H)
+    return int(round(W * k / 2)) * 2, int(round(H * k / 2)) * 2
+
+
+def chain(how, ow, oh, box=None, iw=None, ih=None):
+    """The ffmpeg filter: the bars cut away, then the whole picture over a blurred copy ('blur') or cropped to fill."""
+    pre = ''
+    if box and iw and ih and (box[2] < BAR_SHARE * iw or box[3] < BAR_SHARE * ih) and box[2] * box[3] >= MIN_PICTURE * iw * ih:
+        x, y, w, h = box
+        pre = f'crop={w}:{h}:{x}:{y},'
+    if how == 'fill':
+        return f'{pre}scale={ow}:{oh}:force_original_aspect_ratio=increase,crop={ow}:{oh},setsar=1'
+    return (f'{pre}split[a][b];[a]scale={ow}:{oh}:force_original_aspect_ratio=increase,crop={ow}:{oh},{BLUR},{DARKER}[bg];'
+            f'[b]scale={ow}:{oh}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1')
+
+
+def fit_video(src, a, b, W, H, folder, how='blur', fps=None):
+    """A file of [a, b] of a video, filling a W x H frame (see chain). Made once: the same clip again is reused."""
+    iw_ih = size_of(src)
+    if not iw_ih:
+        return None
+    box = picture_box(src, a, b)
+    if not needs_fit(iw_ih[0], iw_ih[1], box, W, H):
+        return None
+    ow, oh = out_size(W, H)
+    key = hashlib.sha1(f'{Path(src).resolve()}|{a:.3f}|{b:.3f}|{ow}x{oh}|{how}'.encode('utf-8')).hexdigest()[:12]
+    out = Path(folder) / f'fit-{key}.mp4'
+    if out.exists() and out.stat().st_size > 0:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    vf = chain(how, ow, oh, box, *iw_ih) + (f',fps={fps.numerator}/{fps.denominator}' if fps else '') + ',format=yuv420p'
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(src), '-an',
+                        '-filter_complex', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', str(out)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return out if r.returncode == 0 and out.exists() else None
+
+
+def fit_still(src, W, H, folder, how='blur'):
+    """A picture filling a W x H frame (the whole picture over a blurred copy of itself, or cropped). None if it fills."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    try:
+        img = ImageOps.exif_transpose(Image.open(src)).convert('RGB')
+    except OSError:
+        return None
+    if not needs_fit(img.width, img.height, None, W, H):
+        return None
+    ow, oh = out_size(W, H)
+    key = hashlib.sha1(f'{Path(src).resolve()}|{ow}x{oh}|{how}'.encode('utf-8')).hexdigest()[:12]
+    out = Path(folder) / f'fit-{key}.jpg'
+    if out.exists() and out.stat().st_size > 0:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cover = ImageOps.fit(img, (ow, oh), Image.LANCZOS)
+    if how == 'fill':
+        cover.save(out, quality=92)
+        return out
+    bg = ImageEnhance.Brightness(cover.filter(ImageFilter.GaussianBlur(radius=max(ow, oh) / 60))).enhance(0.88)
+    fg = ImageOps.contain(img, (ow, oh), Image.LANCZOS)
+    bg.paste(fg, ((ow - fg.width) // 2, (oh - fg.height) // 2))
+    bg.save(out, quality=92)
+    return out
+
+
+def crop_bars(src, a, b, folder, fps=None):
+    """A clip in a box (beside your face, in a corner): only the black bars baked into its picture cut away (a box needs
+    no blurred background). -> (file, width, height) or None when it has no bars."""
+    iw_ih = size_of(src)
+    box = picture_box(src, a, b)
+    if not iw_ih or not box:
+        return None
+    x, y, w, h = box
+    if not ((w < BAR_SHARE * iw_ih[0] or h < BAR_SHARE * iw_ih[1]) and w * h >= MIN_PICTURE * iw_ih[0] * iw_ih[1]):
+        return None
+    key = hashlib.sha1(f'{Path(src).resolve()}|{a:.3f}|{b:.3f}|crop|{box}'.encode('utf-8')).hexdigest()[:12]
+    out = Path(folder) / f'fit-{key}.mp4'
+    if not (out.exists() and out.stat().st_size > 0):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        vf = f'crop={w}:{h}:{x}:{y},setsar=1' + (f',fps={fps.numerator}/{fps.denominator}' if fps else '') + ',format=yuv420p'
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(src), '-an',
+                            '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', str(out)],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode != 0 or not out.exists():
+            return None
+    return out, w, h
+
+
+def with_fitted(timeline, folder):
+    """A copy of the timeline whose full-screen V2 pictures that don't fill the frame point at their fitted files:
+    (timeline, how many). Clips in a box (beside your face, in a corner) only lose their black bars; the purple cards
+    stay as they are."""
+    how = mode()
+    if how == 'as_is':
+        return timeline, 0
+    tl = copy.deepcopy(timeline)
+    W, H = tl['width'], tl['height']
+    tl_fps = rate(tl['fps'])
+    n = 0
+    for k, it in enumerate(tl['tracks'].get('V2') or []):
+        boxed = bool(it.get('box')) and it.get('layout') in ('side', 'corner')
+        if it.get('overlay') or it.get('ring'):         # (1.1.1: a ring's steps are frame-sized see-through pictures)
+            continue
+        if it.get('placeholder') or (it.get('box') and not boxed) or (not boxed and it.get('layout', 'full') != 'full'):
+            continue
+        m = tl['media'].get(it['media']) or {}
+        src = m.get('path')
+        if not src or not Path(src).exists() or m.get('edit_copy'):     # (an edit copy: Linux, as before)
+            continue
+        still = m.get('kind') == 'still' or Path(src).suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp')
+        if boxed:                                       # a photo in a box is shown whole as it is; a clip, without bars
+            got = None if still else crop_bars(src, float(it['src_in']), float(it['src_out']), folder,
+                                               rate(m['fps']) if m.get('fps') else None)
+            if not got:
+                continue
+            mid = f"fit-{it['media']}-{k}"
+            ln = round(float(it['src_out']) - float(it['src_in']), 3)
+            tl['media'][mid] = {**m, 'path': str(got[0]), 'kind': 'asset', 'offset': None, 'duration': ln,
+                                'width': got[1], 'height': got[2], 'fitted_from': src, 'edit_copy': None}
+            it['src_in'], it['src_out'], it['media'] = 0.0, ln, mid
+            n += 1
+            continue
+        if still:
+            got = fit_still(src, W, H, folder, how)
+            if not got:
+                continue
+            mid = f"fit-{it['media']}"
+            tl['media'][mid] = {**m, 'path': str(got), 'kind': 'still', 'width': out_size(W, H)[0],
+                                'height': out_size(W, H)[1], 'fitted_from': src, 'edit_copy': None}
+        else:
+            fps = rate(m['fps']) if m.get('fps') else None
+            got = fit_video(src, float(it['src_in']), float(it['src_out']), W, H, folder, how, fps)
+            if not got:
+                continue
+            mid = f"fit-{it['media']}-{k}"
+            ln = round(float(it['src_out']) - float(it['src_in']), 3)
+            tl['media'][mid] = {**m, 'path': str(got), 'kind': 'asset', 'offset': None, 'duration': ln,
+                                'width': out_size(W, H)[0], 'height': out_size(W, H)[1], 'fitted_from': src,
+                                'edit_copy': None}
+            it['src_in'], it['src_out'] = 0.0, ln
+        it['media'] = mid
+        n += 1
+    return tl, n
+
+
+# ---------------------------------------------------------------- 1.1.1: a ring of photos around your face
+
+RING_BORDER = 0.035        # a ring photo's white border, a share of its height
+RING_FACE_H = 0.30         # a face fills about this share of its photo (head and shoulders)
+PICTURE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
+
+
+def ring_photo(src, t, w, h):
+    """One photo of a ring (1.1.1): the picture (or a clip's frame at second t) cropped to w x h around its biggest
+    face (head and shoulders; no face found: the upper middle, where a portrait's face usually is), in a thin white
+    border. A PIL RGBA image, or None."""
+    import io
+    import numpy as np
+    from PIL import Image, ImageOps
+    try:
+        if Path(src).suffix.lower() in PICTURE_EXT:
+            img = ImageOps.exif_transpose(Image.open(src)).convert('RGB')
+        else:
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, t):.3f}', '-i', str(src), '-frames:v', '1',
+                                '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True)
+            img = Image.open(io.BytesIO(r.stdout)).convert('RGB')
+    except Exception:
+        return None
+    iw, ih = img.size
+    b = max(2, int(round(h * RING_BORDER)))
+    aw, ah = w - 2 * b, h - 2 * b
+    aspect = aw / ah
+    cx, cy, fh = 0.5, 0.33, None
+    try:
+        from . import vision
+        k = min(1.0, 640 / max(iw, ih))
+        small = np.asarray(img.resize((max(1, int(iw * k)), max(1, int(ih * k)))))[:, :, ::-1].copy()
+        found = vision.faces(small, min_h=0.04)
+        if found:
+            cx, cy, fh = found[0][0], found[0][1], found[0][2]
+    except Exception:
+        pass
+    ch = float(ih) if iw / ih > aspect else iw / aspect   # the largest crop of the photo's shape
+    if fh:                                              # closer, when the face is small (a red-carpet full figure)
+        ch = min(ch, max(fh * ih / RING_FACE_H, ih * 0.2))
+    cw = ch * aspect
+    if cw > iw:
+        cw, ch = float(iw), iw / aspect
+    x0 = min(max(0.0, cx * iw - cw / 2), iw - cw)
+    y0 = min(max(0.0, cy * ih - 0.42 * ch), ih - ch)   # the face a little above the middle
+    pic = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((aw, ah), Image.LANCZOS)
+    tile = Image.new('RGBA', (w, h), (255, 255, 255, 255))
+    tile.paste(pic, (b, b))
+    return tile
+
+
+def with_rings(timeline, folder):
+    """1.1.1 (the owner, 2026-12-12: many actresses "from top left, then next, then next, to the top right, a
+    rectangular edge loop"): a ring's photos (V2 items with "ring", each in its box from the B-roll placing) appear
+    one after another and stay, so your face ends up framed by them. One track can't hold several pictures at once,
+    so each step becomes one frame-sized see-through picture with every photo so far (as the purple cards are made),
+    lasting until the next photo comes. -> (timeline copy, how many rings)."""
+    groups = {}                     # a ring inside the cold open plays twice: the copy in front is a ring of its own
+    for it in sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']):
+        if it.get('ring') and it.get('box') and not it.get('placeholder'):
+            groups.setdefault((it['ring'], bool(it.get('cold_open'))), []).append(it)
+    if not groups:
+        return timeline, 0
+    import json
+    from PIL import Image, ImageFilter
+    tl = copy.deepcopy(timeline)
+    W, H = int(tl['width']), int(tl['height'])
+    fps = rate(tl['fps'])
+    v2 = sorted(tl['tracks']['V2'], key=lambda x: x['rec_f'])
+    tl['tracks']['V2'] = v2
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    made = set()
+    for name, front in groups:
+        items = [it for it in v2 if it.get('ring') == name and bool(it.get('cold_open')) == front
+                 and it.get('box') and not it.get('placeholder')]
+        photos = []
+        for it in items:
+            m = tl['media'].get(it['media']) or {}
+            src = m.get('path')
+            bx = it['box']
+            w, h = int(W * bx.get('w', bx['scale'])) // 2 * 2, int(H * bx.get('h', bx['scale'])) // 2 * 2
+            t = float(it.get('src_in') or 0) + 0.4 * (float(it.get('src_out') or 0) - float(it.get('src_in') or 0))
+            pic = ring_photo(src, t, w, h) if src and Path(src).exists() else None
+            photos.append((pic, int(W * bx['cx'] - w / 2), int(H * bx['cy'] - h / 2), src, t))
+        if not any(p[0] for p in photos):
+            continue
+        key = hashlib.sha1(json.dumps([[str(p[3]), round(p[4], 2), p[1], p[2]] for p in photos] + [W, H])
+                           .encode('utf-8')).hexdigest()[:10]
+        frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        for k, (it, (pic, x, y, _, _)) in enumerate(zip(items, photos)):
+            if pic is not None:                         # a soft shadow under it, then the photo
+                pad = max(4, pic.height // 12)
+                sh = Image.new('RGBA', (pic.width + 2 * pad, pic.height + 2 * pad), (0, 0, 0, 0))
+                sh.paste((0, 0, 0, 130), (pad, pad, pad + pic.width, pad + pic.height))
+                sh = sh.filter(ImageFilter.GaussianBlur(pad / 2))
+                frame.alpha_composite(sh, (max(0, x - pad), max(0, y - pad + pad // 3)))
+                frame.alpha_composite(pic, (x, y))
+            png = folder / f'ring-{name}-{key}-{k:02d}.png'
+            if not (png.exists() and png.stat().st_size > 0):
+                frame.save(png)
+            nxt = items[k + 1]['rec_f'] if k + 1 < len(items) else None
+            end = it['rec_f'] + it['len_f']             # lasts until the next photo comes, when V2 is free till then
+            if nxt and nxt > end and not any(o is not it and end <= o['rec_f'] < nxt for o in v2):
+                it['len_f'] = nxt - it['rec_f']
+            mid = f'ring-{name}{"-front" if front else ""}-{k}'
+            tl['media'][mid] = {'path': str(png), 'kind': 'still', 'width': W, 'height': H, 'edit_copy': None,
+                                'ring_of': str(photos[k][3])}
+            it.update(media=mid, src_in=0.0, src_out=round(float(it['len_f']) / float(fps), 6), layout='full',
+                      overlay=True, ring_step=k + 1)
+            it.pop('box', None)
+        made.add(name)
+    return tl, len(made)

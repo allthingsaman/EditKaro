@@ -55,7 +55,10 @@ the numbers below apply.
    empty.
 7. **Keep the breath before a sentence**; lower a loud breath rather than delete it.
 8. **A line said twice: keep the last complete, fluent take** (right about 95 % of the time); choose an earlier take
-   only when it is clearly better (energy, no stumble), and say why.
+   only when it is clearly better (energy, no stumble), and say why. Even a short line said twice in a row that could
+   pass for emphasis ("and there is endless possibilities. And there is endless possibilities."): the owner repeats
+   to get it right, not for emphasis, so keep the last (his preference). The cold open and every later use of that
+   passage come from the cut, so they follow it.
 
 ### Jump cuts
 9. On YouTube talking heads jump cuts are fine if they look deliberate; in documentary or serious pieces, cover them.
@@ -64,10 +67,21 @@ the numbers below apply.
 
 ### B-roll
 10. **Show exactly what is said, starting on the word** (never seconds later); if nothing fits, stay on the face.
-    Generic "mood" footage and interesting-but-unrelated clips make viewers understand less.
+    Generic "mood" footage and interesting-but-unrelated clips make viewers understand less. **On the explanation,
+    not the mention** (the owner, 2026-12-12): "hamne Star Wars mein dekha hai, Darth Vader versus Obi-Wan": the clip
+    shows what happened (Darth Vader and Obi-Wan, both), not just "Star Wars", and it plays for that whole half of the
+    sentence, from "Star Wars" to "Obi-Wan" (his second word on it: "this full line should contain the same length of
+    clip"). Only when the name is the whole point does the clip come on the name alone. Read the whole sentence first;
+    never react to a keyword.
 11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never
-    under ~1 s unless it is a deliberate flash.
-12. **Keep the face** for emotion, jokes' punchlines, strong opinions said to camera, and the verdict.
+    under ~1 s unless it is a deliberate flash. **A clip on an explanation lasts the whole explanation** (the owner,
+    2026-12-12, twice: a 5 s explanation got a 2 s clip): match the clip to the explaining words (`until`), with a
+    stretch that shows it the whole time: a scene, a source that stays on the same thing, or a chain of shots of it.
+12. **Keep the face** for emotion, jokes' punchlines, strong opinions said to camera, and the verdict. Also where he
+    talks with his hands and his expressions carry the joke (the owner: "removing my face reduces the impact"): a
+    picture there goes small, in a corner beside his head and away from his hands (`"layout": "corner"`), never full
+    screen. A clip of another shape (portrait, square, black bars) is shown whole over a blurred copy of itself,
+    never cropped and never with his face or black bars around it (export does this: settings `broll_fit`).
 13. Let real B-roll keep its own sound quietly under the voice (15-20 dB below); voice continues over it (L-cut), and
     comes back a few frames before the face returns (J-cut).
 
@@ -82,13 +96,17 @@ the numbers below apply.
 ### Text and transitions
 17. **Text on screen long enough to read twice** (lower thirds 3-6 s; at least max(1 s, 0.3 s per word)); starts on the
     word it shows; at most ~3 things on screen at once (face + one text + one graphic); one or two fonts; off the face.
+    **A film or show title names the footage on screen:** it comes and goes with that clip, never over the talking
+    head (the owner, 2026-12-12; polish does this: settings `titles_follow_footage`).
 18. **A plain cut by default.** A dissolve (~1 s) only for a change of time or place; a dip to black only between big
     sections; no wipes, spins or transition packs.
 
 ### Opening, middle, ending
 19. **The first 30 seconds keep the title's promise** (YouTube's intro figure is viewers left at 30 s). Say what the
     video is about within 10-15 s; cut greetings and warm-up before the hook; don't open by restating the title or with
-    the most basic point; branding after the hook. A strong later line can open the video (a cold open).
+    the most basic point; branding after the hook. A strong later line can open the video (a cold open). **After a
+    cold open, a TV break** before the real start (the owner, 2026-12-12: "on that hard gap we just cannot add a simple
+    whoosh or a simple transition"): colour bars and a beep, 1 s; never a zoom, a whoosh or a sliver of the next take.
 20. **Re-hook** around minutes 3 and 6 of a long video: a new question, a reveal, a turn; keep the back half strong.
 21. **End fast:** once the last value is given, only the call to action; no long recap or goodbye. Leave 5-20 s for
     YouTube's end screen (videos of 25 s or more).

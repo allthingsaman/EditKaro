@@ -336,6 +336,11 @@ everything again with no Claude usage.
 
 - **Kinds:** a film's title and year on its first mention; character names; numbers (box office, your
   rating); short quotes. How many and how long: the card (`text_popups`).
+- **A film's title comes and goes with its footage (1.1.0, the owner's review):** it shows exactly while that film's
+  B-roll is on screen (its clips from 1.5 s before the word to 6 s after; clips at most 0.25 s apart count as one),
+  and is left out when the film never shows there or shows for less than 1 s (the build says so). A text pop-up
+  never stays over his face after the clip it names has gone. Settings `titles_follow_footage`: `false` = the card's
+  length from the word, as before.
 - **The words:** Claude writes the exact text and spelling (film titles as officially written; Hindi
   names in Roman or Devanagari letters, as you prefer: a setting in "My preferences" in `CLAUDE.md`).
 - **The look:** ClipKaro's fonts and look, or **your brand font** (0.6.0: a `.ttf` / `.otf` in the brand

@@ -80,9 +80,12 @@ def copies_wanted(project, cfg, originals=False):
 
 def copy_path(pdir, media_id, m, codec, used_only):
     """Where a file's edit copy goes. A B-roll piece's name gets its folder too: two trailers can each have a
-    "piece-66.3-71.4", and they must not share one copy."""
+    "piece-66.3-71.4", and they must not share one copy. A recording in several parts (1.1.0, `move`): a copy of
+    only the kept parts is made per part (each keeps other stretches)."""
     src = Path(m['path'])
     stem = src.stem if m.get('kind') in (None, 'raw') else f'{src.parent.name}-{src.stem}'
+    if used_only and m.get('shared_file'):
+        stem += f'.{media_id}'
     return pdir / 'resolve' / 'media' / f"{stem}.{codec}{'.used' if used_only else ''}.mov"
 
 
@@ -567,7 +570,7 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
             file_xml = file_ref(path, m, fps, dur)
             n_in = frames(s_in, fps)
             n_len = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
-            motion = basic_motion(*box_motion(it['box'])) if it.get('layout') == 'side' and it.get('box') else ''
+            motion = basic_motion(*box_motion(it['box'])) if boxed(it) else ''
             src = '<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>' if audio else ''
             clips.append(f'<clipitem id="{prefix}-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>TRUE</enabled>'
                          f'<duration>{max(frames(dur, fps), n_in + n_len)}</duration>{_rate(fps)}<start>{it["rec_f"]}</start>'
@@ -607,6 +610,11 @@ def zoom_transform(z, W, H):
     """Resolve's Inspector for a zoom centred on (cx, cy): Zoom 1.0 = 100 %, Pan / Tilt in pixels (Tilt up)."""
     return {'ZoomX': round(z['scale'], 4), 'ZoomY': round(z['scale'], 4),
             'Pan': round(-(z['cx'] - 0.5) * z['scale'] * W, 1), 'Tilt': round((z['cy'] - 0.5) * z['scale'] * H, 1)}
+
+
+def boxed(it):
+    """A V2 picture in a box (beside your face: 'side'; 1.1.0: small, in a corner: 'corner'), not full screen."""
+    return it.get('layout') in ('side', 'corner', 'ring') and bool(it.get('box'))
 
 
 def box_transform(box, W, H):
@@ -654,8 +662,14 @@ def with_placeholders(pdir, timeline, rdir):
     band = H > W and settings().get('vertical_broll', 'band') == 'band'
     centres = None
     n = 0
+    items = (load_json(pdir / 'plan.json', {}) or {}).get('items', [])
+    corner_of = {i['id']: i.get('corner') or 'top-right' for i in items if i.get('layout') == 'corner'}
+    ring = {i['id'] for i in items if i.get('layout') == 'ring'}
     for k, (mk, f0, nf) in enumerate(cards):
-        small = mk['color'] == 'blue'
+        if mk.get('id') in ring:                        # 1.1.1: a ring photo not found: the ring has one fewer, no card
+            continue
+        corner = corner_of.get(mk.get('id'))            # 1.1.0: a missing corner picture: a small card in its corner
+        small = mk['color'] == 'blue' or bool(corner)
         name = safe_name(mk.get('id') or f'card-{k:03d}', f'card-{k:03d}')   # (an id like "?" can't be a Windows file name)
         one = d / f'{name}-card.png'
         if band and not small:                          # a landscape clip's band, in the half away from the face
@@ -668,8 +682,11 @@ def with_placeholders(pdir, timeline, rdir):
             w, h = card(one, card_text(mk), W, int(H * bh) // 2 * 2, PURPLE)
             x, y = 0, int(H * top)
         else:
-            w, h = card(one, card_text(mk), W, H, BLUE if small else PURPLE, small)
+            w, h = card(one, card_text(mk), W, H, BLUE if mk['color'] == 'blue' else PURPLE, small)
             x, y = (W - w - W // 30, H // 20) if small else (0, 0)
+            if corner:
+                x = W // 30 if corner.endswith('left') else W - w - W // 30
+                y = H // 20 if corner.startswith('top') else H - h - H // 20
         frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         frame.alpha_composite(Image.open(one).convert('RGBA'), (x, y))
         png = d / f'{name}.png'
@@ -704,6 +721,9 @@ def resolve_plan(timeline, name, use_copies, voices=None):
         clips.append({'path': str(Path(path).resolve()), 'track_kind': kind, 'track': track, 'record': it['rec_f'],
                       'start': start, 'end': start + n - 1, 'frames': it['len_f'], 'media_type': media_type,
                       'transform': transform, 'name': it.get('label') or it.get('name') or Path(path).name})
+        if m.get('kind') == 'still' or Path(path).suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif',
+                                                                       '.tiff'):
+            clips[-1]['still'] = True                       # 1.1.1: Resolve gives a picture its own length (5 s)
         if link:
             clips[-1]['link'] = link
     for k, it in enumerate(v1_pieces(timeline), 1):
@@ -712,16 +732,19 @@ def resolve_plan(timeline, name, use_copies, voices=None):
         wav = voice_of(timeline, it, use_copies, voices)
         if not wav:
             clip(it, 'video', 1, None if sound else 1, zoom)
+            if sound and it.get('gain_db'):                     # 1.1.0: this take's voice evened out (clip volume)
+                clips[-1]['volume'] = it['gain_db']
             continue
         clip(it, 'video', 1, 1, zoom, link=k)                   # the picture alone, then its cleaned voice on A1
         start = frames(media_for(timeline, it, use_copies)[1], tl_fps)
         clips.append({'path': str(Path(wav).resolve()), 'track_kind': 'audio', 'track': 1, 'record': it['rec_f'],
                       'start': start, 'end': start + it['len_f'] - 1, 'frames': it['len_f'], 'media_type': 2,
                       'transform': None, 'name': it.get('name') or Path(wav).name, 'voice': True, 'link': k})
+        if it.get('gain_db'):
+            clips[-1]['volume'] = it['gain_db']
     for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4')):
         for it in timeline['tracks'].get(tr) or []:
-            side = it.get('layout') == 'side' and it.get('box')
-            clip(it, 'video', n, 1, box_transform(it['box'], W, H) if side else None)
+            clip(it, 'video', n, 1, box_transform(it['box'], W, H) if boxed(it) else None)
     for n, tr in ((2, 'A2'), (3, 'A3')):
         for it in timeline['tracks'].get(tr) or []:
             clip(it, 'audio', n, 2)
@@ -878,6 +901,9 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     from .timeline import with_cold_open
     shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
     shown, n_cards = with_placeholders(pdir, shown, rdir)   # 0.9.3: purple cards on V2 where a picture is still needed
+    from .fit import with_fitted, with_rings            # 1.1.0: a picture of another shape: whole, over a blurred copy
+    shown, n_rings = with_rings(shown, rdir / 'rings')  # 1.1.1: photos around your face, one after another
+    shown, n_fit = with_fitted(shown, rdir / 'fit')
     tl_otio = otio_timeline(shown, name, use_copies, voices=voices)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies, voices), encoding='utf-8')
@@ -923,6 +949,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         print(f"   {len(timeline['tracks']['V1'])} clips{extra}" + (f', {zooms} zoomed piece(s)' if zooms else '')
               + (', the outro' if timeline.get('outro') else '')
               + (f", a cold open of {fmt_ts(shown['cold_open']['len_f'] / float(rate(timeline['fps'])))} in front"
+                 + (' and its TV break' if shown['cold_open'].get('break') else '')
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
@@ -933,6 +960,12 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         if n_cards:
             print(f'   {n_cards} purple card(s) on V2 where a picture is still needed (resolve/placeholders/): drop your '
                   'clip on V2 over each one (settings "resolve_placeholders": false: markers only)')
+        if n_rings:
+            print(f'   {n_rings} ring(s) of photos around your face (resolve/rings/: one see-through picture per photo '
+                  'added, on V2)')
+        if n_fit:
+            print(f'   {n_fit} B-roll clip(s) of another shape (or with black bars) shown whole over a blurred copy of '
+                  'themselves (resolve/fit/; settings "broll_fit": "fill" crops them instead, "as_is" leaves them)')
         print(f'   captions: resolve/captions.srt ({n_cues} cues; in Resolve: File > Import > Subtitle, then drag it onto '
               'the timeline)')
         print(f'   one-click build in Resolve: {edit_json.name}'

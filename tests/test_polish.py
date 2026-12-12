@@ -397,15 +397,50 @@ class ResolveFiles(unittest.TestCase):
 class FakeResolve:
     """Just enough of DaVinci Resolve's scripting API to run the one-click script (resolve_build.py)."""
     END_COUNTED = True                  # does AppendToTimeline's endFrame count? (not documented: the script measures)
+    VOLUMES = []                        # 1.1.0: (record frame, dB) of every sound given a volume
+
+    # 1.1.1: as the owner's Resolve 21.2.1 on Windows: a clip placed with its sound gives back only its picture (the
+    # sound linked to it); a picture is placed for Resolve's still length whatever endFrame says; SetEnd trims
+    PICTURE_ONLY = False
+    STILL_FRAMES = None
+    TRIMS = False
 
     class Item:
         def __init__(self, info, kind):
-            self.info, self.kind, self.props, self.color = info, kind, {}, None
+            self.info, self.kind, self.props, self.color, self.linked = info, kind, {}, None, []
+            mpi = info['mediaPoolItem']
+            path = mpi[1] if isinstance(mpi, tuple) else getattr(mpi, 'path', '')
+            self.track, self.start = info['trackIndex'], info['recordFrame']
+            if FakeResolve.STILL_FRAMES and str(path).lower().endswith(('.jpg', '.png')):
+                self.length = FakeResolve.STILL_FRAMES
+            else:
+                self.length = int(info['endFrame'] - info['startFrame'] + (1 if FakeResolve.END_COUNTED else 0))
 
         def GetDuration(self):
-            return int(self.info['endFrame'] - self.info['startFrame'] + (1 if FakeResolve.END_COUNTED else 0))
+            return self.length
+
+        def GetUniqueId(self):
+            return str(id(self))
+
+        def GetLinkedItems(self):
+            return list(self.linked)
+
+        def SetEnd(self, end):
+            if not FakeResolve.TRIMS:
+                raise AttributeError('SetEnd')               # an older Resolve: no such call
+            for it in [self] + self.linked:
+                it.length = end - it.start
+            return True
+
+        def overlaps(self, other):
+            return (self.kind, self.track) == (other.kind, other.track) and \
+                self.start < other.start + other.length and other.start < self.start + self.length
 
         def SetProperties(self, p):
+            if 'AudioVolume' in p:                     # 1.1.0: a take's volume (on the sound)
+                if self.kind == 'audio':
+                    FakeResolve.VOLUMES.append((self.info['recordFrame'], p['AudioVolume']))
+                return self.kind == 'audio'
             if self.kind == 'audio':
                 return False
             self.props.update(p)
@@ -422,7 +457,7 @@ class FakeResolve:
 
     def __init__(self, projects=('Untitled Project',), current='Untitled Project', formats=None):
         self.imported, self.appended, self.markers, self.tracks = [], [], [], {'video': 1, 'audio': 1}
-        self.settings, self.names, self.deleted = {}, {}, []
+        self.settings, self.names, self.deleted, self.placed = {}, {}, [], []
         self.projects, self.current, self.saved, self.duplicated = list(projects), current, 0, []
         self.render, self.format_codec, self.tl, self.pool_files, self.linked = {}, None, {}, {}, []
         self.formats = dict(self.FORMATS) if formats is None else formats
@@ -456,6 +491,7 @@ class FakeResolve:
 
             def DeleteClips(self, items):
                 fake.deleted += items
+                fake.placed = [it for it in fake.placed if all(it is not d for d in items)]
 
             def SetClipsLinked(self, items, on):            # 0.14.0: a picture and its cleaned voice
                 fake.linked.append(([(i.kind, i.info['recordFrame']) for i in items], on))
@@ -506,6 +542,7 @@ class FakeResolve:
                     return None
                 fake.tl[fake.current].append(name)
                 fake.timeline_name = name
+                fake.placed = []
                 return Timeline(name)
 
             def AppendToTimeline(self, infos):
@@ -513,7 +550,13 @@ class FakeResolve:
                 for info in infos:
                     fake.appended.append(dict(info))
                     kinds = {1: ['video'], 2: ['audio']}.get(info.get('mediaType'), ['video', 'audio'])
-                    out += [FakeResolve.Item(info, k) for k in kinds]
+                    new = [FakeResolve.Item(info, k) for k in kinds]
+                    if any(n.overlaps(it) for n in new for it in fake.placed):
+                        return []                            # 1.1.1: a place already taken: nothing placed
+                    for n in new:
+                        n.linked = [o for o in new if o is not n]
+                    fake.placed += new
+                    out += new[:1] if FakeResolve.PICTURE_ONLY else new
                 fake.items = out
                 return out
 
@@ -585,10 +628,47 @@ class FakeResolve:
 LUA_FAKE_RESOLVE = """
 local END_COUNTED = {COUNTED}
 local log = {appended = {}, markers = {}, names = {}, deleted = 0, settings = {}}
+-- 1.1.0: the owner's Resolve 21 on Windows puts a plain number among the things it lists: so does this stand-in
+local function listed(list)
+  local out = {#list}
+  for _, v in ipairs(list) do out[#out + 1] = v end
+  out.n = #list
+  return out
+end
+-- 1.1.1: as the owner's Resolve 21.2.1 on Windows (R21 = true): a clip placed with its sound gives back only its
+-- picture (the sound linked to it), a picture is placed for Resolve's still length whatever endFrame says, SetEnd trims
+local R21 = false
+local STILL_FRAMES = 125
+local placed, ids = {}, 0
 local function item(info, kind)
-  return {GetDuration = function(self) return info.endFrame - info.startFrame + (END_COUNTED and 1 or 0) end,
-          SetProperties = function(self, p) return kind ~= "audio" end,
-          SetClipColor = function(self, c) end}
+  local mp = info.mediaPoolItem
+  local path = string.lower(tostring(mp.path or (mp.GetClipProperty and mp:GetClipProperty("File Path")) or ""))
+  local length = info.endFrame - info.startFrame + (END_COUNTED and 1 or 0)
+  if R21 and (path:match("%.jpg$") or path:match("%.png$")) then length = STILL_FRAMES end
+  ids = ids + 1
+  local it = {kind = kind, track = info.trackIndex, start = info.recordFrame, length = length, id = "i" .. ids, linked = {}}
+  it.GetDuration = function(self) return self.length end
+  it.GetUniqueId = function(self) return self.id end
+  it.GetLinkedItems = function(self) return listed(self.linked) end
+  if R21 then
+    it.SetEnd = function(self, e)
+      self.length = e - self.start
+      for _, o in ipairs(self.linked) do o.length = e - o.start end
+      return true
+    end
+  end
+  it.SetProperties = function(self, p)
+    if p.AudioVolume ~= nil then              -- 1.1.0: a take's volume (Resolve 21 takes it on the sound)
+      if kind == "audio" then log.volumes = (log.volumes or "") .. info.recordFrame .. ":" .. p.AudioVolume .. " " end
+      return kind == "audio"
+    end
+    return kind ~= "audio"
+  end
+  it.SetClipColor = function(self, c) end
+  return it
+end
+local function overlaps(a, b)
+  return a.kind == b.kind and a.track == b.track and a.start < b.start + b.length and b.start < a.start + a.length
 end
 local tracks = {video = 1, audio = 1}
 log.imported, log.timelines, log.render = 0, {}, {}
@@ -597,7 +677,16 @@ local timeline = {
   AddTrack = function(self, k) tracks[k] = tracks[k] + 1 return true end,
   SetTrackName = function(self, k, i, n) log.names[k .. i] = n end,
   AddMarker = function(self, f, c, n, note, d) log.markers[#log.markers + 1] = {f, c, n, note, d} return true end,
-  DeleteClips = function(self, items) log.deleted = log.deleted + #items end,
+  DeleteClips = function(self, items)
+    log.deleted = log.deleted + #items
+    local keep = {}
+    for _, it in ipairs(placed) do
+      local gone = false
+      for _, d in ipairs(items) do if d == it then gone = true end end
+      if not gone then keep[#keep + 1] = it end
+    end
+    placed = keep
+  end,
   SetClipsLinked = function(self, items, on) if #items == 2 and on then log.linked = (log.linked or 0) + 1 end return true end,
   DuplicateTimeline = function(self, name) log.duplicated = name return {GetName = function() return name end} end}
 -- 0.11.0: media pool folders that remember their clips (a second build imports nothing twice)
@@ -608,10 +697,10 @@ local folder = {GetName = function() return "My video (EditKaro)" end,
                   for _, p in ipairs(files) do
                     out[#out + 1] = {GetClipProperty = function(self, k) return k == "File Path" and p or "" end}
                   end
-                  return out
+                  return listed(out)
                 end}
 local subs = {}
-local root = {GetName = function() return "Master" end, GetSubFolderList = function() return subs end}
+local root = {GetName = function() return "Master" end, GetSubFolderList = function() return listed(subs) end}
 local pool = {
   GetRootFolder = function() return root end,
   AddSubFolder = function(self, r, name) subs[#subs + 1] = folder return folder end,
@@ -619,11 +708,12 @@ local pool = {
   ImportMedia = function(self, paths)
     log.imported = log.imported + 1
     files[#files + 1] = paths[1]
-    return {{path = paths[1]}}
+    return listed({{path = paths[1]}})
   end,
   CreateEmptyTimeline = function(self, name)
     for _, n in ipairs(log.timelines) do if n == name then return nil end end
     log.timelines[#log.timelines + 1] = name
+    placed = {}
     return timeline
   end,
   AppendToTimeline = function(self, infos)
@@ -633,9 +723,18 @@ local pool = {
       for k, v in pairs(info) do copy[k] = v end
       log.appended[#log.appended + 1] = copy
       local kinds = (info.mediaType == 1 and {"video"}) or (info.mediaType == 2 and {"audio"}) or {"video", "audio"}
-      for _, k in ipairs(kinds) do out[#out + 1] = item(copy, k) end
+      local new = {}
+      for _, k in ipairs(kinds) do new[#new + 1] = item(copy, k) end
+      for _, n in ipairs(new) do                -- 1.1.1: a place already taken: nothing placed
+        for _, it in ipairs(placed) do if overlaps(n, it) then return listed({}) end end
+      end
+      for _, n in ipairs(new) do
+        for _, o in ipairs(new) do if o ~= n then n.linked[#n.linked + 1] = o end end
+        placed[#placed + 1] = n
+      end
+      if R21 then out[#out + 1] = new[1] else for _, n in ipairs(new) do out[#out + 1] = n end end
     end
-    return out
+    return listed(out)
   end}
 local current = "Test project"
 local projects = {["Test project"] = true}
@@ -691,11 +790,26 @@ print("TIMELINES\\t" .. table.concat(log.timelines, "|") .. "\\t" .. tostring(lo
       .. tostring(log.current_timeline))
 print("IMPORTED\\t" .. tostring(log.imported))
 print("LINKED\\t" .. tostring(log.linked or 0))
+print("VOLUMES\\t" .. tostring(log.volumes or ""))
+for _, it in ipairs(placed) do print(table.concat({"PLACED", it.kind, it.track, it.start, it.length}, "\\t")) end
 print("DELIVER\\t" .. tostring(log.format) .. "\\t" .. tostring(log.render.TargetDir) .. "\\t"
       .. tostring(log.render.CustomName) .. "\\t" .. tostring(log.render.SelectAllFrames))
 """
 
 
+def find_fuscript():
+    """Resolve's own Lua runner, where Resolve installs it (1.1.0: Windows and Mac too; the button's Lua tests were
+    skipped on the owner's Windows computer, and the first real click stopped on something they would have shown)."""
+    import os
+    import shutil
+    places = ['/opt/resolve/libs/Fusion/fuscript', '/opt/resolve/libs/Fusion/fuscript.bin',
+              '/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fuscript',
+              str(Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Blackmagic Design' / 'DaVinci Resolve'
+                  / 'fuscript.exe')]
+    return shutil.which('fuscript') or next((p for p in places if Path(p).exists()), None)
+
+
+FUSCRIPT = find_fuscript()
 LUA_BOTH = '["QuickTime"] = "mov", ["MP4"] = "mp4"'      # Windows / Mac: MP4 too
 LUA_LINUX = '["QuickTime"] = "mov"'                         # the free Resolve on Linux: no MP4
 
@@ -737,10 +851,8 @@ class OneClickScript(unittest.TestCase):
         """0.10.2: the owner's free Resolve 21.2 (Linux) lists no Python scripts: the one-click script is Lua. Run by
         Resolve's own LuaJIT (fuscript) against a stand-in Resolve, it must place every clip, marker and setting as
         the Python version does, also when Resolve doesn't count the end frame."""
-        import shutil
         import subprocess
-        fuscript = shutil.which('fuscript') or next((p for p in ('/opt/resolve/libs/Fusion/fuscript',
-                                                                 '/opt/resolve/libs/Fusion/fuscript.bin') if Path(p).exists()), None)
+        fuscript = FUSCRIPT
         if not fuscript:
             self.skipTest('no fuscript (DaVinci Resolve not installed here)')
         from editkaro import resolve_build
@@ -831,9 +943,7 @@ class OneClickScript(unittest.TestCase):
             self.assertEqual(linux.format_codec, ('mov', 'ProRes422LT'))
 
     def test_the_lua_button_does_the_same(self):
-        import shutil
-        fuscript = shutil.which('fuscript') or next((p for p in ('/opt/resolve/libs/Fusion/fuscript',
-                                                                 '/opt/resolve/libs/Fusion/fuscript.bin') if Path(p).exists()), None)
+        fuscript = FUSCRIPT
         if not fuscript:
             self.skipTest('no fuscript (DaVinci Resolve not installed here)')
         with tempfile.TemporaryDirectory() as d:

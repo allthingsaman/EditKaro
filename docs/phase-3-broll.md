@@ -271,7 +271,7 @@ are split into parts of about 20 minutes (with a little overlap), one per planne
 | `lag` | seconds from the first anchor word to the picture (negative = before); the card's target if left out |
 | `position` | inserts only: `before` or `after` the anchor line |
 | `dur`, `dur_range` | the wished length, and what is acceptable |
-| `layout` | `full` (B-roll fills the frame) or `side` (a smaller picture beside your face) |
+| `layout` | `full` (B-roll fills the frame), `side` (a smaller picture beside your face) or `corner` (1.1.0: a small picture, 30 % of the frame, in a corner, for funny lines and gestures where your face must stay; `corner`: `top-right` (default), `top-left`, `bottom-right`, `bottom-left`) |
 | `sound` | `off` (default: your voice continues) or `on` (inserts only) |
 | `kind` | `movie_clip`, `still`, `poster`, `stock`, `art`, `screenshot`, `text_card` |
 | `what` | what the viewer should see, in plain words; this is what the judge checks against |
@@ -280,7 +280,7 @@ are split into parts of about 20 minutes (with a little overlap), one per planne
 | `also_ok` | a looser description the planner accepts if the exact moment can't be found; `null` = only the exact moment |
 | `dialogue` | a line to search for in subtitles (only when you quoted it or a subtitle file exists) |
 | `search` | search phrases for YouTube and the image APIs |
-| `sources` | the order to try (defaults by subject; see section 3.4) |
+| `sources` | 1.1.0: links to look inside first (your references: YouTube, a post on X, a picture's address; see section 3.4) |
 | `priority` | 1 = must (a named film), 2 = good, 3 = nice to have |
 | `covers` | face stretches this item also hides |
 | `emotion`, `gif_kind`, `describe`, `from_folder` | GIF slots: the feeling, the kind of GIF, the to-do text, and whether your folder may fill it |
@@ -560,6 +560,21 @@ Other files there (best named in speaking order, `01-website.mp4`) are listed in
 planner gives an item `"mine": "<file name>"` where the words talk about it (no `look_for`, `subject` or `search`
 needed). In `credits.md` they are "your own file"; they never enter the shared asset library.
 
+**Your own links (1.1.0).** project.json `"references"` (`[{"for": "Kat Dennings", "url": "..."}]`) are listed in
+the planner's input (REFERENCES); the planner puts each on the items whose moment it may hold, as `"sources"`. The
+search looks through each linked video whole, like a trailer (YouTube, other pages yt-dlp knows), takes a post on X
+(its video, or its photos through X's public embed data, no login) and a picture's address, and adds what it finds to
+its own finds: up to 2 of the sheet's first 4 places go to your links. The sheet marks them "THE OWNER'S OWN LINK"
+and shows every clip's height (720p, 1080p); the judge prefers them when they show the moment, and a sharper clip
+over a blurry one, with any watermark off the main subject. A link that gives nothing is printed and skipped.
+A link to a video from an official channel (Marvel's own trailer, DC's own scene: `data/official_channels.txt`) counts
+as official, as if the search had found it: `credits.md` gives it the studio's copyright line, with no warning (1.1.2).
+A link is always shown on a judge's sheet, never only as a quick check.
+
+**How the planner searches (1.1.0, the owner's way):** besides trailers, fan edits, song edits, scene packs, ads and
+photoshoots of the person, and the actor's other films and shows when the film itself has nothing; never a role
+where the actor plays a child, under a glamour line; adults only, nothing nude.
+
 **A prompt for what nobody can find (0.6.0).** A purple marker for a thing or a place (never a real film or person,
 and never a screenshot or poster, which are pictures of something real) gets a ready prompt in `todo.md` for an AI
 video tool of your choice: the frame's shape (16:9 or 9:16), a slow push-in, soft natural light, what to show, "mouths
@@ -659,8 +674,29 @@ results are fingerprinted and scored; the sheet shows the best 8.
   on A1 for that stretch.
 - **Length limit:** movie clips longer than `max_movie_clip` (settings; default 8 s) get a warning in
   the review report. Never a refusal.
-- **Shape:** a source that isn't 16:9 is shown whole over a blurred, enlarged copy of itself in the MP4;
-  in Resolve it comes in at its own shape (black bars), which you can change.
+- **Shape:** a source that isn't 16:9, or has black bars in its picture, is shown whole over a blurred, enlarged
+  copy of itself, in the MP4 and (1.1.0) in Resolve too: `export` makes a small file of the seconds used, bars cut
+  away (`resolve/fit/`); a clip in a box (beside your face, in a corner) only loses its black bars. Settings
+  `broll_fit`: `blur` (default), `fill` (cropped), `as_is` (before 1.1.0: black bars or your face around it).
+- **On the explanation, not the mention (1.1.0):** a picture goes where the line explains or shows the thing, not
+  where it is only named; when the name itself is the joke, a quick flash on the name.
+- **As long as the explanation (1.1.2):** `"until": {"line": "L8", "say": "Darth Vader versus Obi-Wan"}` in a plan
+  item: the clip lasts until those words end (`broll --check` sets `dur` and `dur_range`, within 0.3 s, from the
+  words; the line may be left out when it is the anchor's). The planner gives one to every clip at an explanation,
+  from where the thing is named to where the explanation ends. A clip that must last longer than its matched moment
+  shows four pictures across that whole stretch on the judge's sheet, and the judge gives a trim of about that length
+  where every picture fits. `broll --check` NOTEs a clip under 60 % of its explanation (the time to its line's end
+  or the next clip, when that is 2.5 s or more).
+- **Corner pictures** (`layout: corner`, 1.1.0) may sit inside a stretch where your face must stay (they don't cover
+  it); several in a row alternate corners where your hands aren't.
+- **A ring of photos** (`layout: ring`, `ring: "R1"`, 1.1.1): the ring's items, in the order they appear, get boxes
+  around the frame's edge (`broll.ring_boxes`: a photo in each corner, the rest shared out by each side's length, as
+  big as fits, at most a quarter of the height; the top middle stays clear). A step may be as short as 0.2 s (each
+  photo stays to the ring's end). `export` turns the steps into frame-sized see-through PNGs (`resolve/rings/`, each
+  with every photo so far, cropped around its face with a white border), each lasting until the next photo comes.
+- **How long a clip may run** (1.1.1): its shot in the source, as before; a clip that *runs on* (one of your own
+  links, or `"run_on": true` in the plan) goes past its shot for as long as the words need, at most 12 s, starting
+  at the judge's trim.
 - **Frame rates:** a 23.976 fps trailer in a 25 fps video keeps its own speed. Its in and out points
   sit on its own frame grid; its place on the timeline sits on the timeline's grid. The render repeats
   frames as needed; it never speeds up or slows down a clip.

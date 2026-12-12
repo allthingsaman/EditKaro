@@ -162,8 +162,10 @@ def with_cold_open(cs, timeline):
     co = timeline.get('cold_open')
     if not co:
         return cs
+    from .timeline import front_frames
     t0, t1 = float(co['t0']), float(co['t1'])
-    n = t1 - t0
+    from .common import rate
+    n = float(front_frames(timeline)) / float(rate(timeline['fps'])) if timeline.get('fps') else t1 - t0
     front = [(max(a, t0) - t0, min(b, t1) - t0, t) for a, b, t in cs if b > t0 and a < t1]
     return [(round(a, 3), round(b, 3), t) for a, b, t in front] + [(round(a + n, 3), round(b + n, 3), t) for a, b, t in cs]
 

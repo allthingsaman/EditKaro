@@ -33,6 +33,13 @@ class Handoff(unittest.TestCase):
         self.assertTrue(any('1 yellow B-roll marker' in ln for ln in lines))
         self.assertTrue(any('wasn\'t sure about' in ln for ln in lines))
         self.assertTrue(any('dip to black at 0:12.0' in ln for ln in lines))
+        # 1.1.0: with a cold open (2 s) in front, the times are where Resolve shows them
+        t = tl()
+        t['cold_open'] = {'f0': 400, 'f1': 450, 'len_f': 50}
+        lines = handoff.todo(t)
+        self.assertEqual(lines[0], 'purple card at 0:04.0 (1.4 s): Photo of the producer')
+        self.assertTrue(any('at 0:05.0)' in ln for ln in lines))                    # the yellow one, with its time
+        self.assertTrue(any('dip to black at 0:14.0' in ln for ln in lines))
 
     def test_saved_video_only_when_current(self):
         with tempfile.TemporaryDirectory() as d:

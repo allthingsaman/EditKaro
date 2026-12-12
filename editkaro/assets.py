@@ -79,6 +79,9 @@ def official_names():
     return names
 
 
+OFFICIAL_LICENCE = 'studio copyright; used as short review clips'
+
+
 def is_official(channel, title, verified=False):
     ch = (channel or '').lower().strip()
     names = official_names()
@@ -238,6 +241,175 @@ def piece(vid, a, b, height=1080):
     if r.returncode != 0 or not out.exists():
         return None, None
     return out, lo
+
+
+# ---------------------------------------------------------------- the owner's own links (1.1.0)
+# A plan item's "sources": links the owner (or the planner) found, searched INSIDE like a trailer: YouTube videos and
+# Shorts, posts on X (a video, or its photos), other video pages yt-dlp knows, and direct picture links. Kept in the
+# library like everything else (yt/<id>/, x/<post>/, web/<hash>/); never uploaded.
+
+YT_LINK = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([\w-]{11})')
+X_LINK = re.compile(r'(?:^|//)(?:www\.|mobile\.)?(?:x|twitter)\.com/[^/?#]+/status/(\d+)')
+PICTURE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
+
+
+def link_kind(url):
+    """('youtube', id) | ('x', post id) | ('picture', url) | ('video', url) for one of the owner's links."""
+    url = str(url or '').strip()
+    m = YT_LINK.search(url)
+    if m:
+        return 'youtube', m.group(1)
+    m = X_LINK.search(url)
+    if m:
+        return 'x', m.group(1)
+    if urllib.parse.urlparse(url).path.lower().endswith(PICTURE_EXTS):
+        return 'picture', url
+    return 'video', url
+
+
+def _download(url, out):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (EditKaro)'})
+    data = urllib.request.urlopen(req, timeout=60).read()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return out
+
+
+def x_post(post):
+    """An X post's public embed data (no login): {'text', 'photos': [url], 'video': bool}, or None."""
+    try:
+        req = urllib.request.Request(f'https://cdn.syndication.twimg.com/tweet-result?id={post}&token=x&lang=en',
+                                     headers={'User-Agent': 'Mozilla/5.0 (EditKaro)'})
+        j = json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
+    except Exception:
+        return None
+    return {'text': j.get('text') or '', 'photos': [p['url'] for p in j.get('photos') or [] if p.get('url')],
+            'video': any(m.get('type') in ('video', 'animated_gif') for m in j.get('mediaDetails') or [])}
+
+
+def _h264(src, out):
+    """A copy OpenCV and Resolve both read (H.264 MP4), or the file itself when it already is one."""
+    if src.suffix == '.mp4' and _codec(src) == 'h264':
+        if src != out:
+            src.replace(out)
+        return out
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
+                    '-c:a', 'aac', '-pix_fmt', 'yuv420p', str(out)], check=False)
+    if out.exists() and src != out:
+        src.unlink(missing_ok=True)
+    return out if out.exists() else None
+
+
+def link_video(url, folder):
+    """A video from a link (X, or another page yt-dlp knows), whole and at up to 1080p: such clips are short, and it is
+    used in place (no pieces fetched later). -> path or None."""
+    path = folder / 'video.mp4'
+    if path.exists():
+        return path
+    folder.mkdir(parents=True, exist_ok=True)
+    r = ytdlp('-f', 'b[height<=1080]/bv*[height<=1080]+ba/b', '--merge-output-format', 'mp4',
+              '-o', str(folder / 'dl.%(ext)s'), url, timeout=900)
+    got = [g for g in sorted(folder.glob('dl.*')) if g.suffix in ('.mp4', '.webm', '.mkv', '.mov')]
+    if r.returncode != 0 or not got:
+        return None
+    return _h264(got[0], path)
+
+
+def height_of(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=height', '-of',
+                        'csv=p=0', str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try:
+        return int((r.stdout or '').strip().splitlines()[0])
+    except (ValueError, IndexError):
+        return None
+
+
+def given_sources(links, notes):
+    """The owner's links for one item -> (videos [{'asset', 'title', 'official', 'fp', 'video', 'given'}],
+    pictures [{'id', 'file', 'title', 'licence', 'given'}]). Each is fetched and fingerprinted once."""
+    import hashlib
+    from . import moments
+    videos, pictures = [], []
+    ix = index()
+    if isinstance(links, str):
+        links = [links]
+    for url in links or []:
+        kind, key = link_kind(url)
+        got_v = got_p = 0
+        if kind == 'youtube':
+            aid, folder = f'yt:{key}', library() / 'yt' / key
+            info = ix['assets'].get(aid) or {}
+            if not info.get('title') or not info.get('height'):
+                r = ytdlp('--skip-download', '--print', '%(title)s\t%(channel)s\t%(height)s', f'https://www.youtube.com/watch?v={key}',
+                          timeout=300)
+                parts = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
+                if len(parts) == 3:
+                    info = {**info, 'title': parts[0], 'channel': parts[1],
+                            'height': int(parts[2]) if parts[2].isdigit() else None}
+            copy = search_copy(key)
+            fp = moments.fingerprint(copy, folder) if copy else None
+            if fp is not None:
+                official = is_official(info.get('channel'), info.get('title'))   # 1.1.2: Marvel's own video stays official
+                remember(aid, source='youtube', url=f'https://www.youtube.com/watch?v={key}', title=info.get('title'),
+                         channel=info.get('channel'), height=info.get('height'), official=official, folder=f'yt/{key}',
+                         given=True, licence=OFFICIAL_LICENCE if official else
+                         "the owner's link (an upload on YouTube): copyright unclear")
+                videos.append({'asset': aid, 'title': info.get('title') or url, 'official': official, 'fp': fp,
+                               'video': str(copy), 'given': True})
+                got_v = 1
+        elif kind == 'x':
+            folder = library() / 'x' / key
+            post = x_post(key) or {'text': '', 'photos': [], 'video': True}
+            title = f"post on X: {' '.join(post['text'].split())[:70]}"
+            if post['video']:
+                path = link_video(f'https://x.com/i/status/{key}', folder)
+                fp = moments.fingerprint(path, folder) if path else None
+                if fp is not None:
+                    remember(f'x:{key}', source='x', url=f'https://x.com/i/status/{key}', title=title,
+                             height=height_of(path), official=False, folder=f'x/{key}', given=True,
+                             licence="the owner's link (a post on X): copyright unclear")
+                    videos.append({'asset': f'x:{key}', 'title': title, 'official': False, 'fp': fp, 'video': str(path),
+                                   'given': True})
+                    got_v = 1
+            for n, purl in enumerate(post['photos'], 1):
+                out = folder / f'photo-{n}{Path(urllib.parse.urlparse(purl).path).suffix or ".jpg"}'
+                try:
+                    if not out.exists():
+                        _download(purl + ('?name=large' if 'pbs.twimg.com' in purl and '?' not in purl else ''), out)
+                except Exception:
+                    continue
+                pid = f'x:{key}:{n}'
+                remember(pid, source='x', url=f'https://x.com/i/status/{key}', title=title, official=False, given=True,
+                         folder=f'x/{key}', licence="the owner's link (a post on X): copyright unclear")
+                pictures.append({'id': pid, 'file': str(out), 'title': title, 'licence': 'post on X', 'given': True})
+                got_p += 1
+        else:
+            h = hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]
+            folder = library() / 'web' / h
+            if kind == 'picture':
+                out = folder / f'picture{Path(urllib.parse.urlparse(url).path).suffix.lower()}'
+                try:
+                    if not out.exists():
+                        _download(url, out)
+                    remember(f'web:{h}', source='web', url=url, title=url, official=False, given=True, folder=f'web/{h}',
+                             licence="the owner's link: copyright unclear")
+                    pictures.append({'id': f'web:{h}', 'file': str(out), 'title': url, 'licence': 'web', 'given': True})
+                    got_p = 1
+                except Exception:
+                    pass
+            else:
+                path = link_video(url, folder)
+                fp = moments.fingerprint(path, folder) if path else None
+                if fp is not None:
+                    remember(f'web:{h}', source='web', url=url, title=url, height=height_of(path), official=False,
+                             given=True, folder=f'web/{h}', licence="the owner's link: copyright unclear")
+                    videos.append({'asset': f'web:{h}', 'title': url, 'official': False, 'fp': fp, 'video': str(path),
+                                   'given': True})
+                    got_v = 1
+        notes.append({'source': 'your link', 'query': url, 'results': got_v + got_p})
+        if not got_v + got_p:
+            print(f'  your link gave nothing (gone, private, or not a video or a picture), skipped: {url}', flush=True)
+    return videos, pictures
 
 
 # ---------------------------------------------------------------- pictures

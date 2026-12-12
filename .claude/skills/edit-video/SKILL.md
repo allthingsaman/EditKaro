@@ -51,6 +51,16 @@ It prints the number of groups and the size of `takes.txt` in tokens.
   agent per part, **all at once** (in one message), each with its part file. Each writes
   `takes-parts/part-NN.json`. Then join them: `python3 run.py cut <project> --merge` (that also checks).
 
+**A part recorded again (1.1.0).** With several files, the top of `takes.txt` may say `[AFTER THE GOODBYE]` (a new
+file recorded after his goodbye line) or `[RECORDED AGAIN?]` (a later file says earlier lines again). That is usually
+a passage he re-recorded to replace an old one. Read the new file's lines and the old passage, find by meaning where it
+belongs (it may be reworded, so similar words alone can mislead), and ask him in one line if unsure. Then, **before
+writing cut.json**, move the new lines right after the old ones: `python3 run.py move <project> L104-L118 --after L25`
+(or `--before L20` for a new opening line; `--list` shows the order; `--undo` puts it back). The recording is cut in
+the pauses, nothing is transcribed again and `takes` runs again, so the old and new takes now sit side by side as
+retakes. Line numbers change: read `takes.txt` again. Decide line by line as a critic: the owner's rule is that the
+last take wins, but an old line said only there stays (never lose what he said).
+
 ## 3. Decide: write cut.json
 Read `references/deciding-takes.md` first (the rules, with examples), the "Clean cut" section of `rules.md` (the
 owner's learned rules, if the file exists: they come first; name the rule in the reason, "rule R1"), and the playbook's

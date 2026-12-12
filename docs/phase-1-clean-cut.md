@@ -51,6 +51,13 @@ qa.txt                    the automatic check
 Words, takes and cut.json use recording seconds; each piece of the timeline knows its file and its
 time inside that file.
 
+**A part can be a stretch of a file (1.1.0).** `move` re-orders the recording: a passage recorded again
+later is played next to the old one. Then a part is a stretch of a file: project.json gives its `"in"`
+(where it starts inside the file) and `"file_duration"`, and `project.json` keeps `"recorded_order"` and
+`"moves"` so `move --undo` can put it back. File time = recording time - (offset - in). The words, the
+16 kHz sound and the sound events are re-ordered with it (no new transcription). The same file can then
+be several parts: its media in the Resolve files is shared, and the voice is cleaned once per file.
+
 ## 3. The steps
 
 ### 3.1 `ingest` (code)
@@ -121,7 +128,11 @@ when every take is complete and nothing says "retake").
   hint: keep B (the last complete take)
 ```
 Its header gives the counts, the pause summary ("312 pauses over 0.6 s are shortened by itself, 4:51
-saved"), the first and last lines, and the longest pauses.
+saved"), the first and last lines, and the longest pauses. With several files it also flags
+`[AFTER THE GOODBYE]` (a new file recorded after a goodbye line: "bye bye", "milte hain agli video
+mein") and `[RECORDED AGAIN?]` (a later file says at least 2 lines of an earlier file again, beyond
+the 180 s retake window). Either is usually a re-recorded passage: Claude reads both by meaning and
+puts it in its place with `move` before deciding.
 
 **Long footage:** a takes.txt over about 15,000 tokens is also split into `takes-parts/part-NN.txt`
 (groups never cross a part; HEAD in the first part, TAIL in the last), each ending with a TASK line.

@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import CACHE, die, fmt_ts, load_json, project_dir, save_json, settings
+from .common import CACHE, die, fmt_ts, load_json, part_zero, project_dir, save_json, settings
 
 SR = 48000
 MODEL = 'dpdfnet8_48khz_hr'
@@ -209,6 +209,8 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
     for m, src in zip(found, sources):
         if not (m['noisy'] or mode == 'always'):
             continue
+        if src['path'] in done:                         # 1.1.0: a file in two parts (moved lines) is cleaned once
+            continue
         wav = vdir / f"part-{m['part']:02d}.wav"
         sig = _sig(src, limit)
         old = book.get(src['path']) or {}
@@ -217,12 +219,16 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
             continue
         t = time.time()
         if not quiet:
-            print(f"-> cleaning the voice of part {m['part']} ({fmt_ts(src['duration'])}; about "
-                  f"{max(1, int(src['duration'] * 0.45))} s) ...", flush=True)
+            long = float(src.get('file_duration', src['duration']))
+            print(f"-> cleaning the voice of part {m['part']} ({fmt_ts(long)}; about "
+                  f"{max(1, int(long * 0.45))} s) ...", flush=True)
         x = _read_48k(src['path'], src.get('mic_track'))
         y = denoise(x, limit, quiet)
-        off = float(src.get('offset', 0.0))
-        spans = [(w['s'] - off, w['e'] - off) for w in words if off <= w['s'] < off + float(src['duration'])]
+        spans = []                                      # the words of this file, in file seconds (all its parts)
+        for s2 in sources:
+            if s2['path'] == src['path']:
+                a, z = float(s2.get('offset', 0.0)), part_zero(s2)
+                spans += [(w['s'] - z, w['e'] - z) for w in words if a <= w['s'] < a + float(s2['duration'])]
         before, after = _voiced_rms(x, spans), _voiced_rms(y, spans)
         gain = (before / after) * 10 ** (-PRE_GAIN_DB / 20) if before and after else 10 ** (-PRE_GAIN_DB / 20)
         y = (y * gain).astype(np.float32)                   # your voice as loud as it was (float: no clipping)

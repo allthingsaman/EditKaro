@@ -63,7 +63,8 @@ def _voiced_level(x, sr=SR):
     return float(np.median(voiced)) if len(voiced) >= LEVEL_MIN_FRAMES else None
 
 
-TAKE_KINDS = ('retake', 'restart', 'fumble', 'cue', 'unclear', 'instruction', 'extra', 'manual', 'opening')
+TAKE_KINDS = ('retake', 'restart', 'fumble', 'cue', 'unclear', 'instruction', 'extra', 'manual', 'opening',
+              'lone word')
 
 
 def take_joins(timeline, removals):
@@ -91,6 +92,73 @@ def level_jumps(audio, joins, sr=SR):
         if d0 is not None and d1 is not None and abs(d1 - d0) >= LEVEL_JUMP_DB:
             out.append((round(t, 2), round(d0, 1), round(d1, 1)))
     return out
+
+
+LEVEL_FIX_MAX = 10.0     # 1.1.0 (the owner: "audio transitions should sound smooth"): the most a clip's volume moves
+LEVEL_FIX_MIN = 3.0      # ... and less than this is left as it is (a sentence said a little softer is natural)
+
+
+def voice_gains(edges, whole, joins):
+    """1.1.0: the volume change (dB) of the voice clips where one take is much louder than the next. edges: per clip
+    (level of its first 1.5 s, of its last 1.5 s), whole: per clip its level (dB, None = too little voice), joins:
+    the clip numbers k where a take meets the one before (k-1 | k). At a jump of LEVEL_JUMP_DB or more (qa's own
+    measure), the clip further from the video's usual voice level moves to it, at most LEVEL_FIX_MAX; when both
+    clips are at the usual level (a sentence ending softly), nothing changes. -> {clip number: dB}."""
+    known = [w for w in whole if w is not None]
+    if not known:
+        return {}
+    usual = float(np.median(known))
+    gains = {}
+    for k in sorted(joins):
+        if k < 1 or k >= len(whole):
+            continue
+        a, b = edges[k - 1][1], edges[k][0]
+        if a is None or b is None or abs((b + gains.get(k, 0)) - (a + gains.get(k - 1, 0))) < LEVEL_JUMP_DB:
+            continue
+        cands = [i for i in (k - 1, k) if whole[i] is not None and i not in gains]
+        if not cands:
+            continue
+        i = max(cands, key=lambda j: abs(whole[j] - usual))
+        g = max(-LEVEL_FIX_MAX, min(LEVEL_FIX_MAX, usual - whole[i]))
+        if abs(g) >= LEVEL_FIX_MIN:
+            gains[i] = round(g, 1)
+    return gains
+
+
+def level_voice(pdir, timeline, removals, quiet=False):
+    """1.1.0: sets 'gain_db' on the voice clips (A1, and the same piece on V1) that voice_gains moves; the edit's sound,
+    the saved video and the Resolve button (each clip's volume) all play it so. settings "level_voice": false: off."""
+    from fractions import Fraction
+    from . import voice as vc
+    from .common import rate
+    from .render import SR as RSR, read_audio
+    a1 = timeline['tracks'].get('A1') or []
+    for it in a1 + timeline['tracks'].get('V1', []):
+        it.pop('gain_db', None)
+    if not a1:
+        return {}
+    tl_fps = rate(timeline['fps'])
+    edges, whole = [], []
+    a, b = LEVEL_WIN
+    for it in a1:
+        m = timeline['media'][it['media']]
+        x = read_audio(str(vc.sound_of(pdir, m)), it['src_in'], it['src_out'])
+        x = x.mean(axis=1) if len(x) else np.zeros(0, np.float32)
+        whole.append(_voiced_level(x, RSR))
+        edges.append((_voiced_level(x[:int(b * RSR)], RSR), _voiced_level(x[-int(b * RSR):], RSR)))
+    starts = {round(it['rec_in'], 3): k for k, it in enumerate(a1)}
+    joins = [starts[round(t, 3)] for t in take_joins(timeline, removals) if round(t, 3) in starts]
+    gains = voice_gains(edges, whole, joins)
+    v1_at = {it['rec_f']: it for it in timeline['tracks'].get('V1', [])}
+    for k, g in gains.items():
+        a1[k]['gain_db'] = g
+        if a1[k]['rec_f'] in v1_at:
+            v1_at[a1[k]['rec_f']]['gain_db'] = g
+    if gains and not quiet:
+        print(f"-> the voice evened out where one take is much louder than the next: "
+              + ', '.join(f"{fmt_ts(float(Fraction(a1[k]['rec_f']) / tl_fps))} {g:+.0f} dB" for k, g in sorted(gains.items()))
+              + ' (settings "level_voice": false: as recorded)', flush=True)
+    return gains
 
 
 # ---------------------------------------------------------------- every join heard again

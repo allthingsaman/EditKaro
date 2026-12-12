@@ -34,6 +34,45 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## Your third look: clips as long as your words (1.1.2, doom-team)
+
+Click the EditKaro button again (new "(4)" timelines).
+- [ ] 👀 **"Hamne Star Wars mein dekha hai, Darth Vader versus Obi-Wan"**: one clip with both of them for that whole
+  half of the line; then **"hamne Batman mein dekha hai, Joker versus Batman"**: Batman and the Joker for the other
+  half.
+- [ ] 👀 **Every clip on an explanation lasts until you finish explaining it** (Civil War, Batman v Superman, Jean
+  Grey, Dormammu, Mystique ...), showing what you explain the whole time.
+
+## Your second look in Resolve (1.1.1, doom-team)
+
+The fixes from what you saw in Resolve on 12 December 2026. Click the EditKaro button again (new "(3)" timelines).
+- [ ] 🧪 **The start has your picture** from the first frame: the full-screen X-Men: First Class clip (Raven changing
+  her face in Erik's bed) over "Yaar aap apni team mein Mystique ko lo", then your face.
+- [ ] 🧪 **The ring of actresses** on "endless possibilities ... kya kya bana sakte ho": photos appear one by one from
+  the top-left, down, along the bottom and up to the top-right, and stay.
+- [ ] 🧪 **The TV break** after the hook: colour bars and your beep for 1 s, then the video from its start; no zoom
+  flash before it.
+- [ ] 🧪 **No picture or title stays 5 s:** every photo and every yellow title is as long as its clip.
+- [ ] 👀 **Your links, for the whole explanation:** Wanda & Vision (Wanda), the Calvin Klein shoot and the fan trailer
+  (Sadie Sink), the Clea scene pack and the Charlize edit (Clea), the Mystique compilation, the Marvel heroines edit,
+  Kat Dennings in Shifting Gears.
+
+## Your review of the first full edit (1.1.0, doom-team)
+
+The fixes from your review of 12 December 2026, on the same video. Open it with the EditKaro button (new timelines
+"(2)" next to your old ones).
+- [ ] 🧪 **The Mystique part** (the cold open and again at about 3:00): your face and hands stay; the shape-shift
+  small at the top right, then the photos of the faces she could become in the bottom corners, taking turns.
+- [ ] 🧪 **No blank or black-barred screen:** a trailer with black bars or a portrait photo full screen now shows the
+  whole picture over a blurred copy of itself.
+- [ ] 🧪 **Lines said twice:** only the last try stays ("endless possibilities", "vaapas topic par aate hain"),
+  in the cold open too.
+- [ ] 🧪 **Yellow titles** show only while that film's clip is on screen.
+- [ ] 🧪 **The voice level** where two takes meet: even now? In Resolve each changed clip shows its volume in the
+  Inspector (Audio).
+- [ ] 👀 **Your links used:** the Clea scene pack, the Mystique compilation, your Kat Dennings post on X, where they
+  showed the moment better (`credits.md` marks each one "the owner's link").
+
 ## Before you start
 
 - **Record a raw video** on the Galaxy S25 (Pro Video: 4K, 24 fps, shutter 1/50, 1x lens, HDR10+ off; a clip-on
@@ -106,8 +145,9 @@ to-do list not saying why, and long placeholder cards.
 - [ ] 🧪 **In Resolve:** the B-roll sits on V2 at full quality, the purple markers have their length and note, and
   `candidates.otio` imports. *Claude checked the files (they read back, 50 + 12 clips, 18 markers); not opened
   in Resolve.*
-- [ ] 👀 **Letterboxed trailers** keep their black bands (a widescreen trailer in your 16:9 video, as review channels
-  show them). Say so if you'd rather have them zoomed to fill the frame (the sides are then cut off).
+- [x] 👀 **Letterboxed trailers** keep their black bands (a widescreen trailer in your 16:9 video, as review channels
+  show them). Say so if you'd rather have them zoomed to fill the frame (the sides are then cut off). *Your answer
+  (review, 12 December 2026): the whole picture over a blurred copy of itself, no black bars (1.1.0, `broll_fit`).*
 - [ ] 👀 **Watermarks:** licensed clip channels (Movieclips) put a small logo in a corner; the judge notes it.
   Acceptable for you?
 - [ ] 🧪 **Face covers.** Where you look down at notes or turn away for more than a second, B-roll covers it when

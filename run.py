@@ -16,6 +16,7 @@
     python run.py post <project>               the texts and the hand-off to PostKaro (0.13.0; --check, --teaser)
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
+    python run.py move <project> L104-L118 --after L25   play lines somewhere else (a part recorded again later; 1.1.0)
     python run.py qa <project>                 automatic checks of the result
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
@@ -52,6 +53,7 @@ COMMANDS = {
     'qa': 'editkaro.qa',
     'find': 'editkaro.find',
     'fixword': 'editkaro.fixword',
+    'move': 'editkaro.move',
     'gpu': 'editkaro.gpu',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',

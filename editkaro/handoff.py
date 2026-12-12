@@ -253,22 +253,27 @@ def todo(timeline):
     """Lines for the owner: what the edit still needs from him in Resolve."""
     from .common import rate
     fps = float(rate(timeline['fps']))
+    # 1.1.0: times as Resolve shows them: a cold open plays first, so everything after it starts that much later
+    from .timeline import front_frames
+    shift = front_frames(timeline) / fps            # (1.1.1: and its TV break)
     marks = timeline.get('markers') or []
     out = []
     cards = [m for m in marks if m.get('by') == 'broll' and m.get('color') in ('purple', 'blue')]
     for m in cards[:20]:
         what = m.get('what') or m.get('note') or m.get('name')
-        out.append(f"purple card at {fmt_ts(m['frame'] / fps)} ({float(m.get('dur') or 2.0):.1f} s): {what}")
+        out.append(f"purple card at {fmt_ts(m['frame'] / fps + shift)} ({float(m.get('dur') or 2.0):.1f} s): {what}")
     if len(cards) > 20:
         out.append(f'... and {len(cards) - 20} more purple cards (the purple markers)')
     check = [m for m in marks if m.get('by') == 'broll' and m.get('color') == 'yellow']
     if check:
-        out.append(f'{len(check)} yellow B-roll marker(s): a picture EditKaro placed but wasn\'t sure of; look at each')
+        out.append(f'{len(check)} yellow B-roll marker(s): a picture EditKaro placed but wasn\'t sure of; look at each ('
+                   + ', '.join(f"{m.get('id') or m.get('name')} at {fmt_ts(m['frame'] / fps + shift)}" for m in check[:10])
+                   + ')')
     unsure = [m for m in marks if m.get('kind') == 'unsure-kept']
     if unsure:
         out.append(f'{len(unsure)} yellow marker(s): a cut EditKaro wasn\'t sure about; watch each one')
     for d in timeline.get('transitions') or []:
-        out.append(f"a dip to black at {fmt_ts(d['t'])} (green marker): add it by hand (Effects > Video Transitions)")
+        out.append(f"a dip to black at {fmt_ts(d['t'] + shift)} (green marker): add it by hand (Effects > Video Transitions)")
     return out
 
 

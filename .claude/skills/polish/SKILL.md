@@ -53,6 +53,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   `plan.json`'s subject, else your knowledge, else leave it out); a person's name and what they are ("Aarti Bajaj,
   film editor") on first mention; numbers (box office, a rating) and very short quotes. About the card's rate; at
   most 48 letters each. Hindi names in Roman letters unless the owner's preferences say Devanagari.
+  A `film_title` shows only while that film's B-roll is on screen (1.1.0): write it with the same title as the
+  B-roll item's subject, and the build leaves out (and reports) a title whose film never shows near its words.
 - **sfx**: only clear jokes, shocks, reveals, fails, hype or money talk, and only moods the MOODS line lists. Fewer is
   better: sounds feel cheap when overused. Code adds the routine whooshes on B-roll entries itself (as often as the
   card shows).
