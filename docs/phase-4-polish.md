@@ -175,6 +175,9 @@ L103  5:21.3-5:24.9  "VFX dekh ke toh main hi confuse ho gaya."            G3 5:
 | `pip` | which B-roll items show as a box beside your face (`side`) or side by side (`split`) |
 | `transitions` | the few places that get more than a plain cut |
 | `brand`, `voice_cleanup` | switch the logo, outro and voice cleanup on or off for this video |
+| `effects` (1.1.3) | a small animation over the picture, on its own track (V5): see 3.15 |
+| `voice` (1.1.3) | your voice turned down (or up) from a word to the end, or to an `"until"` word: see 3.16 |
+| `sfx` `"start"` (1.1.3) | `"start": "E01"`: the sound starts with that effect (not with its loudest point on the word) |
 | `anchor` | as in Phase 3: words, not seconds, so everything stays in place when the cut changes |
 
 ### 2.6 What Phase 4 adds to `timeline.json`
@@ -463,6 +466,69 @@ settings, and only if they survive.
   clean-up chain: a 70 Hz low cut and a light compressor (2.5:1).
 - `qa` checks both, plus: the music really drops while you speak (by at least 6 dB); no sound effect
   is louder than your voice's peaks.
+
+### 3.15 Effects over the picture (1.1.3)
+
+The owner, on his first full edit: "I made a heart with my hands ... a heart coming out between my hands, with a
+heartwarming sound effect. It's just 1 or 2 seconds, but it makes a lot of effect."
+
+```json
+"effects": [{"id": "E01", "kind": "hearts", "anchor": {"line": "L49", "say": "mainne chuna hai"},
+             "where": [0.55, 0.76], "dur": 1.8, "why": "he makes a heart with his hands"}],
+"sfx": [{"id": "S12", "anchor": {"line": "L49", "say": "mainne chuna hai"}, "mood": "love", "start": "E01"}]
+```
+- **`kind`:**
+  - `hearts`: a big glossy heart grows out of the spot, beats twice while it rises and comes closer, small hearts fly
+    out around it, then all fade; a white edge keeps it seen over a red shirt (your hands making a heart);
+  - `love` (1.1.4): the edges of the screen turn soft pink, hearts burst out of the spot to the left and right (away
+    from your face above it) and float up, more rise from the bottom edge ("Wanda forever": a simp moment);
+  - `heartbeat` (1.1.4): a heart glows on the spot and beats three times, a pink ring going out with each beat (your
+    hand on your heart: "what my heart says").
+- **`where`:** the spot in the recording's own picture (shares of its width and height, e.g. where your hands are),
+  found by looking at a frame there. A zoomed piece (a punch-in, the jump zoom) moves it on screen; the effect
+  follows.
+- **`dur`:** 0.6-4 s (1.8 by default). It starts on the anchor's first word.
+- **Its sound:** a normal `sfx` item with `"start": "<effect id>"`: it starts with the animation.
+- **Where it goes:** V5, "Effects" (V3 is the text, V4 the logo). The animation is drawn as frame-sized see-through
+  PNG pictures (`polish/effects/E01/f_0001.png` ...); the EditKaro button brings them into Resolve as one clip
+  (Resolve's scripting imports a numbered run of pictures as one clip; PNG transparency already carries the text
+  pop-ups). `timeline.xml`, `timeline.otio` and a saved video use the same animation as a ProRes 4444 `.mov`
+  (see-through too). In Resolve it is a normal clip: move it, shorten it or delete it.
+- Before it goes in, look at it: on V2 a B-roll clip at the same moment would hide your hands (take that clip out of
+  the plan).
+
+### 3.16 Your voice turned down (1.1.3)
+
+The owner: "at the end, you can lower my voice and add a shocking soundtrack."
+```json
+"voice": [{"id": "V01", "anchor": {"line": "L118", "say": "top 6"}, "db": -12}]
+```
+- From the anchor's first word to the end of the video, or to the end of `"until": {"say": "..."}` (in the same line
+  unless `"line"` says another). `db`: -30 to +6.
+- In Resolve: the piece of your clip is cut there (the same take, no jump; its zoom stays) and that part's volume is
+  lower. The edit's own sound (a saved video, the music's ducking) plays it the same way, with 30 ms ramps.
+- Sounds aren't made quieter under your voice where it is turned down by 6 dB or more (the shock sound is the point
+  there).
+
+### 3.17 A song at the end, and the last frame held (1.1.4)
+
+The owner, on his sixth look: "at the end, instead of the Faaa sound effect, you could add the Directed by Robert B.
+Weide soundtrack ... if the soundtrack is longer but the end part is small, you can just take a still until the
+soundtrack ends."
+```json
+"sfx": [{"id": "S10", "anchor": {"line": "L118", "say": "top 6"}, "mood": "meme-ending",
+         "file": "directed-by-weide.wav", "align": "start", "whole": true}],
+"hold_end": {"until": "S10"}
+```
+- **`"align": "start"`** on a sound: it starts on its word (music, a meme song), instead of its loudest point just
+  before the word (the usual, `"peak"`).
+- **`"whole": true`:** the whole sound plays (at most 20 s), not only its first 2.5 s, **as loud as a song** (1.1.5,
+  "the soundtrack is not audible"): 1 LU under the voice (about -15 LUFS) with its peaks held under -1.5 dB by a
+  limiter, where an effect sits 6 LU under it.
+- **`hold_end`:** the video's last frame, as it shows on screen (its zoom), held until that sound has played
+  (`{"until": "<sound id>"}`), or for `{"s": seconds}` (at most 15 s). It is a short silent clip on V1 after the last
+  frame (before an outro): in Resolve a normal clip you can shorten or delete. A B-roll or text on screen at the very
+  last frame isn't in the held picture.
 
 ---
 

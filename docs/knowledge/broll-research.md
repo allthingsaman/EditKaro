@@ -2,7 +2,8 @@
 
 What the owner's review of his first full edit taught (a Hinglish parody of a superhero casting, 5:40, 61 B-roll
 items), what EditKaro does about it since 1.1.0, and the plan for a researcher that searches the way he does. The
-rules themselves are in `data/editing-playbook.md` (rules 8, 10, 12, 17); this note keeps the why.
+rules themselves are in `data/editing-playbook.md` (rules 8, 10-10c, 12-12a, 17, 19, 25a, 27a); this note keeps the
+why. Section 6 has what his six later looks at the same edit taught (1.1.1-1.2.0).
 
 ## 1. What went wrong, and why
 
@@ -71,3 +72,28 @@ Each part needs the usual research first (the owner's rule 1: the current best f
   is possible (`credits.md` lists them).
 - An AI-made fan trailer shows a real person in scenes that never happened: YouTube asks creators to say so when they
   upload (the "altered or synthetic content" question). Better avoided; when used, he ticks that box.
+
+## 6. His later looks at the same edit (12 December 2026, 1.1.1-1.2.0)
+
+Seven rounds in all, each from screenshots of Resolve. What each taught, for every later video:
+
+| Round | What he said (short) | The lesson | Where it lives |
+|---|---|---|---|
+| 2 | The first 2 s had no picture; corner photos stayed 5 s | Resolve 21 places a still for 5 s and links a clip's sound: the button trims every clip where it is | the button (1.1.1) |
+| 2 | "A TV beep, not a whoosh" after the hook | A cold open ends on a TV break | playbook 19, preference |
+| 2-3 | "This full line should contain the same length of clip" (Star Wars, Batman) | A clip lasts the whole explanation (`until`) and shows both people named | playbook 10-11, planner 14 |
+| 3 | "If you can't find it on YouTube, a high quality GIF" | A GIF of the moment in `mine/`, looped as long as the words | broll skill, preference |
+| 4 | "Too much B-roll in Jean Grey's part ... my face should remain the primary visual" | Face first: about 60 % face (40 % clips); 23 s of clips in a row was far too long | playbook 12a, planner 19, `broll --place` NOTE |
+| 4 | "Show Wanda smiling, having fun ... the exact scene when I describe one" | Type A (a described event: that exact scene) and Type B (a person introduced: the video's mood; in a parody, cheerful, cute, behind-the-scenes) | playbook 10b, planner 18, judge |
+| 5 | "A heart coming out between my hands"; "Marvel Studios written on screen is unnecessary"; "Loki in his peak form: the multiverse tree"; "Doctor Strange losing or panicking" on a joke about him | Small effects on gestures; a clip starts and ends on its subject; the words' meaning picks the moment; a joke gets a funny clip | effects.py, playbook 10b-10c, 25a |
+| 5 | "A little bit less [B-roll] than that, a little bit more than now" | The balance he wants sits between the two versions: 58-60 % face, 57 % clips in the busiest minute, 8 s the longest run | playbook 12a (the numbers) |
+| 6 | "The hook was fine the way it was; the change was only for the later part" | A change asked for a passage that plays twice changes only where he points | playbook 19, storyboard skill, preference |
+| 6 | "Instead of the Faaa sound, the 'Directed by' soundtrack, and a still until it ends" | A song can end the video whole, the last frame held | polish (`whole`, `hold_end`) |
+| 7 | "Use the Sophie Turner clip you had before: that was good" | Never swap a clip he praised | storyboard skill, preference |
+| 7 | "The soundtrack is not audible" | A song played whole sits about as loud as the voice, not at an effect's level | polish (1.1.5) |
+| 7 | "Blur the background of my talking clips ... not my body edges" | A busy room is blurred by default, his edges sharp, only his talking clips | `blur` (1.1.5), on by default (1.2.0), playbook 27a |
+
+**How he works with the editor:** he reviews in Resolve and answers with numbered screenshots and the fix for each;
+he praises what works ("that was good", "it's also good clip") as clearly as what doesn't, and both are rules. While he
+edits a video he answers the edit, not side questions: proposed rules wait for the end of the session, when he asks
+for them all at once (this section and 1.2.0).

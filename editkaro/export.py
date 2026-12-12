@@ -249,6 +249,20 @@ def media_for(timeline, item, use_copies):
     return m['path'], item['src_in'], item['src_out'], rate(m['fps']), m['duration']
 
 
+def picture_for(timeline, item, use_copies):
+    """1.1.5: what a talking clip's picture (V1) points at: its recording's blurred copy (`blur`: the background
+    blurred, you sharp) when that holds this stretch, else media_for. Its sound (A1) keeps media_for (or the cleaned
+    voice): the voice never changes with the picture."""
+    m = timeline['media'][item['media']]
+    if m.get('blur_copy') and os.path.exists(m['blur_copy']):
+        from .bgblur import blur_time
+        got = blur_time(m, item['src_in'], item['src_out'])
+        if got:
+            last = m['blur_copy_map'][-1]
+            return m['blur_copy'], got[0], got[1], rate(timeline['fps']), last[2] + (last[1] - last[0])
+    return media_for(timeline, item, use_copies)
+
+
 def needs_copy(m):
     """Pictures (JPG/PNG) and sound files need no edit copy; every video file does (Linux). Phase 4's own files
     are made in a format Resolve reads; only the outro (your file) gets a copy."""
@@ -284,32 +298,49 @@ def jump_zoom(timeline, k):
 
 def v1_pieces(timeline):
     """V1 for the Resolve files: each clip cut where a Phase 4 zoom starts or ends, with its zoom (without Phase 4:
-    the jump zoom on every other piece, 0.12.1); the outro last."""
+    the jump zoom on every other piece, 0.12.1), and (1.1.3) where Phase 4 turns your voice down or up ("voice": the
+    piece's volume, gain_db, changed by that much); the outro last."""
     fps = rate(timeline['fps'])
     zooms = timeline.get('zooms') or []
+    levels = timeline.get('voice_levels') or []
     out = []
     for k, it in enumerate(timeline['tracks']['V1']):
         a, b = it['rec_f'], it['rec_f'] + it['len_f']
-        edges = sorted({a, b} | {z[k] for z in zooms for k in ('f0', 'f1') if a < z[k] < b})
+        edges = sorted({a, b} | {z[k] for z in zooms for k in ('f0', 'f1') if a < z[k] < b}
+                       | {v[k] for v in levels for k in ('f0', 'f1') if a < v[k] < b})
         for x, y in zip(edges, edges[1:]):
             z = next((z for z in zooms if z['f0'] <= x and y <= z['f1'] and z['scale'] > 1.0), None)
             piece = dict(it, rec_f=x, len_f=y - x, src_in=round(it['src_in'] + float(Fraction(x - a) / fps), 6),
                          src_out=it['src_out'] if y == b else round(it['src_in'] + float(Fraction(y - a) / fps), 6))
             piece['zoom'] = {'scale': z['scale'], 'cx': z['cx'], 'cy': z['cy']} if z else jump_zoom(timeline, k)
+            db = sum(v['db'] for v in levels if v['f0'] <= x and y <= v['f1'])
+            if db:
+                piece['gain_db'] = round(float(it.get('gain_db') or 0) + db, 2)
             out.append(piece)
+    end = timeline['frames']
+    h = timeline.get('hold')                            # 1.1.4: the last frame held, before the outro
+    if h:
+        out.append({'media': h['media'], 'src_in': h['src_in'], 'src_out': h['src_out'], 'rec_f': end,
+                    'len_f': h['len_f'], 'name': 'freeze', 'zoom': None, 'hold': True})
+        end += h['len_f']
     o = timeline.get('outro')
     if o:
-        out.append({'media': o['media'], 'src_in': o['src_in'], 'src_out': o['src_out'], 'rec_f': timeline['frames'],
+        out.append({'media': o['media'], 'src_in': o['src_in'], 'src_out': o['src_out'], 'rec_f': end,
                     'len_f': o['len_f'], 'name': 'outro', 'zoom': None, 'outro': True})
     return out
 
 
+def end_frames(timeline):
+    """1.1.4: frames after the clean video's last one: the last frame held ("hold_end"), then the outro."""
+    return ((timeline.get('hold') or {}).get('len_f') or 0) + ((timeline.get('outro') or {}).get('len_f') or 0)
+
+
 def total_frames(timeline):
-    return timeline['frames'] + ((timeline.get('outro') or {}).get('len_f') or 0)
+    return timeline['frames'] + end_frames(timeline)
 
 
 def has_sound(m):
-    if m.get('kind') in ('still',):
+    if m.get('kind') in ('still', 'hold'):              # (1.1.4: the held last frame is silent)
         return False
     if m.get('kind') == 'outro':
         r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
@@ -429,11 +460,12 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
     v = otio.schema.Track(name='V1', kind=otio.schema.TrackKind.Video)
     a = otio.schema.Track(name='A1', kind=otio.schema.TrackKind.Audio)
     for k, it in enumerate(items):
-        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
-        f = float(fps)
-        n_in, n_out = frames(s_in, fps), frames(s_out, fps)
         wav = voice_of(timeline, it, use_copies, voices)
         for track in (v, a):
+            # the picture: the blurred copy when there is one (1.1.5); the sound: as before
+            path, s_in, s_out, fps, dur = (picture_for if track is v else media_for)(timeline, it, use_copies)
+            f = float(fps)
+            n_in, n_out = frames(s_in, fps), frames(s_out, fps)
             if gaps and k:
                 track.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(int(round(gaps * fr)), fr))))
             # (the cleaned voice is as long as the recording, from its first second: the same times fit it)
@@ -451,7 +483,7 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
             track.append(clip)
     out.tracks.append(v)
     if main:
-        for tr in ('V2', 'V3', 'V4'):                   # Phase 3 B-roll, Phase 4 text pop-ups and the logo
+        for tr in ('V2', 'V3', 'V4', 'V5'):             # Phase 3 B-roll, Phase 4 text pop-ups, the logo, effects
             if timeline['tracks'].get(tr):
                 out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Video, timeline['tracks'][tr], use_copies, fr))
     out.tracks.append(a)
@@ -540,6 +572,11 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
     for k, it in enumerate(v1_pieces(timeline), 1):
         path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
         m = timeline['media'][it['media']]
+        snd = None
+        pic = picture_for(timeline, it, use_copies)           # 1.1.5: the blurred copy, for the picture only
+        if pic[0] != path:
+            snd = (path, s_in, s_out, fps, dur)             # the sound stays with the recording (A1)
+            path, s_in, s_out, fps, dur = pic
         file_xml = file_ref(path, m, fps, dur)
         fid = files[path][0]
         n_in, n_out = frames(s_in, fps), frames(s_out, fps)
@@ -557,6 +594,12 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
         if wav:                                         # 0.14.0: the cleaned voice, at the same times
             named = common.replace(escape(Path(path).name), escape(Path(wav).name), 1)
             out_a.append(f'<clipitem id="a-{k}">{named}{file_ref(wav, {"kind": "audio"}, fps, dur)}'
+                         f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
+        elif sound and snd:                             # the picture blurred: the sound from the recording, as before
+            sp, si, so, sf, sd = snd
+            own = (f'<name>{escape(Path(sp).name)}</name><enabled>TRUE</enabled><duration>{frames(sd, sf)}</duration>'
+                   f'{_rate(sf)}<start>{start}</start><end>{end}</end><in>{frames(si, sf)}</in><out>{frames(so, sf)}</out>')
+            out_a.append(f'<clipitem id="a-{k}">{own}{file_ref(sp, m, sf, sd)}'
                          f'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>{links}</clipitem>')
         elif sound:
             out_a.append(f'<clipitem id="a-{k}">{common}<file id="{fid}"/>'
@@ -577,7 +620,7 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
                          f'<end>{it["rec_f"] + it["len_f"]}</end><in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}{src}{motion}</clipitem>')
         return f'<track>{"".join(clips)}</track>' if clips else ''
 
-    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4')
+    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4') + lane('V5', 'v5')
     audio_tracks = f'<track>{"".join(out_a)}</track>' + lane('A2', 'a2', True) + lane('A3', 'a3', True)
     markers = ''.join(f'<marker><name>{escape(m["name"])}</name><comment>{escape(m["note"])}</comment>'
                       f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in>'
@@ -597,7 +640,7 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
 
 # ---------------------------------------------------------------- the one-click script for Resolve
 
-TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo'], 'audio': ['Voice', 'Music', 'Sound effects']}
+TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo', 'Effects'], 'audio': ['Voice', 'Music', 'Sound effects']}
 
 
 def resolve_fps(fps):
@@ -710,8 +753,8 @@ def resolve_plan(timeline, name, use_copies, voices=None):
     W, H = timeline['width'], timeline['height']
     clips = []
 
-    def clip(it, kind, track, media_type=None, transform=None, link=None):
-        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+    def clip(it, kind, track, media_type=None, transform=None, link=None, picture=False):
+        path, s_in, s_out, fps, dur = (picture_for if picture else media_for)(timeline, it, use_copies)
         m = timeline['media'][it['media']]
         if m.get('kind') == 'still' or not m.get('fps') or m.get('kind') == 'audio':
             start, n = 0, it['len_f']                       # pictures and sound files: counted in timeline frames
@@ -724,6 +767,9 @@ def resolve_plan(timeline, name, use_copies, voices=None):
         if m.get('kind') == 'still' or Path(path).suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif',
                                                                        '.tiff'):
             clips[-1]['still'] = True                       # 1.1.1: Resolve gives a picture its own length (5 s)
+        if m.get('frames_pattern'):                         # 1.1.3: an effect: its see-through pictures, one clip
+            clips[-1]['sequence'] = {'path': str(Path(m['frames_pattern']).resolve()), 'first': int(m['frames_first']),
+                                     'last': int(m['frames_last'])}
         if link:
             clips[-1]['link'] = link
     for k, it in enumerate(v1_pieces(timeline), 1):
@@ -731,18 +777,18 @@ def resolve_plan(timeline, name, use_copies, voices=None):
         zoom = zoom_transform(it['zoom'], W, H) if it.get('zoom') else None
         wav = voice_of(timeline, it, use_copies, voices)
         if not wav:
-            clip(it, 'video', 1, None if sound else 1, zoom)
+            clip(it, 'video', 1, None if sound else 1, zoom, picture=True)
             if sound and it.get('gain_db'):                     # 1.1.0: this take's voice evened out (clip volume)
                 clips[-1]['volume'] = it['gain_db']
             continue
-        clip(it, 'video', 1, 1, zoom, link=k)                   # the picture alone, then its cleaned voice on A1
+        clip(it, 'video', 1, 1, zoom, link=k, picture=True)     # the picture alone, then its cleaned voice on A1
         start = frames(media_for(timeline, it, use_copies)[1], tl_fps)
         clips.append({'path': str(Path(wav).resolve()), 'track_kind': 'audio', 'track': 1, 'record': it['rec_f'],
                       'start': start, 'end': start + it['len_f'] - 1, 'frames': it['len_f'], 'media_type': 2,
                       'transform': None, 'name': it.get('name') or Path(wav).name, 'voice': True, 'link': k})
         if it.get('gain_db'):
             clips[-1]['volume'] = it['gain_db']
-    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4')):
+    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4'), (5, 'V5')):
         for it in timeline['tracks'].get(tr) or []:
             clip(it, 'video', n, 1, box_transform(it['box'], W, H) if boxed(it) else None)
     for n, tr in ((2, 'A2'), (3, 'A3')):
@@ -897,8 +943,11 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     have = all(m.get('edit_copy') and os.path.exists(m['edit_copy']) for m in timeline['media'].values() if needs_copy(m))
     use_copies = need and have
     voices = {} if need else resolve_voices(pdir, timeline, quiet)   # 0.14.0: Resolve reads the originals: the cleaned voice
+    from . import bgblur                                # 1.1.5: the talking clips' picture with the background blurred
+    n_blur = bgblur.attach(pdir, timeline)
+    blur_out = bgblur.missing(timeline) if n_blur else 0
     name = f"{project.get('title') or pdir.name} (EditKaro)"
-    from .timeline import with_cold_open
+    from .timeline import tail_frames, with_cold_open
     shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
     shown, n_cards = with_placeholders(pdir, shown, rdir)   # 0.9.3: purple cards on V2 where a picture is still needed
     from .fit import with_fitted, with_rings            # 1.1.0: a picture of another shape: whole, over a blurred copy
@@ -943,12 +992,15 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else '')
               + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
         extra = ''.join(f" + {len(timeline['tracks'][t])} {what}" for t, what in
-                        (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('A2', 'music on A2'),
+                        (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
+                         ('A2', 'music on A2'),
                          ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
         zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))
         print(f"   {len(timeline['tracks']['V1'])} clips{extra}" + (f', {zooms} zoomed piece(s)' if zooms else '')
+              + (f", the last frame held {timeline['hold']['len_f'] / float(rate(timeline['fps'])):.1f} s"
+                 if timeline.get('hold') else '')
               + (', the outro' if timeline.get('outro') else '')
-              + (f", a cold open of {fmt_ts(shown['cold_open']['len_f'] / float(rate(timeline['fps'])))} in front"
+              + (f", a cold open of {fmt_ts((shown['cold_open']['len_f'] + tail_frames(shown['cold_open'])) / float(rate(timeline['fps'])))} in front"
                  + (' and its TV break' if shown['cold_open'].get('break') else '')
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
@@ -957,6 +1009,16 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
             print(f"   the voice track (A1) plays the cleaned voice ({', '.join(Path(w).name for w in voices.values())}): "
                   'Resolve reads your original files, and their own sound is the noisy one (settings '
                   '"resolve_clean_voice": false: the recording\'s own sound)')
+        if n_blur:
+            print("   your talking clips (V1) show the background blurred (resolve/media/*.blur.mov; your voice stays as it "
+                  f"is; `python run.py blur {pdir.name} --off` for your original picture)"
+                  + (f'; ! {blur_out} clip(s) lie outside the blurred copies (brought back since) and show the original: '
+                     f'python run.py blur {pdir.name}' if blur_out else ''))
+        elif project.get('background_blur'):
+            print(f'   ! the background blur is on, but its copies are missing: python run.py blur {pdir.name} '
+                  '(or --off)')
+        elif bgblur.export_note(pdir, timeline, n_blur):    # 1.2.0: a busy room is blurred by default
+            print(bgblur.export_note(pdir, timeline, n_blur))
         if n_cards:
             print(f'   {n_cards} purple card(s) on V2 where a picture is still needed (resolve/placeholders/): drop your '
                   'clip on V2 over each one (settings "resolve_placeholders": false: markers only)')

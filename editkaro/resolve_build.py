@@ -158,12 +158,17 @@ def build(resolve, plan):
     folder = folder_named(root, plan['name'][:60]) or pool.AddSubFolder(root, plan['name'][:60]) or root
     pool.SetCurrentFolder(folder)
     paths = sorted({c['path'] for c in plan['clips']})
+    runs = {c['path']: c['sequence'] for c in plan['clips'] if c.get('sequence')}
     items, known = {}, clips_by_path(folder)
     for p in paths:
         if pathkey(p) in known:
             items[p] = known[pathkey(p)]
             continue
-        got = pool.ImportMedia([p]) or []
+        got = []
+        if p in runs:                                   # 1.1.3: an effect: its numbered see-through pictures, one clip
+            s = runs[p]
+            got = pool.ImportMedia([{'FilePath': s['path'], 'StartIndex': s['first'], 'EndIndex': s['last']}]) or []
+        got = got or pool.ImportMedia([p]) or []
         if got:
             items[p] = got[0]
         else:

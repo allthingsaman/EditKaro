@@ -52,9 +52,10 @@ Write `plan.json` (or the part file named in the input's last line), in this for
 The rules:
 1. **anchor.say** is a few words copied exactly from that line (code finds them). `lag` is seconds from those
    words to the picture (leave it out to use the card's).
-2. **Every named film, show, character or person gets a priority-1 item the first time**, priority 2-3 later
-   mentions (only if the card's B-roll share wants more). The film being reviewed gets clips of the moments he
-   describes.
+2. **Every named film, show, character or person gets a priority-1 item the first time** (the owner, 2026-12-12:
+   "if we are talking about any specific character name, we should add a B-roll for that"; on a joke line a corner
+   picture), priority 2-3 later mentions (only if the card's B-roll share wants more). The film being reviewed gets
+   clips of the moments he describes.
 3. **`what` is specific and visual; `look_for` is 1-3 short ENGLISH picture descriptions** for an image model ("a
    king with a golden crown shouting", not "Ravan"). Names mean nothing to it: describe what is seen.
 4. **Never invent a scene that may not exist.** If unsure the exact moment exists, describe what a trailer would
@@ -98,7 +99,10 @@ The rules:
     `"top-right"` / `"bottom-left"` / `"bottom-right"` (a small picture, about a third of the frame, beside his head
     and away from his hands; a **ring** (`"layout": "ring"`, `"ring": "R1"`, the items in the order they appear, one
     anchor with `lag` steps of 0.25-0.3 s, the last one long) puts many small photos around the frame's edge, from the
-    top-left down, along the bottom and up to the top-right, and they stay: only when the owner asks for one; a quick
+    top-left down, along the bottom and up to the top-right, and they stay: only when the owner asks for one
+    (`"ring_style": "cover"` on its items: a wall of photos that ends up covering the whole screen, from the outside
+    in, his face last, when he asks for faces "until it covers the screen"; `"ring_style_cold_open": "edge"` keeps the
+    ring around his face where the passage plays in the cold open); a quick
     run of corner pictures, 0.6-0.9 s each, alternating corners, works for "she could
     become anyone").
 16. **Search like the owner does** (`search`): not only official trailers. For a person or character, also: their
@@ -112,5 +116,25 @@ The rules:
     edit of many characters can serve many items); the search looks through the whole video, not just its title.
     **Every link he gives gets used** (the owner, 2026-12-12: "I found them very hardly ... use them"): where its
     character is explained, for the whole explanation (rule 14), not a 0.5 s flash in a burst.
+
+18. **Two kinds of clip** (the owner's Type A and Type B, 2026-12-12; playbook rule 10b). Before every item ask:
+    **is he describing a specific event, action or scene?** Then `what` is that exact scene ("Wanda killing Professor
+    X in Multiverse of Madness"), `also_ok` null or very narrow, whatever the video's mood; read what the words mean
+    ("Loki in his peak form" = Loki on the throne at the multiverse's tree, holding its branches, not any Loki clip).
+    **Is he only introducing or talking about a person?** Then `what` fits the video's mood (the `DIRECTION` and the
+    video's idea): in a playful or parody video, smiling, having fun, cute moments, behind-the-scenes, interviews,
+    aesthetic shots ("Elizabeth Olsen laughing behind the scenes", "a cute WandaVision moment"), never crying or a
+    grim scene under a cheeky line. Write `"clip_kind": "scene"` or `"clip_kind": "vibe"` on each item.
+19. **Face first** (playbook rule 12a): his face on screen about 60 % of each part; at most about 55-60 % clips in
+    any minute; no run of clips over about 8 s; the face back between clips. A liked kind of footage (behind-the-scenes
+    of an actress) is never a reason to cover a whole explanation with it: one or two clips, then his face.
+    `broll --place` NOTEs a busier minute.
+20. **Jokes and references:** a joke about a character gets a short funny clip of them (Doctor Strange losing or
+    panicking on a joke about him); a well-known moment he refers to gets that moment, short ("Avengers lose without
+    Hawkeye": the end of Infinity War); a GIF in `mine/` or a GIF slot when no video has it.
+21. **A clip starts and ends on its subject** (playbook 10c): ask for a scene, not "the trailer", where a studio logo
+    or another film's shot sits next to the moment (`what`: "... without the studio logo").
+22. **The owner's files in his recording folder** (GIFs, clips he put next to his raw videos, like "Thor Odin force",
+    "Loki peak form"): they are his picks; when YOUR FILES lists them, use them where their subject is explained.
 
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

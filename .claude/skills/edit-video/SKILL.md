@@ -94,10 +94,18 @@ offer it). settings.json `"save_video": "always"` = every edit gets one (as befo
 the purple cards are filled shows the purple cards: say so.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
+python3 run.py blur <project> --check # 1.2.0: is the room behind him busy? (a few seconds)
 python3 run.py export <project>       # resolve/: timeline.otio, timeline.xml, removed.otio, the button's plan
 python3 run.py qa <project>           # FAIL / check / ok (no video saved: the joins on the edit's sound)
 python3 run.py resolve <project>      # opens Resolve; the EditKaro button builds the edit there
 ```
+**The background blur, on by default (1.2.0, the owner: "if the background is not purely plain, apply the blur
+filter by default; only when I ask not to, don't").** When `blur --check` says the room is busy and the blur is wanted,
+run `python3 run.py blur <project>` before `export` (a heavy job: background, alone; it prints its minutes, about 40
+for 6 minutes of 4K on the graphics card; `--test` first on a new room, and show him the stills). His talking clips
+only. He says "no blur" / "don't blur this one": `blur <project> --off` (that video), or settings `"background_blur":
+"off"` (always). After `keep` brings a clip back, `blur` again makes only the new stretch.
+
 Fix any FAIL (it says how) before handing it over. For the version the owner will finish or post, also run
 `python3 run.py qa <project> --listen` once (every join heard again by the speech model; with a saved video also the
 picture-sound sync; a minute or two on the GPU; a heavy job: alone). Listen to each join it lists (`find` the words)
@@ -159,6 +167,7 @@ Don't paste review.md; point to it.
 | "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
+| "blur my background" / "the background distracts" (1.1.5) | `python3 run.py blur <project> --test` (show him `blur/test-*.jpg`: before \| after, his edges close up), then on his OK `blur <project>` (about 40 minutes for 6 minutes of 4K on the graphics card, the add-on installed by itself the first time; background, alone; stopped halfway it goes on), then `polish --build` if polished (the held frame), `export`, `resolve`. Only his talking clips; `--off` = back |
 | "Brand: allthings" / "this one is for my anime channel" | `python3 run.py brand <project> <name>` (`brand` alone lists his brands; `none` = no logo or outro); then `polish --build` again if polished |
 | "make the Resolve copies" | step 4, edit copies |
 | "save the video" / "render it" / "mp4 de do" / "I want to watch it here" | `python3 run.py render <project>` (clean.mp4, and preview.mp4 when the edit has B-roll or polish; a full edit asks for its storyboard first: `--anyway` on "just render it") |

@@ -151,6 +151,12 @@ def removals_of(cut, takes, total):
             errors.append(f'opening: "at" {at} is not inside the recording')
     elif op and op.get('kind') not in ('as_recorded', 'cold_open'):
         errors.append(f"opening: unknown kind {op.get('kind')!r} (as_recorded, start_at or cold_open)")
+    if op.get('kind') == 'cold_open' and op.get('tail') is not None:   # 1.1.4: a bit played only at the cold open's end
+        t = op['tail']
+        if not (isinstance(t, (list, tuple)) and len(t) == 2 and all(isinstance(v, (int, float)) for v in t)
+                and 0 <= t[0] < t[1] <= total and t[1] - t[0] <= 10):
+            errors.append('opening: "tail" must be [from, to] in the recording (seconds, at most 10 s): what plays at '
+                          'the end of the cold open only, even if it is cut from the video (a fumble that is funny there)')
     for k, x in enumerate(cut.get('manual_removals') or []):
         r = parse_range(x.get('range'), total)
         if not r:
@@ -407,6 +413,16 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                 brk = tl.cold_open_break(tl_fps)        # 1.1.1: the TV break before the video's real start
                 if brk:
                     cold_open['break'] = brk
+                tail = []                               # 1.1.4 (the owner: "keep the fumble for the first hook"): a
+                for p in (tl.snap_pieces([[float(op['tail'][0]), float(op['tail'][1])]], sources, [])   # bit of the
+                          if op.get('tail') else []):  # recording played at its end only, even if cut from the video
+                    fr = rate(sources[p['part']]['fps'])
+                    n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
+                    if n > 0:
+                        tail.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
+                                     'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
+                if tail:
+                    cold_open['tail'] = tail
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,

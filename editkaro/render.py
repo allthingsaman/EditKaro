@@ -64,11 +64,18 @@ def video_encoder(want='auto', height=1080):
 
 
 def chunks(items, timeline):
-    """Consecutive pieces of one file, at most CHUNK_S seconds of it and CHUNK_PIECES pieces each."""
+    """Consecutive pieces of one file, at most CHUNK_S seconds of it and CHUNK_PIECES pieces each (1.2.0: and inside
+    one stretch of its blurred copy, when the background blur is on)."""
+    from .bgblur import stretch_of
     out = []
+
+    def copy_part(it):
+        m = timeline['media'][it['media']]
+        return stretch_of(m, it['src_in'], it['src_out']) if m.get('blur_copy') else None
     for it in items:
         if out and out[-1][-1]['media'] == it['media'] and it['src_out'] - out[-1][0]['src_in'] <= CHUNK_S \
-                and len(out[-1]) < CHUNK_PIECES and it['src_in'] >= out[-1][-1]['src_out'] - 1e-6:
+                and len(out[-1]) < CHUNK_PIECES and it['src_in'] >= out[-1][-1]['src_out'] - 1e-6 \
+                and copy_part(it) == copy_part(out[-1][0]):
             out[-1].append(it)
         else:
             out.append([it])
@@ -105,9 +112,10 @@ def chunk_zooms(chunk, zoom_list):
     return out
 
 
-def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path, zoom_spans=None):
+def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path, zoom_spans=None, shift=0.0):
     """One chunk of pieces -> an H.264 file with exactly sum(len_f) frames. zooms: Phase 1's jump zoom (every
-    other piece); zoom_spans: Phase 4's zooms [(n0, n1, scale, cx, cy)], each centred on its own point."""
+    other piece); zoom_spans: Phase 4's zooms [(n0, n1, scale, cx, cy)], each centred on its own point. shift: src is
+    a blurred copy where the recording's second t is at t + shift (1.2.0)."""
     t0 = chunk[0]['src_in']
     t1 = chunk[-1]['src_out']
     sel, zsel, n = [], [], 0
@@ -132,8 +140,8 @@ def video_chunk(src, chunk, zooms, tl_fps, W, H, scale, enc_args, out_path, zoom
     vf += ['format=yuv420p']
     # a quarter frame early: a phone stamps its frames a hair early (frame 120 of a 60 fps video at 1.9998 s), and
     # seeking to exactly 2.0 skipped it: the picture ran one frame ahead of the sound (0.10.1)
-    seek = max(0.0, t0 - 0.25 / float(tl_fps))
-    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{seek:.6f}', '-t', f'{t1 - seek + 0.5:.6f}',
+    seek = max(0.0, t0 + shift - 0.25 / float(tl_fps))
+    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{seek:.6f}', '-t', f'{t1 + shift - seek + 0.5:.6f}',
            '-i', src, '-map', '0:v:0', '-an', '-vf', ','.join(vf), '-frames:v', str(n),
            '-r', f'{tl_fps.numerator}/{tl_fps.denominator}', *enc_args, '-video_track_timescale', '90000', str(out_path)]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -166,6 +174,31 @@ def fade(x, f_in, f_out):
     return x
 
 
+LEVEL_RAMP_S = 0.03           # 1.1.3: a voice turned down or up gets there in this long
+
+
+def with_levels(piece, it, levels, tl_fps):
+    """1.1.3: one clip's sound with Phase 4's "voice" changes (timeline 'voice_levels': [{f0, f1, db}] in timeline
+    frames) where they overlap it, each with short ramps, as the Resolve clips' volumes play it."""
+    if not levels or not len(piece):
+        return piece
+    n = len(piece)
+    env = np.ones(n, np.float32)
+    ramp = max(1, int(LEVEL_RAMP_S * SR))
+    for v in levels:
+        a, b = max(v['f0'], it['rec_f']), min(v['f1'], it['rec_f'] + it['len_f'])
+        if b <= a:
+            continue
+        i0 = int(round(Fraction(a - it['rec_f']) / tl_fps * SR))
+        i1 = min(n, int(round(Fraction(b - it['rec_f']) / tl_fps * SR)))
+        g = np.float32(10 ** (float(v['db']) / 20))
+        k = np.arange(n)
+        up = np.clip((k - (i0 - ramp)) / ramp, 0, 1) if i0 > 0 else np.ones(n)   # already there at the clip's start
+        down = np.clip(((i1 + ramp) - k) / ramp, 0, 1) if i1 < n else np.ones(n)
+        env *= (1 + (g - 1) * np.minimum(up, down)).astype(np.float32)
+    return piece * env[:, None]
+
+
 def write_voice(timeline, out_wav, sound=None):
     """The kept sound, cut to the sample at the timeline's frames, with fades: a raw stereo wav. sound(media): the file
     to take a recording's sound from (0.10.0: its cleaned voice, voice/part-NN.wav, when it has one)."""
@@ -187,6 +220,7 @@ def write_voice(timeline, out_wav, sound=None):
                     piece = np.concatenate([piece, np.zeros((s1 - s0 - len(piece), 2), np.float32)])
                 if it.get('gain_db'):                       # 1.1.0: a take much louder or softer than the next, evened
                     piece = piece * np.float32(10 ** (float(it['gain_db']) / 20))
+                piece = with_levels(piece, it, timeline.get('voice_levels'), tl_fps)
                 out.write(fade(piece, it.get('fade_in', 0.01), it.get('fade_out', 0.03)))
     return out_wav
 
@@ -264,6 +298,8 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         if not os.path.exists(m['path']):
             die(f"the original file is gone: {m['path']}\nPut it back at that path (EditKaro never copies or moves it).")
     tl_fps = rate(timeline['fps'])
+    from .bgblur import attach, source_of
+    blurred = attach(pdir, timeline)                    # 1.2.0: the background blur shows in a saved video too
     W, H = timeline['width'], timeline['height']
     if size and H > size:
         W, H = int(round(W * size / H / 2)) * 2, size
@@ -278,16 +314,17 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     if not quiet:
         z_note = (f", {sum(1 for z in timeline['zooms'] if z['kind'] == 'punch')} punch-in piece(s) (polish)"
                   if timeline.get('zooms') is not None else ', jump zoom' if zoom_on else '')
-        print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}{z_note}", flush=True)
+        print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}{z_note}"
+              + (', the background blurred' if blurred else ''), flush=True)
     polished = timeline.get('zooms') is not None              # Phase 4 laid its zooms: they replace the jump zoom
     zooms = zoom_flags(items, zoom_on and not polished)
     parts, done, last_print = [], 0, time.time()
     k = 0
     for n, ch in enumerate(chunks(items, timeline)):
-        src = timeline['media'][ch[0]['media']]['path']
+        src, at = source_of(timeline['media'][ch[0]['media']], ch[0]['src_in'], ch[-1]['src_out'])
         out = work / f'v{n:04d}.mp4'
         video_chunk(src, ch, zooms[k:k + len(ch)], tl_fps, W, H, scale, enc_args, out,
-                    zoom_spans=chunk_zooms(ch, timeline['zooms']) if polished else None)
+                    zoom_spans=chunk_zooms(ch, timeline['zooms']) if polished else None, shift=at - ch[0]['src_in'])
         k += len(ch)
         parts.append(out)
         done += sum(it['len_f'] for it in ch)
@@ -314,7 +351,8 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
     from .captions import burn_wanted, write_all
     burn = burn_wanted(timeline, captions)
-    if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'A2', 'A3')) or timeline.get('outro') \
+    if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3')) or timeline.get('outro') \
+            or timeline.get('hold') \
             or timeline.get('cold_open') or burn or any(m.get('by') == 'broll' for m in timeline['markers']):
         from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards
         make_preview(pdir, timeline, out, enc_args, quiet=quiet, captions=burn)

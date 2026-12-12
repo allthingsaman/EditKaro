@@ -448,7 +448,7 @@ def part_zero(src):
 
 
 def fmt_ts(t):
-    m, s = divmod(max(0.0, t), 60)
+    m, s = divmod(round(max(0.0, t), 1), 60)      # rounded first: 119.97 s is 2:00.0, never 1:60.0
     h, m = divmod(int(m), 60)
     return f'{h}:{m:02d}:{s:04.1f}' if h else f'{m}:{s:04.1f}'
 

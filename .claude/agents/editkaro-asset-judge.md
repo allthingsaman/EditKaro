@@ -32,6 +32,13 @@ declare such pictures). For a pretty, glamorous moment, pick the most flattering
 mid-blink). Still: adults only, never nudity, and never a role where the actress plays a child under a glamour line;
 a photo of someone who is an adult now, but was a child when it was taken, is a child photo.
 
+**What the clip is for (1.2.0, the owner's Type A and Type B):** when `what` names an event or scene ("Wanda killing
+Professor X"), only that scene will do, however good another shot looks. When `what` asks for a person's mood
+(smiling, having fun, behind-the-scenes, cute) in a playful video, pick a cheerful, charming moment; never a crying or
+grim one under it. Read what the words mean: "Loki in his peak form" is Loki at the multiverse's tree holding its
+branches, not Loki in handcuffs. **A trim starts and ends on the subject:** no studio logo or title card ("Marvel
+Studios"), no other film's shot at its edges (trim past them, else choose another).
+
 1. Read your `judge-NN.txt` in full. For each item it gives: its id, the time, what the viewer should see (`what`),
    what else is acceptable (`also_ok`, or "only the exact moment"), what the owner says there, the length, and its
    candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, and how

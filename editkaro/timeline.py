@@ -488,9 +488,15 @@ def cold_open_edges(fa, fb, first_f, last_f, cuts):
 
 
 def front_frames(timeline):
-    """Frames before the clean video starts in the Resolve files: the cold open and its TV break (1.1.1); 0 without."""
+    """Frames before the clean video starts in the Resolve files: the cold open (with its tail, 1.1.4) and its TV break
+    (1.1.1); 0 without."""
     co = timeline.get('cold_open') or {}
-    return int(co.get('len_f') or 0) + int((co.get('break') or {}).get('len_f') or 0)
+    return int(co.get('len_f') or 0) + tail_frames(co) + int((co.get('break') or {}).get('len_f') or 0)
+
+
+def tail_frames(co):
+    """1.1.4: the frames of the cold open's tail (a bit of the recording played at its end only)."""
+    return sum(int(p['len_f']) for p in (co or {}).get('tail') or [])
 
 
 def with_cold_open(timeline):
@@ -506,6 +512,8 @@ def with_cold_open(timeline):
     f0, f1 = int(co['f0']), int(co['f1'])
     brk = co.get('break') if co.get('break') and Path(co['break']['path']).exists() else None
     g = int(brk['len_f']) if brk else 0                 # 1.1.1: the TV break between the cold open and the start
+    tail = co.get('tail') or []                         # 1.1.4: a bit of the recording at its end only (a fumble)
+    tl_n = tail_frames(co)
     n = f1 - f0
 
     def sec(f):
@@ -532,15 +540,39 @@ def with_cold_open(timeline):
                 if name == 'A1':                        # soft edges where the cold open starts and ends
                     new['fade_in'] = bool(it.get('fade_in')) or x == f0
                     new['fade_out'] = bool(it.get('fade_out')) or y == f1
+                if new.get('box_cold_open'):            # 1.1.4: a ring in the cold open its own way (the hook as it was)
+                    new['box'] = new.pop('box_cold_open')
+                    new['ring_style'] = 'cover' if new['box'].get('cover') else 'edge'
+                if tail and y == f1 and name == 'V2' and (new.get('ring') or is_still(it)):
+                    new['len_f'] += tl_n                 # a ring photo or a picture stays on over the tail
+                    if is_still(it):
+                        new['src_out'] = round(sec(new['len_f']), 6)
                 front.append(new)
             moved = copy.deepcopy(it)
-            moved['rec_f'] = it['rec_f'] + n + g
+            moved.pop('box_cold_open', None)
+            moved['rec_f'] = it['rec_f'] + n + tl_n + g
             if 'rec_in' in it:
-                moved['rec_in'] = round(it['rec_in'] + sec(n + g), 6)
+                moved['rec_in'] = round(it['rec_in'] + sec(n + tl_n + g), 6)
             rest.append(moved)
+        if tail and name in ('V1', 'A1'):               # 1.1.4: the tail after the cold open's last frame
+            at = n
+            for p in tail:
+                last = front[-1] if front else None
+                if last and last.get('media') == p['media'] and last['rec_f'] + last['len_f'] == at \
+                        and abs(float(last['src_out']) - float(p['src_in'])) < 1.5 / float(fps):
+                    last['src_out'] = p['src_out']       # it goes straight on in the recording: the same clip, longer
+                    last['len_f'] += p['len_f']          # (same zoom; the pieces after keep theirs)
+                else:
+                    if last and name == 'A1':
+                        last['fade_out'] = False
+                    front.append({'media': p['media'], 'src_in': p['src_in'], 'src_out': p['src_out'], 'rec_f': at,
+                                  'len_f': p['len_f'], 'rec_in': round(sec(at), 6), 'cold_open': True,
+                                  'cold_open_tail': True, 'note': 'the cold open\'s tail',
+                                  **({'fade_out': True} if name == 'A1' else {})})
+                at += p['len_f']
         if brk and name in ('V1', 'A1'):                # the TV break: its picture on V1, its beep on A1
             front.append({'media': 'cold-open-break', 'src_in': 0.0, 'src_out': round(min(brk['duration'], sec(g)), 6),
-                          'rec_f': n, 'len_f': g, 'rec_in': round(sec(n), 6), 'cold_open_break': True,
+                          'rec_f': n + tl_n, 'len_f': g, 'rec_in': round(sec(n + tl_n), 6), 'cold_open_break': True,
                           'name': 'TV break', 'label': 'TV break (after the cold open)'})
         out['tracks'][name] = front + rest
     if brk:
@@ -549,15 +581,19 @@ def with_cold_open(timeline):
     zooms = []
     for z in timeline.get('zooms') or []:
         x, y = max(z['f0'], f0), min(z['f1'], f1)
-        if y > x:
-            zooms.append({**z, 'f0': x - f0, 'f1': y - f0, 'cold_open': True})
-    out['zooms'] = zooms + [{**z, 'f0': z['f0'] + n + g, 'f1': z['f1'] + n + g} for z in timeline.get('zooms') or []]
+        if y > x:                                       # (a zoom at the cold open's end goes on over its tail, 1.1.4)
+            zooms.append({**z, 'f0': x - f0, 'f1': y - f0 + (tl_n if y == f1 else 0), 'cold_open': True})
+    s = n + tl_n + g
+    out['zooms'] = zooms + [{**z, 'f0': z['f0'] + s, 'f1': z['f1'] + s} for z in timeline.get('zooms') or []]
+    levels = timeline.get('voice_levels')               # 1.1.3: your voice turned down: later too
+    if levels:
+        out['voice_levels'] = [{**v, 'f0': v['f0'] + s, 'f1': v['f1'] + s} for v in levels]
     for m in out['markers']:
-        m['frame'] = m['frame'] + n + g
-        m['at'] = round(m['at'] + sec(n + g), 4)
+        m['frame'] = m['frame'] + s
+        m['at'] = round(m['at'] + sec(s), 4)
     for d in out.get('transitions') or []:
-        d['t'] = round(d['t'] + sec(n + g), 4)
-    out['frames'] = timeline['frames'] + n + g
+        d['t'] = round(d['t'] + sec(s), 4)
+    out['frames'] = timeline['frames'] + s
     out['duration'] = round(sec(out['frames']), 4)
     out['cold_open'] = {**co, 'applied': True}
     return out

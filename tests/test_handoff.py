@@ -162,7 +162,9 @@ class FinalVideo(unittest.TestCase):
         (home / 'Videos').mkdir(parents=True)
         make_export(home / 'Videos' / 'v1 my edit.mov', seconds=1)
         (home / 'Videos' / 'holiday.mp4').write_bytes(b'x')                     # not the export
-        c = final.candidates(self.pdir, self.project, home=home)
+        with mock.patch.object(final, 'windows_folders', return_value=[]), \
+                mock.patch.dict(os.environ, {k: '' for k in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial')}):
+            c = final.candidates(self.pdir, self.project, home=home)            # (not this computer's own folders)
         self.assertEqual([x['path'].name for x in c], ['v1 my edit.mov'])
         self.assertEqual(c[0]['where'], 'elsewhere')
 
@@ -254,7 +256,11 @@ class CleanUp(unittest.TestCase):
         shared.mkdir()
         (shared / 'copy.mov').write_bytes(b'z' * 10)
         _shutil.rmtree(self.pdir / 'resolve' / 'media')
-        (self.pdir / 'resolve' / 'media').symlink_to(shared)                    # resolve/media linked to another project's
+        try:
+            (self.pdir / 'resolve' / 'media').symlink_to(shared)                # resolve/media linked to another project's
+        except OSError:                                                         # (Windows without the right: a junction,
+            import _winapi                                                      # which needs none, is the same pointer)
+            _winapi.CreateJunction(str(shared), str(self.pdir / 'resolve' / 'media'))
         cleanup.run(self.pdir, 'all', quiet=True)
         self.assertTrue((self.pdir / 'final' / 'demo-final.mov').exists())
         self.assertTrue((shared / 'copy.mov').exists())                         # only the link went

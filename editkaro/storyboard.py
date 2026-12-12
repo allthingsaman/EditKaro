@@ -308,6 +308,9 @@ def events(pdir, timeline):
             out.append((m['at'], f"GIF slot {m.get('id')}: {m.get('what')}", [m.get('id')]))
     for d in timeline.get('transitions') or []:
         out.append((d['t'], 'Dip to black (a new part)', []))
+    if timeline.get('hold'):                            # 1.1.4: the last frame held while the end's sound plays
+        out.append((float(timeline['duration']), f"The last frame held {timeline['hold']['len_f'] / float(rate(timeline['fps'])):.1f} s "
+                    '(a freeze while the sound at the end plays)', ['hold']))
     if timeline.get('outro'):
         out.append((float(timeline['duration']), 'Your outro', ['outro']))
     return sorted(out, key=lambda e: e[0])
@@ -380,8 +383,14 @@ def still(pdir, timeline, t, cache=None):
     v1 = next((it for it in timeline['tracks']['V1'] if covers(it)), None)
     base = None
     if v1:
+        if '_blur' not in cache:                        # 1.2.0: the background blurred in the stills too
+            from .bgblur import attach
+            cache['_blur'] = attach(pdir, timeline)
+        from .bgblur import source_of
         m = timeline['media'][v1['media']]
-        base = _grab(m['path'], v1['src_in'] + (t - float(Fraction(v1['rec_f']) / fps)), W)
+        at = v1['src_in'] + (t - float(Fraction(v1['rec_f']) / fps))
+        src, at = source_of(m, at)
+        base = _grab(src, at, W)
     img = base.resize((W, H)) if base else Image.new('RGB', (W, H), (40, 40, 48))
     z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
     if z:
@@ -453,6 +462,14 @@ def still(pdir, timeline, t, cache=None):
                     cache[path] = None
             if cache[path] is not None:
                 img.alpha_composite(cache[path])
+    for it in timeline['tracks'].get('V5') or []:      # 1.1.3: an effect: its picture at this moment
+        m = timeline['media'][it['media']]
+        if covers(it) and m.get('frames_pattern'):
+            k = min(int(m['frames_last']), int(m['frames_first']) + f - it['rec_f'])
+            try:
+                img.alpha_composite(Image.open(m['frames_pattern'] % k).convert('RGBA').resize((W, H)))
+            except OSError:
+                pass
     return img.convert('RGB')
 
 
@@ -537,7 +554,7 @@ def build(pdir, quiet=False):
 
 def full_edit(timeline):
     """B-roll, finishing touches or a cold open: an edit worth a storyboard (a clean cut alone isn't)."""
-    return bool(any(timeline['tracks'].get(k) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
+    return bool(any(timeline['tracks'].get(k) for k in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3'))
                 or any(z.get('kind') != 'jump' for z in timeline.get('zooms') or [])
                 or timeline.get('cold_open') or any(m.get('by') == 'broll' for m in timeline['markers']))
 

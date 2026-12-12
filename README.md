@@ -40,7 +40,7 @@ That's all you type, in Claude Code. A few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.0.0, the first stable version
+## Status: 1.2.0, the second stable version
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
@@ -48,6 +48,10 @@ That's all you type, in Claude Code. A few minutes later:
 | 3 | B-roll: movie clips, pictures, GIF slots | **built** (tried on a public video; nothing guessed) |
 | 4 | Polish: zooms, sound effects, music, text | **built** (and a one-click build in DaVinci Resolve) |
 | 5 | Review page; your corrections become rules | **built** |
+
+1.2.0 (12 Dec 2026) carries what the first full edit of a real video taught: seven rounds of the owner's notes became
+rules (every character he names gets a picture, the exact scene when he describes one, his face first) and features
+(effects over the picture, the room behind him blurred on the graphics card, on by default when it isn't plain).
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

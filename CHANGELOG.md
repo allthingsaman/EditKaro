@@ -1,5 +1,117 @@
 # Changelog
 
+## 1.2.0 (2026-12-12): the second stable version: what the first full edit taught
+The owner, after seven looks at doom-team in Resolve: "grasp all the learning, all the knowledge from this session and
+apply it in your repo, in whatever you think it fits, in memory, in rules, in logics ... release a new stable version."
+Everything of 1.1.0-1.1.5 is in it; new:
+- **A busy room is blurred by default** ("if the background is not purely plain, then we should apply the blur filter
+  by default, and only when the user asks not to, we don't"): `blur <project> --check` (a few seconds, makes nothing)
+  measures how much of the room around him is edges, at 8 moments of his talking clips: a plain wall, its grain or a
+  door frame about 0 %, one poster and a cabinet 0.45 %, his room 4 %; busy from 0.3 %. The edit-video skill runs it
+  after the clean cut and makes the blurred copies on a busy room before Resolve; `export` reminds him when they are
+  wanted but not made. Settings `"background_blur"`: `"auto"` (new default), `"always"`, `"off"` (the way back:
+  never by itself); `blur --off` on one video wins.
+- **The blur in a saved video and the storyboard too** ("if we don't open the edits in DaVinci Resolve, will the
+  edits still be that way?"): `render` reads his talking clips from the blurred copies (each chunk inside one stretch
+  of a copy; a clip outside it, brought back with `keep` since, shows the original), and so do the cold open's tail in
+  the preview and the storyboard's stills.
+- **Face first** ("my talking-head footage should remain the primary visual"): `broll --place` prints a `NOTE face
+  first` where a minute is more than 60 % clips, where clips run more than 10 s in a row, or where his face is on
+  screen less than half the video. Measured on his accepted edit: 40 % clips, 57 % in its busiest minute, 8 s the
+  longest run, so it says nothing there. Nothing is changed or blocked.
+- **His rules, written down** for every later video (playbook 10a-10c, 12a, 19, 25a, 27a; the planner's rules 18-22;
+  the judge; the broll, edit-video and storyboard skills; "My preferences" in CLAUDE.md, in his words): every
+  character or person he names gets a picture; Type A (a described event: that exact scene) and Type B (a person he
+  introduces: footage in the video's mood, in a parody cheerful, cute, behind-the-scenes); his face about 60 % of the
+  time; a joke gets a funny clip, a reference its well-known moment; a clip starts and ends on its subject (no studio
+  logo); a change asked for a passage that also plays in the hook changes only where he points; what he praised
+  stays; a song that ends the video is heard; some fumbles are on purpose when he says so. The learning note
+  (`docs/knowledge/broll-research.md`, section 6) keeps what each of his seven looks taught.
+- Tests: the two that failed only on his computer now pass there (one looked in his real Downloads folder; one needed
+  a Windows right to make a folder link, now a junction, which needs none and is what the clean-up must handle).
+
+## 1.1.5 (2026-12-12): the background behind you blurred, the song at the end heard
+The owner's seventh look at doom-team in Resolve (three screenshots).
+- **`blur`, the background behind you blurred** ("blur the background of the main clip in which I was talking ...
+  it distracts the attention from my face ... adjust the opacity intelligently so it shouldn't blur my body edges";
+  "only for my videos in which I speak in front of the camera"): `python run.py blur <project>` (`--test` first:
+  stills before | after; `--off`: back to the original picture). An AI model, Robust Video Matting (ResNet-50, ONNX,
+  107 MB, downloaded once; chosen in `docs/research.md` section 18 after he looked at four settings: the small one cut
+  his ear and took the dark things behind his hair for hair), finds him in every frame; the empty wall behind him is
+  learned from the moments he moved aside, and near his outline whatever matches it is cut away (a gold ornament
+  touching his neck, his catch); the outline is grown a little and softened, so his edges stay sharp; the room is
+  blurred around it without his colours. Only his talking clips (V1), only the stretches the edit uses (half a second
+  of room each side), only where someone is in front of the camera (his laptop shot stays as it is); never B-roll.
+  One copy per recording (`resolve/media/<name>.blur.mov`: H.265 on the NVIDIA encoder; where Resolve needs edit
+  copies, their format), laid out by time as the edit copies are (his phone's frames come a little unevenly); the
+  Resolve files point the picture at it and the sound (the cleaned voice) stays as it was, linked; the held last frame
+  comes from it too. Settings `"background_blur_strength"` (0.5). The model looks at every other frame (the ones between
+  blended). **On the graphics card** (his yes: "install the graphics card add-on to speed it up"): on Windows through
+  DirectML (`onnxruntime-directml` 1.24.4, 25 MB, installed by `blur` the first time into its own cache folder,
+  `~/.cache/editkaro/ort-directml`, so the rest of EditKaro keeps its own onnxruntime; any make of card): the model 4x
+  faster (0.063 s a look instead of 0.25, the same outline), and the outline and the blur made three frames at once
+  beside it (the same picture, to the bit): 0.104 s a frame in all, about 40 minutes for 6 minutes of 4K 60 fps
+  (0.21 s and 80 minutes on the processor alone). Elsewhere, when the add-on can't be had, or with settings
+  `"background_blur_gpu": false` (the way back): the processor. A run stopped halfway goes on where it stopped (the
+  stretches made are kept, with how they were made).
+- **A song played whole is heard** ("the soundtrack is not audible"): a sound with `"whole": true` (1.1.4) got an
+  effect's level, about 9 dB under the voice (-23 LUFS); now it plays 1 LU under the voice (-15 LUFS), its peaks held
+  under -1.5 dB by a limiter instead of turning it down. Short effects keep their level.
+- doom-team: Sophie Turner as the grown-up Sansa from the Game of Thrones Season 7 trailer again (his link as the
+  source), as before the fifth look ("that was good").
+
+## 1.1.4 (2026-12-12): the hook as it was, love and heartbeat effects, a song at the end with a still
+The owner's sixth look at doom-team in Resolve: "With that, I think the video will be good to go."
+- **The cold open keeps its own look:** "The initial edit for that hook is correct ... keep the fumble for the first
+  hook. The edit I asked for is only for the Mystique part which comes later." The opening in `cut.json` can have a
+  `"tail": [from, to]`: a bit of the recording played at the cold open's end only, even when it is cut from the
+  video (there it goes straight on in the recording, so the clip simply runs longer: same zoom, nothing after it
+  moves). A ring's items can have `"ring_style_cold_open"`: in the cold open the ring around the face, later the wall.
+- **Two more effects** (`effects.py`): `love` ("Wanda forever ... showing how simp I am": the screen's edges turn
+  soft pink, hearts burst out of his crossed arms to both sides and float up) and `heartbeat` ("I am choosing what my
+  heart says": a heart beating under his hand, a pink ring going out with each beat).
+- **A song at the end, and the last frame held:** "instead of the Faaa sound effect, add the Directed by Robert B.
+  Weide soundtrack ... take a still until the soundtrack ends." A sound can start on its word (`"align": "start"`)
+  and play whole (`"whole": true`, at most 20 s); `polish.json` `"hold_end": {"until": "S10"}` holds the video's
+  last frame, as it shows on screen, until that sound has played: a short silent clip after the last frame (before
+  an outro), in Resolve, the Resolve files, the storyboard and a saved video.
+- **Fixed:** with a cold open in front, "your voice turned down" (1.1.3) stayed at its clean-video frames in the
+  Resolve files, so it started about 8 s too early (at the goodbye instead of "top 6"); it moves with everything else
+  now.
+- **Fixed:** `python run.py test` (and the Windows check) now runs `tests/test_effects.py` too (1.1.3's tests, and
+  this version's, were only run by hand).
+
+## 1.1.3 (2026-12-12): hearts out of his hands, a wall of photos, his voice down at the end
+The owner's fifth look at doom-team in Resolve (eight screenshots): "if you do that all properly, I think we have
+reached the point where this video is fully edited."
+- **Effects over the picture** (`polish.json` `"effects"`, `editkaro/effects.py`): "I made a heart with my hands ...
+  a heart coming out between my hands, with a heartwarming sound effect". The first kind, `hearts`: a big glossy
+  heart grows out of the spot where his hands are (`"where"`, in the recording's own picture; a zoomed piece moves
+  it, and the effect follows), beats twice while it rises and comes closer, small hearts fly out, all fade (0.6-4 s).
+  It goes on its own track, **V5 "Effects"**, as a run of see-through PNG pictures that the button brings into
+  Resolve as one clip (Resolve's own scripting notes: `ImportMedia([{"FilePath", "StartIndex", "EndIndex"}])`; PNG
+  transparency already carries the text pop-ups); `timeline.xml`, `timeline.otio` and a saved video get the same
+  animation as a see-through ProRes 4444 `.mov`. The storyboard shows it too.
+- **A sound that starts with an effect** (`sfx` `"start": "E01"`): the "awww" starts with the hearts, not with its
+  loudest point on the word.
+- **His voice turned down** (`polish.json` `"voice"`: from a word to the end, or to an `"until"` word, by `db`):
+  "at the end, lower my voice and add a shocking soundtrack". In Resolve the clip is cut there (same take, same
+  zoom) and that part's volume is lower; the edit's own sound follows, with 30 ms ramps; sounds aren't ducked under
+  a voice turned down by 6 dB or more.
+- **A wall of photos** (`"ring_style": "cover"` on a ring's items): "multiple good actress faces coming on the screen
+  until it's totally cover up the screen". The photos sit in rows, edge to edge, and come from the outside in, so his
+  face is covered last. The ring around the face stays the default.
+- Behaviour that was already there is unchanged: these are new options in the plans.
+
+Fixes found while making that version:
+- **A clip no longer runs into other shots of a trailer** when the judge chose another moment of the same trailer
+  than the search had found (Thor's Odinforce at 2:13 of the final trailer, found at 2:37): the clip's room is then
+  the judge's own trim, not the search's shot. Two placing rules also kept clips inside their piece now: "no glimpse
+  of the face under 0.8 s between two clips" (it stretched the first clip; now it stretches it only as far as its
+  piece allows, else starts the next one sooner, else leaves the short glimpse) and "start on a jump cut" (it moved
+  the start back without shortening the end).
+- Times in messages are rounded before they are split: 119.97 s is "2:00.0", not "1:60.0".
+
 ## 1.1.2 (2026-12-12): a clip lasts as long as the words about it
 The owner, a third look at doom-team in Resolve: "Hamne Star Wars mein dekha hai, Darth Vader versus Obi-Wan: this
 full line should contain the same length of clip, in which Obi-Wan and Darth Vader both appear." The clips were 1.3 s

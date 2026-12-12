@@ -231,8 +231,8 @@ def check(pdir):
             t = otio.adapters.read_from_file(str(otio_path))
             dur = t.duration().to_seconds()
             from .timeline import front_frames
-            outro_s = float(Fraction(((timeline.get('outro') or {}).get('len_f') or 0)
-                                     + front_frames(timeline)) / rate(timeline['fps']))
+            from .export import end_frames
+            outro_s = float(Fraction(end_frames(timeline) + front_frames(timeline)) / rate(timeline['fps']))
             if abs(dur - timeline['duration'] - outro_s) > frame + 1e-3:
                 fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"] + outro_s:.3f} s')
             else:
@@ -262,7 +262,7 @@ def check(pdir):
             got = [len(t.findall('clipitem')) for t in tracks]
             cards = len(placeholders_needed(shown))   # 0.9.3: the purple card clips on V2 are in the files only
             want = [len(v1_pieces(shown))] + [len(shown['tracks'].get(k) or []) + (cards if k == 'V2' else 0)
-                                              for k in ('V2', 'V3', 'V4') if shown['tracks'].get(k) or (k == 'V2' and cards)]
+                                              for k in ('V2', 'V3', 'V4', 'V5') if shown['tracks'].get(k) or (k == 'V2' and cards)]
             if got != want:
                 fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
                             f"the timeline {' + '.join(map(str, want))}")
@@ -362,7 +362,7 @@ def polish_checks(pdir, timeline, fail, look, ok):
             fail.append(f"preview.mp4 peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
         else:
             ok.append(f"preview.mp4 (voice + music + sounds): {ms['lufs']:.1f} LUFS, peaks {ms['peak']:.1f} dBFS")
-    missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
+    missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'V5', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
                if not Path(timeline['media'][it['media']]['path']).exists()]
     if missing:
         fail.append(f"polish file(s) missing: {', '.join(missing[:5])} (python run.py polish {pdir.name} --build)")
@@ -391,7 +391,7 @@ def polish_checks(pdir, timeline, fail, look, ok):
         from .export import placeholders_needed, v1_pieces
         from .timeline import with_cold_open
         shown = with_cold_open(timeline)                # the cold open's clips are in the plan too
-        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'A2', 'A3'))
+        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3'))
         want += len(placeholders_needed(shown))        # 0.9.3: the purple card clips
         n = sum(1 for c in plan['clips'] if not c.get('voice'))   # 0.14.0: the cleaned voice's A1 clips come extra
         (ok.append(f"edit.json: {n} clips for the one-click build in Resolve") if n == want else

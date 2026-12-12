@@ -789,3 +789,62 @@ the plan inside covers all of these.
   id (and `https://youtu.be/<id>`) is known long before the time; the teaser waits for that and goes out 15 minutes
   after the video's time.
 
+
+## 18. The background behind you blurred (1.1.5, 12 Dec 2026)
+
+The owner's seventh look: the room behind him pulls the eye away from his face; blur it, but never his edges. Looked up
+the current options for cutting a person out of a video, offline, on this laptop (RTX 3050 with 4 GB, 12 threads):
+
+- **Robust Video Matting** (2021; GPL-3.0; ONNX files of 15 MB and 107 MB): made for a person in front of a camera; it
+  remembers the frames before, so the outline doesn't flicker; runs on the processor or the graphics card; its own
+  advice: look at 256-512 pixels (a quarter of 1080p).
+- **MatAnyone 2** (CVPR 2026): very good on hair, but for non-commercial use only (S-Lab licence), it needs a first
+  outline drawn by hand or by another model, and at 4K it needs more graphics memory than a 4 GB card has.
+- **µMatting** (CVPR 2026, made for 4K): new research code; no licence, speed or memory figures found.
+- **NVIDIA's background blur** (what OBS uses: the Maxine video effects): C and C++ only, no Python; using it from a
+  script means building a program with Visual Studio. Not worth it when the models above run here.
+- Pictures-only cut-out models (one picture at a time) flicker on video.
+
+**Tested on his own recording** (the cut line drawn on the picture; four settings, then nine moments): the small model
+at 720p cut his ear and took the dark things behind his hair for hair; the big model (ResNet-50) at 1080p, looking at
+480 x 270, followed his hair and ears and left the dark things out; looking closer (0.4) took the backpack beside him
+for part of him. Chosen: **the big model, 1080p, 0.25**, about 0.25 s a frame on the processor. The graphics card
+would be several times faster: through Windows' own DirectML (`onnxruntime-directml`, 25 MB, a separate package) or
+NVIDIA's CUDA (`onnxruntime-gpu` and NVIDIA's libraries, about 1 GB). The owner chose the graphics card. **DirectML**,
+because it is 25 MB instead of about 1 GB, works with any make of card (his laptop's RTX 3050 here), and needs no
+NVIDIA libraries beside the ones EditKaro already finds for the transcription. Its newest version, 1.24.4 (PyPI, 12 Dec
+2026; Microsoft keeps DirectML going but puts new work into Windows ML), is a separate package that replaces
+onnxruntime when both are installed, so it goes into its own folder (`~/.cache/editkaro/ort-directml`) that only
+the blur puts first on its import path: the sound and picture models keep the venv's onnxruntime 1.32. Measured on
+his recording: the model 0.063 s a look instead of 0.249, the outline the same to 4 decimals. The model was then no
+longer the slow part (the outline 0.059 s a frame, the blur 0.026, the packing 0.010, all on the processor), so those
+run three frames at once beside it: 0.104 s a frame in all (0.135 with one at a time; five at once no faster), the
+copy the same to the bit. DirectML's own requirements: memory patterns off, operators one after another.
+
+**On by default when the room isn't plain (1.2.0, the owner's rule).** How to tell a plain wall from a busy room
+without a new model: the share of the room (everything but him, his outline from the same model, grown a little) that
+is edges, found the classic way (Canny, on the picture at half size and smoothed as the plate is, so phone grain and
+soft shadows give none). Tried three edge settings on made-up rooms and his own: at 40/120 a plain wall with heavy
+grain and a door frame give 0 %, one poster and a dark cabinet 0.45 %, a shelf of books besides 0.73 %, his room 4.0-4.1
+% at four moments (steady); lower settings start to count a door frame. His words are "not purely plain", so a room
+counts as busy from 0.3 %: one poster already blurs it. Measured at 8 moments (the median): a few seconds.
+
+**What the model still got wrong, and the fix:** a gold ornament touching his neck was taken for him in about a third
+of the frames (it would flicker). His camera doesn't move, so the empty wall is learned from 40 moments of the
+recording where he moved aside ("the plate", the classic difference key); within 31 pixels of his outline, whatever
+matches that wall is cut away. Deeper inside him nothing is ever cut. A first plate trusted only the plain wall (59 %
+of the picture): the phone's stabiliser moves the picture a pixel or two and its exposure drifts, so every detailed
+spot looked unsteady. Compared at half size and smoothed, each moment's brightness evened out first, and by the middle
+value instead of the average, it trusts 76 % (all of the room except where he always is). The ornament itself was
+still untrusted: he stands in front of it most of the time (seen in 1-3 of 40 moments) and its sequins sparkle. With
+120 moments (4 minutes, once per recording, kept in `blur/`), a spot seen only 3-5 times trusted when those moments
+agree closely (he never matches himself that well while moving; a fixed ornament does), and each spot's own sparkle
+widening its match, the plate covers 80 % and the ornament is gone in 16 of 16 checked moments, his neck and shirt
+untouched. (A first try marked the never-seen spots as wall and blurred his shoulder: caught on the same check.)
+
+**The rest:** the outline pushed out a little (an unsure edge counts as him), grown 2 pixels and softened 1.5, so his
+edges are never in the blur; the wall blurred with his colours kept out of it (no red glow around his shirt); a
+stretch with no one in front of the camera (a laptop shot: the model finds the faces on its screen) stays as it is;
+the model looks at every other frame (the frames between get the outline of both sides): about 0.21 s a frame on
+the processor (80 minutes for the 6 minutes of 4K 60 fps doom-team uses), 0.104 s with the graphics card (40). The phone's frames come a little unevenly (up to 0.15 s off their number in a 10-minute file),
+so the copy is laid out by time, as the edit copies are: the picture stays with the voice.

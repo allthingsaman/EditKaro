@@ -28,6 +28,13 @@ What Claude decides (polish.json) and what code does:
   "side" pictures sit in a box beside your face; "dip_to_black" between big sections; your logo (70 % visible, made
   round when its background fills its square) and outro (at most 20 s) from the video's brand (1.0.0, editkaro/brand.py:
   brand/logo.png, or one folder per channel as ClipKaro keeps them, brand/<name>/logo.png).
+- effects (1.1.3): a small animation over the picture (hearts out of your hands) on V5, where your hands are in the
+  recording ("where"), following a zoom (editkaro/effects.py); its sound is an sfx item with "start": "<effect id>".
+- voice (1.1.3): your voice turned down from a word to the end (or to an "until" word), e.g. under a shock sound at
+  the end; sounds are not ducked under it there.
+- a sound that starts on its word ("align": "start": music, a meme song) and plays whole ("whole": true, at most
+  20 s), and the last frame held until it has played ("hold_end": {"until": "S10"}): the end of the video freezes
+  while the song ends (1.1.4).
 Everything is tied to words, so after a change to the cut, `polish --build` lays it all again for free.
 
 Folders (settings.json, or found by themselves): "sounds_folder", "music_folder", "brand_folder". Without
@@ -67,6 +74,12 @@ SFX_REL = {'whoosh': -11, 'sad': -8, 'fear': -8}   # LU under the voice (whooshe
 SFX_REL_DEFAULT = -6
 SFX_DUCK_DB = 6.0                        # where an effect overlaps a word, it goes this much lower (sound.md S3)
 SFX_PEAK_MAX_DB = -3.0                   # never louder than this peak, whatever the loudness asks
+VOICE_DB = (-30.0, 6.0)                  # 1.1.3: how far "voice" may turn your voice down or up
+VOICE_DUCK_FREE = -6.0                   # where your voice is turned down at least this much, sounds aren't ducked
+SFX_WHOLE_MAX = 20.0                     # 1.1.4: a sound played whole ("whole": true) is cut at this length
+SONG_REL = -1.0                          # 1.1.5: a song played whole is heard, not felt: 1 LU under the voice
+SONG_PEAK_DB = -1.5                      # 1.1.5: its peaks held under this by a limiter (not by turning it down)
+HOLD_MAX_S = 15.0                        # 1.1.4: the longest the last frame is held ("hold_end")
 WHOOSH_WORDS = ('whoosh', 'swoosh', 'swish', 'swipe')
 # music (ClipKaro's music bed and ducking)
 BED_LUFS_DEFAULT = -21.0
@@ -323,7 +336,7 @@ def check(pdir, quiet=False):
     moods = {it['mood'] for it in sound_catalog()}
     tracks = music_tracks()
     problems, notes = [], []
-    for key in ('zooms', 'sfx', 'text'):
+    for key in ('zooms', 'sfx', 'text', 'effects', 'voice'):
         for k, it in enumerate(plan.get(key) or []):
             name = it.get('id') or f'{key}[{k}]'
             got = _anchor(it.get('anchor'), words, lines, timeline)
@@ -335,6 +348,46 @@ def check(pdir, quiet=False):
                              f"(anchor it on words that stay)")
             else:
                 it['at'] = got
+    from .effects import DUR_RANGE, KINDS
+    effect_ids = set()
+    for it in plan.get('effects') or []:
+        name = it.get('id') or 'an effect'
+        effect_ids.add(it.get('id'))
+        if it.get('kind') not in KINDS:
+            problems.append(f"{name}: kind must be one of {', '.join(KINDS)}")
+        w = it.get('where')
+        if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in w)):
+            problems.append(f'{name}: "where" must be [x, y], shares of the picture (0-1): the spot in the recording')
+        if it.get('dur') is not None and not DUR_RANGE[0] <= float(it['dur']) <= DUR_RANGE[1]:
+            problems.append(f'{name}: dur must be {DUR_RANGE[0]}-{DUR_RANGE[1]} s')
+    for it in plan.get('voice') or []:
+        name = it.get('id') or 'a voice change'
+        if not isinstance(it.get('db'), (int, float)) or not VOICE_DB[0] <= it['db'] <= VOICE_DB[1]:
+            problems.append(f'{name}: "db" must be a number from {VOICE_DB[0]} to {VOICE_DB[1]} (how much lower or louder)')
+        if it.get('until') and it.get('at'):
+            got = _anchor({'line': it['until'].get('line') or it['anchor'].get('line'), 'say': it['until'].get('say')},
+                          words, lines, timeline)
+            if isinstance(got, str):
+                problems.append(f'{name}: "until" {got}')
+            elif got:
+                it['until_t'] = got['t_word_end']
+    for it in plan.get('sfx') or []:
+        if it.get('start') and it['start'] not in effect_ids:
+            problems.append(f"{it.get('id', 'a sound')}: \"start\" names no effect ({it['start']})")
+        if it.get('align') not in (None, 'start', 'peak'):
+            problems.append(f"{it.get('id', 'a sound')}: \"align\" must be \"start\" (the sound starts on its word) or "
+                            f"\"peak\" (its loudest point just before the word, the usual)")
+        if it.get('whole') not in (None, True, False):
+            problems.append(f"{it.get('id', 'a sound')}: \"whole\" must be true or false")
+    hold = plan.get('hold_end')
+    if hold is not None:
+        if not isinstance(hold, dict) or not (hold.get('until') or hold.get('s')):
+            problems.append('hold_end: {"until": "<a sound\'s id>"} (the last frame held until that sound ends) or '
+                            '{"s": seconds}')
+        elif hold.get('until') and hold['until'] not in {x.get('id') for x in plan.get('sfx') or []}:
+            problems.append(f"hold_end: \"until\" names no sound ({hold['until']})")
+        elif hold.get('s') is not None and not (isinstance(hold['s'], (int, float)) and 0.2 <= hold['s'] <= HOLD_MAX_S):
+            problems.append(f'hold_end: "s" must be 0.2-{HOLD_MAX_S:.0f} seconds')
     for it in plan.get('sfx') or []:
         if it.get('mood') and it['mood'] not in moods and not it.get('dropped'):
             notes.append(f"{it.get('id', 'a sound')}: no sounds in the mood \"{it['mood']}\" (add some to "
@@ -629,13 +682,16 @@ def sfx_gain(item, mood):
 
 
 def place_sfx(cues, catalog, quiet_parts=(), salt=''):
-    """cues: [(t, mood, why, id[, file])] -> [{t, start, mood, path, offset, length, gain_db, id, why}] with the
-    sound's loudest point SFX_LEAD before t (the word's start), never inside it; never two within SFX_MIN_GAP; the
-    same file never twice in a row."""
+    """cues: [(t, mood, why, id[, file[, 'start'[, whole]]])] -> [{t, start, mood, path, offset, length, gain_db, id,
+    why}] with the sound's loudest point SFX_LEAD before t (the word's start), never inside it ('start': it starts at
+    t); at most SFX_MAX_S (whole: the whole sound, at most SFX_WHOLE_MAX); never two within SFX_MIN_GAP; the same file
+    never twice in a row."""
     out, last_file, used = [], None, {}
     for cue in sorted(cues, key=lambda c: c[0]):
         t, mood, why, cid = cue[:4]
         want = cue[4] if len(cue) > 4 else None         # a file you chose in the review studio
+        from_start = len(cue) > 5 and cue[5] == 'start'   # 1.1.3: starts with an effect, not peaking on a word
+        whole = len(cue) > 6 and bool(cue[6])            # 1.1.4: the whole sound (a song at the end)
         if any(a <= t <= b for a, b in quiet_parts):
             continue
         if out and t - out[-1]['t'] < SFX_MIN_GAP:
@@ -649,25 +705,50 @@ def place_sfx(cues, catalog, quiet_parts=(), salt=''):
         used[it['path']] = used.get(it['path'], 0) + 1
         last_file = it['path']
         offset = 0.0
-        start = t - SFX_LEAD - it['peak']
+        start = t if from_start else t - SFX_LEAD - it['peak']
         if start < 0:                                    # the very start of the video: skip the sound's lead-in
             offset, start = -start, 0.0
-        length = min(SFX_MAX_S, it['length'] - offset)
+        length = min(SFX_WHOLE_MAX if whole else SFX_MAX_S, it['length'] - offset)
         if length <= 0.05:
             continue
+        gain = song_gain(it['path'], offset, length) if whole else None
         out.append({'t': round(t, 3), 'start': round(start, 3), 'mood': mood, 'path': it['path'], 'offset': round(offset, 3),
-                    'length': round(length, 3), 'gain_db': sfx_gain(it, mood), 'id': cid, 'why': why})
+                    'length': round(length, 3), 'gain_db': sfx_gain(it, mood) if gain is None else gain, 'id': cid,
+                    'why': why, **({'whole': True} if whole else {})})
     return out
+
+
+def integrated(path, offset=0.0, length=None):
+    """A sound's integrated loudness (EBU R128) in LUFS, over offset..offset+length; None when it can't be measured."""
+    import re
+    cmd = ['ffmpeg', '-hide_banner', '-nostats', '-ss', f'{offset:.3f}'] + (['-t', f'{length:.3f}'] if length else []) + \
+          ['-i', str(path), '-af', 'aresample=48000,ebur128=framelog=quiet', '-f', 'null', '-']
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    got = re.findall(r'I:\s+(-?\d+(?:\.\d+)?) LUFS', r.stderr)
+    return float(got[-1]) if got and float(got[-1]) > -70 else None
+
+
+def song_gain(path, offset=0.0, length=None):
+    """1.1.5: the gain (dB) of a song played whole ("whole": true, a meme ending): its loudness SONG_REL under the
+    voice, as a song is heard on its own (the owner, seventh look: at an effect's level it was "not audible"); its
+    peaks are held by a limiter in write_sfx. None when it can't be measured (then it gets an effect's level)."""
+    lufs = integrated(path, offset, length)
+    return None if lufs is None else round(VOICE_LUFS + SONG_REL - lufs, 2)
 
 
 def write_sfx(cue, out_wav, speech=()):
     """One sound, trimmed, at its level, faded out, and SFX_DUCK_DB lower wherever it overlaps a word (speech: clean
     seconds of [(a, b)] words): the file A3 points at, so the level and the ducking travel to Resolve."""
     import soundfile as sf
+    # a song played whole: its level and a limiter in ffmpeg (a louder song would clip at a plain gain; 1.1.5)
+    song = ['-af', f"volume={cue['gain_db']:.2f}dB,alimiter=limit={10 ** (SONG_PEAK_DB / 20):.4f}:attack=5:release=60:"
+            "level=disabled"] if cue.get('whole') else []
     r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f"{cue['offset']:.3f}", '-t', f"{cue['length']:.3f}", '-i', cue['path'],
-                        '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
+                        *song, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
     x = np.frombuffer(r.stdout, np.float32)
-    x = (x[:len(x) // 2 * 2].reshape(-1, 2) * (10 ** (cue['gain_db'] / 20))).astype(np.float32)
+    x = x[:len(x) // 2 * 2].reshape(-1, 2)
+    if not song:
+        x = (x * (10 ** (cue['gain_db'] / 20))).astype(np.float32)
     n = len(x)
     env = np.ones(n, np.float32)
     ramp = int(0.03 * SR)
@@ -881,12 +962,13 @@ def build(pdir, quiet=False):
     W, H = timeline['width'], timeline['height']
     total = float(Fraction(timeline['frames']) / fps)
     pol = pdir / 'polish'
-    for sub in ('overlays', 'sfx', 'music', 'motion'):
+    for sub in ('overlays', 'sfx', 'music', 'motion', 'effects'):
         shutil.rmtree(pol / sub, ignore_errors=True)
         (pol / sub).mkdir(parents=True)
     # start from Phase 3's timeline: take out what an earlier build added
-    for tr in ('V3', 'V4', 'A2', 'A3'):
+    for tr in ('V3', 'V4', 'V5', 'A2', 'A3'):
         timeline['tracks'][tr] = []
+    timeline.pop('voice_levels', None)
     timeline['media'] = {k: m for k, m in timeline['media'].items() if not m.get('polish')}
     timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'polish']
     for it in timeline['tracks'].get('V2') or []:
@@ -897,6 +979,7 @@ def build(pdir, quiet=False):
         if it.get('layout') == 'side' and it.get('side_by') == 'polish':
             it['layout'], it['side_by'] = 'full', None
     timeline.pop('outro', None)
+    timeline.pop('hold', None)
     timeline.pop('transitions', None)
     report = []
     # 1.0.0: the video's brand (one of ClipKaro's brand folders, or the one brand in the folder): logo, outro, fonts
@@ -1011,10 +1094,49 @@ def build(pdir, quiet=False):
         timeline['tracks']['V4'].append({'media': 'logo', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
                                          'len_f': timeline['frames'], 'kind': 'logo', 'label': 'logo'})
         report.append(f"logo: {logo_src} (brand {bk['name']})")
+    # 3b. 1.1.3: effects on V5 (an animation over the picture, where your hands are), your voice turned down
+    from . import effects as fx
+    from .export import v1_pieces
+    starts = {}
+    pieces = v1_pieces(timeline)
+    for it in (x for x in plan.get('effects') or [] if x.get('at')):
+        t0 = it['at']['t']
+        dur = float(it.get('dur') or fx.DUR_DEFAULT)
+        f0 = frame(t0)
+        piece = next((q for q in pieces if q['rec_f'] <= f0 < q['rec_f'] + q['len_f']), None)
+        if t0 + dur > total:
+            dur = total - t0
+        if dur < fx.DUR_RANGE[0]:
+            report.append(f"effect {it.get('id')}: too close to the end: left out")
+            continue
+        at = fx.on_screen(it['where'], (piece or {}).get('zoom'))
+        size = float((piece or {}).get('zoom', {}).get('scale', 1.0)) if (piece or {}).get('zoom') else 1.0
+        eid = str(it.get('id') or f"E{len(timeline['tracks']['V5']) + 1:02d}")
+        got = fx.render(it['kind'], pol / 'effects' / eid, W, H, fps, at, dur, size)
+        mid = f'fx-{eid}'
+        add_media(mid, got['mov'], 'video', fps=f'{fps.numerator}/{fps.denominator}', duration=round(dur, 3), width=W,
+                  height=H, frames_pattern=got['pattern'], frames_first=got['first'], frames_last=got['last'])
+        timeline['tracks']['V5'].append({'media': mid, 'src_in': 0.0, 'src_out': round(got['frames'] / float(fps), 6),
+                                         'rec_f': f0, 'len_f': got['frames'], 'kind': 'effect', 'id': eid,
+                                         'label': f"{eid} {it['kind']}"})
+        starts[eid] = t0
+        report.append(f"effect {eid}: {it['kind']} at {fmt_ts(t0)}, {dur:.1f} s, from {at[0]:.2f}, {at[1]:.2f} of the screen")
+    levels = []
+    for it in (x for x in plan.get('voice') or [] if x.get('at')):
+        t0, t1 = it['at']['t'], min(total, float(it.get('until_t') or total))
+        if t1 - t0 > 0.1:
+            levels.append({'f0': frame(t0), 'f1': frame(t1), 'db': float(it['db']), 'id': it.get('id')})
+            report.append(f"voice {it.get('id') or ''}: {float(it['db']):+.0f} dB from {fmt_ts(t0)} to {fmt_ts(t1)}")
+    if levels:
+        timeline['voice_levels'] = levels
     # 4. sound effects on A3
     catalog = sound_catalog()
-    cues = [(it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'))
-            for k, it in enumerate(plan.get('sfx') or []) if it.get('at')]
+    cues = [(starts[it['start']], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'), 'start',
+             it.get('whole'))
+            if it.get('start') in starts else
+            (it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'),
+             'start' if it.get('align') == 'start' else None, it.get('whole'))
+            for k, it in enumerate(plan.get('sfx') or []) if it.get('at') and (not it.get('start') or it['start'] in starts)]
     share = float(_t(c, 'sfx', 'on_broll_entry', default=0) or 0)
     if share > 0 and any(it['mood'] == 'whoosh' for it in catalog):
         step = 1.0 / share
@@ -1023,6 +1145,8 @@ def build(pdir, quiet=False):
                 cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
     placed = place_sfx(cues, catalog, salt=pdir.name)
     speech = speech_spans(words, timeline)
+    low = [(Fraction(v['f0']) / fps, Fraction(v['f1']) / fps) for v in levels if v['db'] <= VOICE_DUCK_FREE]
+    speech = [(a, b) for a, b in speech if not any(x <= (a + b) / 2 <= y for x, y in low)]   # 1.1.3: voice turned down
     for k, cue in enumerate(placed, 1):
         wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav", speech)
         mid = f"sfx-{cue['id']}"
@@ -1085,6 +1209,28 @@ def build(pdir, quiet=False):
                                     'note': f'Do this by hand: a Dip to Color (black) transition, {DIP_S:.1f} s, at this cut '
                                             '(the preview has it; a transition does not travel in the timeline file)',
                                     'by': 'polish', 'kind': 'transition', 'dur': DIP_S})
+    # 8b. 1.1.4: the last frame held (a freeze) until a sound at the end has played
+    hold = plan.get('hold_end') or {}
+    if hold:
+        end_f = timeline['frames']
+        want = 0
+        if hold.get('until'):
+            a3 = next((x for x in timeline['tracks']['A3'] if x.get('id') == hold['until']), None)
+            want = a3['rec_f'] + a3['len_f'] - end_f if a3 else 0
+            if not a3:
+                report.append(f"hold_end: the sound {hold['until']} isn't in the edit: nothing held")
+        elif hold.get('s'):
+            want = frame(float(hold['s']))
+        want = min(want, frame(HOLD_MAX_S))
+        if want >= frame(0.2):
+            from .bgblur import attach                  # 1.1.5: held from the blurred copy when the blur is on
+            attach(pdir, timeline)
+            mp4 = hold_clip(timeline, pol / 'overlays', want)
+            add_media('hold', mp4, 'hold', fps=f'{fps.numerator}/{fps.denominator}', duration=round(want / float(fps), 6),
+                      width=W, height=H)
+            timeline['hold'] = {'media': 'hold', 'src_in': 0.0, 'src_out': round(want / float(fps), 6), 'len_f': want}
+            report.append(f"the last frame held {want / float(fps):.1f} s"
+                          + (f" (until {hold['until']} has played)" if hold.get('until') else ''))
     # 9. the outro
     outro = bk['outro'] if bk else None
     if brand.get('outro', True) and cfg.get('outro', True) and outro:
@@ -1111,7 +1257,8 @@ def build(pdir, quiet=False):
         print('-> polish built:')
         for ln in report + notes:
             print('   ' + ln)
-        print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['A3'])} sound(s) on A3, "
+        print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['V5'])} effect(s) on V5, "
+              f"{len(timeline['tracks']['A3'])} sound(s) on A3, "
               f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")
         print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else
@@ -1120,12 +1267,53 @@ def build(pdir, quiet=False):
     return timeline
 
 
+def hold_clip(timeline, folder, n_frames):
+    """1.1.4: the video's last frame as it shows on screen (its piece's zoom), held n_frames: a short silent clip
+    (folder/hold.mp4) that goes after the last frame like the outro. -> its path."""
+    from PIL import Image
+    from .export import v1_pieces
+    fps = rate(timeline['fps'])
+    W, H = int(timeline['width']), int(timeline['height'])
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    last = [p for p in v1_pieces(timeline) if not p.get('outro') and not p.get('hold')][-1]
+    m = timeline['media'][last['media']]
+    t = max(float(last['src_in']), float(last['src_out']) - 1.5 / float(fps))
+    png = folder / 'hold.png'
+    src = m['path']
+    if m.get('blur_copy'):                              # 1.1.5: the background blurred (`blur`): the held frame too
+        from .bgblur import blur_time
+        got = blur_time(m, t, t)
+        if got:
+            src, t = m['blur_copy'], got[0]
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', src, '-frames:v', '1',
+                    '-vf', f'scale={W}:{H}', str(png)], check=True)
+    z = last.get('zoom')
+    if z and float(z['scale']) > 1.0:                   # as Resolve shows it: (cx, cy) in the middle, s times bigger
+        img = Image.open(png).convert('RGB')
+        cw, ch = W / float(z['scale']), H / float(z['scale'])
+        x0 = min(max(0.0, float(z['cx']) * W - cw / 2), W - cw)
+        y0 = min(max(0.0, float(z['cy']) * H - ch / 2), H - ch)
+        img.crop((int(round(x0)), int(round(y0)), int(round(x0 + cw)), int(round(y0 + ch)))).resize((W, H), Image.LANCZOS).save(png)
+    out = folder / 'hold.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', f'{fps.numerator}/{fps.denominator}',
+                    '-i', str(png), '-frames:v', str(int(n_frames)), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16',
+                    '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-r', f'{fps.numerator}/{fps.denominator}', str(out)],
+                   check=True)
+    return out
+
+
 def polish_sig(timeline):
     """A fingerprint of everything the polish laid (and the B-roll it sits on): the preview is up to date when it was
     made from the same one."""
     import json
     keep = {'zooms': timeline.get('zooms'), 'outro': timeline.get('outro'), 'transitions': timeline.get('transitions'),
             'tracks': {k: timeline['tracks'].get(k) for k in ('V1', 'V2', 'V3', 'V4', 'A2', 'A3')}}
+    if timeline.get('hold'):                            # 1.1.4 (only when used: old sigs stay)
+        keep['hold'] = timeline['hold']
+    for k in ('V5', 'voice_levels'):                    # 1.1.3 (only when used: old sigs stay)
+        if timeline['tracks'].get(k) if k == 'V5' else timeline.get(k):
+            keep[k] = timeline['tracks'][k] if k == 'V5' else timeline[k]
     if timeline.get('cold_open'):                       # the preview shows it too (only when chosen: old sigs stay)
         keep['cold_open'] = timeline['cold_open']
     return hashlib.md5(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()[:16]

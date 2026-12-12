@@ -19,11 +19,12 @@ import datetime
 import json
 import math
 import re
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
 
-from .common import ROOT, die, fmt_ts, load_json, project_dir, save_json, settings
+from .common import ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
 TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face')
@@ -466,6 +467,10 @@ def check_plan(pdir, quiet=False):
             rng = it.get('dur_range') or [it.get('dur', 3.0)] * 2
             if not rng[0] <= it.get('dur', 0) <= rng[1]:
                 problems.append(f'{iid}: dur {it.get("dur")} is outside dur_range {rng}')
+        if it.get('ring_style') and it['ring_style'] not in RING_STYLES:
+            problems.append(f"{iid}: ring_style must be one of {', '.join(RING_STYLES)}")
+        if it.get('ring_style_cold_open') and it['ring_style_cold_open'] not in RING_STYLES:
+            problems.append(f"{iid}: ring_style_cold_open must be one of {', '.join(RING_STYLES)}")
         if it['type'] == 'gif_slot':
             for f in ('emotion', 'describe', 'dur'):
                 if not it.get(f):
@@ -981,12 +986,22 @@ def runs_on(it, c):
     return bool(it.get('run_on', bool(c.get('given'))))
 
 
+def trim_shot(c, a, b):
+    """1.1.3: the shot a trim sits in. The search's shot when the trim is inside it (or overlaps it); a judge's trim
+    elsewhere in the source (another moment of the same trailer) is its own shot: the search's shot says nothing
+    about it, and using it let a clip run on into other people's shots (the owner's fifth look: Thor's Odinforce)."""
+    lo, hi = c.get('shot') or (a, b)
+    if b <= lo or a >= hi:
+        return a, b
+    return lo, hi
+
+
 def piece_room(c, a, b, run_on=False, left=None):
     """How long a B-roll from this candidate can be: its whole shot in the source (a still: any length); running on
     (1.1.1): to the source's end (`left`: seconds after the trim's start, when known), at most RUN_ON_LIMIT."""
     if c.get('still'):
         return 1e9
-    lo, hi = c.get('shot') or (a, b)
+    lo, hi = trim_shot(c, a, b)
     if run_on:
         return max(b - a, hi - lo, min(RUN_ON_LIMIT, left if left else RUN_ON_LIMIT))
     return max(b - a, hi - lo)
@@ -995,7 +1010,7 @@ def piece_room(c, a, b, run_on=False, left=None):
 def piece_start(c, a, b, want, run_on=False):
     """Where in the source a piece of this length starts: around the judge's trim, inside its shot (running on,
     1.1.1: from the trim's start, past the shot's end)."""
-    lo, hi = c.get('shot') or (a, b)
+    lo, hi = trim_shot(c, a, b)
     if run_on and want > max(hi, b) - min(lo, a):
         return max(0.0, min(lo, a))
     lo, hi = min(lo, a), max(hi, b)
@@ -1041,15 +1056,42 @@ RING_TILE = 0.25             # 1.1.1: a ring photo's height, as a share of the f
 RING_ASPECT = 0.8            # its width / height: portrait photos
 RING_MARGIN = 0.03           # from the frame's edge, a share of its height
 RING_STEP = 0.2              # the shortest step between two ring photos (each stays to the end of the ring)
+RING_STYLES = ('edge', 'cover')   # 1.1.3: around your face (the default), or a wall that covers the whole screen
+RING_FACE = (0.5, 0.42)      # 1.1.3: where your face usually is: a wall's photos come from the outside in, to it
 
 
-def ring_boxes(n, W=1920, H=1080):
+def cover_boxes(n, W=1920, H=1080):
+    """1.1.3 (the owner, 2026-12-12: "multiple good actress faces coming on the screen until it's totally cover up the
+    screen"): the boxes of n photos that together cover the whole frame, edge to edge: in rows (each row's photos
+    share its width; as many rows as make the photos closest to RING_ASPECT, portrait), in the order they appear: from
+    the outside in, so your face, in the middle, is covered last. Each box as in ring_boxes, with "cover": True."""
+    if n <= 0:
+        return []
+    ar = W / H
+    best = None
+    for rows in range(1, n + 1):
+        per = [n // rows + (1 if r < n % rows else 0) for r in range(rows)]
+        err = sum(abs(math.log((ar * rows / k) / RING_ASPECT)) for k in per) / rows
+        if best is None or err < best[0] - 1e-9:
+            best = (err, per)
+    per = best[1]
+    cells = [((c + 0.5) / k, (r + 0.5) / len(per), 1 / k, 1 / len(per)) for r, k in enumerate(per) for c in range(k)]
+    fx, fy = RING_FACE
+    cells.sort(key=lambda b: (-round(math.hypot((b[0] - fx) * ar, b[1] - fy), 2), b[1], b[0]))
+    return [{'scale': round(h, 4), 'cx': round(x, 4), 'cy': round(y, 4), 'w': round(w, 4), 'h': round(h, 4),
+             'cover': True} for x, y, w, h in cells]
+
+
+def ring_boxes(n, W=1920, H=1080, style='edge'):
     """1.1.1 (the owner, 2026-12-12: "starting from top left, then next, then next, to ending at the top right, a
     rectangular edge loop"): the boxes of n small portrait photos around the frame's edge, in the order they appear:
     from the top-left corner down the left side, along the bottom and up the right side to the top-right corner. The
     top middle stays clear for your face. A photo sits in each of the four corners; the others are shared out by each
     side's length, evenly spaced, the photos as big as fits (at most RING_TILE of the height). Each box: cx, cy (shares
-    of the frame), w, h (shares of its width and height), scale (= h, for the previews)."""
+    of the frame), w, h (shares of its width and height), scale (= h, for the previews). style "cover" (1.1.3): a wall
+    of photos over the whole screen instead (cover_boxes)."""
+    if style == 'cover':
+        return cover_boxes(n, W, H)
     if n <= 0:
         return []
     ar = W / H
@@ -1105,6 +1147,7 @@ def lay_out(wanted, keep_zones, v1_cuts, gaps, total):
                 t1 = c + 0.04
             if 0 < t0 - c <= JUMP_COVER:
                 t0 = c
+                t1 = min(t1, t0 + room)                 # 1.1.3: still inside its piece (never into other shots)
         t1 = min(t1, total)
         if t1 - t0 < least - EPS:
             missed.append((w['id'], f'its piece is shorter than {least:g} s'))
@@ -1130,11 +1173,67 @@ def lay_out(wanted, keep_zones, v1_cuts, gaps, total):
             continue
         placed.append((w['id'], round(t0, 3), round(t1, 3)))
     placed.sort(key=lambda p: p[1])
-    for k in range(len(placed) - 1):                    # no face glimpse under 0.8 s between two B-rolls
-        a, b = placed[k], placed[k + 1]
-        if 0 < b[1] - a[2] < MIN_FACE_GLIMPSE:
+    rooms = {w['id']: w.get('cand_len', 1e9) for w in wanted}
+    for k in range(len(placed) - 1):                    # no face glimpse under 0.8 s between two B-rolls: the first
+        a, b = placed[k], placed[k + 1]                  # runs on to the next, or the next starts sooner, but only as
+        gap = b[1] - a[2]                                # far as its piece allows (1.1.3: never into other shots)
+        if not 0 < gap < MIN_FACE_GLIMPSE:
+            continue
+        if b[1] - a[1] <= rooms.get(a[0], 1e9) + EPS:
             placed[k] = (a[0], a[1], b[1])
+        elif b[2] - a[2] <= rooms.get(b[0], 1e9) + EPS:
+            placed[k + 1] = (b[0], a[2], b[2])
     return placed, missed
+
+
+FACE_WINDOW_S = 60.0        # 1.2.0, face first (the owner: "my talking-head footage should remain the primary
+CLIPS_MAX = 0.6             # visual"): in any minute, full-screen clips on at most this much of it (his accepted
+CLIP_RUN_MAX = 10.0         # doom-team: 40 % over the video, 57 % in its busiest minute, 8 s the longest run)
+FACE_MIN = 0.5              # ... and his face on at least this much of the whole video
+
+
+def face_first(timeline):
+    """NOTEs where clips take over from the face: a minute mostly clips, a long run of clips, a video mostly clips.
+    -> [str] (nothing is changed or blocked)."""
+    fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / fps)
+    full = sorted((float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
+                  for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full')
+    if not full or total <= 0:
+        return []
+
+    def cov(a, b):
+        return sum(max(0.0, min(y, b) - max(x, a)) for x, y in full)
+    notes, busy = [], []
+    for k in range(int(max(0.0, total - FACE_WINDOW_S) / 5) + 1):
+        a = k * 5.0
+        if cov(a, a + FACE_WINDOW_S) > CLIPS_MAX * min(FACE_WINDOW_S, total - a) and total - a >= FACE_WINDOW_S / 2:
+            if busy and a <= busy[-1][1]:
+                busy[-1][1] = a + FACE_WINDOW_S
+            else:
+                busy.append([a, a + FACE_WINDOW_S])
+    for a, b in busy:
+        b = min(b, total)
+        notes.append(f'clips cover {cov(a, b) / (b - a):.0%} of {fmt_ts(a)}-{fmt_ts(b)}: bring the face back between '
+                     f'them (face first: at most about {CLIPS_MAX:.0%} clips in any minute)')
+    runs, cur = [], None
+    for a, b in full:
+        if cur and a - cur[1] < 0.8:                    # (a glimpse of the face under 0.8 s doesn't count)
+            cur[1] = max(cur[1], b)
+        else:
+            if cur:
+                runs.append(cur)
+            cur = [a, b]
+    runs.append(cur)
+    for a, b in runs:
+        if b - a > CLIP_RUN_MAX:
+            notes.append(f'{b - a:.0f} s of clips in a row at {fmt_ts(a)}: the face back in between (at most about '
+                         f'{CLIP_RUN_MAX:.0f} s), unless that scene is the point')
+    face = 1 - cov(0.0, total) / total
+    if face < FACE_MIN:
+        notes.append(f'the face is on screen {face:.0%} of the video: clips should support him, not replace him '
+                     f'(at least about {FACE_MIN:.0%})')
+    return notes
 
 
 def place(pdir, quiet=False):
@@ -1248,6 +1347,10 @@ def place(pdir, quiet=False):
             timeline['tracks']['V2'][-1]['box'] = corner_box(it.get('corner'))
         if it.get('layout') == 'ring':                  # 1.1.1: one photo of a ring around your face (boxes below)
             timeline['tracks']['V2'][-1]['ring'] = str(it.get('ring') or 'R1')
+            if it.get('ring_style') == 'cover':         # 1.1.3: the photos cover the whole screen in the end
+                timeline['tracks']['V2'][-1]['ring_style'] = 'cover'
+            if it.get('ring_style_cold_open'):          # 1.1.4: in the cold open (the hook) another way
+                timeline['tracks']['V2'][-1]['ring_style_cold_open'] = it['ring_style_cold_open']
         if not sure:
             timeline['markers'].append({'at': t0, 'frame': rec_f, 'color': 'yellow', 'name': f'{iid} check',
                                         'note': f"placed, but the planner wasn't sure: {it.get('reason', '')}", 'id': iid,
@@ -1267,7 +1370,12 @@ def place(pdir, quiet=False):
         if v.get('ring'):
             rings.setdefault(v['ring'], []).append(v)
     for group in rings.values():
-        for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'])):
+        style = 'cover' if any(v.get('ring_style') == 'cover' for v in group) else 'edge'
+        front = next((v['ring_style_cold_open'] for v in group if v.get('ring_style_cold_open')), None)
+        if front and front != style:                    # 1.1.4: the hook keeps its own look (timeline.with_cold_open)
+            for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], front)):
+                v['box_cold_open'] = box
+        for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], style)):
             v['box'] = box
     # weak matches: fetched too, for resolve/candidates.otio (drag one in if you like it)
     timeline['candidates'] = []
@@ -1343,7 +1451,9 @@ def place(pdir, quiet=False):
         b = timeline['broll']
         print(f"-> B-roll: {b['placed']} placed on V2, {b['missing'] + b['weak'] - b['gif_slots']} still needed (purple), "
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
-        if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'A2', 'A3')) or timeline.get('zooms'):
+        for note in face_first(timeline):
+            print(f'   NOTE face first: {note}')
+        if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'A2', 'A3')) or timeline.get('zooms'):
             print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')
         print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else

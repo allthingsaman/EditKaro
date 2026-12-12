@@ -23,7 +23,14 @@ captions`), YouTube's sign-in check (`editkaro/youtube.py`); no other creators' 
 channel-1/2/3; `styles/*/sources.json` local only); 1.1.0 `move` (a passage recorded again, often after the goodbye, plays next to
 the old one; `takes` points at it; a part can be a stretch of a file), and the owner's review of his first full edit
 (titles with their footage, the whole picture over a blur, corner pictures, even voice between takes, his own links as
-sources: `docs/knowledge/broll-research.md`). Next: the owner's first videos on Windows (`docs/test.md`, the open
+sources: `docs/knowledge/broll-research.md`); 1.1.1-1.1.5 his later looks at that edit (the TV break after the cold
+open, a ring and a wall of photos, clips as long as the words about them, effects over the picture (hearts, love,
+heartbeat), his voice down at the end, a song played whole and heard, the background behind him blurred, on the
+graphics card); **1.2.0 the second stable version** (2026-12-12, the owner's ask: "grasp all the learning from this
+session"): his rules from that edit in the playbook (10a-10c, 12a, 19, 25a, 27a), the planner, the judge and the
+skills (every named character a picture; Type A/B clips; face first, about 60 %; change only where he points), and
+the logic: a busy room blurred by default (`blur --check`), `broll --place` NOTEs where clips take over from his face,
+a saved video and the storyboard show the blur. Next: the owner's first videos on Windows (`docs/test.md`, the open
 boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
@@ -105,3 +112,19 @@ Examples: "never cut my intro 'Namaste dosto'", "keep pauses shorter", "my video
 - Use the links I give you (character-specific references): I find them with effort.
 - Text that credits a clip (a film's title) shows only while that clip is on screen; my picks (#1, #2 with the
   character's name) can stay while I talk.
+- If we are talking about any specific character name in the video, we should add a B-roll for that.
+- If the background is not purely plain, apply the blur filter by default; only when I ask not to add it, don't. Only
+  on my videos in which I speak in front of the camera, never on B-roll; it shouldn't blur my body edges.
+- My talking-head footage should remain the primary visual. B-roll supports my narration, it doesn't replace my
+  presence (my accepted edit: my face about 60 % of the time; not a movie compilation with my voice behind it).
+- If I am describing a specific event, action, confrontation or movie scene, show that exact footage. If I am simply
+  discussing or introducing a character, choose footage that matches the mood of the video: cute, funny, charming,
+  aesthetic or behind-the-scenes (in a playful video, never crying or grim scenes).
+- When I explain something funny, my face, expressions and hand movements stay on screen: small pictures around me,
+  not a full-screen clip over me.
+- Some fumbles are on purpose: when I say so in the video ("that was intentional"), keep them.
+- When I ask for a change in a part that also plays in the hook, change only the part I point at; the hook stays as
+  it was. Keep what I said was good.
+- Don't hold back to official trailers: fan edits, scene packs, ads, behind-the-scenes and the actor's other shows are
+  fine (adults only, never a child role). A clip starts and ends on its subject: no "Marvel Studios" logo in it.
+- A soundtrack at the end must be heard: about as loud as my voice.

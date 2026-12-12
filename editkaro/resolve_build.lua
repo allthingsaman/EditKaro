@@ -219,12 +219,13 @@ local function build(res, plan)
   pool:SetCurrentFolder(folder)
   say("project: " .. tostring(project:GetName()) .. "; media pool folder ready")
 
-  local seen, paths = {}, {}
+  local seen, paths, runs = {}, {}, {}
   for _, c in ipairs(plan.clips) do
     if not seen[c.path] then
       seen[c.path] = true
       paths[#paths + 1] = c.path
     end
+    if c.sequence then runs[c.path] = c.sequence end
   end
   table.sort(paths)
   local items, known, reused = {}, clips_by_path(folder), 0
@@ -233,7 +234,12 @@ local function build(res, plan)
       items[p] = known[pathkey(p)]
       reused = reused + 1
     else
-      local got = objects(pool:ImportMedia({p}))
+      local got = {}
+      local s = runs[p]
+      if s then  -- 1.1.3: an effect: its numbered see-through PNG pictures, brought in as one clip
+        got = objects(pool:ImportMedia({{FilePath = s.path, StartIndex = s.first, EndIndex = s.last}}))
+      end
+      if not got[1] then got = objects(pool:ImportMedia({p})) end   -- (else the same animation as a .mov)
       if got[1] then items[p] = got[1] else say("could not import " .. p) end
     end
   end

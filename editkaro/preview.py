@@ -154,6 +154,11 @@ def overlays(timeline, work):
                 f += f',fade=t=in:st=0:d={TEXT_IN_S}:alpha=1,fade=t=out:st={t1 - t0 - TEXT_OUT_S:.3f}:d={TEXT_OUT_S}:alpha=1'
                 y = f"'{y}+max(0,({t0:.3f}+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"
             out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(path)], t0, t1, f, x, y))
+    for it in timeline['tracks'].get('V5') or []:       # 1.1.3: effects (a see-through animation the size of the frame)
+        m = timeline['media'][it['media']]
+        t0 = float(Fraction(it['rec_f']) / tl_fps)
+        t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
+        out.append(('effect', ['-i', m['path']], t0, t1, f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
     for d in timeline.get('transitions') or []:         # Phase 4: a dip to black, half out and half in
         half = float(d.get('dur', 0.4)) / 2
         t0 = max(0.0, d['t'] - half)
@@ -197,53 +202,71 @@ def mix(timeline, clean_mp4, out_m4a, quiet=False):
     return out_m4a
 
 
-def add_outro(video, timeline, enc_args, work):
-    """The outro (Phase 4) after the last frame: made to the video's size and frame rate, then joined."""
+def add_outro(video, timeline, enc_args, work, key='outro'):
+    """The outro (Phase 4) after the last frame: made to the video's size and frame rate, then joined. key 'hold'
+    (1.1.4): the last frame held, joined the same way (before anything else, so the sound mix runs over it)."""
     from .common import ffmpeg
-    o = timeline['outro']
+    o = timeline[key]
     m = timeline['media'][o['media']]
     W, H = timeline['width'], timeline['height']
     tl_fps = rate(timeline['fps'])
-    part = work / 'outro.mp4'
+    part = work / f'{key}.mp4'
     ffmpeg('-i', m['path'], '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex',
            f'[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,'
            f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuv420p[v]', '-map', '[v]',
            '-map', '0:a?' if _has_audio(m['path']) else '1:a', '-t', f"{o['src_out']:.3f}", *enc_args,
            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-video_track_timescale', '90000', part)
-    out = work / 'with-outro.mp4'
+    out = work / f'with-{key}.mp4'
     ffmpeg('-i', video, '-i', part, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
            '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
     return out
 
 
 def add_cold_open(video, timeline, enc_args, work):
-    """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound), a short
-    dip to black at its end, then the whole video."""
-    from .common import ffmpeg
+    """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound), its tail
+    (1.1.4: a bit of the recording played there only), a short dip to black at its end, the TV break (1.1.1), then the
+    whole video."""
+    from .common import ffmpeg, probe
     co = timeline['cold_open']
     t0, t1 = float(co['t0']), float(co['t1'])
     d = t1 - t0
+    tail = co.get('tail') or []
     fade = min(0.25, d / 4)
+    info = probe(str(video))
+    W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
     part = work / 'cold-open.mp4'
-    ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', '-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}',
-           '-af', f'afade=t=in:st=0:d=0.03,afade=t=out:st={d - fade:.3f}:d={fade:.3f}', *enc_args,
+    vf, af = ['-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}'], f'afade=t=out:st={d - fade:.3f}:d={fade:.3f},'
+    ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', *([] if tail else vf),
+           '-af', 'afade=t=in:st=0:d=0.03' + ('' if tail else ',' + af.rstrip(',')), *enc_args,
            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
-    out = work / 'with-cold-open.mp4'
+    parts = [part]
+    for k, p in enumerate(tail):                        # 1.1.4: from the recording itself, the last one fading out
+        m = timeline['media'][p['media']]
+        dd = float(p['src_out']) - float(p['src_in'])
+        f = min(0.25, dd / 3)
+        last = k == len(tail) - 1
+        tp = work / f'cold-open-tail-{k}.mp4'
+        from .bgblur import source_of                   # 1.2.0: the blurred copy, when the blur is on
+        src, at = source_of(m, float(p['src_in']), float(p['src_out']))
+        ffmpeg('-ss', f'{at:.3f}', '-i', src, '-t', f'{dd:.3f}', '-vf',
+               f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fr},'
+               'format=yuv420p' + (f',fade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''),
+               '-af', 'aresample=48000' + (f',afade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''), '-ac', '2',
+               *enc_args, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', tp)
+        parts.append(tp)
     brk = co.get('break')                               # 1.1.1: the TV break before the video's real start
     if brk and Path(brk['path']).exists():
-        from .common import probe
-        info = probe(str(video))
-        W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
         tv = work / 'tv-break.mp4'
         ffmpeg('-i', brk['path'], '-vf', f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,'
                f'setsar=1,fps={fr},format=yuv420p', '-af', 'aresample=48000', '-ac', '2', *enc_args, '-c:a', 'aac',
                '-b:a', '192k', '-ar', '48000', tv)
-        ffmpeg('-i', part, '-i', tv, '-i', video, '-filter_complex',
-               '[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]', '-map', '[v]', '-map', '[a]', *enc_args,
-               '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
-        return out
-    ffmpeg('-i', part, '-i', video, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
-           '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
+        parts.append(tv)
+    parts.append(Path(video))
+    out = work / 'with-cold-open.mp4'
+    ins = [x for q in parts for x in ('-i', q)]
+    graph = ''.join(f'[{k}:v][{k}:a]' for k in range(len(parts))) + f'concat=n={len(parts)}:v=1:a=1[v][a]'
+    ffmpeg(*ins, '-filter_complex', graph, '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k',
+           '-pix_fmt', 'yuv420p', out)
     return out
 
 
@@ -341,6 +364,12 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
     work = pdir / '.preview'
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
+    from .bgblur import attach
+    attach(pdir, timeline)                              # 1.2.0: the cold open's tail from the blurred copy
+    if timeline.get('hold'):                            # 1.1.4: the last frame held: joined first, so the overlays and
+        clean_mp4 = add_outro(Path(clean_mp4), timeline, enc_args, work, 'hold')   # the sound mix run over it too
+        n = timeline['frames'] + timeline['hold']['len_f']
+        timeline = {**timeline, 'frames': n, 'duration': round(float(Fraction(n) / rate(timeline['fps'])), 4)}
     ovs = overlays(timeline, work)
     sound = bool(timeline['tracks'].get('A2') or timeline['tracks'].get('A3'))
     if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open') and not captions:

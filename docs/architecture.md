@@ -86,7 +86,10 @@ See [phase-1-clean-cut.md](phase-1-clean-cut.md#34-claude-decides-cutjson). Keys
 keep, remove, reason, sure, said_once_ok; `instruction` for an INSTRUCTION group), `extra_removals`, `keep_pauses`,
 `notes`, from the owner's commands `restored` and `manual_removals`, and from `storyboard --pick` (0.7.0) the
 `opening`: `{"kind": "start_at", "line": "L4", "at": 12.4}` (a removal of everything before `at`, recording seconds)
-or `{"kind": "cold_open", "from": "L18", "to": "L18", "range": [45.1, 49.5]}` (no `opening` = as recorded).
+or `{"kind": "cold_open", "from": "L18", "to": "L18", "range": [45.1, 49.5]}` (no `opening` = as recorded). A cold
+open's `"tail": [from, to]` (recording seconds, at most 10 s; 1.1.4) plays at its end only, even when it is cut from
+the video (the owner: a fumble that is funny in the hook, cut where the passage plays later); when it goes straight on
+in the recording, the cold open's last clip simply runs longer.
 project.json gets `"direction"` (the chosen direction; `common.direction_line` puts it in the planners' inputs).
 
 ### timeline.json: one canonical timeline, many outputs
@@ -170,6 +173,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `edits.py` | `keep`, `remove` | new |
 | `render.py` | clean.mp4: chunked frame-exact picture, sample-exact sound, loudness, jump zoom | `edit.video_encoder`, `mix_audio`, `encode_audio`, `true_peak` |
 | `export.py` | timeline.otio, timeline.xml (FCP 7, written directly), removed.otio, edit copies, size estimates | new |
+| `bgblur.py` | 1.1.5: `blur`: the talking clips' background blurred (Robust Video Matting + a learned wall; on Windows on the graphics card through DirectML, its own folder in the cache), one copy per recording (`resolve/media/<name>.blur.mov`, map in `blur/blur.json`); export's `picture_for` points V1's picture at it, the sound stays; 1.2.0: `--check` (is the room busy? on by default), `source_of` for render, the preview and the storyboard | new |
 | `final.py` | 0.12.0: finds your export from Resolve (the final folder, then Videos / Desktop / Downloads / home), checks it is finished, makes the upload MP4 (H.264 at YouTube's rates, -14 LUFS) | new |
 | `post.py` | 0.13.0: the posting texts checked against YouTube's rules, chapters from transcript lines, credits; `final/post.json` for PostKaro (the long video for YouTube + Facebook, the Instagram teaser after YouTube) and its "Post it" link | new |
 | `cleanup.py` | 0.12.0: what a clean-up deletes and keeps ("keep the edit" / "all"), B-roll downloads only this project uses; deletes only with `--yes` | new |

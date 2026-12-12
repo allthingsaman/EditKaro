@@ -64,6 +64,17 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **pip**: a B-roll picture better shown in a box beside the face (a portrait, a document) than full screen.
 - **transitions**: rare: a `dip_to_black` only where a big new part begins.
 - **brand**: `false` switches the logo or outro off for this video.
+- **effects** (1.1.3, only when the owner asks for one, or a clear love/simp moment he leaves to you): an animation
+  over the picture on V5: `{"id": "E01", "kind": "hearts" | "love" | "heartbeat", "anchor": {"line", "say"},
+  "where": [x, y] (the spot in the recording's own picture, shares of the width and height: look at a frame), "dur":
+  1.8}` (hearts: out of a heart made with his hands; love: pink edges and hearts bursting out to the sides; heartbeat:
+  a heart beating under his hand on his heart). No B-roll over it. A sound can start with it: an `sfx` item with
+  `"start": "E01"`. Vary the kind and the sound when there are several.
+- **A song at the end** (1.1.4): an `sfx` with `"align": "start"` (starts on its word) and `"whole": true` (plays
+  whole, at most 20 s), and `"hold_end": {"until": "<its id>"}` holds the last frame until it ends.
+- **voice** (1.1.3, only when asked): his voice turned down from a word to the end (or to `"until"`), e.g. under a
+  closing meme sound: `{"id": "V01", "anchor": {"line", "say"}, "db": -12}`.
+- The full format of both: `docs/phase-4-polish.md`, sections 3.15 and 3.16.
 - **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups
   in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
 - **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is

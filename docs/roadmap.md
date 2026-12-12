@@ -4,7 +4,8 @@ Five phases, built in this order. **How we build since 24 November 2026 (your de
 phase in turn and tests it itself on public videos (and re-tests the earlier phases); what only you can check
 goes into [test.md](test.md); you test it with your own raw videos. **1.0.0, the first stable version, is out
 (11 December 2026, your ask; Windows is your computer now):** the open boxes in test.md are the checks for your first
-videos there.
+videos there. **1.2.0, the second stable version (12 December 2026):** your first full edit on Windows (doom-team),
+seven looks in Resolve, and what they taught as rules and logic (CHANGELOG).
 
 | Phase | What | Status (2026-11-25) |
 |---|---|---|

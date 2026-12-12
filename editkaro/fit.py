@@ -211,14 +211,15 @@ def with_fitted(timeline, folder):
 # ---------------------------------------------------------------- 1.1.1: a ring of photos around your face
 
 RING_BORDER = 0.035        # a ring photo's white border, a share of its height
+COVER_BORDER = 0.004       # 1.1.3: a wall photo's thin white edge, a share of the frame's height
 RING_FACE_H = 0.30         # a face fills about this share of its photo (head and shoulders)
 PICTURE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
 
 
-def ring_photo(src, t, w, h):
+def ring_photo(src, t, w, h, border=None):
     """One photo of a ring (1.1.1): the picture (or a clip's frame at second t) cropped to w x h around its biggest
     face (head and shoulders; no face found: the upper middle, where a portrait's face usually is), in a thin white
-    border. A PIL RGBA image, or None."""
+    border (border: its width in pixels; None: RING_BORDER of the height). A PIL RGBA image, or None."""
     import io
     import numpy as np
     from PIL import Image, ImageOps
@@ -232,7 +233,7 @@ def ring_photo(src, t, w, h):
     except Exception:
         return None
     iw, ih = img.size
-    b = max(2, int(round(h * RING_BORDER)))
+    b = max(2, int(round(h * RING_BORDER))) if border is None else max(1, int(border))
     aw, ah = w - 2 * b, h - 2 * b
     aspect = aw / ah
     cx, cy, fh = 0.5, 0.33, None
@@ -289,8 +290,15 @@ def with_rings(timeline, folder):
             m = tl['media'].get(it['media']) or {}
             src = m.get('path')
             bx = it['box']
-            w, h = int(W * bx.get('w', bx['scale'])) // 2 * 2, int(H * bx.get('h', bx['scale'])) // 2 * 2
             t = float(it.get('src_in') or 0) + 0.4 * (float(it.get('src_out') or 0) - float(it.get('src_in') or 0))
+            if bx.get('cover'):                         # 1.1.3: a wall: edge to edge, every pixel of the frame
+                x0, x1 = math.floor(W * (bx['cx'] - bx['w'] / 2) + 1e-6), math.ceil(W * (bx['cx'] + bx['w'] / 2) - 1e-6)
+                y0, y1 = math.floor(H * (bx['cy'] - bx['h'] / 2) + 1e-6), math.ceil(H * (bx['cy'] + bx['h'] / 2) - 1e-6)
+                pic = (ring_photo(src, t, x1 - x0, y1 - y0, border=round(H * COVER_BORDER))
+                       if src and Path(src).exists() else None)
+                photos.append((pic, x0, y0, src, t))
+                continue
+            w, h = int(W * bx.get('w', bx['scale'])) // 2 * 2, int(H * bx.get('h', bx['scale'])) // 2 * 2
             pic = ring_photo(src, t, w, h) if src and Path(src).exists() else None
             photos.append((pic, int(W * bx['cx'] - w / 2), int(H * bx['cy'] - h / 2), src, t))
         if not any(p[0] for p in photos):
@@ -300,7 +308,7 @@ def with_rings(timeline, folder):
         frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         for k, (it, (pic, x, y, _, _)) in enumerate(zip(items, photos)):
             if pic is not None:                         # a soft shadow under it, then the photo
-                pad = max(4, pic.height // 12)
+                pad = max(4, pic.height // (30 if (it.get('box') or {}).get('cover') else 12))
                 sh = Image.new('RGBA', (pic.width + 2 * pad, pic.height + 2 * pad), (0, 0, 0, 0))
                 sh.paste((0, 0, 0, 130), (pad, pad, pad + pic.width, pad + pic.height))
                 sh = sh.filter(ImageFilter.GaussianBlur(pad / 2))

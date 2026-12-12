@@ -3,7 +3,7 @@
 You decided on 24 November 2026: Claude builds every phase in turn and tests each one itself on public videos
 it downloads; you test everything here once you have recorded a raw video. On 11 December 2026 you asked for the first
 stable version (1.0.0) to go on GitHub, with Windows as your computer: the boxes still open below are what to check on
-your first videos there. Your notes under a failed box become the next fixes.
+your first videos there. Your first full edit (doom-team, 1.1.0-1.2.0) added its own sections, newest first. Your notes under a failed box become the next fixes.
 
 **The marks:**
 - ✅ **Claude tested it**: the box is ticked, with how it was tested. Skip it, or glance at the result.
@@ -33,6 +33,23 @@ retakes (a published video has none left), but it tests everything after:
 
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
+
+## 1.2.0: your seventh look and the rules from it (doom-team, then your next video)
+
+In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.
+- [ ] 🧪 **The room behind you is blurred** in every clip where you talk to the camera (not the clips from films, not
+  the laptop clip at the end): your hair, ears, glasses and fingers sharp, the ornament by your neck soft with the wall.
+  Two frames to compare: `output/doom-team/blur/final-check-1.jpg` and `final-check-2.jpg`.
+- [ ] 🧪 **The song at the end (5:34) is heard**, about as loud as your voice.
+- [ ] 🧪 **1:57, Sophie Turner** from the Game of Thrones Season 7 trailer again (the one you liked).
+- [ ] 🧪 **Your next video:** after the clean cut, Claude measures the room (`blur --check`) and blurs it if it isn't
+  plain, without asking (say "no blur" when you don't want it). Every character you name gets a picture, the exact
+  scene when you describe one, a cheerful clip when you only introduce someone (in a fun video), and your face stays
+  on screen about 60 % of the time. Note where it gets one of these wrong.
+- [x] ✅ **The blur on the graphics card:** 6:10 of talking clips in 34 minutes (80 on the processor), the picture
+  the same to the bit as the processor's; a stopped run went on where it stopped.
+- [x] ✅ **Face first check:** your accepted edit (40 % clips, 57 % in its busiest minute, 8 s the longest run) gets no
+  note; a made-up edit with 80 % clips in a minute, or 15 s of clips in a row, does.
 
 ## Your third look: clips as long as your words (1.1.2, doom-team)
 

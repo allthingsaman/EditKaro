@@ -8,6 +8,7 @@
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
+    python run.py blur <project>               the background behind you blurred, you sharp (--test first; 1.1.5)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
     python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
@@ -62,6 +63,7 @@ COMMANDS = {
     'storyboard': 'editkaro.storyboard',
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
+    'blur': 'editkaro.bgblur',
     'brand': 'editkaro.brand',
     'sounds': 'editkaro.sounds',
     'captions': 'editkaro.captions',

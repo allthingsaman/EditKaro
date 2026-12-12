@@ -99,6 +99,33 @@ by `render`, the preview and the Resolve edit copies; your recording itself is n
 left alone. `--check` only measures; `--again` cleans again (after a settings change). The way back:
 `"voice_clean": "off"`. Today a whole file is cleaned or not; a noisy stretch inside one long file is a later step.
 
+### blur: the background behind you blurred (1.1.5; on by default since 1.2.0)
+```
+python run.py blur <project> --check       is the room behind you busy or plain? (a few seconds; makes nothing)
+python run.py blur <project> --test        stills of four moments, before | after, and your edges close up
+python run.py blur <project>               the blurred copies (about 40 minutes for 6 minutes of 4K: in the background)
+python run.py blur <project> --off         back to your original picture in the next export
+```
+Only the clips where you talk to the camera (V1): never the B-roll, pictures, effects, or a stretch without you in
+front of the camera (a laptop shot stays as it is). An AI model (107 MB, downloaded once) finds you in every frame,
+hair and ears included; your camera doesn't move, so the empty wall behind you is learned from the moments you moved
+aside, and whatever touches your outline but matches that wall (an ornament by your neck) is cut away. Your outline
+is grown a little and softened, so your edges are never blurred. One copy per recording, of only the stretches the
+edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a minute); the next `export` points the talking clips'
+picture at it. Your voice doesn't change. How strong: settings `"background_blur_strength"` (0 light - 1 strong;
+0.5) or `--strength 0.7`, then `blur` again. After `keep` brings a clip back, `blur` again makes only the new
+stretch; stopped halfway, `blur` again goes on where it stopped. On Windows the model runs on your graphics card (an
+add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of card); elsewhere, or with
+settings `"background_blur_gpu": false`, on the processor (about twice as long).
+
+**On by default (1.2.0, your rule: "if the background is not purely plain, apply the blur by default").** `--check`
+looks at 8 moments of your talking clips and measures how much of the room around you is edges (posters, shelves,
+things on the wall): a plain wall, its grain or a door frame is about 0 %, one poster and a cabinet 0.45 %, your room
+4 %; from 0.3 % it counts as busy. Claude runs it after the clean cut, and on a busy room makes the blurred copies
+before Resolve (`export` reminds you when they are wanted but not made). A saved video (`render`) and the storyboard
+stills show the blur too. Say "no blur" for a video (`blur <project> --off`), or settings `"background_blur": "off"`
+for every video (the way back); `"always"` blurs even a plain wall.
+
 ### export: the DaVinci Resolve files
 ```
 python run.py export <project>                       # timeline.otio, timeline.xml, removed.otio
@@ -243,6 +270,7 @@ python run.py broll <project>            # search, find the moments, contact she
 python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
                                                 #   (1.1.0: only at the items searched again; the other answers stay)
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
+                                         #   (1.2.0: NOTE face first: a minute over 60 % clips, 10 s of clips in a row)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
 python run.py broll --library [--clean]  # the asset library: size; remove expired / over-the-limit items
@@ -423,6 +451,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
+| `background_blur` | `"auto"` | 1.2.0: `"auto"` blurs the room behind you when it isn't plain (`blur --check`), your rule; `"always"`; `"off"`: never by itself (as before) |
+| `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
+| `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
 | `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
 | `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |
 | `voice_clean_limit_db` | `null` | 0.10.0: `null` takes out as much noise as it can (your choice, B); a number such as `20` keeps some background (at most that many dB less) |

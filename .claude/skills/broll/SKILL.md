@@ -32,6 +32,11 @@ per sentence (the planner) and contact sheets (the judge).
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video). Without them those sources are skipped. Ask the owner the first time a key would help.
 
+**The owner's rules for clips (1.2.0, the playbook's 10a-10c and 12a):** every character or person he names gets a
+picture; a described event gets that exact scene, a person he only introduces gets footage in the video's mood
+(playful video: smiling, fun, behind-the-scenes); his face stays the main picture (about 60 %); a clip starts and ends
+on its subject (no studio logo). The planner and the judges have these rules.
+
 ## 1. Plan
 ```
 python run.py broll <project> --plan
@@ -97,7 +102,8 @@ A saved video (`render`: clean.mp4 and preview.mp4 with the B-roll and purple ca
 After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --place` again (no new search).
 
 ## 5. Report (short, plain words)
-How many placed, how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
+How many placed, the `NOTE face first` lines it printed (a minute mostly clips, a long run of clips: bring his face
+back; his rule: the face stays the main picture, about 60 %), how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
 `preview.mp4`, `todo.md`, `credits.md`. For each one still needed, `todo.md` names the file to drop into `mine/`
 (then `broll --place`), and for things and places (never a real film or person) a ready prompt for an AI video tool. Warn once about copyright (studio clips can get a Content ID claim;
 `credits.md` has the description text). Never claim more than was placed.

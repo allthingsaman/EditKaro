@@ -662,10 +662,12 @@ results are fingerprinted and scored; the sheet shows the best 8.
 - **Start** = the first anchor word's start + `lag` (the card's target if not given), on the frame grid.
 - **End**: within `dur_range`, nudged by up to 0.3 s to land in a gap between words.
 - **Hide jump cuts:** if a cut on V1 (from Phase 1) is within 0.5 s of a B-roll's edge, the B-roll is
-  stretched to cover it.
+  stretched to cover it (only as far as its piece allows, 1.1.3).
 - **No B-roll shorter than 1.0 s,** and no glimpse of your face shorter than 0.8 s between two B-rolls
-  (they are joined, or one is extended). A film named in passing (the plan asks 0.8 s) gets 1 s when its
-  shot is long enough: a piece may use its whole shot in the source, around the judge's trim.
+  (they are joined, or one is extended: the first runs on to the next if its piece allows, else the next starts
+  sooner if its piece allows, else the short glimpse stays: never a stretch into other shots, 1.1.3). A film named
+  in passing (the plan asks 0.8 s) gets 1 s when its shot is long enough: a piece may use its whole shot in the
+  source, around the judge's trim.
 - **No overlaps on V2.** Higher priority is placed first, then in time order. An item that collides starts
   where the one before it ends (at most 0.6 s late, so the picture still meets its words; it keeps at least
   1 s) and ends where the next one begins: three films named in a row become a quick montage. When that
@@ -694,9 +696,16 @@ results are fingerprinted and scored; the sheet shows the best 8.
   big as fits, at most a quarter of the height; the top middle stays clear). A step may be as short as 0.2 s (each
   photo stays to the ring's end). `export` turns the steps into frame-sized see-through PNGs (`resolve/rings/`, each
   with every photo so far, cropped around its face with a white border), each lasting until the next photo comes.
+- **A wall of photos** (`"ring_style": "cover"` on a ring's items, 1.1.3): the photos keep coming until they cover
+  the whole screen. They sit in rows, edge to edge (`broll.cover_boxes`: as many rows as make the photos closest to
+  portrait shape), and come from the outside in, so your face, in the middle, is covered last; each has a thin white
+  edge. The default (`"edge"`, or no `ring_style`) is the ring around your face, as before.
+  `"ring_style_cold_open"` (1.1.4) gives the ring another style where it plays in the cold open (the owner: the hook
+  keeps the ring around his face, the same moment later in the video gets the wall).
 - **How long a clip may run** (1.1.1): its shot in the source, as before; a clip that *runs on* (one of your own
   links, or `"run_on": true` in the plan) goes past its shot for as long as the words need, at most 12 s, starting
-  at the judge's trim.
+  at the judge's trim. A trailer you linked yourself (other shots follow) gets `"run_on": false`. When the judge
+  chose another moment of the source than the search found (1.1.3), that moment's trim is its shot.
 - **Frame rates:** a 23.976 fps trailer in a 25 fps video keeps its own speed. Its in and out points
   sit on its own frame grid; its place on the timeline sits on the timeline's grid. The render repeats
   frames as needed; it never speeds up or slows down a clip.

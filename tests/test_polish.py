@@ -707,8 +707,14 @@ local pool = {
   SetCurrentFolder = function() return true end,
   ImportMedia = function(self, paths)
     log.imported = log.imported + 1
-    files[#files + 1] = paths[1]
-    return listed({{path = paths[1]}})
+    local p = paths[1]
+    if type(p) == "table" then                -- 1.1.3: a numbered run of pictures, as one clip
+      log.sequences = (log.sequences or "") .. tostring(p.FilePath) .. "|" .. tostring(p.StartIndex) .. "|"
+                      .. tostring(p.EndIndex) .. " "
+      p = p.FilePath
+    end
+    files[#files + 1] = p
+    return listed({{path = p}})
   end,
   CreateEmptyTimeline = function(self, name)
     for _, n in ipairs(log.timelines) do if n == name then return nil end end
@@ -791,6 +797,7 @@ print("TIMELINES\\t" .. table.concat(log.timelines, "|") .. "\\t" .. tostring(lo
 print("IMPORTED\\t" .. tostring(log.imported))
 print("LINKED\\t" .. tostring(log.linked or 0))
 print("VOLUMES\\t" .. tostring(log.volumes or ""))
+print("SEQUENCES\\t" .. tostring(log.sequences or ""))
 for _, it in ipairs(placed) do print(table.concat({"PLACED", it.kind, it.track, it.start, it.length}, "\\t")) end
 print("DELIVER\\t" .. tostring(log.format) .. "\\t" .. tostring(log.render.TargetDir) .. "\\t"
       .. tostring(log.render.CustomName) .. "\\t" .. tostring(log.render.SelectAllFrames))
