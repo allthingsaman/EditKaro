@@ -17,6 +17,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "yes" / "yes, start" / "theek hai, start karo" | 1.3.0: your yes to the plan: the edit goes on (`brief --approve`) |
 | "change: open with the Hanuman line" / "1:35 is just a joke" / "Ram: only trailer clips" | 1.3.0: the plan changes there; a big change is shown again |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
+| "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
@@ -386,6 +387,37 @@ opening (as `storyboard --pick` did) and keeps your words; the B-roll planner an
 line's `{mark}` first. A plan changed after your yes counts again only after a new yes. Settings `"plan_first": false`
 (or "no plan, just edit"): the directions and openings below, as before.
 
+### critic: a fresh look at the edit before you see it (1.4.0)
+```
+python run.py critic <project>                 # round 1: pictures of the finished edit, facts from code, the input
+python run.py critic <project> --check         # checks the critic's review, merges it: critic/fixes.json
+python run.py critic <project> --second        # a second fresh look where only one critic saw a serious problem
+python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
+python run.py critic <project> --again         # round 2, the last: only the pictures that changed
+python run.py critic <project> --status        # what was fixed, and your list ("I'm not sure about these")
+```
+After polish, before the storyboard. **critic** draws the edit as it will look (the storyboard's pictures: your frame
+with its zoom, the clip full screen or in its box, the text, the effects, the blur; no render) at every change, near
+the end of every clip longer than 3 s and at least every 5 s, with a strip of 6 pictures where something moves (an
+effect, a ring of photos, three quick clips). Under each picture: its number, its beat, the time, the line and its
+mark, and the words you say there; 16 on a sheet (`critic/r1/sheet-NN.jpg`). A 5-minute video: about 140 pictures, 9
+sheets, about 3 minutes. Next to them, the facts code measures (`critic/r1/facts.json`): your face on screen each
+minute and runs of clips over 10 s, a joke line under a full-screen clip, a described scene with a short clip or none,
+the same stretch of a source twice, a film's title without its clip, text over your face (the face found under the
+text) or cut off at the edge, clips that start, end or sit on a black or empty frame, purple cards left.
+The **critic** helper (`editkaro-critic`, always fresh) looks at every sheet and checks a fixed list: **must fix**
+(the wrong character or film, black or empty, a purple card, text over your face or cut off, your face covered on a
+punchline, a logo or another film inside a clip, an opening that gives the ending away), **should fix** (a clip's mood
+against the line, the same shot twice, your face gone over 10 s, a clip much shorter than its explanation, a
+watermark, a title without its clip) and **could fix** (taste: a random zoom, a sound too much, a place for an effect).
+It never sees why a clip was chosen (that pulls its opinion), only the plan you approved, your rules and wishes.
+`--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`); a fact the
+critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
+problems with the usual steps (another candidate, the trim, a small picture, the text, zoom or sound), `--skip`s what
+goes against your plan or words, then `--again` looks only at the pictures that changed. At most 2 rounds: what is
+still open appears at the top of the storyboard as **"I'm not sure about these"**, by beat. Settings `"critic": false`
+(or "no critic"): straight to the storyboard.
+
 ### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
 ```
 python run.py storyboard <project> --choices     # the input for Claude's 3 directions and 3 openings
@@ -505,6 +537,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
+| `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, at most 2 rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
 | `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |

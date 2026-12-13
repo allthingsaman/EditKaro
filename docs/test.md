@@ -34,6 +34,36 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## 1.4.0: the critic before you (a copy of doom-team, then your next video)
+
+How Claude tested it: 3 new tests (where the pictures go; what code measures and the words on screen, never the
+planner's reasons; the review's check, the merge, the second look, a skip, round 2 and the storyboard's list). Then a
+copy of doom-team's edit (`output/doom-team-b`; your own doom-team is untouched) with **8 mistakes put in on
+purpose**: a grim clip (Jean Grey's death scene) in the corner under the "poora indradhanush" joke, "TEAM DOOM" over
+your face, Sadie Sink smiling under "Saamne Thor hai", the Professor X scene cut to a 1 s clip, a red "MARVEL
+STUDIOS" card at the start of Kate Bishop's clip, Wanda's Scarlet Witch shot used twice, a clip starting on black,
+and 19 s of clips without your face. A fresh critic (told nothing about them) **found all 8**: code measured 5 (the
+critic agreed with each), its own eyes found the grim clip, Sadie Sink under Thor and the logo, and a second fresh
+critic agreed on the two serious ones. With the 8 undone, round 2 looked only at the 32 pictures around them (not
+140) and marked all 8 fixed.
+
+It also found **19 problems in your accepted edit** (round 7; 8 of them "must": two critics agreed, or code
+measured it). They went to the list for you, not into fixes. Some
+are clearly real (Claude checked the pictures): Vision on screen while the "#1 Scarlet Witch" card shows (0:47), the
+"#2 Jean Grey · Sadie Sink" card over Sophie Turner (2:03), shirtless Thor at "yah hai Darcy Lewis" (4:13), Kat
+Dennings' ring photo over your forehead as the punch-in starts (3:04), the Vader duel too dark to see Vader or
+Obi-Wan (0:12). Some are taste: clips over the "Thor ki bhi phati hui hai" and "ghi khatam hai" jokes, Hailee
+Steinfeld in another film at "Hawkeye type ka luck factor", Sadie Sink in a kitchen at the multiverse fight. One it
+wasn't sure of: the cold open's first clip may be Emma Frost, not Mystique (2:56).
+
+- [ ] 👀 **Grade the critic** on those 19: `python run.py critic doom-team-b --status` (or ask Claude to read them to
+  you). Which are real problems to you, which are fine? Your answers tune what it calls a problem.
+- [ ] 👀 **The pictures it saw:** open `output/doom-team-b/critic/r1/sheet-02.jpg`. Is the edit readable at that size,
+  with the words under each picture?
+- [ ] 🧪 **Your next full edit:** after polish, Claude runs the critic and fixes what it finds before the storyboard.
+  Does the storyboard's "I'm not sure about these" list help, or is it noise?
+- [ ] 🧪 **"no critic"**: straight from polish to the storyboard.
+
 ## 1.3.0: the plan before the edit (doom-team, then your next video)
 
 How Claude tested it: 10 new tests (the marks, the pictures and their crop, the reader's input and check on a small
@@ -61,7 +91,8 @@ and the helper shortened it.
 - [ ] 👀 **"no plan, just edit"**: the old two choices (the direction and the opening) instead of the plan.
 
 For the big test later (a new window edits doom-team from scratch, phase 5 of the plan): tell it not to open
-`docs/plans/` (the plan uses doom-team as its example) or doom-team's old edit files.
+`docs/plans/` (the plan uses doom-team as its example), this file (`docs/test.md`), `docs/research.md`, or doom-team's
+old edit files and its copy `doom-team-b`.
 
 ## 1.2.0: your seventh look and the rules from it (doom-team, then your next video)
 

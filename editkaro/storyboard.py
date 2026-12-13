@@ -379,9 +379,10 @@ def _fit(img, W, H, blur_bg=True):
     return bg
 
 
-def still(pdir, timeline, t, cache=None):
+def still(pdir, timeline, t, cache=None, base_only=False):
     """The planned picture at clean second t: the raw frame (zoomed if a punch-in covers it), the B-roll over it (full
-    or in its box), a purple card where a picture is still missing, the text pop-ups and the logo."""
+    or in its box), a purple card where a picture is still missing, the text pop-ups and the logo. base_only: the
+    (zoomed) frame of you alone (1.4.0: the critic finds your face under a pop-up)."""
     from PIL import Image, ImageDraw
     fps = rate(timeline['fps'])
     W0, H0 = int(timeline['width']), int(timeline['height'])
@@ -410,6 +411,8 @@ def still(pdir, timeline, t, cache=None):
         x0 = min(max(0.0, z['cx'] * W - cw / 2), W - cw)
         y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
         img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
+    if base_only:
+        return img
     for it in timeline['tracks'].get('V2') or []:
         if not covers(it):
             continue
@@ -487,6 +490,17 @@ def still(pdir, timeline, t, cache=None):
 
 # ---------------------------------------------------------------- the page
 
+def critic_list(pdir, bs):
+    """[(beat, seconds, text)]: the critic's list for you (1.4.0), on this storyboard's beats."""
+    from .critic import owner_list
+    out = []
+    for t, text in owner_list(pdir):
+        b = [x for x in bs if x['t'] <= t + 1e-6 and 'still_t' not in x] or bs[:1]
+        if b:
+            out.append((b[-1]['n'], t, text))
+    return out
+
+
 def write_page(pdir, timeline, bs, d):
     project = load_json(pdir / 'project.json', {}) or {}
     direction = project.get('direction') or {}
@@ -503,6 +517,12 @@ def write_page(pdir, timeline, bs, d):
         head.append(f"<b>Direction:</b> {html.escape(direction.get('name', ''))}: {html.escape(direction.get('what', ''))}")
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, then the video")
+    unsure = critic_list(pdir, bs)
+    if unsure:                                          # 1.4.0: what the critic left for you
+        head.append('<div class="how"><b>I\'m not sure about these</b> (the critic looked before you; tell Claude what '
+                    'to change, or nothing):<ul>' + ''.join(
+                        f'<li><a href="#b{n}">Beat {n}</a> ({fmt_ts(t)}): {html.escape(x)}</li>' for n, t, x in unsure)
+                    + '</ul></div>')
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Storyboard: {title}</title><style>
 :root {{ --bg: #f6f5f2; --fg: #1d1d1f; --muted: #6b6b70; --card: #fff; --line: #e2e0da; --accent: #6d28d9; }}
@@ -519,7 +539,7 @@ article img {{ width: 100%; display: block; aspect-ratio: {int(timeline['width']
 .words {{ margin: 6px 12px; font-style: italic; }} ul {{ margin: 0 0 12px; padding: 0 12px 0 30px; }}
 </style></head><body><header><h1>Storyboard: {title}</h1>
 <p>{len(bs)} beats · {fmt_ts(float(timeline['duration']))}{' + the cold open' if co else ''} · made {datetime.datetime.now():%d %b %Y, %H:%M}</p>
-{''.join(f'<p>{h}</p>' for h in head)}
+{''.join(h if h.startswith('<div') else f'<p>{h}</p>' for h in head)}
 <p class="how">Nothing is rendered yet. Happy with it? Tell Claude <b>“approved”</b>. A change? Say it by beat number:
 <b>“Beat 7: no zoom”</b>, <b>“Beat 12: another clip”</b>, <b>“Beat 3: text says …”</b>. Or <b>“just render it”</b>.</p>
 </header><main>{''.join(cards)}</main></body></html>'''
@@ -551,6 +571,7 @@ def build(pdir, quiet=False):
     s = sig(timeline)
     save_json(d / 'beats.json', {'sig': s, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'beats': bs})
     lines = [f"B{b['n']:03d} {fmt_ts(b['t'])} {'; '.join(b['what'])} | \"{b['words'][:100]}\"" for b in bs]
+    lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
     (d / 'storyboard.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     approved = load_json(d / 'approved.json', {}) or {}
     if approved.get('sig') != s:

@@ -1,0 +1,1060 @@
+"""The critic before you see the edit (1.4.0: phase 2 of the plan in docs/plans/editor-that-understands.md).
+
+    python run.py critic <project>                   round 1: pictures of the finished edit (no render), the words said
+                                                     under each, facts from code, the critic's input
+    python run.py critic <project> --check           checks the critic's review and merges it: critic/fixes.json
+    python run.py critic <project> --second          a second, fresh look where only one critic saw a serious problem
+    python run.py critic <project> --skip X3 --why "..."   a fix Claude won't make (it goes against the plan or your
+                                                     words): it goes to your list instead
+    python run.py critic <project> --again           round 2, the last: new pictures only where the edit changed
+    python run.py critic <project> --status          what was fixed, and what goes to you ("I'm not sure about these")
+
+After polish (`polish --build`) and before the storyboard, a fresh `editkaro-critic` helper looks at the edit as it
+will look: a picture at every change and every few seconds between (the storyboard's stills: your frame with its zoom,
+the clip full screen or in its box, the text, the effects, the blur), with the time and the words said there under
+each, and a strip of pictures where something moves. It checks a fixed list (must / should / could fix), sees the
+approved plan and your rules, and never the planner's or the judges' reasons (they pull its opinion: ClipKaro's
+lesson). Code measures what it can and hands it over as facts: your face on screen each minute, long runs of clips, a
+joke under a full-screen clip, a described scene with a short clip or none, the same stretch of a source twice, a
+film's title without its clip, text over your face or cut off at the edge, black or empty pictures, purple cards left.
+
+A "must fix" stands when code measured it or a second fresh critic saw it too (`--second`); otherwise it goes to you.
+Claude fixes the must and should problems with the usual steps (plan.json, the picks, polish.json; then `broll
+--place` and `polish --build`), and `--again` looks only at what changed. At most 2 rounds: what is still open goes to
+you next to the storyboard. "Could fix" is taste: listed for you, never changed by itself.
+
+The switch: settings "critic": false (or "no critic" in your message) skips it.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import shutil
+from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
+from pathlib import Path
+
+from .common import die, fmt_ts, load_json, project_dir, rate, save_json, within
+
+TW, TH = 320, 180                 # a picture on the sheet (a vertical video: 180 x 320)
+LABEL_H = 48                      # the time and the words under it
+COLS, ROWS = 4, 4                 # 16 pictures a sheet (a vertical video: 6 x 2)
+V_COLS, V_ROWS = 6, 2
+FILL_S = 5.0                      # at least one picture every 5 s
+NEAR_S = 0.5                      # pictures closer than this are one
+LONG_CLIP_S = 3.0                 # a clip this long gets a picture near its end too (an end card, a logo, another film)
+STRIP_N = 6                       # something that moves (an effect, a ring of photos, a fast run of clips): 6 pictures
+STRIP_S = 2.0                     # ... over 2 s
+FAST_CLIP_S = 1.5                 # three full-screen clips this short ...
+FAST_WINDOW_S = 4.0               # ... starting within 4 s: a fast run
+SAID_S = 1.5                      # the words said within 1.5 s of a picture are printed under it
+BLACK_TOP = 24                    # black: even its brightest spots (99.9 %, softened) under this (0-255); a dark night
+                                  # scene with one glowing light in it reaches 50 or more
+FLAT_SPREAD = 10                  # empty: one flat colour (brightest and darkest spots this close)
+COVER_SHARE = 0.5                 # a joke line under a full-screen clip for more than half of it
+EXPLAIN_MIN_S = 4.0               # a described scene or an explanation this long ...
+SHORT_SHARE = 0.5                 # ... with pictures over less than half of it: too short
+TEXT_ON_FACE = 0.2                # a pop-up over a fifth of the face's box
+EDGE_PX = 2                       # a pop-up this close to the frame's edge is cut off
+PART_MIN = 15.0                   # a part for one critic: 15 minutes of the edit (20 s over each edge)
+WORKERS = 3                       # pictures drawn at once (each a 4K decode)
+LIMITS = {'what': 200, 'fix': 160, 'why': 160, 'seen': 400, 'good': 160}
+
+# The fixed list (the plan, deliverable 8). The kind decides how bad, not the critic: taste never becomes a fix.
+KINDS = {
+    'wrong_subject': ('must', 'the wrong character, person or film for what he says'),
+    'black_or_empty': ('must', 'a black or empty picture'),
+    'card_left': ('must', 'a purple card or an empty GIF slot left'),
+    'text_over_face': ('must', 'text or a small picture over his face'),
+    'text_cut_off': ('must', 'text cut off at the edge'),
+    'face_on_punchline': ('must', 'his face covered while he lands a joke (or a sincere line)'),
+    'logo_or_other_film': ('must', 'a studio logo, an end card, a channel\'s mark or another film inside a clip'),
+    'hook_spoils': ('must', 'the opening gives away the ending the video builds to'),
+    'mood_mismatch': ('should', 'a clip\'s mood against the line (grim under a joke, silly under a sincere line)'),
+    'repeat': ('should', 'the same shot twice, or two very similar clips in a row'),
+    'face_gone': ('should', 'his face gone for more than about 10 s, or clips taking over a minute'),
+    'clip_too_short': ('should', 'a clip much shorter than its explanation, or a described scene with no picture'),
+    'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
+    'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
+    'random_zoom': ('could', 'a zoom that feels random'),
+    'sound_too_much': ('could', 'a sound that may be too much'),
+    'effect_idea': ('could', 'a place where an effect would help'),
+    'other': ('could', 'anything else worth a look'),
+}
+SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two critics naming either agree
+WHERE = {'full': 'full screen', 'side': 'in a box beside him', 'corner': 'small, in a corner',
+         'ring': 'small, one of a ring of photos around him'}
+
+
+def cdir(pdir, rnd=None):
+    d = Path(pdir) / 'critic' / (f'r{rnd}' if rnd else '')
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _sec(f, fps):
+    return float(Fraction(f) / fps)
+
+
+def _frame(t, fps):
+    return int(round(Fraction(t).limit_denominator(100000) * fps))
+
+
+def _span(it, fps):
+    a = _sec(it['rec_f'], fps)
+    return a, a + _sec(it['len_f'], fps)
+
+
+def _covers(it, f):
+    return it['rec_f'] <= f < it['rec_f'] + it['len_f']
+
+
+def cover(spans, a, b):
+    return sum(max(0.0, min(y, b) - max(x, a)) for x, y in spans)
+
+
+def _plain(s):
+    return ''.join(ch for ch in str(s or '') if ch.isprintable() and ch not in '​‌‍﻿').strip()
+
+
+def full_spans(timeline):
+    """The stretches a full-screen clip covers his face (as broll.face_first counts them)."""
+    fps = rate(timeline['fps'])
+    return sorted(_span(it, fps) for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full')
+
+
+# ---------------------------------------------------------------- what is on screen at a second (facts, no reasons)
+
+def source_words(pdir, m, index):
+    """Where a clip comes from, as facts (the source's title and channel), never what the planner wanted from it."""
+    a = index.get(m.get('asset')) or {}
+    p = Path(m.get('path') or '')
+    if m.get('path') and within(p.resolve(), (Path(pdir) / 'mine').resolve()):
+        return f'his own file {p.name}'
+    if a.get('title'):
+        ch = _plain(a.get('channel'))[:40]
+        return f'from "{_plain(a["title"])[:80]}"' + (f" ({ch}{', official' if a.get('official') else ''})" if ch else '')
+    return f"from {a['source']}" if a.get('source') else 'a file'
+
+
+def on_screen(pdir, timeline, t, index):
+    """(the words for what is on screen and heard at clean second t, the ids there, a fingerprint of the picture)."""
+    fps = rate(timeline['fps'])
+    f = _frame(t, fps)
+    tr = timeline['tracks']
+    out, ids, sig = [], [], []
+    v1 = next((it for it in tr['V1'] if _covers(it, f)), None)
+    if v1:
+        sig.append(('V1', timeline['media'][v1['media']].get('path'), round(v1['src_in'] + t - _sec(v1['rec_f'], fps), 1)))
+    full = False
+    for it in tr.get('V2') or []:
+        if not _covers(it, f):
+            continue
+        m = timeline['media'][it['media']]
+        a, b = _span(it, fps)
+        lay = it.get('layout', 'full')
+        where = 'as a band, his face visible' if (it.get('box') or {}).get('band') else WHERE.get(lay, lay)
+        pic = bool(it.get('still')) or m.get('kind') == 'still'
+        pos = float(m.get('offset') or 0) + it['src_in'] + (t - a)
+        out.append(f"{'picture' if pic else 'clip'} {it.get('plan')} {where}, {b - a:.1f} s ({fmt_ts(a)}-{fmt_ts(b)}), "
+                   + source_words(pdir, m, index) + ('' if pic else f', at {fmt_ts(pos)} of it'))
+        ids.append(it.get('plan'))
+        full = full or lay == 'full'
+        sig.append(('V2', m.get('path'), 0 if pic else round(it['src_in'] + t - a, 1), lay,
+                    json.dumps(it.get('box'), sort_keys=True)))
+    if not v1:
+        out.insert(0, 'NOTHING from his recording here')
+    elif not full:
+        out.insert(0, 'him')
+    z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
+    if z:
+        sig.append(('Z', z['scale'], z.get('cx'), z.get('cy')))
+        if z.get('kind') != 'jump' and not full:
+            out.append(f"punch-in {z['scale'] * 100:.0f} %")
+            ids.append(f"Z{z['beat']}" if z.get('beat') is not None else 'zoom')
+    for it in tr.get('V3') or []:
+        if _covers(it, f):
+            out.append(f'text {it.get("id")} "{it.get("text")}"')
+            ids.append(it.get('id'))
+            pth = Path(timeline['media'][it['media']].get('path') or '')
+            sig.append(('V3', it.get('id'), it.get('text'), pth.stat().st_mtime if pth.is_file() else 0))
+    if any(_covers(it, f) for it in tr.get('V4') or []):
+        out.append('the logo')
+        sig.append(('V4',))
+    for it in tr.get('V5') or []:
+        if _covers(it, f):
+            out.append(f"effect {it.get('id')} {str(it.get('label') or '').split(' ', 1)[-1]}")
+            ids.append(it.get('id'))
+            sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
+    for mk in timeline['markers']:
+        if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
+                mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):
+            out.append(f"PURPLE CARD {mk.get('id')} (a picture is still missing)" if mk['color'] == 'purple'
+                       else f"an empty GIF slot {mk.get('id')}")
+            ids.append(mk.get('id'))
+            sig.append(('MK', mk.get('id'), mk['color']))
+    for it in tr.get('A3') or []:
+        if _covers(it, f):
+            out.append(f"sound {it.get('id')} {it.get('mood') or ''} (from {fmt_ts(_sec(it['rec_f'], fps))})".replace('  ', ' '))
+            ids.append(it.get('id'))
+            sig.append(('A3', it.get('id'), it.get('source'), it['rec_f']))
+    if any(_covers(it, f) for it in tr.get('A2') or []):
+        out.append('music under him')
+    for d in timeline.get('transitions') or []:
+        if abs(float(d['t']) - t) < 0.6:
+            out.append('a dip to black')
+    return out, [i for i in ids if i], hashlib.md5(json.dumps(sig, default=str).encode()).hexdigest()[:12]
+
+
+# ---------------------------------------------------------------- where the pictures go
+
+def tile_times(timeline, beat_list):
+    """[(clean second, strip id or '')]: every beat, the start and end of each clip, strips where things move, and
+    at least one every FILL_S."""
+    fps = rate(timeline['fps'])
+    total = float(timeline['duration'])
+    plain, strips = [], []
+    for b in beat_list:
+        if 'still_t' in b:                              # the cold open's beat: its picture is at its own place later
+            continue
+        plain.append(b['t'] + min(0.4, max(0.0, (b['end'] - b['t']) / 2)))
+    v2 = sorted(timeline['tracks'].get('V2') or [], key=lambda it: it['rec_f'])
+    for it in v2:
+        a, b = _span(it, fps)
+        plain.append(a + min(0.3, (b - a) / 2))
+        if b - a >= LONG_CLIP_S:
+            plain.append(b - 0.35)
+    for it in timeline['tracks'].get('V5') or []:
+        a, b = _span(it, fps)
+        strips.append((it.get('id') or 'effect', a, min(b, a + STRIP_S)))
+    full = [_span(it, fps) for it in v2 if it.get('layout', 'full') == 'full']
+    k = 0
+    while k + 2 < len(full):                            # a fast run: three short full-screen clips within 4 s
+        run = full[k:k + 3]
+        if all(b - a < FAST_CLIP_S for a, b in run) and run[2][0] - run[0][0] <= FAST_WINDOW_S:
+            strips.append((f'fast-{fmt_ts(run[0][0])}', run[0][0], min(total, run[0][0] + STRIP_S)))
+            k += 3
+        else:
+            k += 1
+    ring = [_span(it, fps) for it in v2 if it.get('layout') == 'ring']
+    k = 0
+    while k < len(ring):                                # a ring of photos building up
+        j = k
+        while j + 1 < len(ring) and ring[j + 1][0] - ring[j][0] <= 1.5:
+            j += 1
+        if j - k >= 2:
+            strips.append((f'ring-{fmt_ts(ring[k][0])}', ring[k][0], min(total, ring[k][0] + STRIP_S)))
+        k = j + 1
+    end = max(0.0, total - 0.05)
+    kept = []
+    for sid, a, b in strips:
+        step = max(0.0, (b - a - 0.1)) / (STRIP_N - 1)
+        kept += [(min(end, a + 0.05 + n * step), sid) for n in range(STRIP_N)]
+    marks = sorted([min(end, max(0.0, t)) for t in plain] + [0.0, end])
+    for x, y in zip(marks, marks[1:]):
+        n = int((y - x) // FILL_S)
+        plain += [x + (y - x) * j / (n + 1) for j in range(1, n + 1)]
+    for t in sorted(min(end, max(0.0, t)) for t in plain):
+        if all(abs(t - u) >= NEAR_S for u, _ in kept):
+            kept.append((t, ''))
+    return sorted(kept)
+
+
+def _said_index(pdir, timeline):
+    """(words, rows, [(clean start, clean end, word)]) of the kept words."""
+    from .polish import _lines, word_span
+    words, rows = _lines(pdir, timeline)
+    spoken = []
+    for r in rows:
+        for k in r[1]:
+            a, b = word_span(timeline, words[k])
+            spoken.append((a, b, words[k]['w']))
+    return words, rows, spoken
+
+
+def make_tiles(pdir, timeline):
+    """The pictures of the edit: [{'n', 't', 'beat', 'line', 'said', 'strip', 'screen', 'ids', 'sig'}]."""
+    from . import assets
+    from .reader import line_marks
+    from .storyboard import beats
+    bs = beats(pdir, timeline)
+    index = (assets.index() or {}).get('assets') or {}
+    words, rows, spoken = _said_index(pdir, timeline)
+    lm = line_marks(pdir)
+    out = []
+    for n, (t, strip) in enumerate(tile_times(timeline, bs), 1):
+        b = ([x for x in bs if x['t'] <= t + 1e-6 and 'still_t' not in x] or bs[:1])[-1]
+        r = next((r for r in rows if r[2] - 0.15 <= t <= r[3] + 0.15), None)
+        said = ' '.join(w for a, c, w in spoken if a < t + SAID_S and c > t - SAID_S)
+        screen, ids, sig = on_screen(pdir, timeline, t, index)
+        ln = r[0]['n'] if r else None
+        out.append({'n': n, 't': round(t, 3), 'beat': b['n'], 'line': f'L{ln}' if r else None,
+                    'mark': (lm.get(ln) or (None,))[0] if r else None, 'said': said, 'strip': strip,
+                    'screen': screen, 'ids': ids, 'sig': sig})
+    return out
+
+
+def draw_tiles(pdir, timeline, tiles, quiet=False):
+    """Each tile's picture (the storyboard's still: no render), kept in critic/tiles/<fingerprint>-<time>.jpg."""
+    from .storyboard import still
+    d = cdir(pdir) / 'tiles'
+    d.mkdir(exist_ok=True)
+    cache = {}
+    todo = [tl for tl in tiles if not (d / f"{tl['sig']}-{tl['t']:.2f}.jpg").exists()]
+    if todo:
+        still(pdir, timeline, todo[0]['t'], cache)       # the blur map and the overlays: once, before the threads
+    if not quiet and todo:
+        print(f'-> drawing {len(todo)} picture(s) of the edit (no render) ...', flush=True)
+
+    def one(tl):
+        p = d / f"{tl['sig']}-{tl['t']:.2f}.jpg"
+        if not p.exists():
+            still(pdir, timeline, tl['t'], cache).save(p, quality=85)
+        return p
+    with ThreadPoolExecutor(WORKERS) as ex:
+        paths = list(ex.map(one, tiles))
+    for tl, p in zip(tiles, paths):
+        tl['file'] = p.name
+    return paths
+
+
+def blank(img):
+    """'black' | 'empty' (one flat colour) | None, for a clip's own frame (no text over it)."""
+    import numpy as np
+    from PIL import ImageFilter
+    g = np.asarray(img.convert('L').filter(ImageFilter.BoxBlur(2)), dtype=float)
+    lo, top = float(np.percentile(g, 1)), float(np.percentile(g, 99.9))
+    return 'black' if top < BLACK_TOP else 'empty' if top - lo < FLAT_SPREAD else None
+
+
+def write_sheets(pdir, timeline, tiles, out_dir, prefix='sheet'):
+    """Contact sheets: each picture with its number, beat, time and line, and the words said there under it."""
+    from PIL import Image, ImageDraw
+    from . import textdraw
+    from .polish import font_for
+    tall = int(timeline['height']) > int(timeline['width'])
+    cols, rows = (V_COLS, V_ROWS) if tall else (COLS, ROWS)
+    tw, th = (TH, TW) if tall else (TW, TH)
+    per = cols * rows
+    for old in Path(out_dir).glob(f'{prefix}-*.jpg'):
+        old.unlink()
+    tdir = cdir(pdir) / 'tiles'
+    head_font = font_for('#100 B100 0:00.0 L100', 14)
+    names = {}
+    for s0 in range(0, len(tiles), per):
+        sheet = Image.new('RGB', (cols * tw, rows * (th + LABEL_H)), (16, 16, 20))
+        dr = ImageDraw.Draw(sheet)
+        name = f'{prefix}-{s0 // per + 1:02d}.jpg'
+        for k, tl in enumerate(tiles[s0:s0 + per]):
+            x, y = (k % cols) * tw, (k // cols) * (th + LABEL_H)
+            sheet.paste(Image.open(tdir / tl['file']).convert('RGB').resize((tw, th)), (x, y))
+            head = f"#{tl['n']}  B{tl['beat']}  {fmt_ts(tl['t'])}" + (f"  {tl['line']}" if tl.get('line') else '') + \
+                (f"  {tl['mark']}" if tl.get('mark') else '') + ('  strip' if tl.get('strip') else '')
+            dr.text((x + 4, y + th + 2), head, fill=(140, 220, 255) if tl.get('strip') else (255, 230, 120), font=head_font)
+            said = tl.get('said') or '(no words)'
+            small = font_for(said, 12)
+            rows_txt, cur = [], ''
+            for w in said.split():
+                if cur and dr.textlength(cur + ' ' + w, font=small) > tw - 8:
+                    rows_txt.append(cur)
+                    cur = w
+                else:
+                    cur = (cur + ' ' + w).strip()
+            rows_txt.append(cur)
+            if len(rows_txt) > 2:
+                rows_txt = rows_txt[:2]
+                rows_txt[1] = rows_txt[1][:max(0, len(rows_txt[1]) - 1)] + '…'
+            for j, txt in enumerate(rows_txt):
+                textdraw.text(sheet, (x + 4, y + th + 19 + 14 * j), txt, small, (235, 235, 235))
+            names.setdefault(name, []).append(tl['n'])
+        sheet.save(Path(out_dir) / name, quality=82)
+    return names
+
+
+# ---------------------------------------------------------------- the facts code can measure
+
+def _face_box(img):
+    """His face's box (x0, y0, x1, y1) in pixels in a Pillow picture, or None."""
+    import cv2
+    import numpy as np
+    from . import vision
+    bgr = cv2.cvtColor(np.asarray(img.convert('RGB')), cv2.COLOR_RGB2BGR)
+    fs = vision.faces(bgr, min_h=0.05)
+    if not fs:
+        return None
+    x, y, w, h = (float(v) for v in fs[0][3][:4])
+    return x, y, x + w, y + h
+
+
+def _ink_box(path):
+    """(x0, y0, x1, y1, width, height) of what a see-through overlay draws, or None."""
+    from PIL import Image
+    try:
+        im = Image.open(path)
+    except OSError:
+        return None
+    if im.mode != 'RGBA':
+        im = im.convert('RGBA')
+    bb = im.getchannel('A').getbbox()
+    return (*bb, im.width, im.height) if bb else None
+
+
+def measure(pdir, timeline, tiles, quiet=False):
+    """[fact]: what code can tell for sure, each with its kind (KINDS), times, ids and a suggested fix."""
+    from . import broll
+    from .reader import line_marks
+    from .storyboard import _grab, still
+    fps = rate(timeline['fps'])
+    total = float(timeline['duration'])
+    tr = timeline['tracks']
+    words, rows, _ = _said_index(pdir, timeline)
+    lm = line_marks(pdir)
+    full = full_spans(timeline)
+    allv2 = [_span(it, fps) for it in tr.get('V2') or []]
+    facts = []
+
+    def add(kind, t0, t1, what, fix, ids=()):
+        facts.append({'id': f'F{len(facts) + 1}', 'kind': kind, 'how_bad': KINDS[kind][0], 't0': round(t0, 2),
+                      't1': round(t1, 2), 'what': what, 'fix': fix, 'ids': [i for i in ids if i]})
+
+    def plans_in(a, b, only_full=False):
+        return [it.get('plan') for it in tr.get('V2') or [] if (not only_full or it.get('layout', 'full') == 'full')
+                and _span(it, fps)[0] < b and _span(it, fps)[1] > a]
+
+    # his face: long runs of clips, a minute mostly clips, the whole video (as broll.face_first measures)
+    runs, cur = [], None
+    for a, b in full:
+        if cur and a - cur[1] < 0.8:
+            cur[1] = max(cur[1], b)
+        else:
+            if cur:
+                runs.append(cur)
+            cur = [a, b]
+    if cur:
+        runs.append(cur)
+    for a, b in runs:
+        if b - a > broll.CLIP_RUN_MAX:
+            add('face_gone', a, b, f'his face is gone for {b - a:.0f} s ({fmt_ts(a)}-{fmt_ts(b)}): clips one after another',
+                'bring his face back between the clips: shorten one, or make one a small picture beside him',
+                plans_in(a, b, True))
+    win = broll.FACE_WINDOW_S
+    busy = []
+    for k in range(int(max(0.0, total - win) / 5) + 1):
+        a = k * 5.0
+        if total - a >= win / 2 and cover(full, a, a + win) > broll.CLIPS_MAX * min(win, total - a):
+            if busy and a <= busy[-1][1]:
+                busy[-1][1] = min(total, a + win)
+            else:
+                busy.append([a, min(total, a + win)])
+    for a, b in busy:
+        add('face_gone', a, b, f'clips cover {cover(full, a, b) / (b - a):.0%} of {fmt_ts(a)}-{fmt_ts(b)} (his face '
+            f'should be the main picture: at most about {broll.CLIPS_MAX:.0%} clips in any minute)',
+            'turn one or two of these clips into small pictures beside him, or shorten them', [])
+    share = 1 - cover(full, 0.0, total) / total if total else 1.0
+    if share < broll.FACE_MIN:
+        add('face_gone', 0.0, total, f'his face is on screen {share:.0%} of the video (at least about '
+            f'{broll.FACE_MIN:.0%})', 'fewer or shorter full-screen clips; small pictures beside him on jokes', [])
+    # purple cards and empty GIF slots
+    for mk in timeline['markers']:
+        if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue'):
+            a = float(mk['at'])
+            add('card_left', a, a + float(mk.get('dur') or 2.0),
+                f"{'a purple card (a picture still missing)' if mk['color'] == 'purple' else 'an empty GIF slot'} "
+                f"{mk.get('id')} at {fmt_ts(a)}", 'find a picture for it, put his file in mine/, or drop it',
+                [mk.get('id')])
+    # the lines: a joke covered, a described scene with too little picture
+    for r in rows:
+        n, a, b = r[0]['n'], r[2], r[3]
+        mark = (lm.get(n) or (None,))[0]
+        if b - a <= 0.2 or not mark:
+            continue
+        if mark in ('punchline', 'sarcasm', 'sincere'):
+            c = cover(full, a, b)
+            if c > COVER_SHARE * (b - a):
+                add('face_on_punchline', a, b, f'L{n} is a {mark} ({fmt_ts(a)}-{fmt_ts(b)}) and a full-screen clip '
+                    f'covers his face for {c:.1f} of its {b - a:.1f} s', 'a small picture beside him instead, or the clip '
+                    'only after the line', plans_in(a, b, True))
+        if mark in ('scene', 'explanation') and b - a >= EXPLAIN_MIN_S:
+            c = cover(allv2, a, b)
+            if c < SHORT_SHARE * (b - a):
+                add('clip_too_short', a, b, f'L{n} is a {mark} of {b - a:.1f} s ({fmt_ts(a)}-{fmt_ts(b)}) and pictures '
+                    + (f'cover only {c:.1f} s of it' if c > 0.05 else 'cover none of it'),
+                    'a clip as long as the line (the plan item\'s "until"), or two clips one after the other',
+                    plans_in(a, b))
+    # the same stretch of a source twice
+    seen = []
+    for it in sorted(tr.get('V2') or [], key=lambda x: x['rec_f']):
+        m = timeline['media'][it['media']]
+        pic = bool(it.get('still')) or m.get('kind') == 'still'
+        key = m.get('path') if pic or not m.get('asset') else m['asset']
+        off = float(m.get('offset') or 0)
+        s0, s1 = (0.0, 1.0) if pic else (off + it['src_in'], off + it['src_out'])
+        a, b = _span(it, fps)
+        for k2, x0, x1, a0, pid in seen:
+            if k2 == key and min(s1, x1) - max(s0, x0) > (0.0 if pic else 0.3):
+                add('repeat', a, b, f"{it.get('plan')} at {fmt_ts(a)} shows the same {'picture' if pic else 'stretch'} "
+                    f"as {pid} at {fmt_ts(a0)}", 'another moment of the source, or another clip', [it.get('plan'), pid])
+                break
+        seen.append((key, s0, s1, a, it.get('plan')))
+    # a film's title without its clip
+    pol = load_json(Path(pdir) / 'polish.json', {}) or {}
+    kind_of = {x.get('id'): x.get('kind') for x in pol.get('text') or []}
+    for it in tr.get('V3') or []:
+        a, b = _span(it, fps)
+        if kind_of.get(it.get('id')) == 'film_title' and b > a and cover(allv2, a, b) < 0.5 * (b - a):
+            add('title_without_clip', a, b, f'text {it.get("id")} "{it.get("text")}" (a film\'s title) shows at '
+                f'{fmt_ts(a)} without that film\'s clip under it', 'show it only while its clip plays, or drop it',
+                [it.get('id')])
+    # text over his face, or cut off at the edge
+    cache = {}
+    for it in tr.get('V3') or []:
+        a, b = _span(it, fps)
+        ink = _ink_box(timeline['media'][it['media']]['path'])
+        if not ink or b <= a:
+            continue
+        x0, y0, x1, y1, w0, h0 = ink
+        if x0 <= EDGE_PX or y0 <= EDGE_PX or x1 >= w0 - EDGE_PX or y1 >= h0 - EDGE_PX:
+            add('text_cut_off', a, b, f'text {it.get("id")} "{it.get("text")}" reaches the edge of the picture at '
+                f'{fmt_ts(a)}: cut off', 'shorter text, or a smaller one', [it.get('id')])
+        t = (a + b) / 2
+        if cover(full, t - 0.05, t + 0.05) > 0:
+            continue                                     # a full-screen clip there: his face isn't on screen
+        base = still(pdir, timeline, t, cache, base_only=True)
+        face = _face_box(base)
+        if not face:
+            continue
+        sx, sy = base.width / w0, base.height / h0
+        tx0, ty0, tx1, ty1 = x0 * sx, y0 * sy, x1 * sx, y1 * sy
+        ov = max(0.0, min(tx1, face[2]) - max(tx0, face[0])) * max(0.0, min(ty1, face[3]) - max(ty0, face[1]))
+        area = (face[2] - face[0]) * (face[3] - face[1])
+        if area > 0 and ov / area >= TEXT_ON_FACE:
+            add('text_over_face', a, b, f'text {it.get("id")} "{it.get("text")}" covers {ov / area:.0%} of his face at '
+                f'{fmt_ts(t)}', 'move it away from his face (the other side, or lower), or make it smaller',
+                [it.get('id')])
+    # a small picture (beside him, in a corner, a ring photo) over his face: at its start, middle and end (a punch-in
+    # moves his face under it)
+    for it in tr.get('V2') or []:
+        box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
+        if not box or box.get('band') or box.get('cover'):   # a wall of photos covers him on purpose (1.1.3)
+            continue
+        a, b = _span(it, fps)
+        for t in sorted({a + min(0.2, (b - a) / 2), (a + b) / 2, max(a, b - 0.2)}):
+            if cover(full, t - 0.05, t + 0.05) > 0:
+                continue
+            base = still(pdir, timeline, t, cache, base_only=True)
+            face = _face_box(base)
+            if not face:
+                continue
+            bw, bh = base.width * box.get('w', box['scale']), base.height * box.get('h', box['scale'])
+            x0, y0 = base.width * box['cx'] - bw / 2, base.height * box['cy'] - bh / 2
+            ov = max(0.0, min(x0 + bw, face[2]) - max(x0, face[0])) * max(0.0, min(y0 + bh, face[3]) - max(y0, face[1]))
+            area = (face[2] - face[0]) * (face[3] - face[1])
+            if area > 0 and ov / area >= TEXT_ON_FACE:
+                add('text_over_face', t, t, f"the small picture {it.get('plan')} covers {ov / area:.0%} of his face at "
+                    f'{fmt_ts(t)}', 'move it further into the corner, make it smaller, or end it sooner', [it.get('plan')])
+                break
+    # nothing on screen; black or empty clips (their own frames, without the text over them): the first and last
+    # frame of each clip, and its frame at every picture the critic sees
+    for tl in tiles:
+        if tl['screen'][:1] == ['NOTHING from his recording here'] and not any('full screen' in x for x in tl['screen']):
+            add('black_or_empty', tl['t'], tl['t'], f"nothing on screen at {fmt_ts(tl['t'])} (#{tl['n']})",
+                'check the cut there', tl.get('ids') or [])
+    jobs = []
+    for it in tr.get('V2') or []:
+        m = timeline['media'][it['media']]
+        a, b = _span(it, fps)
+        if it.get('still') or m.get('kind') == 'still':
+            jobs.append((it, m['path'], None, a, 'is'))
+            continue
+        inside = [tl['t'] for tl in tiles if a <= tl['t'] < b]
+        jobs += [(it, m['path'], it['src_in'] + 0.04, a, 'starts on')] + \
+            [(it, m['path'], it['src_in'] + (t - a), t, 'shows') for t in inside] + \
+            [(it, m['path'], max(it['src_in'], it['src_out'] - 0.08), b, 'ends on')]
+
+    def look(job):
+        from PIL import Image
+        if job[2] is None:
+            try:
+                img = Image.open(job[1])
+            except OSError:
+                return None
+        else:
+            img = _grab(job[1], job[2], 160)
+        return blank(img) if img is not None else None
+    with ThreadPoolExecutor(WORKERS) as ex:
+        found = list(ex.map(look, jobs))
+    flagged = set()
+    for (it, _, _, t, side), what in zip(jobs, found):
+        if what and id(it) not in flagged:
+            flagged.add(id(it))
+            add('black_or_empty', t, t, f"{it.get('plan')} {side} a{' black' if what == 'black' else 'n empty'} frame at "
+                f"{fmt_ts(t)}", 'another stretch of that clip (a moment later or earlier), or drop it', [it.get('plan')])
+    return facts
+
+
+def face_per_minute(timeline):
+    total = float(timeline['duration'])
+    full = full_spans(timeline)
+    out = []
+    for k in range(int(total // 60) + 1):
+        a, b = k * 60.0, min(total, k * 60.0 + 60.0)
+        if b - a >= 10:
+            out.append(f'{fmt_ts(a)} {1 - cover(full, a, b) / (b - a):.0%}')
+    return out
+
+
+# ---------------------------------------------------------------- the critic's input
+
+def head_lines(pdir, timeline, tiles, rnd):
+    from .brief import marks_line, plan_lines
+    from .common import direction_line, kind_line
+    from .studio import rules_line
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    out = [f'EDITKARO CRITIC: {Path(pdir).name}, round {rnd}' + (' (the last: only the pictures that changed since '
+           'round 1, with their neighbours)' if rnd > 1 else ''), kind_line(pdir), f'RULES: {rules_line(pdir)}']
+    if project.get('wishes'):
+        out.append('THE OWNER SAID (with his request; it comes first): ' + ' | '.join(f'"{w}"' for w in project['wishes']))
+    pl = plan_lines(pdir)
+    if pl:
+        out += pl
+    elif direction_line(pdir):
+        out.append(direction_line(pdir))
+    film = project.get('film') or {}
+    if film.get('title'):
+        out.append(f"FILM: {film['title']}" + (f" ({film['year']})" if film.get('year') else ''))
+    out.append(marks_line())
+    total = float(timeline['duration'])
+    out.append(f"THE EDIT: {fmt_ts(total)}, {int(timeline['width'])}x{int(timeline['height'])}, {len(tiles)} pictures")
+    co = timeline.get('cold_open')
+    op = (load_json(Path(pdir) / 'cut.json', {}) or {}).get('opening') or {}
+    if co:
+        inside = [tl['n'] for tl in tiles if co['t0'] - 0.05 <= tl['t'] <= co['t1']]
+        out.append(f"OPENING: a cold open: {co['lines'][0]}-{co['lines'][1]} ({fmt_ts(co['t0'])}-{fmt_ts(co['t1'])}"
+                   + (f', pictures #{inside[0]}-#{inside[-1]}' if inside else '') + ') plays first, then the video from '
+                   'picture #1 (the passage also plays again at its own place)')
+    elif op.get('kind') == 'start_at':
+        out.append(f"OPENING: the video starts at {op.get('line')} (the warm-up before it is cut)")
+    else:
+        out.append('OPENING: as recorded')
+    out.append('HIS FACE ON SCREEN, EACH MINUTE (code): ' + ' | '.join(face_per_minute(timeline)))
+    return out
+
+
+def tile_row(tl):
+    head = ('*' if tl.get('changed') else '') + f"#{tl['n']:<4} B{tl['beat']:<4} {fmt_ts(tl['t'])}" + (f"  {tl['line']}" if tl.get('line') else '') + \
+        (f" {{{tl['mark']}}}" if tl.get('mark') else '') + (f"  [strip {tl['strip']}]" if tl.get('strip') else '') + \
+        (f'  "{tl["said"]}"' if tl.get('said') else '  (no words)')
+    return head + '\n      ' + ' | '.join(tl['screen'])
+
+
+def fact_row(fc, tiles):
+    near = [tl['n'] for tl in tiles if fc['t0'] - 0.3 <= tl['t'] <= fc['t1'] + 0.3][:8]
+    where = f"{fmt_ts(fc['t0'])}" + (f"-{fmt_ts(fc['t1'])}" if fc['t1'] - fc['t0'] > 0.05 else '')
+    return f"{fc['id']} [{fc['how_bad']} {fc['kind']}] {where}" + (f" (#{near[0]}-#{near[-1]})" if near else '') + \
+        f": {fc['what']}. Suggested: {fc['fix']}"
+
+
+def lines_rows(pdir, timeline, a=None, b=None):
+    from .reader import line_marks
+    words, rows, _ = _said_index(pdir, timeline)
+    lm = line_marks(pdir)
+    out = []
+    for r in rows:
+        if a is not None and (r[3] < a or r[2] > b):
+            continue
+        mark = (lm.get(r[0]['n']) or (None,))[0]
+        out.append(f"L{r[0]['n']:<4} {fmt_ts(r[2])}-{fmt_ts(r[3])}" + (f"  {{{mark}}}" if mark else '') +
+                   f'  "{" ".join(words[k]["w"] for k in r[1])}"')
+    return out
+
+
+def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, sheets_prefix, a=None, b=None, note=None):
+    """One critic's input: the head, the facts, the sheets, the pictures with what is on screen, the lines."""
+    names = write_sheets(pdir, timeline, show, out_txt.parent, sheets_prefix)
+    body = head_lines(pdir, timeline, tiles, rnd)
+    if note:
+        body.append(note)
+    body.append('FACTS FROM CODE (measured: true; answer each in "facts": agree, or why it is fine here):')
+    body += [fact_row(fc, tiles) for fc in facts] or ['(none)']
+    rel = f'output/{Path(pdir).name}/critic/r{rnd}' + ('/parts' if out_txt.parent.name == 'parts' else '')
+    body.append(f'SHEETS ({rel}/; under each picture: #number, beat, clean time, line, mark, then the words '
+                'said there): ' + '; '.join(f'{k}: #{v[0]}-#{v[-1]}' for k, v in names.items()))
+    body += ['', 'PICTURES (clean time; "him" = his face on screen; what is on screen and heard, from the edit):']
+    body += [tile_row(tl) for tl in show]
+    body += ['', 'LINES (clean time; {mark}: the reader\'s)'] + lines_rows(pdir, timeline, a, b)
+    out_txt.write_text('\n'.join(body) + f'\nWRITE: {write_to}\n', encoding='utf-8')
+    return names
+
+
+def make(pdir, rnd=1, quiet=False):
+    """Round 1 (all pictures) or round 2 (only those that changed): sheets, facts and the critic's input(s)."""
+    timeline = load_json(Path(pdir) / 'timeline.json')
+    if not timeline:
+        die(f'no timeline.json: run the clean cut first (python run.py cut {Path(pdir).name})')
+    name = Path(pdir).name
+    if rnd == 1:
+        shutil.rmtree(Path(pdir) / 'critic', ignore_errors=True)
+    d = cdir(pdir, rnd)
+    for old in list(d.glob('*.json')) + list(d.glob('*.txt')) + list(d.glob('*.jpg')):
+        old.unlink()
+    shutil.rmtree(d / 'parts', ignore_errors=True)
+    tiles = make_tiles(pdir, timeline)
+    draw_tiles(pdir, timeline, tiles, quiet)
+    facts = measure(pdir, timeline, tiles, quiet)
+    total = float(timeline['duration'])
+    show, note = tiles, None
+    if rnd > 1:
+        before = {tl['sig'] for tl in (load_json(cdir(pdir, rnd - 1) / 'tiles.json', {}) or {}).get('tiles') or []}
+        changed = [k for k, tl in enumerate(tiles) if tl['sig'] not in before]
+        keep = sorted({j for k in changed for j in (k - 1, k, k + 1) if 0 <= j < len(tiles)})
+        show = [tiles[j] for j in keep]
+        for j in keep:
+            tiles[j]['changed'] = j in changed
+        facts = [fc for fc in facts if any(fc['t0'] - 0.3 <= tiles[k]['t'] <= fc['t1'] + 0.3 for k in changed)]
+        note = (f'CHANGED: {len(changed)} picture(s) changed since round 1 (marked * in PICTURES); the others are '
+                'their neighbours, for context: review the changed ones')
+    save_json(d / 'tiles.json', {'built': timeline.get('built'), 'round': rnd, 'tiles': tiles})
+    save_json(d / 'facts.json', {'facts': facts})
+    packets = {}
+    if rnd > 1 and not show:
+        save_json(d / 'packets.json', {})
+        if not quiet:
+            print('-> nothing changed since round 1: no second round needed.')
+        finalize(pdir, quiet)
+        return 0
+    if total <= PART_MIN * 60 * 1.3:
+        out = d / 'critic-input.txt'
+        write_packet(pdir, timeline, rnd, tiles, show, facts, out, f'output/{name}/critic/r{rnd}/review.json', 'sheet',
+                     note=note)
+        packets['review.json'] = {'tiles': [tl['n'] for tl in show], 'facts': [fc['id'] for fc in facts]}
+    else:
+        (d / 'parts').mkdir()
+        n_parts = int(-(-total // (PART_MIN * 60)))
+        for k in range(n_parts):
+            lo, hi = k * PART_MIN * 60 - 20, (k + 1) * PART_MIN * 60 + 20
+            mine = [tl for tl in show if lo <= tl['t'] < hi]
+            fs = [fc for fc in facts if lo <= fc['t0'] < hi]
+            if not mine:
+                continue
+            out = d / 'parts' / f'critic-part-{k + 1:02d}.txt'
+            write_packet(pdir, timeline, rnd, tiles, mine, fs, out,
+                         f'output/{name}/critic/r{rnd}/parts/review-{k + 1:02d}.json', f'sheet-{k + 1:02d}', lo, hi,
+                         note=(note or '') + f' PART {k + 1} of {n_parts}: {fmt_ts(max(0, lo))}-{fmt_ts(min(total, hi))} '
+                         '(20 s over each edge, for context)')
+            packets[f'parts/review-{k + 1:02d}.json'] = {'tiles': [tl['n'] for tl in mine], 'facts': [fc['id'] for fc in fs]}
+    save_json(d / 'packets.json', packets)
+    if not quiet:
+        n_sheets = len(list(d.glob('sheet-*.jpg'))) + len(list((d / 'parts').glob('*.jpg'))) if (d / 'parts').exists() \
+            else len(list(d.glob('sheet-*.jpg')))
+        print(f'-> round {rnd}: {len(show)} picture(s) on {n_sheets} sheet(s) (about {n_sheets * 1.55:.0f}k tokens to '
+              f'look at), {len(facts)} fact(s) from code')
+        for fc in facts:
+            print('   ' + fact_row(fc, tiles))
+        what = d / 'critic-input.txt' if 'review.json' in packets else d / 'parts'
+        print(f'-> the critic\'s input: {what} ({len(packets)} part(s))')
+        print(f'next: one editkaro-critic helper per part (fresh, all at once), then  python run.py critic {name} --check')
+    return len(packets)
+
+
+# ---------------------------------------------------------------- the critic's reviews: check and merge
+
+def current_round(pdir):
+    rs = sorted(int(p.name[1:]) for p in (Path(pdir) / 'critic').glob('r*') if p.is_dir() and p.name[1:].isdigit())
+    return rs[-1] if rs else 0
+
+
+def _check_review(doc, packet, kind_label):
+    """[problem text] for one review file against what its critic was shown."""
+    from .brief import JARGON
+    probs = []
+    if not isinstance(doc, dict):
+        return [f'{kind_label}: not a JSON object']
+    tiles = set(packet.get('tiles') or [])
+    facts = set(packet.get('facts') or [])
+    for x in doc.get('problems') or []:
+        k = x.get('kind')
+        if k not in KINDS:
+            probs.append(f"{kind_label}: problem kind {k!r} is not one of: {', '.join(KINDS)}")
+        if x.get('tile') not in tiles:
+            probs.append(f"{kind_label}: picture #{x.get('tile')} was not in its sheets")
+        for f in ('what', 'fix'):
+            v = str(x.get(f) or '')
+            if f == 'what' and not v.strip():
+                probs.append(f"{kind_label}: #{x.get('tile')} {k}: say what is wrong (\"what\")")
+            if f == 'fix' and not v.strip() and KINDS.get(k, ('could',))[0] != 'could':
+                probs.append(f"{kind_label}: #{x.get('tile')} {k}: suggest a fix (\"fix\")")
+            if len(v) > LIMITS[f]:
+                probs.append(f"{kind_label}: #{x.get('tile')} {f} is {len(v)} letters (at most {LIMITS[f]})")
+            for j in JARGON:
+                if j in v.lower():
+                    probs.append(f"{kind_label}: #{x.get('tile')} {f}: say \"{j}\" in plain words (he is a creator, not an editor)")
+    for a in doc.get('facts') or []:
+        if a.get('id') not in facts:
+            probs.append(f"{kind_label}: fact {a.get('id')} was not in its input")
+        elif not a.get('agree', True) and not str(a.get('why') or '').strip():
+            probs.append(f"{kind_label}: fact {a.get('id')}: say why it is fine (\"why\")")
+    if len(str(doc.get('seen') or '')) > LIMITS['seen']:
+        probs.append(f"{kind_label}: \"seen\" is {len(str(doc.get('seen')))} letters (at most {LIMITS['seen']})")
+    return probs
+
+
+def _item(kind, t, tiles_near, what, fix, by, ids=(), sure=True, t1=None, beat=None):
+    return {'kind': kind, 'how_bad': KINDS[kind][0], 't': round(t, 2), 't1': round(t1 if t1 is not None else t, 2),
+            'at': fmt_ts(t), 'beat': beat, 'tiles': [tl['n'] for tl in tiles_near],
+            'sigs': sorted({tl['sig'] for tl in tiles_near}), 'ids': list(dict.fromkeys(i for i in ids if i)),
+            'what': what, 'fix': fix, 'by': list(by), 'sure': bool(sure)}
+
+
+def _same(a, b):
+    return a == b or (SAME.get(a) is not None and SAME.get(a) == SAME.get(b))
+
+
+def _near(tiles, t0, t1):
+    return [tl for tl in tiles if t0 - 0.3 <= tl['t'] <= t1 + 0.3][:8] or \
+        sorted(tiles, key=lambda tl: abs(tl['t'] - t0))[:1]
+
+
+def merge(pdir, quiet=False):
+    """Checks the round's review(s) and writes critic/fixes.json. -> the number of problems with the reviews."""
+    rnd = current_round(pdir)
+    if not rnd:
+        die(f'no critic round yet: python run.py critic {Path(pdir).name}')
+    d = cdir(pdir, rnd)
+    packets = load_json(d / 'packets.json', {}) or {}
+    tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
+    by_n = {tl['n']: tl for tl in tiles}
+    facts = (load_json(d / 'facts.json', {}) or {}).get('facts') or []
+    probs, reviews = [], []
+    for rel, packet in packets.items():
+        doc = load_json(d / rel, None)
+        if doc is None:
+            probs.append(f'{rel}: missing (the critic writes it)')
+            continue
+        probs += _check_review(doc, packet, rel)
+        reviews.append((rel, doc))
+    second = load_json(d / 'second.json', None)
+    if second is not None:
+        probs += _check_review(second, load_json(d / 'second-packet.json', {}) or {}, 'second.json')
+    if probs:
+        for p in probs:
+            print('PROBLEM', p)
+        return len(probs)
+    answers = {}
+    for _, doc in reviews:
+        for a in doc.get('facts') or []:
+            prev = answers.get(a['id'])
+            if prev is None or a.get('agree', True):      # two parts disagree: "a problem" wins
+                answers[a['id']] = a
+    items, for_you, pending = [], [], []
+    for fc in facts:
+        near = _near(tiles, fc['t0'], fc['t1'])
+        it = _item(fc['kind'], fc['t0'], near, fc['what'], fc['fix'], ['code'], fc['ids'], t1=fc['t1'],
+                   beat=near[0]['beat'] if near else None)
+        it['fact'] = fc['id']
+        a = answers.get(fc['id'])
+        if a is not None and not a.get('agree', True):
+            it['note'] = f"the critic thinks it is fine here: {a.get('why')}"
+            for_you.append(it)
+        elif it['how_bad'] == 'could':
+            for_you.append(it)
+        else:
+            items.append(it)
+    second_probs = (second or {}).get('problems') or []
+    for _, doc in reviews:
+        for x in doc.get('problems') or []:
+            tl = by_n[x['tile']]
+            kind = x['kind']
+            near = [tl]
+            hit = next((i for i in items + for_you if 'fact' in i and _same(i['kind'], kind) and
+                        i['t'] - 1.0 <= tl['t'] <= i['t1'] + 1.0), None)
+            if hit:                                       # code measured it too: one problem, both see it
+                if 'critic' not in hit['by']:
+                    hit['by'].append('critic')
+                    hit['seen'] = x['what']
+                continue
+            dup = next((i for i in items + for_you + pending if _same(i['kind'], kind) and abs(i['t'] - tl['t']) <= 1.0), None)
+            if dup:
+                continue
+            it = _item(kind, tl['t'], near, x['what'], x.get('fix') or '', ['critic'], tl.get('ids') or [],
+                       x.get('sure', True), beat=tl['beat'])
+            if it['how_bad'] == 'could':
+                for_you.append(it)
+            elif it['how_bad'] == 'must' and rnd == 1:
+                agree = next((y for y in second_probs if _same(y.get('kind'), kind) and   # the same picture, or the
+                              (y.get('tile') == tl['n'] or                                    # same clip or text on
+                               set((by_n.get(y.get('tile')) or {}).get('ids') or []) & set(tl.get('ids') or []))), None)
+                if agree:
+                    it['by'].append('second')
+                    items.append(it)
+                elif second is not None:
+                    it['note'] = 'one critic saw it, a second look did not'
+                    it['how_bad'] = 'should'
+                    for_you.append(it)
+                else:
+                    pending.append(it)
+            else:
+                items.append(it)
+    old = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
+    done = []
+    if rnd > 1:                                           # the last round: what round 1 asked for, fixed or not
+        now = {tl['sig'] for tl in tiles}
+        for f in old.get('fix') or []:
+            changed = any(s not in now for s in f.get('sigs') or []) or not f.get('sigs')
+            again = next((i for i in items + for_you + pending if _same(i['kind'], f['kind']) and
+                          abs(i['t'] - f['t']) <= 1.5), None)
+            if changed and not again:
+                done.append({**f, 'status': 'fixed'})
+            else:
+                for_you.append({**f, 'note': 'still there after the fix' if changed else 'not fixed'})
+        for_you += [{**i, 'note': i.get('note') or 'found in the last round'} for i in items + pending]
+        items, pending = [], []
+        for_you += old.get('for_you') or []
+        done = (old.get('done') or []) + done
+    for k, it in enumerate(items + pending + for_you, 1):
+        it['id'] = f'X{k}'
+    out = {'version': 1, 'round': rnd, 'final': rnd > 1 or not (items or pending),
+           'made': datetime.datetime.now().isoformat(timespec='seconds'), 'built': (load_json(Path(pdir) / 'timeline.json', {}) or {}).get('built'),
+           'seen': [str(doc.get('seen') or '') for _, doc in reviews if doc.get('seen')],
+           'good': [str(g) for _, doc in reviews for g in doc.get('good') or []][:12],
+           'fix': items, 'pending': pending, 'for_you': for_you, 'done': done, 'skipped': old.get('skipped') or []}
+    if rnd > 1:
+        out['seen'] = (old.get('seen') or []) + out['seen']
+        out['good'] = (old.get('good') or []) + out['good']
+    save_json(Path(pdir) / 'critic' / 'fixes.json', out)
+    if not quiet:
+        report(pdir, out)
+    return 0
+
+
+def finalize(pdir, quiet=False):
+    """Round 2 with nothing changed: every fix still asked for goes to the owner's list."""
+    p = Path(pdir) / 'critic' / 'fixes.json'
+    doc = load_json(p, {}) or {}
+    doc['for_you'] = (doc.get('for_you') or []) + [{**f, 'note': 'not fixed'} for f in doc.get('fix') or []] + \
+        [{**f, 'note': 'not checked twice'} for f in doc.get('pending') or []]
+    doc['fix'], doc['pending'], doc['final'] = [], [], True
+    save_json(p, doc)
+    if not quiet:
+        report(pdir, doc)
+
+
+def skip(pdir, xid, why):
+    p = Path(pdir) / 'critic' / 'fixes.json'
+    doc = load_json(p, {}) or {}
+    it = next((f for f in doc.get('fix') or [] if f.get('id') == xid), None)
+    if not it:
+        die(f'no fix {xid} waiting (python run.py critic {Path(pdir).name} --status)')
+    doc['fix'] = [f for f in doc['fix'] if f is not it]
+    it['note'] = f'not changed: {why}'
+    doc['for_you'] = (doc.get('for_you') or []) + [it]
+    doc.setdefault('skipped', []).append(xid)
+    save_json(p, doc)
+    print(f'-> {xid} goes to his list: {why}')
+
+
+def second_look(pdir, quiet=False):
+    """A fresh critic on the pictures around each serious problem only one critic saw (it is not told what)."""
+    rnd = current_round(pdir)
+    doc = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
+    pend = doc.get('pending') or []
+    if not pend:
+        print('-> nothing waits for a second look.')
+        return 0
+    d = cdir(pdir, rnd)
+    timeline = load_json(Path(pdir) / 'timeline.json')
+    tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
+    want = {n + j for it in pend for n in it['tiles'] for j in (-1, 0, 1)}
+    show = [tl for tl in tiles if tl['n'] in want]
+    out = d / 'second-input.txt'
+    write_packet(pdir, timeline, rnd, tiles, show, [], out, f'output/{Path(pdir).name}/critic/r{rnd}/second.json',
+                 'second-sheet', note='A SECOND LOOK: only these pictures, from a longer edit; review them as usual')
+    save_json(d / 'second-packet.json', {'tiles': [tl['n'] for tl in show], 'facts': []})
+    (d / 'second.json').unlink(missing_ok=True)
+    if not quiet:
+        print(f'-> a second look at {len(show)} picture(s): {out}')
+        print(f'next: one fresh editkaro-critic helper on it, then  python run.py critic {Path(pdir).name} --check')
+    return len(show)
+
+
+def report(pdir, doc):
+    fix, pend, mine = doc.get('fix') or [], doc.get('pending') or [], doc.get('for_you') or []
+    n_must = sum(1 for f in fix if f['how_bad'] == 'must')
+    print(f"-> the critic, round {doc.get('round')}: {len(fix)} to fix ({n_must} must, {len(fix) - n_must} should), "
+          f"{len(pend)} waiting for a second look, {len(mine)} for the owner to look at"
+          + (f", {len(doc.get('done') or [])} fixed" if doc.get('done') else ''))
+    for title, group in (('TO FIX', fix), ('A SECOND LOOK FIRST', pend), ('FOR THE OWNER ("I\'m not sure about these")', mine)):
+        if group:
+            print(f'   {title}:')
+            for f in group:
+                print(f"   {f['id']:<4} {f['how_bad']:<6} B{f.get('beat')} {f['at']}  {f['what']}"
+                      + (f"  -> {f['fix']}" if f.get('fix') else '') + (f"  ({f['note']})" if f.get('note') else '')
+                      + (f"  [{', '.join(f['ids'])}]" if f.get('ids') else ''))
+    name = Path(pdir).name
+    if pend:
+        print(f'next: python run.py critic {name} --second  (a fresh helper), then --check again')
+    elif fix:
+        print(f'next: fix them (plan.json, the picks, polish.json; then broll --place and polish --build), --skip what '
+              f'goes against the plan or his words, then  python run.py critic {name} --again')
+    else:
+        print(f'next: the storyboard (python run.py storyboard {name}): it shows his list')
+
+
+def owner_list(pdir):
+    """What the storyboard shows him: [(seconds, text)] of the critic's last round, or []."""
+    doc = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
+    out = []
+    for f in (doc.get('for_you') or []) + (doc.get('fix') or []) + (doc.get('pending') or []):
+        out.append((float(f.get('t') or 0.0), f"{f['what']}" + (f" (suggested: {f['fix']})" if f.get('fix') else '')
+                    + (f" [{f['note']}]" if f.get('note') else '')))
+    return sorted(out)
+
+
+def main():
+    from .common import settings
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--check', action='store_true', help="check the critic's review(s) and merge them")
+    g.add_argument('--second', action='store_true', help='a second look where only one critic saw a serious problem')
+    g.add_argument('--again', action='store_true', help='round 2 (the last): only the pictures that changed')
+    g.add_argument('--skip', metavar='ID', help='a fix not made: it goes to his list (with --why)')
+    g.add_argument('--status', action='store_true', help='what is fixed, and what goes to him')
+    ap.add_argument('--why', default='', help='with --skip: why (plain words)')
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    if a.check:
+        raise SystemExit(1 if merge(pdir) else 0)
+    if a.second:
+        second_look(pdir)
+        return
+    if a.skip:
+        if not a.why.strip():
+            die('say why with --why "..." (it goes to his list)')
+        skip(pdir, a.skip, a.why.strip())
+        return
+    if a.status:
+        doc = load_json(Path(pdir) / 'critic' / 'fixes.json', None)
+        if not doc:
+            print('-> no critic review yet' + ('' if settings().get('critic', True) else ' (settings "critic": false)'))
+            return
+        report(pdir, doc)
+        return
+    if a.again:
+        doc = load_json(Path(pdir) / 'critic' / 'fixes.json', None)
+        if not doc:
+            die(f'round 1 first: python run.py critic {pdir.name}, the helper, then --check')
+        if doc.get('pending'):
+            die(f'a second look waits first: python run.py critic {pdir.name} --second')
+        if doc.get('final'):
+            print('-> the critic is done (at most 2 rounds); his list goes with the storyboard.')
+            report(pdir, doc)
+            return
+        make(pdir, rnd=2)
+        return
+    if not settings().get('critic', True):
+        print('note: settings "critic" is false; making the critic\'s input anyway (you asked for it).')
+    make(pdir, rnd=1)
+
+
+if __name__ == '__main__':
+    main()

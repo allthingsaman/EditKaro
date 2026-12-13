@@ -6,7 +6,8 @@ change it, and build only after your yes.
 **Where it stands (13 December 2026):** your three decisions are in ("Your decisions", near the end), and the wording
 ("How you talk to EditKaro", the last section): you chose (b), "edit this video" asks which edit first. **Phase 1 is
 built (1.3.0):** the reader, the plan before the edit, the funny-moments rules, and sounds timed as ClipKaro times
-them. Next: phase 2, the critic.
+them. **Phase 2 is built (1.4.0):** the critic before you (`critic`, the `editkaro-critic` helper, the repair loop,
+its list on the storyboard). Next: phase 3, the researcher.
 
 **The goal, in your words:** give the same demo video (doom-team) to a new Claude window that knows only EditKaro, and
 get an edit about as good as the one we finished after seven rounds: the hook found and put first, the vibe read right,
@@ -376,7 +377,10 @@ build, ClipKaro's sound timing.)
 - **Test:** a new window on doom-team: does the plan say "playful parody", offer the Mystique or "beauty" opening,
   mark the Professor X line as a scene and the Wanda introduction as a mood clip? You grade the plan.
 
-### Phase 2: the critic before you
+### Phase 2: the critic before you: built in 1.4.0
+(As built: `critic`, its pictures and facts, the `editkaro-critic` helper, `--second`, `--skip`, `--again`; the
+review is `critic/fixes.json`, not `review/fixes.json` (`review.md` is the clean cut's); a small picture over the face
+is measured too, not only text.)
 - **Builds:** review sheets of the finished pictures with the words; the code facts; the critic helper; the repair
   loop (2 rounds).
 - **Reuses:** the storyboard's stills, `face_first`, `qa`; ClipKaro's blind-critic method.

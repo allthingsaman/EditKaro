@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.4.0 (2026-12-13): the editor that understands, phase 2: the critic before you
+The owner's plan (`docs/plans/editor-that-understands.md`, deliverable 8). His go: "yes, commit it and start phase 2".
+- **A fresh critic looks at the edit before you do** (`python run.py critic <project>`; the new `editkaro-critic`
+  helper; a step of the `full-edit` skill between polish and the storyboard). It sees the edit as it will look (the
+  storyboard's pictures: your frame with its zoom, the clip full screen or in its box, the text, the effects, the
+  blur; no render) at every change, near the end of each clip over 3 s, at least every 5 s, and as a strip of 6
+  pictures where something moves; under each picture the words you say there; 16 a sheet. doom-team: about 140
+  pictures on 9 sheets in about 3 minutes.
+- **Blind, as ClipKaro's critic:** it is told what is on screen (the clip's source title and channel, its layout and
+  length, the text, the zoom, the sound), the plan you approved, your rules and wishes; never why a clip was chosen.
+- **A fixed list, and the kind decides how bad:** must fix (the wrong character or film, black or empty, a purple
+  card, text or a small picture over your face, text cut off, your face covered on a punchline, a logo or another film
+  inside a clip, an opening that gives the ending away), should fix (a clip's mood against the line, the same shot
+  twice, your face gone over 10 s, a clip much shorter than its explanation, a watermark, a title without its clip),
+  could fix (taste: listed for you, never changed by itself).
+- **Facts from code** next to the pictures: your face each minute and runs of clips, a joke line under a full-screen
+  clip, a described scene with too little picture, the same source stretch twice, a film's title without its clip,
+  text or a small picture over your face (the face found under it; a wall of photos is meant to cover you), text at
+  the frame's edge, black or empty clip frames (measured on the clip itself: a dark scene with a lightsaber in it is
+  not black), purple cards. The critic answers each: a real problem here, or why it is fine.
+- **A must needs backing:** code measured it, or a second fresh critic sees the same problem on the same picture or
+  clip (`critic --second`, only around those pictures); otherwise it goes to you. `critic --check` merges everything
+  into `critic/fixes.json`. Claude fixes the must and should problems with the usual steps, `--skip`s what goes
+  against your plan or words (it goes to your list), and `critic --again` looks only at the pictures that changed (a
+  fingerprint of what is on each). At most 2 rounds.
+- **The storyboard shows what is left**: "I'm not sure about these", by beat, at the top of the page and in
+  `storyboard.txt`.
+- Settings `"critic": true` (new); `false`, or "no critic" in a message, skips it.
+- The test (a copy of the benchmark edit with 8 mistakes put in: a grim clip under a joke, text over the face, the
+  wrong character, a 1 s clip on a 6 s scene, a studio logo, a repeated shot, a black frame, 19 s without the face):
+  **all 8 found** (5 by code's facts, which the critic agreed with; the grim clip, the wrong character and the logo by
+  its eyes), and once they were undone round 2 marked all 8 fixed, looking at 32 pictures instead of 140. It also
+  raised 19 problems in the original edit (8 of them "must"), which go to the owner to grade (`docs/test.md`). On the
+  way: a dark scene was first called black (now measured on the brightest spots), and two critics "agreed" on
+  neighbouring pictures about different clips (now the same picture or the same clip). Cost: about 140k tokens for round 1 (9 sheets), about 55k each for the
+  second look and round 2.
+- Tests: `tests/test_critic.py` (3: where the pictures go; what code measures and the words on screen, never the
+  reasons; the review's check, the merge, the second look, a skip, round 2 and the storyboard's list); docs: usage,
+  user guide, BE-SMART-USER, architecture, research section 21, test.md.
+
 ## 1.3.0 (2026-12-13): the editor that understands, phase 1: the reader and the plan before the edit
 The owner's plan (`docs/plans/editor-that-understands.md`): "a fresh Claude window with only EditKaro should edit
 doom-team as well as the seventh round". His go: "yes, go with (b), build phase 1".

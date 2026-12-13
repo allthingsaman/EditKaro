@@ -36,8 +36,11 @@ the logic: a busy room blurred by default (`blur --check`), `broll --place` NOTE
 a saved video and the storyboard show the blur; **1.3.0 the editor that understands, phase 1** (the owner's plan,
 `docs/plans/editor-that-understands.md`): the reader (`read`: a picture of him per line, marks code measures, the
 `editkaro-video-reader` helper), the plan he approves before the expensive part (`brief`, the `full-edit` skill),
-the playbook's funny-moments, parody and list rules (29-35), sounds timed as ClipKaro does. Next: phase 2, the critic
-before he sees it; the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
+the playbook's funny-moments, parody and list rules (29-35), sounds timed as ClipKaro does; **1.4.0 phase 2, the critic
+before he sees it** (`critic`: pictures of the finished edit with his words, facts from code, the blind
+`editkaro-critic` helper, a must backed by code or a second critic, at most 2 rounds of fixes, his list on the
+storyboard; `"critic": false` / "no critic"). Next: phase 3, the researcher; the owner's first videos on Windows
+(`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,

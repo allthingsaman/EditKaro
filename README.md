@@ -42,7 +42,7 @@ clean cut, a few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.3.0 (1.2.0 is the second stable version)
+## Status: 1.4.0 (1.2.0 is the second stable version)
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
@@ -61,7 +61,10 @@ every creator who installs EditKaro starts with it; your own wishes go in your p
 1.3.0 (13 Dec 2026), the editor that understands, part 1: before a full edit EditKaro looks at you, one picture per line
 (your face and hands) with what it can measure (a laugh, a louder line, a pause), marks every joke, scene and
 introduction, and shows you a short plan in plain words before anything expensive starts. Sound effects land on their
-word, as ClipKaro's do. Next: a critic that checks the edit before you see it.
+word, as ClipKaro's do. 1.4.0, part 2: a fresh critic checks pictures of the finished edit before you see it (the
+wrong character, a black frame, text over your face, a clip over your punchline, a logo inside a clip, a grim clip
+under a joke ...), Claude fixes what it finds, and the storyboard lists what is left for you. Next: a researcher that
+finds better clips.
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

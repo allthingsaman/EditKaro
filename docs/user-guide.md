@@ -93,8 +93,14 @@ They are big: Claude tells you the size and your free space and asks first:
   search, the downloads) starts before your yes. Don't want the plan? Say **"no plan, just edit"**: then two quick
   choices, the **direction** and the **opening** (as recorded, a stronger first line, or a **cold open**: a strong line
   from later plays first).
+- Before you see it, **a fresh critic** (1.4.0) looks at pictures of the finished edit with your words under each:
+  the wrong character, a black frame, text over your face, a clip over your punchline, a studio logo inside a clip, a
+  grim clip under a joke, the same shot twice, your face gone too long, a clip much shorter than what you explain.
+  Claude fixes what it finds (at most two rounds); taste, and anything that goes against your plan, is left for you.
+  Don't want it? Say **"no critic"**.
 - Then a **storyboard**: a page (`storyboard/storyboard.html`, opens in your browser) with a picture of every moment
-  where something happens. Say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
+  where something happens, and at the top the critic's short list, **"I'm not sure about these"**, by beat. Say
+  **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
   in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
   `P8.mp4`) and say "I put my files in".
@@ -162,6 +168,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit the whole video: <path>" / "full edit: <path>" | the clean cut, a short plan for your yes, B-roll, polish, the storyboard, then Resolve |
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
+| "no critic" | a full edit without the critic's look before the storyboard |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |

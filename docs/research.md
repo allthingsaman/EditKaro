@@ -933,3 +933,35 @@ slow sound started early and could give the joke away; the sources say the sound
 after. **ClipKaro had already solved it** (its 2.7: a mood sound starts at most 0.1 s before its moment; the owner:
 "Clipkaro already doing that perfectly"), so EditKaro takes ClipKaro's timing (`sound_onset`), whooshes still peak
 into their word, and the playbook anchors a joke's sound on the word after the punchline.
+
+## 21. The editor that understands, phase 2: the critic before you (1.4.0, 13 Dec 2026)
+
+The owner's plan (`docs/plans/editor-that-understands.md`, deliverable 8; his go: "yes, commit it and start phase
+2"). Nothing new is installed: it reuses the storyboard's stills, YuNet and ClipKaro's blind-critic method.
+
+**What the critic looks at.** A saved video would cost a render, and Gemini may not see his own recordings (his
+decision), so the critic reads **pictures drawn like the storyboard's** (his frame with the zoom, the clip full screen
+or in its box, the text, the effects, the blur) at every change, near the end of every clip over 3 s (end cards and
+logos sit at a clip's edges), at least every 5 s, and as a strip of 6 pictures over 2 s where something moves. Under
+each picture: the words said within 1.5 s, so a mood or a wrong name can be judged against the words. doom-team (5:27):
+about 140 pictures, 9 sheets, about 3 minutes.
+
+**Blind, as ClipKaro's critic.** ClipKaro's lesson: an AI judge shown the planner's reasons or scores agrees with
+them. The critic sees what is on screen as facts (the clip's source title and channel from the asset library, its
+layout and length, the text, the zoom, the sound) and the plan the owner approved, never the planner's "what" or the
+judges' "why". ClipKaro runs 3 critics and keeps what 2 agree on; EditKaro runs one, and a second fresh one only on
+the serious problems that nothing else backs (cheaper: about 30 pictures instead of 140).
+
+**The kind decides how bad, not the critic.** The fixed list (deliverable 8: must / should / could) is in the code;
+the critic names the kind. Taste ("could") is never fixed by itself, as the plan's risk note asked ("too many small
+complaints").
+
+**Facts code measures.** Your face each minute and runs of clips (as `broll --place` counts them), a joke line under
+a full-screen clip and a described scene with too little picture (the reader's marks), the same source stretch twice
+(the asset and its offset), a film's title without its clip, text or a small picture over the face (YuNet on the
+frame under it), text at the frame's edge, purple cards. **Black or empty** is measured on the clip's own frames, not
+the drawn picture (a pop-up over a black clip would hide it): the first rule (average under 14 of 255 and flat)
+called doom-team's Vader duel black: a dark scene with only a red lightsaber, whose brightest spots reach 50-64 of 255;
+a real black frame stays under 24. So: black when even the brightest 0.1 % (softened) is under 24, empty when the
+brightest and darkest spots are within 10. A ring photo over the face is skipped when the ring is a wall of photos
+(meant to cover him, 1.1.3).

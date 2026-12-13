@@ -71,6 +71,10 @@ DEFAULT_SETTINGS = {
                                  # (before 1.3.0). "no plan, just edit" in a message: false for that video
     'sound_onset': 'moment',     # a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing);
                                  # "peak" = its loudest point just before the word (before 1.3.0)
+    # 1.4.0
+    'critic': True,              # a full edit: a fresh critic looks at pictures of the finished edit before you do
+                                 # (python run.py critic); false = straight to the storyboard. "no critic" in a
+                                 # message: false for that video
     # 0.8.0
     'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
                                   # the .srt files are always written

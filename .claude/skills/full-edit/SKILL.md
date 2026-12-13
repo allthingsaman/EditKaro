@@ -1,12 +1,12 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (1.3.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then B-roll, polish, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (1.4.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
 ---
 
-# The full edit (1.3.0)
+# The full edit (1.4.0)
 
-The same path every time, like an editing team: **clean cut → read → the plan, his yes → B-roll → polish →
-storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
+The same path every time, like an editing team: **clean cut → read → the plan, his yes → B-roll → polish → the
+critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
 commands run from the repo root (`python run.py ...`; `python3` on macOS/Linux).
 
 ## 0. What he said with his request
@@ -25,7 +25,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no blur" | `python run.py blur <project> --off` |
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
-| "no critic", "quick B-roll", "research deeply", "no Gemini" | not built yet (the plan in `docs/plans/editor-that-understands.md`, phases 2-3): keep the wish, say so in one line |
+| "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
+| "quick B-roll", "research deeply", "no Gemini" | not built yet (the researcher comes next): keep the wish, say so in one line |
 
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, cut.json, `cut --check`, `cut`.
@@ -98,15 +99,42 @@ editing** (Recommended) / **Change something**: he types what) plus `questions`,
 Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
 wanted, run `blur` in the background when no other heavy job runs, before `export`.
 
-## 4. B-roll, polish, the storyboard, Resolve
+## 4. B-roll, polish, the critic, the storyboard, Resolve
 1. **B-roll:** the `broll` skill. Its planner input now starts with THE PLAN and every line's `{mark}`: the planner
    follows them (a `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
 2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
    effects, sounds after the joke).
-3. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it").
-4. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
+3. **The critic (1.4.0)**, unless he said "no critic" (settings `"critic": false`): a fresh helper looks at
+   pictures of the finished edit before he does (no render), with the words said under each, and is never told why
+   anything was chosen.
+   ```
+   python run.py critic <project>            # about 3 minutes for 5 minutes of video; about 1.5k tokens a sheet
+   ```
+   Start one **`editkaro-critic`** helper per part, all at once, always fresh (prompt: the input's path; one part:
+   "Input: output/<project>/critic/r1/critic-input.txt"). If the helper type isn't available yet: a general helper
+   with "You are the EditKaro critic. Read .claude/agents/editkaro-critic.md; everything after its front matter is
+   your instructions. Input: <path>. Read only the input, its sheets, data/editing-playbook.md and CLAUDE.local.md;
+   run no commands." Never tell it the planner's or the judges' reasons, or what you expect it to find.
+   ```
+   python run.py critic <project> --check    # until no PROBLEM; then it lists what to fix and what goes to him
+   ```
+   - **A second look** when `--check` says a serious problem waits for one: `critic <project> --second`, one more
+     fresh helper on `critic/r1/second-input.txt`, then `--check` again. Two critics agree (or code measured it), or
+     it goes to his list.
+   - **Fix** each TO FIX line at its ids only, as the storyboard skill's change table does: another candidate, or
+     the trim in `picks.json` ("in"/"out": "start P12 1 s later"), `"removed_by_you": true`, a small picture beside
+     him (the item's `layout`), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
+     Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
+     praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
+   - **Round 2, the last:** `critic <project> --again` (only the pictures that changed, with their neighbours), one
+     fresh helper, `--check`. What is still open goes to his list; there is no round 3.
+   - Nothing to tell him yet: the storyboard page shows his list at the top ("I'm not sure about these", by beat).
+4. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it"). In your
+   message, name the critic's list in a line or two (how many, the serious ones).
+5. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
 
 ## Never
 - Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit").
 - Ask more than "Does this plan look right?" and two more questions; ask what you can decide.
 - Change a part of the plan he didn't point at.
+- Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; run a third critic round.
