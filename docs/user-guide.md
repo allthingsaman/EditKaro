@@ -97,6 +97,11 @@ They are big: Claude tells you the size and your free space and asks first:
   search, the downloads) starts before your yes. Don't want the plan? Say **"no plan, just edit"**: then two quick
   choices, the **direction** and the **opening** (as recorded, a stronger first line, or a **cold open**: a strong line
   from later plays first).
+- **Your hands and face** (1.6.0): while it looks at you, code also watches your hands and face, 10 times a second:
+  a heart you make with both hands (even a quick one), fists crossed on your chest, a thumbs up, a hand resting on your
+  heart, a hand on your face, a laugh, a big smile. The plan offers an effect where you made a heart or put a hand on
+  your heart ("hearts at 2:00?"), and the hearts come out of your hands exactly. Pointing and counting on your fingers
+  it leaves to Claude's eyes. Don't want it? Say **"no gesture effects"**.
 - Before you see it, **a fresh critic** (1.4.0) looks at pictures of the finished edit with your words under each:
   the wrong character, a black frame, text over your face, a clip over your punchline, a studio logo inside a clip, a
   grim clip under a joke, the same shot twice, your face gone too long, a clip much shorter than what you explain.
@@ -178,6 +183,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
+| "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |

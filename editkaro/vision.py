@@ -34,6 +34,14 @@ MODELS = {
     'siglip-vision': (SIGLIP_REPO + 'onnx/vision_model_int8.onnx', 'siglip2-vision_model_int8.onnx', '95 MB'),
     'siglip-text': (SIGLIP_REPO + 'onnx/text_model_int8.onnx', 'siglip2-text_model_int8.onnx', '283 MB'),
     'siglip-tokenizer': (SIGLIP_REPO + 'tokenizer.json', 'siglip2-tokenizer.json', '34 MB'),
+    # your face and hands (1.6.0, gestures.py): MediaPipe's hand models as the OpenCV model zoo converted them, and
+    # HSEmotion's expression model (as ClipKaro uses it); fixed versions (checked 2026-12-13)
+    'palm': ('https://huggingface.co/opencv/palm_detection_mediapipe/resolve/233e619dcea1759bf6de707b9b904fe30881ea55/'
+             'palm_detection_mediapipe_2023feb.onnx', 'palm_detection_mediapipe_2023feb.onnx', '4 MB'),
+    'hand': ('https://huggingface.co/opencv/handpose_estimation_mediapipe/resolve/4b2a0b446e5cf2f11fb6b2c7251091c035d2c1f7/'
+             'handpose_estimation_mediapipe_2023feb.onnx', 'handpose_estimation_mediapipe_2023feb.onnx', '4 MB'),
+    'expressions': ('https://raw.githubusercontent.com/sb-ai-lab/EmotiEffLib/af833487321c3efdcb1768a91a6c656a1986fdf6/'
+                    'models/affectnet_emotions/onnx/enet_b0_8_best_vgaf.onnx', 'enet_b0_8_best_vgaf.onnx', '16 MB'),
 }
 SAME_PERSON = 0.36            # SFace: two faces with a fingerprint likeness (cosine) at least this are one person
                               # (OpenCV's own threshold is 0.363)

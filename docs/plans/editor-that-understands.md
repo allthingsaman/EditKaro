@@ -9,7 +9,9 @@ built (1.3.0):** the reader, the plan before the edit, the funny-moments rules, 
 them. **Phase 2 is built (1.4.0):** the critic before you (`critic`, the `editkaro-critic` helper, the repair loop,
 its list on the storyboard). **Phase 3 is built (1.5.0):** the researcher (`broll --research`, the
 `editkaro-broll-researcher` helper, the subjects' pools, the source maps, Gemini by link with your key, the judges
-choosing a subject's places together). Next: phase 4, your face and hands.
+choosing a subject's places together). Phase 4 is built as 1.6.0 (your face and hands: code watches your hands 10
+times a second and your face 5; on doom-team it found your heart, the salute, both hands on your chest, two thumbs ups
+and your biggest grin, with nothing false). Next: phase 5, the test.
 
 **The goal, in your words:** give the same demo video (doom-team) to a new Claude window that knows only EditKaro, and
 get an edit about as good as the one we finished after seven rounds: the hook found and put first, the vibe read right,
@@ -425,6 +427,13 @@ phase 5, with everything built: your choice.)
 - **Risk:** false gestures (hands near the face): a gesture must hold for about half a second, and it is only a
   suggestion.
 - **Test:** doom-team: does it find the heart you made with your hands and your big laughs, and not much else?
+- **Built (1.6.0, 13 Dec 2026):** as planned, with one change: not the `mediapipe` package (on Windows it brings a
+  second OpenCV that clashes with EditKaro's) but MediaPipe's own two hand models as the OpenCV model zoo converted
+  them, run with what EditKaro already has. Hands 10 times a second (your heart lasted half a second, your fingers
+  touched for 0.2 s), the face 5. Pointing and counting on fingers stay with the reader's eyes (from the front they
+  look alike to code). **The test:** it finds the heart (only that one), the crossed-arm salute, both hands on your
+  chest, two thumbs ups and your biggest grin, nothing false; the three gestures you chose effects for are all found,
+  on the right lines (`docs/test.md`, 1.6.0).
 
 ### Phase 5: the test you asked for
 - doom-team edited from scratch in a new window, with nothing from this session, then compared with "v1 my edit

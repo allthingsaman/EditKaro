@@ -303,6 +303,9 @@ def make_input(pdir, quiet=False):
     mk = line_marks(pdir)
     if mk:
         out.insert(-1, marks_line())
+    from .gestures import hands_line                    # 1.6.0: where your hands made a heart, rested on your chest
+    if hands_line(pdir):
+        out.insert(-1, hands_line(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
     for ln, ws, a, b in rows:
@@ -364,12 +367,17 @@ def check(pdir, quiet=False):
             else:
                 it['at'] = got
     from .effects import DUR_RANGE, KINDS
+    from .gestures import found, where_for
     effect_ids = set()
+    hands = found(pdir) if plan.get('effects') else []
     for it in plan.get('effects') or []:
         name = it.get('id') or 'an effect'
         effect_ids.add(it.get('id'))
         if it.get('kind') not in KINDS:
             problems.append(f"{name}: kind must be one of {', '.join(KINDS)}")
+        if it.get('where') is None and where_for(it, hands):      # 1.6.0: from your hands, as code saw them
+            it['where'], m = where_for(it, hands)
+            notes.append(f"{name}: \"where\" {it['where']} from your hands ({m['kind']} at {fmt_ts(m['peak'])})")
         w = it.get('where')
         if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in w)):
             problems.append(f'{name}: "where" must be [x, y], shares of the picture (0-1): the spot in the recording')

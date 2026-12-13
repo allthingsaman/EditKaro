@@ -20,6 +20,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
 | "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
+| "no gesture effects" | 1.6.0: code doesn't look at your face and hands for this video (no heart, thumbs up or laugh marks, no effect suggestions from them) |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
@@ -387,6 +388,7 @@ missing; a sound you delete stays deleted). A mood your folder lacks gets EditKa
 ```
 python run.py read <project>                   # a picture of you per line + the marks code measures, for the reader
 python run.py read <project> --check           # joins the readers' parts, checks read/reader.json, a short summary
+python run.py gestures <project>               # 1.6.0: what code saw your hands and face do (read runs it; --again)
 python run.py brief <project> --check          # checks brief.json and prints the plan message
 python run.py brief <project> --approve --note "theek hai, start karo"   # your yes (your words kept)
 python run.py brief <project> --status         # no plan / written / approved / changed after your yes
@@ -396,7 +398,19 @@ the frame, at the line's loudest word; a long line one more every 5 s; a laugh i
 is), 21 on a sheet (`read/sheet-NN.jpg`). Next to each line's words code writes what it can measure for free:
 `[laughter 1.2 s]`, `[louder +2.0 dB]` (among the loudest tenth of your lines around there), `[pause 0.9 s before]`,
 `[fast]` / `[slow]`, `[looks away]` / `[no face]`. A 10-minute video: about 100 pictures, under a minute, about 6 sheets
-for Claude to read (about 1.5k tokens each). The **reader** helper reads them with the words and writes
+for Claude to read (about 1.5k tokens each).
+
+**Your face and hands (1.6.0).** `read` also looks at your hands 10 times a second and your face 5 times, along every
+kept stretch, and marks what you do: `[hands: heart 0.6 s]` (both hands curled into a heart, fingertips touching),
+`[fists at chest]` (arms crossed, a salute), `[thumbs up]` (or both hands), `[hand on chest]` (a flat hand resting on
+your heart, not a hand that talks), `[hand on face]`, `[laughing face]`, `[big smile]`, `[surprised face]`. Each
+gesture also gets its own picture on the sheets (a pink label), because a heart can last half a second and fall between
+the line's pictures. Where your hands were is kept (`read/face-hands.json`): an effect (hearts, a heartbeat) comes out
+of your hands without Claude guessing the spot, and the plan offers one where you made a heart or put a hand on your
+heart. Pointing and counting on fingers are left to the reader's own eyes. Time: about 0.4 s per second of recording
+the first time (a 10-minute video: about 4 minutes); after a change to the cut only the new stretches. Three small
+models, downloaded once (24 MB, all free to use): MediaPipe's hand models (as the OpenCV model zoo made them) and an
+expression model. "no gesture effects" (or `"gestures": false`) leaves it out. The **reader** helper reads them with the words and writes
 `read/reader.json`: what the video is and its mood, a mark on the lines that need one (a scene you describe, someone you
 introduce, a joke's setup and punchline, sarcasm, a sincere moment, an explanation, a list item ...), the openings worth
 offering, every person and film with what each moment needs (that exact scene, or footage in the video's mood), your
@@ -561,6 +575,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video |
 | `gemini_model` | `"gemini-4-hydrogen"` | 1.5.0: the Gemini model that makes the maps (free on Google's free tier) |
 | `gemini_model_busy` | `"gemini-3.8-flash"` | 1.5.0: when Google says the first model is too busy (it waits and asks again 3 times first), this one makes the map; `""`: none (the judges map it) |
+| `gestures` | `true` | 1.6.0: a full edit's reader also gets what code saw your hands and face do (a heart with your hands, a hand on your chest, thumbs up, a laugh), each with its own picture; effects come out of your hands. `false`: the reader's pictures alone. "no gesture effects" in a message: off for that video |
 | `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, at most 2 rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
 | `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |

@@ -67,9 +67,11 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **brand**: `false` switches the logo or outro off for this video.
 - **effects** (1.1.3, only when the owner asks for one, or a clear love/simp moment he leaves to you): an animation
   over the picture on V5: `{"id": "E01", "kind": "hearts" | "love" | "heartbeat", "anchor": {"line", "say"},
-  "where": [x, y] (the spot in the recording's own picture, shares of the width and height: look at a frame), "dur":
-  1.8}` (hearts: out of a heart made with his hands; love: pink edges and hearts bursting out to the sides; heartbeat:
-  a heart beating under his hand on his heart). No B-roll over it. A sound can start with it: an `sfx` item with
+  "where": [x, y] (the spot in the recording's own picture, shares of the width and height), "dur": 1.8}` (hearts:
+  out of a heart made with his hands; love: pink edges and hearts bursting out to the sides; heartbeat: a heart
+  beating under his hand on his heart). 1.6.0: the input's **YOUR HANDS** line lists where code saw his hands (a
+  heart, a hand on his chest, fists at his chest, with their spot): anchor the effect on that line and leave "where"
+  out, `--check` takes it from his hands; elsewhere, look at a frame. No B-roll over it. A sound can start with it: an `sfx` item with
   `"start": "E01"`. Vary the kind and the sound when there are several.
 - **A song at the end** (1.1.4): an `sfx` with `"align": "start"` (starts on its word) and `"whole": true` (plays
   whole, at most 20 s), and `"hold_end": {"until": "<its id>"}` holds the last frame until it ends.

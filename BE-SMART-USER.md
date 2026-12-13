@@ -121,6 +121,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "no critic" | A full edit without the critic's look before the storyboard (1.4.0) |
 | "quick B-roll" | A full edit with the plain clip search: no researchers (1.5.0; cheaper, fewer fan edits) |
 | "no Gemini" | The researchers' clips mapped by Claude's sheets alone, not by Gemini (1.5.0) |
+| "no gesture effects" | A full edit where code doesn't watch your hands and face: no hearts or heartbeats offered from your gestures (1.6.0) |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

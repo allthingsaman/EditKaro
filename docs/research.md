@@ -1048,3 +1048,70 @@ Sources: [Gemini video understanding](https://ai.google.dev/gemini-api/docs/vide
 [structured output](https://ai.google.dev/gemini-api/docs/structured-output),
 [pricing](https://ai.google.dev/gemini-api/docs/pricing) (all read 13 Dec 2026; the pages now open on
 aistudio.google.com/docs).
+
+## 23. The editor that understands, phase 4: your face and hands (1.6.0, 13 Dec 2026)
+
+The owner's plan (`docs/plans/editor-that-understands.md`, phase 4; his go: "yes, commit it and start phase 4"). The
+test he set: on doom-team, does it find the heart he made with his hands and his big laughs, and not much else?
+
+**Why code has to look, not only the reader.** The 1.3.0 reader gets one picture a line, at its loudest word. On
+doom-team it saw the crossed arms (L40) and the hand on the chest (L99), but not the heart: his hands rose into two
+half-hearts and met at his chest in about half a second (file 215.2-215.6 s), between two loud words. Looking five
+times a second along every kept stretch catches it.
+
+**The hands: MediaPipe's hand models, through the OpenCV model zoo, not the `mediapipe` package.** The plan said to
+check the package on Windows first (rule 1). PyPI, 13 Dec 2026: `mediapipe` 1.4.0 has a wheel for any Python 3 on
+Windows (so 3.13 is fine), but it requires `opencv-contrib-python`, `matplotlib` and `sounddevice`; a second OpenCV
+package next to EditKaro's `opencv-python` is the known clash (install.py already warns about the headless one), and
+the old `mp.solutions` hands API was removed after 0.10.30 (reports, Oct 2026), so the Python code would follow the
+newer Tasks API with its own model file. The OpenCV model zoo publishes the same two MediaPipe hand models converted to
+ONNX (Apache 2.0): a palm finder (`palm_detection_mediapipe_2023feb.onnx`, 3.9 MB, 192 x 192) and the 21 points of a
+hand (`handpose_estimation_mediapipe_2023feb.onnx`, 4.1 MB, 224 x 224), with a short Python demo of the steps between
+them (find the palms, turn each hand upright, read its points, turn them back). They run with onnxruntime, which
+EditKaro already has: **nothing new to install**, two small downloads (fixed versions on Hugging Face), the same place
+YuNet comes from. The palm finder's table of 2016 anchor points is MediaPipe's usual grid (24 x 24 x 2 and 12 x 12 x 6;
+rebuilt in five lines, the same to 3e-8). The demo's int8 versions are left out (the zoo warns they can be wrong).
+
+**No ready-made "heart" exists** in any hand model (MediaPipe's gesture recognizer knows 7: open palm, fist, pointing
+up, thumbs up and down, victory, "I love you"): the gestures are rules on the 21 points, written and tested on his
+recording (below).
+
+**The face: ClipKaro's expression model, as tested there.** HSEmotion's `enet_b0_8_best_vgaf` (EmotiEffLib, Apache 2.0,
+16 MB, a fixed version) on the YuNet face box grown by 12 %: 8 expressions, of which happiness and surprise are used;
+ClipKaro's tests set a strong laugh at happiness 0.95 (a broad smile reaches 0.9) and surprise at 0.85 (0.6 caught
+people mid-word).
+
+**The rules, set on his recording (13 Dec 2026).** All 327 kept seconds of doom-team at 10 pictures a second (3,277
+pictures), each candidate looked at by Claude on its picture. Distances are in face heights (the same in any framing),
+bends in degrees (the zoo demo's: about 0 straight, over 90 curled):
+- **heart:** two hands on both sides of the face's middle, below the chin, index and middle fingers curled, thumbs
+  fairly straight, and, somewhere in that half second, the index tips closer than 0.35. His heart: the hands rose as
+  two half-hearts (215.2-215.6 s in the file) and the tips touched for 0.2 s (0.10 and 0.14 apart). The curled pose
+  alone fires 8 times in the video (claws on "most powerful", hands that talk); with the touch, only the heart. At 5
+  pictures a second the touch would be caught only by luck: hence 10.
+- **fists at chest:** two fists (every finger over 130, the thumb bent) at the chest, held 0.8 s: the crossed-arm
+  salute only (2.6 s); a double thumbs up looks like two fists until the thumbs are checked.
+- **thumbs up:** a straight thumb pointing up, its tip the highest point of the hand, the four fingers curled, the
+  thumb stretched at least 0.25 (a real one: 0.27-0.31; a loose fist with the thumb on top: 0.17-0.23) and the thumb
+  and fingers inside the picture (hands cut off at the bottom edge were read as thumbs up; the wrist may be outside).
+- **hand on chest:** a flat hand (index to ring under 50) at least 0.9 below the chin (talking hands are 0.7-0.9),
+  nearly still (under 1 face height a second; talking hands move 1.2-3), fingers across the chest, not straight up
+  (pressed together, namaste) or down, held 1 s. Before these: about 100 hits; after: his two real ones.
+- **hand on face:** a hand above the chin within the face's width, held 0.4 s (his hand to his forehead).
+- **the face:** ClipKaro's thresholds; a face under 60 % of the video's usual face size is not his: the outro shows a
+  web page with actresses' photos, and one read happiness 0.96.
+- **Speed:** face finding was 45 of the 75 ms a picture; on a half-size picture 8 ms (his face is a third of the
+  picture's height). With the expression every 2nd picture, the whole reader step took 2 min 53 s for 5.5 minutes.
+
+**What code leaves to the reader's eyes.** Pointing at the camera and counting on fingers: from the front a finger
+pointed at the lens is foreshortened and looks like one held up, and "index out" fired 65 times in the video. The
+sound model heard no laughter in doom-team: his laughs there are his face (a grin at 3:07 read 0.98).
+
+Sources: [mediapipe on PyPI](https://pypi.org/project/mediapipe/),
+[MediaPipe setup for Python](https://developers.google.com/edge/mediapipe/solutions/setup_python),
+[mediapipe issue 6159 (Python 3.13 on Windows)](https://github.com/google-ai-edge/mediapipe/issues/6159),
+[the hands API removed](https://www.issoh.co.jp/md/tech/4386),
+[opencv/palm_detection_mediapipe](https://huggingface.co/opencv/palm_detection_mediapipe),
+[opencv/handpose_estimation_mediapipe](https://huggingface.co/opencv/handpose_estimation_mediapipe),
+[MediaPipe gesture recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/python),
+[EmotiEffLib](https://github.com/sb-ai-lab/EmotiEffLib) (all read 13 Dec 2026).

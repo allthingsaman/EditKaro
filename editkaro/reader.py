@@ -13,6 +13,9 @@ don't talk) gets one too. Next to each line's words code writes the marks it can
     [pause 0.9 s before]  a pause the viewer hears before the line
     [fast] / [slow]       words a second against this video's usual
     [looks away] / [no face]   from the line's picture
+    [hands: heart 0.6 s] [fists at chest] [thumbs up] [hand on chest] [hand on face]
+    [laughing face] [big smile] [surprised face]   1.6.0: your hands seen 10 times a second, your face 5
+                          (gestures.py); each gesture also gets its own picture, at its peak (a pink label)
 
 A reader helper (.claude/agents/editkaro-video-reader.md) reads the words, the marks and the sheets, and writes
 read/reader.json: what the video is and its mood, a mark for each line that needs one (a joke's punchline, a scene
@@ -40,6 +43,7 @@ LONG_LINE_S = 7.0                 # a line longer than this gets a picture every
 CHUNK_S = 5.0
 NET_S = 20.0                      # no picture for this long: one more (the clock as a safety net)
 NEAR_S = 1.0                      # a laugh's picture is skipped when another picture is this close
+HANDS_NEAR_S = 0.15               # a gesture's picture, unless another is this close (a heart lasts half a second)
 WORKERS = 3                       # ffmpeg grabs at once (each a 4K decode: a few hundred MB)
 
 # the marks code measures
@@ -167,10 +171,11 @@ def marks(facts, words, sounds=None):
 
 # ---------------------------------------------------------------- the pictures
 
-def picture_times(facts, words, timeline_total, laughs=()):
+def picture_times(facts, words, timeline_total, laughs=(), moments=()):
     """[(label, kind, raw second or None, clean second, line number)]: a picture at each line's loudest word, more
-    in long lines, one at a laugh, and the clock where 20 s pass without one. Raw seconds are where the recording
-    is read; a 'net' picture has only its clean second."""
+    in long lines, one at a laugh, one at the peak of each gesture code saw (1.6.0: moments with 'peak' and 'line'),
+    and the clock where 20 s pass without one. Raw seconds are where the recording is read; a 'net' or 'hands'
+    picture has only its clean second."""
     out = []
     for f in facts:
         ws = f['ws']
@@ -201,6 +206,10 @@ def picture_times(facts, words, timeline_total, laughs=()):
         if any(abs(p[3] - clean) < NEAR_S for p in out):
             continue
         out.append((f"L{host['n']} laugh", 'laugh', mid, clean, host['n']))
+    for m in moments:                                   # a gesture lasts a moment: its own picture, at its peak
+        if m.get('line') is None or any(abs(p[3] - m['peak']) < HANDS_NEAR_S for p in out):
+            continue
+        out.append((f"L{m['line']} {m['kind']}", 'hands', None, m['peak'], m['line']))
     out.sort(key=lambda p: p[3])
     net, prev = [], 0.0
     for p in out + [(None, 'end', None, timeline_total, None)]:
@@ -307,7 +316,13 @@ def make(pdir, quiet=False):
     sounds = load_json(pdir / 'sounds.json', {}) or {}
     mk = marks(facts, words, sounds)
     total = float(timeline['duration'])
-    pics = picture_times(facts, words, total, sounds.get('laughter') or [])
+    from . import gestures                               # 1.6.0: your hands 10 times a second, your face 5
+    seen = gestures.ensure(pdir, quiet=quiet)
+    found = gestures.moments(seen) if seen else []
+    for n, ms in gestures.marks_for(found, [(f['n'], f['a'], f['b']) for f in facts]).items():
+        mk.setdefault(n, []).extend(ms)
+    pics = picture_times(facts, words, total, sounds.get('laughter') or [],
+                         [m for m in found if m['kind'] not in gestures.FACES])
     d = read_dir(pdir)
     frames = d / 'frames'
     frames.mkdir(exist_ok=True)
@@ -335,7 +350,7 @@ def make(pdir, quiet=False):
             pic, ff = tile(fp)
             x, y = (k % COLS) * TW, (k // COLS) * (TH + LABEL_H)
             sheet.paste(pic, (x, y + LABEL_H))
-            colour = (255, 230, 120) if kind == 'line' else (140, 220, 255) if kind == 'laugh' else (170, 170, 170)
+            colour = {'line': (255, 230, 120), 'laugh': (140, 220, 255), 'hands': (255, 150, 210)}.get(kind, (170, 170, 170))
             dr.text((x + 4, y + 3), f'{label}  {fmt_ts(clean)}', fill=colour, font=font)
             name = f'sheet-{s0 // per + 1:02d}.jpg'
             on_sheet.setdefault(name, []).append(label)
@@ -365,7 +380,10 @@ def make(pdir, quiet=False):
     head.append(f"SOUND: {laughs} laugh(s) heard" + ('' if sounds.get('model') else ' (no sound model: laughs not measured)')
                 + f"; {len(sounds.get('music') or [])} stretch(es) of music")
     head.append('MARKS FROM CODE (hints, not answers): laughter, louder/quieter than the lines around, a pause before, '
-                'fast/slow, looks away / no face (from the line\'s picture)')
+                'fast/slow, looks away / no face (from the line\'s picture)'
+                + ('; your hands seen 10 times a second, your face 5: ' + gestures.KINDS_LINE + ' (each gesture has its '
+                   'own pink picture: check it there)' if seen else
+                   '' if gestures.on(pdir) else '; (face and hands not looked at: "gestures": false)'))
 
     def row(f):
         text = ' '.join(words[k]['w'] for k in f['ws'])
@@ -376,7 +394,7 @@ def make(pdir, quiet=False):
     parts = d / 'parts'
     shutil.rmtree(parts, ignore_errors=True)
     sheet_list = 'SHEETS (output/' + pdir.name + '/read/; each picture is labelled with its line and clean time: yellow = the ' \
-        'line\'s strongest moment, b/c = later in a long line, blue = a laugh, grey = the clock, no line): ' + \
+        'line\'s strongest moment, b/c = later in a long line, blue = a laugh, pink = a gesture code saw, grey = the clock, no line): ' + \
         '; '.join(f"{k}: {v[0]}..{v[-1]}" for k, v in on_sheet.items())
     if total <= PART_MIN * 60 * 1.3:
         body = head + [sheet_list, '', 'LINES (clean time)'] + [row(f) for f in facts]
@@ -398,7 +416,7 @@ def make(pdir, quiet=False):
                 + f'\nWRITE: output/{pdir.name}/read/parts/read-part-{k + 1:02d}.json\n', encoding='utf-8')
         out.write_text('\n'.join(head) + f'\n(long video: {n_parts} parts in read/parts/)\n', encoding='utf-8')
     save_json(d / 'marks.json', {'built': timeline.get('built'), 'marks': {str(k): v for k, v in mk.items()},
-                                 'sheets': on_sheet})
+                                 'sheets': on_sheet, 'moments': found})
     if not quiet:
         print(f'-> {len(sheets)} sheet(s) in {d}/ (about {len(sheets) * 1.55:.0f}k tokens to read), '
               f'{sum(1 for f in facts if f["n"] in mk)} lines with marks')

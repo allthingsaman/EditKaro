@@ -1,9 +1,9 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (1.5.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (1.6.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
 ---
 
-# The full edit (1.5.0)
+# The full edit (1.6.0)
 
 The same path every time, like an editing team: **clean cut → read → the plan, his yes → research and B-roll →
 polish → the critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
@@ -28,6 +28,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
+| "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
 ## 1. The clean cut
@@ -40,7 +41,10 @@ python run.py read <project>
 ```
 A picture of him per line (face and hands, at the line's loudest word), and the marks code measures (laughter,
 louder, a pause, fast/slow, looks away), in `read/read-input.txt` (or `read/parts/read-part-NN.txt`) with
-`read/sheet-NN.jpg`. Under a minute for a 10-minute video; about 1.5k Claude tokens a sheet. Start one
+`read/sheet-NN.jpg`. 1.6.0: code also looks at his hands 10 times a second and his face 5 (a heart with both hands,
+fists at his chest, thumbs up, a hand resting on his chest, a hand on his face; a laugh, a big smile): marks on the
+lines and a pink picture at each gesture; about 0.4 s per second of recording the first time (a 10-minute video: about
+4 minutes; in the background), then only new stretches after a change to the cut. About 1.5k Claude tokens a sheet. Start one
 **`editkaro-video-reader`** helper per part, all at once (prompt: "Input: output/<project>/read/read-input.txt").
 If the helper type isn't available yet: a general helper with "You are the EditKaro video reader. Read
 .claude/agents/editkaro-video-reader.md; everything after its front matter is your instructions. Input: <path>". Then
@@ -89,6 +93,8 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
 ```
 python run.py brief <project> --check    # until no PROBLEM; it prints the plan message
 ```
+1.6.0: a `NOTE` names a heart with his hands or a hand on his chest code saw where the plan has no effect ("an effect
+(hearts) there?"): add it to `effects` when the reader confirmed the gesture, or leave it (a hint, never a must).
 Show the printed message **as it is**, then ask in ONE AskUserQuestion call: "Does this plan look right?" (**Yes, start
 editing** (Recommended) / **Change something**: he types what) plus `questions`, if any. His answer:
 
@@ -109,7 +115,8 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
 2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
-   effects, sounds after the joke).
+   effects, sounds after the joke). 1.6.0: an effect at a line where code saw his hands needs no "where": `polish
+   --check` takes it from his hands (its YOUR HANDS line).
 3. **The critic (1.4.0)**, unless he said "no critic" (settings `"critic": false`): a fresh helper looks at
    pictures of the finished edit before he does (no render), with the words said under each, and is never told why
    anything was chosen.

@@ -8,6 +8,7 @@
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md
     python run.py read <project>               a full edit: pictures of you line by line, for the reader (1.3.0; --check)
+    python run.py gestures <project>           your face and hands: what code saw you do (1.6.0; read runs it)
     python run.py brief <project> --check      the plan you approve before a full edit (1.3.0; --approve)
     python run.py critic <project>             a full edit: a fresh critic checks pictures of the edit before you (1.4.0)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
@@ -65,6 +66,7 @@ COMMANDS = {
     'studio': 'editkaro.studio',
     'storyboard': 'editkaro.storyboard',
     'read': 'editkaro.reader',
+    'gestures': 'editkaro.gestures',
     'brief': 'editkaro.brief',
     'critic': 'editkaro.critic',
     'look': 'editkaro.look',

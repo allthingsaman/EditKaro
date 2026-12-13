@@ -150,7 +150,23 @@ def check(pdir, brief=None, quiet=False):
     if not quiet:
         for p in problems:
             print(f'PROBLEM {p}')
+        for n in effect_notes(pdir, brief, info):
+            print(f'NOTE {n}')
     return brief, problems, words, info
+
+
+def effect_notes(pdir, brief, info):
+    """1.6.0: a heart with his hands, a hand on his chest that code saw and the plan has no effect for: offered (a
+    NOTE, never a problem: the reader and the owner decide)."""
+    from .gestures import EFFECT_FOR, found, label
+    planned = {_num(e.get('line')) for e in brief.get('effects') or []}
+    out = []
+    for m in found(pdir):
+        if m['kind'] in EFFECT_FOR and not planned & set(m.get('lines') or []):
+            line = f"L{m['line']}"
+            out.append(f"code saw {label(m)} at {line} ({_at(info, line)}): an effect ({EFFECT_FOR[m['kind']]}) "
+                       "there? The plan has none")
+    return out
 
 
 def _at(info, line_id):

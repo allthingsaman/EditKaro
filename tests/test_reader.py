@@ -99,10 +99,18 @@ class ReaderInput(unittest.TestCase):
             tiny_video(Path(d) / 'raw.mp4', 60)
             (pdir / 'project.json').write_text(json.dumps({'name': 'p', 'genre': 'talking-head',
                                                            'wishes': ['it is a funny parody']}))
-            with mock.patch('builtins.print'):
+            heart = {'kind': 'heart', 'a': 20.5, 'b': 21.1, 'peak': 20.8, 'where': [0.5, 0.8], 'f': 20.8}
+            with mock.patch('builtins.print'), mock.patch('editkaro.gestures.ensure', return_value=[{'t': 0}]), \
+                    mock.patch('editkaro.gestures.moments', return_value=[heart]):   # 1.6.0 (the models: test_gestures)
                 n = rd.make(pdir)
             self.assertEqual(n, 1)
             text = (pdir / 'read' / 'read-input.txt').read_text(encoding='utf-8')
+            self.assertIn('your hands seen 10 times a second', text)
+            self.assertRegex(text, r'L5 .*\[[^]]*hands: heart 0\.6 s')
+            self.assertIn('pink = a gesture', text)
+            mk = json.loads((pdir / 'read' / 'marks.json').read_text(encoding='utf-8'))
+            self.assertIn('L5 heart', [x for v in mk['sheets'].values() for x in v])
+            self.assertEqual(mk['moments'][0]['line'], 5)
             self.assertIn('THE OWNER SAID', text)
             self.assertIn('"it is a funny parody"', text)
             self.assertIn('SHEETS', text)

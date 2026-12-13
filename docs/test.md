@@ -34,6 +34,40 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## 1.6.0: your face and hands (doom-team, then your next video)
+
+How Claude tested it: 20 new tests (made-up hands for every gesture and the things that look like one: curled hands
+that never touch, a loose fist, a hand cut off by the picture's edge, a flat hand that talks, hands pressed together,
+a photo of a face on a screen behind you; the hold; the lines a gesture spans; only new stretches measured after a
+change to the cut; polish's "where"; the plan's suggestion). Then your own doom-team recording, all 5.5 minutes, on a
+scratch copy (`output/hands-test`; your doom-team folder is untouched): the hand points 10 times a second, looked at
+by Claude on the pictures, and the rules set on what was really there.
+- **What it finds** (with the line it puts the mark on):
+
+| Time | Mark | What you did |
+|---|---|---|
+| 0:40 | thumbs up (L15) | a thumbs up by your face ("like dena to banta hai") |
+| 0:50 | hand on chest (L21-22) | your hand on your heart |
+| 1:26 | fists at chest (L39-40) | the crossed-arm salute, held into "Wanda forever" |
+| 2:00 | **hands: heart** (L49) | **the heart with your hands** (your fingers touched for 0.2 s) |
+| 3:07 | laughing face (L75) | your biggest grin |
+| 3:53 | thumbs up, both hands (L86) | two thumbs up |
+| 4:19 | hand on chest (L99) | "apne dil ki bhi sunna" |
+
+  The three gestures you chose effects for in your accepted edit (hearts, love, heartbeat) are all there, on the
+  right lines. No false ones after the rules were set; on the way, Claude saw and fixed these: a photo of an actress on
+  your outro screen read as "happy" (faces smaller than yours are now left out), hands cut off at the bottom of the
+  picture read as thumbs up, a loose fist read as a thumbs up (the thumb must be stretched), talking hands and hands
+  pressed together read as a hand on the chest (it must rest low and still, fingers across the chest).
+- **What it leaves to Claude's eyes:** pointing at the camera and counting on fingers (from the front, code can't tell
+  them apart), and a raised hand. The sound model heard no laughter in doom-team: your laughs here are your face.
+- **Time:** the whole reader step, pictures included, took 2 min 53 s for 5.5 minutes of recording.
+- [ ] 👀 **The pink pictures:** `output/hands-test/read/sheet-02.jpg` shows "L39 fists at chest" and "L49 heart". Is
+  that the moment you meant?
+- [ ] 🧪 **Your next full edit:** the plan should offer hearts where you make a heart with your hands, and the hearts
+  should come out of your hands. "no gesture effects" turns it off for one video.
+- [ ] 🧪 **The big test, at the end:** doom-team edited again from scratch in a fresh window, with every phase.
+
 ## 1.5.0: the researcher (a small copy of doom-team; the big test once every phase is built)
 
 How Claude tested it: 31 new tests (the subjects, the researchers' inputs and the check of their answers, the pools
@@ -89,8 +123,8 @@ the Phoenix over the Earth, the fight with Vuk).
   now); a repeat search downloads new sources instead of reusing the video's pool; an X-Men: Apocalypse clip still
   takes a Jean Grey slot (its title names her; the judges turned it down); the researchers did 5-6 web searches where
   4 are allowed.
-- [ ] 🍪 **Your YouTube login file has run out** (YouTube asked for its check once, during the Sinners search):
-  export the cookies again (docs/user-guide.md, "YouTube asks you to sign in", about 2 minutes).
+- [x] ✅ **Your YouTube login file had run out** (YouTube asked for its check once, during the Sinners search): you
+  exported it again (13 Dec, D:\Downloads); Claude put it in EditKaro's folder and a YouTube download worked with it.
 - [ ] 🧪 **The big test, at the end** (your choice: once phases 4 and 5 are built, everything tested at once): doom-team
   without your 11 links, with and without Gemini, compared with your accepted edit and the edit before these phases.
 - [ ] 👀 **The 5 clips it found:** `python run.py storyboard research-smoke` (or ask Claude to show you the stills).

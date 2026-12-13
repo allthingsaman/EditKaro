@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.6.0 (2026-12-13): the editor that understands, phase 4: your face and hands
+The owner's plan (`docs/plans/editor-that-understands.md`, phase 4). His go: "yes, commit it and start phase 4".
+- **Code watches your hands and face** while the reader looks at you (`python run.py read <project>` runs it;
+  `python run.py gestures <project>` shows what it saw). Your hands 10 times a second, your face 5, along every kept
+  stretch of the recording. Until now the reader saw one picture a line, at its loudest word, and missed a heart made
+  in half a second between two loud words. Marks next to the words: `[hands: heart 0.6 s]` (both hands curled into a
+  heart, fingertips touching), `[fists at chest]` (arms crossed, a salute), `[thumbs up]` (or both hands), `[hand on
+  chest]` (a flat hand resting low and still on your heart: a hand that talks doesn't count), `[hand on face]`,
+  `[laughing face]`, `[big smile]`, `[surprised face]`. Each gesture gets its own picture on the reader's sheets, at
+  its peak (a pink label); a gesture held across two lines marks both. Pointing and counting on fingers stay with the
+  reader's eyes (from the front, code can't tell them apart).
+- **Effects come out of your hands.** Where your hands were is kept: polish's input lists them (YOUR HANDS), and an
+  effect anchored there gets its "where" from them (`polish --check` says so) instead of Claude guessing from a frame.
+  The plan's check offers an effect where you made a heart or put a hand on your heart and the plan has none ("an
+  effect (hearts) there?": a NOTE, never a must).
+- **Nothing new to install:** MediaPipe's palm finder and hand points, as the OpenCV model zoo converted them (Apache
+  2.0, 8 MB), run with onnxruntime, which EditKaro has; the `mediapipe` package itself would bring a second OpenCV
+  that clashes with EditKaro's. The expression model is ClipKaro's (HSEmotion, Apache 2.0, 16 MB), with its tested
+  thresholds. Faces smaller than your usual face are not yours (a photo on a screen behind you read as happy).
+- **Time:** about 0.4 s per second of recording the first time (5.5 minutes in about 2; a 10-minute video about 4),
+  on the graphics card's decoder and the processor; kept per stretch, so after a change to the cut only the new
+  stretches are looked at. Face finding on a half-size picture (45 ms -> 8 ms a picture).
+- **The switch:** settings or project.json `"gestures": false`, or "no gesture effects" in a message.
+- **Tested on doom-team** (his own recording, 5.5 minutes, 13 Dec 2026): it found the heart he made with his hands
+  (the only heart it reports; his hands met for 0.2 s), the crossed-arm salute, both times he put a hand on his chest,
+  two thumbs ups (one with both hands) and his biggest grin; nothing false after the rules were set. All three gestures
+  he chose effects for in his accepted edit are found, with their lines. Details: `docs/research.md` (section 23),
+  `docs/test.md` (1.6.0).
+- The reader helper reads the new marks and checks each on its pink picture; the full-edit and polish skills say
+  where the NOTEs and the "where" come from. The ring and the wall of photos where you list several faces (the plan's
+  storyboard idea for this phase) were already built (1.1.1, 1.1.3) and planned by the B-roll planner.
+- 20 new tests (`tests/test_gestures.py`: made-up hands for every gesture and its near misses, the hold, the lines,
+  measuring only new stretches, polish's "where", the plan's NOTE, the reader's pink picture).
+
 ## 1.5.0 (2026-12-13): the editor that understands, phase 3: the researcher
 The owner's plan (`docs/plans/editor-that-understands.md`, deliverables 3, 4 and 7). His go: "yes, commit it and start
 phase 3".

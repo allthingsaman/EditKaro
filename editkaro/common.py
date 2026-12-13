@@ -83,6 +83,10 @@ DEFAULT_SETTINGS = {
                                  # "gemini" key; false = Claude's sheets alone. "no Gemini" in a message
     'gemini_model': 'gemini-4-hydrogen',   # the Gemini model that maps them (free on Google's free tier)
     'gemini_model_busy': 'gemini-3.8-flash',   # ... asked when that one stays busy ("" = none)
+    # 1.6.0
+    'gestures': True,            # a full edit: code looks at your face and hands 5 times a second (a heart with your
+                                 # hands, a hand on your chest, a laugh) for the reader and the effects; false = the
+                                 # reader's pictures alone. "no gesture effects" in a message: false for that video
     # 0.8.0
     'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
                                   # the .srt files are always written
