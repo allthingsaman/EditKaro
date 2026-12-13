@@ -1,4 +1,4 @@
-"""1.7.0: moving graphics: the pages filled in (size, length, colours, font, words), where each sits (away from his
+"""2.0.0: moving graphics: the pages filled in (size, length, colours, font, words), where each sits (away from his
 face, above the logo and a pop-up), polish.json's check, the pictures kept between builds, a long topic tag cut into
 its arrival, one held picture and its leaving, the build onto V6 with its click sounds, Resolve's sixth track, the
 engine's quiet switches, and (when the engine is installed) one real render: see-through pictures."""
@@ -327,7 +327,7 @@ class OnV6(Drawn):
 
 
 class WordsBehindHisHead(unittest.TestCase):
-    """1.7.0 step 4: big words behind his head, cut around him with the background blur's outline."""
+    """2.0.0 step 4: big words behind his head, cut around him with the background blur's outline."""
 
     def test_where_and_in_which_colour(self):
         import numpy as np

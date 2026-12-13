@@ -1,4 +1,4 @@
-"""1.7.0: learn from your finished edit in DaVinci Resolve.
+"""2.0.0: learn from your finished edit in DaVinci Resolve.
 
     python run.py learn <project>                 compare your timeline in Resolve ("v1 my edit", saved with Workspace >
                                                   Scripts > EditKaro save my edit) with EditKaro's own ("v0 EditKaro -

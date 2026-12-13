@@ -6,7 +6,7 @@
     python run.py critic <project> --second          a second, fresh look where only one critic saw a serious problem
     python run.py critic <project> --skip X3 --why "..."   a fix Claude won't make (it goes against the plan or your
                                                      words): it goes to your list instead
-    python run.py critic <project> --again           the next round: new pictures only where the edit changed (1.7.0:
+    python run.py critic <project> --again           the next round: new pictures only where the edit changed (2.0.0:
                                                      while the score is under 9.5, at most 3 rounds of fixes)
     python run.py critic <project> --stop            stop the rounds now ("enough, show me"): what is open goes to you,
                                                      with the score
@@ -21,7 +21,7 @@ approved plan and your rules, and never the planner's or the judges' reasons (th
 lesson). Code measures what it can and hands it over as facts: your face on screen each minute, long runs of clips, a
 joke under a full-screen clip, a described scene with a short clip or none, the same stretch of a source twice, a
 film's title without its clip, text over your face or cut off at the edge, black or empty pictures, purple cards left;
-1.7.0: a cut inside a word, a busy minute of sounds, music not lower under your voice, a long stretch with nothing
+2.0.0: a cut inside a word, a busy minute of sounds, music not lower under your voice, a long stretch with nothing
 new on screen.
 
 A "must fix" stands when code measured it or a second fresh critic saw it too (`--second`); otherwise it goes to you.
@@ -29,7 +29,7 @@ Claude fixes the must and should problems with the usual steps (plan.json, the p
 --place` and `polish --build`), and `--again` looks only at what changed. "Could fix" is taste: listed for you, never
 changed by itself.
 
-1.7.0, the score (the owner's rule: an edit is fixed until it scores 9.5): after each round code adds up the problems
+2.0.0, the score (the owner's rule: an edit is fixed until it scores 9.5): after each round code adds up the problems
 still open into a score out of 10 for each of six areas (the cut, the sound, B-roll, the picture and graphics, the
 story and the opening, your rules). Every area starts at 10; a must costs 3 points, a should 1 (half when the critic
 isn't sure, or only one critic saw a must), taste nothing; in a video longer than 10 minutes each costs that much per
@@ -93,13 +93,13 @@ KINDS = {
     'clip_too_short': ('should', 'a clip much shorter than its explanation, or a described scene with no picture'),
     'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
-    'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 1.7.0
-    'slow_start': ('should', 'the opening takes long to get to the point'),                       # 1.7.0
+    'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 2.0.0
+    'slow_start': ('should', 'the opening takes long to get to the point'),                       # 2.0.0
     'random_zoom': ('could', 'a zoom that feels random'),
     'sound_too_much': ('could', 'a sound that may be too much'),
     'effect_idea': ('could', 'a place where an effect would help'),
     'other': ('could', 'anything else worth a look'),
-    # 1.7.0: measured by code only (they come to the critic as facts)
+    # 2.0.0: measured by code only (they come to the critic as facts)
     'cut_in_word': ('must', 'a cut inside a word'),
     'too_many_sounds': ('should', 'too many sounds in one minute'),
     'music_too_loud': ('should', 'the music not lower under his voice'),
@@ -107,7 +107,7 @@ KINDS = {
 }
 SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two critics naming either agree
 
-# 1.7.0, the score (the owner's rule, 13 Dec 2026: an edit scores itself and is fixed until it reaches 9.5). Each kind
+# 2.0.0, the score (the owner's rule, 13 Dec 2026: an edit scores itself and is fixed until it reaches 9.5). Each kind
 # belongs to one of six areas; code adds up what is still open (the critic gives kinds, never a number: an AI judge's
 # 1-10 is poorly calibrated, a fixed list with weights added up by code can be traced: docs/research.md, section 27).
 AREAS = {
@@ -233,7 +233,7 @@ def on_screen(pdir, timeline, t, index):
             out.append(f"effect {it.get('id')} {str(it.get('label') or '').split(' ', 1)[-1]}")
             ids.append(it.get('id'))
             sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
-    for it in tr.get('V6') or []:                       # 1.7.0: a moving graphic
+    for it in tr.get('V6') or []:                       # 2.0.0: a moving graphic
         if _covers(it, f):
             out.append(f"graphic {it.get('id')} {it.get('graphic') or ''}".rstrip())
             ids.append(it.get('id'))
@@ -280,7 +280,7 @@ def tile_times(timeline, beat_list):
         a, b = _span(it, fps)
         strips.append((it.get('id') or 'effect', a, min(b, a + STRIP_S)))
     seen = set()
-    for it in sorted(timeline['tracks'].get('V6') or [], key=lambda x: x['rec_f']):   # 1.7.0: a graphic's arrival
+    for it in sorted(timeline['tracks'].get('V6') or [], key=lambda x: x['rec_f']):   # 2.0.0: a graphic's arrival
         if it.get('id') not in seen:
             seen.add(it.get('id'))
             a, b = _span(it, fps)
@@ -647,7 +647,7 @@ def measure(pdir, timeline, tiles, quiet=False):
             flagged.add(id(it))
             add('black_or_empty', t, t, f"{it.get('plan')} {side} a{' black' if what == 'black' else 'n empty'} frame at "
                 f"{fmt_ts(t)}", 'another stretch of that clip (a moment later or earlier), or drop it', [it.get('plan')])
-    # 1.7.0 (the score): the cut, the sound and the pace, measured
+    # 2.0.0 (the score): the cut, the sound and the pace, measured
     from .common import settings
     from .polish import SOUNDS_BUSY, SOUNDS_PER_MIN, SOUND_WINDOW_S, STILL_NOTE_S, busiest, change_times, still_stretches
     from .qa import cuts_inside_words
@@ -791,7 +791,7 @@ def make(pdir, rnd=1, quiet=False):
     for old in list(d.glob('*.json')) + list(d.glob('*.txt')) + list(d.glob('*.jpg')):
         old.unlink()
     shutil.rmtree(d / 'parts', ignore_errors=True)
-    if rnd > 1:                                           # 1.7.0: the list as the round before left it (with the
+    if rnd > 1:                                           # 2.0.0: the list as the round before left it (with the
         save_json(d / 'before.json', load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {})   # skips), for merge
     tiles = make_tiles(pdir, timeline)
     draw_tiles(pdir, timeline, tiles, quiet)
@@ -849,7 +849,7 @@ def make(pdir, rnd=1, quiet=False):
     return len(packets)
 
 
-# ---------------------------------------------------------------- 1.7.0: the score and the rounds
+# ---------------------------------------------------------------- 2.0.0: the score and the rounds
 
 def rounds_cfg(pdir=None):
     """(min_score, max_fix_rounds) from the settings; project.json's own (this video only) come first."""
@@ -944,7 +944,7 @@ def _seconds(pdir):
 
 def owner_score(pdir):
     """The critic's last score for the storyboard and posting: {'line', 'total', 'min', 'under', 'round', 'final'}, or
-    None (no critic yet, or a review from before 1.7.0)."""
+    None (no critic yet, or a review from before 2.0.0)."""
     doc = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
     sc = doc.get('score')
     if not sc:
@@ -1029,7 +1029,7 @@ def merge(pdir, quiet=False):
     d = cdir(pdir, rnd)
     timeline = load_json(Path(pdir) / 'timeline.json', {}) or {}
     least, most = rounds_cfg(pdir)
-    last = rnd >= 1 + most                                # 1.7.0: round 1, then at most "max_fix_rounds" more
+    last = rnd >= 1 + most                                # 2.0.0: round 1, then at most "max_fix_rounds" more
     packets = load_json(d / 'packets.json', {}) or {}
     tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
     by_n = {tl['n']: tl for tl in tiles}
@@ -1089,7 +1089,7 @@ def merge(pdir, quiet=False):
                        x.get('sure', True), beat=tl['beat'])
             if it['how_bad'] == 'could':
                 for_you.append(it)
-            elif it['how_bad'] == 'must' and last:        # 1.7.0: no second look in the last round: on his list,
+            elif it['how_bad'] == 'must' and last:        # 2.0.0: no second look in the last round: on his list,
                 it['note'] = 'one critic saw it in the last round, not checked twice'   # costing half a should
                 items.append(it)
             elif it['how_bad'] == 'must':
@@ -1181,7 +1181,7 @@ def skip(pdir, xid, why):
     it['note'] = f'not changed: {why}'
     doc['for_you'] = (doc.get('for_you') or []) + [it]
     doc.setdefault('skipped', []).append(xid)
-    least, most = rounds_cfg(pdir)                        # 1.7.0: a skip costs nothing: the score may be reached now
+    least, most = rounds_cfg(pdir)                        # 2.0.0: a skip costs nothing: the score may be reached now
     rnd = doc.get('round') or 1
     settle(doc, _seconds(pdir), rnd, rnd >= 1 + most, least)
     save_json(p, doc)
@@ -1224,7 +1224,7 @@ def report(pdir, doc):
           f"should), {len(pend)} waiting for a second look, {len(mine)} for the owner to look at"
           + (f", {len(doc.get('done') or [])} fixed" if doc.get('done') else ''))
     sc = doc.get('score')
-    if sc:                                                # 1.7.0
+    if sc:                                                # 2.0.0
         hist = ' -> '.join('%.1f' % h['total'] for h in doc.get('scores') or [])
         print(f"   SCORE {score_line(sc)}" + (f'  (round by round: {hist})' if '->' in hist else '')
               + ('  (before the second look)' if pend else ''))
@@ -1268,7 +1268,7 @@ def main():
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--check', action='store_true', help="check the critic's review(s) and merge them")
     g.add_argument('--second', action='store_true', help='a second look where only one critic saw a serious problem')
-    g.add_argument('--again', action='store_true', help='the next round: only the pictures that changed (1.7.0: while '
+    g.add_argument('--again', action='store_true', help='the next round: only the pictures that changed (2.0.0: while '
                    'the score is under "min_score", at most "max_fix_rounds" rounds of fixes)')
     g.add_argument('--stop', action='store_true', help='stop the rounds now: what is open goes to his list, with the score')
     g.add_argument('--skip', metavar='ID', help='a fix not made: it goes to his list (with --why)')

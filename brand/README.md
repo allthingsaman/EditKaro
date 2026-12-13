@@ -11,7 +11,7 @@ Put the files right in this folder:
 | `logo.png` | your logo (a PNG with a see-through background looks best; JPG and WebP work). A logo that is a picture with its own background (a square channel picture) is made round, as in ClipKaro; `"logo_shape": "square"` in settings leaves it as it is |
 | `outro.mp4` | your outro, 5-20 s (YouTube's end screen needs 5-20 s) |
 | `fonts/` | a `.ttf` or `.otf` font for the pop-ups (a Bold one is used first). Hindi text needs a font with Hindi letters; without one, EditKaro uses its own |
-| `colours.json` | your colours (1.7.0): `{"background": "#1D1B3A", "text": "#FFFFFF", "accent": "#E63946", "accent2": "#2EC4B6"}`. Easiest: ask Claude, or `python run.py colours <project> --suggest` (from your logo or your room) and `--pick` |
+| `colours.json` | your colours (2.0.0): `{"background": "#1D1B3A", "text": "#FFFFFF", "accent": "#E63946", "accent2": "#2EC4B6"}`. Easiest: ask Claude, or `python run.py colours <project> --suggest` (from your logo or your room) and `--pick` |
 
 ## Several channels
 One folder per channel, named after it, each with its own files (the same way ClipKaro keeps them):

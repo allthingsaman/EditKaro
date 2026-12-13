@@ -29,7 +29,7 @@ writes the changes and builds a 540p preview in the background (Undo is one clic
    proposed again). Keep rules few (about 40 at most): merge similar ones; when two disagree, ask.
 5. The planners read `rules.md` (the RULES line of `broll --plan` and `polish` input; the `edit-video` skill for takes);
    decisions name the rule they followed ("rule R2").
-6. 1.7.0: rules also come from his finished timeline in Resolve (`python run.py learn <project>`, the edit-video skill,
+6. 2.0.0: rules also come from his finished timeline in Resolve (`python run.py learn <project>`, the edit-video skill,
    step 7): the same round, with `learn <project> --add N` instead of `--rules --add` (the reason goes in by itself).
 
 ## 3. B-roll wishes (studio/for-claude.json)

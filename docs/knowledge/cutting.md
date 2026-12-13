@@ -458,7 +458,7 @@ only one source gives.
 - Attention slumps around items 5-7 (anecdotal); a break of 10-25 s every 2-3 items (one source); a "final stretch"
   hook before the top 3; the #1 restates the criteria with the strongest proof. Countdown order is the default.
 
-## N. Moving graphics and the pace (13 December 2026, for 1.7.0)
+## N. Moving graphics and the pace (13 December 2026, for 2.0.0)
 
 The playbook's rules 36-37 (the sound numbers are in `sound.md`, S2-S5). The motion and beat numbers come from the
 tools a second AI-editing guide installs (read only; `docs/ideas-from-ai-editor-guide-2.md`), checked against
@@ -490,11 +490,11 @@ creator-education pages on pace.
 - **Zoom size:** 10-20 % (a zoom-tool guide) versus 15-25 % (another guide); the playbook keeps 110-120 %.
 - **Lists:** tease #1 early (three guides) versus "numbered lists hurt retention" (a marketing site, seen only in a search summary). The playbook teases one item, never the #1 reveal itself.
 - **Moving the subject sideways during a punch-in:** adds variety (a tutorial on hiding jump cuts) but moves the eye (eye-trace rule). Keep the shift small.
-- **How often something new on screen:** every 2-4 s (short-video advice, a channel analysis of "every 4 seconds") versus every 30-45 s or even 90-120 s for a long talking stretch (other creator pages). EditKaro only notes 45 s with nothing new (1.7.0, `still_note_s`); his face stays the main picture (rule 12a).
+- **How often something new on screen:** every 2-4 s (short-video advice, a channel analysis of "every 4 seconds") versus every 30-45 s or even 90-120 s for a long talking stretch (other creator pages). EditKaro only notes 45 s with nothing new (2.0.0, `still_note_s`); his face stays the main picture (rule 12a).
 
 ## Sources actually read
 
-13 December 2026 (section N, 1.7.0): the second AI-editing guide's motion and sound tools (read only, earlier that
+13 December 2026 (section N, 2.0.0): the second AI-editing guide's motion and sound tools (read only, earlier that
 day); search summaries of creator-education pages on pattern interrupts and retention editing (a glossary of creator
 terms, two retention-editing guides, an agency's newsletter, a channel analysis); `docs/research.md` section 26.
 

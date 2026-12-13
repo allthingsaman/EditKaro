@@ -17,8 +17,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 |---|---|
 | "the film is Ramayana (2026)" | project.json `"film"` |
 | "Brand: allthings" | `python run.py brand <project> allthings` |
-| "my colours: from my logo" / "from my room" / "accent #E63946" | `python run.py colours <project> --pick logo` / `--pick room` / `--accent "#E63946"` (1.7.0; kept for the brand) |
-| "words on screen in Hinglish" / "in English" / "in Hindi" | `python run.py brief <project> --screen-text hinglish` / `english` / `hindi` (1.7.0; kept for every video; "for this video only": add `--this-video`) |
+| "my colours: from my logo" / "from my room" / "accent #E63946" | `python run.py colours <project> --pick logo` / `--pick room` / `--accent "#E63946"` (2.0.0; kept for the brand) |
+| "words on screen in Hinglish" / "in English" / "in Hindi" | `python run.py brief <project> --screen-text hinglish` / `english` / `hindi` (2.0.0; kept for every video; "for this video only": add `--this-video`) |
 | "Hanuman: https://...", "links: ..." | project.json `"references"`: `[{"for": "Hanuman", "url": "..."}]` |
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45) |
@@ -28,7 +28,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
-| "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (1.7.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
+| "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
@@ -98,11 +98,11 @@ python run.py brief <project> --check    # until no PROBLEM; it prints the plan 
 ```
 1.6.0: a `NOTE` names a heart with his hands or a hand on his chest code saw where the plan has no effect ("an effect
 (hearts) there?"): add it to `effects` when the reader confirmed the gesture, or leave it (a hint, never a must).
-**His colours (1.7.0), once per brand:** `python run.py colours <project>` (a second). When every colour comes from
+**His colours (2.0.0), once per brand:** `python run.py colours <project>` (a second). When every colour comes from
 "EditKaro" (his brand has no colours yet), run `python run.py colours <project> --suggest` (seconds: his logo and his
 room) and read `colours/choices.png`. With several brands and none named for this video, the brand is asked first
 (the polish skill, step 0): put "Which channel is this video for?" in the same call.
-**The words' language (1.7.0), once:** when `brief --check` ends with an ASK ONCE line, add "Which language for the
+**The words' language (2.0.0), once:** when `brief --check` ends with an ASK ONCE line, add "Which language for the
 words on screen (pop-ups and graphics)?" (**English** / **Hinglish in Roman letters** / **Hindi in Devanagari
 letters**, the one it recommends first) to the same call. His answer: `brief <project> --screen-text
 english|hinglish|hindi` (kept in settings.local.json: never asked again). No answer: the guess from the recording,
@@ -134,7 +134,7 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
 2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
    effects, sounds after the joke). 1.6.0: an effect at a line where code saw his hands needs no "where": `polish
-   --check` takes it from his hands (its YOUR HANDS line). 1.7.0: moving graphics (the subscribe button on his
+   --check` takes it from his hands (its YOUR HANDS line). 2.0.0: moving graphics (the subscribe button on his
    `{cta}`, a rank badge on a `{list_item}`, a name tag, a topic tag for a long part ...: the polish skill's
    "graphics"); `--build` draws them (about 15 s each at 1080p, 45 s at 4K; kept when nothing changed). When the
    input's GRAPHICS line says NOT AVAILABLE, plan none and tell him in the report how to switch them on (Node.js
@@ -161,7 +161,7 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
      him (the item's `layout`), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
      Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
      praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
-   - **The score and the 9.5 rule (1.7.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the
+   - **The score and the 9.5 rule (2.0.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the
      cut, the sound, B-roll, the picture and graphics, the story and the opening, his rules), added up by code from
      what is still open; a must left keeps it at 9.0 at most. Under 9.5 (settings `"min_score"`) it says what to fix:
      fix it, then `critic <project> --again` (only the pictures that changed, with their neighbours), one fresh

@@ -852,13 +852,13 @@ SAVE_SCRIPT = 'EditKaro save my edit.lua'
 
 
 def snapshots_dir():
-    """1.7.0: where "EditKaro save my edit" leaves your finished timeline (one file per Resolve project)."""
+    """2.0.0: where "EditKaro save my edit" leaves your finished timeline (one file per Resolve project)."""
     from .common import CACHE
     return CACHE / 'resolve-snapshots'
 
 
 def save_script():
-    """1.7.0: the text of "EditKaro save my edit": where to write, and the two timelines' names."""
+    """2.0.0: the text of "EditKaro save my edit": where to write, and the two timelines' names."""
     from .handoff import BASE_TIMELINE, WORK_TIMELINE
     text = Path(__file__).with_name('resolve_save.lua').read_text(encoding='utf-8')
     return (text.replace('{{SNAPSHOTS}}', str(snapshots_dir().resolve())).replace('{{BASE}}', BASE_TIMELINE)
@@ -869,7 +869,7 @@ def install_script(plan=None):
     """Put the one-click script in Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None.
     0.10.2: the Lua version, in Utility (listed on every page): the owner's free Resolve 21.2 on Linux lists no Python
     scripts at all, and Edit-page scripts only on the Edit page. The Python copy older exports put in Edit goes.
-    1.7.0: "EditKaro save my edit" goes next to it (your finished timeline, for `learn`)."""
+    2.0.0: "EditKaro save my edit" goes next to it (your finished timeline, for `learn`)."""
     dst = scripts_folder('Utility') / 'EditKaro.lua'
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)

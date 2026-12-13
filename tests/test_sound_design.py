@@ -1,4 +1,4 @@
-"""1.7.0, sound and knowledge: a sound heard again is varied (pitch and level), the cap on sounds a minute (routine
+"""2.0.0, sound and knowledge: a sound heard again is varied (pitch and level), the cap on sounds a minute (routine
 whooshes go first; Claude's own too many is a PROBLEM), "drop then hit" (the music stops just before a reveal's hit),
 the note on a long stretch with nothing new on screen, and the language of the words on screen (asked once, kept,
 checked). No speech model, no internet; made-up sounds and timelines.
@@ -44,7 +44,7 @@ class VariedRepeats(unittest.TestCase):
         self.assertAlmostEqual(got['S2']['length'], round(1.0 / r, 3))           # played faster: shorter
         self.assertEqual(got['S2']['src_length'], 1.0)
         self.assertAlmostEqual(got['S2']['start'], 20.0 - polish.SFX_LEAD - 0.3 / r, places=3)   # its peak still lands
-        plain = polish.place_sfx(cues, self.CAT)                                 # off (and as before 1.7.0)
+        plain = polish.place_sfx(cues, self.CAT)                                 # off (and as before 2.0.0)
         self.assertFalse(any('vary' in g for g in plain))
 
     def test_a_song_played_whole_is_never_varied(self):

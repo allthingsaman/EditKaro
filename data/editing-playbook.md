@@ -199,7 +199,7 @@ the numbers below apply.
     start alike; items about the same length, the best a little longer; a short re-hook before the last 2-3 items;
     the last item gets the strongest proof. Each item a chapter.
 
-### Moving graphics, pace and sound design (1.7.0; `docs/knowledge/cutting.md` section N, `sound.md` S2-S5)
+### Moving graphics, pace and sound design (2.0.0; `docs/knowledge/cutting.md` section N, `sound.md` S2-S5)
 36. **How a graphic moves:** it comes in with an ease-out (fast, then settling) in about 0.4 s and leaves with an
     ease-in in about 0.25 s; letters or items arrive one after another, all within half a second; not every graphic
     with the same move or from the same side; its words at least 60 px from the frame's edge (at 1080p). EditKaro's

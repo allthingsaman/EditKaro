@@ -264,12 +264,12 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertIn('funny(1)', (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8'))
         given = (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8')
-        self.assertIn('SOUNDS: about 3 a minute at most', given)                # 1.7.0: the budget, "drop", "asked"
+        self.assertIn('SOUNDS: about 3 a minute at most', given)                # 2.0.0: the budget, "drop", "asked"
         self.assertIn('ON-SCREEN TEXT: Hinglish in Roman letters (not asked yet', given)
         lines = sorted({ln.split()[0] for ln in (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8').splitlines()
                         if ln[:1] == 'L' and ln[1:2].isdigit()}, key=lambda x: int(x[1:]))
         from editkaro import graphics
-        drawn = graphics.ready()[0]                     # 1.7.0: with the engine installed, two graphics drawn for real
+        drawn = graphics.ready()[0]                     # 2.0.0: with the engine installed, two graphics drawn for real
         plan = {
             'sections': [{'from': lines[0], 'to': lines[-1], 'name': 'all', 'music': 'chill'}],
             'zooms': [{'anchor': {'line': 'L3', 'say': 'Lanka'}, 'why': 'emphasis'}],
@@ -294,7 +294,7 @@ class EndToEnd(unittest.TestCase):
             page = (pdir / 'polish' / 'graphics' / 'G01' / 'page' / 'index.html').read_text(encoding='utf-8')
             self.assertIn('"y": 0.21', page)
         self.assertTrue(any(z['kind'] == 'punch' for z in tl['zooms']))
-        # 1.7.0, "drop then hit": the music stops for 0.3 s just before S01's hit, in the bed Resolve gets
+        # 2.0.0, "drop then hit": the music stops for 0.3 s just before S01's hit, in the bed Resolve gets
         import soundfile as sf
         s01 = next(x for x in tl['tracks']['A3'] if x['id'] == 'S01')
         self.assertEqual((s01['drop'], s01['label']), (0.3, 'S01 funny, drop'))

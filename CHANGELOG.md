@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.7.0 (being built): equipped before the big test
+## 2.0.0 (being built): equipped before the big test
+(Planned as 1.7.0. The owner, 13 Dec 2026: the next stable version, after every phase and the test, is 2.0.0; it is
+built on the `develop` branch, with a commit after each piece of work.)
 The owner's go (13 Dec 2026): "yes, approved, start with the brand colours": everything from the second AI-editing
 guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before doom-team is edited again.
 - **Your brand colours** (`python run.py colours`): four colours, each with one job (the box behind the words, the
@@ -104,7 +106,8 @@ guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before d
   `--unpark` after the test), outside the project folder. `final` reminds you to save your timeline (settings
   `"learn": false`: no reminders). A Resolve that counts a clip's frames its own way (or markers from 01:00:00:00) is
   corrected from EditKaro's own timeline in the same project. Why this way: `docs/research.md` section 28. New files:
-  `editkaro/learn.py`, `editkaro/resolve_save.lua`.
+  `editkaro/learn.py`, `editkaro/resolve_save.lua`. Not run on the test video: your earlier changes to it are not a
+  reference to learn from (your choice, 13 Dec); EditKaro learns from your later edits, first the test's new one.
 - `rules.md` reads a rule that ends in brackets correctly (its dated origin is found first).
 - Tests: `tests/test_learn.py` (13: the file Resolve writes, read back exactly; a made-up edit with known changes; the
   rules only from patterns; your yes, "also in"; the test video kept aside; a Resolve that counts its own way; the

@@ -1,4 +1,4 @@
-"""1.7.0, the score and the 9.5 rule (the owner's rule, 13 Dec 2026: an edit scores itself and is fixed until it reaches
+"""2.0.0, the score and the 9.5 rule (the owner's rule, 13 Dec 2026: an edit scores itself and is fixed until it reaches
 9.5). The score out of 10 per area from what is still open, a must left capping it at 9.0, the rounds (fixed until the
 score is reached, at most "max_fix_rounds" more looks at what changed, then the honest score), --again, --stop, a skip,
 the storyboard's line, and the facts code measures for the cut, the sound and the pace."""

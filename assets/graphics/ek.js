@@ -1,4 +1,4 @@
-// EditKaro 1.7.0: helpers every graphic's page shares (copied next to it by editkaro/graphics.py).
+// EditKaro 2.0.0: helpers every graphic's page shares (copied next to it by editkaro/graphics.py).
 // EK.place: where a box sits. D.ax: "left" | "right" | "centre" (x is its left edge / right edge / centre, a share of
 // the width); D.ay: "bottom" | "top" | "middle" (y is its distance from the bottom / from the top / its centre, a share
 // of the height). Always at least 60 px (at 1080) inside the frame.

@@ -231,7 +231,7 @@ class MusicBed(unittest.TestCase):
             self.assertGreater(gap - under, 6.0)
 
     def test_music_that_starts_later_stays_in_its_place(self):
-        """1.7.0: the silence before a later section's music is kept (before, it was lost on the way to the file: the
+        """2.0.0: the silence before a later section's music is kept (before, it was lost on the way to the file: the
         music played from 0:00 and the bed came out shorter than the video)."""
         import soundfile as sf
         with tempfile.TemporaryDirectory() as d:

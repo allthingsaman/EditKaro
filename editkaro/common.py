@@ -87,19 +87,19 @@ DEFAULT_SETTINGS = {
     'gestures': True,            # a full edit: code looks at your face and hands 5 times a second (a heart with your
                                  # hands, a hand on your chest, a laugh) for the reader and the effects; false = the
                                  # reader's pictures alone. "no gesture effects" in a message: false for that video
-    # 1.7.0 (sound and knowledge)
+    # 2.0.0 (sound and knowledge)
     'sounds_per_min': 3,         # sound effects a minute at most across the video (a button's clicks count once, a
                                  # song played whole not at all): the build leaves routine whooshes out first; 0 = no cap
     'vary_repeats': True,        # the same sound used again plays slightly higher or lower and a little quieter
     'still_note_s': 45,          # polish --check notes a stretch this long with nothing new on screen; 0 = never
     'screen_text': '',           # the language of the words on screen: english | hinglish (Roman letters) | hindi
                                  # (Devanagari); '' = not asked yet (a full edit asks once; best in settings.local.json)
-    # 1.7.0 (the score)
+    # 2.0.0 (the score)
     'min_score': 9.5,            # the critic's score out of 10 an edit must reach; under it, Claude fixes the list and
                                  # the critic looks again (posting warns under it, never blocks)
     'max_fix_rounds': 3,         # at most this many rounds of fixes after the critic's first look; then it stops with
                                  # the honest score. 1.4.0's way: "min_score": 10, "max_fix_rounds": 1
-    # 1.7.0 (learning from your edit in Resolve)
+    # 2.0.0 (learning from your edit in Resolve)
     'learn': True,               # remind you to save your finished timeline (Workspace > Scripts > EditKaro save my
                                  # edit) so `learn` can offer rules from your changes; false: no reminders
     # 0.8.0
@@ -158,7 +158,7 @@ def local_settings_file():
 
 
 def keep_local_setting(key, value):
-    """1.7.0: put one answer of yours into settings.local.json (the rest of it kept). -> the file, or None when there
+    """2.0.0: put one answer of yours into settings.local.json (the rest of it kept). -> the file, or None when there
     is no private settings file (EDITKARO_LOCAL_SETTINGS "off")."""
     path = local_settings_file()
     if path is None:

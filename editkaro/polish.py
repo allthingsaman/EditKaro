@@ -37,11 +37,11 @@ What Claude decides (polish.json) and what code does:
 - a sound that starts on its word ("align": "start": music, a meme song) and plays whole ("whole": true, at most
   20 s), and the last frame held until it has played ("hold_end": {"until": "S10"}): the end of the video freezes
   while the song ends (1.1.4).
-- graphics (1.7.0): moving graphics on V6 ("Graphics"): a subscribe or like button that gets clicked (with a click
+- graphics (2.0.0): moving graphics on V6 ("Graphics"): a subscribe or like button that gets clicked (with a click
   sound), a title card, a name tag, a list's number, a number that counts up, a quote, a topic tag for a whole part,
   a mark on something, an emoji beside your face, a band for a new part (editkaro/graphics.py: drawn in the video's
   colours and font by the graphics engine, away from your face; kept from the last build when nothing changed).
-- sound and pace (1.7.0): about 3 sounds a minute at most across the video (settings "sounds_per_min"; a button's
+- sound and pace (2.0.0): about 3 sounds a minute at most across the video (settings "sounds_per_min"; a button's
   clicks are one, a song played whole none): routine whooshes are left out first, and --check stops more of Claude's
   own; "drop": true on a reveal's sound stops the music just before its hit (once or twice a video); the same sound
   used again plays slightly higher or lower and quieter ("vary_repeats"); --check notes 45 s with nothing new on
@@ -86,11 +86,11 @@ SFX_ONSET_LEAD = 0.1                     # 1.3.0, ClipKaro's timing (its v2.7): 
                                          # "peak" = the old timing
 VOICE_LUFS = -14.0                       # the voice after the mix; effects are set by loudness relative to it
 SFX_REL = {'whoosh': -11, 'sad': -8, 'fear': -8,   # LU under the voice (whooshes 8-14, impacts 4-8: knowledge/sound.md S1)
-           'click': -22}  # 1.7.0: a graphic's button press: a 0.1 s click's average sits ~27 dB under its peak, so
+           'click': -22}  # 2.0.0: a graphic's button press: a 0.1 s click's average sits ~27 dB under its peak, so
                           # -22 puts its peak near -9 dBFS (about -15 under words): heard, never over his voice
 SFX_REL_DEFAULT = -6
 SFX_DUCK_DB = 6.0                        # where an effect overlaps a word, it goes this much lower (sound.md S3)
-SFX_DUCK_MOOD = {'click': 3.0}            # 1.7.0: a 0.1 s click hardly covers a word: dipped less, still heard
+SFX_DUCK_MOOD = {'click': 3.0}            # 2.0.0: a 0.1 s click hardly covers a word: dipped less, still heard
 SFX_PEAK_MAX_DB = -3.0                   # never louder than this peak, whatever the loudness asks
 VOICE_DB = (-30.0, 6.0)                  # 1.1.3: how far "voice" may turn your voice down or up
 VOICE_DUCK_FREE = -6.0                   # where your voice is turned down at least this much, sounds aren't ducked
@@ -99,7 +99,7 @@ SONG_REL = -1.0                          # 1.1.5: a song played whole is heard, 
 SONG_PEAK_DB = -1.5                      # 1.1.5: its peaks held under this by a limiter (not by turning it down)
 HOLD_MAX_S = 15.0                        # 1.1.4: the longest the last frame is held ("hold_end")
 WHOOSH_WORDS = ('whoosh', 'swoosh', 'swish', 'swipe')
-# 1.7.0, sound and knowledge (docs/knowledge/sound.md S3-S5; playbook rules 38-40)
+# 2.0.0, sound and knowledge (docs/knowledge/sound.md S3-S5; playbook rules 38-40)
 SOUNDS_PER_MIN = 3.0                     # designed sounds a minute at most across the video (the guide's study of 39
                                          # motion videos: a median of 2.5); settings "sounds_per_min"
 SOUNDS_BUSY = 5                          # ... and never more than this in any one minute (one every 12 s)
@@ -242,7 +242,7 @@ def moods_line():
 
 
 def sounds_line(total):
-    """1.7.0: the polish input's SOUNDS line: this video's budget, "drop then hit", a sound the owner asked for."""
+    """2.0.0: the polish input's SOUNDS line: this video's budget, "drop then hit", a sound the owner asked for."""
     per_min = float(settings().get('sounds_per_min', SOUNDS_PER_MIN) or 0)
     budget = (f'about {per_min:g} a minute at most across the video (here at most '
               f'{max(2, int(round(per_min * total / 60.0)))} of yours; a button\'s clicks and the graphics\' whooshes '
@@ -345,7 +345,7 @@ def make_input(pdir, quiet=False):
         out.insert(-1, hands_line(pdir))
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
-    from .graphics import input_line                    # 1.7.0: the moving graphics this computer can draw
+    from .graphics import input_line                    # 2.0.0: the moving graphics this computer can draw
     out.insert(-1, input_line())
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
@@ -363,7 +363,7 @@ def make_input(pdir, quiet=False):
     return path
 
 
-# ---------------------------------------------------------------- 1.7.0: the pace and the sounds a minute
+# ---------------------------------------------------------------- 2.0.0: the pace and the sounds a minute
 
 def change_times(timeline, plan=None):
     """The moments something new shows (seconds of the clean video): a B-roll clip coming and going, a pop-up, a
@@ -414,7 +414,7 @@ def still_notes(times, total, most):
 
 
 def own_sounds(plan, catalog_moods):
-    """1.7.0: the sounds of polish.json that only Claude can take out (the build never leaves them out): [(t, id,
+    """2.0.0: the sounds of polish.json that only Claude can take out (the build never leaves them out): [(t, id,
     kind)], one per moment: 'sfx' for each sound effect with a mood that has files (not a song played whole, not one
     the owner asked for: "asked": true), 'button' for each subscribe / like button (its clicks are one moment)."""
     from .graphics import KINDS, span
@@ -524,7 +524,7 @@ def check(pdir, quiet=False):
                 problems.append(f'{name}: "until" {got}')
             elif got:
                 it['until_t'] = got['t_word_end']
-    for it in plan.get('graphics') or []:                # 1.7.0: a topic tag stays until a place
+    for it in plan.get('graphics') or []:                # 2.0.0: a topic tag stays until a place
         if it.get('until') and it.get('at') and isinstance(it['until'], dict):
             got = _anchor({'line': it['until'].get('line') or it['anchor'].get('line'), 'say': it['until'].get('say')},
                           words, lines, timeline)
@@ -547,7 +547,7 @@ def check(pdir, quiet=False):
                             f"a sound starts on its word, at most {SFX_ONSET_LEAD} s early")
         if it.get('whole') not in (None, True, False):
             problems.append(f"{it.get('id', 'a sound')}: \"whole\" must be true or false")
-        d = it.get('drop')                               # 1.7.0: "drop then hit"
+        d = it.get('drop')                               # 2.0.0: "drop then hit"
         if d not in (None, False, True) and not (isinstance(d, (int, float)) and DROP_RANGE[0] <= d <= DROP_RANGE[1]):
             problems.append(f"{it.get('id', 'a sound')}: \"drop\" must be true ({DROP_S} s) or the seconds the music "
                             f"stops before the hit, {DROP_RANGE[0]}-{DROP_RANGE[1]}")
@@ -589,7 +589,7 @@ def check(pdir, quiet=False):
     for tr in plan.get('transitions') or []:
         if (tr.get('at') or {}).get('line') not in lines:
             problems.append(f"transition at {(tr.get('at') or {}).get('line')}: that line doesn't exist")
-    # 1.7.0: the sounds a minute, "drop then hit", the pace, the language of the words on screen
+    # 2.0.0: the sounds a minute, "drop then hit", the pace, the language of the words on screen
     cfg = settings()
     total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else 0.0
     more = sound_lines(plan, moods, total, float(cfg.get('sounds_per_min', SOUNDS_PER_MIN) or 0))
@@ -732,7 +732,7 @@ FONT_EXT = ('.ttf', '.otf')
 
 
 _FONT_DIRS = []      # 1.0.0: the fonts/ folders of the brand being built (set by build), looked at first
-_COLOURS = None      # 1.7.0: the video's colours (colours.palette: background, text, accent ...), set by build
+_COLOURS = None      # 2.0.0: the video's colours (colours.palette: background, text, accent ...), set by build
 
 
 def brand_font():
@@ -793,7 +793,7 @@ def font_for(text, size):
 
 def text_png(path, text, W, H, side='left', kind='other', colours=None):
     """A see-through picture the size of the frame with a lower-third pop-up: bold words on a box with an accent
-    bar, inside the safe area, in the video's colours (1.7.0: colours.palette; EditKaro's own are the white words,
+    bar, inside the safe area, in the video's colours (2.0.0: colours.palette; EditKaro's own are the white words,
     dark box and yellow bar of before). -> the box (x, y, w, h) in pixels."""
     from PIL import Image, ImageDraw
     from . import textdraw                              # 1.0.0: Hindi letters joined on Windows too
@@ -881,7 +881,7 @@ def place_sfx(cues, catalog, quiet_parts=(), salt='', onset='moment', vary=False
     whoosh, align 'peak' or onset 'peak' (the old timing) puts its loudest point SFX_LEAD before t, never inside the
     word; align 'start': it starts at t. At most SFX_MAX_S (whole: the whole sound, at most SFX_WHOLE_MAX); never two
     within SFX_MIN_GAP; the same file never twice in a row.
-    vary (1.7.0, settings "vary_repeats"): a file's second, third ... use plays slightly faster or slower (higher or
+    vary (2.0.0, settings "vary_repeats"): a file's second, third ... use plays slightly faster or slower (higher or
     lower) and a little quieter ({'vary': {'rate', 'db'}}; 'length' is then the played length, 'src_length' the
     stretch of the file), so a sound heard again never sounds copied. A song played whole stays as it is."""
     out, last_file, used = [], None, {}
@@ -926,7 +926,7 @@ def place_sfx(cues, catalog, quiet_parts=(), salt='', onset='moment', vary=False
 
 
 def hit_groups(cues, kinds):
-    """1.7.0: the sounds as the ear counts them: [{key, t, ids, kind, whooshes}] in time order. A graphic's sounds are
+    """2.0.0: the sounds as the ear counts them: [{key, t, ids, kind, whooshes}] in time order. A graphic's sounds are
     one (a button's two clicks are one moment); a song played whole is not a hit and is left out. kinds: {cue id:
     'broll' (a routine whoosh on a B-roll entry) | 'graphic' | 'asked' (the owner asked for it) | 'own' (Claude's)}."""
     groups = {}
@@ -956,7 +956,7 @@ def busiest(times, window=SOUND_WINDOW_S):
 
 
 def thin_sounds(cues, kinds, total, per_min=SOUNDS_PER_MIN, busy=SOUNDS_BUSY):
-    """1.7.0: the cap on sounds a minute. While the video has more than per_min a minute on average, or a minute
+    """2.0.0: the cap on sounds a minute. While the video has more than per_min a minute on average, or a minute
     holds more than `busy`, the routine sounds go first: a whoosh on a B-roll entry, then a graphic's entry whoosh
     (each from the most crowded spot). A sound Claude chose, one the owner asked for and a button's click are never
     left out here (polish --check speaks about those). -> (cues kept, ids left out)."""
@@ -989,7 +989,7 @@ def thin_sounds(cues, kinds, total, per_min=SOUNDS_PER_MIN, busy=SOUNDS_BUSY):
 
 
 def drop_windows(placed):
-    """1.7.0, "drop then hit": [(from, to, id)]: the music stops from `drop` seconds before each such sound starts."""
+    """2.0.0, "drop then hit": [(from, to, id)]: the music stops from `drop` seconds before each such sound starts."""
     out = []
     for c in placed:
         d = c.get('drop')
@@ -1045,7 +1045,7 @@ def write_sfx(cue, out_wav, speech=()):
     # a song played whole: its level and a limiter in ffmpeg (a louder song would clip at a plain gain; 1.1.5)
     song = ['-af', f"volume={cue['gain_db']:.2f}dB,alimiter=limit={10 ** (SONG_PEAK_DB / 20):.4f}:attack=5:release=60:"
             "level=disabled"] if cue.get('whole') else []
-    # 1.7.0: a sound used again, played a little faster or slower (its pitch with it), so it never sounds copied
+    # 2.0.0: a sound used again, played a little faster or slower (its pitch with it), so it never sounds copied
     speed = (cue.get('vary') or {}).get('rate')
     varied = ['-af', f'aresample={SR},asetrate={int(round(SR * speed))},aresample={SR}'] if speed and not song else []
     r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f"{cue['offset']:.3f}", '-t',
@@ -1133,7 +1133,7 @@ def build_bed(spans, voice_wav, out_wav, total, lufs, salt=''):
         chains.append(f'[{k}:a]atrim=0:{take:.3f},asetpts=PTS-STARTPTS,aresample={SR},aformat=channel_layouts=stereo,'
                       f'loudnorm=I={lufs}:TP=-6:LRA=11,aresample={SR},afade=t=in:d={MUSIC_XFADE if at > 0 else 0.8},'
                       f'afade=t=out:st={max(0.0, take - MUSIC_XFADE):.3f}:d={MUSIC_XFADE},adelay={d}|{d},'
-                      # 1.7.0: the times counted from the samples: without it the silence adelay puts first was lost
+                      # 2.0.0: the times counted from the samples: without it the silence adelay puts first was lost
                       # on the way to the file, so music that starts later (a second section, the outro) played from
                       # 0:00 and the bed came out shorter than the video
                       f'asetpts=N/SR/TB[m{k}]')
@@ -1302,7 +1302,7 @@ def build(pdir, quiet=False):
     _FONT_DIRS = list(bk['fonts']) if bk else []
     if brand_note:
         report.append(brand_note)
-    _COLOURS = palette(pdir, bk)                          # 1.7.0: the brand's colours (or the video's, or EditKaro's)
+    _COLOURS = palette(pdir, bk)                          # 2.0.0: the brand's colours (or the video's, or EditKaro's)
     mine = sorted({w for w in _COLOURS['from'].values() if w != 'EditKaro'})
     if mine:
         report.append(f"colours: {', '.join(mine)} (python run.py colours {pdir.name})")
@@ -1439,7 +1439,7 @@ def build(pdir, quiet=False):
                                          'label': f"{eid} {it['kind']}"})
         starts[eid] = t0
         report.append(f"effect {eid}: {it['kind']} at {fmt_ts(t0)}, {dur:.1f} s, from {at[0]:.2f}, {at[1]:.2f} of the screen")
-    # 3c. 1.7.0: moving graphics on V6 (a subscribe button, a title card, a name tag ...), their sounds for step 4
+    # 3c. 2.0.0: moving graphics on V6 (a subscribe button, a title card, a name tag ...), their sounds for step 4
     from .graphics import lay
     graphic_cues = lay(pdir, plan, timeline, centres, _COLOURS, bk, add_media, frame, total, report, quiet)
     levels = []
@@ -1469,7 +1469,7 @@ def build(pdir, quiet=False):
             if (int(k / step) != int((k + 1) / step) or share >= 1) and f"W{k + 1:02d}" not in (plan.get('skip') or []):
                 cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
                 kinds[f"W{k + 1:02d}"] = 'broll'
-    # 1.7.0: the cap on sounds a minute (routine whooshes go first), before placing: a whoosh left out can't push a
+    # 2.0.0: the cap on sounds a minute (routine whooshes go first), before placing: a whoosh left out can't push a
     # sound Claude chose away (two sounds never come within 0.5 s)
     n_cues = len(cues)
     have = {it['mood'] for it in catalog}
@@ -1477,7 +1477,7 @@ def build(pdir, quiet=False):
                                 float(cfg.get('sounds_per_min', SOUNDS_PER_MIN) or 0))
     placed = place_sfx(cues, catalog, salt=pdir.name, onset=cfg.get('sound_onset', 'moment'),
                        vary=bool(cfg.get('vary_repeats', True)))
-    # 1.7.0, "drop then hit": the music stops just before the hit; a routine sound in that gap goes
+    # 2.0.0, "drop then hit": the music stops just before the hit; a routine sound in that gap goes
     drop_of = {(it.get('id') or f'S{k + 1:02d}'): (DROP_S if it['drop'] is True else float(it['drop']))
                for k, it in enumerate(plan.get('sfx') or []) if it.get('drop') and it.get('at')}
     for cue in placed:
@@ -1524,7 +1524,7 @@ def build(pdir, quiet=False):
         voice.unlink(missing_ok=True)
         if got:
             bed, pieces, duck = got
-            had = apply_drops(bed, windows) if windows else {}   # 1.7.0: the music stops before a drop's hit
+            had = apply_drops(bed, windows) if windows else {}   # 2.0.0: the music stops before a drop's hit
             for a, b, cid in windows:
                 report.append(f"drop then hit {cid}: the music stops {b - a:.2f} s before it, at {fmt_ts(a)}" if had.get(cid)
                               else f"drop then hit {cid}: no music plays there, so only the hit (and your own pause)")
@@ -1614,7 +1614,7 @@ def build(pdir, quiet=False):
         m['frame'] = f
         by_frame[f] = m
     timeline['markers'] = sorted(by_frame.values(), key=lambda m: m['frame'])
-    # 1.7.0: the pace, measured again on what was laid (a punch-in under a clip is left out, a title follows its clip)
+    # 2.0.0: the pace, measured again on what was laid (a punch-in under a clip is left out, a title follows its clip)
     notes = [n for n in notes if 'with nothing new on screen' not in n] + \
         still_notes(change_times(timeline), total, float(cfg.get('still_note_s', STILL_NOTE_S) or 0))
     timeline['polish'] = {'built': datetime.datetime.now().isoformat(timespec='seconds'), 'report': report + notes,
@@ -1680,7 +1680,7 @@ def polish_sig(timeline):
             'tracks': {k: timeline['tracks'].get(k) for k in ('V1', 'V2', 'V3', 'V4', 'A2', 'A3')}}   # (V5, V6 below)
     if timeline.get('hold'):                            # 1.1.4 (only when used: old sigs stay)
         keep['hold'] = timeline['hold']
-    for k in ('V5', 'V6', 'voice_levels'):              # 1.1.3, 1.7.0 (only when used: old sigs stay)
+    for k in ('V5', 'V6', 'voice_levels'):              # 1.1.3, 2.0.0 (only when used: old sigs stay)
         if timeline['tracks'].get(k) if k[0] == 'V' else timeline.get(k):
             keep[k] = timeline['tracks'][k] if k[0] == 'V' else timeline[k]
     if timeline.get('cold_open'):                       # the preview shows it too (only when chosen: old sigs stay)

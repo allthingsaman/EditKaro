@@ -7,7 +7,7 @@ One short sound per mood, plus two whooshes, written once to ~/.cache/editkaro/s
   reveal       a quick rising sparkle                       fail        a falling "wah wah"
   hype         a rising sweep                               money       a "ka-ching"
   sad          a soft low chord swelling in and out         fear        a low, uneasy hit
-  click (2)    a mouse click: a crisp press, a softer release (1.7.0: the moving graphics' button presses)
+  click (2)    a mouse click: a crisp press, a softer release (2.0.0: the moving graphics' button presses)
 They are plain and quiet next to a real sound library; put your own into sounds/<mood>/ for better ones.
 """
 import numpy as np
@@ -15,7 +15,7 @@ import numpy as np
 from .common import CACHE
 
 SR = 48000
-VERSION = 2                     # 2: the click (1.7.0)
+VERSION = 2                     # 2: the click (2.0.0)
 
 
 def _t(sec):
@@ -138,7 +138,7 @@ def fear_hit(seed=4):
 
 
 def click(seed=6, gap=0.075, body=1150.0):
-    """A mouse click (1.7.0): a short bright tick (noise through a band around 2-6 kHz, gone in a few ms) with a small
+    """A mouse click (2.0.0): a short bright tick (noise through a band around 2-6 kHz, gone in a few ms) with a small
     plastic 'body' ring, and the release `gap` s later, quieter and a little higher."""
     rng = np.random.default_rng(seed)
     t = _t(gap + 0.06)

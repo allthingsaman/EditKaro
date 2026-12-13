@@ -142,7 +142,7 @@ def path_of_url(url):
 
 
 def cuts_inside_words(pdir, timeline, words=None):
-    """[(side, word, clean seconds)]: a piece of the recording (V1) that starts or ends inside a kept word (1.7.0: the
+    """[(side, word, clean seconds)]: a piece of the recording (V1) that starts or ends inside a kept word (2.0.0: the
     critic's facts use it too)."""
     srcs = (load_json(Path(pdir) / 'project.json', {}) or {}).get('sources') or []
     if words is None:

@@ -4,7 +4,7 @@
     python run.py brief <project> --approve --note "..."   your yes (your words kept): the direction and the opening
                                                            go into the edit; then `cut` again
     python run.py brief <project> --status
-    python run.py brief <project> --screen-text hinglish   1.7.0: the language of the words on screen, asked once with
+    python run.py brief <project> --screen-text hinglish   2.0.0: the language of the words on screen, asked once with
                                                            the plan (english | hinglish | hindi; --this-video: one video)
 
 After the clean cut and the reader (`read`), the main Claude writes output/<project>/brief.json: what it understood,
@@ -275,7 +275,7 @@ def main():
     ap.add_argument('--approve', action='store_true', help="the owner's yes")
     ap.add_argument('--note', default='', help="the owner's words with his yes (kept)")
     ap.add_argument('--status', action='store_true')
-    ap.add_argument('--screen-text', help='1.7.0: his answer, the language of the words on screen: english, hinglish '
+    ap.add_argument('--screen-text', help='2.0.0: his answer, the language of the words on screen: english, hinglish '
                                           '(Roman letters) or hindi (Devanagari)')
     ap.add_argument('--this-video', action='store_true', help='with --screen-text: for this video only')
     a = ap.parse_args()
@@ -313,7 +313,7 @@ def main():
                                                        'brief.json' if brief.get('questions') else '') + '.')
     if brief.get('approved') and brief.get('approved_sig') != sig(brief):
         print('   (it changed after his yes: tell him what changed and ask again)')
-    from .screentext import ask_line                     # 1.7.0: once, then kept
+    from .screentext import ask_line                     # 2.0.0: once, then kept
     if ask_line(pdir):
         print(ask_line(pdir))
 

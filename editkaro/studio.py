@@ -703,7 +703,7 @@ def read_rules(path=RULES):
         if ln.startswith('## '):
             section = ln[3:].strip()
         m = re.match(r'^- (~~)?\*\*R(\d+)\*\* (.+?)(~~)?(?: \((\d{4}-\d\d-\d\d.*)\))?$', ln.strip())
-        if not (m and m.group(5)):            # 1.7.0: the dated origin first (a rule may end in brackets itself)
+        if not (m and m.group(5)):            # 2.0.0: the dated origin first (a rule may end in brackets itself)
             m = re.match(r'^- (~~)?\*\*R(\d+)\*\* (.+?)(~~)?(?: \((.*)\))?$', ln.strip())
         if m:
             out.append({'num': int(m.group(2)), 'section': section, 'text': m.group(3).strip(), 'origin': m.group(5) or '',
@@ -720,7 +720,7 @@ def rules_line(pdir=None):
 
 
 def write_rules(rules, path=RULES, head=None):
-    """head: the first lines (1.7.0: the rules `learn` keeps aside have their own)."""
+    """head: the first lines (2.0.0: the rules `learn` keeps aside have their own)."""
     head = head or ['# Rules EditKaro learned from you',
                     'Claude reads these before every decision. Edit freely: plain words are enough.', '']
     body = []

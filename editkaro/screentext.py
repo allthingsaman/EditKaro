@@ -1,4 +1,4 @@
-"""The language of the words on screen (1.7.0): asked once, then kept.
+"""The language of the words on screen (2.0.0): asked once, then kept.
 
     python run.py brief <project> --screen-text hinglish     your answer, kept in settings.local.json (every video)
     python run.py brief <project> --screen-text hindi --this-video     one video only (project.json)
@@ -9,7 +9,7 @@ The text pop-ups and the moving graphics' words are written in one language, his
   hindi      Hindi in Devanagari letters (English names, film titles and numbers may stay as they are)
 A full edit asks it once, with the plan (the full-edit skill); his answer is kept in settings.local.json and never
 asked again (project.json "screen_text" for one video). Not asked yet: guessed from the recording's language (an
-English recording: English; Hindi or Hinglish: Hinglish in Roman letters, as EditKaro wrote pop-ups before 1.7.0).
+English recording: English; Hindi or Hinglish: Hinglish in Roman letters, as EditKaro wrote pop-ups before 2.0.0).
 The polish input says it (ON-SCREEN TEXT), and `polish --check` stops Devanagari letters when his answer is Roman
 letters (only a NOTE while it is a guess). Captions follow what he said, not this (settings "captions_script").
 """

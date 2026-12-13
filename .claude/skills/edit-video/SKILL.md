@@ -201,7 +201,7 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   right as it is, and checks it. Report its path, length, size and loudness.
 - **Then posting** (step 8), then learning from his edit, and after it the clean-up (PostKaro uploads from the upload
   video, which the clean-up keeps anyway).
-- **Learning from his edit (1.7.0):** `final` says whether he saved his finished timeline. Not yet: ask him once, in
+- **Learning from his edit (2.0.0):** `final` says whether he saved his finished timeline. Not yet: ask him once, in
   one line, to click **Workspace > Scripts > EditKaro save my edit** in Resolve with his finished timeline open (it
   changes nothing there). Then (or when he says "learn from my edit"): `python3 run.py learn <project>` (seconds; a
   video he calls a test: `--test`, its rules kept aside). Tell him in two or three lines what he changed

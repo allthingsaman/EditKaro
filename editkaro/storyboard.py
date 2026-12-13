@@ -478,7 +478,7 @@ def still(pdir, timeline, t, cache=None, base_only=False):
             if cache[path] is not None:
                 img.alpha_composite(cache[path])
     for it in (timeline['tracks'].get('V5') or []) + (timeline['tracks'].get('V6') or []):
-        m = timeline['media'][it['media']]             # 1.1.3: an effect, 1.7.0: a graphic: its picture at this moment
+        m = timeline['media'][it['media']]             # 1.1.3: an effect, 2.0.0: a graphic: its picture at this moment
         if covers(it) and m.get('kind') == 'still':    # (a long graphic's held picture)
             if m['path'] not in cache:
                 try:
@@ -510,7 +510,7 @@ def critic_list(pdir, bs):
 
 
 def critic_score(pdir):
-    """1.7.0: the critic's score for you in one line ("9.6 / 10 (the cut 10, ...)"), or None."""
+    """2.0.0: the critic's score for you in one line ("9.6 / 10 (the cut 10, ...)"), or None."""
     from .critic import owner_score
     s = owner_score(pdir)
     if not s:
@@ -537,7 +537,7 @@ def write_page(pdir, timeline, bs, d):
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, then the video")
     sc = critic_score(pdir)
-    if sc:                                              # 1.7.0: the critic's score
+    if sc:                                              # 2.0.0: the critic's score
         head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
     unsure = critic_list(pdir, bs)
     if unsure:                                          # 1.4.0: what the critic left for you

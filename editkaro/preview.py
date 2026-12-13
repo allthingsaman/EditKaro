@@ -159,7 +159,7 @@ def overlays(timeline, work):
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
         out.append(('effect', ['-i', m['path']], t0, t1, f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
-    for it in timeline['tracks'].get('V6') or []:       # 1.7.0: moving graphics (and a long one's held picture)
+    for it in timeline['tracks'].get('V6') or []:       # 2.0.0: moving graphics (and a long one's held picture)
         m = timeline['media'][it['media']]
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)

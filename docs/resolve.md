@@ -533,7 +533,7 @@ space first (ask Claude "what would a clean-up delete?" for an older project).
 (Without Claude: `python3 run.py final <project>` in the EditKaro folder does the same. Exported somewhere else?
 `python3 run.py final <project> --file "<path to your export>"`.)
 
-### 8.3 Let EditKaro learn from your changes (1.7.0)
+### 8.3 Let EditKaro learn from your changes (2.0.0)
 
 After the export, one more click teaches EditKaro how you like your edits:
 

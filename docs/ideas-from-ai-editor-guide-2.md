@@ -18,7 +18,7 @@ The earlier guide is in [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-gui
 | A human cuts the retakes first (55 min to 16:44; "10 %" of the work) | The clean cut is EditKaro's own first step, Hinglish included |
 | Clarifying questions before the edit (his were: the parts already edited, export size, paid AI shots, the language of on-screen text) | The plan before the edit: what it understood, the opening, "I'm not sure about" with a guess beside each |
 | A storyboard and a plan before editing | The plan (1.3.0) and the storyboard of stills before Resolve (0.7.0) |
-| "Score out of 10, not before 9.7"; a separate critic | The blind critic (1.4.0): must / should / could; 1.7.0: a score out of 10 per area, fixed until 9.5, at most 3 rounds of fixes (section 4, step 6) |
+| "Score out of 10, not before 9.7"; a separate critic | The blind critic (1.4.0): must / should / could; 2.0.0: a score out of 10 per area, fixed until 9.5, at most 3 rounds of fixes (section 4, step 6) |
 | A QA report (format, sync, black frames, loudness) | `qa`, `qa --listen` (every join heard again), `final` (length, loudness, peaks, black) |
 | Rule book: colours, fonts, never-do rules; "after each mistake, a new rule" | `CLAUDE.local.md` (his preferences), `rules.md` (learned), the playbook, brands (logo, fonts); no brand colours yet |
 | His own B-roll folder, then paid AI-made shots | Real footage found online (researchers, judges, Gemini maps), his `mine/` files; prompts for AI tools in `todo.md` |
@@ -73,7 +73,7 @@ The earlier guide is in [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-gui
 - **Equation and diagram animations:** for technical explainers, not talking-head videos.
 - **A cut-by-hand first step:** EditKaro makes the clean cut itself.
 
-## 4. Approved: what is built before the big test (1.7.0)
+## 4. Approved: what is built before the big test (2.0.0)
 
 The owner approved the plan on 13 Dec 2026 ("yes, approved, start with the brand colours"), with his rule that an
 edit scores itself and is fixed until it reaches 9.5, and without colour correction (his footage is well lit; "add
@@ -109,9 +109,12 @@ it" brings it back, about 2 hours). Built in this order, each part tested and in
    with EditKaro's "v0" and offers the patterns as rules, each with his yes. Tested on the test video, but rules
    learned from it are kept aside until after the test. **Built**: a second script next to the button, "EditKaro
    save my edit" (the button itself would make new timelines on a second click), and `learn` (`docs/usage.md`,
-   "learn"; why this way: `docs/research.md` section 28); the test video's run: `learn doom-team --test` (its rules
-   parked outside the project folder, `learn --unpark` after the test). Settings `"learn": false`: no reminders.
+   "learn"; why this way: `docs/research.md` section 28). Settings `"learn": false`: no reminders. **Not run on the
+   test video** (the owner, 13 Dec): his changes to the earlier doom-team edit are not a reference to learn from.
+   EditKaro learns from his later edits instead (what he asks for while an edit is made, and his own changes in
+   Resolve), first from the test's new edit, where only real patterns count and small changes are left alone.
 8. **A reference clip with notes** (5 above), through Gemini.
-9. Tests, docs, version 1.7.0; then the big test in a fresh window.
+9. Tests and docs; then the big test in a fresh window; then version 2.0.0 (the owner, 13 Dec: the next stable
+   version is 2.0, after every phase and the test).
 
 Each new thing can be switched off: "no motion graphics" for one video, settings for all.

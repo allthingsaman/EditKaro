@@ -1,4 +1,4 @@
-"""Moving graphics (1.7.0): a subscribe button that rises from below, a title card, a name tag, a ranking badge ...
+"""Moving graphics (2.0.0): a subscribe button that rises from below, a title card, a name tag, a ranking badge ...
 drawn by a small web page each (assets/graphics/<kind>.html: the words, colours and font filled in here) and turned
 into see-through pictures by HyperFrames (HeyGen's open-source engine, Apache 2.0: a headless Chrome plays the page's
 GSAP animation frame by frame). Each graphic becomes a numbered run of see-through PNG pictures, which the EditKaro
@@ -31,7 +31,7 @@ import numpy as np
 
 from .common import CACHE, ROOT, fmt_ts, has_devanagari, load_json, project_dir, rate, save_json, settings
 
-ENGINE_VERSION = '0.10.41'      # hyperframes on npm, tested with EditKaro 1.7.0
+ENGINE_VERSION = '0.10.41'      # hyperframes on npm, tested with EditKaro 2.0.0
 GSAP_VERSION = '3.15.1'
 NODE_MIN = (22, 19)
 HOME = CACHE / 'graphics'       # node_modules/hyperframes, node_modules/gsap

@@ -1116,7 +1116,7 @@ Sources: [mediapipe on PyPI](https://pypi.org/project/mediapipe/),
 [MediaPipe gesture recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/python),
 [EmotiEffLib](https://github.com/sb-ai-lab/EmotiEffLib) (all read 13 Dec 2026).
 
-## 24. Brand colours (1.7.0, 13 Dec 2026)
+## 24. Brand colours (2.0.0, 13 Dec 2026)
 
 **The question.** The plan the owner approved on 13 Dec ("yes, approved, start with the brand colours"): 3-5 colours
 with a meaning each, optionally taken from his own room (the AI-editing guide's lesson), used by the pop-ups and the
@@ -1150,7 +1150,7 @@ Sources: [Dominant colours with (not just) k-means](https://tatasz.github.io/dom
 [Colour theory for motion design](https://lottiefiles.com/blog/tips-and-tutorials/color-theory-for-motion-design),
 [the 60-30-10 rule](https://www.sketchplanations.com/60-30-10-colour-rule) (all read 13 Dec 2026).
 
-## 25. The moving graphics' engine (1.7.0, 13 Dec 2026)
+## 25. The moving graphics' engine (2.0.0, 13 Dec 2026)
 
 **The question.** Moving graphics (a subscribe button rising from below, a title card) as see-through clips on their
 own track in Resolve, drawn in the brand's colours and fonts, from templates that code fills in.
@@ -1194,9 +1194,9 @@ against the wall where the words sit (3:1 is WCAG's bar for large text). Measure
 recording at 1080p 30 fps: the words in 15.8 s, the cut-out of 120 pictures in 24.5 s; clean edges at his hair, the
 hole following a 1.2x zoom.
 
-## 26. Sound and knowledge (1.7.0, 13 Dec 2026)
+## 26. Sound and knowledge (2.0.0, 13 Dec 2026)
 
-**The question.** Step 5 of the approved 1.7.0 plan: "drop then hit", a repeated sound varied, a cap on hits a minute,
+**The question.** Step 5 of the approved 2.0.0 plan: "drop then hit", a repeated sound varied, a cap on hits a minute,
 the motion and beat numbers in the playbook, a note when about 45 s pass with no visual change, and the plan asking
 once in which language the words on screen are. No library to choose: all of it is ffmpeg and numpy, which EditKaro
 has. The numbers were checked.
@@ -1257,9 +1257,9 @@ Sources: [Godot AudioStreamRandomizer](https://docs.godotengine.org/en/latest/cl
 [a guide to Hinglish](https://www.milestoneloc.com/guide-to-hinglish-language),
 [Kenney UI audio (CC0)](https://www.kenney.nl/assets/ui-audio) (search summaries, 13 Dec 2026).
 
-## 27. The score and the 9.5 rule (1.7.0, 13 Dec 2026)
+## 27. The score and the 9.5 rule (2.0.0, 13 Dec 2026)
 
-**The question.** Step 6 of the approved 1.7.0 plan, the owner's rule: an edit scores itself out of 10 and is fixed
+**The question.** Step 6 of the approved 2.0.0 plan, the owner's rule: an edit scores itself out of 10 and is fixed
 until it reaches 9.5; a score per area (the cut, the sound, B-roll, the picture and graphics, the story and the
 opening, his rules); a must left caps it at 9.0; at most 3 rounds of fixes, then the honest score. Who gives the
 number, how the problems add up, and when to stop. No library to choose.
@@ -1307,9 +1307,9 @@ Sources: [MQM scoring models (arXiv 2405.16969)](https://arxiv.org/html/2405.169
 [GIER, gap-driven self-refinement (arXiv 2509.00325)](https://arxiv.org/pdf/2509.00325),
 [why LLM revision fails (arXiv 2607.28908)](https://arxiv.org/pdf/2607.28908) (search summaries, 13 Dec 2026).
 
-## 28. Learning from his finished edit in Resolve (1.7.0, 13 Dec 2026)
+## 28. Learning from his finished edit in Resolve (2.0.0, 13 Dec 2026)
 
-**The question.** Step 7 of the approved 1.7.0 plan: after he finishes an edit in Resolve, compare his "v1" timeline
+**The question.** Step 7 of the approved 2.0.0 plan: after he finishes an edit in Resolve, compare his "v1" timeline
 with EditKaro's "v0" (clips deleted or swapped, zooms, text, sounds, music, the cut) and offer the patterns as rules,
 each with his yes. How can EditKaro read his finished timeline on his free Resolve 21 on Windows, reliably?
 

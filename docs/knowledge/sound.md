@@ -688,7 +688,7 @@ real footage.
 - **Sources:** Vendor blogs, via search (start the whoosh 10-20 ms before the move; match the length to the
   transition; nudge a frame or two); ITU-R BT.1359 (audio-leading threshold). Confidence: one source for the 10-20 ms
   lead; widely agreed on "on the frame".
-- **1.7.0 (13 Dec 2026):** the sound tool of a second AI-editing guide puts a hit about 80 ms (2 frames) before the
+- **2.0.0 (13 Dec 2026):** the sound tool of a second AI-editing guide puts a hit about 80 ms (2 frames) before the
   picture changes and starts a whoosh 0.2-0.6 s before it. Practitioner guides agree that a hair early reads better
   than late (nudge a cue one or two frames earlier when it feels wrong); a film-studies paper puts the point where
   viewers notice a mismatch at about 3 frames, 0.1 s. EditKaro's timing sits inside both: a sound starts on its
@@ -705,7 +705,7 @@ real footage.
 - **Why:** Repeated whooshes "after ten minutes have no impact left", and cartoony sounds "draw too much attention to
   themselves". A sound effect over a joke kills it.
 - **EditKaro:** `SFX_MIN_GAP` of 0.5 s is a spacing rule, not a density budget. Add a per-minute budget and a check
-  that no effect overlaps a word. **Done in 1.7.0:** at most 3 a minute across the video (settings `sounds_per_min`;
+  that no effect overlaps a word. **Done in 2.0.0:** at most 3 a minute across the video (settings `sounds_per_min`;
   the second guide's study of 39 motion videos found a median of 2.5 a minute) and never more than 5 in one minute;
   routine whooshes are left out first, a button's clicks count once, a song played whole not at all; more of
   Claude's own sounds is a `polish --check` PROBLEM. Effects overlapping a word were already ducked 6 dB (0.6.0).
@@ -714,7 +714,7 @@ real footage.
   maker's article on sound mixing in film (the sound team of a TV comedy kept effects off the jokes). Confidence: widely
   agreed; the budget number is my synthesis.
 
-### S4. Drop then hit: a short silence before the biggest reveal (1.7.0)
+### S4. Drop then hit: a short silence before the biggest reveal (2.0.0)
 - **Rule:** before a real reveal, stop the music for about 0.15-0.5 s, then land the hit in the silence. Once or
   twice a video. No other sound in the gap.
 - **Why:** the ear judges a sound against what came just before it, so a hit after near-silence lands harder than a
@@ -728,7 +728,7 @@ real footage.
   background pulled back during a wind-up). The guide gives 0.15-0.5 s; no source gives a standard length.
   Confidence: widely used; the length is a starting point.
 
-### S5. A sound heard again is played slightly differently (1.7.0)
+### S5. A sound heard again is played slightly differently (2.0.0)
 - **Rule:** when the same file plays more than once in a video, vary it a little each time: pitch about half a
   semitone to a semitone up or down, level 0.5-1.5 dB lower.
 - **Why:** an identical sound repeated is heard as a copy (the "machine gun" effect in games); small changes make
@@ -844,7 +844,7 @@ and effects in DaVinci Resolve; making any microphone sound professional; fixing
 dialogue and music in offline edits (two by one trailer editor); how loud videos should be (DaVinci Resolve 19); the
 biggest dialogue-editing mistake.
 
-**1.7.0 (13 Dec 2026; search-result summaries)**, for S2, S4 and S5: Godot's sound randomiser docs (pitch range,
+**2.0.0 (13 Dec 2026; search-result summaries)**, for S2, S4 and S5: Godot's sound randomiser docs (pitch range,
 a volume offset in dB); a games developer thread on pitch variation; the Web Audio book (detune in cents); an
 impact-design tool's review (a gap before the hit); a sound-design blog on silence; a games article on heavy hits; a
 film-studies abstract (a mismatch noticed at about 3 frames); a practitioner guide to syncing sound effects; a motion

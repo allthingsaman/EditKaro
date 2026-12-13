@@ -333,7 +333,7 @@ def finish(pdir, file=None, quiet=False):
             print(f'   ! peaks at {tp:.1f} dBTP (the limit is {MAX_TP:.0f})')
         if upload != export:
             print(f'   your export ({export.name}, {fmt_size(export.stat().st_size)}) can go at the clean-up')
-        if settings().get('learn', True):               # 1.7.0: learn from your changes before the clean-up
+        if settings().get('learn', True):               # 2.0.0: learn from your changes before the clean-up
             from .learn import fresh
             if fresh(pdir):
                 print(f'next: what you changed in Resolve, as rules to offer (python run.py learn {pdir.name})')

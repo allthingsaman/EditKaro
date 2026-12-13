@@ -156,7 +156,7 @@ def describe(b):
     parts = [f"logo {b['logo'].name}" if b['logo'] else 'no logo', f"outro {b['outro'].name}" if b['outro'] else 'no outro']
     fonts = sorted(f.name for d in b['fonts'] for f in d.iterdir() if f.suffix.lower() in FONT_EXT)
     parts.append(f'fonts: {", ".join(fonts)}' if fonts else 'EditKaro\'s fonts')
-    from .colours import brand_file                    # 1.7.0
+    from .colours import brand_file                    # 2.0.0
     parts.append('your colours (python run.py colours)' if brand_file(b) else 'EditKaro\'s colours')
     return ', '.join(parts)
 

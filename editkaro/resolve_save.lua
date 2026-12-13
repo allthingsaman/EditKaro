@@ -1,4 +1,4 @@
---[[ EditKaro: save your finished edit, so EditKaro learns from what you changed (1.7.0).
+--[[ EditKaro: save your finished edit, so EditKaro learns from what you changed (2.0.0).
 
 `python run.py export <project>` (and `resolve <project>`) puts this script next to the EditKaro button. In Resolve,
 with your finished timeline open (usually "v1 my edit"): Workspace > Scripts > EditKaro save my edit. It reads that

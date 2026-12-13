@@ -17,7 +17,7 @@
     python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
     python run.py final <project>              your export from Resolve -> the video you upload (0.12.0; --look)
-    python run.py learn <project>              what you changed in Resolve, as rules to offer (1.7.0; --test, --add)
+    python run.py learn <project>              what you changed in Resolve, as rules to offer (2.0.0; --test, --add)
     python run.py cleanup <project>            what a clean-up would delete and keep (--keep-edit / --all --yes)
     python run.py post <project>               the texts and the hand-off to PostKaro (0.13.0; --check, --teaser)
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
@@ -28,8 +28,8 @@
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
     python run.py captions <project>           the caption check: every caption line as viewers read it (1.0.0)
     python run.py brand [<project> [<name>]]   your brands; the brand (logo, outro, fonts) of a video (1.0.0)
-    python run.py colours [<project>]          your brand colours; --suggest from your logo or room, --pick (1.7.0)
-    python run.py graphics --setup|--check     the moving graphics' engine; --list, --sample <kind> (1.7.0)
+    python run.py colours [<project>]          your brand colours; --suggest from your logo or room, --pick (2.0.0)
+    python run.py graphics --setup|--check     the moving graphics' engine; --list, --sample <kind> (2.0.0)
     python run.py sounds [starter]             the sound effects by mood; the free starter set (1.0.0)
     python run.py gpu [model]                  check that transcription runs on the NVIDIA GPU
     python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
@@ -55,7 +55,7 @@ COMMANDS = {
     'resolve': 'editkaro.handoff',
     'final': 'editkaro.final',
     'cleanup': 'editkaro.cleanup',
-    'learn': 'editkaro.learn',  # 1.7.0
+    'learn': 'editkaro.learn',  # 2.0.0
     'post': 'editkaro.post',
     'keep': 'editkaro.edits',
     'remove': 'editkaro.edits',
@@ -77,9 +77,9 @@ COMMANDS = {
     'voice': 'editkaro.voice',
     'blur': 'editkaro.bgblur',
     'brand': 'editkaro.brand',
-    'colours': 'editkaro.colours',  # 1.7.0
+    'colours': 'editkaro.colours',  # 2.0.0
     'colors': 'editkaro.colours',
-    'graphics': 'editkaro.graphics',  # 1.7.0
+    'graphics': 'editkaro.graphics',  # 2.0.0
     'sounds': 'editkaro.sounds',
     'captions': 'editkaro.captions',
     'test': 'editkaro.selftest',

@@ -106,7 +106,7 @@ output/<project>/
 | **A2** (music) | the music bed (one pre-ducked file by default; see section 3.5) |
 | **A3** (sound effects) | every sound effect, trimmed, at its moment |
 | **V5** (effects, 1.1.3) | an animation over the picture (hearts out of your hands): see 3.15 |
-| **V6** (graphics, 1.7.0) | moving graphics: a subscribe button that gets clicked, a name tag, a rank badge ...: see 3.18 |
+| **V6** (graphics, 2.0.0) | moving graphics: a subscribe button that gets clicked, a name tag, a rank badge ...: see 3.18 |
 | Purple markers | only when you ask the style check for suggestions: "B-roll suggested here (style check)" |
 | A new colour, if needed | proposal: **green = "do this by hand"**, used only where a setting can't travel to Resolve and a note is the fallback. Added to the colour list in the docs only if the Resolve test (section 3.13) shows it is needed |
 
@@ -180,7 +180,7 @@ L103  5:21.3-5:24.9  "VFX dekh ke toh main hi confuse ho gaya."            G3 5:
 | `effects` (1.1.3) | a small animation over the picture, on its own track (V5): see 3.15 |
 | `voice` (1.1.3) | your voice turned down (or up) from a word to the end, or to an `"until"` word: see 3.16 |
 | `sfx` `"start"` (1.1.3) | `"start": "E01"`: the sound starts with that effect (not with its loudest point on the word) |
-| `graphics` (1.7.0) | moving graphics, on their own track (V6): see 3.18 |
+| `graphics` (2.0.0) | moving graphics, on their own track (V6): see 3.18 |
 | `anchor` | as in Phase 3: words, not seconds, so everything stays in place when the cut changes |
 
 ### 2.6 What Phase 4 adds to `timeline.json`
@@ -317,9 +317,9 @@ everything again with no Claude usage.
   sounds and too loud for punchy ones.
 - **Ducked under your words (0.6.0):** where a sound overlaps your speech, it is turned down 6 dB for
   those words (with 30 ms ramps), built into its file.
-- **Variety:** the same file is not used twice in a row, and each mood rotates through its files. 1.7.0: a file
+- **Variety:** the same file is not used twice in a row, and each mood rotates through its files. 2.0.0: a file
   heard again plays slightly higher or lower and a little quieter (section 3.19).
-- **How many (1.7.0):** about 3 a minute at most across the video; routine whooshes are left out first (section 3.19).
+- **How many (2.0.0):** about 3 a minute at most across the video; routine whooshes are left out first (section 3.19).
 - **For Resolve:** each sound is saved trimmed, with its loudness built into the file
   (`polish/sfx/S08.wav`), so the level is right whatever Resolve keeps.
 
@@ -342,10 +342,10 @@ everything again with no Claude usage.
   ducked. It imports everywhere. The catch: if you move cuts in Resolve, the ducking no longer matches;
   run `polish --build` again after re-cutting in EditKaro, or adjust the music by hand in Resolve. The
   separate tracks stay in `polish/music/` if you prefer to lay them yourself.
-- **In its place (fixed in 1.7.0):** music that starts after 0:00 (a second section, the outro) used to lose the
+- **In its place (fixed in 2.0.0):** music that starts after 0:00 (a second section, the outro) used to lose the
   silence before it: it played from 0:00 and the bed was shorter than the video. Now the bed is always as long as
   the video, each section's music where its section is.
-- **Drop then hit (1.7.0):** the music stops for a moment just before a reveal's sound (section 3.19), written into
+- **Drop then hit (2.0.0):** the music stops for a moment just before a reveal's sound (section 3.19), written into
   `bed.wav`.
 
 ### 3.6 Text pop-ups
@@ -358,7 +358,7 @@ everything again with no Claude usage.
   never stays over his face after the clip it names has gone. Settings `titles_follow_footage`: `false` = the card's
   length from the word, as before.
 - **The words:** Claude writes the exact text and spelling (film titles as officially written; Hindi
-  names in Roman or Devanagari letters, as you prefer: a line in your preferences, `CLAUDE.local.md`). 1.7.0: in the
+  names in Roman or Devanagari letters, as you prefer: a line in your preferences, `CLAUDE.local.md`). 2.0.0: in the
   language you chose once for the words on screen (English, Hinglish in Roman letters, Hindi in Devanagari; section
   3.19).
 - **The look:** ClipKaro's fonts and look, or **your brand font** (0.6.0: a `.ttf` / `.otf` in the brand
@@ -366,7 +366,7 @@ everything again with no Claude usage.
   no Hindi letters, checked letter by letter); inside the safe area (a margin from the frame's edges, so
   nothing is cut off on any screen); placed away from your face (YuNet's
   face box) and away from text already in the B-roll (found with OCR).
-- **The colours (1.7.0):** your brand's (`colours.json` in its folder: the box, the words, the accent bar), else
+- **The colours (2.0.0):** your brand's (`colours.json` in its folder: the box, the words, the accent bar), else
   EditKaro's own (white words, a dark box 80 % solid, a yellow bar). `python run.py colours` (docs/usage.md).
 - **For Resolve:** each pop-up is a transparent PNG image on V3, so it travels in any timeline format.
   The little "pop" animation (growing from 80 % to 100 % in 0.15 s) is in the MP4 only; in Resolve the
@@ -547,9 +547,9 @@ soundtrack ends."
   frame (before an outro): in Resolve a normal clip you can shorten or delete. A B-roll or text on screen at the very
   last frame isn't in the held picture.
 
-### 3.18 Moving graphics (1.7.0)
+### 3.18 Moving graphics (2.0.0)
 
-The owner's approved plan for 1.7.0: "motion graphics, about 10 kinds", in his colours (`colours`, 1.7.0) and his
+The owner's approved plan for 2.0.0: "motion graphics, about 10 kinds", in his colours (`colours`, 2.0.0) and his
 brand's font. Each graphic is a small web page (`assets/graphics/<kind>.html`, with `ek.js` for the placing and
 fitting they share) that the graphics engine plays frame by frame into see-through pictures (`editkaro/graphics.py`;
 the engine and why it was chosen: `docs/research.md`, section 25).
@@ -584,7 +584,7 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   showing at the same time; the side ones wrap their words so they stop short of the face. `"side": "left" |
   "right"` overrides. A vertical video: high up and centred, clear of the apps' buttons and the captions.
 - **Sounds:** a click at each press (subscribe: two; like: one), quiet enough never to cover his words (`click` in
-  the sound levels: its peak about 9 dB under full scale, 3 dB lower under a word; 1.7.0, the owner: "Not that much
+  the sound levels: its peak about 9 dB under full scale, 3 dB lower under a word; 2.0.0, the owner: "Not that much
   that it cut my main thing which I am telling, but there is still a decent amount of click sound"); a whoosh on a
   title, a rank badge and a band, loudest as it moves. They go to A3 with the other sounds (ids `G01-s1` ...).
 - **The check:** an unknown kind, a missing or too long word, a word the kind doesn't have, a length out of its range,
@@ -608,9 +608,9 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   `polish/graphics/<id>/cut/`). Under B-roll it is a PROBLEM (`--check`: he must be on screen). If the model can't
   run, the build prints a `!` line and leaves that one out; the rest of the edit is the same.
 
-### 3.19 Sound, pace and the words' language (1.7.0)
+### 3.19 Sound, pace and the words' language (2.0.0)
 
-Step 5 of the approved 1.7.0 plan (the playbook's rules 36-41; why: `docs/research.md`, section 26).
+Step 5 of the approved 2.0.0 plan (the playbook's rules 36-41; why: `docs/research.md`, section 26).
 ```json
 "sfx": [{"id": "S07", "anchor": {"line": "L88", "say": "Ravan"}, "mood": "reveal", "why": "the big reveal",
          "drop": true},

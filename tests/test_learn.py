@@ -1,4 +1,4 @@
-"""1.7.0, learning from his finished edit in Resolve: the file Resolve writes (read back exactly), the comparison of
+"""2.0.0, learning from his finished edit in Resolve: the file Resolve writes (read back exactly), the comparison of
 his "v1" with EditKaro's "v0" on a made-up edit whose changes are known (the cut put back and cut more, a zoom taken
 out, clips deleted, swapped, shorter and moved, titles he typed, his note), the rules offered only from patterns, the
 history ("also in"), the test video kept aside (parked rules, nothing in the history), and the "save my edit" script

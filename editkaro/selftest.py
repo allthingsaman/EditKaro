@@ -22,7 +22,7 @@ def main():
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     if a.full:
-        os.environ['EDITKARO_FULL'] = '1'                       # 1.7.0: the slower checks too (a real graphic)
+        os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader
     if a.k:
         loader.testNamePatterns = [f'*{a.k}*']

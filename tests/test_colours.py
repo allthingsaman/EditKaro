@@ -1,4 +1,4 @@
-"""1.7.0: brand colours: where they come from, the readability check, suggestions from a logo or a room, the pop-ups."""
+"""2.0.0: brand colours: where they come from, the readability check, suggestions from a logo or a room, the pop-ups."""
 import json
 import tempfile
 import unittest

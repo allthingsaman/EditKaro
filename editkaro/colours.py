@@ -1,4 +1,4 @@
-"""Your brand colours (1.7.0): the colours EditKaro's text pop-ups (and, next, its moving graphics) are drawn in.
+"""Your brand colours (2.0.0): the colours EditKaro's text pop-ups (and, next, its moving graphics) are drawn in.
 
     python run.py colours                          every brand's colours, and EditKaro's own
     python run.py colours <project>                the colours this video gets, and where each comes from
@@ -17,7 +17,7 @@ Four colours, each with one job (the 60-30-10 idea: a calm base, the words, one 
   accent2     a second highlight (a number, a second line), different from the first
 Where they come from, the first that has a colour: this video (project.json "colours"), the video's brand
 (colours.json in its brand folder, next to logo.png), settings "colours" (settings.local.json, when you have no
-brand folder), else EditKaro's own (the dark box, white words and yellow bar of every version before 1.7.0).
+brand folder), else EditKaro's own (the dark box, white words and yellow bar of every version before 2.0.0).
 A colour that is hard to read (words against the box under 4.5 : 1, the accent against the box under 3 : 1, the WCAG
 contrast measure) is warned about, never changed: you decide. The suggestions are always readable.
 
@@ -38,7 +38,7 @@ FILE = 'colours.json'
 FILES = ('colours.json', 'colors.json')       # either spelling is read
 TEXT_MIN = 4.5          # WCAG 2.x, words against their background (AA)
 ACCENT_MIN = 3.0        # WCAG 2.x, a graphic against what is next to it (1.4.11)
-BOX_ALPHA = 205         # how solid the box behind the words is (of 255), as before 1.7.0
+BOX_ALPHA = 205         # how solid the box behind the words is (of 255), as before 2.0.0
 ROOM_FRAMES = 12        # pictures of the recording looked at for "from your room"
 HUE_APART = 40          # degrees: the second accent differs at least this much from the first
 
