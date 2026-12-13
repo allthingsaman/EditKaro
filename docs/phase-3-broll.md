@@ -275,7 +275,7 @@ are split into parts of about 20 minutes (with a little overlap), one per planne
 | `sound` | `off` (default: your voice continues) or `on` (inserts only) |
 | `kind` | `movie_clip`, `still`, `poster`, `stock`, `art`, `screenshot`, `text_card` |
 | `what` | what the viewer should see, in plain words; this is what the judge checks against |
-| `subject` | what it is about: `reviewed_film`, `referenced_film`, `person`, `art`, `place`, `thing`, with title and year for films; 1.2.0: `who`, the character and the actor the clip shows ("Jean Grey (Famke Janssen)"), for fan edits and GIFs |
+| `subject` | what it is about: `reviewed_film`, `referenced_film`, `person`, `art`, `place`, `thing`, with title and year for films; 1.2.0: `who`, the character and the actor the clip shows ("Hanuman (Dara Singh)"), for fan edits and GIFs |
 | `clip_kind` | 1.2.0: `scene` (a specific event: that exact scene; looked harder for when not found) or `vibe` (someone only introduced: footage in the video's mood) |
 | `fan_search`, `gif_search` | 1.2.0, optional: the searches for the ladder's fan-edit and GIF steps (otherwise made from `who`) |
 | `look_for` | 1-3 short **English** descriptions of the picture, for the image-text model |
@@ -538,8 +538,8 @@ the code, with a comment saying why.
 
 **The ladder (1.2.0).** For a film or a person (the owner: "the first option is YouTube official source or fan made
 edits or anything. Then GIF is an easy way out"): your links and official videos, as in the table; when no shot
-stands out clearly, **fan edits and scene packs** of the character or actor the item names (`subject.who`, "Jean Grey
-(Famke Janssen)": "Jean Grey Famke Janssen scene pack 4k" for a scene, "... edit 4k" and "... cute moments" for a mood;
+stands out clearly, **fan edits and scene packs** of the character or actor the item names (`subject.who`, "Hanuman
+(Dara Singh)": "Hanuman Dara Singh scene pack 4k" for a scene, "... edit 4k" and "... cute moments" for a mood;
 or the planner's own `fan_search`), two videos of each search whose title names the character, the actor or the film;
 still nothing clear: **GIFs from GIPHY** (`gif_search`, or the character and the film; up to 4, 2 on the judge's
 sheet), each kept as an MP4 looped to 12 s; then pictures; then a purple marker. A GIF from a studio's verified GIPHY
@@ -553,7 +553,7 @@ reads "| 1080p, sharp, a mark top-right". A soft, marked or under-720p source co
 the clean one of two right shots comes first; a clearly found match keeps its place. Kept in the asset index
 (`quality`, `height`).
 
-**Looking harder (1.2.0, the Thor lesson).** An exact scene not found clearly (not a mood clip, `"clip_kind":
+**Looking harder (1.2.0, the trailer lesson).** An exact scene not found clearly (not a mood clip, `"clip_kind":
 "vibe"`) also gets a sheet with **every shot** of its best official video or linked video (at most 5.5 minutes; 80
 frames a sheet, each labelled with its seconds; a long shot every 3 s): `broll/sheets/W-<item>-<C>-1.jpg`, named on a
 `WHOLE` line of the judge's file. The judge picks that candidate with `in`/`out` anywhere in it. `broll --look P14`
@@ -585,7 +585,7 @@ Other files there (best named in speaking order, `01-website.mp4`) are listed in
 planner gives an item `"mine": "<file name>"` where the words talk about it (no `look_for`, `subject` or `search`
 needed). In `credits.md` they are "your own file"; they never enter the shared asset library.
 
-**Your own links (1.1.0).** project.json `"references"` (`[{"for": "Kat Dennings", "url": "..."}]`) are listed in
+**Your own links (1.1.0).** project.json `"references"` (`[{"for": "Dara Singh", "url": "..."}]`) are listed in
 the planner's input (REFERENCES); the planner puts each on the items whose moment it may hold, as `"sources"`. The
 search looks through each linked video whole, like a trailer (YouTube, other pages yt-dlp knows), takes a post on X
 (its video, or its photos through X's public embed data, no login) and a picture's address, and adds what it finds to
@@ -737,7 +737,7 @@ results are fingerprinted and scored; the sheet shows the best 8.
   `broll_fit`: `blur` (default), `fill` (cropped), `as_is` (before 1.1.0: black bars or your face around it).
 - **On the explanation, not the mention (1.1.0):** a picture goes where the line explains or shows the thing, not
   where it is only named; when the name itself is the joke, a quick flash on the name.
-- **As long as the explanation (1.1.2):** `"until": {"line": "L8", "say": "Darth Vader versus Obi-Wan"}` in a plan
+- **As long as the explanation (1.1.2):** `"until": {"line": "L8", "say": "Ram versus Ravan"}` in a plan
   item: the clip lasts until those words end (`broll --check` sets `dur` and `dur_range`, within 0.3 s, from the
   words; the line may be left out when it is the anchor's). The planner gives one to every clip at an explanation,
   from where the thing is named to where the explanation ends. A clip that must last longer than its matched moment

@@ -48,8 +48,8 @@ class KeptJudgeAnswers(unittest.TestCase):
 
 
 class LoneWord(unittest.TestCase):
-    # "luck factor." | removed take "Ek main" | "To," (no length, as the speech model gave it) | 2.8 s | "Ek main"
-    words = [w('luck', 566.5, 566.7), w('factor.', 566.7, 567.1), w('Ek', 567.45, 567.7), w('main', 567.7, 567.8),
+    # "jung jeeti." | removed take "Ek main" | "To," (no length, as the speech model gave it) | 2.8 s | "Ek main"
+    words = [w('jung', 566.5, 566.7), w('jeeti.', 566.7, 567.1), w('Ek', 567.45, 567.7), w('main', 567.7, 567.8),
              w('To,', 569.61, 569.61), w('Ek', 572.41, 572.75), w('main', 572.75, 572.83)]
     take = [567.4, 569.3]
 
@@ -70,7 +70,7 @@ class LoneWord(unittest.TestCase):
         self.assertEqual(tl.lone_words(near, tl.removed_mask(near, [self.take])), [])
 
     def test_a_real_word_is_left_alone(self):
-        words = self.words[:4] + [w('Wanda', 569.4, 569.9), w('Ek', 572.41, 572.75)]
+        words = self.words[:4] + [w('Ravan', 569.4, 569.9), w('Ek', 572.41, 572.75)]
         self.assertEqual(tl.lone_words(words, tl.removed_mask(words, [self.take])), [])
 
 

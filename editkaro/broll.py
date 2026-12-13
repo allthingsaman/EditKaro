@@ -167,7 +167,7 @@ UNTIL_SLACK = 0.3            # 1.1.2: a clip with "until" may end this much befo
 
 def until_end(timeline, words, lines, until, at):
     """1.1.2 (the owner, 2026-12-12: "this full line should contain the same length of clip"): where a clip's
-    explanation ends: the clean end of the words in "until" ({"line": "L8", "say": "Darth Vader versus Obi-Wan"}; the
+    explanation ends: the clean end of the words in "until" ({"line": "L8", "say": "Ram versus Ravan"}; the
     line may be left out when it is the anchor's). -> (clean seconds, None) or (None, why not)."""
     ln = lines.get(str(until.get('line', '')).strip())
     if not ln:
@@ -707,7 +707,7 @@ NOT_FOOTAGE = ('still', 'text_card', 'screenshot', 'poster')
 
 
 def who_of(item):
-    """1.2.0: (character, actor) an item shows, from subject.who ("Jean Grey (Famke Janssen)"), else the person's
+    """1.2.0: (character, actor) an item shows, from subject.who ("Hanuman (Dara Singh)"), else the person's
     name for a person item: (None, name)."""
     subj = item.get('subject') or {}
     who = ' '.join(str(subj.get('who') or '').split())
@@ -1152,7 +1152,7 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
     return block, lines
 
 
-WHOLE_MAX_S = 330.0        # 1.2.0, look harder (the Thor lesson): a source this long or shorter can be shown whole
+WHOLE_MAX_S = 330.0        # 1.2.0, look harder (the trailer lesson): a source this long or shorter can be shown whole
 WHOLE_COLS, WHOLE_ROWS = 8, 10
 WHOLE_STEP = 3.0           # ... a long shot: a frame every this many seconds
 WTW, WTH = 160, 90         # ... one frame
@@ -1177,8 +1177,8 @@ def whole_tiles(c, max_s=None):
 
 
 def look_harder(it, f):
-    """1.2.0, the Thor lesson (the owner knew Thor's charge at Doom was in the Doomsday trailer; the matching missed it
-    until every shot of that trailer was looked at): [(candidate, tiles)] whose whole source the judge sees, for an
+    """1.2.0, the trailer lesson (the owner knew a moment was in a trailer; the matching missed it until every
+    shot of that trailer was looked at): [(candidate, tiles)] whose whole source the judge sees, for an
     exact scene not clearly found (or asked for: broll --look): the owner's links first, then official videos, at most
     WHOLE_MAX_S long; 1 source (2 for a must-have). [] for a mood clip ("clip_kind": "vibe")."""
     unclear = f.get('status') != 'strong' or f.get('loose')
@@ -1472,7 +1472,7 @@ def runs_on(it, c):
 def trim_shot(c, a, b):
     """1.1.3: the shot a trim sits in. The search's shot when the trim is inside it (or overlaps it); a judge's trim
     elsewhere in the source (another moment of the same trailer) is its own shot: the search's shot says nothing
-    about it, and using it let a clip run on into other people's shots (the owner's fifth look: Thor's Odinforce)."""
+    about it, and using it let a clip run on into other people's shots (the owner's fifth look)."""
     lo, hi = c.get('shot') or (a, b)
     if b <= lo or a >= hi:
         return a, b
@@ -1671,7 +1671,7 @@ def lay_out(wanted, keep_zones, v1_cuts, gaps, total):
 
 FACE_WINDOW_S = 60.0        # 1.2.0, face first (the owner: "my talking-head footage should remain the primary
 CLIPS_MAX = 0.6             # visual"): in any minute, full-screen clips on at most this much of it (his accepted
-CLIP_RUN_MAX = 10.0         # doom-team: 40 % over the video, 57 % in its busiest minute, 8 s the longest run)
+CLIP_RUN_MAX = 10.0         # first full edit: 40 % over the video, 57 % in its busiest minute, 8 s the longest run)
 FACE_MIN = 0.5              # ... and his face on at least this much of the whole video
 
 

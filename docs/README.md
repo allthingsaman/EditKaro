@@ -32,6 +32,7 @@ Resolve, where you finish it. Start with the page that fits you.
 | [phase-4-polish.md](phase-4-polish.md) | Phase 4: zooms, sound effects, music, text (built) |
 | [phase-5-review-studio.md](phase-5-review-studio.md) | Phase 5: the review page, and learning from your corrections (built) |
 | [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md) | What we took from an AI-editing guide (and what not, and why); the build order of 0.6.0-0.9.0 |
+| [ideas-from-ai-editor-guide-2.md](ideas-from-ai-editor-guide-2.md) | A second guide (13 Dec 2026): what EditKaro already does, what is worth taking (motion graphics, brand colours, learning from your Resolve edit ...), what not |
 | [research.md](research.md) | What was looked up (Resolve, timeline formats, libraries, speech models), with sources and dates |
 
 The project's own rules for Claude are in [../CLAUDE.md](../CLAUDE.md); for other AI helpers in

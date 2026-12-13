@@ -58,7 +58,7 @@ few stills yourself when something may clash (a punch-in under a full-screen car
 owner in a few lines: the number of beats, what to look at, and how to answer. Give the page's full path.
 
 ## 3. The owner answers
-**Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Mystique part which comes later
+**Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
 in the video, not for the main hook"):** a passage that plays twice (in the cold open and later) changes only where his
 screenshot or time points; the cold open keeps its look (`cut.json` opening `"tail"`, `"ring_style_cold_open"`) unless
 he names the hook. Keep what he said was good ("that was good", "keep it"): never swap a clip he praised.

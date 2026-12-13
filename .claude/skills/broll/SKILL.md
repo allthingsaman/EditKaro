@@ -23,7 +23,7 @@ per sentence (the planner) and contact sheets (the judge).
   fills that marker over anything found, with no judge; other files (best named in speaking order:
   `01-website.mp4`, `02-dashboard.png`) are listed for the planner as YOUR FILES. GIFs become mp4 copies.
 - **The owner's own links (1.1.0):** links he gives (a fan edit, a scene pack, an ad, a post on X) go into
-  project.json `"references"`: `[{"for": "Kat Dennings", "url": "..."}]` (`"for"`: the person, film or item). The
+  project.json `"references"`: `[{"for": "Dara Singh", "url": "..."}]` (`"for"`: the person, film or item). The
   planner puts them on items as `"sources"`; the search looks inside them first, and the judge sees them marked.
   For items already planned, add `"sources"` to them in plan.json yourself and search those items again
   (`--again P7,P8`). How he searches and judges quality: `docs/knowledge/broll-research.md`.
@@ -103,12 +103,12 @@ again: start judges only for the new judge-NN.txt files. An item whose `search` 
 `what` is not searched again by itself: name it in `--again`.
 **Any material, when no official clip has it** (the owner, 1.1.0): fan uploads of a scene, fan edits, compilations,
 music videos and photoshoots are fine. The search keeps a video only when its title names the item's subject, word
-for word, so for fan material give the subject the short name such uploads use ("Clea", "Reed Richards", "Jane
-Foster"), not the film's full title. Pictures of real people: only from their adult years; glamorous is fine,
+for word, so for fan material give the subject the short name such uploads use ("Hanuman", "Lankesh",
+"Janaki"), not the film's full title. Pictures of real people: only from their adult years; glamorous is fine,
 nudity never. **When the film itself has nothing** (not out digitally yet, a role only teased), use the actor's other
-films and shows (the owner, 2026-12-12: "any previous shows or movies of these actors"; his examples: 2 Broke Girls for
-Kat Dennings, Sinners for Hailee Steinfeld, X-Men edits or The Hunger Games for Jennifer Lawrence); the pop-up still
-names the character he talks about. Never a role where the actor plays a child, under a glamour or "obvious reason" line.
+films and shows (the owner, 2026-12-12: "any previous shows or movies of these actors"; for example Baahubali for Prabhas when
+Adipurush has nothing yet); the pop-up still names the character he talks about. Never a role where the actor plays a
+child, under a glamour line.
 
 ## 3. Judge
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
@@ -117,19 +117,19 @@ One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (pro
 whole (`WHOLE W3`): the judge chooses them together (never the same stretch twice, varied moods) and writes each
 whole source's map; `--place` keeps those maps in the library.
 
-**He says the moment is in a video you have** ("Thor's look is in the Doomsday teaser"; the judge said none):
+**He says the moment is in a video you have** ("Hanuman's leap is in the Adipurush teaser"; the judge said none):
 `python run.py broll <project> --look P14` (no new search): a sheet of every shot of that item's best official or
 linked video, with seconds; one judge for `broll/judge-look-NN.txt`; its answer replaces the old one; then `--place`.
 Never tell him a moment isn't there before every shot was looked at.
 
 **Where is it? (a scene not found in any video you have)**: before a purple card on a must-have scene, find out
-where it is: a web search for the scene ("Avengers Doomsday trailer Thor Stormbreaker Doctor Doom two fingers"),
+where it is: a web search for the scene ("Adipurush trailer Bajrang leaps over the sea"),
 which official video holds it and at what time (news pages and fan sites name the trailer and the second). Add that
 video's link to the item's `"sources"` in plan.json and run `--again <item>`: its whole-video sheet follows by itself.
 Tell the owner in one line where it was found.
 
 **No clip shows that moment** (the judge says none, or only a part of the explanation; the owner, 2026-12-12: "if you
-couldn't find a video on YouTube, search a high quality GIF, Vader and Obi-Wan clashing their lightsabers"): first
+couldn't find a video on YouTube, search a high quality GIF" of that moment, Ram and Ravan's arrows meeting, say): first
 look at the scene uploads the search kept but ranked low (dark scenes rank below bright trailer shots; give a good one
 to the item as `"sources"` and search it again), then look for a GIF of that exact moment (the search's GIF step does
 it by itself with the `giphy` key; without one, or when its GIFs miss: on the web, official accounts first, the biggest

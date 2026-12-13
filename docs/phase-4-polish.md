@@ -476,17 +476,17 @@ The owner, on his first full edit: "I made a heart with my hands ... a heart com
 heartwarming sound effect. It's just 1 or 2 seconds, but it makes a lot of effect."
 
 ```json
-"effects": [{"id": "E01", "kind": "hearts", "anchor": {"line": "L49", "say": "mainne chuna hai"},
-             "where": [0.55, 0.76], "dur": 1.8, "why": "he makes a heart with his hands"}],
-"sfx": [{"id": "S12", "anchor": {"line": "L49", "say": "mainne chuna hai"}, "mood": "love", "start": "E01"}]
+"effects": [{"id": "E01", "kind": "hearts", "anchor": {"line": "L12", "say": "Bajrang Bali"},
+             "where": [0.5, 0.7], "dur": 1.8, "why": "he makes a heart with his hands"}],
+"sfx": [{"id": "S12", "anchor": {"line": "L12", "say": "Bajrang Bali"}, "mood": "love", "start": "E01"}]
 ```
 - **`kind`:**
   - `hearts`: a big glossy heart grows out of the spot, beats twice while it rises and comes closer, small hearts fly
     out around it, then all fade; a white edge keeps it seen over a red shirt (your hands making a heart);
   - `love` (1.1.4): the edges of the screen turn soft pink, hearts burst out of the spot to the left and right (away
-    from your face above it) and float up, more rise from the bottom edge ("Wanda forever": a simp moment);
+    from your face above it) and float up, more rise from the bottom edge (a line of love for a character, "Janaki forever!": a simp moment);
   - `heartbeat` (1.1.4): a heart glows on the spot and beats three times, a pink ring going out with each beat (your
-    hand on your heart: "what my heart says").
+    hand on your heart).
 - **`where`:** the spot in the recording's own picture (shares of its width and height, e.g. where your hands are),
   found by looking at a frame there. A zoomed piece (a punch-in, the jump zoom) moves it on screen; the effect
   follows.
@@ -504,7 +504,7 @@ heartwarming sound effect. It's just 1 or 2 seconds, but it makes a lot of effec
 
 The owner: "at the end, you can lower my voice and add a shocking soundtrack."
 ```json
-"voice": [{"id": "V01", "anchor": {"line": "L118", "say": "top 6"}, "db": -12}]
+"voice": [{"id": "V01", "anchor": {"line": "L118", "say": "bas itna hi"}, "db": -12}]
 ```
 - From the anchor's first word to the end of the video, or to the end of `"until": {"say": "..."}` (in the same line
   unless `"line"` says another). `db`: -30 to +6.
@@ -515,12 +515,12 @@ The owner: "at the end, you can lower my voice and add a shocking soundtrack."
 
 ### 3.17 A song at the end, and the last frame held (1.1.4)
 
-The owner, on his sixth look: "at the end, instead of the Faaa sound effect, you could add the Directed by Robert B.
-Weide soundtrack ... if the soundtrack is longer but the end part is small, you can just take a still until the
+The owner, on his sixth look: "at the end, instead of the [short] sound effect, you could add the [meme song]
+soundtrack ... if the soundtrack is longer but the end part is small, you can just take a still until the
 soundtrack ends."
 ```json
-"sfx": [{"id": "S10", "anchor": {"line": "L118", "say": "top 6"}, "mood": "meme-ending",
-         "file": "directed-by-weide.wav", "align": "start", "whole": true}],
+"sfx": [{"id": "S10", "anchor": {"line": "L118", "say": "bas itna hi"}, "mood": "meme-ending",
+         "file": "ending-song.wav", "align": "start", "whole": true}],
 "hold_end": {"until": "S10"}
 ```
 - **`"align": "start"`** on a sound: it starts exactly on its word (music, a meme song); `"peak"`: its loudest point

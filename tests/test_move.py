@@ -160,7 +160,7 @@ class Move(unittest.TestCase):
 
 class KeptPauseNextToARemoval(unittest.TestCase):
     def test_a_removal_stops_at_a_kept_pause(self):
-        words = words_of('to bye bye', 0.0, 0) + words_of('are camera khula', 10.0, 0) + words_of('outro hai', 20.0, 0)
+        words = words_of('to bye bye', 0.0, 0) + words_of('are recording chalu', 10.0, 0) + words_of('outro hai', 20.0, 0)
         removal = [{'range': [5.0, 11.2]}]
         loose = tl.removal_regions(words, removal, 30.0, 0.25, 0.15)
         self.assertAlmostEqual(loose[0][0], words[2]['e'] + 0.25, places=3)     # without: back to the last kept word
@@ -172,7 +172,7 @@ class KeptPauseNextToARemoval(unittest.TestCase):
 class AClapInALongPause(unittest.TestCase):
     """1.1.0: a removal with no word inside (a clap) in an 8.9 s pause took only the clap: the pause around it was
     never shortened (a removal between two words stops the pause shortening), 8 s of dead air in the edit."""
-    words = words_of('to bye bye', 0.0, 0) + words_of('are camera khula', 10.0, 0)
+    words = words_of('to bye bye', 0.0, 0) + words_of('are recording chalu', 10.0, 0)
     clap = [{'range': [5.0, 5.5]}]
 
     def test_the_pause_goes_with_the_clap(self):

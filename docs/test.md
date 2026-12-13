@@ -153,8 +153,11 @@ Obi-Wan (0:12). Some are taste: clips over the "Thor ki bhi phati hui hai" and "
 Steinfeld in another film at "Hawkeye type ka luck factor", Sadie Sink in a kitchen at the multiverse fight. One it
 wasn't sure of: the cold open's first clip may be Emma Frost, not Mystique (2:56).
 
-- [ ] 👀 **Grade the critic** on those 19: `python run.py critic doom-team-b --status` (or ask Claude to read them to
+- [x] 👀 **Grade the critic** on those 19: `python run.py critic doom-team-b --status` (or ask Claude to read them to
   you). Which are real problems to you, which are fine? Your answers tune what it calls a problem.
+  **Your answer (2026-12-13):** approved: "you did a pretty good job there". Vision under the Scarlet Witch card, the
+  Jean Grey card over another actress, the Vader and Obi-Wan duel too dark, and the others are real problems to you.
+  For the big test: the critic's list as it is.
 - [ ] 👀 **The pictures it saw:** open `output/doom-team-b/critic/r1/sheet-02.jpg`. Is the edit readable at that size,
   with the words under each picture?
 - [ ] 🧪 **Your next full edit:** after polish, Claude runs the critic and fixes what it finds before the storyboard.
@@ -175,8 +178,14 @@ all (the playbook and its instructions included). A second fresh helper then wro
 approved: your old edit is untouched). Its first plan was right but 29 lines long; the check now keeps it to about 15,
 and the helper shortened it.
 
-- [ ] 👀 **Grade the plan for doom-team:** open `output/doom-team/read/plan.md` (the message you would have seen). Does
+- [x] 👀 **Grade the plan for doom-team:** open `output/doom-team/read/plan.md` (the message you would have seen). Does
   "what I understood" get the video and its joke? Is the opening right? Would you change "how I'll edit it"?
+  **Your answer (2026-12-13):** each of the plan's three guesses was right; go ahead with them. 3:34 "Vah koi gaali
+  nahin dega" is a joke: the video promises a strong team for Doctor Doom, but you pick heroines as a simp, and Kate
+  Bishop has no powers at all, so it is funny and ironic (the plan asked whether it heard you right: the reader saw a
+  joke about Kate Bishop, not the whole irony). 1:59 "for the obvious reason": a wink, a quick zoom on you is good.
+  5:18, the camera left running after "bye bye": a funny end tag, keep it short. Asking you where it isn't sure is
+  what you wanted (editing is a matter of taste); its guess beside each question let you just say yes.
 - [ ] 👀 **The pictures of you:** open `output/doom-team/read/sheet-01.jpg`. Can you see your face and hands in each?
 - [ ] 🧪 **The question:** on your next video say only "edit this video: (path)". Does Claude start and ask "Just take
   the mistakes out, or the full edit?" once?

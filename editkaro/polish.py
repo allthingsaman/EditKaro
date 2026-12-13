@@ -927,7 +927,7 @@ def speech_spans(words, timeline, join=0.15):
 # ---------------------------------------------------------------- the build
 
 def _title_parts(s):
-    """'Thor (2011) · WandaVision (2021)' -> [('thor', 2011), ('wandavision', 2021)]: each title's words, its year."""
+    """'Ramayan (1987) · Adipurush (2023)' -> [('ramayan', 1987), ('adipurush', 2023)]: each title's words, its year."""
     out = []
     for part in re.split(r'\s*[·|/]\s*|\s+-\s+', str(s or '')):
         m = re.search(r'\((\d{4})', part)
@@ -940,8 +940,8 @@ def _title_parts(s):
 
 
 def _same_title(a, b):
-    """One title's words inside the other's ('multiverse of madness' in 'doctor strange in the multiverse of
-    madness'); when both have a year, the same year (Thor (2011) is not Thor: Ragnarok (2017))."""
+    """One title's words inside the other's ('the conclusion' in 'baahubali 2 the
+    conclusion'); when both have a year, the same year (Baahubali (2015) is not Baahubali 2 (2017))."""
     (wa, ya), (wb, yb) = a, b
     if ya and yb and ya != yb:
         return False

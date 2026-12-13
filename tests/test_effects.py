@@ -71,14 +71,14 @@ class PhotoWall(unittest.TestCase):
 
 class PolishJson(unittest.TestCase):
     def test_effects_voice_and_a_sound_with_its_effect_are_checked(self):
-        said = 'But mainne chuna hai Sadie Sink kuchh dikh raha hai top six aur'.split()
+        said = 'But mainne chuna hai Bajrang Bali kuchh dikh raha hai top five aur'.split()
         words = [{'w': w, 's': 1.0 + k * 0.5, 'e': 1.4 + k * 0.5, 'p': 1.0} for k, w in enumerate(said)]
         lines = [{'n': 1, 'i0': 0, 'i1': 5}, {'n': 2, 'i0': 6, 'i1': len(said) - 1}]
         t = {'tracks': {'V1': [{'rec_in': 0.0, 'rec_range': [0.0, 20.0]}]}}
         plan = {'effects': [{'id': 'E01', 'kind': 'hearts', 'anchor': {'line': 'L1', 'say': 'mainne chuna'},
                              'where': [0.55, 0.76], 'dur': 1.8},
-                            {'id': 'E02', 'kind': 'fireworks', 'anchor': {'line': 'L1', 'say': 'Sadie'}, 'where': [2, 0.5]}],
-                'voice': [{'id': 'V01', 'anchor': {'line': 'L2', 'say': 'top six'}, 'db': -12},
+                            {'id': 'E02', 'kind': 'fireworks', 'anchor': {'line': 'L1', 'say': 'Bajrang'}, 'where': [2, 0.5]}],
+                'voice': [{'id': 'V01', 'anchor': {'line': 'L2', 'say': 'top five'}, 'db': -12},
                           {'id': 'V02', 'anchor': {'line': 'L2', 'say': 'dikh'}, 'db': -50,
                            'until': {'say': 'raha hai'}}],
                 'sfx': [{'id': 'S01', 'anchor': {'line': 'L1', 'say': 'mainne'}, 'mood': 'love', 'start': 'E01'},
@@ -275,8 +275,8 @@ class JudgeTrimElsewhere(unittest.TestCase):
 
 
 class SixthLook(unittest.TestCase):
-    """The owner's sixth look at doom-team (2026-12-12): "Wanda forever" with hearts and pink, Darcy "what my heart
-    says" with a beating heart, the hook as it was (its fumble, its ring), the Weide music at the end with a still."""
+    """The owner's sixth look at his first full edit (2026-12-12): a line of love with hearts and pink, a hand on the
+    heart with a beating heart, the hook as it was (its fumble, its ring), a meme song at the end with a still."""
 
     def test_the_new_effects_draw(self):
         for kind in ('love', 'heartbeat'):
@@ -296,7 +296,7 @@ class SixthLook(unittest.TestCase):
         self.assertEqual(int(a[60, 160]), 0)                                    # his face, in the middle: clear
 
     def test_a_song_at_the_end_starts_on_its_word_and_plays_whole(self):
-        cat = [{'path': '/s/weide.wav', 'mood': 'meme-ending', 'length': 6.8, 'peak': 3.0, 'norm_db': 0.0}]
+        cat = [{'path': '/s/ending-song.wav', 'mood': 'meme-ending', 'length': 6.8, 'peak': 3.0, 'norm_db': 0.0}]
         got = polish.place_sfx([(20.0, 'meme-ending', 'end', 'S10', None, 'start', True)], cat)
         self.assertEqual(got[0]['start'], 20.0)
         self.assertAlmostEqual(got[0]['length'], 6.8)
@@ -367,7 +367,7 @@ class SixthLook(unittest.TestCase):
 
 
 class SeventhLook(unittest.TestCase):
-    """The owner's seventh look at doom-team (2026-12-12): the end music "not audible"; the background behind him
+    """The owner's seventh look at his first full edit (2026-12-12): the end music "not audible"; the background behind him
     blurred, only in the clips where he talks, his edges sharp, the voice as it was."""
 
     def test_a_song_played_whole_is_about_as_loud_as_the_voice(self):
@@ -542,7 +542,7 @@ class SeventhLook(unittest.TestCase):
 
 
 class SecondStable(unittest.TestCase):
-    """1.2.0, what the doom-team session taught: a busy room blurred by default, face first, and the blur in a saved
+    """1.2.0, what the first full edit taught: a busy room blurred by default, face first, and the blur in a saved
     video and the storyboard too."""
 
     def test_a_busy_room_is_blurred_by_default_a_plain_one_not(self):

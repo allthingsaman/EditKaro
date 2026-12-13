@@ -42,7 +42,7 @@ clean cut, a few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.6.0 (1.2.0 is the second stable version)
+## Status: 1.6.1 (1.2.0 is the second stable version)
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |

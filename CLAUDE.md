@@ -47,8 +47,8 @@ recordings; else the judges map what they look through whole); the judges choose
 (`gestures`, run by `read`: his hands 10 times a second, his face 5, with MediaPipe's hand models through the OpenCV
 model zoo and ClipKaro's expression model, nothing new to install; a heart with both hands, fists at the chest, thumbs
 up, a hand resting on the chest, a hand on the face, a laugh, a big smile, as marks and pink pictures for the reader;
-the plan's effect NOTEs; polish takes an effect's "where" from his hands; `"gestures": false` / "no gesture effects").
-Next: phase 5, the test (doom-team edited again in a fresh window); the owner's first videos on Windows
+the plan's effect NOTEs; polish takes an effect's "where" from his hands; `"gestures": false` / "no gesture effects"); 1.6.1 the examples
+made neutral (made-up Ramayan ones) before the test. Next: phase 5, the test (doom-team edited again in a fresh window); the owner's first videos on Windows
 (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and

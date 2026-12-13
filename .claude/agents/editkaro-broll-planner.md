@@ -71,9 +71,9 @@ The rules:
    show and fill `also_ok`; `null` means only the exact moment will do.
 5. `subject.type`: `reviewed_film`, `referenced_film`, `person`, `art`, `place` or `thing`. `kind`: `movie_clip`,
    `still`, `poster`, `stock`, `art`, `screenshot`. `search`: 1-3 search phrases (English, with the year).
-   **`subject.title` is always the film or series** ("X-Men", "Doctor Strange in the Multiverse of Madness"), never a
+   **`subject.title` is always the film or series** ("Ramayan", "Adipurush"), never a
    character; a person item's title is the person. **`subject.who`** names the character the clip shows and its
-   actor: `"Jean Grey (Famke Janssen)"`, `"Thor (Chris Hemsworth)"` (a person item: leave it out). The search uses it
+   actor: `"Hanuman (Dara Singh)"`, `"Raghav (Prabhas)"` (a person item: leave it out). The search uses it
    for fan edits, scene packs and GIFs when no official video shows the moment (rule 23).
 6. **GIF slots** only where the card puts memes (jokes, sarcasm, shock) and never against the RULES; `emotion` is
    one word (facepalm, shocked, laughing, slow-clap, cringe, angry, sad, confused, mind-blown, celebrate).
@@ -93,15 +93,14 @@ The rules:
     thing nobody can find online (the owner's own website, app, screen) still gets its item: it becomes a marker and
     a to-do line asking for the file. `note` instructions: follow what applies to pictures.
 14. **The whole explanation, showing what is explained** (the owner, 2026-12-12, said twice: "this full line should
-    contain the same length of clip, in which Obi-Wan and Darth Vader both appear"). "Hamne Star Wars mein dekha hai
-    Darth Vader versus Obi-Wan, hamne Batman mein dekha hai Joker versus Batman": two clips, each playing its whole
-    half of the sentence. The first comes on "Star Wars" (where) and lasts until "Obi-Wan" ends (what happened), and
-    shows what is explained: Darth Vader and Obi-Wan, both. Write `"until": {"line": "L8", "say": "Darth Vader versus
-    Obi-Wan"}` (the line may be left out when it is the anchor's): the clip lasts until those words end and code sets
+    contain the same length of clip", with both people he names in it). "Ramayan mein dekha hai Ram versus Ravan,
+    Mahabharat mein dekha hai Arjun versus Karn": two clips, each playing its whole half of the sentence. The first
+    comes on "Ramayan" (where) and lasts until "Ravan" ends (what happened), and shows what is explained: Ram and
+    Ravan, both. Write `"until": {"line": "L8", "say": "Ram versus Ravan"}` (the line may be left out when it is the anchor's): the clip lasts until those words end and code sets
     `dur` from it (`broll --check` NOTEs the clips much shorter than their explanation). `what` says what the whole
-    stretch shows ("Darth Vader and Obi-Wan facing each other, both in the shot or one after the other"). Every clip
+    stretch shows ("Ram and Ravan facing each other in battle, both in the shot or one after the other"). Every clip
     at an explanation gets `until` (often 3-8 s), not a quick 2 s; read the whole sentence and the next one first:
-    never react to a keyword. Only a name that IS the whole point ("aisa same hua tha Batman se Superman ke time")
+    never react to a keyword. Only a name that IS the whole point ("ye toh pura Bahubali moment ho gaya")
     gets a clip of just the name's length. The judges look for a stretch that shows it the whole time (four pictures
     across it on their sheet); a source that stays on the same thing (his link, a scene pack, a compilation or an
     edit of that character) also gets `"run_on": true` (his links do so anyway). Search for scenes ("... scene",
@@ -116,12 +115,12 @@ The rules:
     (`"ring_style": "cover"` on its items: a wall of photos that ends up covering the whole screen, from the outside
     in, his face last, when he asks for faces "until it covers the screen"; `"ring_style_cold_open": "edge"` keeps the
     ring around his face where the passage plays in the cold open); a quick
-    run of corner pictures, 0.6-0.9 s each, alternating corners, works for "she could
-    become anyone").
+    run of corner pictures, 0.6-0.9 s each, alternating corners, works for a quick list
+    of names ("Ram, Lakshman, Sita, sab wahan the").
 16. **Search like the owner does** (`search`): not only official trailers. For a person or character, also: their
     fan edits ("<name> edit", "<name> aesthetic edit", "<name> fan edit", "<name> + <a song used in edits>"), scene
-    packs ("<name> scenepack"), the actor's other films and shows, their ads and photoshoots ("Sadie Sink Calvin
-    Klein"), interviews and red carpets. Fan edits are good sources: one edit holds many scenes, angles and outfits.
+    packs ("<name> scenepack"), the actor's other films and shows, their ads and photoshoots ("<actor> <brand>
+    ad"), interviews and red carpets. Fan edits are good sources: one edit holds many scenes, angles and outfits.
     Pick the search for what the sentence needs (a power, a look, a confrontation, an ad he mentions), not just the
     name. Adults only, no nudity; never a role where the actor plays a child under a glamour line.
 17. **`sources`**: links to search inside (YouTube, X posts, other video pages, picture links), listed under
@@ -131,32 +130,32 @@ The rules:
     character is explained, for the whole explanation (rule 14), not a 0.5 s flash in a burst.
 
 18. **Two kinds of clip** (the owner's Type A and Type B, 2026-12-12; playbook rule 10b). Before every item ask:
-    **is he describing a specific event, action or scene?** Then `what` is that exact scene ("Wanda killing Professor
-    X in Multiverse of Madness"), `also_ok` null or very narrow, whatever the video's mood; read what the words mean
-    ("Loki in his peak form" = Loki on the throne at the multiverse's tree, holding its branches, not any Loki clip).
+    **is he describing a specific event, action or scene?** Then `what` is that exact scene ("Hanuman burning
+    Lanka in Ramayan (1987)"), `also_ok` null or very narrow, whatever the video's mood; read what the words mean
+    ("Ravan in his peak form" = Ravan on his golden throne in Lanka's court, not any Ravan clip).
     **Is he only introducing or talking about a person?** Then `what` fits the video's mood (the `DIRECTION` and the
     video's idea): in a playful or parody video, smiling, having fun, cute moments, behind-the-scenes, interviews,
-    aesthetic shots ("Elizabeth Olsen laughing behind the scenes", "a cute WandaVision moment"), never crying or a
+    aesthetic shots ("Kriti Sanon laughing behind the scenes", "a cute moment from a song shoot"), never crying or a
     grim scene under a cheeky line. Write `"clip_kind": "scene"` or `"clip_kind": "vibe"` on each item.
 19. **Face first** (playbook rule 12a): his face on screen about 60 % of each part; at most about 55-60 % clips in
     any minute; no run of clips over about 8 s; the face back between clips. A liked kind of footage (behind-the-scenes
     of an actress) is never a reason to cover a whole explanation with it: one or two clips, then his face.
     `broll --place` NOTEs a busier minute.
-20. **Jokes and references:** a joke about a character gets a short funny clip of them (Doctor Strange losing or
-    panicking on a joke about him); a well-known moment he refers to gets that moment, short ("Avengers lose without
-    Hawkeye": the end of Infinity War); a GIF in `mine/` or a GIF slot when no video has it.
+20. **Jokes and references:** a joke about a character gets a short funny clip of them (Kumbhkaran snoring
+    through the drums on a joke about his sleep); a well-known moment he refers to gets that moment, short ("Lanka jal
+    gayi": Lanka burning); a GIF in `mine/` or a GIF slot when no video has it.
 21. **A clip starts and ends on its subject** (playbook 10c): ask for a scene, not "the trailer", where a studio logo
     or another film's shot sits next to the moment (`what`: "... without the studio logo").
-22. **The owner's files in his recording folder** (GIFs, clips he put next to his raw videos, like "Thor Odin force",
-    "Loki peak form"): they are his picks; when YOUR FILES lists them, use them where their subject is explained.
+22. **The owner's files in his recording folder** (GIFs, clips he put next to his raw videos, like "Hanuman Sanjeevani",
+    "Ravan laugh"): they are his picks; when YOUR FILES lists them, use them where their subject is explained.
 23. **The search ladder** (the owner: "the first option is YouTube official source or fan made edits or anything. Then
     GIF is an easy way out"). The search goes: his links (`sources`), official videos (`search`), then, when nothing
     clear was found, fan edits and scene packs of `subject.who`, then GIFs (GIPHY), then pictures, then a purple card.
-    You may steer the later steps: `"fan_search": ["Wanda Maximoff scenepack 4k"]` (1-2 phrases) and `"gif_search":
-    "Thor Doctor Doom"` (2-4 words: who and the film or the action, as GIF sites name them). A GIF slot's
+    You may steer the later steps: `"fan_search": ["Hanuman Dara Singh scenepack 4k"]` (1-2 phrases) and `"gif_search":
+    "Hanuman Ravan"` (2-4 words: who and the film or the action, as GIF sites name them). A GIF slot's
     `gif_search` ("facepalm reaction", "Michael Scott no") picks its GIF when the meme folder has none of its feeling.
-    For a moment he names in an official video ("it's in the Doomsday trailer"), put that video first in `search`
-    ("Avengers Doomsday official trailer"): when the moment isn't found clearly, the judges look through every shot of
+    For a moment he names in an official video ("it's in the Adipurush trailer"), put that video first in `search`
+    ("Adipurush official trailer"): when the moment isn't found clearly, the judges look through every shot of
     it.
 
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

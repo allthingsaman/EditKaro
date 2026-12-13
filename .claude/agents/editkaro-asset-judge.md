@@ -32,12 +32,12 @@ declare such pictures). For a pretty, glamorous moment, pick the most flattering
 mid-blink). Still: adults only, never nudity, and never a role where the actress plays a child under a glamour line;
 a photo of someone who is an adult now, but was a child when it was taken, is a child photo.
 
-**What the clip is for (1.2.0, the owner's Type A and Type B):** when `what` names an event or scene ("Wanda killing
-Professor X"), only that scene will do, however good another shot looks. When `what` asks for a person's mood
+**What the clip is for (1.2.0, the owner's Type A and Type B):** when `what` names an event or scene ("Hanuman
+burning Lanka"), only that scene will do, however good another shot looks. When `what` asks for a person's mood
 (smiling, having fun, behind-the-scenes, cute) in a playful video, pick a cheerful, charming moment; never a crying or
-grim one under it. Read what the words mean: "Loki in his peak form" is Loki at the multiverse's tree holding its
-branches, not Loki in handcuffs. **A trim starts and ends on the subject:** no studio logo or title card ("Marvel
-Studios"), no other film's shot at its edges (trim past them, else choose another).
+grim one under it. Read what the words mean: "Ravan in his peak form" is Ravan on his golden throne in
+Lanka's court, not Ravan falling in the war. **A trim starts and ends on the subject:** no studio logo or title card
+(a studio's name on black), no other film's shot at its edges (trim past them, else choose another).
 
 1. Read your `judge-NN.txt` in full. For each item it gives: its id, the time, what the viewer should see (`what`),
    what else is acceptable (`also_ok`, or "only the exact moment"), what the owner says there, the length, and its
@@ -52,8 +52,8 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
    **WHOLE lines (1.2.0, "look harder"):** when the exact moment wasn't found clearly, the file also names a sheet with
    **every shot of one source** (an official trailer, or the owner's link), in order, each frame labelled with its
    seconds ("93.6-95.8"). Look through all of it: the moment the owner described may be there even when no candidate
-   above shows it (in the owner's first video, Thor's charge at Doctor Doom was at 1:35 of the trailer, and the
-   matching had missed it). If it is there, pick that candidate with `in`/`out` in those seconds, the item's length
+   above shows it (in the owner's first full edit, a moment he knew was in a trailer was at 1:35 of it,
+   and the matching had missed it). If it is there, pick that candidate with `in`/`out` in those seconds, the item's length
    apart, on the moment itself (it may be far from the candidate's own time).
    **A subject's batch (1.5.0, the researcher):** a file that starts with `SUBJECT <key>: <who>` holds the places of
    one person, character or film together; choose for them **together, like a selector**:
@@ -78,7 +78,7 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
    - optionally a better trim inside the same shot (`in`/`out`, source seconds, the item's length);
    - **a clip that lasts until some words (1.1.2; the owner: "this full line should contain the same length of
      clip")**: give `in`/`out` about the item's length apart, inside the stretch shown, where all four pictures
-     show what `what` asks (when it names two people, "Darth Vader versus Obi-Wan", both appear in the stretch).
+     show what `what` asks (when it names two people, "Ram versus Ravan", both appear in the stretch).
      A trailer that cuts to other scenes in between doesn't fit. When only part of the stretch fits, give that part
      (shorter) and say so in `why`; never a stretch with a picture that doesn't fit;
    - or `null` when none fits: the wrong film, person, character or scene. Give the reason in `why` (the owner

@@ -61,7 +61,7 @@ the numbers below apply.
 7. **Keep the breath before a sentence**; lower a loud breath rather than delete it.
 8. **A line said twice: keep the last complete, fluent take** (right about 95 % of the time); choose an earlier take
    only when it is clearly better (energy, no stumble), and say why. Even a short line said twice in a row that could
-   pass for emphasis ("and there is endless possibilities. And there is endless possibilities."): most creators who
+   pass for emphasis ("aur yahi hai asli Hanuman. Aur yahi hai asli Hanuman."): most creators who
    record in one take never say "retake", they just say the line again to get it right, so keep the last (EditKaro's
    first creator works this way). **A fumble the creator calls intentional stays** ("that was intentional", "maine
    jaan-boojh ke bola"): a joke may live in it. The cold open and every later use of that passage come from the cut,
@@ -75,28 +75,27 @@ the numbers below apply.
 ### B-roll
 10. **Show exactly what is said, starting on the word** (never seconds later); if nothing fits, stay on the face.
     Generic "mood" footage and interesting-but-unrelated clips make viewers understand less. **On the explanation,
-    not the mention** (the owner, 2026-12-12): "hamne Star Wars mein dekha hai, Darth Vader versus Obi-Wan": the clip
-    shows what happened (Darth Vader and Obi-Wan, both), not just "Star Wars", and it plays for that whole half of the
-    sentence, from "Star Wars" to "Obi-Wan" (his second word on it: "this full line should contain the same length of
-    clip"). Only when the name is the whole point does the clip come on the name alone. Read the whole sentence first;
+    not the mention** (the owner, 2026-12-12): in "Ramayan mein dekha hai, Ram versus Ravan" the clip shows what
+    happened (Ram and Ravan, both), not just "Ramayan", and it plays for that whole half of the sentence, from
+    "Ramayan" to "Ravan" (his word on it: "this full line should contain the same length of clip"). Only when the name is the whole point does the clip come on the name alone. Read the whole sentence first;
     never react to a keyword.
 10a. **Every character, person or film he names gets a picture** (the owner, 2026-12-12: "if we are talking about any
     specific character name in the video, we should add a B-roll for that"): the first time, at least a short clip or
     a corner picture (on a joke line), even when the line moves on quickly; later mentions only where they explain
     something. A name with nothing findable gets a purple card, never a skip.
 10b. **Two kinds of clip** (the owner's "Type A" and "Type B", 2026-12-12). Ask two questions before every clip:
-    - **Is he describing a specific event, action or scene?** ("Wanda kills Professor X", "Wanda makes chowmein out of
-      Reed Richards", "Thor stops with Odin force"): show **that exact scene**, whatever the video's mood. The words'
-      meaning decides the moment: "Loki in his peak form" is Loki on the throne of the multiverse's tree holding its
-      branches, not any Loki clip (not him in handcuffs).
+    - **Is he describing a specific event, action or scene?** ("Hanuman burns Lanka with his tail", "Hanuman flies
+      back with the whole mountain", "Ravan lifts Mount Kailash"): show **that exact scene**, whatever the video's mood.
+      The words' meaning decides the moment: "Ravan in his peak form" is Ravan on his golden throne in Lanka's court,
+      not any Ravan clip (not him falling in the war).
     - **Is he only introducing or talking about a person or character?** Show footage that fits **the video's mood**,
-      not the character's most dramatic scene. In a playful or parody video (a fan's "my favourite heroines" list):
+      not the character's most dramatic scene. In a playful or parody video (a fan's "my favourite characters" list):
       smiling, having fun, cute moments, behind-the-scenes, interviews, aesthetic shots, playful interactions; never
       crying or a grim fight under a cheeky line. In a serious video, the other way round.
-    - **A joke about someone gets a funny clip of them** (the owner: "Doctor Strange, ghee khatam hai": a short clip of
-      Doctor Strange losing or panicking, beaten by Wanda), and **a reference to a well-known moment gets that moment**
-      ("Avengers lose without Hawkeye": the end of Infinity War, the heroes sad), short.
-10c. **A clip starts and ends on its subject:** no studio logo or title card ("Marvel Studios"), no shot of another
+    - **A joke about someone gets a funny clip of them** (a joke about Kumbhkaran's sleep: a short clip of him snoring
+      through the drums beaten to wake him), and **a reference to a well-known moment gets that moment** ("Lanka jal
+      gayi": Lanka burning), short.
+10c. **A clip starts and ends on its subject:** no studio logo or title card (a studio's name on black), no shot of another
     film or character at its edges; trim inside the scene (the owner, 2026-12-12).
 11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never
     under ~1 s unless it is a deliberate flash. **A clip on an explanation lasts the whole explanation** (the owner,
@@ -140,7 +139,7 @@ the numbers below apply.
     cold open, a TV break** before the real start (the owner, 2026-12-12: "on that hard gap we just cannot add a simple
     whoosh or a simple transition"): colour bars and a beep, 1 s; never a zoom, a whoosh or a sliver of the next take.
     **A change he asks for a passage that also plays in the cold open changes only the place he points at** (the
-    owner, 2026-12-12: "the edit I asked for is only for the Mystique part which comes later ... the hook was fine the
+    owner, 2026-12-12: "the edit I asked for is only for the Hanuman part which comes later ... the hook was fine the
     way it was"): the cold open keeps its own look (`cut.json` opening `"tail"`, `"ring_style_cold_open"`) unless he
     names the hook.
 20. **Re-hook** around minutes 3 and 6 of a long video: a new question, a reveal, a turn; keep the back half strong.
@@ -156,8 +155,9 @@ the numbers below apply.
     as a key line lands.
 25. **Sound effects:** few, each with a reason (a joke, a reveal, a transition); never on top of a key word or the
     punchline itself; set clearly under the voice. Risers only before a real reveal.
-25a. **What the owner liked (doom-team, 2026-12-12):** a small animation on a gesture or a "simp" moment (hearts out
-    of hands making a heart, a soft pink glow with hearts on "Wanda forever", a beating heart on "what my heart says"),
+25a. **What the owner liked (his first full edit, 2026-12-12):** a small animation on a gesture or a "simp" moment
+    (hearts out of hands making a heart, a soft pink glow with hearts on a line of love for a character ("Janaki
+    forever!"), a beating heart where he lays a hand on his chest),
     1-2 s, with a fitting sound ("awww"); never so many that they feel overdone ("if it over exaggerates, just leave
     it"). A song that ends the video plays whole and **about as loud as the voice** (he couldn't hear it at an
     effect's level), the last frame held until it ends; his voice may drop under a closing joke's sound.
@@ -194,7 +194,7 @@ the numbers below apply.
 34. **Sarcasm and asides keep the face:** a corner picture, a quick zoom or a deadpan hold, not a full-screen clip.
     A "contradiction cut" (he says "I'd never ...", the next picture shows it happening) when that footage exists.
     Never explain a joke with text.
-35. **Lists and rankings ("my top 6"):** item 1 (or a tease of the best) inside the first 30 s; every item opens the
+35. **Lists and rankings ("my top 5"):** item 1 (or a tease of the best) inside the first 30 s; every item opens the
     same way on screen (its number and name, said and shown, 3-6 s) but with different pictures, and no two items
     start alike; items about the same length, the best a little longer; a short re-hook before the last 2-3 items;
     the last item gets the strongest proof. Each item a chapter.

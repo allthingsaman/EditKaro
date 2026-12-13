@@ -26,7 +26,7 @@ MOODS = ('funny', 'playful', 'serious', 'emotional', 'informative', 'inspiring',
 MAX_QUESTIONS = 2
 MAX_UNSURE = 3
 MAX_HOW = 5
-# he reads the plan in about a minute (about 15 lines): the first test plan, on doom-team, was 4,600 letters on 29 lines
+# he reads the plan in about a minute (about 15 lines): the first test plan was 4,600 letters on 29 lines
 LIMITS = {'understood': 260, 'direction': 170, 'opening': 130, 'how': 160, 'effect': 100, 'where': 120, 'question': 150}
 MAX_EFFECTS = 4
 SHOWN_SOURCES = 6                 # more are kept for the planners, and named in one line

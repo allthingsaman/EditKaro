@@ -28,7 +28,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
-| "the last file is the Wanda part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
+| "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
 | "remove the bit where I say 'phone band karo'" | Claude finds the words and removes them |
@@ -330,14 +330,14 @@ after another from the top-left corner, down the left side, along the bottom and
 so your face ends up framed by them (in Resolve: one see-through picture per photo added, on V2).
 A clip that shows what you explain stays for the whole explanation, not just a second or two (1.1.1): a clip from one
 of your own links runs on past its first shot for as long as your words need (at most 12 s). Since 1.1.2 every clip
-on an explanation lasts until the explanation's last words ("Hamne Star Wars mein dekha hai, Darth Vader versus
-Obi-Wan": one clip of Vader and Obi-Wan for that whole half of the sentence), and it shows what you explain the whole
+on an explanation lasts until the explanation's last words ("Ramayan mein dekha hai, Ram versus
+Ravan": one clip of Ram and Ravan for that whole half of the sentence), and it shows what you explain the whole
 time (both of them, when you name two).
 
 **Your own links (1.1.0):** found a good fan edit, ad or post yourself? Put it in `output/<project>/project.json`:
 ```json
-"references": [{"for": "Kat Dennings", "url": "https://www.youtube.com/watch?v=..."},
-               {"for": "Kat Dennings", "url": "https://x.com/someone/status/..."}]
+"references": [{"for": "Dara Singh", "url": "https://www.youtube.com/watch?v=..."},
+               {"for": "Dara Singh", "url": "https://x.com/someone/status/..."}]
 ```
 The planner puts each link on the items it may help (`"sources"`), the search looks through the whole linked video
 (YouTube, a post on X with its video or photos, a picture's address), and the judge sees it marked as your link and

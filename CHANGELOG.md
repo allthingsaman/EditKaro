@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1 (2026-12-13): the examples made neutral before the big test
+The owner's go: "yes, commit it and swap the old examples". Phase 5 edits the test video (doom-team) again in a fresh
+window and compares it with his accepted edit, so nothing that window reads may hold that video's answers. The
+examples taken from it (its lines, its characters and actors, its clips, its effects and its ending song) are now
+made-up ones from a Ramayan review (Hanuman, Dara Singh, Ram versus Ravan, "Bajrang Bali"): in the B-roll planner, the
+judge and the reader helpers, the broll and storyboard skills, the playbook (rules 8, 10, 10b, 10c, 19, 25a, 35),
+`docs/phase-3-broll.md`, `docs/phase-4-polish.md`, `docs/usage.md`, the code's notes and the tests. The rules
+themselves are unchanged, word for word. `docs/knowledge/broll-research.md` keeps his review rounds and their lessons,
+with that video's names in brackets. Nothing changes in what EditKaro does.
+
 ## 1.6.0 (2026-12-13): the editor that understands, phase 4: your face and hands
 The owner's plan (`docs/plans/editor-that-understands.md`, phase 4). His go: "yes, commit it and start phase 4".
 - **Code watches your hands and face** while the reader looks at you (`python run.py read <project>` runs it;

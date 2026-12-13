@@ -24,28 +24,30 @@ from tests.test_polish import (FUSCRIPT, LUA_BOTH, LUA_FAKE_RESOLVE, FakeResolve
 
 class TitlesFollowTheirFootage(unittest.TestCase):
     """A yellow title stayed 3.7 s from the word while its clip showed for 0.2 s: it now comes and goes with it."""
-    items = {'P1': {'id': 'P1', 'subject': {'type': 'referenced_film', 'title': 'Thor: Ragnarok', 'year': 2017}},
-             'P2': {'id': 'P2', 'subject': {'type': 'referenced_film', 'title': 'Thor: Ragnarok', 'year': 2017}},
-             'P3': {'id': 'P3', 'subject': {'type': 'referenced_film', 'title': 'Broke Girls'}}}
+    items = {'P1': {'id': 'P1', 'subject': {'type': 'referenced_film', 'title': 'Baahubali 2: The Conclusion', 'year': 2017}},
+             'P2': {'id': 'P2', 'subject': {'type': 'referenced_film', 'title': 'Baahubali 2: The Conclusion', 'year': 2017}},
+             'P3': {'id': 'P3', 'subject': {'type': 'referenced_film', 'title': 'Ramayan'}}}
     v2 = [{'rec_f': 250, 'len_f': 25, 'plan': 'P1'},          # 10.0-11.0 s
           {'rec_f': 280, 'len_f': 30, 'plan': 'P2'},          # 11.2-12.4 s: 0.2 s later, the same film: one run
           {'rec_f': 1000, 'len_f': 50, 'plan': 'P3'}]         # 40-42 s
 
     def test_title_words_and_years(self):
-        self.assertEqual(polish._title_parts('Thor (2011) · WandaVision (2021)'), [('thor', 2011), ('wandavision', 2021)])
-        self.assertEqual(polish._title_parts('Spider-Man: Brand New Day'), [('spider man brand new day', None)])
-        self.assertTrue(polish._same_title(('multiverse of madness', None),
-                                           ('doctor strange in the multiverse of madness', 2022)))
-        self.assertFalse(polish._same_title(('thor', 2011), ('thor ragnarok', 2017)))       # another film
-        self.assertFalse(polish._same_title(('star wars', None), ('wanda vision', None)))
+        self.assertEqual(polish._title_parts('Ramayan (1987) · Adipurush (2023)'), [('ramayan', 1987), ('adipurush', 2023)])
+        self.assertEqual(polish._title_parts('Hanu-Man: Jai Hanuman'), [('hanu man jai hanuman', None)])
+        self.assertTrue(polish._same_title(('the conclusion', None),
+                                           ('baahubali 2 the conclusion', 2017)))
+        self.assertFalse(polish._same_title(('baahubali', 2015), ('baahubali 2 the conclusion', 2017)))  # another film
+        self.assertFalse(polish._same_title(('ramayan', None), ('adipurush', None)))
 
     def test_the_span_of_its_clips(self):
         fps = Fraction(25)
-        self.assertEqual(polish.title_footage('Thor: Ragnarok (2017)', 9.5, self.v2, self.items, fps, 100.0), (10.0, 12.4))
-        self.assertIsNone(polish.title_footage('Thor (2011)', 9.5, self.v2, self.items, fps, 100.0))
-        self.assertIsNone(polish.title_footage('Star Wars (1977)', 9.5, self.v2, self.items, fps, 100.0))
-        self.assertIsNone(polish.title_footage('Thor: Ragnarok (2017)', 30.0, self.v2, self.items, fps, 100.0))  # far
-        self.assertEqual(polish.title_footage('2 Broke Girls (2011)', 39.0, self.v2, self.items, fps, 100.0), (40.0, 42.0))
+        self.assertEqual(polish.title_footage('Baahubali 2: The Conclusion (2017)', 9.5, self.v2, self.items, fps, 100.0),
+                         (10.0, 12.4))
+        self.assertIsNone(polish.title_footage('Baahubali (2015)', 9.5, self.v2, self.items, fps, 100.0))
+        self.assertIsNone(polish.title_footage('Adipurush (2023)', 9.5, self.v2, self.items, fps, 100.0))
+        self.assertIsNone(polish.title_footage('Baahubali 2: The Conclusion (2017)', 30.0, self.v2, self.items, fps,
+                                               100.0))  # far
+        self.assertEqual(polish.title_footage('The Ramayan (1987)', 39.0, self.v2, self.items, fps, 100.0), (40.0, 42.0))
 
 
 class WholePictureOverBlur(unittest.TestCase):
@@ -290,7 +292,7 @@ class HisOwnLinks(unittest.TestCase):
 
         def fetched(channel):
             remembered.clear()
-            out = mock.Mock(stdout=f'Avengers: Doomsday | Official Trailer\t{channel}\t2160\n')
+            out = mock.Mock(stdout=f'Adipurush | Official Trailer\t{channel}\t2160\n')
             with mock.patch.object(assets, 'ytdlp', return_value=out), \
                     mock.patch.object(assets, 'index', return_value={'assets': {}}), \
                     mock.patch.object(assets, 'search_copy', return_value=Path('search.mp4')), \
@@ -317,7 +319,7 @@ class HisOwnLinks(unittest.TestCase):
                                            {'licence': 'CC BY-SA 4.0', 'channel': 'DC'}), (False, 'CC BY-SA 4.0'))
         with tempfile.TemporaryDirectory() as d:
             ok, lic = broll.credit_kind({'asset': 'yt:a', 'official': False}, {**old, 'channel': 'Marvel Entertainment'})
-            broll.write_credits(Path(d), [{'item': 'P14', 'asset': 'yt:a', 'title': 'Avengers: Doomsday | Official Trailer',
+            broll.write_credits(Path(d), [{'item': 'P14', 'asset': 'yt:a', 'title': 'Adipurush | Official Trailer',
                                            'url': 'u', 'licence': lic, 'official': ok, 'clean': [79.6, 82.8]}])
             text = (Path(d) / 'credits.md').read_text(encoding='utf-8')
         self.assertIn('studio copyright', text)
@@ -325,10 +327,10 @@ class HisOwnLinks(unittest.TestCase):
 
     def test_the_planner_sees_them(self):
         self.assertEqual(broll.references_line({}), '')
-        line = broll.references_line({'references': [{'for': 'Kat Dennings', 'url': 'https://youtu.be/aBcDeFgHiJ1'},
+        line = broll.references_line({'references': [{'for': 'Dara Singh', 'url': 'https://youtu.be/aBcDeFgHiJ1'},
                                                      'https://x.com/a/status/1', {'for': 'x'}]})
         self.assertTrue(line.startswith('REFERENCES'))
-        self.assertIn('Kat Dennings: https://youtu.be/aBcDeFgHiJ1; general: https://x.com/a/status/1', line)
+        self.assertIn('Dara Singh: https://youtu.be/aBcDeFgHiJ1; general: https://x.com/a/status/1', line)
         self.assertNotIn('x:', line.replace('https://x.com', ''))                        # a link-less entry left out
 
 
@@ -397,7 +399,7 @@ class RingOfPhotos(unittest.TestCase):
             self.assertEqual([it['media'] for it in again['tracks']['V2'][:3]], [it['media'] for it in steps])
 
     def test_a_ring_in_the_cold_open_builds_up_again_later(self):
-        """Found in doom-team: the ring played in the cold open and again later; the later one started full."""
+        """Found in the first full edit: the ring played in the cold open and again later; the later one started full."""
         from PIL import Image
         with tempfile.TemporaryDirectory() as d:
             t = self.timeline(d, starts=(110, 118, 123))
@@ -521,24 +523,24 @@ class ClipsRunOn(unittest.TestCase):
 
 
 class ClipsLastTheExplanation(unittest.TestCase):
-    """1.1.2 (the owner, again: "this full line should contain the same length of clip, in which Obi-Wan and Darth
-    Vader both appear"): "until" sets a clip's length from the words, and the judges see the whole stretch."""
-    SAID = 'Hamne Star Wars mein dekha hai Darth Vader versus Obi-Wan hamne Batman mein dekha hai Joker versus Batman'
+    """1.1.2 (the owner, again: "this full line should contain the same length of clip", with both people
+    named in it): "until" sets a clip's length from the words, and the judges see the whole stretch."""
+    SAID = 'Hamne Ramayan TV mein dekha hai Prabhu Ram versus Ravan hamne Mahabharat mein dekha hai Arjun versus Karn'
 
     def setUp(self):
         self.words = [{'w': w, 's': 1.0 + 0.5 * k, 'e': 1.4 + 0.5 * k} for k, w in enumerate(self.SAID.split())]
         self.lines = {'L8': {'n': 8, 'i0': 0, 'i1': len(self.words) - 1}}
-        # the clean video keeps the recording's 0-6.2 s and 7.0-20 s ("hamne" at 6.0 stays, "Batman" at 6.5 is cut)
+        # the clean video keeps the recording's 0-6.2 s and 7.0-20 s ("hamne" at 6.0 stays, "Mahabharat" at 6.5 is cut)
         self.tl = {'tracks': {'V1': [{'rec_range': [0.0, 6.2], 'rec_in': 0.0}, {'rec_range': [7.0, 20.0], 'rec_in': 6.2}]}}
 
     def test_until_the_words_end(self):
-        end, why = broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Darth Vader versus Obi-Wan'}, 1.5)
+        end, why = broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Prabhu Ram versus Ravan'}, 1.5)
         self.assertIsNone(why)
-        self.assertAlmostEqual(end, 5.9, places=2)                            # "Obi-Wan" ends at 5.9
-        self.assertIn('not said', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Iron Man'}, 1.5)[1])
+        self.assertAlmostEqual(end, 5.9, places=2)                            # "Ravan" ends at 5.9
+        self.assertIn('not said', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Bheem'}, 1.5)[1])
         self.assertIn("doesn't exist", broll.until_end(self.tl, self.words, self.lines, {'line': 'L9', 'say': 'x'}, 1.5)[1])
-        self.assertIn('cut out', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'hamne Batman'}, 1.5)[1])
-        self.assertIn('at least', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Star Wars'}, 1.5)[1])
+        self.assertIn('cut out', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'hamne Mahabharat'}, 1.5)[1])
+        self.assertIn('at least', broll.until_end(self.tl, self.words, self.lines, {'line': 'L8', 'say': 'Ramayan TV'}, 1.5)[1])
 
     def test_the_plan_check_notes_short_clips(self):
         plan = {'items': [

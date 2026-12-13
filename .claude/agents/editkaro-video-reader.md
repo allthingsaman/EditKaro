@@ -32,7 +32,7 @@ picture together.
 heart, fingertips touching; `[fists at chest 2.6 s]` two fists held at his chest (arms crossed, a salute); `[thumbs
 up]` (or `(both hands)`); `[hand on chest 1.8 s]` a flat hand resting low on his chest; `[hand on face]`; `[laughing
 face]`, `[big smile]`, `[surprised face]`. A gesture can be quick (a heart in half a second) and fall between the
-yellow pictures: its own **pink** picture (`L49 heart 2:00.0`) shows it. Look at that picture before you believe it;
+yellow pictures: its own **pink** picture (`L12 heart 0:41.5`) shows it. Look at that picture before you believe it;
 a held gesture marks every line it spans (the words tell which one it belongs to). Code doesn't see pointing or
 counting on fingers: those come from your eyes on the pictures, as before.
 

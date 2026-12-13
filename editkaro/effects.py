@@ -8,8 +8,8 @@ transparency already carries the text pop-ups); the same animation as a ProRes 4
 timeline.xml / timeline.otio and a saved video.
 
 polish.json:
-  "effects": [{"id": "E01", "kind": "hearts", "anchor": {"line": "L49", "say": "mainne chuna hai"},
-               "where": [0.55, 0.76], "dur": 1.8, "why": "he makes a heart with his hands"}]
+  "effects": [{"id": "E01", "kind": "hearts", "anchor": {"line": "L12", "say": "Bajrang Bali"},
+               "where": [0.5, 0.7], "dur": 1.8, "why": "he makes a heart with his hands"}]
 "where" is the spot in the recording's own picture (shares of its width and height: his hands), found by looking at a
 frame; a zoomed piece (a punch-in, the jump zoom) moves it on screen, and the effect follows. The sound is a separate
 "sfx" item (mood "love", "start": "effect E01": it starts with the animation).
@@ -18,9 +18,9 @@ The kinds:
 - "hearts": a big heart grows out of that spot (his hands making a heart), beats twice while it rises and comes
   closer, small hearts fly out (the owner's heart gesture, 1.1.3);
 - "love": the screen goes soft pink at its edges and hearts burst out of that spot to both sides and float up, more
-  rising from the bottom (the owner's sixth look: "Wanda forever ... showing how simp I am", 1.1.4);
+  rising from the bottom (the owner's sixth look: a line of love for a character, "showing how simp I am", 1.1.4);
 - "heartbeat": a heart glows on that spot (his hand on his heart) and beats, a pink ring going out with each beat
-  ("I am choosing what my heart says", 1.1.4)."""
+  (1.1.4)."""
 import math
 import shutil
 import subprocess
@@ -149,7 +149,7 @@ def _vignette(W, H):
 
 
 def love_frames(W, H, fps, at, dur=1.6, size=1.0, seed=11):
-    """The "love" animation (1.1.4, "Wanda forever": a simp moment), frame by frame: (k, PIL RGBA W x H). The edges of
+    """The "love" animation (1.1.4, a line of love for a character: a simp moment), frame by frame: (k, PIL RGBA W x H). The edges of
     the screen turn soft pink, hearts burst out of the spot (at: shares of the frame) to the left and right, away from
     the face above it, and float up; more hearts rise from the bottom edge; everything fades at the end."""
     from PIL import Image
@@ -200,7 +200,7 @@ BEAT_H = 0.13                  # the heart's height, a share of the frame's
 
 
 def heartbeat_frames(W, H, fps, at, dur=1.5, size=1.0):
-    """The "heartbeat" animation (1.1.4, "what my heart says": his hand on his heart), frame by frame: (k, PIL RGBA).
+    """The "heartbeat" animation (1.1.4, his hand on his heart), frame by frame: (k, PIL RGBA).
     A heart glows on the spot, beats BEATS times (a quick double beat each, lub-dub), a soft pink ring going out with
     each beat, and fades."""
     from PIL import Image, ImageDraw, ImageFilter

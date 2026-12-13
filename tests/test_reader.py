@@ -45,7 +45,7 @@ class Marks(unittest.TestCase):
         self.assertFalse(any(m.startswith('louder') for k, ms in got.items() if k != 10 for m in ms))
 
     def test_a_quiet_recording_still_shows_its_loudest_lines(self):
-        """A clip-on mic keeps lines within 2 dB: a fixed +4 dB never fired on doom-team (1.3.0)."""
+        """A clip-on mic keeps lines within 2 dB: a fixed +4 dB never fired on the first test video (1.3.0)."""
         spec = [(k, k * 5.0, k * 5.0 + 4.0, -20.0 + (0.05 * k if k < 19 else 2.2), 3.0) for k in range(1, 21)]
         words, facts = facts_of(spec)
         got = rd.marks(facts, words, {})
@@ -187,7 +187,7 @@ class ThePlan(unittest.TestCase):
                 self.assertIn(want, text)
 
     def test_the_plan_is_read_in_a_minute(self):
-        """The first test plan (doom-team) was 4,600 letters on 29 lines: long points are refused, extra sources named."""
+        """The first test plan was 4,600 letters on 29 lines: long points are refused, extra sources named."""
         with tempfile.TemporaryDirectory() as d:
             pdir, words, tl = project(d)
             long = good_brief(understood='x ' * 200, how=['a long point ' * 20] + ['p'] * 5,
