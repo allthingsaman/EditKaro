@@ -56,9 +56,22 @@ creators' reviews and reactions are never used (their face and opinion would be 
 or person. `credits.md` marks such a clip "fan-made, not official". Settings `"broll_fan_material": false` leaves
 fan material out (as before 0.9.2).
 
+**The researchers (1.5.0):** before the search, a helper looks for each person's or film's best footage on the web
+(official videos, fan edits, scene packs, compilations, behind the scenes, GIFs, pictures) and gives links and
+YouTube searches; code fetches them like your own links (each marked "found by the researcher" in `credits.md`,
+copyright unclear unless it comes from an official channel). The same rules hold: no other creator's review or
+reaction, adults only, no pirated full films.
+
+**Gemini (1.5.0, with your free key):** it maps B-roll taken from the internet: a public YouTube video by its link,
+another internet clip (a post on X) uploaded and deleted right after its answer. **Your own recordings are never
+sent**, also when you start an edit from a link to your own video: only sources in the asset library that came from
+YouTube, X or a web link can be sent, whatever asks. On Google's free tier, Google may use what it is sent to improve
+its products (that is only public internet footage); every request asks Google not to keep it (`store: false`).
+
 EditKaro keeps every asset it downloads in its **asset library** (by default `~/.cache/editkaro/assets`,
 or the folder named in `settings.json`), with its source URL, title, licence and where it was used, so
-the same trailer is not downloaded twice. The library is never committed to git or uploaded anywhere.
+the same trailer is not downloaded twice. 1.5.0: next to a source, its map (`map.json`: what happens when), so the next
+video about the same person starts with it. The library is never committed to git or uploaded anywhere.
 
 API keys are stored in a private file on your computer (never in git, never in the docs). EditKaro asks
 for each key the first time it needs it.

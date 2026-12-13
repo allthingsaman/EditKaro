@@ -965,3 +965,86 @@ called doom-team's Vader duel black: a dark scene with only a red lightsaber, wh
 a real black frame stays under 24. So: black when even the brightest 0.1 % (softened) is under 24, empty when the
 brightest and darkest spots are within 10. A ring photo over the face is skipped when the ring is a wall of photos
 (meant to cover him, 1.1.3).
+
+## 22. The editor that understands, phase 3: the researcher (1.5.0, 13 Dec 2026)
+
+The owner's plan (`docs/plans/editor-that-understands.md`, deliverables 3, 4 and 7; his go: "yes, commit it and start
+phase 3"). Nothing is installed: Gemini is reached with plain web calls.
+
+**Gemini, read on its own docs (13 Dec 2026).** Google's docs now lead with the **Interactions API** (`POST
+v1beta/interactions`; "now Generally Available and the recommended interface for all new projects"); the older
+`generateContent` call is "legacy" but "remains fully supported". A YouTube video goes in as `{"type": "video",
+"uri": "https://www.youtube.com/watch?v=..."}`: "in preview and ... available at no charge", public videos only, at most
+8 hours of YouTube a day on the free tier, up to 10 videos a request on Gemini 2.5 and later. A JSON answer is asked
+with `"response_format": {"type": "text", "mime_type": "application/json", "schema": {...}}`. The docs store each
+request by default (1 day on the free tier, 55 days paid); `"store": false` turns that off, and EditKaro always sends
+it. Other internet clips go through the Files API (a resumable upload; the docs give 2 GB a file on the free tier), and
+EditKaro deletes the file right after its answer. Video is sampled at 1 picture a second, and the docs warn the model
+"may miss details in videos with rapid motion or quick scene changes": so Gemini's times are moved to the nearest shot
+cut (within 1 s) and the judges still confirm every stretch on its frames before it is used.
+- **Plain web calls, not Google's package:** four calls (ask, upload, look, delete) in about 200 lines; one less thing
+  to install, update and break on Windows. If the new call shape is refused (a 400 or 404), EditKaro asks once more
+  the older way (`generateContent` with `file_data`).
+- **The model: `gemini-4-hydrogen`** (settings `"gemini_model"`): the one the video docs use, free on the free tier,
+  $1.50 per million input tokens paid; the same price as Gemini 3.8 Flash from 1 January 2027. A 3-minute video is
+  roughly 18,000 tokens at the low setting: under 3 cents paid, nothing on the free tier.
+- **Privacy:** on the free tier "content used to improve our products" (the pricing page): only public internet
+  footage is ever sent. `gemini.allowed()` refuses anything not fetched from YouTube, X or a web link into the asset
+  library, whatever asks.
+- **No key yet, or "no Gemini":** the judges write the map while they look through the source whole (the 1.2.0
+  whole-video sheet, now for every pool source up to 10 minutes): one pass of Claude's eyes gives both the picks and
+  the map, so the map costs only its writing.
+
+**One researcher per few subjects.** The plan said one per subject; three subjects a helper keep the same thinking
+(each subject its own block) and read the instructions once instead of three times (doom-team has about a dozen
+subjects: 4 helpers instead of 12). Subjects are grouped by the actor (a character and the actor herself share one pool:
+a fan edit of the actor serves both), else the character, else the film.
+
+**The researcher uses Claude Code's own web search** (WebSearch, WebFetch on the helper): nothing to set up, and it
+finds fan edits, scene uploads, GIF pages and X posts the plain YouTube title search misses. Google's search API takes
+no new users and ends on 1 January 2027; X has no free search (about $0.005 a post returned): so X posts come only
+from links the web search finds or the owner gives.
+
+**How much it fetches.** At most 6 new sources for a subject that needs variety, 3 for exact scenes, 2 for a brief
+introduction; past that, a link is fetched only for a place that has no source yet (the smoke test: a researcher
+tied 7 of its 8 links to places); sources mapped for an earlier video join for free. The researcher may give 8 links
+and 4 YouTube searches a subject, and is told to stop early.
+
+**GIPHY links** (a GIF's page, giphy.com/gifs/<name>-<id>) are fetched by their id from GIPHY's usual file address
+(no key needed for a link; the key is for searching).
+
+**Gemini tried for real (13 Dec 2026, the owner's free keys).** Five keys from his other accounts, used from the last
+(his order), and the next when one's free limit is used up: a daily limit rests the key until Google's new free day
+(midnight in California), a per-minute one about a minute, a refused key a day; each key has its own 8 free hours of
+YouTube. Two sources of the small test copy, by their YouTube link:
+- a 288 s upload titled as the official Wanda-Thanos clip: 106 stretches in 123 s. It showed the video is mostly other
+  footage (Clint, Black Panther, a Tony Stark montage), found the exact moment the plan asked for ("Wanda levitates
+  Thanos in red magic and begins ripping his armor apart", 92.9-97.6 s), and marked the title card and the end screen;
+- a 157 s Dark Phoenix scene: 42 stretches in 58 s; at the three moments the Claude judge had picked from it, Gemini's
+  map says the same (the Phoenix over the Earth, Jean's close-up with glowing cracks twice), and it called Vuk "a
+  blonde woman" instead of naming her from a face. The first try of this one got no answer in 5 minutes (Google's
+  side): the wait is now 10 minutes, and a source Gemini can't map still goes to the judges.
+- So a map costs no Claude usage and about 1-2 minutes; up to 3 are asked at once (`research.GEMINI_AT_ONCE`).
+
+**Google busy, the second model (the focused test, 13 Dec 2026).** In the afternoon gemini-4-hydrogen answered "503:
+currently experiencing high demand" for 12 of 31 maps in one spike, and still after waits of 20 s, 1 and 2 minutes.
+Busy is about Google, not the key: changing keys doesn't help, waiting sometimes does. The second model,
+`gemini-3.8-flash` (in the same key's list; free on the owner's keys, half hydrogen's paid price), answered the same
+question about the same video correctly in 18 s against hydrogen's 50 s; it is asked once the waits run out
+(settings `"gemini_model_busy"`), and the map says which model made it.
+
+**The focused test's lessons for the pool (13 Dec 2026).** Library sources were ranked by how often their maps name
+the person: on a repeat search, long compilations (many stretches naming Jean Grey) pushed out the one scene upload
+that held every moment the places wanted. Ranking by fit (each place's best stretch score, summed) brings it back;
+the name count only breaks ties. And the words of a stretch are not enough to tie it to a place: "a young woman
+dancing" fits a film's dance and the actress's music video alike, so a place about a character in a film takes a
+source whose title names the film or the character (or a stretch naming the character).
+
+**TMDB** (the owner's key, for film stills): this network sometimes drops the connection to `api.themoviedb.org`;
+TMDB's second address `api.tmdb.org` answers the same, and EditKaro tries it when the first drops.
+
+Sources: [Gemini video understanding](https://ai.google.dev/gemini-api/docs/video-understanding),
+[the Interactions API](https://ai.google.dev/gemini-api/docs/interactions),
+[structured output](https://ai.google.dev/gemini-api/docs/structured-output),
+[pricing](https://ai.google.dev/gemini-api/docs/pricing) (all read 13 Dec 2026; the pages now open on
+aistudio.google.com/docs).

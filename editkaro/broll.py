@@ -4,7 +4,10 @@ fitting covers it; jokes get GIF slots; nothing is ever guessed.
     python run.py broll <project> --plan      face check + the planner's input (parts for long videos)
        (Claude: editkaro-broll-planner helpers -> plan.json, or broll/parts/plan-part-NN.json)
     python run.py broll <project> --check     check plan.json: anchors found and kept, fields, clashes
+    python run.py broll <project> --research  1.5.0: the researchers' inputs, one per few subjects (who and what)
+       (Claude: editkaro-broll-researcher helpers -> broll/research/research-NN.json; then --research --check)
     python run.py broll <project>             search, find the moments, make contact sheets -> broll/finds.json
+                                              (1.5.0: with the researchers' pools and the maps of their sources)
        (Claude: editkaro-asset-judge helpers -> broll/judge-NN.json, joined into picks.json)
     python run.py broll <project> --place     fetch the chosen pieces at full quality, lay them on V2, markers,
                                               todo.md, credits.md; then render and export as usual
@@ -556,11 +559,17 @@ def _queries(item, film):
     return [q for q in (item.get('search') or []) if q], [q for q in trailer if title]
 
 
-def search_item(item, film):
-    """-> finds entry: {status, tried, candidates, suggest, loose}."""
+def search_item(item, film, extra=None):
+    """-> finds entry: {status, tried, candidates, suggest, loose}. extra (1.5.0, the researcher): {'pool': [sources of
+    the item's subject], 'pictures', 'fan_search', 'gif_search', 'look_for', 'names', 'playful', 'taken'}: the pool is
+    searched with the official videos, its maps give candidates, the researcher's searches steer the ladder."""
     from . import assets, moments
+    extra = extra or {}
+    if extra.get('fan_search') or extra.get('gif_search'):
+        item = {**item, **({'fan_search': extra['fan_search']} if extra.get('fan_search') else {}),
+                **({'gif_search': extra['gif_search']} if extra.get('gif_search') else {})}
     st = (item.get('subject') or {}).get('type')
-    texts = [t for t in (item.get('look_for') or []) if t]
+    texts = [t for t in (item.get('look_for') or []) + list(extra.get('look_for') or []) if t]
     dur = float(item.get('dur', 3.0))
     tried, sources, stills = [], [], []
     own, trailers = _queries(item, film)
@@ -605,6 +614,13 @@ def search_item(item, film):
     given_ids = {s['asset'] for s in given_v} | {p['id'] for p in given_p}
     sources = sources + given_v
     stills = stills + given_p
+    # 1.5.0: the subject's pool (the researcher's links and searches, the library's mapped sources): searched too;
+    # a source meant for other places of the subject only joins when nothing is named for this one
+    have = {s['asset'] for s in sources}
+    pool = [p for p in extra.get('pool') or [] if not p.get('gif')]
+    sources = sources + [p for p in pool if p['asset'] not in have
+                         and (not p.get('for') or item.get('id') in p['for'])]
+    stills = stills + [p for p in extra.get('pictures') or [] if not p.get('for') or item.get('id') in p['for']]
     cands, status = moments.candidates(sources, texts, dur, want_text) if sources else ([], 'none')
     loose = False
     if status != 'strong' and item.get('also_ok') and sources:
@@ -635,6 +651,23 @@ def search_item(item, film):
         src = next(s for s in sources if s['asset'] == c['asset'])
         c['video'] = src['video']
     cands = by_quality(cands, reorder=status != 'strong')     # a clear match stays first
+    if extra.get('pool'):                                     # 1.5.0: the stretches the maps say fit this place
+        from .research import map_candidates
+        mapped = map_candidates({**item, 'look_for': texts}, extra['pool'], extra.get('names') or [],
+                                extra.get('playful', True), extra.get('taken'))
+        if mapped:
+            for c in mapped:
+                c['q'] = c.get('q') or {}
+            cands = (cands[:1] + mapped + cands[1:]) if status == 'strong' else \
+                _into_top(cands, mapped, given_ids, SHEET_SHOWN, keep_others=2)
+            status = 'weak' if status == 'none' else status
+        pool_gifs = [p for p in extra['pool'] if p.get('gif') and (not p.get('for') or item.get('id') in p['for'])]
+        for g in pool_gifs[:GIF_SHOWN]:
+            length = _length(g['video'])
+            cands.append({'asset': g['asset'], 'title': g.get('title'), 'official': False, 'video': g['video'],
+                          'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
+                          'score': 0.0, 'z': 0.0, 'gif': True, 'found': True})
+            status = 'weak' if status == 'none' else status
     if status != 'strong' and wants_footage(item):
         gifs = gif_candidates(item, texts, dur, tried)
         if gifs:
@@ -744,7 +777,7 @@ def gif_candidates(item, texts, dur, tried):
     GIPHY key (keys.json "giphy")."""
     from . import assets, moments
     q = gif_query(item)
-    if not q or not assets.keys().get('giphy'):
+    if not q or not assets.key_list('giphy'):
         return []
     got = assets.giphy(q, GIF_COUNT)
     tried.append({'source': 'giphy', 'query': q, 'results': len(got)})
@@ -885,10 +918,31 @@ def search_all(pdir, quiet=False, again=None):
     redo = {it['id'] for it in todo} if again == 'all' else set(again or [])
     by_id = your_files(pdir)['by_id']
     redo |= {i for i in by_id if i in finds and not (finds[i]['candidates'] and finds[i]['candidates'][0].get('yours'))}
+    # 1.5.0, the researcher: its answers steer the search, and each subject's pool (its links, its searches, the
+    # library's mapped sources) is gathered once and mapped (Gemini when on)
+    from . import research
+    answers = research.load(pdir) if research.mode(pdir) == 'deep' else {}
+    if research.mode(pdir) == 'deep' and not answers and list(research.rdir(pdir).glob('research-*.txt')) and not quiet:
+        print(f'-> the researchers\' answers are missing: the plain search (python run.py broll {pdir.name} --research --check)')
+    ext = research.extras(pdir) if answers else {}
+    subs = {g['key']: g for g in research.subjects(pdir)} if answers else {}
+    pools, taken, light = {}, {}, research.playful(pdir)
+
+    def pool_of(key):
+        if key not in pools:
+            notes = []
+            if not quiet:
+                print(f'-> the pool of {subs[key]["show"]}', flush=True)
+            videos, pictures = research.gather(pdir, subs[key], answers[key], film, notes, quiet)
+            research.map_pool(pdir, subs[key], videos, quiet)
+            pools[key] = {'videos': videos, 'pictures': pictures, 'tried': notes}
+        return pools[key]
+
     changed, searched = False, set()
     for n, it in enumerate(todo, 1):
         if (it['id'] in finds and finds[it['id']].get('what') == it.get('what')
                 and finds[it['id']].get('mine') == it.get('mine')
+                and finds[it['id']].get('research') == (ext.get(it['id']) or {}).get('stamp')
                 and (finds[it['id']].get('sources') or None) == (it.get('sources') or None) and it['id'] not in redo):
             continue
         changed = True
@@ -901,7 +955,17 @@ def search_all(pdir, quiet=False, again=None):
             f = {'status': 'strong', 'tried': [{'source': 'your file', 'query': mine.name, 'results': 1}],
                  'candidates': [c], 'suggest': 'yours', 'loose': False}
         else:
-            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film)
+            x, extra = ext.get(it['id']), None
+            if x and it['type'] != 'gif_slot':
+                pl = pool_of(x['subject'])
+                extra = {'pool': pl['videos'], 'pictures': pl['pictures'], 'fan_search': x['fan_search'],
+                         'gif_search': x['gif_search'], 'look_for': x['look_for'], 'names': subs[x['subject']]['names'],
+                         'playful': light, 'taken': taken.setdefault(x['subject'], set())}
+            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
+            if extra:
+                f['research'], f['subject'] = x['stamp'], x['subject']
+                f['tried'] = [{'source': 'the researcher\'s pool', 'query': subs[x['subject']]['show'],
+                               'results': len(pools[x['subject']]['videos'])}] + f['tried']
         f['what'], f['mine'] = it.get('what'), it.get('mine')
         if it.get('sources'):
             f['sources'] = it['sources']
@@ -910,6 +974,11 @@ def search_all(pdir, quiet=False, again=None):
         if not quiet:
             best = f['candidates'][0] if f['candidates'] else None
             print(f"   {f['status']}" + (f": {best['title'][:60]} z {best['z']}" if best else ''), flush=True)
+    if answers:
+        whole_sources(pdir, finds, pools, subs, answers)
+        save_json(pdir / 'broll' / 'finds.json', finds)
+        if not quiet:
+            print(research.report_line(pdir))
     if not changed and list((pdir / 'broll').glob('judge-*.txt')):
         if not quiet:
             print('-> nothing new to search: the sheets and the judges\' answers stay. '
@@ -917,6 +986,45 @@ def search_all(pdir, quiet=False, again=None):
         return finds
     sheets(pdir, plan, finds, searched)
     return finds
+
+
+def whole_sources(pdir, finds, pools, subs, answers):
+    """1.5.0: every place of a researched subject gets the pool's sources as candidates W<n> (a number kept for good
+    in broll/research/pools.json, so a judge's "W3" always means the same source): the judges look through the
+    unmapped ones whole and may pick from any of them. Pools not gathered in this run come from pools.json."""
+    from . import research
+    path = research.rdir(pdir) / 'pools.json'
+    saved = load_json(path, {}) or {}
+    reg = saved.get('_w') or {}
+    out = {'_w': reg}
+    for key, g in subs.items():
+        if key not in answers:
+            continue
+        if key in pools:
+            videos = pools[key]['videos']
+        else:
+            videos = [v for v in (research.library_source(a) for a in (saved.get(key) or {}).get('videos') or []) if v]
+        out[key] = {'videos': [v['asset'] for v in videos],
+                    'pictures': [p['id'] for p in (pools.get(key) or {}).get('pictures') or []]
+                    or (saved.get(key) or {}).get('pictures') or []}
+        ws = []
+        for v in videos:
+            if v.get('gif') or str(v['asset']).startswith('giphy:'):
+                continue
+            w = reg.setdefault(v['asset'], f'W{len(reg) + 1}')
+            n = research.source_length(v)
+            ws.append({'c': w, 'asset': v['asset'], 'title': v.get('title'), 'official': bool(v.get('official')),
+                       'video': v['video'], 'in': 0.0, 'out': round(min(3.0, n), 3), 'shot': [0.0, round(n, 3)],
+                       'at': 0.0, 'z': 0.0, 'whole': True, 'found': True, **({'given': True} if v.get('given') else {})})
+        for it in g['items']:
+            f = finds.get(it['id'])
+            if not f or (f.get('candidates') and f['candidates'][0].get('yours')):
+                continue
+            f['subject'] = key
+            f['candidates'] = [c for c in f.get('candidates') or [] if not c.get('whole')] + \
+                [{**w, 'out': round(min(float(it.get('dur', 3.0)), w['shot'][1]), 3)} for w in ws]
+    save_json(path, out)
+    return out
 
 
 # ---------------------------------------------------------------- contact sheets for the judge
@@ -963,6 +1071,10 @@ def stretch(c, want):
     return round(s0, 2), round(s0 + want, 2)
 
 
+def _how(c):
+    return 'map' if c.get('mapped') else f"z{c['z']:.1f}"
+
+
 def _cand_cell(c, want=None):
     """Its first and last frame; a clip that must play longer than the matched moment (1.1.2): four frames across
     the whole stretch it would play, so the judge sees every part of it."""
@@ -974,11 +1086,11 @@ def _cand_cell(c, want=None):
                     f"{s0 + (s1 - s0) * k / 3:.1f}", (200, 200, 200)) for k in range(4)]
         sep = np.zeros((f[0].shape[0], 8, 3), np.uint8)
         grid = np.vstack([np.hstack([f[0], sep, f[1]]), np.hstack([f[2], sep, f[3]])])
-        return _label(grid, f"{c['c']} {'OFF' if c.get('official') else 'unoff'} z{c['z']:.1f} {s0:.1f}-{s1:.1f}")
+        return _label(grid, f"{c['c']} {'OFF' if c.get('official') else 'unoff'} {_how(c)} {s0:.1f}-{s1:.1f}")
     a = _frame(c, c.get('in', 0.0) + 0.05)
     b = _frame(c, c.get('out', 0.0) - 0.05) if not c.get('still') else np.zeros_like(a)
     pair = np.hstack([a, gap, b])
-    tag = f"{c['c']} {'OFF' if c.get('official') else 'unoff'} z{c['z']:.1f}" + \
+    tag = f"{c['c']} {'OFF' if c.get('official') else 'unoff'} {_how(c)}" + \
           (f" @{c['in']:.1f}" if not c.get('still') else ' picture')
     return _label(pair, tag)
 
@@ -997,12 +1109,13 @@ def kept_answers(pdir, keep_ids):
     return out
 
 
-def _choose_block(iid, it, f, ix, d):
+def _choose_block(iid, it, f, ix, d, shown_w=None):
     """One item on a judge's sheet: (its row of candidates as a picture, its lines for judge-NN.txt). 1.2.0: an exact
     scene not clearly found also gets the whole of its best official (or linked) source, every shot (look_harder)."""
     import cv2
     want = float(it.get('dur', 0) or 0)
-    cells = [_cand_cell(c, want) for c in f['candidates'][:4]]
+    shown = [c for c in f['candidates'] if not c.get('whole')][:SHEET_SHOWN]   # 1.5.0: a W source: its own sheets
+    cells = [_cand_cell(c, want) for c in shown] or [np.zeros((TH + 24, CW, 3), np.uint8)]
     tall = max(x.shape[0] for x in cells)            # a long clip's four frames next to a short one's two
     cells = [np.vstack([x, np.zeros((tall - x.shape[0], x.shape[1], 3), np.uint8)]) for x in cells]
     while len(cells) < 4:
@@ -1020,11 +1133,17 @@ def _choose_block(iid, it, f, ix, d):
                 'every frame between them showing it; the sheet shows four frames across that stretch)'
                 if until else '')
              + ('; (matched on the looser description)' if f.get('loose') else '')]
-    for c in f['candidates'][:SHEET_SHOWN]:
+    for c in shown:
         run = stretch(c, want)
         where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
             (f", frames shown {run[0]:.1f}-{run[1]:.1f} s" if run else '')
-        lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | z {c['z']}{_quality(c, ix)}")
+        how = f"the map says: {c['mapped']}" if c.get('mapped') else f"z {c['z']}"
+        lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | {how}{_quality(c, ix)}")
+    ws = [c['c'] for c in f['candidates'] if c.get('whole') and c['c'] in (shown_w or ())]
+    if ws:
+        lines.append(f"  ALSO: {', '.join(ws)} (the subject's sources: see SUBJECT and WHOLE above)")
+    if not shown and not ws:
+        lines.append('  (nothing to show)')
     for c, tiles in look_harder(it, f):
         files = whole_sheet(c, tiles, d, f"W-{iid}-{c['c']}")
         lines.append(f"  WHOLE {c['c']}: every shot of \"{c.get('title')}\" ({_source_kind(c)}), in order, each frame "
@@ -1039,14 +1158,15 @@ WHOLE_STEP = 3.0           # ... a long shot: a frame every this many seconds
 WTW, WTH = 160, 90         # ... one frame
 
 
-def whole_tiles(c):
+def whole_tiles(c, max_s=None):
     """[(start, end)] of every shot of a candidate's whole source (a long shot in steps), or None when the source is
-    longer than WHOLE_MAX_S or its shots aren't known."""
+    longer than max_s (WHOLE_MAX_S) or its shots aren't known."""
     from . import assets
+    max_s = WHOLE_MAX_S if max_s is None else max_s
     a = assets.index()['assets'].get(c.get('asset')) or {}
     fr = load_json(assets.library() / a['folder'] / 'frames.json') if a.get('folder') else None
     shots = (fr or {}).get('shots') or []
-    if not shots or shots[-1][1] > WHOLE_MAX_S:
+    if not shots or shots[-1][1] > max_s:
         return None
     out = []
     for s0, s1 in shots:
@@ -1066,7 +1186,7 @@ def look_harder(it, f):
         return []
     out, seen = [], set()
     for c in sorted(f.get('candidates') or [], key=lambda c: not c.get('given')):
-        if (c.get('still') or c.get('gif') or not c.get('video') or c['asset'] in seen
+        if (c.get('still') or c.get('gif') or c.get('whole') or not c.get('video') or c['asset'] in seen
                 or not (c.get('official') or c.get('given'))):
             continue
         tiles = whole_tiles(c)
@@ -1152,6 +1272,8 @@ def sheets(pdir, plan, finds, searched=None):
     d.mkdir(parents=True)
     # a new search renumbers the candidates: the old judges' answers (C1, C2 ...) would point at the wrong ones,
     # but only for the items searched again
+    from . import research
+    research.save_judge_maps(pdir, finds, [load_json(j) or {} for j in (pdir / 'broll').glob('judge-*.json')])  # 1.5.0
     kept = kept_answers(pdir, set(finds) - set(searched)) if searched is not None else None
     for old in [*(pdir / 'broll').glob('judge-*.txt'), *(pdir / 'broll').glob('judge-*.json'), pdir / 'picks.json']:
         old.unlink(missing_ok=True)
@@ -1169,19 +1291,27 @@ def sheets(pdir, plan, finds, searched=None):
               and not f.get('loose') and items.get(i, {}).get('sure', True)
               and not stretch(f['candidates'][0], items.get(i, {}).get('dur')))]   # 1.1.2: a long clip: its stretch is seen
     quick = [i for i, f in finds.items() if f['candidates'] and i not in choose and i not in answered]
-    names, texts = [], []
-    for k in range(0, len(choose), SHEET_ITEMS):
-        blocks, lines = [], []
-        for iid in choose[k:k + SHEET_ITEMS]:
-            block, item_lines = _choose_block(iid, items.get(iid, {}), finds[iid], ix, d)
-            blocks.append(block)
-            lines += item_lines
-        name = f'S{len(names) + 1:02d}.jpg'
-        width = max(b.shape[1] for b in blocks)
-        blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
-        imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
-        names.append(name)
-        texts.append((name, lines))
+    names, units = [], []
+    # 1.5.0, the selectors: a researched subject's places sit together in one batch, with its sources shown whole
+    groups = {}
+    for iid in choose:
+        groups.setdefault(finds[iid].get('subject'), []).append(iid)
+    for key, ids in groups.items():
+        unit_texts = []
+        head, shown_w = subject_head(pdir, key, ids, finds, ix, d) if key else ([], set())
+        for k in range(0, len(ids), SHEET_ITEMS):
+            blocks, lines = [], []
+            for iid in ids[k:k + SHEET_ITEMS]:
+                block, item_lines = _choose_block(iid, items.get(iid, {}), finds[iid], ix, d, shown_w)
+                blocks.append(block)
+                lines += item_lines
+            name = f'S{len(names) + 1:02d}.jpg'
+            width = max(b.shape[1] for b in blocks)
+            blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
+            imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
+            names.append(name)
+            unit_texts.append((name, lines))
+        units.append((unit_texts, head))
     for k in range(0, len(quick), QUICK_ITEMS):
         cells, lines = [], []
         for iid in quick[k:k + QUICK_ITEMS]:
@@ -1196,10 +1326,16 @@ def sheets(pdir, plan, finds, searched=None):
         name = f'Q{len(names) + 1:02d}.jpg'
         imwrite(d / name, grid, [cv2.IMWRITE_JPEG_QUALITY, 82])
         names.append(name)
-        texts.append((name, lines))
-    batches = [texts[k:k + BATCH_SHEETS] for k in range(0, len(texts), BATCH_SHEETS)]
-    for n, batch in enumerate(batches, 1):
-        body = []
+        units.append(([(name, lines)], []))
+    batches = []                     # [(texts, head lines)]: a subject with whole sources is a batch of its own
+    for unit_texts, head in units:
+        last = batches[-1] if batches else None
+        if last and not head and not last[1] and len(last[0]) + len(unit_texts) <= BATCH_SHEETS:
+            last[0].extend(unit_texts)
+        else:
+            batches.append((list(unit_texts), head))
+    for n, (batch, head) in enumerate(batches, 1):
+        body = head + ([''] if head else [])
         for name, lines in batch:
             body += [f'SHEET broll/sheets/{name}'] + lines + ['']
         body.append(f'WRITE: broll/judge-{n:02d}.json')
@@ -1213,6 +1349,54 @@ def sheets(pdir, plan, finds, searched=None):
     return len(batches)
 
 
+WHOLE_SHEETS_MAX = 8        # 1.5.0: whole-source sheets for one subject's batch (the rest: their best shots only)
+WHOLE_PER_PLACE = 3         # ... and at most this many a place of the subject (one exact scene: not 3 uploads of it)
+
+
+def subject_head(pdir, key, ids, finds, ix, d):
+    """1.5.0: (the lines at the top of a researched subject's batch: its places, its sources shown whole (W<n>, the
+    unmapped ones up to research.POOL_WHOLE_MAX_S, within the sheet budget), the maps the judge writes of them;
+    the W numbers shown whole)."""
+    from . import research
+    ws, seen = [], set()
+    for iid in ids:
+        for c in finds[iid].get('candidates') or []:
+            if c.get('whole') and c['c'] not in seen:
+                seen.add(c['c'])
+                ws.append(c)
+    show = next((g['show'] for g in research.subjects(pdir) if g['key'] == key), key)
+    all_ids = [i for i, f in finds.items() if f.get('subject') == key]
+    out = [f'SUBJECT {key}: {show}: places {", ".join(all_ids)} (on these sheets: {", ".join(ids)}). Choose for them '
+           'together: never the same stretch twice, and vary the moments (other outfits, places, expressions) where '
+           'the places ask for a mood.']
+    n_sheets, mapped, shown = 0, [], set()
+    budget = min(WHOLE_SHEETS_MAX, WHOLE_PER_PLACE * len(all_ids))
+    for c in ws:
+        if research.load_map(c['asset']):
+            mapped.append(c)
+            continue
+        tiles = whole_tiles(c, research.POOL_WHOLE_MAX_S)
+        need = -(-len(tiles) // (WHOLE_COLS * WHOLE_ROWS)) if tiles else 0
+        if not tiles or n_sheets + need > budget:
+            continue
+        files = whole_sheet(c, tiles, d, f'W-{key}-{c["c"]}')
+        n_sheets += len(files)
+        shown.add(c['c'])
+        out.append(f"WHOLE {c['c']} \"{c.get('title')}\" ({_source_kind(c)}, {fmt_ts(c['shot'][1])}{_quality(c, ix)}): every "
+                   'shot in order, each frame labelled with its seconds (start-end): '
+                   + ', '.join(f'broll/sheets/{x}' for x in files)
+                   + f'. Any of the places above may pick it: "pick": "{c["c"]}" with in/out in those seconds.')
+    for c in mapped:
+        out.append(f"MAPPED {c['c']} \"{c.get('title')}\": its map is known; its best stretches are among the candidates")
+    if n_sheets:
+        out.append('MAPS: you look through each WHOLE source above, so write its map too, in "maps": [{"source": "W3", '
+                   '"stretches": [{"start": 12.0, "end": 15.5, "who": "...", "what": "...", "mood": "cute", "shot": '
+                   f'"close", "bad": ""}}]}}]. Moods: {", ".join(research.MOODS)}; shots: {", ".join(research.SHOTS)}. '
+                   '"who" only from what you see (a costume, the setting, the title, a caption), never a guess from a '
+                   'face; "bad": a logo or title card, text over the picture, black, another creator\'s face.')
+    return out, shown
+
+
 # ---------------------------------------------------------------- placing on V2
 
 def merge_picks(pdir):
@@ -1223,6 +1407,10 @@ def merge_picks(pdir):
         out = load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
     else:
         out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
+        judged = [load_json(j) or {} for j in judges]
+        if any(x.get('maps') for x in judged):              # 1.5.0: the maps the judges wrote, kept in the library
+            from .research import save_judge_maps
+            save_judge_maps(pdir, load_json(pdir / 'broll' / 'finds.json', {}) or {}, judged)
         for j in judges:                                    # 1.2.0: a later answer about an item wins (--look)
             d = load_json(j) or {}
             q = d.get('quick_check') or {}
@@ -1256,7 +1444,9 @@ def verdict(item, find, picks):
     if p is None and item['id'] in picks['quick_check']['ok']:
         p = {'pick': cands[0]['c'], 'sure': True}
     if p is None:
-        c = cands[0]
+        c = next((x for x in cands if not x.get('whole')), None)    # 1.5.0: never the first seconds of a W source
+        if c is None:
+            return {'state': 'nothing'}
         return {'state': 'unjudged', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', item.get('dur', 3.0))}
     c = next((x for x in cands if x['c'] == p.get('pick')), None) if p.get('pick') else None
     if not c:
@@ -1844,7 +2034,7 @@ def credit_kind(c, a_ix):
     licence = a_ix.get('licence') or c.get('licence', 'unknown')
     official = bool(c.get('official')) or (str(c.get('asset', '')).startswith('yt:')
                                            and is_official(a_ix.get('channel'), None))
-    if official and licence.startswith("the owner's link"):
+    if official and licence.startswith(("the owner's link", 'a link the researcher found')):
         licence = OFFICIAL_LICENCE
     return official, licence
 
@@ -1853,7 +2043,9 @@ def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
     if c.get('gif') or str(c.get('asset', '')).startswith('giphy:'):
         kind = f'a GIF on GIPHY, {"from an official account" if c.get("official") else "NOT official"}'
-    return f"THE OWNER'S OWN LINK ({kind})" if c.get('given') else kind
+    if c.get('given'):
+        return f"THE OWNER'S OWN LINK ({kind})"
+    return f'found by the researcher ({kind})' if c.get('found') else kind
 
 
 def _quality(c, ix):
@@ -1912,10 +2104,34 @@ def library_report(clean_it=False):
           + ', '.join(f'{v} {k}' for k, v in sorted(by.items())))
 
 
+def research_inputs(pdir, again=False):
+    """1.5.0: broll --research: the researchers' inputs (one per few subjects), unless the research is "quick"."""
+    from . import research
+    if research.mode(pdir) == 'quick':
+        print(f'-> quick B-roll ("research": "quick"): no researchers. Next: python run.py broll {pdir.name}')
+        return []
+    plan, problems = check_plan(pdir, quiet=True)
+    if problems:
+        die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
+    paths = research.write_inputs(pdir, again=again)
+    if not paths:
+        print('-> no place shows a film, a show or a person: no researchers needed. '
+              f'Next: python run.py broll {pdir.name}')
+        return []
+    n = len(research.subjects(pdir))
+    print(f'-> {n} subject(s), {len(paths)} researcher input(s): '
+          + ', '.join(str(x.relative_to(pdir)) for x in paths)
+          + '\nnext: one editkaro-broll-researcher helper per file (all at once), then  python run.py broll '
+          f'{pdir.name} --research --check')
+    return paths
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project', nargs='?')
     ap.add_argument('--plan', action='store_true', help='face check and the planner input')
+    ap.add_argument('--research', action='store_true',
+                    help='1.5.0: the researchers\' inputs (with --check: check their answers; with --again: new inputs)')
     ap.add_argument('--check', action='store_true', help='check plan.json')
     ap.add_argument('--place', action='store_true', help='lay the chosen B-roll on V2, markers, todo.md, credits.md')
     ap.add_argument('--library', action='store_true', help='the asset library: size and items')
@@ -1932,7 +2148,13 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    if a.plan:
+    if a.research:
+        from . import research
+        if a.check:
+            research.check(pdir)
+        else:
+            research_inputs(pdir, again=a.again is not None)
+    elif a.plan:
         plan_input(pdir)
     elif a.check:
         check_plan(pdir)

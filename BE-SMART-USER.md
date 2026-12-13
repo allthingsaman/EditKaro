@@ -30,7 +30,7 @@ A clean recording needs less fixing, less deciding, less usage.
 | You want | Say | What happens | Claude usage |
 |---|---|---|---|
 | **Just remove the mistakes** | "just remove the mistakes: (path)" (or "edit this video", then pick it) | The clean cut: retakes, stumbles, long pauses out. Resolve opens with it. | **lowest** (Claude reads only a short list of likely mistakes, not your whole transcript) |
-| **The full pro edit** | "edit the whole video: (path)" | Clean cut; Claude looks at you line by line and shows a short plan for your yes (1.3.0); then B-roll, zooms, text, sounds, music if it fits; a fresh critic checks the edit and Claude fixes what it finds (1.4.0); a storyboard to approve, then Resolve. | **highest** (B-roll is most of it; the plan adds a little, and saves usage when it catches a wrong direction early) |
+| **The full pro edit** | "edit the whole video: (path)" | Clean cut; Claude looks at you line by line and shows a short plan for your yes (1.3.0); then researchers look for each person's best clips (1.5.0), B-roll, zooms, text, sounds, music if it fits; a fresh critic checks the edit and Claude fixes what it finds (1.4.0); a storyboard to approve, then Resolve. | **highest** (B-roll is most of it; the plan adds a little, and saves usage when it catches a wrong direction early) |
 | Only pictures of what you name | "add B-roll" (after the clean cut) | Trailers, scenes, pictures of what you talk about; purple cards where nothing was found. | high |
 | Only zooms, text, sounds | "polish it" | No B-roll search: much lighter than the full edit. | low-medium |
 | Your own style, learned once | "make the style card" | Measures how the channels you like edit; every later video follows it. | once per set of channels, not per video |
@@ -119,6 +119,8 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "it's a funny parody" · "keep my face most of the time" · "real movie scenes" · "fast and punchy" · "cold open" | With the request: followed in the plan |
 | "yes, start" · "theek hai, start karo" · "change: ..." · "no plan, just edit" | The plan before a full edit (1.3.0) |
 | "no critic" | A full edit without the critic's look before the storyboard (1.4.0) |
+| "quick B-roll" | A full edit with the plain clip search: no researchers (1.5.0; cheaper, fewer fan edits) |
+| "no Gemini" | The researchers' clips mapped by Claude's sheets alone, not by Gemini (1.5.0) |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

@@ -605,6 +605,34 @@ and never a screenshot or poster, which are pictures of something real) gets a r
 video tool of your choice: the frame's shape (16:9 or 9:16), a slow push-in, soft natural light, what to show, "mouths
 closed, no logos, no text on screen, ambient sound only". EditKaro itself never calls a paid generator.
 
+**The researcher (1.5.0).** Between the plan and the search, `broll <project> --research` groups the plan's places
+by subject (the actor, else the character, else the film: a character and the actor herself share one pool) and
+writes `broll/research/research-NN.txt`, 3 subjects a file: the video's kind and mood, then per subject its places
+(time, length, an exact scene or a mood, what it should show, what he says), his own links, and what the library
+already knows of it. One `editkaro-broll-researcher` helper per file (with web search) writes `research-NN.json`:
+
+```json
+{"subjects": [{"key": "dara-singh", "need": "variety",
+   "works": [{"title": "Ramayan", "year": 1987, "why": "his Hanuman: the scenes the video describes"}],
+   "links": [{"url": "https://www.youtube.com/watch?v=...", "kind": "compilation", "what": "best moments, 6 min", "for": []}],
+   "searches": ["Ramayan 1987 Hanuman best scenes"],
+   "items": {"P7": {"look_for": ["a man in a monkey costume flying with a mountain"], "fan_search": ["..."], "gif_search": "..."}},
+   "not_found": "", "notes": ""}]}
+```
+`broll --research --check` names any problem (a search page instead of a video, a place of another subject, too many
+links). The search then builds each subject's **pool** (sources mapped for an earlier video, the researcher's links,
+its YouTube searches; at most 6 new sources for `variety`, 3 for `exact`, 2 for `brief`) and searches it for every
+place of the subject, next to the official videos. Every pool source gets a **map** (`<source folder>/map.json` in
+the asset library: `{"by", "made", "stretches": [{"a", "b", "who", "what", "mood", "shot", "bad"}]}`): Gemini makes
+it when keys.json has `"gemini"` (`gemini.py`: a YouTube video by its link, another internet clip as a file; never
+the owner's recordings; times moved to the nearest shot cut), else the judges write it from the source's whole sheet.
+A place gets up to 2 stretches from the maps among its candidates (by the words of what it shows; a light mood under a
+playful video; never a stretch marked bad), and all the pool's sources as `W1`, `W2` ... (numbers kept for good in
+`broll/research/pools.json`). The judges get a subject's places in one file (`SUBJECT ...` first, each unmapped source
+up to 10 minutes shown whole once, at most 8 such sheets), choose them together (never the same stretch twice) and
+write the maps (`"maps"` in judge-NN.json, kept in the library by `--place` or the next search). `"research":
+"quick"` (or "quick B-roll") skips all of it; `"gemini": false` (or "no Gemini") leaves Gemini out.
+
 ### 3.5 Finding the moment inside a long source
 
 A trailer is 2-3 minutes of 100+ shots; your copy of a film is 2-3 hours. The moment finder narrows

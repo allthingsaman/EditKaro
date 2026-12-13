@@ -1,12 +1,12 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (1.4.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (1.5.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
 ---
 
-# The full edit (1.4.0)
+# The full edit (1.5.0)
 
-The same path every time, like an editing team: **clean cut → read → the plan, his yes → B-roll → polish → the
-critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
+The same path every time, like an editing team: **clean cut → read → the plan, his yes → research and B-roll →
+polish → the critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
 commands run from the repo root (`python run.py ...`; `python3` on macOS/Linux).
 
 ## 0. What he said with his request
@@ -26,7 +26,9 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
-| "quick B-roll", "research deeply", "no Gemini" | not built yet (the researcher comes next): keep the wish, say so in one line |
+| "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
+| "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
+| "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, cut.json, `cut --check`, `cut`.
@@ -102,6 +104,10 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
 ## 4. B-roll, polish, the critic, the storyboard, Resolve
 1. **B-roll:** the `broll` skill. Its planner input now starts with THE PLAN and every line's `{mark}`: the planner
    follows them (a `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
+   **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b):
+   `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
+   for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
+   pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
 2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
    effects, sounds after the joke).
 3. **The critic (1.4.0)**, unless he said "no critic" (settings `"critic": false`): a fresh helper looks at

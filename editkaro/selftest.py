@@ -20,6 +20,7 @@ def main():
     ap.add_argument('-k', default=None, help='only tests whose name contains this')
     a = ap.parse_args()
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
+    os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     loader = unittest.defaultTestLoader
     if a.k:
         loader.testNamePatterns = [f'*{a.k}*']
@@ -44,6 +45,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_researcher.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_reader.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_critic.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_research.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))
     result = unittest.TextTestRunner(verbosity=1).run(suite)

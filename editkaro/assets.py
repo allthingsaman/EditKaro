@@ -10,15 +10,18 @@ pixabay/, mine/). Search copies are small (360p) and deleted once their frames a
 on the timeline are fetched at full quality with 2 s handles. Never committed, never uploaded.
 
 API keys live in a private file outside git: ~/.cache/editkaro/keys.json ({"tmdb": "...", "pexels": "...",
-"pixabay": "..."}); a source without its key is simply skipped.
+"pixabay": "..."}); a source without its key is simply skipped. 1.5.0: a service may have several keys (free keys
+from several accounts), a list in the order of use: when one's free limit is used up, it rests and the next is used.
 """
 import datetime
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -65,7 +68,50 @@ def remember(asset_id, **info):
 
 
 def keys():
+    if os.environ.get('EDITKARO_KEYS') == 'off':      # 1.5.0: the tests never use your real keys (selftest sets it)
+        return {}
     return load_json(CACHE / 'keys.json', {}) or {}
+
+
+# 1.5.0: several keys for one service (the owner, 13 December 2026: five Gemini keys from other accounts, used from the
+# last, the next when one's free limit is used up; three GIPHY keys). keys.json: "gemini": ["...", "..."] in the order
+# of use (one key as text works as before). A key whose free limit is used up rests: keys-resting.json says until when,
+# by a short fingerprint of the key, never the key itself.
+RESTING = 'keys-resting.json'
+
+
+def key_fp(k):
+    return hashlib.sha256(str(k).encode('utf-8')).hexdigest()[:12]
+
+
+def key_list(name):
+    """A service's keys in keys.json, in the order of use ([] when none)."""
+    v = keys().get(name)
+    v = [v] if isinstance(v, str) else (v if isinstance(v, list) else [])
+    return [k for k in (str(x).strip() for x in v if x) if k]
+
+
+def keys_now(name):
+    """The service's keys that may be used now, in order (resting keys left out)."""
+    r = (load_json(CACHE / RESTING, {}) or {}).get(name) or {}
+    now = time.time()
+    return [k for k in key_list(name) if float(r.get(key_fp(k), 0) or 0) <= now]
+
+
+def key_of(name):
+    """The key to use now, or None."""
+    ks = keys_now(name)
+    return ks[0] if ks else None
+
+
+def rest_key(name, k, seconds):
+    """A key's free limit is used up: it rests this long (the next key is used meanwhile)."""
+    r = load_json(CACHE / RESTING, {}) or {}
+    now = time.time()
+    mine = {fp: t for fp, t in (r.get(name) or {}).items() if float(t or 0) > now}
+    mine[key_fp(k)] = round(now + float(seconds))
+    r[name] = mine
+    save_json(CACHE / RESTING, r)
 
 
 def official_names():
@@ -253,8 +299,26 @@ X_LINK = re.compile(r'(?:^|//)(?:www\.|mobile\.)?(?:x|twitter)\.com/[^/?#]+/stat
 PICTURE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
 
 
+def giphy_id(url):
+    """1.5.0: the GIF's id in a GIPHY link (a GIF's page, giphy.com/gifs/<name>-<id>, or its file,
+    media.giphy.com/media/<id>/giphy.gif), else None."""
+    u = urllib.parse.urlparse(str(url or '').strip())
+    if not (u.netloc or '').lower().endswith('giphy.com'):
+        return None
+    parts = [x for x in u.path.split('/') if x]
+    gid = None
+    if len(parts) >= 2 and parts[0] in ('gifs', 'stickers', 'clips', 'embed'):
+        gid = parts[1].split('-')[-1]
+    elif 'media' in parts and len(parts) >= 2:
+        gid = parts[-2] if '.' in parts[-1] else parts[-1]
+    elif len(parts) == 2 and parts[0] == 'embed':
+        gid = parts[1]
+    return gid if gid and re.fullmatch(r'[A-Za-z0-9]{5,}', gid) else None
+
+
 def link_kind(url):
-    """('youtube', id) | ('x', post id) | ('picture', url) | ('video', url) for one of the owner's links."""
+    """('youtube', id) | ('x', post id) | ('giphy', id) | ('picture', url) | ('video', url) for a link (the
+    owner's, or 1.5.0 one a researcher found)."""
     url = str(url or '').strip()
     m = YT_LINK.search(url)
     if m:
@@ -262,6 +326,8 @@ def link_kind(url):
     m = X_LINK.search(url)
     if m:
         return 'x', m.group(1)
+    if giphy_id(url):
+        return 'giphy', giphy_id(url)
     if urllib.parse.urlparse(url).path.lower().endswith(PICTURE_EXTS):
         return 'picture', url
     return 'video', url
@@ -324,19 +390,35 @@ def height_of(path):
         return None
 
 
-def given_sources(links, notes):
+def given_sources(links, notes, found=False):
     """The owner's links for one item -> (videos [{'asset', 'title', 'official', 'fp', 'video', 'given'}],
-    pictures [{'id', 'file', 'title', 'licence', 'given'}]). Each is fetched and fingerprinted once."""
+    pictures [{'id', 'file', 'title', 'licence', 'given'}]). Each is fetched and fingerprinted once.
+    found (1.5.0): links a researcher found, marked 'found' (not 'given': only the owner's own links get his
+    priority), with their own words in the credits."""
     import hashlib
     from . import moments
     videos, pictures = [], []
     ix = index()
     if isinstance(links, str):
         links = [links]
+    mark = {'found': True} if found else {'given': True}
+    whose = 'a link the researcher found' if found else "the owner's link"
     for url in links or []:
         kind, key = link_kind(url)
         got_v = got_p = 0
-        if kind == 'youtube':
+        if kind == 'giphy':
+            f = giphy_file(key)
+            fp = moments.fingerprint(f, f.with_suffix('')) if f else None
+            if fp is not None:
+                aid = f'giphy:{key}'
+                title = (ix['assets'].get(aid) or {}).get('title') or f'GIF on GIPHY: {url}'
+                remember(aid, source='giphy', url=url, title=title, official=False, file=str(f.relative_to(library())),
+                         licence=f'{whose} (a GIF on GIPHY): copyright with its owner, unclear',
+                         **({} if (ix['assets'].get(aid) or {}).get('given') else mark))
+                videos.append({'asset': aid, 'title': title, 'official': False, 'fp': fp, 'video': str(f), 'gif': True,
+                               **mark})
+                got_v = 1
+        elif kind == 'youtube':
             aid, folder = f'yt:{key}', library() / 'yt' / key
             info = ix['assets'].get(aid) or {}
             if not info.get('title') or not info.get('height'):
@@ -352,10 +434,12 @@ def given_sources(links, notes):
                 official = is_official(info.get('channel'), info.get('title'))   # 1.1.2: Marvel's own video stays official
                 remember(aid, source='youtube', url=f'https://www.youtube.com/watch?v={key}', title=info.get('title'),
                          channel=info.get('channel'), height=info.get('height'), official=official, folder=f'yt/{key}',
-                         given=True, licence=OFFICIAL_LICENCE if official else
-                         "the owner's link (an upload on YouTube): copyright unclear")
+                         duration=info.get('duration') or ((fp.get('shots') or [[0, None]])[-1][1]
+                                                           if isinstance(fp, dict) else None),
+                         licence=OFFICIAL_LICENCE if official else f"{whose} (an upload on YouTube): copyright unclear",
+                         **({} if info.get('given') else mark))
                 videos.append({'asset': aid, 'title': info.get('title') or url, 'official': official, 'fp': fp,
-                               'video': str(copy), 'given': True})
+                               'video': str(copy), **mark})
                 got_v = 1
         elif kind == 'x':
             folder = library() / 'x' / key
@@ -366,10 +450,10 @@ def given_sources(links, notes):
                 fp = moments.fingerprint(path, folder) if path else None
                 if fp is not None:
                     remember(f'x:{key}', source='x', url=f'https://x.com/i/status/{key}', title=title,
-                             height=height_of(path), official=False, folder=f'x/{key}', given=True,
-                             licence="the owner's link (a post on X): copyright unclear")
+                             height=height_of(path), official=False, folder=f'x/{key}',
+                             licence=f"{whose} (a post on X): copyright unclear", **mark)
                     videos.append({'asset': f'x:{key}', 'title': title, 'official': False, 'fp': fp, 'video': str(path),
-                                   'given': True})
+                                   **mark})
                     got_v = 1
             for n, purl in enumerate(post['photos'], 1):
                 out = folder / f'photo-{n}{Path(urllib.parse.urlparse(purl).path).suffix or ".jpg"}'
@@ -379,9 +463,9 @@ def given_sources(links, notes):
                 except Exception:
                     continue
                 pid = f'x:{key}:{n}'
-                remember(pid, source='x', url=f'https://x.com/i/status/{key}', title=title, official=False, given=True,
-                         folder=f'x/{key}', licence="the owner's link (a post on X): copyright unclear")
-                pictures.append({'id': pid, 'file': str(out), 'title': title, 'licence': 'post on X', 'given': True})
+                remember(pid, source='x', url=f'https://x.com/i/status/{key}', title=title, official=False,
+                         folder=f'x/{key}', licence=f"{whose} (a post on X): copyright unclear", **mark)
+                pictures.append({'id': pid, 'file': str(out), 'title': title, 'licence': 'post on X', **mark})
                 got_p += 1
         else:
             h = hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]
@@ -391,9 +475,9 @@ def given_sources(links, notes):
                 try:
                     if not out.exists():
                         _download(url, out)
-                    remember(f'web:{h}', source='web', url=url, title=url, official=False, given=True, folder=f'web/{h}',
-                             licence="the owner's link: copyright unclear")
-                    pictures.append({'id': f'web:{h}', 'file': str(out), 'title': url, 'licence': 'web', 'given': True})
+                    remember(f'web:{h}', source='web', url=url, title=url, official=False, folder=f'web/{h}',
+                             licence=f"{whose}: copyright unclear", **mark)
+                    pictures.append({'id': f'web:{h}', 'file': str(out), 'title': url, 'licence': 'web', **mark})
                     got_p = 1
                 except Exception:
                     pass
@@ -402,13 +486,14 @@ def given_sources(links, notes):
                 fp = moments.fingerprint(path, folder) if path else None
                 if fp is not None:
                     remember(f'web:{h}', source='web', url=url, title=url, height=height_of(path), official=False,
-                             given=True, folder=f'web/{h}', licence="the owner's link: copyright unclear")
+                             folder=f'web/{h}', licence=f"{whose}: copyright unclear", **mark)
                     videos.append({'asset': f'web:{h}', 'title': url, 'official': False, 'fp': fp, 'video': str(path),
-                                   'given': True})
+                                   **mark})
                     got_v = 1
-        notes.append({'source': 'your link', 'query': url, 'results': got_v + got_p})
+        notes.append({'source': 'a researcher\'s link' if found else 'your link', 'query': url, 'results': got_v + got_p})
         if not got_v + got_p:
-            print(f'  your link gave nothing (gone, private, or not a video or a picture), skipped: {url}', flush=True)
+            print(f"  {'a researcher' + chr(39) + 's' if found else 'your'} link gave nothing (gone, private, or not a "
+                  f'video or a picture), skipped: {url}', flush=True)
     return videos, pictures
 
 
@@ -451,19 +536,33 @@ def wikimedia(query, n=8):
     return out
 
 
+TMDB_API = ('https://api.themoviedb.org/3', 'https://api.tmdb.org/3')   # 1.5.0: the second address when the first drops
+
+
+def _tmdb(path, params):
+    """A TMDB API answer; some networks drop the main address now and then, TMDB's second one answers the same."""
+    for i, base in enumerate(TMDB_API):
+        try:
+            return _get(base + path, params)
+        except urllib.error.HTTPError:
+            raise
+        except Exception:
+            if i == len(TMDB_API) - 1:
+                raise
+
+
 def tmdb_images(title, year=None, n=12):
     """A film's backdrops and posters from TMDB (needs your free key in keys.json): [{id, file, kind, title}]."""
-    key = keys().get('tmdb')
+    key = key_of('tmdb')
     if not key:
         return []
     try:
-        res = json.loads(_get('https://api.themoviedb.org/3/search/movie',
-                              {'api_key': key, 'query': title, **({'year': year} if year else {})}))
+        res = json.loads(_tmdb('/search/movie', {'api_key': key, 'query': title, **({'year': year} if year else {})}))
         hits = res.get('results') or []
         if not hits:
             return []
         mid = hits[0]['id']
-        imgs = json.loads(_get(f'https://api.themoviedb.org/3/movie/{mid}/images', {'api_key': key}))
+        imgs = json.loads(_tmdb(f'/movie/{mid}/images', {'api_key': key}))
     except Exception:
         return []
     folder = library() / 'tmdb' / str(mid)
@@ -491,7 +590,7 @@ def tmdb_images(title, year=None, n=12):
 
 def stock_videos(query, n=6):
     """Free stock video clips (Pexels, else Pixabay; your free keys in keys.json): [{id, file, author, licence}]."""
-    k = keys()
+    k = {'pexels': key_of('pexels'), 'pixabay': key_of('pixabay')}
     out = []
     try:
         if k.get('pexels'):
@@ -533,27 +632,60 @@ def stock_videos(query, n=6):
 
 # ---------------------------------------------------------------- GIFs on the web (1.2.0)
 # The owner: "if you couldn't find a video on YouTube, you just search a high quality GIF ... a GIF is like an easy
-# way". GIPHY: a free key (keys.json "giphy"; 100 searches an hour), its official search API, MP4 copies of every GIF.
+# way". GIPHY: a free key (keys.json "giphy"; 100 searches an hour; 1.5.0: several keys, the next when one's hour is
+# used up), its official search API, MP4 copies of every GIF.
 # Tenor's API, the other big one, closed on 30 June 2026 (docs/research.md, section 19).
 
 GIPHY_LOOP_S = 12.0          # a GIF lasts 2-5 s; its copy is looped to at least this (the words about it often last longer)
 GIPHY_RATING = 'pg-13'
+GIPHY_REST_S = 3600          # a key whose 100 searches an hour are used up rests this long
+
+
+def giphy_file(gid, src=None):
+    """A GIF kept as an MP4 looped to at least GIPHY_LOOP_S seconds (src: its MP4 on GIPHY; by default GIPHY's usual
+    address for the id) -> path, or None."""
+    import math
+    folder = library() / 'giphy'
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / f'{gid}.mp4'
+    if f.exists():
+        return f
+    raw = folder / f'{gid}.raw.mp4'
+    try:
+        raw.write_bytes(_get(src or f'https://media.giphy.com/media/{gid}/giphy.mp4', timeout=120))
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(raw)],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        once = float((r.stdout or '0').strip() or 0)
+        loops = max(0, math.ceil(GIPHY_LOOP_S / once) - 1) if once > 0 else 0
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', str(loops), '-i', str(raw), '-an',
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
+                        '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', str(f)], check=False)
+    except Exception:
+        pass
+    raw.unlink(missing_ok=True)
+    return f if f.exists() else None
 
 
 def giphy(query, n=4):
     """GIFs for a search: [{id, file, title, author, official, height, url}], each kept as an MP4 looped to at least
     GIPHY_LOOP_S seconds. [] without a key, or when GIPHY can't be reached."""
-    import math
-    k = keys().get('giphy')
-    if not k:
+    j = None
+    for k in keys_now('giphy'):
+        try:
+            j = json.loads(_get('https://api.giphy.com/v1/gifs/search',
+                                {'api_key': k, 'q': query, 'limit': n, 'rating': GIPHY_RATING, 'lang': 'en'}))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429:                    # this key's searches for the hour are used up: the next key
+                rest_key('giphy', k, GIPHY_REST_S)
+            elif e.code in (401, 403):           # a key GIPHY refuses: rests a day
+                rest_key('giphy', k, 24 * 3600)
+            else:
+                return []
+        except Exception:
+            return []
+    if j is None:
         return []
-    try:
-        j = json.loads(_get('https://api.giphy.com/v1/gifs/search',
-                            {'api_key': k, 'q': query, 'limit': n, 'rating': GIPHY_RATING, 'lang': 'en'}))
-    except Exception:
-        return []
-    folder = library() / 'giphy'
-    folder.mkdir(parents=True, exist_ok=True)
     out = []
     for g in j.get('data') or []:
         imgs = g.get('images') or {}
@@ -562,23 +694,9 @@ def giphy(query, n=4):
         gid = str(g.get('id') or '')
         if not src or not re.fullmatch(r'[A-Za-z0-9]+', gid):
             continue
-        f = folder / f'{gid}.mp4'
-        if not f.exists():
-            raw = folder / f'{gid}.raw.mp4'
-            try:
-                raw.write_bytes(_get(src, timeout=120))
-                r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(raw)],
-                                   capture_output=True, text=True, encoding='utf-8', errors='replace')
-                once = float((r.stdout or '0').strip() or 0)
-                loops = max(0, math.ceil(GIPHY_LOOP_S / once) - 1) if once > 0 else 0
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', str(loops), '-i', str(raw), '-an',
-                                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
-                                '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', str(f)], check=False)
-            except Exception:
-                pass
-            raw.unlink(missing_ok=True)
-            if not f.exists():
-                continue
+        f = giphy_file(gid, src)
+        if not f:
+            continue
         user = g.get('user') or {}
         author = user.get('display_name') or g.get('username') or 'GIPHY'
         official = is_official(author, g.get('title'), bool(user.get('is_verified'))) or \

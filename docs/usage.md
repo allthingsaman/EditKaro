@@ -18,6 +18,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "change: open with the Hanuman line" / "1:35 is just a joke" / "Ram: only trailer clips" | 1.3.0: the plan changes there; a big change is shown again |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
+| "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
+| "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
@@ -273,6 +275,8 @@ in all) into `~/.cache/editkaro/models`.
 ```
 python run.py broll <project> --plan     # face check + the planner's input (Claude plans: plan.json)
 python run.py broll <project> --check    # the plan's words are found and kept; fields; clashes
+python run.py broll <project> --research # 1.5.0: the researchers' inputs, 3 subjects a file (Claude researches:
+                                         #   broll/research/research-NN.json); --research --check checks them
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
 python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
                                                 #   (1.1.0: only at the items searched again; the other answers stay)
@@ -295,8 +299,24 @@ sheet with every shot of its best official video, so the judge finds a moment th
 Other creators' reviews and reactions are never used. A weak or unsure match is never placed: it gets a purple
 marker, a `todo.md` line (1.2.0: with ready search links: YouTube, GIPHY, X, Google Images; send Claude the link you
 like), and goes into `resolve/candidates.otio` so you can drag it in if you like it.
+**1.5.0, the researchers:** before the search, one helper per 3 subjects (a character with the actor, a film, a
+person) thinks about which films and shows give the best footage of each, how much the video needs (lots of variety,
+one exact scene, a short introduction), and searches the web in your order (official, fan edits, scene packs,
+compilations, behind the scenes, GIFs, pictures). The search then gathers each subject's pool: sources already known
+from an earlier video, the researcher's links and its YouTube searches (at most 6 new sources a subject). Every
+source gets a **map** (each stretch: its seconds, who is in it, what happens, the mood, close or wide), kept in the
+asset library, so the next video about the same person starts with it. **Gemini** makes the maps when you have set
+its key: a YouTube video by its link (free while Google calls it a preview; on the free tier at most 8 hours a day),
+another internet clip (a post on X) as a file, deleted from Google right after. **Your own recordings are never
+sent.** On Google's free tier, Google may use what it is sent to improve its products: that is only public internet
+footage. Without the key (or `"gemini": false`), the judges write the maps while they look through each source whole.
+The judges choose all the places of one subject together: never the same stretch twice, and varied moments.
 Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "...",
-"giphy": "..."}`. The GIPHY key (1.2.0): developers.giphy.com, sign in, "Create an API key" (free, about a minute;
+"giphy": "...", "gemini": "..."}`. Several free keys for one service (1.5.0; from your other accounts): a list in the
+order to use them, `"gemini": ["...", "...", "..."]`; when one's free limit is used up, it rests (Gemini: until
+Google's new free day; GIPHY: an hour) and the next one is used. The Gemini key (1.5.0): aistudio.google.com, sign in,
+"Get API key" (free); paste it into keys.json yourself, never into the chat (or tell Claude which file on your computer
+holds your keys and which ones EditKaro may use: it copies only those, without showing them). The GIPHY key (1.2.0): developers.giphy.com, sign in, "Create an API key" (free, about a minute;
 100 searches an hour, plenty for one video).
 After a change to the clean cut, `broll <project> --place` puts everything back with no new search.
 A B-roll is at least 1 s long, but trailers cut fast: when the right shot is shorter (or the plan asks for a quick
@@ -537,6 +557,10 @@ never put on GitHub, and stays when you update EditKaro.
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
+| `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
+| `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video |
+| `gemini_model` | `"gemini-4-hydrogen"` | 1.5.0: the Gemini model that makes the maps (free on Google's free tier) |
+| `gemini_model_busy` | `"gemini-3.8-flash"` | 1.5.0: when Google says the first model is too busy (it waits and asks again 3 times first), this one makes the map; `""`: none (the judges map it) |
 | `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, at most 2 rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
 | `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |

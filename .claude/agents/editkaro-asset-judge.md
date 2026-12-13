@@ -1,6 +1,6 @@
 ---
 name: editkaro-asset-judge
-description: Looks at the contact sheets of ONE batch of EditKaro B-roll items (output/<project>/broll/judge-NN.txt plus its sheets) and writes broll/judge-NN.json: for each item the candidate that really shows what the plan asks for, from the right film, with its trim, or none. Also confirms or rejects quick-check items. The broll skill starts one per batch, all at once.
+description: Looks at the contact sheets of ONE batch of EditKaro B-roll items (output/<project>/broll/judge-NN.txt plus its sheets) and writes broll/judge-NN.json: for each item the candidate that really shows what the plan asks for, from the right film, with its trim, or none. Also confirms or rejects quick-check items; 1.5.0: chooses a researched subject's places together (never the same stretch twice) and writes the maps of the sources it looks through whole. The broll skill starts one per batch, all at once.
 tools: Read, Write
 model: inherit
 ---
@@ -55,6 +55,23 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
    above shows it (in the owner's first video, Thor's charge at Doctor Doom was at 1:35 of the trailer, and the
    matching had missed it). If it is there, pick that candidate with `in`/`out` in those seconds, the item's length
    apart, on the moment itself (it may be far from the candidate's own time).
+   **A subject's batch (1.5.0, the researcher):** a file that starts with `SUBJECT <key>: <who>` holds the places of
+   one person, character or film together; choose for them **together, like a selector**:
+   - **never the same stretch twice** in the video (the same seconds of the same source), and where the places ask
+     for a mood, **vary the moments**: another outfit, place or expression for each place;
+   - **WHOLE W3 "<title>"** lines: one of the sources the researcher found (a fan edit, a compilation, a scene
+     upload), shown whole once for the whole subject: every shot in order, each frame labelled with its seconds. Any
+     place of the subject may pick it: `"pick": "W3"` with `in`/`out` in those seconds. Pick a W only from its WHOLE
+     sheet, never blind;
+   - a candidate line ending `the map says: <what> (<mood>, <shot>; who: ...)`: a stretch an earlier map named (code
+     chose it from the map's words); its frames are on the sheet: confirm what you see, as with any candidate;
+   - **MAPS**: for every WHOLE source you looked through, write its map in `"maps"` (the format below): each stretch
+     in order, a new one at every cut or change of what is shown (1-8 s; a calm long shot may be one), with who is
+     on screen (only from what you see: a costume, the setting, the title, a caption; never a guess from a face:
+     unsure = describe them, "a woman in a red cape"), what happens (under 15 words), the mood and the shot from the
+     lists the MAPS line gives, and `bad` when the stretch can't be used (a logo or title card, text over the
+     picture, black, another creator's face). The map is kept with the source for every later video, so be right
+     rather than quick; a long source may be mapped in stretches of a few shots.
 3. For each item decide:
    - the candidate that clearly shows `what` (or what `also_ok` allows), **from the right film** (check the source
      title and what you see: costumes, actors, the look of the film);
@@ -77,9 +94,15 @@ Studios"), no other film's shot at its edges (trim past them, else choose anothe
 {"picks": [
    {"item": "P12", "pick": "C1", "sure": true, "why": "Batman walking in the rain, clear"},
    {"item": "P13", "pick": "C2", "in": 62.1, "out": 65.1, "sure": true, "why": "the throne room, a better trim"},
-   {"item": "P22", "pick": null, "why": "C1 may be Hanuman but the face is hidden"}],
+   {"item": "P22", "pick": null, "why": "C1 may be Hanuman but the face is hidden"},
+   {"item": "P24", "pick": "W3", "in": 41.2, "out": 45.0, "sure": true, "why": "W3: Hanuman bowing to Ram, a calm close-up"}],
  "quick_check": {"ok": ["P15", "P16"], "reject": [{"item": "P21", "why": "shows the wrong character"}]},
+ "maps": [{"source": "W3", "stretches": [
+   {"start": 0.0, "end": 3.2, "who": "Hanuman (the monkey costume, the golden crown)", "what": "bows with folded hands", "mood": "calm", "shot": "medium", "bad": ""},
+   {"start": 3.2, "end": 5.0, "who": "", "what": "the channel's logo", "mood": "other", "shot": "wide", "bad": "a logo"}]}],
  "notes": ""}
 ```
+(`maps` only in a subject's batch with WHOLE sources.)
 
-Reply in at most 3 lines: how many picked, how many none, anything odd (a wrong film among the results).
+Reply in at most 3 lines: how many picked, how many none, how many sources mapped, anything odd (a wrong film among
+the results).

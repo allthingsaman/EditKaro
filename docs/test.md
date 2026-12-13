@@ -34,6 +34,69 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## 1.5.0: the researcher (a small copy of doom-team; the big test once every phase is built)
+
+How Claude tested it: 31 new tests (the subjects, the researchers' inputs and the check of their answers, the pools
+and their limits, the maps kept, cleaned and moved to the shot cuts, the stretches a place gets from the maps, Gemini:
+only internet sources, never your recordings, the free YouTube hours, a YouTube link, a clip sent as a file and
+deleted after, the older call, several keys in turn; the judges' sheets by subject, their maps, a W pick placed). Then a real run on a
+small copy of doom-team (`output/research-smoke`; your own doom-team is untouched), **without any of your links**, 2
+subjects, 5 places: Wanda lifting Thanos (Endgame) and 4 Jean Grey places (Dark Phoenix: two close-ups in the fire,
+the Phoenix over the Earth, the fight with Vuk).
+- **The researcher** (3 minutes) ranked the films, found 4 uploads of the Wanda-Thanos fight and 8 Jean Grey sources
+  (Fox's final trailer, 5 scene uploads, an "all scenes" compilation, a GIF), and left out Fox's own "Sophie Turner
+  fire" GIF because it is from X-Men: Apocalypse. Its answer passed the check the first time.
+- **The search** (20 minutes: 9 new sources downloaded and fingerprinted) and **the judges** (8 minutes, two at once):
+  **all 5 places got a clip, all sure, no purple card**, each Jean Grey place from a different moment: her close-up in
+  the Phoenix fire, the Phoenix flying over the Earth (the film's last shot), her face with fiery cracks, her fire
+  between her and Vuk. Wanda: the official Hindi clip of the fight. The judges caught on their own: the "all scenes"
+  compilation is X-Men: Apocalypse for its first 164 s (turned down), a stretch of Jean as a child (marked unusable),
+  a subscribe intro, end cards and an end-screen poster (marked unusable), and that the first Endgame trailer has no
+  Wanda-Thanos fight.
+- **The maps:** 7 of the 9 sources are mapped (25 to 67 stretches each) and kept. A next video about Jean Grey starts
+  with 4 of them, and the maps alone already point at the judges' choices for all 4 places.
+- **What it cost:** the researcher about 91k tokens for 2 subjects (before its web budget was tightened: at most 4
+  searches and 2 opened pages a subject now), the judges about 60k and 102k. **Without Gemini, the maps are the
+  expensive part**: the judges look through every source whole and write its map. With Gemini they only confirm.
+
+- **Your keys** (13 Dec 2026, from your pen drive; only the ones you named were copied, none shown in the chat): 5
+  Gemini keys used from the last (6, 5, 4, 3, 2; the next when one's free limit is used up), 3 GIPHY keys, TMDB key 2.
+  All work. **Gemini tried for real** on two of the test's YouTube sources: about 1-2 minutes each, no Claude usage.
+  On the Dark Phoenix scene it said the same as the Claude judge at the 3 moments the judge had picked; an upload
+  titled "Wanda vs Thanos" turned out to be mostly other Endgame footage, and Gemini found the exact moment the plan
+  asked for in it ("Wanda levitates Thanos ... ripping his armor apart") and marked the end screen unusable.
+- **The focused test** (13 Dec 2026, your go; `output/research-focus`, a copy): 15 doom-team places of 4 people, **none
+  of your links** (round 7 used them at 9 of the 15), the hints in the plan taken out ("from his link ...", your review
+  notes), Gemini on. About 3 hours (Google was overloaded for a while), Claude: researchers 89k tokens, judges 237k.
+  **13 of 15 placed, 2 purple.** Compared with your accepted round 7, picture by picture:
+  - as good or better (5): Wanda lifting Thanos (better: her magic holding him, round 7 showed Thanos alone), the
+    sitcom kitchen, Sansa under the white tree (the very same shot, found without your link), Clea in purple, Charlize
+    in Dior's gold gown;
+  - fine, a bit weaker (5): the two cute sitcom moments (black-and-white scenes, not her smile to the camera), Jean in
+    the Phoenix energy, the jet flying into the Phoenix fire over the Earth, Hailee on the Oscars red carpet (filmed
+    upright);
+  - weaker (3): the Scarlet Witch crown (dark, the crown unclear), Jean's close-up in the fire, Jean and Vuk (a street
+    instead);
+  - purple (2): Mary in Sinners and Kate Bishop smiling (only weak shots were offered).
+  **What it found, fixed and tested:** (1) Gemini said "too busy" for 12 of 31 maps: it now waits and asks again, then
+  asks a second model (Gemini 3.8 Flash), and one failed map never stops the search; (2) the best Jean Grey video (the
+  one with every moment) was pushed out of the pool by long compilations: library videos are now chosen by how well
+  their maps fit the places, and on this test's maps it gets back in with the Vuk fight; (3) Mary's place was offered
+  Hailee's music video and Kate's place the Sinners dance: a place about a character in a film now gets that film's
+  or that character's stretches (on this test's maps: Mary dancing in Sinners for Mary, Kate excited and drawing her
+  bow for Kate); (4) your link for doom-team came back labelled as "your link" in the copy: it no longer does.
+  **Kept for the final re-edit:** doom-team's old plan never says which character a clip shows (the planner writes it
+  now); a repeat search downloads new sources instead of reusing the video's pool; an X-Men: Apocalypse clip still
+  takes a Jean Grey slot (its title names her; the judges turned it down); the researchers did 5-6 web searches where
+  4 are allowed.
+- [ ] 🍪 **Your YouTube login file has run out** (YouTube asked for its check once, during the Sinners search):
+  export the cookies again (docs/user-guide.md, "YouTube asks you to sign in", about 2 minutes).
+- [ ] 🧪 **The big test, at the end** (your choice: once phases 4 and 5 are built, everything tested at once): doom-team
+  without your 11 links, with and without Gemini, compared with your accepted edit and the edit before these phases.
+- [ ] 👀 **The 5 clips it found:** `python run.py storyboard research-smoke` (or ask Claude to show you the stills).
+  Would you use them?
+- [ ] 🧪 **Your next full edit:** the researchers run by themselves; "quick B-roll" turns them off for one video.
+
 ## 1.4.0: the critic before you (a copy of doom-team, then your next video)
 
 How Claude tested it: 3 new tests (where the pictures go; what code measures and the words on screen, never the

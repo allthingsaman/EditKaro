@@ -31,7 +31,8 @@ per sentence (the planner) and contact sheets (the judge).
   (small, in a corner; his face stays). Plan several in a row in alternating corners, away from his hands.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video), `giphy` (1.2.0: GIFs when no video has the moment; developers.giphy.com, "Create an API key", free,
-  100 searches an hour). Without them those sources are skipped. Ask the owner the first time a key would help.
+  100 searches an hour). Without them those sources are skipped. A service may have several keys (a list in the
+  order of use; 1.5.0): a used-up key rests and the next is used. Ask the owner the first time a key would help.
 
 **The owner's rules for clips (1.2.0, the playbook's 10a-10c and 12a):** every character or person he names gets a
 picture; a described event gets that exact scene, a person he only introduces gets footage in the video's mood
@@ -53,6 +54,24 @@ python run.py broll <project> --check
 ```
 until it prints no PROBLEM (fix plan.json: a `say` not found in its line, a missing field).
 
+## 1b. Research (1.5.0; skip on "quick B-roll" or settings `"research": "quick"`)
+```
+python run.py broll <project> --research
+```
+It groups the plan's places by subject (a character with the actor, a film, a person) and writes
+`broll/research/research-NN.txt` (3 subjects a file). Start one **`editkaro-broll-researcher`** helper per file, all
+at once (prompt: its path). Each thinks about the subject's films and shows first, decides how much the video needs
+(lots of variety, one exact scene, a brief introduction), searches the web in the owner's order (official, fan edits,
+scene packs, compilations, behind the scenes, GIFs, pictures) and writes `research-NN.json`: its best links, YouTube
+searches for code, and what each place should look like. If the helper type isn't available yet: a general helper with
+"You are the EditKaro B-roll researcher. Read .claude/agents/editkaro-broll-researcher.md; everything after its front
+matter is your instructions. Input: <path>". Then:
+```
+python run.py broll <project> --research --check
+```
+until it prints no PROBLEM (fix the JSON: a search page instead of a video, a place of another subject). `--research
+--again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself).
+
 ## 2. Search (long: in the background, one heavy job at a time)
 ```
 python run.py broll <project>
@@ -67,6 +86,13 @@ watermark's corner: the judge reads it; a soft or marked source ranks a little b
 `broll/finds.json`, contact sheets and `broll/judge-NN.txt`; an exact scene not clearly found also gets a sheet of
 **every shot** of its best official or linked video (at most 5.5 minutes), so the judge finds a moment the matching
 missed. Tell the owner how many items and roughly how long (a few minutes per new trailer).
+**With the research (1.5.0):** each subject gets a pool first: sources mapped for an earlier video (the asset
+library), then the researcher's links (YouTube, X posts, GIPHY GIFs, other video pages), then its YouTube searches
+(at most 6 new sources for "variety", 3 for "exact", 2 for "brief"). Every pool source gets a **map** (each stretch:
+seconds, who, what, the mood, close or wide), kept next to it for every later video: **Gemini** makes it when
+keys.json has a `"gemini"` key and it isn't switched off (YouTube by link, other internet clips as a file; never his
+recordings); otherwise the judges write it while they look through the source whole. Each place of the subject then
+gets the map's best stretches among its candidates, and the pool's sources as `W1`, `W2` ...
 An interrupted search goes on where it stopped; a search with nothing new keeps the judges' answers.
 If it prints YouTube's sign-in check ("confirm you're not a bot"), give the owner the cookies-file steps it prints
 (docs/user-guide.md, "YouTube asks you to sign in"; about 2 minutes, once) and run the search again after.
@@ -87,6 +113,9 @@ names the character he talks about. Never a role where the actor plays a child, 
 ## 3. Judge
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
+1.5.0: a researched subject's places come in one file (`SUBJECT ...` at its top) with its unmapped sources shown
+whole (`WHOLE W3`): the judge chooses them together (never the same stretch twice, varied moods) and writes each
+whole source's map; `--place` keeps those maps in the library.
 
 **He says the moment is in a video you have** ("Thor's look is in the Doomsday teaser"; the judge said none):
 `python run.py broll <project> --look P14` (no new search): a sheet of every shot of that item's best official or

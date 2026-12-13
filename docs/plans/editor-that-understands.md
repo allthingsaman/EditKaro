@@ -7,7 +7,9 @@ change it, and build only after your yes.
 ("How you talk to EditKaro", the last section): you chose (b), "edit this video" asks which edit first. **Phase 1 is
 built (1.3.0):** the reader, the plan before the edit, the funny-moments rules, and sounds timed as ClipKaro times
 them. **Phase 2 is built (1.4.0):** the critic before you (`critic`, the `editkaro-critic` helper, the repair loop,
-its list on the storyboard). Next: phase 3, the researcher.
+its list on the storyboard). **Phase 3 is built (1.5.0):** the researcher (`broll --research`, the
+`editkaro-broll-researcher` helper, the subjects' pools, the source maps, Gemini by link with your key, the judges
+choosing a subject's places together). Next: phase 4, your face and hands.
 
 **The goal, in your words:** give the same demo video (doom-team) to a new Claude window that knows only EditKaro, and
 get an edit about as good as the one we finished after seven rounds: the hook found and put first, the vibe read right,
@@ -390,7 +392,14 @@ is measured too, not only text.)
   face, the wrong character, a 1 s clip on a 6 s explanation, a logo, a repeat, a black frame, a face gone 15 s): it
   must find at least 6, and nothing serious that isn't there.
 
-### Phase 3: the researcher
+### Phase 3: the researcher: built in 1.5.0
+(As built: `broll --research` and `--research --check`; one `editkaro-broll-researcher` helper per 3 subjects, not
+per subject (the same thinking, the instructions read once); subjects grouped by the actor; the maps kept as
+`map.json` next to each source in the asset library; the selector is the judge, given a subject's places in one file
+with its unmapped sources shown whole, writing their maps when Gemini didn't; Gemini by plain web calls (the
+Interactions API), model `gemini-4-hydrogen`; your free keys set up on 13 Dec 2026 (5 Gemini keys used in turn, 3
+GIPHY, TMDB) and Gemini tried on two sources (docs/research.md, section 22). The test with and without Gemini runs in
+phase 5, with everything built: your choice.)
 - **Builds:** the researcher helper (filmography, source plan, how much is needed, web search for fan edits, scene
   packs, GIF and picture pages); source maps in the asset library; the selector choosing from maps, with no repeats;
   **Gemini** for internet B-roll (a key in `keys.json`; YouTube by link, other internet clips as a file; never your

@@ -42,7 +42,7 @@ clean cut, a few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.4.0 (1.2.0 is the second stable version)
+## Status: 1.5.0 (1.2.0 is the second stable version)
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
@@ -63,8 +63,11 @@ every creator who installs EditKaro starts with it; your own wishes go in your p
 introduction, and shows you a short plan in plain words before anything expensive starts. Sound effects land on their
 word, as ClipKaro's do. 1.4.0, part 2: a fresh critic checks pictures of the finished edit before you see it (the
 wrong character, a black frame, text over your face, a clip over your punchline, a logo inside a clip, a grim clip
-under a joke ...), Claude fixes what it finds, and the storyboard lists what is left for you. Next: a researcher that
-finds better clips.
+under a joke ...), Claude fixes what it finds, and the storyboard lists what is left for you. 1.5.0, part 3:
+researchers look for clips the way you do (which films and shows give the best footage of each person, how much the
+video needs, a web search for official videos, fan edits, scene packs and GIFs), every source found gets a map of what
+happens in it, kept for your next video (made by Gemini with your free key, never from your own recordings), and the
+judges choose a person's places together, never the same shot twice. Next: your face and hands.
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

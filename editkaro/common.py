@@ -75,6 +75,14 @@ DEFAULT_SETTINGS = {
     'critic': True,              # a full edit: a fresh critic looks at pictures of the finished edit before you do
                                  # (python run.py critic); false = straight to the storyboard. "no critic" in a
                                  # message: false for that video
+    # 1.5.0
+    'research': 'deep',          # B-roll: researchers find where each person's or film's footage is (official, fan
+                                 # edits, scene packs, GIFs) before the search, and each source gets a map kept for
+                                 # later videos; "quick" = the plain search (before 1.5.0). "quick B-roll" in a message
+    'gemini': True,              # Gemini maps B-roll from the internet (never your recordings), once keys.json has a
+                                 # "gemini" key; false = Claude's sheets alone. "no Gemini" in a message
+    'gemini_model': 'gemini-4-hydrogen',   # the Gemini model that maps them (free on Google's free tier)
+    'gemini_model_busy': 'gemini-3.8-flash',   # ... asked when that one stays busy ("" = none)
     # 0.8.0
     'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
                                   # the .srt files are always written

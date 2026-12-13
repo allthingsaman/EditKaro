@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.5.0 (2026-12-13): the editor that understands, phase 3: the researcher
+The owner's plan (`docs/plans/editor-that-understands.md`, deliverables 3, 4 and 7). His go: "yes, commit it and start
+phase 3".
+- **Researchers look for clips the way you do** (`python run.py broll <project> --research`; the new
+  `editkaro-broll-researcher` helper, 3 subjects each, with web search; a step of the `broll` and `full-edit` skills
+  between the plan and the search). For each person, character or film: which films and shows give the best footage
+  for these places (a playful video: the light works and behind-the-scenes; a dark film only for the scene you
+  describe), how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
+  your order: official, fan edits, scene packs, compilations, behind the scenes, GIFs, pictures, stopping early. It
+  writes links, YouTube searches, what each place should look like, and what it couldn't find.
+  `broll --research --check` names any problem (a search page instead of a video, a place of another subject).
+- **Each subject's pool:** sources already known from an earlier video first, then the researcher's links (YouTube,
+  posts on X, GIPHY GIFs by their page, other video pages; marked "found by the researcher" in the credits), then its
+  YouTube searches: at most 6 new sources for variety, 3 for exact scenes, 2 for a short introduction.
+- **A map of every source, kept for later videos** (`map.json` next to it in the asset library): each stretch with its
+  seconds, who is in it, what happens, the mood, close or wide, and what makes it unusable (a logo, text, black).
+  **Gemini** makes it with your free key (keys.json `"gemini"`; plain web calls, nothing installed): a public YouTube
+  video by its link, another internet clip uploaded and deleted right after; its times are moved to the nearest shot
+  cut. **Your own recordings are never sent** (only internet sources in the asset library can be). Without a key, or
+  with `"gemini": false` / "no Gemini", the judges write the map while they look through the source whole.
+- **The judges choose like a selector:** a subject's places come in one file, with each unmapped source shown whole
+  once (`W1`, `W2` ...: numbers that never change); they never pick the same stretch twice, vary the moments, and
+  write the maps. Places get the maps' best stretches among their candidates (the words of what it shows, a light
+  mood under a playful video, never a stretch marked bad).
+- Settings `"research": "deep"` (new; `"quick"` or "quick B-roll": the plain search as before), `"gemini": true` (on
+  once a key is set), `"gemini_model": "gemini-4-hydrogen"`.
+- **Several free keys for one service:** keys.json may list them in the order of use (`"gemini": ["...", "..."]`;
+  GIPHY, TMDB, Pexels, Pixabay too). A key whose free limit is used up rests (Gemini: until Google's new free day, a
+  minute for a per-minute limit, a day for a refused key; GIPHY: an hour) and the next one is used; notes keep a short
+  fingerprint of a key, never the key; each Gemini key has its own free YouTube hours. Up to 3 maps are asked of
+  Gemini at once; it may take 10 minutes to answer. TMDB's second address when the first drops.
+- **Google busy** ("high demand", the focused test: 12 of 31 maps refused in one spike): EditKaro waits (20 s, 1
+  minute, 2 minutes) and asks again with the same key, then asks the second model (settings `"gemini_model_busy"`,
+  `gemini-3.8-flash`); only then does the judge map that source. A map says which model made it. One failed map never
+  stops the search.
+- **The owner's link belongs to its video:** a source he gave for an earlier video comes back from the library as any
+  other source, never labelled as his link (the focused test caught it).
+- **Library sources that fit:** a subject's pool takes the library's mapped sources whose maps fit this video's places
+  best (before: the ones naming the person most, so long compilations pushed out the one scene with every moment).
+- **A place in a film gets that film:** a place about a character in a film takes map stretches only from a source
+  whose title names the film or the character, or a stretch that names the character (before: a character's place in a
+  film was offered the actress's music video). A place about the person takes any of their sources.
+- **The focused test** (15 places of the benchmark video, 4 people, none of the owner's links, Gemini on): 13 placed,
+  5 as good as his accepted edit or better, 5 a bit weaker, 3 weaker, 2 purple; the fixes above came from it.
+- Tested on a small copy of the benchmark video without any of the owner's links (2 subjects, 5 places): every
+  place got a sure clip from a different moment, the judges caught a compilation that mixes in another film, and 7
+  of 9 sources were mapped. Then Gemini by link on two of its sources: about 1-2 minutes each, no Claude usage, the
+  same reading as the judge at the moments it had picked, and in an upload titled as one clip the exact moment the
+  plan asked for. 31 new tests (the tests never read the real keys). The full comparison with and without Gemini runs on the benchmark video once every
+  phase is built (the owner's choice).
+
 ## 1.4.0 (2026-12-13): the editor that understands, phase 2: the critic before you
 The owner's plan (`docs/plans/editor-that-understands.md`, deliverable 8). His go: "yes, commit it and start phase 2".
 - **A fresh critic looks at the edit before you do** (`python run.py critic <project>`; the new `editkaro-critic`

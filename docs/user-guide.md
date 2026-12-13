@@ -37,6 +37,10 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
 4. **Your logo and outro** (for the full edit): one channel? Put `logo.png` (and `outro.mp4`) in the `brand` folder.
    Several channels? One folder each (`brand\allthings\logo.png`, as ClipKaro keeps them), and tell Claude which
    channel a video is for: "Brand: allthings". Details: [brand/README.md](../brand/README.md).
+5. **Free keys, for better B-roll** (optional, each about a minute): GIPHY (GIFs of a scene) and Gemini (1.5.0: it
+   watches the clips EditKaro finds on the internet and notes what happens when; your own recordings are never sent).
+   Say **"set up Gemini"**: Claude shows you the file; you paste the key in yourself, never into the chat. Several
+   free keys (from other accounts) can go in as a list: when one's free limit is used up, the next one is used.
 
 ## Step by step
 
@@ -98,6 +102,10 @@ They are big: Claude tells you the size and your free space and asks first:
   grim clip under a joke, the same shot twice, your face gone too long, a clip much shorter than what you explain.
   Claude fixes what it finds (at most two rounds); taste, and anything that goes against your plan, is left for you.
   Don't want it? Say **"no critic"**.
+- **Researchers** (1.5.0) look for your clips the way you do: for each person, which films and shows give the best
+  footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
+  your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of
+  what happens in it, kept for your next video about the same people. Say **"quick B-roll"** for the plain search.
 - Then a **storyboard**: a page (`storyboard/storyboard.html`, opens in your browser) with a picture of every moment
   where something happens, and at the top the critic's short list, **"I'm not sure about these"**, by beat. Say
   **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
@@ -169,6 +177,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
+| "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |
