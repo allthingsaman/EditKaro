@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a like (or comment) button that rises from below; a pointer clicks it, the icon fills with the
+     accent and pops with a small burst; then it drops away. D.mode: "like" | "comment". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #wrap { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; }
+  #btn { position: relative; height: calc(var(--u) * 96); border-radius: calc(var(--u) * 48); display: flex; align-items: center;
+         gap: calc(var(--u) * 18); padding: 0 calc(var(--u) * 46) 0 calc(var(--u) * 26); background: {{BG_RGBA}};
+         box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 34) rgba(0, 0, 0, 0.38); }
+  #icon { position: relative; width: calc(var(--u) * 58); height: calc(var(--u) * 58); }
+  #icon svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #full { opacity: 0; }
+  #label { font-size: calc(var(--u) * 40); font-weight: 800; letter-spacing: 0.05em; color: {{TEXT}}; white-space: nowrap; }
+  .dot { position: absolute; width: calc(var(--u) * 12); height: calc(var(--u) * 12); border-radius: 50%; left: 50%; top: 50%;
+         margin: calc(var(--u) * -6) 0 0 calc(var(--u) * -6); opacity: 0; }
+  #cursor { position: absolute; left: 0; top: 0; width: calc(var(--u) * 70); height: calc(var(--u) * 70); opacity: 0;
+            filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 8) rgba(0, 0, 0, 0.45)); transform-origin: 20% 10%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="wrap" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="btn">
+      <div id="icon"></div>
+      <div id="label"></div>
+    </div>
+  </div>
+  <svg id="cursor" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="1" viewBox="0 0 24 24">
+    <path d="M5 2.5v16.2l4.1-3.9 2.7 6.3 3-1.3-2.7-6.2h5.7z" fill="#FFFFFF" stroke="#111114" stroke-width="1.3"
+      stroke-linejoin="round"/>
+  </svg>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const wrap = document.getElementById("wrap");
+const SHAPES = {
+  like: "M2.5 10.5h3.6v10H2.5zM8 20.5h8.6c.9 0 1.7-.6 1.9-1.5l1.6-6.6c.3-1.2-.6-2.4-1.9-2.4h-4.7l.8-3.6c.2-1-.2-2-1-2.6" +
+        "l-.6-.4L8 9.9z",
+  comment: "M4 4.5h16c.8 0 1.5.7 1.5 1.5v10c0 .8-.7 1.5-1.5 1.5H10l-4.6 3.6c-.4.3-.9 0-.9-.4v-3.2H4c-.8 0-1.5-.7-1.5" +
+           "-1.5V6c0-.8.7-1.5 1.5-1.5z"
+};
+const shape = SHAPES[D.mode] || SHAPES.like;
+document.getElementById("icon").innerHTML =
+  '<svg viewBox="0 0 24 24"><path d="' + shape + '" fill="none" stroke="{{TEXT}}" stroke-width="1.8" stroke-linejoin="round"/></svg>' +
+  '<svg id="full" viewBox="0 0 24 24"><path d="' + shape + '" fill="{{ACCENT}}" stroke="{{ACCENT}}" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+document.getElementById("label").textContent = D.label;
+const icon = document.getElementById("icon");
+const dots = [];
+for (let i = 0; i < 8; i++) {
+  const d = document.createElement("div");
+  d.className = "dot";
+  d.style.background = i % 2 ? "{{ACCENT2}}" : "{{ACCENT}}";
+  icon.appendChild(d);
+  dots.push(d);
+}
+
+function build() {
+  const r = wrap.getBoundingClientRect();
+  const ic = icon.getBoundingClientRect();
+  const at = EK.place(wrap, D);
+  gsap.set(wrap, { x: at.left, y: at.top });
+  const hit = { x: at.left + (ic.left - r.left) + ic.width * 0.6, y: at.top + (ic.top - r.top) + ic.height * 0.65 };
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(wrap, { y: at.top + 150 * U, scale: 0.92, opacity: 0 },
+            { y: at.top, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.5)" }, 0);
+  tl.fromTo("#cursor", { x: hit.x + 240 * U, y: hit.y + 170 * U, opacity: 0 },
+            { x: hit.x, y: hit.y, opacity: 1, duration: 0.42, ease: "power2.out" }, 0.48);
+  tl.to("#cursor", { scale: 0.82, duration: 0.07, yoyo: true, repeat: 1, ease: "power1.inOut" }, 0.95);
+  tl.to("#full", { opacity: 1, duration: 0.08 }, 0.98);
+  tl.fromTo(icon, { scale: 1, rotation: 0 }, { scale: 1.38, rotation: D.mode === "comment" ? 0 : -14, duration: 0.14,
+                                               ease: "power2.out", yoyo: true, repeat: 1 }, 0.98);
+  dots.forEach(function (d, i) {
+    const a = (i / dots.length) * Math.PI * 2;
+    tl.fromTo(d, { x: 0, y: 0, opacity: 1, scale: 1 },
+              { x: Math.cos(a) * 70 * U, y: Math.sin(a) * 70 * U, opacity: 0, scale: 0.4, duration: 0.45, ease: "power2.out" }, 1.0);
+  });
+  tl.to("#label", { color: "{{ACCENT}}", duration: 0.15 }, 1.0);
+  tl.to("#cursor", { x: "+=" + 120 * U, y: "+=" + 60 * U, opacity: 0, duration: 0.3, ease: "power2.in" }, 1.5);
+  tl.to(wrap, { y: at.top + 150 * U, opacity: 0, duration: 0.25, ease: "power2.in" }, {{DUR}} - 0.3);
+  EK.done(tl);
+}
+EK.ready(D.label, build);
+</script>
+</body>
+</html>

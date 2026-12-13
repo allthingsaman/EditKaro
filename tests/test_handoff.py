@@ -369,6 +369,14 @@ class Posting(unittest.TestCase):
         self.assertEqual(json.loads((self.pdir / 'project.json').read_text())['resolve']['teaser'], str(teaser.resolve()))
         out2, _, _ = postmod.kit(self.pdir)                                           # the teaser is remembered
         self.assertEqual(len(json.loads(out2.read_text())['clips']), 2)
+        self.assertFalse(any('critic scored' in n for n in notes))                   # 1.7.0: no score, no word
+        (self.pdir / 'critic').mkdir()
+        (self.pdir / 'critic' / 'fixes.json').write_text(json.dumps(
+            {'round': 4, 'final': True, 'score': {'total': 9.1, 'areas': {}, 'must_left': 0, 'min': 9.5}}))
+        out3, problems, notes = postmod.kit(self.pdir)
+        self.assertIsNotNone(out3)                                                    # a warning, never a stop
+        self.assertTrue(any("scored EditKaro's edit 9.1 / 10, under 9.5" in n for n in notes), notes)
+        self.assertIsNone(json.loads(out3.read_text())['clips'][0]['note'])          # not in PostKaro's note
 
     def test_no_upload_video_yet(self):
         (self.pdir / 'project.json').write_text('{}', encoding='utf-8')

@@ -688,6 +688,11 @@ real footage.
 - **Sources:** Vendor blogs, via search (start the whoosh 10-20 ms before the move; match the length to the
   transition; nudge a frame or two); ITU-R BT.1359 (audio-leading threshold). Confidence: one source for the 10-20 ms
   lead; widely agreed on "on the frame".
+- **1.7.0 (13 Dec 2026):** the sound tool of a second AI-editing guide puts a hit about 80 ms (2 frames) before the
+  picture changes and starts a whoosh 0.2-0.6 s before it. Practitioner guides agree that a hair early reads better
+  than late (nudge a cue one or two frames earlier when it feels wrong); a film-studies paper puts the point where
+  viewers notice a mismatch at about 3 frames, 0.1 s. EditKaro's timing sits inside both: a sound starts on its
+  word, at most 0.1 s early (ClipKaro's timing, the owner's choice); a whoosh peaks 0.15 s before its word.
 
 ### S3. Fewer effects, with a reason for each; never on top of a key word or punchline
 - **Rule:**
@@ -700,11 +705,41 @@ real footage.
 - **Why:** Repeated whooshes "after ten minutes have no impact left", and cartoony sounds "draw too much attention to
   themselves". A sound effect over a joke kills it.
 - **EditKaro:** `SFX_MIN_GAP` of 0.5 s is a spacing rule, not a density budget. Add a per-minute budget and a check
-  that no effect overlaps a word.
+  that no effect overlaps a word. **Done in 1.7.0:** at most 3 a minute across the video (settings `sounds_per_min`;
+  the second guide's study of 39 motion videos found a median of 2.5 a minute) and never more than 5 in one minute;
+  routine whooshes are left out first, a button's clicks count once, a song played whole not at all; more of
+  Claude's own sounds is a `polish --check` PROBLEM. Effects overlapping a word were already ducked 6 dB (0.6.0).
 - **Sources:** a video-editing tool's guide (cartoony sounds draw attention; sound design is mostly subtraction);
   search-collected YouTube sound-design guide (overused whooshes; contrast; remove unexplained sounds); the audio-repair
   maker's article on sound mixing in film (the sound team of a TV comedy kept effects off the jokes). Confidence: widely
   agreed; the budget number is my synthesis.
+
+### S4. Drop then hit: a short silence before the biggest reveal (1.7.0)
+- **Rule:** before a real reveal, stop the music for about 0.15-0.5 s, then land the hit in the silence. Once or
+  twice a video. No other sound in the gap.
+- **Why:** the ear judges a sound against what came just before it, so a hit after near-silence lands harder than a
+  louder one in a full mix; trailers use the same gap before their main hits, and games pull the background back
+  during a wind-up so the strike lands on a calm backdrop. Used everywhere, it becomes a pattern and stops working.
+- **EditKaro:** an sfx with `"drop": true` (0.3 s) or the seconds (0.15-0.5): the music bed is faded out in 40 ms at
+  the start of the gap and comes back with the hit in 10 ms, written into `polish/music/bed.wav` (so Resolve has it);
+  a routine whoosh ringing into the gap is left out; `--check` notes more than 2. No music there: only the hit.
+- **Sources:** an impact-design tool's review (a "gap" control adds dramatic silence before the hit, common in
+  trailers); a sound-design blog on silence (a mid-level sound after near-silence lands harder); a games article (the
+  background pulled back during a wind-up). The guide gives 0.15-0.5 s; no source gives a standard length.
+  Confidence: widely used; the length is a starting point.
+
+### S5. A sound heard again is played slightly differently (1.7.0)
+- **Rule:** when the same file plays more than once in a video, vary it a little each time: pitch about half a
+  semitone to a semitone up or down, level 0.5-1.5 dB lower.
+- **Why:** an identical sound repeated is heard as a copy (the "machine gun" effect in games); small changes make
+  it feel natural. Game engines randomise exactly these two: pitch (a float range such as 0.95-1.05 for a gunshot)
+  and volume (a dB window).
+- **EditKaro:** the first use as it is; the next ones play at 1.03, 0.97, 1.045, 0.955 times the speed (about +50,
+  -50, +75, -80 cents) and 1, 0.5, 1.5, 0.5 dB quieter, never louder, so the peak limit stays (settings
+  `vary_repeats`; a song played whole is never varied). Built into each sound's file, so Resolve gets it.
+- **Sources:** Godot's sound randomiser docs (pitch range and a volume offset in dB); a games developer thread
+  (0.95-1.05 for a gunshot; use a float, not whole numbers); the Web Audio book (detune in cents). Confidence: the
+  practice is standard in games; the ranges are a common starting point.
 
 ---
 
@@ -808,6 +843,13 @@ blending dialogue and music (two by one editor); better audio in DaVinci Resolve
 and effects in DaVinci Resolve; making any microphone sound professional; fixing audio pops on jump cuts, and mixing
 dialogue and music in offline edits (two by one trailer editor); how loud videos should be (DaVinci Resolve 19); the
 biggest dialogue-editing mistake.
+
+**1.7.0 (13 Dec 2026; search-result summaries)**, for S2, S4 and S5: Godot's sound randomiser docs (pitch range,
+a volume offset in dB); a games developer thread on pitch variation; the Web Audio book (detune in cents); an
+impact-design tool's review (a gap before the hit); a sound-design blog on silence; a games article on heavy hits; a
+film-studies abstract (a mismatch noticed at about 3 frames); a practitioner guide to syncing sound effects; a motion
+course on sound and rhythm. The second AI-editing guide's sound tool (read earlier that day): the 80 ms hit, the
+0.2-0.6 s whoosh, "drop then hit", the 2.5 a minute median of 39 motion videos.
 
 **Known only from search-result summaries (secondary; worth opening before relying on them)**
 - An audio-repair tool's documentation for de-hum, de-plosive, de-clip, breath control and dialogue de-reverb.

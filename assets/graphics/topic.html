@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a small tag in a top corner that stays while a part of the video lasts ("PART 2 | THE VILLAINS"):
+     it slides in from its side, holds quietly, slides out. A long one is drawn as its arrival, one held picture and
+     its leaving (editkaro/graphics.py). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #tag { position: absolute; left: 0; top: 0; display: flex; align-items: stretch; border-radius: calc(var(--u) * 12);
+         overflow: hidden; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 26) rgba(0, 0, 0, 0.3); }
+  #kick { background: {{ACCENT}}; color: {{ON_ACCENT}}; font-size: calc(var(--u) * 26); letter-spacing: 0.12em;
+          padding: calc(var(--u) * 14) calc(var(--u) * 20); display: flex; align-items: center; white-space: nowrap; }
+  #text { background: {{BG_RGBA}}; color: {{TEXT}}; font-size: calc(var(--u) * 30); letter-spacing: 0.04em;
+          padding: calc(var(--u) * 14) calc(var(--u) * 24); display: flex; align-items: center; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="tag" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="kick"></div>
+    <div id="text"></div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const tag = document.getElementById("tag");
+if (D.kicker) { document.getElementById("kick").textContent = D.kicker; } else { document.getElementById("kick").remove(); }
+document.getElementById("text").textContent = D.text;
+
+function build() {
+  EK.fit(document.getElementById("text"), D.maxw, 30, 20);
+  const at = EK.place(tag, D);
+  const from = D.ax === "right" ? 1 : -1;
+  gsap.set(tag, { x: at.left, y: at.top });
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(tag, { x: at.left + from * 80 * U, opacity: 0 }, { x: at.left, opacity: 1, duration: 0.45, ease: "power3.out" }, 0);
+  if (D.kicker) tl.fromTo("#kick", { scaleX: 0, transformOrigin: "0 50%" }, { scaleX: 1, duration: 0.3, ease: "power3.out" }, 0.15);
+  tl.fromTo("#text", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 0.3);
+  tl.to(tag, { x: at.left + from * 80 * U, opacity: 0, duration: 0.28, ease: "power2.in" }, {{DUR}} - 0.32);
+  EK.done(tl);
+}
+EK.ready((D.kicker || "") + D.text, build);
+</script>
+</body>
+</html>

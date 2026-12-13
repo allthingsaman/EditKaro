@@ -37,6 +37,8 @@ assets/*
 !assets/README.txt
 # ... except the fonts EditKaro draws text with (Phase 4; SIL Open Font Licence)
 !assets/fonts/
+# ... and EditKaro's own moving graphics (their HTML and script, written for EditKaro)
+!assets/graphics/
 memes/
 gifs/
 # (1.0.0: only each folder's README is on GitHub)

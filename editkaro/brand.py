@@ -1,7 +1,7 @@
 """Your brands (1.0.0): which logo, outro and fonts a video gets. (The folder rules and the round logo are copied from
 ClipKaro's clipper/brandkit.py, versions 2.16 and 2.17; same owner, MIT.)
 
-    python run.py brand                       your brands and what each has (logo, outro, fonts)
+    python run.py brand                       your brands and what each has (logo, outro, fonts, colours)
     python run.py brand <project>             the brand this video gets, and why
     python run.py brand <project> <name>      this video is for that brand ("Brand: allthings" in a message)
     python run.py brand <project> none        no logo and no outro for this video
@@ -156,6 +156,8 @@ def describe(b):
     parts = [f"logo {b['logo'].name}" if b['logo'] else 'no logo', f"outro {b['outro'].name}" if b['outro'] else 'no outro']
     fonts = sorted(f.name for d in b['fonts'] for f in d.iterdir() if f.suffix.lower() in FONT_EXT)
     parts.append(f'fonts: {", ".join(fonts)}' if fonts else 'EditKaro\'s fonts')
+    from .colours import brand_file                    # 1.7.0
+    parts.append('your colours (python run.py colours)' if brand_file(b) else 'EditKaro\'s colours')
     return ', '.join(parts)
 
 

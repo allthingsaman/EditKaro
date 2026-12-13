@@ -203,7 +203,8 @@ def setup():
     if ptr and Path(ptr.get('edit', '')).exists():
         plan = load_json(ptr['edit'])                     # keep the latest edit in the button
     dst = install_script(plan)
-    print(f'[ok] the EditKaro button in Resolve: Workspace > Scripts > EditKaro ({dst})' if dst else
+    print(f'[ok] the EditKaro button in Resolve: Workspace > Scripts > EditKaro, and "EditKaro save my edit" ({dst})'
+          if dst else
           '[!] could not put the EditKaro button into Resolve\'s Scripts folder (see docs/resolve.md, section 9)')
     return True
 
@@ -354,7 +355,10 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
         print('   Left for you in Resolve:')
         for ln in left:
             print(f'   - {ln}')
-    print(f'   When you have exported: tell Claude ("done", "exported"), or  python run.py final {pdir.name}')
+    print('   When you have exported: '
+          + ('Workspace > Scripts > EditKaro save my edit (EditKaro learns from your changes), then '
+             if settings().get('learn', True) else '')
+          + f'tell Claude ("done", "exported"), or  python run.py final {pdir.name}')
     return 0
 
 

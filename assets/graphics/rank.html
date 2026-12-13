@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a list's number ("#1") on an accent badge that pops in with a turn, and the name sliding out of it
+     on a box (a second line under it, if given); then the box slides back in and the badge pops away. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #card { position: absolute; left: 0; top: 0; display: flex; align-items: center; }
+  #badge { position: relative; z-index: 2; width: calc(var(--u) * 150); height: calc(var(--u) * 150);
+           border-radius: calc(var(--u) * 30); background: {{ACCENT}}; color: {{ON_ACCENT}}; display: flex;
+           align-items: center; justify-content: center; font-size: calc(var(--u) * 84); letter-spacing: -0.02em;
+           box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 36) rgba(0, 0, 0, 0.4); }
+  #slot { overflow: hidden; margin-left: calc(var(--u) * -26); padding: calc(var(--u) * 20) 0; }
+  #panel { background: {{BG_RGBA}}; border-radius: 0 calc(var(--u) * 16) calc(var(--u) * 16) 0;
+           padding: calc(var(--u) * 18) calc(var(--u) * 44) calc(var(--u) * 20) calc(var(--u) * 58);
+           box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 36) rgba(0, 0, 0, 0.3); }
+  #name { font-size: calc(var(--u) * 64); color: {{TEXT}}; white-space: nowrap; line-height: 1.08; }
+  #sub { font-size: calc(var(--u) * 28); color: {{ACCENT2}}; white-space: nowrap; letter-spacing: 0.05em;
+         margin-top: calc(var(--u) * 6); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="card" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="badge"></div>
+    <div id="slot"><div id="panel"><div id="name"></div><div id="sub"></div></div></div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const card = document.getElementById("card");
+document.getElementById("badge").textContent = D.number;
+document.getElementById("name").textContent = D.name;
+if (D.sub) { document.getElementById("sub").textContent = D.sub; } else { document.getElementById("sub").remove(); }
+
+function build() {
+  const badge = document.getElementById("badge");
+  if (badge.scrollWidth > badge.clientWidth) badge.style.fontSize = 84 * U * badge.clientWidth / badge.scrollWidth * 0.9 + "px";
+  EK.fit(document.getElementById("name"), D.maxw, 64, 30);
+  const at = EK.place(card, D);
+  gsap.set(card, { x: at.left, y: at.top });
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo("#badge", { scale: 0, rotation: -25 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2)" }, 0);
+  tl.fromTo("#panel", { xPercent: -105 }, { xPercent: 0, duration: 0.42, ease: "power3.out" }, 0.22);
+  tl.fromTo("#name", { opacity: 0, x: -20 * U }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, 0.36);
+  if (D.sub) tl.fromTo("#sub", { opacity: 0, y: 14 * U }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.48);
+  tl.to("#badge", { rotation: 6, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.inOut" }, 0.7);
+  const out = {{DUR}} - 0.42;
+  tl.to("#panel", { xPercent: -105, duration: 0.24, ease: "power2.in" }, out);
+  tl.to("#badge", { scale: 0, rotation: 20, duration: 0.2, ease: "back.in(2)" }, out + 0.2);
+  EK.done(tl);
+}
+EK.ready(D.number + D.name + (D.sub || ""), build);
+</script>
+</body>
+</html>

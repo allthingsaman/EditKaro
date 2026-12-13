@@ -1,5 +1,117 @@
 # Changelog
 
+## 1.7.0 (being built): equipped before the big test
+The owner's go (13 Dec 2026): "yes, approved, start with the brand colours": everything from the second AI-editing
+guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before doom-team is edited again.
+- **Your brand colours** (`python run.py colours`): four colours, each with one job (the box behind the words, the
+  words, the accent, a second accent), kept in `colours.json` in the brand's folder. `--suggest` draws three choices
+  over a picture of the video: from your logo, from your room (you left out), EditKaro's own; `--pick` keeps one;
+  `--accent "#E63946"` and the others set your own; `--this-video` for one video only. The pop-ups are drawn in them
+  (the box, the words, the bar). A hard-to-read pair (WCAG contrast) is warned about, never changed. A full edit asks
+  once per brand, in the same question as the plan. `brand` shows whether a brand has its colours. Without colours:
+  exactly the old look. Tests: `tests/test_colours.py`.
+- **The moving graphics' engine** (`python run.py graphics --setup`, `--check`, `--sample subscribe|title`): each
+  graphic is a small web page (`assets/graphics/`: a subscribe button that rises from below and is clicked, a title
+  card whose letters rise in), filled with the words, the brand's colours and font, the video's size and frame rate,
+  and turned into see-through pictures by HyperFrames (pinned 0.10.41, in EditKaro's cache; its telemetry, self-update
+  and first-use downloads off; nothing loaded from the internet). They reach Resolve the way the hearts do: a numbered
+  run of see-through PNG pictures (one clip) and a ProRes 4444 copy. Needs Node 22.19+; without it the edit goes on
+  without them. Tests: `tests/test_graphics.py` (a real render with `test --full`).
+- **Your look at the engine** (a test project in Resolve, 13 Dec): "The movement is good. Size for subscribe button is
+  good ... no black boxes and it all plays smoothly." The title card now sits at the bottom left with padding (it was
+  at your neck), and the subscribe button's clicks are heard: a new built-in `click` sound, quiet (its peak about 9 dB
+  under full scale, 3 dB lower under a word: "Not that much that it cut my main thing which I am telling").
+- **Moving graphics in the edit** (polish.json `"graphics"`, on V6 "Graphics"): eleven kinds, `subscribe`, `like`,
+  `title`, `nametag`, `rank`, `stat` (a number that counts up), `quote`, `topic` (a tag that stays while a part lasts),
+  `mark` (a hand-drawn circle, arrow or underline), `emoji` and `divider` (a band for a new part). Each enters with an
+  ease-out and leaves with an ease-in, in your colours and font, sized by the picture's short side (a vertical video
+  too), placed by code away from your face (above the logo and a pop-up when they share the bottom), and starts a
+  moment before its words. The clicks and whooshes that belong to them go to A3 by themselves. `polish --check` stops
+  two at the same place at once and notes too many; the polish input's GRAPHICS line tells Claude the kinds (and when
+  this computer can't draw them). A graphic that didn't change is kept between builds; a long topic tag is drawn short
+  and held as one picture. The storyboard, the critic's pictures, a saved video, the checks and Resolve's plan all
+  know the new track. `python run.py graphics --list`, `--sample <kind>`. The reader's `cta` and `list_item` marks
+  point at the subscribe button and the rank badge. A person's name stays the plain text pop-up (your choice: "keep
+  the plain box"); the moving name tag is there when you ask for one. Docs: `docs/phase-4-polish.md` 3.18,
+  `docs/usage.md`.
+- **Words behind your head** (`behind`, the twelfth kind): 1-3 big words across the middle of the picture with you
+  standing in front of them. Your outline comes from the background blur's model (nothing new to download), follows
+  each piece's zoom, and is cut out of the words picture by picture; the words' colour is the first of your brand's
+  colours that reads on the wall behind them. About 1.5-2 minutes per moment at 4K (measured: 4 s of your recording
+  in 40 s at 1080p), kept between builds. `polish --check` stops one under B-roll; if the model can't run, the build
+  says so and leaves it out.
+- **Fewer, better-placed sounds** (the knowledge from the guide's sound tool): about 3 sounds a minute at most across
+  the video, never more than 5 in one minute (settings `sounds_per_min`; `0` = no cap). Counted as you hear them: a
+  button's two clicks are one, a song played whole none. The build leaves the routine sounds out first (the whooshes
+  on B-roll entries, then a graphic's entry whoosh) and says which; a sound Claude chose and a button's click never.
+  More of Claude's own sounds than that is a `polish --check` PROBLEM; one you asked for is `"asked": true` and never
+  counted.
+- **Drop then hit:** `"drop": true` on a reveal's sound stops the music 0.3 s before the hit (0.15-0.5 s), so the hit
+  lands in the silence; written into the music bed (Resolve gets it), no routine sound in the gap. Once or twice a
+  video (`--check` notes a third); with no music there, only the hit.
+- **A sound heard again is varied:** its second, third ... use plays about half a semitone higher or lower and 0.5-1.5
+  dB quieter (never louder), so it never sounds copied (settings `vary_repeats`).
+- **Nothing new on screen for 45 s:** `polish --check` notes the stretch (no clip, pop-up, punch-in, graphic or
+  effect; jump cuts don't count) with a hint, and the build's report measures it again on what was laid (settings
+  `still_note_s`). A note, never a must.
+- **The language of the words on screen, asked once:** English, Hinglish in Roman letters, or Hindi in Devanagari.
+  A full edit asks with the first plan (`brief --check` prints an ASK ONCE line); your answer is kept in
+  `settings.local.json` (`python run.py brief <project> --screen-text hinglish`; `--this-video` for one video). The
+  polish input's ON-SCREEN TEXT line tells Claude; `--check` stops Devanagari letters when you chose Roman letters.
+  Until you answer, a guess from the recording (Roman letters for Hinglish and Hindi, as before). New file:
+  `editkaro/screentext.py`.
+- **The playbook's new rules 36-41** (how a graphic moves, when it comes, the pace, sound timing, drop then hit, how
+  many sounds, the words' language); `docs/knowledge/sound.md` S4-S5 and `cutting.md` section N; why each number:
+  `docs/research.md` section 26. No timing changed: EditKaro's sounds already land within the guide's numbers.
+- **Fixed: music that starts after 0:00 played from 0:00.** The silence before a later section's music (a second
+  part, an outro) was lost on the way to the file, so that music played from the start and `bed.wav` was shorter than
+  the video (found while testing the drop). Now the bed is as long as the video and each section's music is where its
+  section is. Sound effects in a saved video were never affected.
+- Tests: `tests/test_sound_design.py` (22), a music-bed test in `tests/test_polish.py`, the drop in the end-to-end
+  test.
+- **The score and your 9.5 rule:** after every look, the critic's list becomes a score out of 10 for six areas (the
+  cut, the sound, B-roll, the picture and graphics, the story and the opening, your rules), added up by code from
+  what is still open. Every area starts at 10; a must costs 3 points, a should 1 (half when the critic isn't sure, or
+  only one critic saw a must), taste nothing; in a video longer than 10 minutes each costs that much per 10 minutes.
+  The score is the areas' average, rounded down, and at most 9.0 while a must is left. The critic gives kinds, never
+  a number, and is never told the score (`docs/research.md` section 27).
+- **Fixed until it reaches 9.5:** under 9.5, Claude fixes the list and the critic looks again at what changed, now up
+  to 3 rounds of fixes (it was always 1); it stops by itself at 9.5 with no must left, when nothing changed, or after
+  the last round, with the honest score, and what is still open goes to your list. A second look backs a serious
+  problem in every round but the last; a problem two critics saw before needs no new one. `critic --stop` ("enough,
+  show me"); a fix skipped because it goes against your plan or words costs nothing. Settings `min_score` (9.5) and
+  `max_fix_rounds` (3), or project.json for one video; 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1`.
+- **Every area measured:** four new facts from code: a cut inside a word (the same check as `qa`), a minute with
+  more than 5 sounds, music less than 6 dB under your voice, 45 s with nothing new on screen. The critic's list has
+  two new kinds: a retake left in (the same sentence twice in a row) and a slow start.
+- **The score on the storyboard** (at the top, with "under 9.5 after 3 rounds of fixes" when it is) and in
+  `critic --status`; `post` warns in one line when the critic's score was under 9.5 (you may have fixed its list in
+  Resolve): never a stop.
+- Fixed in the critic's later rounds: a problem still there after its fix was listed twice on your list.
+- Tests: `tests/test_score.py` (21), the 1.4.0 critic test kept as the way back, the posting warning in
+  `tests/test_handoff.py`.
+- **Learning from your finished edit in Resolve:** a second script next to the EditKaro button, **Workspace > Scripts
+  > EditKaro save my edit**, saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro - don't touch") as
+  Resolve sees them (every clip, where it sits, which part of its file it plays, its zoom and box, its volume, the
+  words of a title you typed, your markers), into EditKaro's cache folder; it changes nothing in Resolve. New command
+  `python run.py learn <project>` compares the two through your recording's own words: the stretches you put back
+  (which kind of removal they were) or cut more (words, pauses, edges), the zooms you took out, added or changed,
+  every other clip (deleted, swapped for yours, moved, shorter or longer, another moment, full screen or smaller,
+  turned off, louder or softer; a clip that only moved with your cut has not moved), what you added yourself and your
+  notes. Changes made again and again become rules to offer, each with its reason; Claude asks about each one and
+  only your yes adds it to `rules.md` (`--add 1,3`, `--as "<your words>"`); a change made once is only listed. A rule
+  offered again in a later video says "also in: ...". The test video's rules are kept aside (`--test`, `--parked`,
+  `--unpark` after the test), outside the project folder. `final` reminds you to save your timeline (settings
+  `"learn": false`: no reminders). A Resolve that counts a clip's frames its own way (or markers from 01:00:00:00) is
+  corrected from EditKaro's own timeline in the same project. Why this way: `docs/research.md` section 28. New files:
+  `editkaro/learn.py`, `editkaro/resolve_save.lua`.
+- `rules.md` reads a rule that ends in brackets correctly (its dated origin is found first).
+- Tests: `tests/test_learn.py` (13: the file Resolve writes, read back exactly; a made-up edit with known changes; the
+  rules only from patterns; your yes, "also in"; the test video kept aside; a Resolve that counts its own way; the
+  script run by Resolve's own Lua against a stand-in Resolve). Checked on doom-team's own Resolve files: nothing changed gives no change at all (112
+  clips, the cold open, the blurred copies and the moved passage), and a 1 s cut, 3 deleted sounds and every title
+  0.3 s earlier are found exactly.
+
 ## 1.6.1 (2026-12-13): the examples made neutral before the big test
 The owner's go: "yes, commit it and swap the old examples". Phase 5 edits the test video (doom-team) again in a fresh
 window and compares it with his accepted edit, so nothing that window reads may hold that video's answers. The

@@ -159,6 +159,17 @@ def overlays(timeline, work):
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
         out.append(('effect', ['-i', m['path']], t0, t1, f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
+    for it in timeline['tracks'].get('V6') or []:       # 1.7.0: moving graphics (and a long one's held picture)
+        m = timeline['media'][it['media']]
+        t0 = float(Fraction(it['rec_f']) / tl_fps)
+        t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
+        if m.get('kind') == 'still':
+            path, x, y = _cropped(m['path'], work)
+            out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(path)], t0, t1,
+                        f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', x, y))
+        else:
+            out.append(('effect', ['-i', m['path']], t0, t1, f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p',
+                        0, 0))
     for d in timeline.get('transitions') or []:         # Phase 4: a dip to black, half out and half in
         half = float(d.get('dur', 0.4)) / 2
         t0 = max(0.0, d['t'] - half)

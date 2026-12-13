@@ -30,7 +30,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, replace_file, save_json
+from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, replace_file, save_json, settings
 
 VIDEO_EXT = {'.mp4', '.mov', '.mxf', '.mkv', '.m4v'}
 MP4_VIDEO = {'h264', 'hevc'}
@@ -333,6 +333,13 @@ def finish(pdir, file=None, quiet=False):
             print(f'   ! peaks at {tp:.1f} dBTP (the limit is {MAX_TP:.0f})')
         if upload != export:
             print(f'   your export ({export.name}, {fmt_size(export.stat().st_size)}) can go at the clean-up')
+        if settings().get('learn', True):               # 1.7.0: learn from your changes before the clean-up
+            from .learn import fresh
+            if fresh(pdir):
+                print(f'next: what you changed in Resolve, as rules to offer (python run.py learn {pdir.name})')
+            else:
+                print('   EditKaro has not seen your finished timeline: in Resolve, Workspace > Scripts > EditKaro save '
+                      f'my edit, then python run.py learn {pdir.name} (rules from your changes, each with your yes)')
         print(f'next: clean up (python run.py cleanup {pdir.name}: Claude shows what goes and asks first)')
     return upload
 

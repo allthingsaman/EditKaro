@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a hand-drawn mark on something on screen: a circle around it, an arrow pointing at it, or a line
+     under it (D.shape), drawn in the accent colour at D.px, D.py (shares of the width and height) with an optional
+     word beside it (D.label); it draws itself in, holds, and fades. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #art { position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; overflow: visible;
+         filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(0, 0, 0, 0.55)); }
+  #art path { fill: none; stroke: {{ACCENT}}; stroke-linecap: round; stroke-linejoin: round; }
+  #label { position: absolute; left: 0; top: 0; background: {{ACCENT}}; color: {{ON_ACCENT}};
+           font-size: calc(var(--u) * 34); padding: calc(var(--u) * 8) calc(var(--u) * 18);
+           border-radius: calc(var(--u) * 10); white-space: nowrap; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="all" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <svg id="art" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="label"></div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U, W = EK.W, H = EK.H;
+const art = document.getElementById("art");
+art.setAttribute("viewBox", "0 0 " + W + " " + H);
+const px = D.px * W, py = D.py * H, r = (D.r || 0.09) * Math.min(W, H);
+const sw = 9 * U;
+const shape = D.shape || "circle";
+const paths = [];
+function path(d, width) {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d);
+  p.setAttribute("stroke-width", width || sw);
+  art.appendChild(p);
+  paths.push(p);
+  return p;
+}
+let labelAt = { x: px + r * 1.2, y: py - r * 1.1 };
+if (shape === "circle") {
+  // a little more than one turn, slightly oval and tilted: drawn by a hand, not a compass
+  const pts = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = -2.2 + (i / 64) * Math.PI * 2.18;
+    const rr = r * (1 + 0.04 * Math.sin(a * 3));
+    pts.push((px + Math.cos(a) * rr * 1.25).toFixed(1) + " " + (py + Math.sin(a) * rr * 0.92).toFixed(1));
+  }
+  path("M" + pts.join(" L"));
+  labelAt = { x: px + r * 1.3, y: py - r * 1.35 };
+} else if (shape === "underline") {
+  const w = r * 2.4;
+  path("M" + (px - w / 2) + " " + (py + 4 * U) + " Q " + px + " " + (py - 10 * U) + " " + (px + w / 2) + " " + (py + 2 * U));
+  labelAt = { x: px + w / 2 + 16 * U, y: py - 30 * U };
+} else {
+  // an arrow from open space to the point: from the side the point is not on
+  const from = px < W / 2 ? 1 : -1;
+  const tail = { x: px + from * r * 2.6, y: py + r * 1.6 };
+  const tip = { x: px + from * r * 0.45, y: py + r * 0.3 };
+  const mid = { x: (tail.x + tip.x) / 2 + from * r * 0.2, y: tip.y + r * 0.15 };
+  path("M" + tail.x + " " + tail.y + " Q " + mid.x + " " + (mid.y - r * 0.9) + " " + tip.x + " " + tip.y);
+  const ang = Math.atan2(tip.y - (mid.y - r * 0.9), tip.x - mid.x);
+  const h = 34 * U;
+  path("M" + (tip.x - h * Math.cos(ang - 0.5)) + " " + (tip.y - h * Math.sin(ang - 0.5)) + " L " + tip.x + " " + tip.y +
+       " L " + (tip.x - h * Math.cos(ang + 0.5)) + " " + (tip.y - h * Math.sin(ang + 0.5)));
+  labelAt = { x: tail.x + (from > 0 ? 10 * U : -10 * U), y: tail.y + 10 * U, right: from < 0 };
+}
+const label = document.getElementById("label");
+if (D.label) { label.textContent = D.label; } else { label.remove(); }
+
+function build() {
+  paths.forEach(function (p) {
+    const L = p.getTotalLength();
+    p.style.strokeDasharray = L;
+    p.style.strokeDashoffset = L;
+  });
+  const tl = gsap.timeline({ paused: true });
+  tl.to(paths[0], { strokeDashoffset: 0, duration: shape === "arrow" ? 0.35 : 0.45, ease: "power2.inOut" }, 0.05);
+  if (paths[1]) tl.to(paths[1], { strokeDashoffset: 0, duration: 0.15, ease: "power2.out" }, 0.38);
+  if (D.label) {
+    const b = label.getBoundingClientRect();
+    let x = labelAt.right ? labelAt.x - b.width : labelAt.x;
+    x = Math.max(60 * U, Math.min(W - b.width - 60 * U, x));
+    const y = Math.max(60 * U, Math.min(H - b.height - 60 * U, labelAt.y));
+    gsap.set(label, { x: x, y: y });
+    tl.fromTo(label, { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)" }, 0.4);
+  }
+  tl.to("#all", { opacity: 0, duration: 0.3, ease: "power1.in" }, {{DUR}} - 0.32);
+  EK.done(tl);
+}
+EK.ready(D.label || "A", build);
+</script>
+</body>
+</html>

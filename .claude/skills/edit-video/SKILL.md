@@ -199,8 +199,17 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   clean up?" On yes: `python3 run.py final <project>` (a heavy job on a big export: background, alone). It makes
   `final/<project>-upload.mp4` (H.264 at YouTube's rates, sound at -14 LUFS), or uses an MP4 export that is already
   right as it is, and checks it. Report its path, length, size and loudness.
-- **Then posting** (step 8), and after it the clean-up (PostKaro uploads from the upload video, which the clean-up
-  keeps anyway).
+- **Then posting** (step 8), then learning from his edit, and after it the clean-up (PostKaro uploads from the upload
+  video, which the clean-up keeps anyway).
+- **Learning from his edit (1.7.0):** `final` says whether he saved his finished timeline. Not yet: ask him once, in
+  one line, to click **Workspace > Scripts > EditKaro save my edit** in Resolve with his finished timeline open (it
+  changes nothing there). Then (or when he says "learn from my edit"): `python3 run.py learn <project>` (seconds; a
+  video he calls a test: `--test`, its rules kept aside). Tell him in two or three lines what he changed
+  (learn.txt's summary), then offer the **rules to offer one at a time**, each with its reason in plain words ("You
+  deleted 4 of 6 sound effects. Rule: fewer sound effects?"). Only after his yes: `learn <project> --add N` (his own
+  wording: `--add N --as "..."`). Never add a rule he didn't say yes to; one-offs stay a list (mention only what
+  stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
+  (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
 - **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with
   sizes (it deletes nothing). Show him the short version and suggest settings.json `"cleanup"` (default
   `keep_edit`): "Clean up, keep the edit: frees 25 GB (edit copies 19 GB, the saved videos, Resolve's export, B-roll

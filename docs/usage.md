@@ -24,6 +24,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
+| "learn from my edit" | 1.7.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`) |
 | "post it" / "write the posting texts" | the YouTube and Facebook texts with chapters, the Instagram teaser (made with ClipKaro), and PostKaro's "Post it" link (`post`) |
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
@@ -46,6 +47,10 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
 | "Brand: allthings" / "this one is for my anime channel" | 1.0.0: that brand's logo, outro and fonts for this video (`brand`); with several brands and none chosen Claude asks once |
+| "my colours: from my logo" / "from my room" / "my accent is #E63946" / "EditKaro's own" | 1.7.0: the colours your text and graphics are drawn in, kept for that brand (`colours`); a full edit asks once per brand |
+| "the words on screen in Hinglish" / "in English" / "in Hindi (Devanagari)" | 1.7.0: the language of the pop-ups and graphics, kept for every video (`brief <project> --screen-text`); a full edit asks once. "for this video only": just this one |
+| "fewer sounds" / "no sound cap" / "a drop before the reveal" | 1.7.0: fewer sounds a minute (`sounds_per_min`, 3 by default; `0` = no cap) / the music stops just before that sound (`"drop"`) |
+| "fix it until 9" / "only one round of fixes" / "enough, show me" | 1.7.0: the critic's bar for this video (project.json `"min_score"`, 9.5 by default) / its rounds of fixes (`"max_fix_rounds"`, 3) / the rounds stop now and you get the score and the list (`critic --stop`) |
 | "check the captions" | 1.0.0: Claude reads every caption line like a viewer and fixes wrong names and numbers (`captions`; it does this anyway before Resolve) |
 | "they use fewer memes than that" / "the card is right" | your change goes on the card with your reason (`--override`) / the card is confirmed (`--confirm`) |
 
@@ -172,6 +177,31 @@ A file Resolve is still writing is left alone. It makes `final/<project>-upload.
 right (H.264 or H.265, AAC, -14 LUFS) is used as it is; another loudness gets its sound evened (the picture copied);
 a big export from the free Resolve on Linux gets H.264 at YouTube's recommended rates (the NVIDIA encoder when it
 works) and AAC sound at -14 LUFS, peaks at most -1 dBTP. The result is checked (length, loudness, peaks).
+
+### learn: rules from what you changed in Resolve (1.7.0)
+```
+python run.py learn <project>                  # your saved timeline against EditKaro's: learn/learn.txt, changes.json
+python run.py learn <project> --add 1,3        # the rules you said yes to, into rules.md
+python run.py learn <project> --add 2 --as "<your words>"   # one rule in your own words
+python run.py learn <project> --test           # the test video: its rules kept aside, nothing in the history
+python run.py learn --parked                   # the rules kept aside
+python run.py learn --unpark all               # (after the test) the rules kept aside into rules.md
+python run.py learn <project> --snapshot "<file>"   # another saved timeline
+```
+First, in Resolve, with your finished timeline open: **Workspace > Scripts > EditKaro save my edit** (it comes with the
+EditKaro button; it changes nothing in Resolve). It saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro -
+don't touch") in a small file in EditKaro's cache folder (`resolve-snapshots`). `learn` then compares them, through your
+recording's own words: the stretches you put back (and which kind of removal they were: a retake, a silence ...) or cut
+more (words, pauses, edges), the zooms on your face you took out, added or changed, every other clip (deleted,
+swapped for one of yours, moved, shorter or longer, another moment of it, full screen or smaller, turned off, louder or
+softer; a clip that only moved with your cut did not move), what you added yourself (clips, titles you typed, sounds,
+music) and your markers (notes). A change made several times, or to most clips of a kind (most sound effects
+deleted, every title 0.3 s earlier, punch-ins taken out ...), is a rule to offer, with what you did as its reason; a
+change made once is listed, never a rule. Claude asks you about each rule; your yes adds it to `rules.md`, which every
+later edit reads (the planners, polish, the critic). A rule offered again in a later video says "also in: <the other
+video>" (the history is in EditKaro's cache folder). Without EditKaro's timeline in the Resolve project, the Resolve
+files stand in for it. `final` reminds you to save your timeline when it hasn't been saved (settings `"learn": false`:
+no reminders).
 
 ### cleanup: free the disk after your export (0.12.0)
 ```
@@ -380,9 +410,53 @@ worse). Your usual one can go in `settings.local.json` as `"brand"`. A logo whos
 profile picture) is made round, like a channel icon (`"logo_shape": "square"` leaves it as it is). The video's brand
 goes to PostKaro too, so it posts to the matching accounts.
 
+**Your brand colours (1.7.0).** Four colours, each with one job: `background` (the box behind the words, 80 % solid),
+`text` (the words), `accent` (the colour that pops: the bar beside a title, a button; used sparingly) and `accent2` (a
+second highlight). They live in `colours.json` in the brand's folder, next to `logo.png`.
+```
+python run.py colours                              # every brand's colours, and EditKaro's own
+python run.py colours <project>                    # the colours this video gets, and where each comes from
+python run.py colours <project> --suggest          # three choices drawn over a picture of your video:
+                                                   # from your logo, from your room, EditKaro's own
+python run.py colours <project> --pick room        # keep one (logo / room / editkaro) for the video's brand
+python run.py colours <project> --accent "#E63946" # your own (also --background, --text, --accent2)
+```
+"From your room" takes the colours of the room you record in (you are left out), so the text looks like part of your
+video. Add `--this-video` to keep colours for one video only. A pair that is hard to read (the words against the box,
+the accent against the box) is warned about, never changed: you decide. Without colours: EditKaro's own (white words,
+a dark box, a yellow bar), as before. A full edit asks once per brand, with the picture of the choices.
+
+**Moving graphics (1.7.0).** Twelve kinds: a subscribe button that rises and gets clicked (with a click you hear), a
+like button, a title card, a name tag, a list's number on a badge, a number that counts up, a quote, a small topic
+tag that stays while a part lasts, a hand-drawn circle or arrow on something, an emoji beside your face, a band
+for a new part, and big words behind your head (you stand in front of them; about once a video, on its biggest
+moment; 1.5-2 minutes to draw at 4K). Each is drawn in your brand's colours and font, placed away from your face, and lands in Resolve as a
+see-through clip on its own track (V6 "Graphics"), like the hearts. Claude puts them where they fit (your ask to
+subscribe, a list's numbers, a long part ...); a person's name stays the plain text pop-up, as you chose. You can ask
+for one: "add a moving name tag for Dara Singh at 2:10",
+"a subscribe button where I say subscribe". They need Node.js (22.19 or newer) and EditKaro's graphics engine,
+installed once:
+```
+python run.py graphics --setup                         # the engine and its browser, in EditKaro's cache (about 270 MB)
+python run.py graphics --check                         # ready?
+python run.py graphics --list                          # the kinds, their words and how long each plays
+python run.py graphics --sample nametag --project <p>  # one graphic alone, in that video's size and colours
+```
+Each takes about 15 seconds to draw (45 at 4K); a graphic that didn't change is kept, not drawn again. Without the
+engine the edit goes on without moving graphics.
+
 **Sound effects (1.0.0).** `python run.py sounds` shows which folder is used and how many sounds each mood has. Setup
 downloads 33 free starter sounds when none of your folders has any (`python run.py sounds starter` gets the ones
 missing; a sound you delete stays deleted). A mood your folder lacks gets EditKaro's simple built-in sound.
+
+**Sound and pace (1.7.0).** About 3 sounds a minute at most across the video (never more than 5 in one minute): the
+routine whooshes on B-roll entries go first, never a sound Claude chose for a joke or a reveal, and never one you
+asked for. Before the biggest reveal, once or twice a video, the music can stop for a moment and the hit lands in
+the silence ("drop then hit"). A sound heard again plays a little higher or lower and quieter, so it never sounds
+copied. When 45 s pass with nothing new on screen (no clip, pop-up, punch-in or graphic; jump cuts don't count),
+`polish --check` says so and Claude adds something small, unless only your face should speak there. The words on
+screen are in the language you chose once (English, Hinglish in Roman letters, or Hindi in Devanagari). And a fix:
+music that starts after 0:00 (a second part, the outro) now plays where it should; before 1.7.0 it started at 0:00.
 
 ### read and brief: the plan before a full edit (1.3.0)
 ```
@@ -392,6 +466,8 @@ python run.py gestures <project>               # 1.6.0: what code saw your hands
 python run.py brief <project> --check          # checks brief.json and prints the plan message
 python run.py brief <project> --approve --note "theek hai, start karo"   # your yes (your words kept)
 python run.py brief <project> --status         # no plan / written / approved / changed after your yes
+python run.py brief <project> --screen-text hinglish   # 1.7.0: your words on screen: english / hinglish / hindi (kept
+                                                       # for every video; --this-video for this one only)
 ```
 **read** looks at your own recording: one picture of you for every line you say (your face and hands, cropped from
 the frame, at the line's loudest word; a long line one more every 5 s; a laugh its own; one every 20 s where no line
@@ -427,8 +503,9 @@ python run.py critic <project>                 # round 1: pictures of the finish
 python run.py critic <project> --check         # checks the critic's review, merges it: critic/fixes.json
 python run.py critic <project> --second        # a second fresh look where only one critic saw a serious problem
 python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
-python run.py critic <project> --again         # round 2, the last: only the pictures that changed
-python run.py critic <project> --status        # what was fixed, and your list ("I'm not sure about these")
+python run.py critic <project> --again         # the next round: only the pictures that changed (under 9.5, at most 3)
+python run.py critic <project> --stop          # stop the rounds now: the score and your list
+python run.py critic <project> --status        # the score, what was fixed, and your list ("I'm not sure about these")
 ```
 After polish, before the storyboard. **critic** draws the edit as it will look (the storyboard's pictures: your frame
 with its zoom, the clip full screen or in its box, the text, the effects, the blur; no render) at every change, near
@@ -438,19 +515,37 @@ mark, and the words you say there; 16 on a sheet (`critic/r1/sheet-NN.jpg`). A 5
 sheets, about 3 minutes. Next to them, the facts code measures (`critic/r1/facts.json`): your face on screen each
 minute and runs of clips over 10 s, a joke line under a full-screen clip, a described scene with a short clip or none,
 the same stretch of a source twice, a film's title without its clip, text over your face (the face found under the
-text) or cut off at the edge, clips that start, end or sit on a black or empty frame, purple cards left.
+text) or cut off at the edge, clips that start, end or sit on a black or empty frame, purple cards left; 1.7.0: a
+cut inside a word, a minute with more than 5 sounds, music less than 6 dB under your voice, 45 s with nothing new on
+screen.
 The **critic** helper (`editkaro-critic`, always fresh) looks at every sheet and checks a fixed list: **must fix**
 (the wrong character or film, black or empty, a purple card, text over your face or cut off, your face covered on a
 punchline, a logo or another film inside a clip, an opening that gives the ending away), **should fix** (a clip's mood
 against the line, the same shot twice, your face gone over 10 s, a clip much shorter than its explanation, a
-watermark, a title without its clip) and **could fix** (taste: a random zoom, a sound too much, a place for an effect).
+watermark, a title without its clip; 1.7.0: a retake left in, a slow start) and **could fix** (taste: a random zoom, a sound too much, a place for an effect).
 It never sees why a clip was chosen (that pulls its opinion), only the plan you approved, your rules and wishes.
 `--check` merges: a must stands when code measured it or a second fresh critic sees it too (`--second`); a fact the
 critic says is fine here goes to your list with its reason; could-fixes are yours. Claude fixes the must and should
 problems with the usual steps (another candidate, the trim, a small picture, the text, zoom or sound), `--skip`s what
-goes against your plan or words, then `--again` looks only at the pictures that changed. At most 2 rounds: what is
-still open appears at the top of the storyboard as **"I'm not sure about these"**, by beat. Settings `"critic": false`
-(or "no critic"): straight to the storyboard.
+goes against your plan or words, then `--again` looks only at the pictures that changed. What is still open at the
+end appears at the top of the storyboard as **"I'm not sure about these"**, by beat. Settings `"critic": false` (or
+"no critic"): straight to the storyboard.
+
+**The score and your 9.5 rule (1.7.0).** After every look, code adds up what is still open into a score out of 10
+for six areas: **the cut** (a cut inside a word, a retake left in), **the sound** (a busy minute of sounds, music not
+lower under your voice), **B-roll** (the wrong character, black, a logo, the mood, a repeat ...), **the picture and
+graphics** (text over your face or cut off, 45 s with nothing new on screen), **the story and the opening** (an
+opening that gives the ending away, a slow start) and **your rules** (your face on a punchline, your face gone, a clip
+shorter than its explanation, a title without its clip). Every area starts at 10: a must costs 3 points, a should 1
+(half when the critic isn't sure, or only one critic saw a must), taste nothing, and a fix Claude skipped because it
+goes against your plan or words nothing; in a video longer than 10 minutes each costs that much per 10 minutes. The
+score is the six areas' average, rounded down, and at most 9.0 while a must is left: 9.5 means no must and about
+three small problems at most. Under 9.5 Claude fixes the list and the critic looks again at what changed, up to 3
+rounds of fixes; it stops at 9.5, when nothing changed, or after the last round, and tells you the honest score.
+The critic itself gives kinds, never a number, and never sees the score. You see the score at the top of the
+storyboard and in `critic --status`; `post` reminds you in one line when it was under 9.5 (you may have fixed the list
+in Resolve), and posts anyway. Settings `"min_score"` and `"max_fix_rounds"` (project.json for one video); 1.4.0's
+way, one round of fixes whatever the score: `"min_score": 10, "max_fix_rounds": 1`.
 
 ### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
 ```
@@ -576,10 +671,11 @@ never put on GitHub, and stays when you update EditKaro.
 | `gemini_model` | `"gemini-4-hydrogen"` | 1.5.0: the Gemini model that makes the maps (free on Google's free tier) |
 | `gemini_model_busy` | `"gemini-3.8-flash"` | 1.5.0: when Google says the first model is too busy (it waits and asks again 3 times first), this one makes the map; `""`: none (the judges map it) |
 | `gestures` | `true` | 1.6.0: a full edit's reader also gets what code saw your hands and face do (a heart with your hands, a hand on your chest, thumbs up, a laugh), each with its own picture; effects come out of your hands. `false`: the reader's pictures alone. "no gesture effects" in a message: off for that video |
-| `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, at most 2 rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
+| `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
 | `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
+| `learn` | `true` | 1.7.0: `final` and the Resolve messages remind you to save your finished timeline (Workspace > Scripts > EditKaro save my edit) so `learn` can offer rules from your changes. `false`: no reminders (the script and `learn` still work) |
 | `cleanup` | `"keep_edit"` | 0.12.0: the clean-up Claude suggests after your export: `"keep_edit"` or `"all"` (it always asks first) |
 | `resolve_clean_voice` | `true` | 0.14.0: when Resolve reads your original files (Windows, Mac, `--originals`), the voice track (A1) plays a noisy recording's cleaned voice (`resolve/media/voice-part-NN.wav`, linked to its picture); `false`: the recording's own sound there (as before). On Linux the edit copies carry the cleaned voice either way |
 | `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |
@@ -592,6 +688,13 @@ never put on GitHub, and stays when you update EditKaro.
 | `cookies_file` | `""` | 1.0.0: your YouTube login, for when YouTube asks "confirm you're not a bot" (`""` = a `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder, else in ClipKaro's). Sent only when YouTube asks: [user-guide.md](user-guide.md), "YouTube asks you to sign in" |
 | `brand` | `""` | 1.0.0: your usual brand when the brand folder has several (a folder's name; best in `settings.local.json`). "Brand: name" for one video wins |
 | `logo_shape` | `"circle"` | 1.0.0: a logo whose background fills its square is made round; `"square"` leaves every logo as it is |
+| `colours` | (not set) | 1.7.0: your colours when you have no brand folder, e.g. `{"accent": "#E63946"}` (best in `settings.local.json`); a brand's `colours.json` and one video's own colours win |
+| `sounds_per_min` | `3` | 1.7.0: sound effects a minute at most across the video (a button's clicks count once, a song played whole not at all); the routine whooshes go first; `0`: no cap (as before) |
+| `vary_repeats` | `true` | 1.7.0: a sound heard again plays slightly higher or lower and a little quieter; `false`: exactly the same each time (as before) |
+| `still_note_s` | `45` | 1.7.0: `polish --check` notes a stretch this long with nothing new on screen; `0`: never |
+| `min_score` | `9.5` | 1.7.0: the critic's score out of 10 an edit must reach; under it, Claude fixes the list and the critic looks again (at most `max_fix_rounds` times). `post` warns under it, never stops. project.json `"min_score"`: this video only |
+| `max_fix_rounds` | `3` | 1.7.0: rounds of fixes after the critic's first look; then it stops with the honest score. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
+| `screen_text` | `""` | 1.7.0: the language of the words on screen: `"english"`, `"hinglish"` (Roman letters) or `"hindi"` (Devanagari). `""`: not asked yet (a full edit asks once and keeps your answer in `settings.local.json`); until then a guess from the recording |
 | `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |
 
 ## Your cue list

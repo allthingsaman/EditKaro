@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: one emoji that pops in beside the face (on a laugh, a shock, love), with a few small ones floating
+     up from it; it wobbles once and shrinks away. The emoji is drawn by the computer's own colour emoji font. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; }
+  .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; line-height: 1;
+       position: absolute; left: 0; top: 0; white-space: nowrap; }
+  #big { filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 14) rgba(0, 0, 0, 0.4)); }
+  #ring { position: absolute; left: 0; top: 0; border-radius: 50%; border: calc(var(--u) * 7) solid {{ACCENT}}; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="all" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="ring"></div>
+    <div id="big" class="e"></div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const big = document.getElementById("big");
+const size = (D.size || 0.15) * Math.min(EK.W, EK.H);
+big.textContent = D.emoji;
+big.style.fontSize = size + "px";
+const small = [];
+for (let i = 0; i < (D.floaters === undefined ? 4 : D.floaters); i++) {
+  const s = document.createElement("div");
+  s.className = "e";
+  s.textContent = D.emoji;
+  s.style.fontSize = size * (0.32 + 0.08 * (i % 3)) + "px";
+  document.getElementById("all").appendChild(s);
+  small.push(s);
+}
+
+function build() {
+  const at = EK.place(big, D);
+  const cx = at.left + at.width / 2, cy = at.top + at.height / 2;
+  gsap.set(big, { x: at.left, y: at.top, transformOrigin: "50% 80%" });
+  const ring = document.getElementById("ring");
+  const rs = Math.max(at.width, at.height) * 1.1;
+  gsap.set(ring, { width: rs, height: rs, x: cx - rs / 2, y: cy - rs / 2, scale: 0.3, opacity: 0 });
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(big, { scale: 0, rotation: -25 }, { scale: 1, rotation: 0, duration: 0.42, ease: "back.out(2.6)" }, 0);
+  tl.to(ring, { scale: 1.25, opacity: 0.9, duration: 0.12, ease: "power1.out" }, 0.08);
+  tl.to(ring, { scale: 1.6, opacity: 0, duration: 0.35, ease: "power2.out" }, 0.2);
+  tl.to(big, { keyframes: [{ rotation: 10 }, { rotation: -8 }, { rotation: 4 }, { rotation: 0 }], duration: 0.5,
+               ease: "none" }, 0.55);
+  small.forEach(function (s, i) {
+    const b = s.getBoundingClientRect();
+    const side = i % 2 ? 1 : -1;
+    const x0 = cx - b.width / 2 + side * at.width * (0.15 + 0.12 * i), y0 = cy - b.height / 2;
+    gsap.set(s, { x: x0, y: y0, opacity: 0 });
+    const t = 0.25 + i * 0.16;
+    tl.to(s, { opacity: 1, duration: 0.12 }, t);
+    tl.to(s, { y: y0 - (180 + 50 * i) * U, x: x0 + side * (30 + 20 * i) * U, rotation: side * 20, duration: 1.1,
+               ease: "power1.out" }, t);
+    tl.to(s, { opacity: 0, duration: 0.3, ease: "power1.in" }, t + 0.8);
+  });
+  tl.to(big, { scale: 0, opacity: 0, duration: 0.25, ease: "back.in(2)" }, {{DUR}} - 0.3);
+  EK.done(tl);
+}
+// the emoji font is the computer's own: nothing to wait for but the page
+EK.ready("A", build);
+</script>
+</body>
+</html>

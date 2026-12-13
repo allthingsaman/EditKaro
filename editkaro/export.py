@@ -483,7 +483,7 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
             track.append(clip)
     out.tracks.append(v)
     if main:
-        for tr in ('V2', 'V3', 'V4', 'V5'):             # Phase 3 B-roll, Phase 4 text pop-ups, the logo, effects
+        for tr in ('V2', 'V3', 'V4', 'V5', 'V6'):       # Phase 3 B-roll, Phase 4 text pop-ups, the logo, effects, graphics
             if timeline['tracks'].get(tr):
                 out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Video, timeline['tracks'][tr], use_copies, fr))
     out.tracks.append(a)
@@ -620,7 +620,7 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
                          f'<end>{it["rec_f"] + it["len_f"]}</end><in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}{src}{motion}</clipitem>')
         return f'<track>{"".join(clips)}</track>' if clips else ''
 
-    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4') + lane('V5', 'v5')
+    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4') + lane('V5', 'v5') + lane('V6', 'v6')
     audio_tracks = f'<track>{"".join(out_a)}</track>' + lane('A2', 'a2', True) + lane('A3', 'a3', True)
     markers = ''.join(f'<marker><name>{escape(m["name"])}</name><comment>{escape(m["note"])}</comment>'
                       f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in>'
@@ -640,7 +640,7 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
 
 # ---------------------------------------------------------------- the one-click script for Resolve
 
-TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo', 'Effects'], 'audio': ['Voice', 'Music', 'Sound effects']}
+TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo', 'Effects', 'Graphics'], 'audio': ['Voice', 'Music', 'Sound effects']}
 
 
 def resolve_fps(fps):
@@ -788,7 +788,7 @@ def resolve_plan(timeline, name, use_copies, voices=None):
                       'transform': None, 'name': it.get('name') or Path(wav).name, 'voice': True, 'link': k})
         if it.get('gain_db'):
             clips[-1]['volume'] = it['gain_db']
-    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4'), (5, 'V5')):
+    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4'), (5, 'V5'), (6, 'V6')):
         for it in timeline['tracks'].get(tr) or []:
             clip(it, 'video', n, 1, box_transform(it['box'], W, H) if boxed(it) else None)
     for n, tr in ((2, 'A2'), (3, 'A3')):
@@ -848,16 +848,39 @@ def lua_script(plan=None):
     return text.replace('{{PLAN}}', to_lua(plan) if plan else 'nil')
 
 
+SAVE_SCRIPT = 'EditKaro save my edit.lua'
+
+
+def snapshots_dir():
+    """1.7.0: where "EditKaro save my edit" leaves your finished timeline (one file per Resolve project)."""
+    from .common import CACHE
+    return CACHE / 'resolve-snapshots'
+
+
+def save_script():
+    """1.7.0: the text of "EditKaro save my edit": where to write, and the two timelines' names."""
+    from .handoff import BASE_TIMELINE, WORK_TIMELINE
+    text = Path(__file__).with_name('resolve_save.lua').read_text(encoding='utf-8')
+    return (text.replace('{{SNAPSHOTS}}', str(snapshots_dir().resolve())).replace('{{BASE}}', BASE_TIMELINE)
+            .replace('{{WORK}}', WORK_TIMELINE))
+
+
 def install_script(plan=None):
     """Put the one-click script in Resolve's Scripts menu (Workspace > Scripts > EditKaro). -> its path or None.
     0.10.2: the Lua version, in Utility (listed on every page): the owner's free Resolve 21.2 on Linux lists no Python
-    scripts at all, and Edit-page scripts only on the Edit page. The Python copy older exports put in Edit goes."""
+    scripts at all, and Edit-page scripts only on the Edit page. The Python copy older exports put in Edit goes.
+    1.7.0: "EditKaro save my edit" goes next to it (your finished timeline, for `learn`)."""
     dst = scripts_folder('Utility') / 'EditKaro.lua'
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
         text = lua_script(plan)
         if not dst.exists() or dst.read_text(encoding='utf-8') != text:
             dst.write_text(text, encoding='utf-8')
+        snapshots_dir().mkdir(parents=True, exist_ok=True)   # (a script in Resolve can't make folders)
+        save = dst.with_name(SAVE_SCRIPT)
+        text = save_script()
+        if not save.exists() or save.read_text(encoding='utf-8') != text:
+            save.write_text(text, encoding='utf-8')
         old = scripts_folder('Edit') / 'EditKaro.py'
         if old.exists() and 'EditKaro: build the edit in DaVinci Resolve' in old.read_text(encoding='utf-8', errors='replace'):
             old.unlink()
@@ -993,7 +1016,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
               + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
         extra = ''.join(f" + {len(timeline['tracks'][t])} {what}" for t, what in
                         (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
-                         ('A2', 'music on A2'),
+                         ('V6', 'graphic piece(s) on V6'), ('A2', 'music on A2'),
                          ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
         zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))
         print(f"   {len(timeline['tracks']['V1'])} clips{extra}" + (f', {zooms} zoomed piece(s)' if zooms else '')
@@ -1034,6 +1057,9 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
               + (f'; the script is in Resolve (restart Resolve once, then Workspace > Scripts > EditKaro, on any page): '
                  f'{script}' if script else
                  f'; copy editkaro/resolve_build.lua into {scripts_folder()} as EditKaro.lua'))
+        if script and settings().get('learn', True):
+            print(f'   after your own changes and the export: Workspace > Scripts > {Path(SAVE_SCRIPT).stem} saves your '
+                  '"v1" timeline for EditKaro to learn from (python run.py learn ' + pdir.name + ')')
         if need and not have:
             print(f'   ! edit copies are needed: {why}.')
             try:

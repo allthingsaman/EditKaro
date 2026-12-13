@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: big words behind his head. The page draws only the words (their letters rise in, hold, and leave);
+     editkaro/graphics.py then cuts a hole shaped like him in every picture (the outline the background blur finds), so
+     he stays in front of them. D.fill: the colour that reads best on the wall behind (chosen from the picture). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #word { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1; letter-spacing: 0.01em;
+          text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 30) rgba(0, 0, 0, 0.22); }
+  #word span { display: inline-block; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="word" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0"></div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const word = document.getElementById("word");
+word.style.color = D.fill || "{{TEXT}}";
+const letters = EK.split(word, D.text);
+
+function build() {
+  EK.fit(word, D.maxw, D.size, 90);
+  const at = EK.place(word, D);
+  gsap.set(word, { x: at.left, y: at.top });
+  const each = Math.min(0.05, 0.45 / Math.max(1, letters.length));
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(letters, { opacity: 0, yPercent: 35, scale: 0.92 },
+            { opacity: 1, yPercent: 0, scale: 1, duration: 0.5, ease: "power3.out", stagger: each }, 0.05);
+  tl.to(letters, { opacity: 0, yPercent: -12, duration: 0.28, ease: "power2.in", stagger: Math.min(0.01, 0.08 / letters.length) },
+        {{DUR}} - 0.4);
+  EK.done(tl);
+}
+EK.ready(D.text, build);
+</script>
+</body>
+</html>

@@ -1936,7 +1936,7 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for note in face_first(timeline):
             print(f'   NOTE face first: {note}')
-        if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'A2', 'A3')) or timeline.get('zooms'):
+        if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3')) or timeline.get('zooms'):
             print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')
         print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else

@@ -20,6 +20,10 @@ files). Claude never watches video: it reads `polish/polish-input.txt` (one line
   outro, never a guessed one: ask the owner once which channel it is for, then `python run.py brand <project> <name>`.
   His usual one can go in `settings.local.json` `"brand"` (private, wins over settings.json). The brand also goes to
   PostKaro with the post kit, so it posts to the matching accounts.
+- **The colours (1.7.0)**: the pop-ups are drawn in the brand's colours (`colours.json` in its folder: background,
+  text, accent, accent2), else EditKaro's own (white words, dark box, yellow bar). `python run.py colours <project>`
+  says which and from where; a hard-to-read pair is warned about (`! colours:` in the build's report): tell him, never
+  change his colours yourself. A brand with no colours: the full-edit skill asks once (`colours --suggest`, `--pick`).
 
 ## 1. Input
 ```
@@ -52,13 +56,21 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **text**: a film's **title and year** on its first mention (spelled as officially written; the year from
   `plan.json`'s subject, else your knowledge, else leave it out); a person's name and what they are ("Aarti Bajaj,
   film editor") on first mention; numbers (box office, a rating) and very short quotes. About the card's rate; at
-  most 48 letters each. Hindi names in Roman letters unless the owner's preferences say Devanagari.
+  most 48 letters each. 1.7.0: every pop-up and graphic's words in the language of the input's **ON-SCREEN TEXT**
+  line (his choice, asked once: English, Hinglish in Roman letters, or Hindi in Devanagari; a film's title as
+  officially written); `--check` stops Devanagari letters when he chose Roman letters.
   A `film_title` shows only while that film's B-roll is on screen (1.1.0): write it with the same title as the
   B-roll item's subject, and the build leaves out (and reports) a title whose film never shows near its words.
 - **sfx**: only clear jokes, shocks, reveals, fails, hype or money talk, and only moods the MOODS line lists. Fewer is
   better: sounds feel cheap when overused. The sound starts on the anchored word (1.3.0, ClipKaro's timing): for a
   joke anchor the word after the punchline, for a shock the shocking word. Code adds the routine whooshes on B-roll entries itself (as often as the
   card shows).
+  1.7.0, the input's **SOUNDS** line: about 3 a minute at most across the video (it says how many of yours fit;
+  `--check` stops more), each tied to a joke landing or something seen; never more than 5 in one minute (a NOTE).
+  The build leaves routine whooshes out first. A sound the owner asked for (INSTRUCTIONS, his message):
+  `"asked": true` (never counted). **Drop then hit:** `"drop": true` on the sound of the video's biggest reveal (once,
+  at most twice): the music stops 0.3 s before the hit (`"drop": 0.15-0.5` for another length) and no routine sound
+  plays in the gap; with no music there, only the hit. A sound heard again is varied by code: just choose the mood.
 - **sections**: the big parts of the video, each with a music mood or `null`. Follow the card: if its channels have
   music under less than 10 % of the speech, use `null` almost everywhere (perhaps the intro or the outro only). A mood
   with no tracks simply plays nothing.
@@ -78,6 +90,23 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **voice** (1.1.3, only when asked): his voice turned down from a word to the end (or to `"until"`), e.g. under a
   closing meme sound: `{"id": "V01", "anchor": {"line", "say"}, "db": -12}`.
 - The full format of both: `docs/phase-4-polish.md`, sections 3.15 and 3.16.
+- **graphics** (1.7.0: moving graphics on V6, drawn in his colours and font, placed away from his face by code; the
+  input's GRAPHICS line lists the kinds and says when this computer can't draw them): `{"id": "G01", "kind":
+  "rank", "anchor": {"line", "say"}, "words": {"number": "#1", "name": "Bajrang Bali"}, "why"}`.
+  Where each fits: `subscribe` / `like` (`"mode": "comment"` for a comment ask) on his ask (a `{cta}`; anchor on
+  "subscribe": the click lands just after the word; at most twice a video); `rank` on a `{list_item}` ("number":
+  "#3", "name"); `stat` for a number he stresses ("value": "650",
+  "suffix": " CR", "label", `"bar"`: 0-1 for a share); `quote` for a line someone said (at most 90 letters);
+  `topic` for a long part ("kicker": "PART 2", "text"; `"until": {"line", "say"}` its last words: it stays in a top
+  corner); `divider` where a big new part begins; `title` for the video's own title or a chapter's; `mark` to point at
+  something on screen (`"where": [x, y]`, `"shape"`: circle / arrow / underline); `emoji` beside his face on a laugh or
+  shock (`"words": {"emoji": "😂"}`), rarely; `behind` (1-3 big words, at most 16 letters, `"words": {"text":
+  "RAVAN"}`) behind his head on the video's biggest moment, about once a video, only where his face is on screen
+  (`--check` stops it under B-roll; it takes 1.5-2 minutes to draw at 4K). A film's title stays a `text` pop-up (it shows with its footage only),
+  and so does a person's name (the owner, 13 Dec 2026: "keep the plain box"): `nametag` only when he asks for one.
+  `"dur"` within the kind's range, `"side": "left" | "right"` only to override. The click sounds and entry whooshes
+  come with them (don't add an sfx for them). Fewer is better: about 1-3 a minute at most, never two at the bottom at
+  once (`--check` says so); none over a moment where only his face should speak (a sincere line).
 - **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups
   in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
 - **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is
@@ -95,7 +124,9 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 ## 3. Check, build, preview, export
 ```
 python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)
-python run.py polish <project> --build     # zooms, V3 text, V4 logo, A3 sounds, A2 music, style-check.txt
+                                           # 1.7.0: a NOTE "45 s with nothing new on screen": a punch-in on its
+                                           # strongest line, a pop-up or a topic tag there (not over a sincere stretch)
+python run.py polish <project> --build     # zooms, V3 text, V4 logo, V6 graphics, A3 sounds, A2 music, style-check.txt
 python run.py storyboard <project>         # the stills of every beat: the owner approves first (the storyboard skill)
 python run.py export <project>             # Resolve files + resolve/edit.json + the one-click script + captions.srt
 python run.py qa <project> --listen        # every join heard again (once, on the final version; GPU, alone)

@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a short quote: a big quote mark pops in, the words appear one by one (in under a second), who
+     said it underneath; then the card fades down. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #card { position: absolute; left: 0; top: 0; background: {{BG_RGBA}}; border-radius: calc(var(--u) * 18);
+          padding: calc(var(--u) * 40) calc(var(--u) * 50) calc(var(--u) * 34) calc(var(--u) * 50);
+          box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 40) rgba(0, 0, 0, 0.35); }
+  #mark { position: absolute; left: calc(var(--u) * 26); top: calc(var(--u) * -58); font-size: calc(var(--u) * 170);
+          line-height: 1; color: {{ACCENT}}; font-family: Georgia, "Times New Roman", serif; }
+  #text { font-size: calc(var(--u) * 50); color: {{TEXT}}; line-height: 1.22; }
+  #text span { display: inline-block; white-space: pre; }
+  #by { font-size: calc(var(--u) * 28); color: {{ACCENT2}}; letter-spacing: 0.06em; margin-top: calc(var(--u) * 18);
+        white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="card" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="mark">&ldquo;</div>
+    <div id="text"></div>
+    <div id="by"></div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const card = document.getElementById("card");
+const text = document.getElementById("text");
+D.text.split(/\s+/).filter(Boolean).forEach(function (w, i, all) {
+  const s = document.createElement("span");
+  s.textContent = w + (i < all.length - 1 ? " " : "");
+  text.appendChild(s);
+});
+if (D.by) { document.getElementById("by").textContent = "— " + D.by; } else { document.getElementById("by").remove(); }
+
+function build() {
+  text.style.maxWidth = D.maxw * EK.W + "px";
+  const at = EK.place(card, D);
+  gsap.set(card, { x: at.left, y: at.top });
+  const words = text.querySelectorAll("span");
+  const each = Math.min(0.06, 0.7 / Math.max(1, words.length));
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(card, { opacity: 0, y: at.top + 30 * U }, { opacity: 1, y: at.top, duration: 0.4, ease: "power3.out" }, 0);
+  tl.fromTo("#mark", { scale: 0, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.2)" }, 0.12);
+  tl.fromTo(words, { opacity: 0, y: 16 * U }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", stagger: each }, 0.25);
+  if (D.by) tl.fromTo("#by", { opacity: 0, x: -16 * U }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" },
+                      0.3 + each * words.length);
+  tl.to(card, { opacity: 0, y: at.top + 24 * U, duration: 0.28, ease: "power2.in" }, {{DUR}} - 0.32);
+  EK.done(tl);
+}
+EK.ready(D.text + (D.by || ""), build);
+</script>
+</body>
+</html>

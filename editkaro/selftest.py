@@ -21,6 +21,8 @@ def main():
     a = ap.parse_args()
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
+    if a.full:
+        os.environ['EDITKARO_FULL'] = '1'                       # 1.7.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader
     if a.k:
         loader.testNamePatterns = [f'*{a.k}*']
@@ -47,6 +49,11 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_critic.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_research.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gestures.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_colours.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_graphics.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_sound_design.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_score.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_learn.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))
     result = unittest.TextTestRunner(verbosity=1).run(suite)

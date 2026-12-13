@@ -6,8 +6,12 @@
     python run.py critic <project> --second          a second, fresh look where only one critic saw a serious problem
     python run.py critic <project> --skip X3 --why "..."   a fix Claude won't make (it goes against the plan or your
                                                      words): it goes to your list instead
-    python run.py critic <project> --again           round 2, the last: new pictures only where the edit changed
-    python run.py critic <project> --status          what was fixed, and what goes to you ("I'm not sure about these")
+    python run.py critic <project> --again           the next round: new pictures only where the edit changed (1.7.0:
+                                                     while the score is under 9.5, at most 3 rounds of fixes)
+    python run.py critic <project> --stop            stop the rounds now ("enough, show me"): what is open goes to you,
+                                                     with the score
+    python run.py critic <project> --status          the score, what was fixed, and what goes to you ("I'm not sure
+                                                     about these")
 
 After polish (`polish --build`) and before the storyboard, a fresh `editkaro-critic` helper looks at the edit as it
 will look: a picture at every change and every few seconds between (the storyboard's stills: your frame with its zoom,
@@ -16,12 +20,24 @@ each, and a strip of pictures where something moves. It checks a fixed list (mus
 approved plan and your rules, and never the planner's or the judges' reasons (they pull its opinion: ClipKaro's
 lesson). Code measures what it can and hands it over as facts: your face on screen each minute, long runs of clips, a
 joke under a full-screen clip, a described scene with a short clip or none, the same stretch of a source twice, a
-film's title without its clip, text over your face or cut off at the edge, black or empty pictures, purple cards left.
+film's title without its clip, text over your face or cut off at the edge, black or empty pictures, purple cards left;
+1.7.0: a cut inside a word, a busy minute of sounds, music not lower under your voice, a long stretch with nothing
+new on screen.
 
 A "must fix" stands when code measured it or a second fresh critic saw it too (`--second`); otherwise it goes to you.
 Claude fixes the must and should problems with the usual steps (plan.json, the picks, polish.json; then `broll
---place` and `polish --build`), and `--again` looks only at what changed. At most 2 rounds: what is still open goes to
-you next to the storyboard. "Could fix" is taste: listed for you, never changed by itself.
+--place` and `polish --build`), and `--again` looks only at what changed. "Could fix" is taste: listed for you, never
+changed by itself.
+
+1.7.0, the score (the owner's rule: an edit is fixed until it scores 9.5): after each round code adds up the problems
+still open into a score out of 10 for each of six areas (the cut, the sound, B-roll, the picture and graphics, the
+story and the opening, your rules). Every area starts at 10; a must costs 3 points, a should 1 (half when the critic
+isn't sure, or only one critic saw a must), taste nothing; in a video longer than 10 minutes each costs that much per
+10 minutes. The score is the six areas' average, and at most 9.0 while a must is left. Under 9.5 (settings
+"min_score"), Claude fixes the list and the critic looks again at what changed, at most 3 rounds of fixes (settings
+"max_fix_rounds"); then it stops with the honest score, and what is still open goes to you next to the storyboard.
+The critic itself never sees the score (it would pull its opinion). 1.4.0's way back (one round of fixes, whatever the
+score): "min_score": 10, "max_fix_rounds": 1.
 
 The switch: settings "critic": false (or "no critic" in your message) skips it.
 """
@@ -29,6 +45,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
@@ -76,12 +93,42 @@ KINDS = {
     'clip_too_short': ('should', 'a clip much shorter than its explanation, or a described scene with no picture'),
     'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
+    'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 1.7.0
+    'slow_start': ('should', 'the opening takes long to get to the point'),                       # 1.7.0
     'random_zoom': ('could', 'a zoom that feels random'),
     'sound_too_much': ('could', 'a sound that may be too much'),
     'effect_idea': ('could', 'a place where an effect would help'),
     'other': ('could', 'anything else worth a look'),
+    # 1.7.0: measured by code only (they come to the critic as facts)
+    'cut_in_word': ('must', 'a cut inside a word'),
+    'too_many_sounds': ('should', 'too many sounds in one minute'),
+    'music_too_loud': ('should', 'the music not lower under his voice'),
+    'nothing_new': ('should', 'a long stretch with nothing new on screen'),
 }
 SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two critics naming either agree
+
+# 1.7.0, the score (the owner's rule, 13 Dec 2026: an edit scores itself and is fixed until it reaches 9.5). Each kind
+# belongs to one of six areas; code adds up what is still open (the critic gives kinds, never a number: an AI judge's
+# 1-10 is poorly calibrated, a fixed list with weights added up by code can be traced: docs/research.md, section 27).
+AREAS = {
+    'cut': ('the cut', ('retake_left', 'cut_in_word')),
+    'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
+    'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
+                         'repeat', 'watermark')),
+    'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
+                                             'effect_idea')),
+    'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
+    'rules': ('his rules', ('face_on_punchline', 'face_gone', 'clip_too_short', 'title_without_clip')),
+}
+AREA_OF = {k: a for a, (_, ks) in AREAS.items() for k in ks}
+COST = {'must': 3.0, 'should': 1.0, 'could': 0.0}   # points off its area (translation scoring's 1 / 5 / 10-25 idea,
+UNSURE = 0.5                      # gentler); "sure": false, or a must only one critic saw, costs half a should
+PER_S = 600.0                     # a video longer than 10 minutes: each problem costs that much per 10 minutes
+MUST_CAP = 9.0                    # a must still open: the score is at most this
+MIN_SCORE = 9.5                   # settings "min_score": under it, fix and look again
+MAX_FIX_ROUNDS = 3                # settings "max_fix_rounds": rounds of fixes after the first look
+DUCK_MIN_DB = 6.0                 # the music at least this much lower while he speaks (as qa checks)
+FREE_NOTES = ('not changed:', 'the critic thinks it is fine here')   # on his list, costing nothing
 WHERE = {'full': 'full screen', 'side': 'in a box beside him', 'corner': 'small, in a corner',
          'ring': 'small, one of a ring of photos around him'}
 
@@ -186,6 +233,11 @@ def on_screen(pdir, timeline, t, index):
             out.append(f"effect {it.get('id')} {str(it.get('label') or '').split(' ', 1)[-1]}")
             ids.append(it.get('id'))
             sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
+    for it in tr.get('V6') or []:                       # 1.7.0: a moving graphic
+        if _covers(it, f):
+            out.append(f"graphic {it.get('id')} {it.get('graphic') or ''}".rstrip())
+            ids.append(it.get('id'))
+            sig.append(('V6', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
     for mk in timeline['markers']:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
                 mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):
@@ -227,6 +279,12 @@ def tile_times(timeline, beat_list):
     for it in timeline['tracks'].get('V5') or []:
         a, b = _span(it, fps)
         strips.append((it.get('id') or 'effect', a, min(b, a + STRIP_S)))
+    seen = set()
+    for it in sorted(timeline['tracks'].get('V6') or [], key=lambda x: x['rec_f']):   # 1.7.0: a graphic's arrival
+        if it.get('id') not in seen:
+            seen.add(it.get('id'))
+            a, b = _span(it, fps)
+            strips.append((it.get('id') or 'graphic', a, min(b, a + STRIP_S)))
     full = [_span(it, fps) for it in v2 if it.get('layout', 'full') == 'full']
     k = 0
     while k + 2 < len(full):                            # a fast run: three short full-screen clips within 4 s
@@ -589,6 +647,38 @@ def measure(pdir, timeline, tiles, quiet=False):
             flagged.add(id(it))
             add('black_or_empty', t, t, f"{it.get('plan')} {side} a{' black' if what == 'black' else 'n empty'} frame at "
                 f"{fmt_ts(t)}", 'another stretch of that clip (a moment later or earlier), or drop it', [it.get('plan')])
+    # 1.7.0 (the score): the cut, the sound and the pace, measured
+    from .common import settings
+    from .polish import SOUNDS_BUSY, SOUNDS_PER_MIN, SOUND_WINDOW_S, STILL_NOTE_S, busiest, change_times, still_stretches
+    from .qa import cuts_inside_words
+    for side, w, t in cuts_inside_words(pdir, timeline):
+        add('cut_in_word', t, t, f'a piece {side} inside the word "{w["w"]}" at {fmt_ts(t)}: part of the word is cut',
+            'cut at the pause before or after that word (cut.json), then cut, broll --place and polish --build', [])
+    whole = {x.get('id') for x in pol.get('sfx') or [] if x.get('whole')}
+    moments = {}
+    for it in tr.get('A3') or []:
+        sid = str(it.get('id') or '')
+        if sid and sid not in whole:                     # a graphic's sounds are one moment (a button's two clicks)
+            key = sid.rsplit('-s', 1)[0] if sid.startswith('G') else sid
+            moments.setdefault(key, []).append(_sec(it['rec_f'], fps))
+    times = sorted((min(v), k) for k, v in moments.items())
+    n, a, b = busiest([t for t, _ in times], SOUND_WINDOW_S)
+    if n > SOUNDS_BUSY:
+        per_min = float(settings().get('sounds_per_min', SOUNDS_PER_MIN) or SOUNDS_PER_MIN)
+        add('too_many_sounds', a, b, f'{n} sounds in one minute ({fmt_ts(a)}-{fmt_ts(b)}): busy (about {per_min:g} a '
+            f'minute, at most {SOUNDS_BUSY} in any minute)', 'leave out the weakest there (a whoosh first); keep the '
+            'sounds on what is seen', [k for t, k in times if a - 1e-6 <= t <= b + 1e-6])
+    bed = next((it for it in tr.get('A2') or [] if it.get('kind') == 'music_bed'), None)
+    if bed and bed.get('duck_db') is not None and float(bed['duck_db']) < DUCK_MIN_DB:
+        add('music_too_loud', 0.0, total, f"the music is only {float(bed['duck_db']):.1f} dB lower while he speaks (at "
+            f'least {DUCK_MIN_DB:g}): his words compete with it', 'a quieter or calmer track (polish.json "music"), '
+            'then polish --build', [])
+    most = float(settings().get('still_note_s', STILL_NOTE_S) or 0)
+    if most > 0:
+        for a, b in still_stretches(change_times(timeline), total, most):
+            add('nothing_new', a, b, f'{b - a:.0f} s with nothing new on screen ({fmt_ts(a)}-{fmt_ts(b)}): no clip, '
+                'pop-up, punch-in or graphic (jump cuts don\'t count)', 'a punch-in on its strongest line, a pop-up or '
+                'a topic tag; fine when only his face should speak there', [])
     return facts
 
 
@@ -610,8 +700,8 @@ def head_lines(pdir, timeline, tiles, rnd):
     from .common import direction_line, kind_line
     from .studio import rules_line
     project = load_json(Path(pdir) / 'project.json', {}) or {}
-    out = [f'EDITKARO CRITIC: {Path(pdir).name}, round {rnd}' + (' (the last: only the pictures that changed since '
-           'round 1, with their neighbours)' if rnd > 1 else ''), kind_line(pdir), f'RULES: {rules_line(pdir)}']
+    out = [f'EDITKARO CRITIC: {Path(pdir).name}, round {rnd}' + (f' (only the pictures that changed since round '
+           f'{rnd - 1}, with their neighbours)' if rnd > 1 else ''), kind_line(pdir), f'RULES: {rules_line(pdir)}']
     if project.get('wishes'):
         out.append('THE OWNER SAID (with his request; it comes first): ' + ' | '.join(f'"{w}"' for w in project['wishes']))
     pl = plan_lines(pdir)
@@ -687,17 +777,22 @@ def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, she
 
 
 def make(pdir, rnd=1, quiet=False):
-    """Round 1 (all pictures) or round 2 (only those that changed): sheets, facts and the critic's input(s)."""
+    """Round 1 (all pictures) or a later round (only those that changed): sheets, facts and the critic's input(s)."""
     timeline = load_json(Path(pdir) / 'timeline.json')
     if not timeline:
         die(f'no timeline.json: run the clean cut first (python run.py cut {Path(pdir).name})')
     name = Path(pdir).name
     if rnd == 1:
         shutil.rmtree(Path(pdir) / 'critic', ignore_errors=True)
+    for later in (Path(pdir) / 'critic').glob('r*'):     # a round made again: the rounds after it are gone
+        if later.is_dir() and later.name[1:].isdigit() and int(later.name[1:]) > rnd:
+            shutil.rmtree(later, ignore_errors=True)
     d = cdir(pdir, rnd)
     for old in list(d.glob('*.json')) + list(d.glob('*.txt')) + list(d.glob('*.jpg')):
         old.unlink()
     shutil.rmtree(d / 'parts', ignore_errors=True)
+    if rnd > 1:                                           # 1.7.0: the list as the round before left it (with the
+        save_json(d / 'before.json', load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {})   # skips), for merge
     tiles = make_tiles(pdir, timeline)
     draw_tiles(pdir, timeline, tiles, quiet)
     facts = measure(pdir, timeline, tiles, quiet)
@@ -711,16 +806,14 @@ def make(pdir, rnd=1, quiet=False):
         for j in keep:
             tiles[j]['changed'] = j in changed
         facts = [fc for fc in facts if any(fc['t0'] - 0.3 <= tiles[k]['t'] <= fc['t1'] + 0.3 for k in changed)]
-        note = (f'CHANGED: {len(changed)} picture(s) changed since round 1 (marked * in PICTURES); the others are '
-                'their neighbours, for context: review the changed ones')
+        note = (f'CHANGED: {len(changed)} picture(s) changed since round {rnd - 1} (marked * in PICTURES); the others '
+                'are their neighbours, for context: review the changed ones')
     save_json(d / 'tiles.json', {'built': timeline.get('built'), 'round': rnd, 'tiles': tiles})
     save_json(d / 'facts.json', {'facts': facts})
     packets = {}
     if rnd > 1 and not show:
         save_json(d / 'packets.json', {})
-        if not quiet:
-            print('-> nothing changed since round 1: no second round needed.')
-        finalize(pdir, quiet)
+        finalize(pdir, quiet, why=f'nothing changed since round {rnd - 1}, so no new look')
         return 0
     if total <= PART_MIN * 60 * 1.3:
         out = d / 'critic-input.txt'
@@ -754,6 +847,120 @@ def make(pdir, rnd=1, quiet=False):
         print(f'-> the critic\'s input: {what} ({len(packets)} part(s))')
         print(f'next: one editkaro-critic helper per part (fresh, all at once), then  python run.py critic {name} --check')
     return len(packets)
+
+
+# ---------------------------------------------------------------- 1.7.0: the score and the rounds
+
+def rounds_cfg(pdir=None):
+    """(min_score, max_fix_rounds) from the settings; project.json's own (this video only) come first."""
+    from .common import settings
+    cfg = settings()
+    if pdir is not None:
+        own = load_json(Path(pdir) / 'project.json', {}) or {}
+        cfg = {**cfg, **{k: own[k] for k in ('min_score', 'max_fix_rounds') if k in own}}
+    try:
+        least = float(cfg.get('min_score', MIN_SCORE))
+    except (TypeError, ValueError):
+        least = MIN_SCORE
+    try:
+        most = int(cfg.get('max_fix_rounds', MAX_FIX_ROUNDS))
+    except (TypeError, ValueError):
+        most = MAX_FIX_ROUNDS
+    return min(10.0, max(0.0, least)), max(0, most)
+
+
+def confirmed(it):
+    """A must that stands: code measured it, or two critics saw it."""
+    by = it.get('by') or []
+    return it.get('how_bad') == 'must' and ('code' in by or 'second' in by or len(set(by)) > 1)
+
+
+def cost(it):
+    """The points one open problem costs its area (before a long video's scale)."""
+    if any(str(it.get('note') or '').startswith(n) for n in FREE_NOTES):
+        return 0.0                                    # skipped (the plan or his words), or the critic: fine here
+    bad = it.get('how_bad')
+    if bad == 'must' and not confirmed(it):
+        return COST['should'] * UNSURE                # one critic saw it, nobody backed it
+    return COST.get(bad, 0.0) * (UNSURE if it.get('sure') is False else 1.0)
+
+
+def _tenth(x):
+    """Rounded down to a tenth (honest: 9.47 is 9.4, not 9.5)."""
+    return math.floor(round(x * 10, 6)) / 10
+
+
+def score(items, seconds):
+    """The problems still open, added up: {'total', 'areas': {area: points out of 10}, 'must_left', 'scale'}."""
+    scale = min(1.0, PER_S / seconds) if seconds and seconds > 0 else 1.0
+    off = {a: 0.0 for a in AREAS}
+    must_left = 0
+    for it in items:
+        c = cost(it)
+        off[AREA_OF.get(it.get('kind'), 'story')] += c * scale
+        must_left += bool(c and confirmed(it))
+    raw = {a: max(0.0, 10.0 - v) for a, v in off.items()}
+    total = _tenth(sum(raw.values()) / len(raw))
+    return {'total': min(total, MUST_CAP) if must_left else total, 'areas': {a: _tenth(v) for a, v in raw.items()},
+            'must_left': must_left, 'scale': round(scale, 3)}
+
+
+def score_line(sc, rules='his rules'):
+    """"9.2 / 10 (the cut 10, the sound 9, ...)"."""
+    parts = [f"{rules if a == 'rules' else AREAS[a][0]} {sc['areas'].get(a, 10.0):g}" for a in AREAS]
+    return f"{sc['total']:.1f} / 10 ({', '.join(parts)})" + \
+        (f'; a must left keeps it at most {MUST_CAP:.1f}' if sc.get('must_left') else '')
+
+
+def settle(doc, seconds, rnd, last, least):
+    """Scores fixes.json's doc and decides whether the rounds are over: no more to fix, the score reached (and no must
+    left), or the last round. What is still open then goes to his list. -> the doc."""
+    fix, pend, mine = list(doc.get('fix') or []), list(doc.get('pending') or []), list(doc.get('for_you') or [])
+    sc = score(fix + pend + mine, seconds)
+    reached = sc['total'] >= least - 1e-9 and not sc['must_left']
+    final = not (pend and not last) and (not (fix or pend) or reached or last)
+    if final and (fix or pend):
+        for f in fix:
+            n = f.get('note')
+            if reached:
+                f['note'] = (f'{n}; ' if n else '') + f"left: the edit already scores {sc['total']:.1f}"
+            elif rnd == 1:
+                f['note'] = n or 'not fixed (settings "max_fix_rounds": 0)'
+            else:
+                f['note'] = {'not changed yet': 'not fixed'}.get(n, n) or 'found in the last round'
+        for f in pend:
+            f['note'] = 'one critic saw it, not checked twice'
+        mine += fix + pend
+        fix, pend = [], []
+    doc.update({'fix': fix, 'pending': pend, 'for_you': mine, 'final': final,
+                'score': {**sc, 'min': least, 'round': rnd, 'last': bool(last)}})
+    doc['scores'] = [h for h in doc.get('scores') or [] if h.get('round', 0) < rnd] + [{'round': rnd, 'total': sc['total']}]
+    return doc
+
+
+def _seconds(pdir):
+    return float((load_json(Path(pdir) / 'timeline.json', {}) or {}).get('duration') or 0.0)
+
+
+def owner_score(pdir):
+    """The critic's last score for the storyboard and posting: {'line', 'total', 'min', 'under', 'round', 'final'}, or
+    None (no critic yet, or a review from before 1.7.0)."""
+    doc = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
+    sc = doc.get('score')
+    if not sc:
+        return None
+    least = float(sc.get('min', MIN_SCORE))
+    return {'line': score_line(sc, rules='your rules'), 'total': sc['total'], 'min': least,
+            'under': sc['total'] < least - 1e-9, 'round': doc.get('round'), 'final': bool(doc.get('final'))}
+
+
+def score_warning(pdir):
+    """posting: one line when the critic's score was under the bar (a warning, never a stop), or None."""
+    s = owner_score(pdir)
+    if not s or not s['under']:
+        return None
+    return (f"the critic scored EditKaro's edit {s['total']:.1f} / 10, under {s['min']:g} (its list was on the "
+            "storyboard): if you fixed those in Resolve, post away; this never stops posting")
 
 
 # ---------------------------------------------------------------- the critic's reviews: check and merge
@@ -820,6 +1027,9 @@ def merge(pdir, quiet=False):
     if not rnd:
         die(f'no critic round yet: python run.py critic {Path(pdir).name}')
     d = cdir(pdir, rnd)
+    timeline = load_json(Path(pdir) / 'timeline.json', {}) or {}
+    least, most = rounds_cfg(pdir)
+    last = rnd >= 1 + most                                # 1.7.0: round 1, then at most "max_fix_rounds" more
     packets = load_json(d / 'packets.json', {}) or {}
     tiles = (load_json(d / 'tiles.json', {}) or {}).get('tiles') or []
     by_n = {tl['n']: tl for tl in tiles}
@@ -879,7 +1089,10 @@ def merge(pdir, quiet=False):
                        x.get('sure', True), beat=tl['beat'])
             if it['how_bad'] == 'could':
                 for_you.append(it)
-            elif it['how_bad'] == 'must' and rnd == 1:
+            elif it['how_bad'] == 'must' and last:        # 1.7.0: no second look in the last round: on his list,
+                it['note'] = 'one critic saw it in the last round, not checked twice'   # costing half a should
+                items.append(it)
+            elif it['how_bad'] == 'must':
                 agree = next((y for y in second_probs if _same(y.get('kind'), kind) and   # the same picture, or the
                               (y.get('tile') == tl['n'] or                                    # same clip or text on
                                set((by_n.get(y.get('tile')) or {}).get('ids') or []) & set(tl.get('ids') or []))), None)
@@ -889,52 +1102,72 @@ def merge(pdir, quiet=False):
                 elif second is not None:
                     it['note'] = 'one critic saw it, a second look did not'
                     it['how_bad'] = 'should'
+                    it['sure'] = False
                     for_you.append(it)
                 else:
                     pending.append(it)
             else:
                 items.append(it)
-    old = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
+    fixes = Path(pdir) / 'critic' / 'fixes.json'
+    old = (load_json(d / 'before.json', None) if rnd > 1 else None) or load_json(fixes, {}) or {}
     done = []
-    if rnd > 1:                                           # the last round: what round 1 asked for, fixed or not
+    if rnd > 1:                                           # what the round before asked for: fixed, still there, untouched
         now = {tl['sig'] for tl in tiles}
+        carried = []
         for f in old.get('fix') or []:
             changed = any(s not in now for s in f.get('sigs') or []) or not f.get('sigs')
             again = next((i for i in items + for_you + pending if _same(i['kind'], f['kind']) and
                           abs(i['t'] - f['t']) <= 1.5), None)
             if changed and not again:
-                done.append({**f, 'status': 'fixed'})
-            else:
-                for_you.append({**f, 'note': 'still there after the fix' if changed else 'not fixed'})
-        for_you += [{**i, 'note': i.get('note') or 'found in the last round'} for i in items + pending]
-        items, pending = [], []
-        for_you += old.get('for_you') or []
+                done.append({**f, 'status': 'fixed', 'round': rnd})
+            elif again:                                   # one problem: what is seen now, with its story
+                if confirmed(f) and again['how_bad'] == 'must' and not confirmed(again):
+                    again['by'] = list(dict.fromkeys(again['by'] + f['by']))   # two critics saw it before: it
+                    if str(again.get('note') or '').startswith('one critic saw it'):   # stands, no new second look
+                        again.pop('note')
+                    if again in pending:
+                        pending.remove(again)
+                        items.append(again)
+                again.setdefault('note', 'still there after the fix' if changed else 'not changed yet')
+            else:                                         # its pictures didn't change: nobody touched it
+                carried.append({**f, 'note': 'not changed yet'})
+        items = carried + items
+        mine = old.get('for_you') or []                   # already on his list: not again
+        seen_before = lambda i: any(_same(i['kind'], o['kind']) and abs(i['t'] - o['t']) <= 1.0 for o in mine)   # noqa: E731
+        items, pending, for_you = ([i for i in grp if not seen_before(i)] for grp in (items, pending, for_you))
+        for_you = mine + for_you
         done = (old.get('done') or []) + done
     for k, it in enumerate(items + pending + for_you, 1):
         it['id'] = f'X{k}'
-    out = {'version': 1, 'round': rnd, 'final': rnd > 1 or not (items or pending),
-           'made': datetime.datetime.now().isoformat(timespec='seconds'), 'built': (load_json(Path(pdir) / 'timeline.json', {}) or {}).get('built'),
+    out = {'version': 1, 'round': rnd, 'final': False,
+           'made': datetime.datetime.now().isoformat(timespec='seconds'), 'built': timeline.get('built'),
            'seen': [str(doc.get('seen') or '') for _, doc in reviews if doc.get('seen')],
            'good': [str(g) for _, doc in reviews for g in doc.get('good') or []][:12],
-           'fix': items, 'pending': pending, 'for_you': for_you, 'done': done, 'skipped': old.get('skipped') or []}
+           'fix': items, 'pending': pending, 'for_you': for_you, 'done': done, 'skipped': old.get('skipped') or [],
+           'scores': old.get('scores') or []}
     if rnd > 1:
         out['seen'] = (old.get('seen') or []) + out['seen']
         out['good'] = (old.get('good') or []) + out['good']
-    save_json(Path(pdir) / 'critic' / 'fixes.json', out)
+    settle(out, float(timeline.get('duration') or 0.0), rnd, last, least)
+    save_json(fixes, out)
     if not quiet:
         report(pdir, out)
     return 0
 
 
-def finalize(pdir, quiet=False):
-    """Round 2 with nothing changed: every fix still asked for goes to the owner's list."""
+def finalize(pdir, quiet=False, why='nothing changed since the round before'):
+    """The rounds end now (nothing changed since the round before, or he said "enough"): every fix still asked for goes
+    to the owner's list, with the honest score."""
     p = Path(pdir) / 'critic' / 'fixes.json'
     doc = load_json(p, {}) or {}
-    doc['for_you'] = (doc.get('for_you') or []) + [{**f, 'note': 'not fixed'} for f in doc.get('fix') or []] + \
-        [{**f, 'note': 'not checked twice'} for f in doc.get('pending') or []]
-    doc['fix'], doc['pending'], doc['final'] = [], [], True
+    for f in doc.get('fix') or []:
+        f['note'] = {'not changed yet': 'not fixed', None: 'not fixed'}.get(f.get('note'), f.get('note'))
+    least, _ = rounds_cfg(pdir)
+    settle(doc, _seconds(pdir), doc.get('round') or current_round(pdir) or 1, True, least)
+    doc['stopped'] = why
     save_json(p, doc)
     if not quiet:
+        print(f'-> the rounds are over: {why}.')
         report(pdir, doc)
 
 
@@ -948,8 +1181,14 @@ def skip(pdir, xid, why):
     it['note'] = f'not changed: {why}'
     doc['for_you'] = (doc.get('for_you') or []) + [it]
     doc.setdefault('skipped', []).append(xid)
+    least, most = rounds_cfg(pdir)                        # 1.7.0: a skip costs nothing: the score may be reached now
+    rnd = doc.get('round') or 1
+    settle(doc, _seconds(pdir), rnd, rnd >= 1 + most, least)
     save_json(p, doc)
     print(f'-> {xid} goes to his list: {why}')
+    if doc.get('final'):
+        print(f"-> score {score_line(doc['score'])}: the rounds are over; next: the storyboard "
+              f'(python run.py storyboard {Path(pdir).name})')
 
 
 def second_look(pdir, quiet=False):
@@ -979,9 +1218,16 @@ def second_look(pdir, quiet=False):
 def report(pdir, doc):
     fix, pend, mine = doc.get('fix') or [], doc.get('pending') or [], doc.get('for_you') or []
     n_must = sum(1 for f in fix if f['how_bad'] == 'must')
-    print(f"-> the critic, round {doc.get('round')}: {len(fix)} to fix ({n_must} must, {len(fix) - n_must} should), "
-          f"{len(pend)} waiting for a second look, {len(mine)} for the owner to look at"
+    least, most = rounds_cfg(pdir)
+    rnd = doc.get('round') or 1
+    print(f"-> the critic, round {rnd} of at most {1 + most}: {len(fix)} to fix ({n_must} must, {len(fix) - n_must} "
+          f"should), {len(pend)} waiting for a second look, {len(mine)} for the owner to look at"
           + (f", {len(doc.get('done') or [])} fixed" if doc.get('done') else ''))
+    sc = doc.get('score')
+    if sc:                                                # 1.7.0
+        hist = ' -> '.join('%.1f' % h['total'] for h in doc.get('scores') or [])
+        print(f"   SCORE {score_line(sc)}" + (f'  (round by round: {hist})' if '->' in hist else '')
+              + ('  (before the second look)' if pend else ''))
     for title, group in (('TO FIX', fix), ('A SECOND LOOK FIRST', pend), ('FOR THE OWNER ("I\'m not sure about these")', mine)):
         if group:
             print(f'   {title}:')
@@ -993,10 +1239,16 @@ def report(pdir, doc):
     if pend:
         print(f'next: python run.py critic {name} --second  (a fresh helper), then --check again')
     elif fix:
-        print(f'next: fix them (plan.json, the picks, polish.json; then broll --place and polish --build), --skip what '
-              f'goes against the plan or his words, then  python run.py critic {name} --again')
+        print(f"next: {'under ' + format(least, 'g') + ': ' if sc else ''}fix them (plan.json, the picks, polish.json; "
+              f'then broll --place and polish --build), --skip what goes against the plan or his words, then  python '
+              f'run.py critic {name} --again  (round {rnd + 1} of at most {1 + most})')
     else:
-        print(f'next: the storyboard (python run.py storyboard {name}): it shows his list')
+        if sc and sc['total'] < float(sc.get('min', least)) - 1e-9:
+            print(f"-> the rounds are over at {sc['total']:.1f}, under {float(sc.get('min', least)):g}: tell him the "
+                  'honest score and what needs him (his list, on the storyboard)')
+        elif sc:
+            print(f"-> {sc['total']:.1f}: at least {float(sc.get('min', least)):g}, the rounds are over")
+        print(f'next: the storyboard (python run.py storyboard {name}): it shows the score and his list')
 
 
 def owner_list(pdir):
@@ -1016,7 +1268,9 @@ def main():
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--check', action='store_true', help="check the critic's review(s) and merge them")
     g.add_argument('--second', action='store_true', help='a second look where only one critic saw a serious problem')
-    g.add_argument('--again', action='store_true', help='round 2 (the last): only the pictures that changed')
+    g.add_argument('--again', action='store_true', help='the next round: only the pictures that changed (1.7.0: while '
+                   'the score is under "min_score", at most "max_fix_rounds" rounds of fixes)')
+    g.add_argument('--stop', action='store_true', help='stop the rounds now: what is open goes to his list, with the score')
     g.add_argument('--skip', metavar='ID', help='a fix not made: it goes to his list (with --why)')
     g.add_argument('--status', action='store_true', help='what is fixed, and what goes to him')
     ap.add_argument('--why', default='', help='with --skip: why (plain words)')
@@ -1039,17 +1293,26 @@ def main():
             return
         report(pdir, doc)
         return
-    if a.again:
+    if a.again or a.stop:
         doc = load_json(Path(pdir) / 'critic' / 'fixes.json', None)
         if not doc:
             die(f'round 1 first: python run.py critic {pdir.name}, the helper, then --check')
-        if doc.get('pending'):
-            die(f'a second look waits first: python run.py critic {pdir.name} --second')
         if doc.get('final'):
-            print('-> the critic is done (at most 2 rounds); his list goes with the storyboard.')
+            print('-> the critic is done' + (f": score {doc['score']['total']:.1f}" if doc.get('score') else '')
+                  + '; his list goes with the storyboard.')
             report(pdir, doc)
             return
-        make(pdir, rnd=2)
+        if a.stop:
+            finalize(pdir, why='you said stop')
+            return
+        if doc.get('pending'):
+            die(f'a second look waits first: python run.py critic {pdir.name} --second')
+        _, most = rounds_cfg(pdir)
+        rnd = int(doc.get('round') or 1) + 1              # (a round started but not merged is made again)
+        if rnd > 1 + most:
+            finalize(pdir, why=f'that was the last round (settings "max_fix_rounds": {most})')
+            return
+        make(pdir, rnd=rnd)
         return
     if not settings().get('critic', True):
         print('note: settings "critic" is false; making the critic\'s input anyway (you asked for it).')

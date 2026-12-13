@@ -18,7 +18,7 @@ The earlier guide is in [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-gui
 | A human cuts the retakes first (55 min to 16:44; "10 %" of the work) | The clean cut is EditKaro's own first step, Hinglish included |
 | Clarifying questions before the edit (his were: the parts already edited, export size, paid AI shots, the language of on-screen text) | The plan before the edit: what it understood, the opening, "I'm not sure about" with a guess beside each |
 | A storyboard and a plan before editing | The plan (1.3.0) and the storyboard of stills before Resolve (0.7.0) |
-| "Score out of 10, not before 9.7"; a separate critic | The blind critic (1.4.0): must / should / could, at most 2 rounds of fixes (no score yet: section 2) |
+| "Score out of 10, not before 9.7"; a separate critic | The blind critic (1.4.0): must / should / could; 1.7.0: a score out of 10 per area, fixed until 9.5, at most 3 rounds of fixes (section 4, step 6) |
 | A QA report (format, sync, black frames, loudness) | `qa`, `qa --listen` (every join heard again), `final` (length, loudness, peaks, black) |
 | Rule book: colours, fonts, never-do rules; "after each mistake, a new rule" | `CLAUDE.local.md` (his preferences), `rules.md` (learned), the playbook, brands (logo, fonts); no brand colours yet |
 | His own B-roll folder, then paid AI-made shots | Real footage found online (researchers, judges, Gemini maps), his `mine/` files; prompts for AI tools in `todo.md` |
@@ -73,8 +73,45 @@ The earlier guide is in [ideas-from-ai-editor-guide.md](ideas-from-ai-editor-gui
 - **Equation and diagram animations:** for technical explainers, not talking-head videos.
 - **A cut-by-hand first step:** EditKaro makes the clean cut itself.
 
-## 4. Proposed (waiting for the owner's yes)
+## 4. Approved: what is built before the big test (1.7.0)
 
-Before the big test: 1 (with 2, 3 and a sound on each graphic), 6 and 7. After it: 4 (its first real use: what he
-changes in the test's edit) and 5 (when he has a reference he likes). Each new thing can be switched off: "no motion
-graphics" for one video, settings for all.
+The owner approved the plan on 13 Dec 2026 ("yes, approved, start with the brand colours"), with his rule that an
+edit scores itself and is fixed until it reaches 9.5, and without colour correction (his footage is well lit; "add
+it" brings it back, about 2 hours). Built in this order, each part tested and in the CHANGELOG:
+
+1. **Brand colours** (3 above): **done** (`python run.py colours`, docs/usage.md).
+2. **The graphics engine, tried in Resolve first:** a subscribe button and a title card made as see-through clips
+   and opened in DaVinci Resolve; he approves the look before the rest is built. If Resolve doesn't take them well,
+   the graphics are drawn with EditKaro's own picture tools instead. **Done**: he approved the look on 13 Dec ("The
+   movement is good ... no black boxes and it all plays smoothly"), with the title moved to the bottom left and a
+   click heard on the subscribe button.
+3. **Motion graphics** (1 above), about 10 kinds: subscribe / like / bell, a team or title card, "#1 Name", a number
+   with a bar, a quote, a topic card that lasts the topic, an arrow, circle or underline, an emoji pop, a name tag, a
+   divider. The reader marks the moments, Claude picks the kind and the words, ready templates draw them in the
+   brand's colours and fonts; their own track in Resolve, a sound on each, off his face, checked on the storyboard and
+   by the critic. **Built**: eleven kinds on V6 "Graphics" (`docs/phase-4-polish.md` 3.18).
+4. **Words behind the head** (2 above), with the outline the background blur already makes. **Built**: the
+   `behind` graphic (the twelfth kind), his outline cut out of the words picture by picture, about 1.5-2 minutes a
+   moment at 4K.
+5. **Sound and knowledge** (7 above): "drop then hit", a repeated sound varied, a cap on hits a minute, the motion and
+   beat numbers in the playbook, a note when about 45 s pass with no visual change, and the plan asks once in which
+   language the on-screen text is. **Built**: `docs/phase-4-polish.md` 3.19, the playbook's rules 36-41 (and a fix:
+   music starting after 0:00 had played from 0:00).
+6. **The score and the 9.5 rule** (6 above, his rule): code measures the facts, a fresh critic looks at the pictures
+   (a second one must agree on a "must"), and code adds it up into a score out of 10 per area (the cut, the sound,
+   B-roll, the picture and graphics, the story and the opening, his rules); a "must" left caps it at 9.0. Under 9.5:
+   fix what was listed and look again at the changed parts only, at most 3 rounds, then stop with the honest score
+   and what needs him. Settings `"min_score": 9.5`, `"max_fix_rounds": 3`; posting warns (never blocks) under 9.5.
+   **Built**: `critic` (`docs/usage.md`, "The score and your 9.5 rule"; why each number: `docs/research.md` section
+   27), with four new facts from code (a cut inside a word, a busy minute of sounds, the music under his voice, 45 s
+   with nothing new) and two new kinds for the critic (a retake left in, a slow start).
+7. **Learning from his finished edit in Resolve** (4 above): the button saves his "v1" timeline; `learn` compares it
+   with EditKaro's "v0" and offers the patterns as rules, each with his yes. Tested on the test video, but rules
+   learned from it are kept aside until after the test. **Built**: a second script next to the button, "EditKaro
+   save my edit" (the button itself would make new timelines on a second click), and `learn` (`docs/usage.md`,
+   "learn"; why this way: `docs/research.md` section 28); the test video's run: `learn doom-team --test` (its rules
+   parked outside the project folder, `learn --unpark` after the test). Settings `"learn": false`: no reminders.
+8. **A reference clip with notes** (5 above), through Gemini.
+9. Tests, docs, version 1.7.0; then the big test in a fresh window.
+
+Each new thing can be switched off: "no motion graphics" for one video, settings for all.

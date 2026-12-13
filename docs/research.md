@@ -1115,3 +1115,250 @@ Sources: [mediapipe on PyPI](https://pypi.org/project/mediapipe/),
 [opencv/handpose_estimation_mediapipe](https://huggingface.co/opencv/handpose_estimation_mediapipe),
 [MediaPipe gesture recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/python),
 [EmotiEffLib](https://github.com/sb-ai-lab/EmotiEffLib) (all read 13 Dec 2026).
+
+## 24. Brand colours (1.7.0, 13 Dec 2026)
+
+**The question.** The plan the owner approved on 13 Dec ("yes, approved, start with the brand colours"): 3-5 colours
+with a meaning each, optionally taken from his own room (the AI-editing guide's lesson), used by the pop-ups and the
+coming motion graphics.
+
+**What was checked.**
+- **Finding a picture's main colours:** k-means is the usual way; in the Lab colour space it matches what people see
+  better than in RGB (one write-up found RGB missed a violet that Lab kept; a 2022 IEEE Access paper builds on k-means
+  in Lab). Lab costs a conversion, which is nothing for a few thousand pixels. OpenCV (installed) has both.
+- **Readable colours:** WCAG 2.x's contrast ratio: words at least 4.5 : 1 against what is behind them, a graphic at
+  least 3 : 1 (1.4.11). APCA, its proposed successor, is not a standard yet. On video the box behind the words is what
+  keeps them readable, so the words are measured against the box drawn over a middle grey.
+- **Roles:** the 60-30-10 idea that design guides apply to channel branding: a calm base, a supporting colour, one
+  accent kept for highlights (a subscribe button, a callout); three or four colours in all.
+- **ClipKaro** (same owner) already picks a caption accent per project: the strongest non-skin colour in the video,
+  pushed bright ("vivid"). EditKaro keeps its skin test and that push.
+
+**The choice.** Four colours (background, text, accent, accent2) in the brand's folder (`colours.json`), else this
+video's, else settings, else EditKaro's own (the colours used before, so nothing changes for anyone without them).
+Suggestions: k-means in Lab on the logo's own pixels (its plain square left out) or on the room (the face, the body
+below it and skin left out), twice: all the pixels (the mood: the box gets a very dark shade of the biggest colour)
+and the colourful ones only (the accents). On his recording the first try found no colour at all: cream walls are 60
+% of the room and swallowed the blue poster and the red shrine; the second pass found them (accent sky blue, second
+accent warm salmon). His three logos gave blue with orange, orange-red with cyan, purple with cyan, all readable.
+A hard-to-read pair he chooses is warned about, never changed (his rule 9).
+
+Sources: [Dominant colours with (not just) k-means](https://tatasz.github.io/dominant_colors),
+[Color feature based dominant color extraction (IEEE Access 2022)](https://doaj.org/article/0d86c073fa554fce9c5a6f539df55be4),
+[WCAG 2.2: Understanding contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html),
+[MDN: colour contrast](https://developer.mozilla.org/en-US/docs/Web/Accessibility/Understanding_WCAG/Perceivable/Color_contrast),
+[Colour theory for motion design](https://lottiefiles.com/blog/tips-and-tutorials/color-theory-for-motion-design),
+[the 60-30-10 rule](https://www.sketchplanations.com/60-30-10-colour-rule) (all read 13 Dec 2026).
+
+## 25. The moving graphics' engine (1.7.0, 13 Dec 2026)
+
+**The question.** Moving graphics (a subscribe button rising from below, a title card) as see-through clips on their
+own track in Resolve, drawn in the brand's colours and fonts, from templates that code fills in.
+
+**What was checked.**
+- **HyperFrames** (HeyGen, Apache 2.0, on npm as `hyperframes`, 0.10.41 on 13 Dec): a web page with a GSAP animation,
+  played frame by frame in a headless Chrome. Needs Node 22.19+ (this computer has 26.13). `--format png-sequence`
+  writes RGBA pictures (frame_000001.png ...); `mov` gives ProRes 4444 with transparency; Windows is supported. It
+  sends usage telemetry, updates itself and installs optional packages on first use unless told not to:
+  `HYPERFRAMES_NO_TELEMETRY`, `DO_NOT_TRACK`, `HYPERFRAMES_NO_UPDATE_CHECK`, `HYPERFRAMES_NO_AUTO_INSTALL`,
+  `HYPERFRAMES_NO_OPTIONAL_INSTALL`, `HYPERFRAMES_NO_CAPTURE_DOTENV` switch all of that off. No install scripts of its
+  own; installed with `--ignore-scripts` anyway, pinned, into EditKaro's cache (119 MB), plus its browser
+  (chrome-headless-shell, downloaded once by `browser ensure`). A template's values can't change its size or length,
+  so EditKaro writes each graphic's page itself.
+- **GSAP** 3.15.1 (the animation library the pages use): free under GSAP's "standard no-charge" license (commercial use
+  included); copied next to each page, so a render loads nothing from the internet.
+- **Resolve and see-through clips:** EditKaro's hearts (1.1.3) already reach Resolve as a numbered run of PNG pictures
+  (the button imports them as one clip) plus a ProRes 4444 .mov for timeline.xml; the engine's picture runs fit the
+  same road, so the button needs no change. PNG transparency is "straight" (not premultiplied), which Resolve expects
+  of PNG.
+- **Pillow** (EditKaro's own drawing) stays the fallback: no browser, but every animation hand-written in Python.
+
+**Measured here.** A 1 s 1080p test: 30 pictures in 13.7 s (10.5 s of it the browser starting). The two templates
+at 1080p 30 fps: 102 and 108 pictures in about 11 s each.
+
+**The choice.** HyperFrames for the moving graphics, pinned and quiet; templates in `assets/graphics/` (the motion
+rules from the guide's kit: in with an ease-out in about 0.4 s, out with an ease-in in about 0.25 s, letters in under
+half a second, at least 60 px from the frame's edge). Without Node or the engine the edit goes on without them.
+
+Sources: [hyperframes on npm](https://www.npmjs.com/package/hyperframes),
+[HyperFrames on GitHub](https://github.com/heygen-com/hyperframes) (docs/packages/cli.mdx, docs/guides/gsap-animation.mdx,
+read 13 Dec 2026), [HeyGen's HyperFrames overview](https://developers.heygen.com/hyperframes-overview),
+[GSAP's standard license](https://gsap.com/standard-license),
+[exporting alpha from Resolve](https://blog.frame.io/2024/09/25/insider-tips-export-with-alpha-davinci-resolve/).
+
+**Words behind the head (step 4).** No new model: the outline comes from the same Robust Video Matting model the
+background blur uses (section 18), run on each picture of the piece in its zoom, warmed up on the pictures just
+before (the model remembers the last few pictures, so its first ones are rough). The words are drawn by the engine
+above, then his outline is cut out of them. The colour: the first brand colour with a WCAG contrast of at least 3:1
+against the wall where the words sit (3:1 is WCAG's bar for large text). Measured here on 4 s of the owner's
+recording at 1080p 30 fps: the words in 15.8 s, the cut-out of 120 pictures in 24.5 s; clean edges at his hair, the
+hole following a 1.2x zoom.
+
+## 26. Sound and knowledge (1.7.0, 13 Dec 2026)
+
+**The question.** Step 5 of the approved 1.7.0 plan: "drop then hit", a repeated sound varied, a cap on hits a minute,
+the motion and beat numbers in the playbook, a note when about 45 s pass with no visual change, and the plan asking
+once in which language the words on screen are. No library to choose: all of it is ffmpeg and numpy, which EditKaro
+has. The numbers were checked.
+
+**What was checked.**
+- **Drop then hit:** no source gives a standard length for the silence before a hit. An impact-design tool has a
+  "gap" control for it ("an effect often employed in contemporary trailers"); a sound designer explains why it works
+  (the ear judges a sound against what came just before); games pull the background back during a wind-up. The
+  guide's 0.15-0.5 s stays as the range, 0.3 s the default.
+- **A repeated sound varied:** game engines randomise pitch and volume for exactly this (Godot: a pitch range and a
+  volume offset in dB; a developer settled on 0.95-1.05 for a gunshot). Common practice is about 50-100 cents of pitch
+  and 1-3 dB of level. EditKaro takes the small end (about half a semitone, 0.5-1.5 dB, only quieter), so a meme sound
+  stays recognisable and the peak limit holds.
+- **Hits a minute:** no independent study was found; the guide's sound tool cites 39 motion videos with a median of
+  2.5 a minute, and EditKaro's sound research (S3) already said one per 10-15 s at most. Measured on EditKaro's first
+  accepted full edit: about 2.4 a minute, at most 4 in one minute. So the cap is on the average (3 a minute) with a
+  busy limit of 5 in any minute, not 3 in every minute (that would have cut a sound he kept).
+- **A hit before the picture:** the guide's tool says about 80 ms early; practitioner guides say a hair early reads
+  better than late, and a film-studies paper puts the noticeable mismatch at about 3 frames (0.1 s). EditKaro's
+  approved timing (a sound starts at most 0.1 s before its word; a whoosh peaks 0.15 s before) already sits inside
+  this, so no timing changed.
+- **How often something changes on screen:** no platform rule. Creator pages range from every 2-4 s (short videos) to
+  every 30-45 s or more for a long talking stretch; one glossary warns that a fixed interval leads to over-editing.
+  Jump cuts are left out of the count (the same picture of him, a little closer), otherwise the note would never
+  speak on his videos. A NOTE only: his face stays the main picture.
+- **The language of the words on screen:** no study compares Roman letters and Devanagari for captions; a
+  localisation company's survey found more Indian readers faster in Roman letters (31.9 %) than in Devanagari (13.3 %),
+  most equally fast. So it is his choice, asked once; not asked yet, the guess follows the recording (Hinglish or
+  Hindi: Roman letters, as EditKaro wrote pop-ups before).
+- **CC0 sounds:** Kenney's interface sounds (50 files, CC0) and Freesound filtered to CC0 are free sources for more
+  starter sounds; nothing was downloaded (EditKaro's starter set stays Mixkit's, free for videos).
+
+**Found while testing: the music bed was out of place (fixed).** When a section's music starts later than 0:00 (a
+second section, an outro), the silence before it was lost on the way to the file: the music played from 0:00 and
+`bed.wav` came out shorter than the video (music from 20 s in a 120 s video: a 100 s bed, the music heard from 0:00;
+music from 0.35 s in a 9.8 s video: a 7.1 s bed). The cause: `adelay` keeps its timestamps, and `sidechaincompress`
+and the WAV writer don't turn a timestamp gap back into samples. The fix: `asetpts=N/SR/TB` after `adelay` (the
+times counted from the samples). Checked: the bed is as long as the video and each section's music is heard where
+its section is (four layouts). `preview.mix` mixes against the voice, which starts at 0:00, so its sounds were always
+in place. Test: `tests/test_polish.py`, "music that starts later stays in its place".
+
+**The choice.** All in polish: `thin_sounds` (the cap, routine whooshes first), `"drop"` on an sfx (`apply_drops` on
+the bed), `vary_repeats` in `place_sfx` and `write_sfx` (resampled with ffmpeg: `asetrate` then `aresample`, the
+pitch moves with the speed, which a 1-2 s sound doesn't mind), `change_times` / `still_stretches` (the note), and
+`editkaro/screentext.py` (the language, kept in settings.local.json). Settings: `sounds_per_min`, `vary_repeats`,
+`still_note_s`, `screen_text`.
+
+Sources: [Godot AudioStreamRandomizer](https://docs.godotengine.org/en/latest/classes/class_audiostreamrandomizer.html),
+[Web Audio API, pitch and the frequency domain](https://www.oreilly.com/library/view/web-audio-api/9781449332679/ch04.html),
+[a games developer on pitch variation](https://itch.io/post/12980845),
+[Zero-G Impact Designer review](https://musictech.com/2015/05/zero-g-impact-designer-review/),
+[the power of silence in sound design](https://krotos.studio/blog/the-power-of-silence-times-when-less-was-more-in-sound-design),
+[what makes combat hits feel heavy](https://exputer.com/features/what-makes-combat-hits-feel-heavy-action-games/),
+[sound and image mismatch (J-STAGE)](https://www.jstage.jst.go.jp/article/eizogaku/102/0/102_54/_article/-char/en),
+[how to sync sound effects](https://morphic.com/resources/how-to/how-to-sync-sound-effects-to-video),
+[pattern interrupt (glossary)](https://www.creatoressentials.com/glossary/pattern-interrupt/),
+[retention editing past minute 8](https://air.io/en/youtube-hacks/advanced-retention-editing-cutting-patterns-that-keep-viewers-past-minute-8),
+[a guide to Hinglish](https://www.milestoneloc.com/guide-to-hinglish-language),
+[Kenney UI audio (CC0)](https://www.kenney.nl/assets/ui-audio) (search summaries, 13 Dec 2026).
+
+## 27. The score and the 9.5 rule (1.7.0, 13 Dec 2026)
+
+**The question.** Step 6 of the approved 1.7.0 plan, the owner's rule: an edit scores itself out of 10 and is fixed
+until it reaches 9.5; a score per area (the cut, the sound, B-roll, the picture and graphics, the story and the
+opening, his rules); a must left caps it at 9.0; at most 3 rounds of fixes, then the honest score. Who gives the
+number, how the problems add up, and when to stop. No library to choose.
+
+**What was checked.**
+- **Who gives the number:** guidance on AI judges says categories (pass/fail, poor/good/excellent) are more reliable
+  than a 1-10 score, which is poorly calibrated (one judge's 7 is another's 5); a 2026 study found 0-10 the scale
+  where an AI judge agrees least with people; a small change in the prompt's wording moves the number. A checklist
+  added up by a fixed formula can be traced to its items. So the critic keeps choosing a kind from its fixed list
+  (must / should / could), never a number, and code adds them up. The critic is not told the score either (it would
+  pull its opinion, as the planner's reasons would).
+- **How problems add up:** translation quality is scored the same way (MQM): each error has a category and a
+  severity, weighted (minor 1, major 5, critical 10 or 25 in common versions), added up and counted per length (per
+  1000 words), and a 2024 study found the suggested weights rank systems most stably. EditKaro takes the idea with
+  gentler weights for its scale of 10: a must costs 3 points of its area, a should 1, taste nothing; half when the
+  critic isn't sure or only one critic saw a must; in a video longer than 10 minutes each costs that much per 10
+  minutes (a long video is allowed a few more small problems, as per-length counting does). The score is the six
+  areas' average, rounded down to a tenth, and at most 9.0 while a must is left (his rule). So 9.5 means no must and
+  at most about three small problems (in up to 10 minutes).
+- **When to stop:** the self-refine papers and their follow-ups agree that most of the gain comes in the first 1-3
+  rounds and then flattens, while each round costs about the same again; a 2026 paper finds a threshold rule beats a
+  fixed number of rounds. His rule is both: stop at 9.5, or after 3 rounds of fixes. Each later round looks only at
+  the pictures that changed (about 1.5k tokens a sheet), and stops by itself when nothing changed.
+
+**Measured on a real review.** The 1.4.0 critic's review of an earlier test edit (a fresh window's first try at the
+test video, which needed a lot of work: 19 problems left after its rounds, 8 of them musts) would score 5.9 before its
+fixes and 6.5 after, with B-roll at 0 (five clips of the wrong character) and his rules at 1 (his face covered on two
+punchlines): low, and saying where.
+
+**The choice.** In `critic.py`: `AREAS` (each kind in one area), `score` and `score_line`, `settle` (after every
+merge: the score, and whether the rounds are over), rounds up to 1 + `max_fix_rounds` (a later round compares with the
+one before it: `before.json`), a second look in every round but the last, `--stop`, a skip costing nothing (it goes
+against his plan or words). Four new facts from code so every area is measured: a cut inside a word (as `qa` finds it,
+now shared: `qa.cuts_inside_words`), a busy minute of sounds, music less than 6 dB under his voice, a long stretch with
+nothing new on screen; and two new kinds for the critic: a retake left in, a slow start. The storyboard shows the
+score; `post` warns under 9.5, never stops. Settings: `min_score`, `max_fix_rounds` (project.json for one video).
+
+Sources: [MQM scoring models (arXiv 2405.16969)](https://arxiv.org/html/2405.16969v1),
+[LQM, linguistically motivated MQM (arXiv 2604.18490)](https://arxiv.org/pdf/2604.18490),
+[NVIDIA: LLM-as-a-judge](https://docs.nvidia.com/nemo-platform/documentation/evaluate-models/metrics/llm-as-a-judge),
+[grading scale and human agreement (arXiv 2601.03444)](https://arxiv.org/html/2601.03444v1),
+[calibrating scores of an LLM judge (GoDaddy)](https://www.godaddy.com/resources/news/calibrating-scores-of-llm-as-a-judge),
+[Self-Refine (arXiv 2303.17651)](https://arxiv.org/pdf/2303.17651),
+[optimal stopping of self-refining models (arXiv 2608.10729)](https://arxiv.org/pdf/2608.10729),
+[GIER, gap-driven self-refinement (arXiv 2509.00325)](https://arxiv.org/pdf/2509.00325),
+[why LLM revision fails (arXiv 2607.28908)](https://arxiv.org/pdf/2607.28908) (search summaries, 13 Dec 2026).
+
+## 28. Learning from his finished edit in Resolve (1.7.0, 13 Dec 2026)
+
+**The question.** Step 7 of the approved 1.7.0 plan: after he finishes an edit in Resolve, compare his "v1" timeline
+with EditKaro's "v0" (clips deleted or swapped, zooms, text, sounds, music, the cut) and offer the patterns as rules,
+each with his yes. How can EditKaro read his finished timeline on his free Resolve 21 on Windows, reliably?
+
+**What was found.**
+- **External scripting is Studio-only now.** Resolve 21.1 moved Python scripting, and scripting from outside Resolve,
+  to the Studio version (Puget Systems' note on their benchmark; the Resolve MCP server's notes say the same). Scripts
+  run from Resolve's own Workspace > Scripts menu still work in the free version: the EditKaro button (Lua) has run
+  on his Resolve 21.2.1 on Windows since 1.1.
+- **Exporting a timeline file by hand** (OTIO, FCPXML, EDL) is extra steps for him, and the forum reports that titles
+  (Text+), zooms and positions in the Inspector and speed changes don't come through reliably in those files.
+- **Resolve 21's script hooks** (a script at the end of a render job) are new; whether the free version runs them is
+  untested, and a forum thread reports trouble with the render-end trigger. Not used.
+- **The scripting API gives everything needed** from a menu script: each track's clips (`GetItemListInTrack`), where
+  each sits (`GetStart`, `GetDuration`), which part of its file it plays (`GetSourceStartFrame`, else
+  `GetLeftOffset`), its Inspector values (`GetProperty()`: zoom, position, opacity, volume), its file
+  (`GetMediaPoolItem():GetClipProperty("File Path")`), a typed title's words (its Fusion comp's Text+ tool,
+  `StyledText`), the markers (`GetMarkers`). Resolve's Lua has no `io`, but `bmd.writefile` writes a Lua table to a
+  file (checked here with Resolve's own `fuscript`: CRLF lines, literal tabs in strings, `["end"]` for the reserved
+  word, a gap in a list as `[4] = 4`, UTF-8 kept).
+
+**The choice.** A second Lua menu script next to the button, **EditKaro save my edit** (`editkaro/resolve_save.lua`,
+installed by `export` and `resolve`): it reads his timeline (the open one, else the newest "v1 my edit") and its pair
+"v0 EditKaro - don't touch" (the same "(2)") and writes both with `bmd.writefile` into the cache folder; it changes
+nothing. `learn` reads that file with a small reader for Lua tables and compares:
+- **through the recording's own time, not timeline places:** every clip of his recording (the file, an edit copy or
+  the blurred copy, through their time maps; a part that starts inside a file) becomes a stretch of the recording, so
+  the cut is compared as kept stretches (put back: which removal it was; cut more: words, pauses, edges). His cuts
+  move everything after them; a clip's expected place in v1 follows the recording (a clip that only moved with a cut
+  has not moved), and a moment played twice (a cold open) takes the nearer copy;
+- **the other clips paired** by file and expected place: deleted, swapped (one of his at the same place), moved,
+  shorter or longer, another moment of the clip, full screen or smaller, turned off, louder or softer; his own clips,
+  titles, sounds and music; his markers;
+- **patterns, not single changes, become rules:** the same change 2-3 times or to at least half of a kind (one per
+  video for music, the logo, the outro, the TV break), the rule and its reason apart; a one-off is listed only. Every
+  rule needs his yes (the studio's way), and a rule seen again in a later video says so ("also in"), the road to "after
+  2-3 videos it edits the way I want";
+- **the test video kept aside:** `--test` writes outside the project folder, nothing goes into the history, and its
+  rules are parked until after the test.
+
+Checked on doom-team's own Resolve files (179 clips, a cold open, blurred copies, a passage moved after the goodbye):
+the same timeline twice gives no change at all, and a 1 s cut, 3 deleted sounds and every title 0.3 s earlier are found
+exactly, with one rule offered (the titles) and no false ones.
+
+Sources: [Resolve API: TimelineItem](https://wheheohu.github.io/bmd_doc/ResolveAPI/resolve_api/TimelineItem),
+[Resolve scripting README](https://resolvedevdoc.readthedocs.io/en/latest/readme_resolveapi.html),
+[timeline items](https://resolvedevdoc.readthedocs.io/en/latest/API_timeline_items.html),
+[Puget Systems: Resolve free 21.1 scripting changes](https://www.pugetsystems.com/blog/2026/09/10/how-davinci-resolve-free-v21-1-scripting-changes-affect-puget-bench/),
+[Digital Production: script hooks](https://digitalproduction.com/2026/08/25/blackmagic-adds-script-hooks-and-pre-record/),
+[forum: the render-end trigger](https://forum.blackmagicdesign.com/viewtopic.php?p=1142365),
+[a Resolve MCP server's notes on external scripting](https://github.com/samuelgursky/davinci-resolve-mcp),
+[forum: what OTIO and FCPXML carry](https://forum.blackmagicdesign.com/viewtopic.php?p=1151748) (search summaries and
+pages read, 13 Dec 2026).

@@ -7,6 +7,7 @@ One short sound per mood, plus two whooshes, written once to ~/.cache/editkaro/s
   reveal       a quick rising sparkle                       fail        a falling "wah wah"
   hype         a rising sweep                               money       a "ka-ching"
   sad          a soft low chord swelling in and out         fear        a low, uneasy hit
+  click (2)    a mouse click: a crisp press, a softer release (1.7.0: the moving graphics' button presses)
 They are plain and quiet next to a real sound library; put your own into sounds/<mood>/ for better ones.
 """
 import numpy as np
@@ -14,7 +15,7 @@ import numpy as np
 from .common import CACHE
 
 SR = 48000
-VERSION = 1
+VERSION = 2                     # 2: the click (1.7.0)
 
 
 def _t(sec):
@@ -136,10 +137,28 @@ def fear_hit(seed=4):
     return x * np.exp(-t * 1.6) * _env(len(t), 0.01, 0.6)
 
 
+def click(seed=6, gap=0.075, body=1150.0):
+    """A mouse click (1.7.0): a short bright tick (noise through a band around 2-6 kHz, gone in a few ms) with a small
+    plastic 'body' ring, and the release `gap` s later, quieter and a little higher."""
+    rng = np.random.default_rng(seed)
+    t = _t(gap + 0.06)
+    x = np.zeros(len(t))
+    for at, amp, pitch in ((0.0, 1.0, body), (gap, 0.45, body * 1.18)):
+        k = int(at * SR)
+        n = len(t) - k
+        tt = t[:n]
+        noise = rng.standard_normal(n)
+        tick = (_lowpass(noise, 6500) - _lowpass(noise, 1900)) * np.exp(-tt / 0.0012)
+        ring = _tone(pitch, tt) * np.exp(-tt / 0.006) * 0.35
+        x[k:] += amp * (tick + ring)
+    return x * _env(len(t), 0.0002, 0.01)
+
+
 SOUNDS = {'whoosh': [('whoosh-1', lambda: whoosh(0)), ('whoosh-2', lambda: whoosh(5, 0.6, 0.55))],
           'attention': [('ding', ding)], 'shock': [('boom', boom)], 'funny': [('boing', boing)],
           'reveal': [('sparkle', sparkle)], 'fail': [('wah-wah', wah_wah)], 'hype': [('riser', riser)],
-          'money': [('ka-ching', ka_ching)], 'sad': [('soft-chord', sad_chord)], 'fear': [('low-hit', fear_hit)]}
+          'money': [('ka-ching', ka_ching)], 'sad': [('soft-chord', sad_chord)], 'fear': [('low-hit', fear_hit)],
+          'click': [('click-1', click), ('click-2', lambda: click(9, 0.068, 1260.0))]}
 
 
 def folder():

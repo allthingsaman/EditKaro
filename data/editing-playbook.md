@@ -154,7 +154,7 @@ the numbers below apply.
     2 s or more, 0-4 under when alone; no lyrics under speech; change it at section changes, end it on a phrase; stop it
     as a key line lands.
 25. **Sound effects:** few, each with a reason (a joke, a reveal, a transition); never on top of a key word or the
-    punchline itself; set clearly under the voice. Risers only before a real reveal.
+    punchline itself; set clearly under the voice. Risers only before a real reveal. How many and when: rules 38-40.
 25a. **What the owner liked (his first full edit, 2026-12-12):** a small animation on a gesture or a "simp" moment
     (hearts out of hands making a heart, a soft pink glow with hearts on a line of love for a character ("Janaki
     forever!"), a beating heart where he lays a hand on his chest),
@@ -198,6 +198,34 @@ the numbers below apply.
     same way on screen (its number and name, said and shown, 3-6 s) but with different pictures, and no two items
     start alike; items about the same length, the best a little longer; a short re-hook before the last 2-3 items;
     the last item gets the strongest proof. Each item a chapter.
+
+### Moving graphics, pace and sound design (1.7.0; `docs/knowledge/cutting.md` section N, `sound.md` S2-S5)
+36. **How a graphic moves:** it comes in with an ease-out (fast, then settling) in about 0.4 s and leaves with an
+    ease-in in about 0.25 s; letters or items arrive one after another, all within half a second; not every graphic
+    with the same move or from the same side; its words at least 60 px from the frame's edge (at 1080p). EditKaro's
+    graphics already move this way (`assets/graphics/`): choose the kind and the words, never the motion.
+37. **When it comes, and the pace:** a graphic lands 0.2-0.6 s before its word (code: each kind's lead), so it is
+    there as he says it. One card for a topic that lasts the topic (a `topic` tag) beats many quick flashes. On a long
+    talking stretch, something new on screen at least every 30-45 s (a punch-in, a pop-up, a picture, a graphic; jump
+    cuts don't count): `polish --check` notes 45 s without one (settings `still_note_s`). Not where only his face
+    should speak (a sincere stretch): there the stillness is the point.
+38. **Sound timing:** a hit lands on the picture change or up to about 2 frames (80 ms) before it, never after (a
+    late sound feels disconnected; viewers notice a gap of about 0.1 s); a whoosh starts 0.2-0.6 s before and is
+    loudest on the change. Code does this: a sound starts on its word, at most 0.1 s early; a whoosh peaks 0.15 s
+    before its word (rule 33).
+39. **Drop then hit:** before the video's biggest reveal, the music stops for 0.15-0.5 s, then the hit lands in the
+    silence (`"drop": true` on that sound: code stops the music and keeps routine sounds out of the gap). Once or
+    twice a video; on every reveal it stops working. With no music under that moment, the drop is his own pause.
+40. **How many:** about 2-3 designed sounds a minute at most across the video (a study of 39 motion videos: a median
+    of 2.5 a minute), each tied to a joke landing or to something seen; busier minutes and quiet ones, never more than
+    about 5 in one minute. Code keeps the video under 3 a minute (settings `sounds_per_min`): routine whooshes go
+    first; more of Claude's own is a `--check` PROBLEM; a sound the owner asked for is never counted (`"asked": true`).
+    The same sound heard again is played slightly higher or lower and a little quieter by code, so it never sounds
+    copied. More sounds: only ones free to use (public domain, CC0: for example Kenney's interface sounds; Freesound
+    filtered to CC0) or his own; never a download without his yes.
+41. **The language of the words on screen** (pop-ups, graphics) is his choice, asked once with the first plan
+    (English, Hinglish in Roman letters, or Hindi in Devanagari) and kept: the polish input's ON-SCREEN TEXT line says
+    it. A film's title as officially written; captions follow what he said, not this.
 
 ### The amateur tells to avoid
 Music drowning the voice; clicks or silence holes at cuts; two near-identical framings across a jump; random zooms

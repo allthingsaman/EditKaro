@@ -477,9 +477,17 @@ def still(pdir, timeline, t, cache=None, base_only=False):
                     cache[path] = None
             if cache[path] is not None:
                 img.alpha_composite(cache[path])
-    for it in timeline['tracks'].get('V5') or []:      # 1.1.3: an effect: its picture at this moment
-        m = timeline['media'][it['media']]
-        if covers(it) and m.get('frames_pattern'):
+    for it in (timeline['tracks'].get('V5') or []) + (timeline['tracks'].get('V6') or []):
+        m = timeline['media'][it['media']]             # 1.1.3: an effect, 1.7.0: a graphic: its picture at this moment
+        if covers(it) and m.get('kind') == 'still':    # (a long graphic's held picture)
+            if m['path'] not in cache:
+                try:
+                    cache[m['path']] = Image.open(m['path']).convert('RGBA').resize((W, H))
+                except OSError:
+                    cache[m['path']] = None
+            if cache[m['path']] is not None:
+                img.alpha_composite(cache[m['path']])
+        elif covers(it) and m.get('frames_pattern'):
             k = min(int(m['frames_last']), int(m['frames_first']) + f - it['rec_f'])
             try:
                 img.alpha_composite(Image.open(m['frames_pattern'] % k).convert('RGBA').resize((W, H)))
@@ -501,6 +509,17 @@ def critic_list(pdir, bs):
     return out
 
 
+def critic_score(pdir):
+    """1.7.0: the critic's score for you in one line ("9.6 / 10 (the cut 10, ...)"), or None."""
+    from .critic import owner_score
+    s = owner_score(pdir)
+    if not s:
+        return None
+    rounds = max(0, int(s.get('round') or 1) - 1)
+    return s['line'] + (f" (under {s['min']:g} after {rounds} round{'s' if rounds != 1 else ''} of fixes: what needs "
+                        'you is in the list below)' if s['under'] else '')
+
+
 def write_page(pdir, timeline, bs, d):
     project = load_json(pdir / 'project.json', {}) or {}
     direction = project.get('direction') or {}
@@ -517,6 +536,9 @@ def write_page(pdir, timeline, bs, d):
         head.append(f"<b>Direction:</b> {html.escape(direction.get('name', ''))}: {html.escape(direction.get('what', ''))}")
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, then the video")
+    sc = critic_score(pdir)
+    if sc:                                              # 1.7.0: the critic's score
+        head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
     unsure = critic_list(pdir, bs)
     if unsure:                                          # 1.4.0: what the critic left for you
         head.append('<div class="how"><b>I\'m not sure about these</b> (the critic looked before you; tell Claude what '
@@ -571,6 +593,8 @@ def build(pdir, quiet=False):
     s = sig(timeline)
     save_json(d / 'beats.json', {'sig': s, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'beats': bs})
     lines = [f"B{b['n']:03d} {fmt_ts(b['t'])} {'; '.join(b['what'])} | \"{b['words'][:100]}\"" for b in bs]
+    sc = critic_score(pdir)
+    lines += [f'SCORE (the critic): {sc}'] if sc else []
     lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
     (d / 'storyboard.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     approved = load_json(d / 'approved.json', {}) or {}
@@ -587,7 +611,7 @@ def build(pdir, quiet=False):
 
 def full_edit(timeline):
     """B-roll, finishing touches or a cold open: an edit worth a storyboard (a clean cut alone isn't)."""
-    return bool(any(timeline['tracks'].get(k) for k in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3'))
+    return bool(any(timeline['tracks'].get(k) for k in ('V2', 'V3', 'V4', 'V5', 'V6', 'A2', 'A3'))
                 or any(z.get('kind') != 'jump' for z in timeline.get('zooms') or [])
                 or timeline.get('cold_open') or any(m.get('by') == 'broll' for m in timeline['markers']))
 

@@ -263,20 +263,49 @@ class EndToEnd(unittest.TestCase):
         code, log = run('polish', 'tiny', out_dir=out, **env)
         self.assertEqual(code, 0, log)
         self.assertIn('funny(1)', (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8'))
+        given = (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8')
+        self.assertIn('SOUNDS: about 3 a minute at most', given)                # 1.7.0: the budget, "drop", "asked"
+        self.assertIn('ON-SCREEN TEXT: Hinglish in Roman letters (not asked yet', given)
         lines = sorted({ln.split()[0] for ln in (pdir / 'polish' / 'polish-input.txt').read_text(encoding='utf-8').splitlines()
                         if ln[:1] == 'L' and ln[1:2].isdigit()}, key=lambda x: int(x[1:]))
-        (pdir / 'polish.json').write_text(json.dumps({
+        from editkaro import graphics
+        drawn = graphics.ready()[0]                     # 1.7.0: with the engine installed, two graphics drawn for real
+        plan = {
             'sections': [{'from': lines[0], 'to': lines[-1], 'name': 'all', 'music': 'chill'}],
             'zooms': [{'anchor': {'line': 'L3', 'say': 'Lanka'}, 'why': 'emphasis'}],
-            'sfx': [{'id': 'S01', 'anchor': {'line': 'L4', 'say': 'kahani'}, 'mood': 'funny', 'why': 'joke'}],
+            'sfx': [{'id': 'S01', 'anchor': {'line': 'L4', 'say': 'kahani'}, 'mood': 'funny', 'why': 'joke',
+                     'drop': True}],
             'text': [{'id': 'T01', 'anchor': {'line': 'L3', 'say': 'Ravan'}, 'text': 'Ravan (Ramayana)', 'kind': 'character_name'}],
-            'brand': {'logo': True, 'outro': True}}), encoding='utf-8')
+            'brand': {'logo': True, 'outro': True}}
+        if drawn:
+            plan['graphics'] = [{'id': 'G01', 'kind': 'rank', 'anchor': {'line': 'L3', 'say': 'Ravan'},
+                                 'words': {'number': '#1', 'name': 'Ravan'}},
+                                {'id': 'G02', 'kind': 'emoji', 'anchor': {'line': 'L4', 'say': 'kahani'},
+                                 'words': {'emoji': '\U0001F602'}}]
+        (pdir / 'polish.json').write_text(json.dumps(plan), encoding='utf-8')
         for args in (('--check',), ('--build',)):
             code, log = run('polish', 'tiny', *args, out_dir=out, **env)
             self.assertEqual(code, 0, log)
         tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
-        self.assertEqual([len(tl['tracks'][k]) for k in ('V3', 'V4', 'A2', 'A3')], [1, 1, 1, 1])
+        self.assertEqual([len(tl['tracks'][k]) for k in ('V3', 'V4', 'A2', 'A3')], [1, 1, 1, 2 if drawn else 1])
+        if drawn:                                       # the rank badge lifted above the pop-up; its whoosh on A3
+            self.assertEqual([x['id'] for x in tl['tracks']['V6']], ['G01', 'G02'])
+            self.assertIn('G01-s1', [x['id'] for x in tl['tracks']['A3']])
+            page = (pdir / 'polish' / 'graphics' / 'G01' / 'page' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('"y": 0.21', page)
         self.assertTrue(any(z['kind'] == 'punch' for z in tl['zooms']))
+        # 1.7.0, "drop then hit": the music stops for 0.3 s just before S01's hit, in the bed Resolve gets
+        import soundfile as sf
+        s01 = next(x for x in tl['tracks']['A3'] if x['id'] == 'S01')
+        self.assertEqual((s01['drop'], s01['label']), (0.3, 'S01 funny, drop'))
+        bed, sr = sf.read(str(pdir / 'polish' / 'music' / 'bed.wav'), always_2d=True)
+        bed = bed.mean(axis=1)
+        hit = s01['rec_f'] / 25
+        rms = lambda a, b: float(np.sqrt(np.mean(bed[int(a * sr):int(b * sr)] ** 2)))
+        self.assertLess(rms(hit - 0.24, hit - 0.03), 1e-3)
+        self.assertGreater(rms(hit - 1.2, hit - 0.5), 1e-3)
+        self.assertAlmostEqual(len(bed) / sr, tl['duration'], delta=0.05)          # the bed lasts the whole video
+        self.assertTrue(any(r.startswith('drop then hit S01: the music stops') for r in tl['polish']['report']))
         # 0.7.0: a full edit renders only after its storyboard is approved
         code, log = run('render', 'tiny', out_dir=out, **env)
         self.assertNotEqual(code, 0, log)
@@ -292,7 +321,11 @@ class EndToEnd(unittest.TestCase):
         code, log = run('export', 'tiny', '--originals', out_dir=out, **env)
         self.assertEqual(code, 0, log)
         plan = json.loads((pdir / 'resolve' / 'edit.json').read_text(encoding='utf-8'))
-        self.assertEqual(plan['video_tracks'], 4)
+        self.assertEqual(plan['video_tracks'], 6 if drawn else 4)
+        if drawn:
+            self.assertEqual(plan['video_names'][5], 'Graphics')
+            self.assertEqual(sum(1 for c in plan['clips'] if c['track_kind'] == 'video' and c['track'] == 6
+                                 and c.get('sequence')), 2)
         code, log = run('qa', 'tiny', out_dir=out, **env)
         self.assertEqual(code, 0, log)
         self.assertIn('0 to fix', log)

@@ -230,6 +230,23 @@ class MusicBed(unittest.TestCase):
             gap = level_db(x[int(11 * sr):int(13 * sr)])
             self.assertGreater(gap - under, 6.0)
 
+    def test_music_that_starts_later_stays_in_its_place(self):
+        """1.7.0: the silence before a later section's music is kept (before, it was lost on the way to the file: the
+        music played from 0:00 and the bed came out shorter than the video)."""
+        import soundfile as sf
+        with tempfile.TemporaryDirectory() as d:
+            music = Path(d) / 'music' / 'chill'
+            music.mkdir(parents=True)
+            tone(music / 'lofi.wav', 30.0, freq=220.0, amp=0.2)
+            voice = tone(Path(d) / 'voice.wav', 40.0, freq=1000.0, amp=0.0)
+            with mock.patch.object(polish, 'settings', return_value={'music_folder': str(Path(d) / 'music')}):
+                polish.build_bed([(0.0, 15.0, None), (15.0, 40.0, 'chill')], voice, Path(d) / 'bed.wav', 40.0, -21.0)
+            x, sr = sf.read(str(Path(d) / 'bed.wav'))
+            x = x.mean(axis=1)
+            self.assertAlmostEqual(len(x) / sr, 40.0, delta=0.02)
+            self.assertLess(level_db(x[int(1 * sr):int(14.5 * sr)]), -60)        # nothing before its section
+            self.assertGreater(level_db(x[int(17 * sr):int(30 * sr)]), -40)      # there in its section
+
     def test_sections_to_spans_and_no_music(self):
         rows = {'L1': (0.0, 10.0), 'L5': (40.0, 50.0), 'L6': (52.0, 60.0), 'L9': (80.0, 95.0)}
         spans = polish.music_spans([{'from': 'L1', 'to': 'L5', 'music': 'chill'}, {'from': 'L6', 'to': 'L9', 'music': None}],

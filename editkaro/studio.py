@@ -702,7 +702,9 @@ def read_rules(path=RULES):
     for ln in Path(path).read_text(encoding='utf-8').splitlines():
         if ln.startswith('## '):
             section = ln[3:].strip()
-        m = re.match(r'^- (~~)?\*\*R(\d+)\*\* (.+?)(~~)?(?: \((.*)\))?$', ln.strip())
+        m = re.match(r'^- (~~)?\*\*R(\d+)\*\* (.+?)(~~)?(?: \((\d{4}-\d\d-\d\d.*)\))?$', ln.strip())
+        if not (m and m.group(5)):            # 1.7.0: the dated origin first (a rule may end in brackets itself)
+            m = re.match(r'^- (~~)?\*\*R(\d+)\*\* (.+?)(~~)?(?: \((.*)\))?$', ln.strip())
         if m:
             out.append({'num': int(m.group(2)), 'section': section, 'text': m.group(3).strip(), 'origin': m.group(5) or '',
                         'retired': bool(m.group(1)) or section == 'Retired'})
@@ -717,8 +719,10 @@ def rules_line(pdir=None):
     return ' '.join(f"R{r['num']} {r['text']}" for r in active) or '(none yet)'
 
 
-def write_rules(rules, path=RULES):
-    head = ['# Rules EditKaro learned from you', 'Claude reads these before every decision. Edit freely: plain words are enough.', '']
+def write_rules(rules, path=RULES, head=None):
+    """head: the first lines (1.7.0: the rules `learn` keeps aside have their own)."""
+    head = head or ['# Rules EditKaro learned from you',
+                    'Claude reads these before every decision. Edit freely: plain words are enough.', '']
     body = []
     for sec in RULE_SECTIONS:
         rs = [r for r in rules if r['section'] == sec and not r['retired']]
@@ -730,7 +734,7 @@ def write_rules(rules, path=RULES):
     Path(path).write_text('\n'.join(head + body), encoding='utf-8')
 
 
-def add_rule(text, section, origin, path=RULES):
+def add_rule(text, section, origin, path=RULES, head=None):
     """A rule you approved: the next number, the date and where it came from. -> its number."""
     if section not in RULE_SECTIONS:
         raise StudioError(f'section must be one of: {", ".join(RULE_SECTIONS)}')
@@ -738,7 +742,7 @@ def add_rule(text, section, origin, path=RULES):
     num = 1 + max([r['num'] for r in rules] or [0])        # retired numbers are never used again
     rules.append({'num': num, 'section': section, 'text': text.strip(), 'origin': f"{datetime.date.today()}, {origin}",
                   'retired': False})
-    write_rules(rules, path)
+    write_rules(rules, path, head)
     return num
 
 

@@ -351,7 +351,7 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         print(f'-> {out}  ({time.time() - t_start:.0f}s)')
     from .captions import burn_wanted, write_all
     burn = burn_wanted(timeline, captions)
-    if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3')) or timeline.get('outro') \
+    if any(timeline['tracks'].get(t) for t in ('V2', 'V3', 'V4', 'V5', 'V6', 'A2', 'A3')) or timeline.get('outro') \
             or timeline.get('hold') \
             or timeline.get('cold_open') or burn or any(m.get('by') == 'broll' for m in timeline['markers']):
         from .preview import make as make_preview       # Phase 3: the B-roll and the placeholder cards

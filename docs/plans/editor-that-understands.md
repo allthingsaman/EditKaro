@@ -353,7 +353,8 @@ must agree (or one, plus a code fact).
    `broll --place` and `polish --build` (seconds: nothing is downloaded unless a new clip is needed).
 3. Only the changed stretches get new pictures; the critic checks only those.
 4. **At most 2 rounds.** Anything still open goes to you as "I'm not sure about these" with times, next to the
-   storyboard.
+   storyboard. (1.7.0, the owner's rule: a score out of 10 per area; fixed until it reaches 9.5, at most 3 rounds of
+   fixes: `docs/usage.md`, "critic".)
 
 No full render for any of this: stills and short strips only. (A saved video, as today, only when you ask.)
 

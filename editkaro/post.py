@@ -17,6 +17,8 @@ Claude writes final/post-texts.json (in the owner's language, Hinglish in Roman 
 `at` is a line of the transcript (takes.txt / transcript.txt numbers); EditKaro turns it into the time in the finished
 video (the first chapter is always 0:00; YouTube needs at least 3, each at least 10 s long). The description gets the
 chapters and credits.md's "For the video description" block (who owns the clips shown) added below it.
+1.7.0: when the critic scored EditKaro's edit under settings "min_score" (9.5), `post` says so in a line (you may have
+fixed its list in Resolve); it never stops posting.
 (Finding PostKaro and asking it for the link: copied from ClipKaro's clipper/post.py, same owner, MIT licence.)
 """
 import argparse
@@ -251,6 +253,10 @@ def kit(pdir, teaser=None):
         notes.append(f"brand {b['name']}: PostKaro picks the accounts named like it")
     elif side.exists():
         side.unlink()
+    from .critic import score_warning                     # 1.7.0: under the bar, a warning; it never stops posting
+    warn = score_warning(pdir)
+    if warn:
+        notes.append(warn)
     return out, [], notes
 
 

@@ -458,6 +458,29 @@ only one source gives.
 - Attention slumps around items 5-7 (anecdotal); a break of 10-25 s every 2-3 items (one source); a "final stretch"
   hook before the top 3; the #1 restates the criteria with the strongest proof. Countdown order is the default.
 
+## N. Moving graphics and the pace (13 December 2026, for 1.7.0)
+
+The playbook's rules 36-37 (the sound numbers are in `sound.md`, S2-S5). The motion and beat numbers come from the
+tools a second AI-editing guide installs (read only; `docs/ideas-from-ai-editor-guide-2.md`), checked against
+creator-education pages on pace.
+
+### 52. How a graphic moves.
+- Entering eases out (fast, then settling), leaving eases in (settling, then fast): an object arriving brakes, one
+  leaving speeds up. In about 0.4 s, out about 0.25 s; letters or items staggered, under 0.5 s in all (the guide's
+  motion kit).
+- Never one ease or one direction everywhere: the same move on every graphic reads as a template (the guide's kit).
+- Text at least 60 px from the frame's edge at 1080p (the guide's kit; EditKaro's `assets/graphics/ek.js` keeps it,
+  scaled by the picture's short side).
+
+### 53. When a graphic comes, and how often something changes.
+- A graphic starts 0.2-0.6 s before its word, so it is there as the word is heard (the guide's kit); one card for a
+  topic that lasts the topic, not many flashes.
+- How often something should change on screen has no platform rule; creator-education pages range from every 1.5-4 s
+  (short videos) to 5-20 s for talking heads (a camera angle, a zoom, a picture), loosening to 25-45 s once viewers are
+  hooked; one glossary warns that a fixed interval leads to over-editing. The guide's number for a long talking
+  stretch: no more than 30-45 s without any visual change. EditKaro notes 45 s (`still_note_s`) and counts a picture,
+  a pop-up, a punch-in or a graphic; a jump cut keeps the same picture of him, so it doesn't count.
+
 ## Where the sources disagree (choose with a setting, not a fixed rule)
 
 - **Gap between sentences:** zero gap with syllables touching (one YouTube editor) versus about 1/3 second (an editing trainer) versus "keep pauses for authenticity" (a retention-editing tutorial, podcast editors). This is the "tightness" dial in rule 10.
@@ -467,8 +490,13 @@ only one source gives.
 - **Zoom size:** 10-20 % (a zoom-tool guide) versus 15-25 % (another guide); the playbook keeps 110-120 %.
 - **Lists:** tease #1 early (three guides) versus "numbered lists hurt retention" (a marketing site, seen only in a search summary). The playbook teases one item, never the #1 reveal itself.
 - **Moving the subject sideways during a punch-in:** adds variety (a tutorial on hiding jump cuts) but moves the eye (eye-trace rule). Keep the shift small.
+- **How often something new on screen:** every 2-4 s (short-video advice, a channel analysis of "every 4 seconds") versus every 30-45 s or even 90-120 s for a long talking stretch (other creator pages). EditKaro only notes 45 s with nothing new (1.7.0, `still_note_s`); his face stays the main picture (rule 12a).
 
 ## Sources actually read
+
+13 December 2026 (section N, 1.7.0): the second AI-editing guide's motion and sound tools (read only, earlier that
+day); search summaries of creator-education pages on pattern interrupts and retention editing (a glossary of creator
+terms, two retention-editing guides, an agency's newsletter, a channel analysis); `docs/research.md` section 26.
 
 13 December 2026 (section M, through a research helper; 22 pages): a comedy TV picture editor's article in the editors' guild magazine; a video essayist's frame analysis of a comedy trailer (search summary); two editing-blog articles on cutting comedy; two zoom guides from editing-tool makers; a sound-effects maker's and a sound library's guides to comedy timing; two creator-tool articles (sound design; how long text stays); a video studio's comedy-editing guide; a creator network's fast-paced comedy tips; an editing-software company's comedy clip guide; an analytics firm's video on retention editing (transcript); a glossary entry on crash zooms; an encyclopedia entry on the smash cut; a comedy consultant's post on captions; a trope wiki on the record scratch; a creator-tools blog, a script-template guide and an online course on list videos; a marketing site on retention (search summary only).
 

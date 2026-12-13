@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- EditKaro 1.7.0: a title card (a team's name, a part's title): an accent bar grows, a box wipes open, a small line
+     above slides in, the title's letters rise into place, an underline draws, a light sweeps across; then it all
+     wipes away. Filled by editkaro/graphics.py: {{...}} values and the DATA object. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #card { position: absolute; left: 0; top: 0; }
+  #bar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--u) * 14); background: {{ACCENT}};
+         border-radius: calc(var(--u) * 4); transform-origin: 50% 100%; }
+  #panel { position: absolute; left: calc(var(--u) * 14); top: 0; right: 0; bottom: 0; background: {{BG_RGBA}};
+           border-radius: 0 calc(var(--u) * 14) calc(var(--u) * 14) 0; transform-origin: 0 50%; overflow: hidden;
+           box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 40) rgba(0, 0, 0, 0.35); }
+  #sweep { position: absolute; top: -20%; bottom: -20%; width: 30%; left: -40%; transform: skewX(-18deg);
+           background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.22), rgba(255,255,255,0)); }
+  #inner { position: relative; padding: calc(var(--u) * 26) calc(var(--u) * 52) calc(var(--u) * 34) calc(var(--u) * 50); }
+  #kicker { font-size: calc(var(--u) * 32); letter-spacing: 0.2em; color: {{ACCENT2}}; font-weight: 800;
+            white-space: nowrap; margin-bottom: calc(var(--u) * 6); }
+  #title { font-weight: 800; color: {{TEXT}}; white-space: nowrap; line-height: 1.08; overflow: hidden;
+           padding-bottom: 0.06em; }
+  #title span { display: inline-block; }
+  #under { height: calc(var(--u) * 8); width: 100%; background: {{ACCENT}}; border-radius: calc(var(--u) * 4);
+           margin-top: calc(var(--u) * 14); transform-origin: 0 50%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="card" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="panel"><div id="sweep"></div></div>
+    <div id="bar"></div>
+    <div id="inner">
+      <div id="kicker"></div>
+      <div id="title"></div>
+      <div id="under"></div>
+    </div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U;
+const card = document.getElementById("card");
+const title = document.getElementById("title");
+const kicker = document.getElementById("kicker");
+if (D.kicker) { kicker.textContent = D.kicker; } else { kicker.remove(); }
+const letters = EK.split(title, D.title);          // letters rise one by one; Hindi (joined letters) word by word
+
+function build() {
+  EK.fit(title, D.maxw, D.size, 30);                // the biggest size that fits, at most D.size
+  const at = EK.place(card, D);
+  gsap.set(card, { x: at.left, y: at.top });
+  const each = Math.min(0.03, 0.36 / Math.max(1, letters.length));          // all the letters in under half a second
+  const tl = gsap.timeline({ paused: true });
+  // in (entering eases out)
+  tl.fromTo("#bar", { scaleY: 0 }, { scaleY: 1, duration: 0.25, ease: "power3.out" }, 0);
+  tl.fromTo("#panel", { scaleX: 0 }, { scaleX: 1, duration: 0.42, ease: "power3.out" }, 0.1);
+  if (D.kicker) {
+    tl.fromTo("#kicker", { x: -30 * U, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 0.3);
+  }
+  tl.fromTo(letters, { yPercent: 110, opacity: 0 },
+            { yPercent: 0, opacity: 1, duration: 0.4, ease: "power3.out", stagger: each }, 0.36);
+  tl.fromTo("#under", { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: "power2.out" }, 0.8);
+  tl.fromTo("#sweep", { left: "-40%" }, { left: "120%", duration: 0.7, ease: "power1.inOut" }, 1.15);
+  // out (leaving eases in)
+  const out = {{DUR}} - 0.42;                                  // the words go first, then the box closes
+  tl.to(letters, { yPercent: -110, opacity: 0, duration: 0.16, ease: "power2.in", stagger: Math.min(0.005, each / 4) }, out);
+  tl.to(["#kicker", "#under"], { opacity: 0, duration: 0.15, ease: "power2.in" }, out);
+  tl.to("#panel", { scaleX: 0, transformOrigin: "100% 50%", duration: 0.25, ease: "power2.in" }, out + 0.12);
+  tl.to("#bar", { scaleY: 0, transformOrigin: "50% 0%", duration: 0.18, ease: "power2.in" }, out + 0.22);
+  EK.done(tl);
+}
+EK.ready(D.title + (D.kicker || ""), build);
+</script>
+</body>
+</html>

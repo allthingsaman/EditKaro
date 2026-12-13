@@ -39,6 +39,8 @@ it gets "fixed". **Fewer and right beats many.**
 | `clip_too_short` | should | a scene he describes or explains with only a flash of picture (about 5 s of explaining wants about 5 s of clip), or no picture at all |
 | `watermark` | should | burned-in subtitles, a fan channel's logo or "subscribe" over the subject |
 | `title_without_clip` | should | a film's title on screen while that film isn't |
+| `retake_left` | should | he says the same sentence twice in a row (the LINES show it): a retake left in. **Fine** when he says it was on purpose, or repeats it for effect |
+| `slow_start` | should | the video takes long to get going: more than about 15-20 s of greeting, warm-up or housekeeping before its point or its hook (a cold open counts as getting going) |
 | `random_zoom` | could | a punch-in on a line that doesn't land anything |
 | `sound_too_much` | could | a sound that may be too much (on every line, louder than the moment) |
 | `effect_idea` | could | a place where an effect would help (hearts on a "forever", a heartbeat on a crush) |
@@ -51,6 +53,10 @@ They are measurements and they are true: don't argue the numbers. For each one s
 problem **here**: `{"id": "F2", "agree": true}`, or `{"id": "F2", "agree": false, "why": "the clip is the joke: he
 says Ravan's ten heads argue and they do, on screen"}`. Agree unless you can see why it is fine in this video. Don't
 repeat a fact as one of your problems; add a problem only for what the facts don't already say.
+Some kinds only code measures, and they reach you only as facts: `cut_in_word` (must: a piece starts or ends inside a
+word), `too_many_sounds` (should: a busy minute of sound effects), `music_too_loud` (should: the music not lower under
+his voice), `nothing_new` (should: a long stretch with nothing new on screen; fine when he tells something sincere and
+only his face should speak there).
 
 ## What is not a problem
 - What the approved plan or his words asked for (his face share, a cold open, glamorous clips in a fun parody, the
@@ -87,8 +93,8 @@ repeat a fact as one of your problems; add a problem only for what the facts don
 - At most about 15 problems, the serious ones first. No word like "narrative", "cadence", "montage", "cutaway",
   "j-cut", "a-roll": plain words.
 
-## A second look, and round 2
+## A second look, and the later rounds
 - An input that says **A SECOND LOOK** shows only some pictures from a longer edit: review them exactly as above (you
   are not told what anyone else saw; don't guess).
-- An input that says **CHANGED** (round 2, the last) marks the changed pictures with `*`: review those; the others are
+- An input that says **CHANGED** (round 2 or later) marks the changed pictures with `*`: review those; the others are
   there for context.

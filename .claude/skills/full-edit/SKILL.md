@@ -17,6 +17,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 |---|---|
 | "the film is Ramayana (2026)" | project.json `"film"` |
 | "Brand: allthings" | `python run.py brand <project> allthings` |
+| "my colours: from my logo" / "from my room" / "accent #E63946" | `python run.py colours <project> --pick logo` / `--pick room` / `--accent "#E63946"` (1.7.0; kept for the brand) |
+| "words on screen in Hinglish" / "in English" / "in Hindi" | `python run.py brief <project> --screen-text hinglish` / `english` / `hindi` (1.7.0; kept for every video; "for this video only": add `--this-video`) |
 | "Hanuman: https://...", "links: ..." | project.json `"references"`: `[{"for": "Hanuman", "url": "..."}]` |
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45) |
@@ -26,6 +28,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
+| "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (1.7.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
@@ -95,8 +98,23 @@ python run.py brief <project> --check    # until no PROBLEM; it prints the plan 
 ```
 1.6.0: a `NOTE` names a heart with his hands or a hand on his chest code saw where the plan has no effect ("an effect
 (hearts) there?"): add it to `effects` when the reader confirmed the gesture, or leave it (a hint, never a must).
+**His colours (1.7.0), once per brand:** `python run.py colours <project>` (a second). When every colour comes from
+"EditKaro" (his brand has no colours yet), run `python run.py colours <project> --suggest` (seconds: his logo and his
+room) and read `colours/choices.png`. With several brands and none named for this video, the brand is asked first
+(the polish skill, step 0): put "Which channel is this video for?" in the same call.
+**The words' language (1.7.0), once:** when `brief --check` ends with an ASK ONCE line, add "Which language for the
+words on screen (pop-ups and graphics)?" (**English** / **Hinglish in Roman letters** / **Hindi in Devanagari
+letters**, the one it recommends first) to the same call. His answer: `brief <project> --screen-text
+english|hinglish|hindi` (kept in settings.local.json: never asked again). No answer: the guess from the recording,
+asked again next time.
 Show the printed message **as it is**, then ask in ONE AskUserQuestion call: "Does this plan look right?" (**Yes, start
-editing** (Recommended) / **Change something**: he types what) plus `questions`, if any. His answer:
+editing** (Recommended) / **Change something**: he types what) plus `questions`, if any, plus (when asked for above)
+"Your colours for the text and graphics?" (**From your logo** / **From your room** / **EditKaro's own (yellow)**, each
+with its codes, and the picture's full path so he can open it) and the words' language. At most 4 questions in the
+call: the plan, the colours, the language, then `questions` (decide the rest yourself and say it in `unsure`). His
+colours answer: `colours <project> --pick
+logo|room|editkaro` (after `brand <project> <name>` when he named the channel): kept for the brand, never asked again
+for it. No answer: EditKaro's own, asked again next time. His plan answer:
 
 | He says | You do |
 |---|---|
@@ -116,7 +134,11 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
 2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
    effects, sounds after the joke). 1.6.0: an effect at a line where code saw his hands needs no "where": `polish
-   --check` takes it from his hands (its YOUR HANDS line).
+   --check` takes it from his hands (its YOUR HANDS line). 1.7.0: moving graphics (the subscribe button on his
+   `{cta}`, a rank badge on a `{list_item}`, a name tag, a topic tag for a long part ...: the polish skill's
+   "graphics"); `--build` draws them (about 15 s each at 1080p, 45 s at 4K; kept when nothing changed). When the
+   input's GRAPHICS line says NOT AVAILABLE, plan none and tell him in the report how to switch them on (Node.js
+   22.19+ from nodejs.org, then "set up the graphics": `python run.py graphics --setup`, about 270 MB once).
 3. **The critic (1.4.0)**, unless he said "no critic" (settings `"critic": false`): a fresh helper looks at
    pictures of the finished edit before he does (no render), with the words said under each, and is never told why
    anything was chosen.
@@ -139,15 +161,26 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
      him (the item's `layout`), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
      Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
      praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
-   - **Round 2, the last:** `critic <project> --again` (only the pictures that changed, with their neighbours), one
-     fresh helper, `--check`. What is still open goes to his list; there is no round 3.
-   - Nothing to tell him yet: the storyboard page shows his list at the top ("I'm not sure about these", by beat).
+   - **The score and the 9.5 rule (1.7.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the
+     cut, the sound, B-roll, the picture and graphics, the story and the opening, his rules), added up by code from
+     what is still open; a must left keeps it at 9.0 at most. Under 9.5 (settings `"min_score"`) it says what to fix:
+     fix it, then `critic <project> --again` (only the pictures that changed, with their neighbours), one fresh
+     helper, `--check`; repeat while it says so, at most 3 rounds of fixes (settings `"max_fix_rounds"`). It stops by
+     itself at 9.5 (with no must left), when nothing changed, or after the last round, with the honest score; what is
+     still open goes to his list. Never tell a critic the score or what you fixed (blind, always fresh). He says
+     "enough, show me": `critic <project> --stop`.
+   - Nothing to tell him yet: the storyboard page shows the score and his list at the top ("I'm not sure about
+     these", by beat).
 4. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it"). In your
-   message, name the critic's list in a line or two (how many, the serious ones).
+   message, name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so
+   plainly and what needs him.
 5. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
 
 ## Never
 - Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit").
-- Ask more than "Does this plan look right?" and two more questions; ask what you can decide.
+- Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
+  each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.
-- Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; run a third critic round.
+- Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; start a critic round `--check` didn't
+  ask for (after 9.5, or after the last round); `--skip` a fix only to raise the score (only what goes against the
+  approved plan, his words or a clip he praised).

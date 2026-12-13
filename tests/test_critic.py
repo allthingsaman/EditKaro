@@ -120,7 +120,8 @@ class TheFacts(unittest.TestCase):
 
 
 class TheMerge(unittest.TestCase):
-    def test_check_must_needs_backing_second_look_skip_and_round_2(self):
+    @mock.patch.object(cr, 'rounds_cfg', return_value=(10.0, 1))     # 1.4.0's way (1.7.0: "min_score": 10,
+    def test_check_must_needs_backing_second_look_skip_and_round_2(self, _cfg):   # "max_fix_rounds": 1)
         with tempfile.TemporaryDirectory() as d:
             pdir, tl = made_up_edit(d)
             with mock.patch('editkaro.assets.index', return_value={'assets': {}}), \

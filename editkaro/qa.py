@@ -141,6 +141,27 @@ def path_of_url(url):
     return back(url)
 
 
+def cuts_inside_words(pdir, timeline, words=None):
+    """[(side, word, clean seconds)]: a piece of the recording (V1) that starts or ends inside a kept word (1.7.0: the
+    critic's facts use it too)."""
+    srcs = (load_json(Path(pdir) / 'project.json', {}) or {}).get('sources') or []
+    if words is None:
+        words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    fps = rate(timeline['fps'])
+    starts = [w['s'] for w in words]
+    out = []
+    for it in timeline['tracks']['V1']:
+        part = timeline['media'][it['media']].get('part', 0)
+        off = part_zero(srcs[part]) if part < len(srcs) else 0.0     # src_in/src_out are file times
+        for edge, side, f in ((it['src_in'] + off, 'starts', it.get('rec_f', 0)),
+                              (it['src_out'] + off, 'ends', it.get('rec_f', 0) + it.get('len_f', 0))):
+            lo, hi = word_range(words, edge, edge, starts)
+            w = next((w for w in words[lo:hi] if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
+            if w:
+                out.append((side, w, float(Fraction(f) / fps)))
+    return out
+
+
 def check(pdir):
     project = load_json(pdir / 'project.json', {}) or {}
     timeline = load_json(pdir / 'timeline.json')
@@ -151,7 +172,6 @@ def check(pdir):
     fail, look, ok = [], [], []
     tl_fps = rate(timeline['fps'])
     frame = float(1 / tl_fps)
-    srcs = project.get('sources') or []
     # when `cut` built the timeline (not the file's date: `export --make-copies` writes timeline.json too)
     from datetime import datetime
     try:
@@ -160,16 +180,8 @@ def check(pdir):
         built = (pdir / 'timeline.json').stat().st_mtime
 
     # 1. no cut inside a kept word
-    inside = []
-    starts = [w['s'] for w in words]
-    for it in timeline['tracks']['V1']:
-        part = timeline['media'][it['media']]['part']
-        off = part_zero(srcs[part]) if part < len(srcs) else 0.0     # src_in/src_out are file times
-        for edge, side in ((it['src_in'] + off, 'starts'), (it['src_out'] + off, 'ends')):
-            lo, hi = word_range(words, edge, edge, starts)
-            w = next((w for w in words[lo:hi] if w['s'] + INSIDE < edge < w['e'] - INSIDE and not w.get('unsure')), None)
-            if w:
-                inside.append(f"a piece {side} inside the word \"{w['w']}\" at {fmt_ts(w['s'])}")
+    inside = [f"a piece {side} inside the word \"{w['w']}\" at {fmt_ts(w['s'])}"
+              for side, w, _ in cuts_inside_words(pdir, timeline, words)]
     (fail.extend(inside[:5]) if inside else ok.append('no cut inside a word'))
 
     # 2. the saved video, clean.mp4 (0.11.0: made only when you ask, or with settings "save_video": "always"); without
@@ -262,7 +274,7 @@ def check(pdir):
             got = [len(t.findall('clipitem')) for t in tracks]
             cards = len(placeholders_needed(shown))   # 0.9.3: the purple card clips on V2 are in the files only
             want = [len(v1_pieces(shown))] + [len(shown['tracks'].get(k) or []) + (cards if k == 'V2' else 0)
-                                              for k in ('V2', 'V3', 'V4', 'V5') if shown['tracks'].get(k) or (k == 'V2' and cards)]
+                                              for k in ('V2', 'V3', 'V4', 'V5', 'V6') if shown['tracks'].get(k) or (k == 'V2' and cards)]
             if got != want:
                 fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
                             f"the timeline {' + '.join(map(str, want))}")
@@ -362,7 +374,7 @@ def polish_checks(pdir, timeline, fail, look, ok):
             fail.append(f"preview.mp4 peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
         else:
             ok.append(f"preview.mp4 (voice + music + sounds): {ms['lufs']:.1f} LUFS, peaks {ms['peak']:.1f} dBFS")
-    missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'V5', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
+    missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
                if not Path(timeline['media'][it['media']]['path']).exists()]
     if missing:
         fail.append(f"polish file(s) missing: {', '.join(missing[:5])} (python run.py polish {pdir.name} --build)")
@@ -391,7 +403,7 @@ def polish_checks(pdir, timeline, fail, look, ok):
         from .export import placeholders_needed, v1_pieces
         from .timeline import with_cold_open
         shown = with_cold_open(timeline)                # the cold open's clips are in the plan too
-        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'V5', 'A2', 'A3'))
+        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'V5', 'V6', 'A2', 'A3'))
         want += len(placeholders_needed(shown))        # 0.9.3: the purple card clips
         n = sum(1 for c in plan['clips'] if not c.get('voice'))   # 0.14.0: the cleaned voice's A1 clips come extra
         (ok.append(f"edit.json: {n} clips for the one-click build in Resolve") if n == want else

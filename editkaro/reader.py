@@ -63,9 +63,9 @@ MARKS = {
     'sarcasm': 'a cheeky aside or sarcasm: the face, a corner picture or a meme, never a full-screen clip',
     'sincere': 'heartfelt or serious: the face, no clip, a calmer pace',
     'explanation': 'explains something that can be shown: a clip for the whole explanation, showing what is said',
-    'list_item': 'an item of a list or ranking ("number 3: the war scene"): the number on screen',
+    'list_item': 'an item of a list or ranking ("number 3: the war scene"): the number on screen (a rank graphic)',
     'shows': 'shows something to the camera (a phone, a poster): the face and the thing stay in the picture',
-    'cta': 'asks to like, subscribe or comment: the face',
+    'cta': 'asks to like, subscribe or comment: the face, with the subscribe / like button graphic',
 }
 NEEDS = ('scene', 'mood', 'picture')
 PART_MIN = 15.0                   # a part for one reader: 15 minutes of the clean cut (and 20 s over the edge)

@@ -533,6 +533,25 @@ space first (ask Claude "what would a clean-up delete?" for an older project).
 (Without Claude: `python3 run.py final <project>` in the EditKaro folder does the same. Exported somewhere else?
 `python3 run.py final <project> --file "<path to your export>"`.)
 
+### 8.3 Let EditKaro learn from your changes (1.7.0)
+
+After the export, one more click teaches EditKaro how you like your edits:
+
+1. With your finished timeline open ("v1 my edit", or the copy you exported): **Workspace → Scripts → EditKaro save my
+   edit**. It reads your timeline and EditKaro's "v0 EditKaro - don't touch" next to it and saves both in a small
+   file for EditKaro (in EditKaro's cache folder, `resolve-snapshots`). It changes nothing in Resolve; Workspace →
+   Console says what it saved.
+2. Tell Claude **"learn from my edit"** (or `python run.py learn <project>`). EditKaro compares the two: the bits of
+   your recording you put back or cut more, the zooms you took out or changed, the clips you deleted, swapped, moved
+   or trimmed, louder or softer sounds, your notes (markers), and what you added yourself (clips, titles you typed,
+   sounds, music).
+3. When you did the same thing several times (deleted most sound effects, moved every title a bit earlier ...),
+   Claude offers it as a rule, one at a time. Only your yes adds it to `rules.md`, and every later edit follows it. A
+   change you made once is listed, never made a rule.
+
+The script comes with the EditKaro button (`export` and `resolve` put it there; not in the Scripts menu yet: restart
+Resolve once). Settings `"learn": false` stops the reminders.
+
 ---
 
 ## 9. When something goes wrong

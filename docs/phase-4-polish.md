@@ -105,6 +105,8 @@ output/<project>/
 | **V3** (text and overlays) | text pop-ups and the logo, as transparent PNG images |
 | **A2** (music) | the music bed (one pre-ducked file by default; see section 3.5) |
 | **A3** (sound effects) | every sound effect, trimmed, at its moment |
+| **V5** (effects, 1.1.3) | an animation over the picture (hearts out of your hands): see 3.15 |
+| **V6** (graphics, 1.7.0) | moving graphics: a subscribe button that gets clicked, a name tag, a rank badge ...: see 3.18 |
 | Purple markers | only when you ask the style check for suggestions: "B-roll suggested here (style check)" |
 | A new colour, if needed | proposal: **green = "do this by hand"**, used only where a setting can't travel to Resolve and a note is the fallback. Added to the colour list in the docs only if the Resolve test (section 3.13) shows it is needed |
 
@@ -178,6 +180,7 @@ L103  5:21.3-5:24.9  "VFX dekh ke toh main hi confuse ho gaya."            G3 5:
 | `effects` (1.1.3) | a small animation over the picture, on its own track (V5): see 3.15 |
 | `voice` (1.1.3) | your voice turned down (or up) from a word to the end, or to an `"until"` word: see 3.16 |
 | `sfx` `"start"` (1.1.3) | `"start": "E01"`: the sound starts with that effect (not with its loudest point on the word) |
+| `graphics` (1.7.0) | moving graphics, on their own track (V6): see 3.18 |
 | `anchor` | as in Phase 3: words, not seconds, so everything stays in place when the cut changes |
 
 ### 2.6 What Phase 4 adds to `timeline.json`
@@ -314,7 +317,9 @@ everything again with no Claude usage.
   sounds and too loud for punchy ones.
 - **Ducked under your words (0.6.0):** where a sound overlaps your speech, it is turned down 6 dB for
   those words (with 30 ms ramps), built into its file.
-- **Variety:** the same file is not used twice in a row, and each mood rotates through its files.
+- **Variety:** the same file is not used twice in a row, and each mood rotates through its files. 1.7.0: a file
+  heard again plays slightly higher or lower and a little quieter (section 3.19).
+- **How many (1.7.0):** about 3 a minute at most across the video; routine whooshes are left out first (section 3.19).
 - **For Resolve:** each sound is saved trimmed, with its loudness built into the file
   (`polish/sfx/S08.wav`), so the level is right whatever Resolve keeps.
 
@@ -337,6 +342,11 @@ everything again with no Claude usage.
   ducked. It imports everywhere. The catch: if you move cuts in Resolve, the ducking no longer matches;
   run `polish --build` again after re-cutting in EditKaro, or adjust the music by hand in Resolve. The
   separate tracks stay in `polish/music/` if you prefer to lay them yourself.
+- **In its place (fixed in 1.7.0):** music that starts after 0:00 (a second section, the outro) used to lose the
+  silence before it: it played from 0:00 and the bed was shorter than the video. Now the bed is always as long as
+  the video, each section's music where its section is.
+- **Drop then hit (1.7.0):** the music stops for a moment just before a reveal's sound (section 3.19), written into
+  `bed.wav`.
 
 ### 3.6 Text pop-ups
 
@@ -348,12 +358,16 @@ everything again with no Claude usage.
   never stays over his face after the clip it names has gone. Settings `titles_follow_footage`: `false` = the card's
   length from the word, as before.
 - **The words:** Claude writes the exact text and spelling (film titles as officially written; Hindi
-  names in Roman or Devanagari letters, as you prefer: a line in your preferences, `CLAUDE.local.md`).
+  names in Roman or Devanagari letters, as you prefer: a line in your preferences, `CLAUDE.local.md`). 1.7.0: in the
+  language you chose once for the words on screen (English, Hinglish in Roman letters, Hindi in Devanagari; section
+  3.19).
 - **The look:** ClipKaro's fonts and look, or **your brand font** (0.6.0: a `.ttf` / `.otf` in the brand
   folder's `fonts/`, a Bold one first, or settings `brand_font`; Hindi text keeps Poppins when your font has
   no Hindi letters, checked letter by letter); inside the safe area (a margin from the frame's edges, so
   nothing is cut off on any screen); placed away from your face (YuNet's
   face box) and away from text already in the B-roll (found with OCR).
+- **The colours (1.7.0):** your brand's (`colours.json` in its folder: the box, the words, the accent bar), else
+  EditKaro's own (white words, a dark box 80 % solid, a yellow bar). `python run.py colours` (docs/usage.md).
 - **For Resolve:** each pop-up is a transparent PNG image on V3, so it travels in any timeline format.
   The little "pop" animation (growing from 80 % to 100 % in 0.15 s) is in the MP4 only; in Resolve the
   text appears without it unless the scale keyframes survive (section 3.13).
@@ -532,6 +546,104 @@ soundtrack ends."
   (`{"until": "<sound id>"}`), or for `{"s": seconds}` (at most 15 s). It is a short silent clip on V1 after the last
   frame (before an outro): in Resolve a normal clip you can shorten or delete. A B-roll or text on screen at the very
   last frame isn't in the held picture.
+
+### 3.18 Moving graphics (1.7.0)
+
+The owner's approved plan for 1.7.0: "motion graphics, about 10 kinds", in his colours (`colours`, 1.7.0) and his
+brand's font. Each graphic is a small web page (`assets/graphics/<kind>.html`, with `ek.js` for the placing and
+fitting they share) that the graphics engine plays frame by frame into see-through pictures (`editkaro/graphics.py`;
+the engine and why it was chosen: `docs/research.md`, section 25).
+```json
+"graphics": [{"id": "G01", "kind": "nametag", "anchor": {"line": "L12", "say": "Dara Singh"},
+              "words": {"name": "Dara Singh", "role": "Hanuman, Ramayan (1987)"}, "why": "first time he is named"},
+             {"id": "G02", "kind": "topic", "anchor": {"line": "L40", "say": "ab baat karte"},
+              "words": {"kicker": "PART 2", "text": "RAVAN'S LANKA"}, "until": {"line": "L88", "say": "yahi tha"}},
+             {"id": "G03", "kind": "subscribe", "anchor": {"line": "L120", "say": "subscribe"}}]
+```
+
+| Kind | What it shows | Its words (most letters) | Length | Where |
+|---|---|---|---|---|
+| `subscribe` | the button rises, a pointer clicks it (SUBSCRIBED), then the bell rings; two clicks heard | label 14, done 16 | 3.4 s | bottom middle |
+| `like` | a like button (`"mode": "comment"`: a comment one) clicked, it fills and pops; a click heard | label 16 | 2.8 s | bottom middle |
+| `title` | a title card, letter by letter, an underline; a whoosh | title 32, kicker 24 | 3.6 s | bottom left, with padding |
+| `nametag` | a person's name and what they are (only when you ask: a name is a plain text pop-up by default) | name 28, role 36 | 3.4 s | bottom, away from the face |
+| `rank` | a list's number on a badge, its name beside it; a whoosh | number 4, name 28, sub 36 | 3.4 s | bottom, away from the face |
+| `stat` | a number that counts up, what it is above it, a bar (`"bar"`: 0-1) | value 14, label 28, prefix 3, suffix 8 | 3.2 s | the side away from the face |
+| `quote` | a quote mark, the words one by one, who said it | text 90, by 30 | 4 s | the side away from the face, up to it |
+| `topic` | a small tag while a part lasts (`"until"` its last words) | kicker 16, text 30 | to `until` | a top corner |
+| `mark` | a hand-drawn circle, arrow or underline (`"shape"`) at `"where": [x, y]` | label 20 | 2.4 s | where asked |
+| `emoji` | one emoji pops beside the face, small ones float up | emoji | 2.2 s | beside the face |
+| `divider` | a band sweeps across with a new part's name; a whoosh | kicker 16, text 28 | 2.6 s | across the lower part |
+| `behind` | 1-3 big words behind his head, the letters rise in; a whoosh | text 16 | 3 s (2-6) | across the middle, behind him |
+
+- **When:** a graphic starts a moment before its anchor's first word (0.1-0.4 s by kind: it lands as he says it; a
+  `topic` starts on its word). `"dur"` changes the length within the kind's range (`graphics --list`); only a `topic`
+  takes `"until"`.
+- **Where:** code places it from the face it finds in that piece (the face's centre, the same as for the zooms):
+  the bottom ones on the side away from the face, lifted above the logo on the logo's side and above a text pop-up
+  showing at the same time; the side ones wrap their words so they stop short of the face. `"side": "left" |
+  "right"` overrides. A vertical video: high up and centred, clear of the apps' buttons and the captions.
+- **Sounds:** a click at each press (subscribe: two; like: one), quiet enough never to cover his words (`click` in
+  the sound levels: its peak about 9 dB under full scale, 3 dB lower under a word; 1.7.0, the owner: "Not that much
+  that it cut my main thing which I am telling, but there is still a decent amount of click sound"); a whoosh on a
+  title, a rank badge and a band, loudest as it moves. They go to A3 with the other sounds (ids `G01-s1` ...).
+- **The check:** an unknown kind, a missing or too long word, a word the kind doesn't have, a length out of its range,
+  a mark without `"where"`, and two graphics at the bottom (or at the side) at the same time are PROBLEMs. More than
+  two subscribe / like asks in a video, more than 3 graphics a minute, and an engine that isn't installed are NOTEs.
+- **Drawing:** about 15 s per graphic at 1080p 30 fps, about 45 s at 4K 60 fps. Each is kept in
+  `polish/graphics/<id>/` with a fingerprint of everything it depends on (its words, size, colours, font, the page):
+  a `polish --build` after a change to the cut draws nothing again unless its words or look changed. A long `topic`
+  is drawn short (its arrival, one held picture, its leaving), so a 5-minute tag costs as much as a 4-second one.
+- **In Resolve:** each run of pictures comes in as one clip on V6 "Graphics" (as the effects do since 1.1.3); a long
+  topic's held picture is a still between its two runs. timeline.xml and timeline.otio get the same animation as a
+  see-through .mov (ProRes 4444). The storyboard, the critic's pictures and a saved video show them.
+- **Without the engine** (no Node.js 22.19+, or `graphics --setup` not run): the build says so and leaves them out;
+  the rest of the edit is the same.
+- **Words behind his head** (`behind`): the words are drawn big across the middle of the picture, then his outline
+  is cut out of them picture by picture, so he stands in front of them. The outline comes from the model that blurs
+  the room behind him (1.1.5; nothing new to download), in each piece's zoom. The words' colour is chosen to read on
+  the wall behind them (the first of the accent, the words' colour, the second accent and the box colour with a
+  contrast of at least 3 to 1 there). They sit just above his eyes, so his face stays clear. It costs about 1.5-2
+  minutes per moment at 4K 60 fps (40 s at 1080p 30 fps), kept like the others between builds (in
+  `polish/graphics/<id>/cut/`). Under B-roll it is a PROBLEM (`--check`: he must be on screen). If the model can't
+  run, the build prints a `!` line and leaves that one out; the rest of the edit is the same.
+
+### 3.19 Sound, pace and the words' language (1.7.0)
+
+Step 5 of the approved 1.7.0 plan (the playbook's rules 36-41; why: `docs/research.md`, section 26).
+```json
+"sfx": [{"id": "S07", "anchor": {"line": "L88", "say": "Ravan"}, "mood": "reveal", "why": "the big reveal",
+         "drop": true},
+        {"id": "S08", "anchor": {"line": "L95", "say": "yahan"}, "mood": "funny", "why": "he said: add a sound here",
+         "asked": true}]
+```
+- **How many sounds:** about 3 a minute at most across the video (settings `sounds_per_min`; `0` = no cap), never
+  more than 5 in one minute. Counted as the ear hears them: a button's two clicks are one, a song played whole is
+  none. The build leaves the routine sounds out first, from the most crowded spot: the whooshes on B-roll entries,
+  then a graphic's entry whoosh (the graphic still comes in, silently); a sound Claude chose and a button's click
+  never. More of Claude's own sounds than the cap allows is a `--check` PROBLEM; a minute with more than 5 a NOTE. A
+  sound the owner asked for (said while recording, or in a message) is `"asked": true` and never counted. The
+  build's report says how many whooshes were left out and which.
+- **Drop then hit:** `"drop": true` (0.3 s) or the seconds (0.15-0.5) on a reveal's sound: the music fades out in
+  40 ms that long before the sound starts and comes back with it in 10 ms, written into `polish/music/bed.wav`; a
+  routine whoosh ringing into the gap is left out, and one of Claude's own there is reported. Once or twice a video
+  (`--check` notes a third). No music there: the report says so, and only the hit plays. A song played whole can't
+  have one.
+- **A sound heard again:** its second, third ... use plays at 1.03, 0.97, 1.045, 0.955 times the speed (pitch with
+  it: about half a semitone up or down) and 1, 0.5, 1.5, 0.5 dB quieter, never louder, built into its file (Resolve
+  gets it). The timeline uses the length as played. Settings `vary_repeats: false`: as before.
+- **Nothing new on screen for 45 s:** `--check` notes each stretch of the video longer than that with no clip
+  coming or going, no pop-up, no punch-in (or its end), no graphic, no effect and no dip to black (jump cuts don't
+  count), with a hint (a punch-in on its strongest line, a pop-up, a topic tag); the build's report measures it again
+  on what was laid. A NOTE, never a must: a sincere stretch may stay on his face. Settings `still_note_s` (`0` =
+  never).
+- **The words' language:** English, Hinglish in Roman letters, or Hindi in Devanagari: asked once with the first
+  plan (`brief <project> --screen-text hinglish`, kept in `settings.local.json`; `--this-video` for one video). The
+  polish input's ON-SCREEN TEXT line tells Claude; `--check` stops Devanagari letters in a pop-up or a graphic when
+  his answer is Roman letters (a NOTE while it is only a guess from the recording), and notes English letters when
+  he chose Devanagari (a name or a title may stay). Captions are not touched: they follow what he said
+  (`captions_script`).
+- **The polish input** also has a SOUNDS line: this video's budget, "drop" and "asked".
 
 ---
 
