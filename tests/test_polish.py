@@ -143,7 +143,7 @@ class SoundEffects(unittest.TestCase):
         cat.append({'path': '/s/boom.mp3', 'mood': 'shock', 'length': 4.0, 'peak': 0.5, 'norm_db': 0.0})
         cues = [(5.0, 'funny', 'joke', 'S1'), (5.3, 'funny', 'too close', 'S2'), (9.0, 'funny', 'joke', 'S3'),
                 (12.0, 'shock', 'reveal', 'S4'), (14.0, 'nothing', 'no files', 'S5'), (0.2, 'shock', 'at the start', 'S6')]
-        got = polish.place_sfx(cues, cat)
+        got = polish.place_sfx(cues, cat, onset='peak')                     # the old timing (settings "sound_onset")
         ids = [g['id'] for g in got]
         self.assertEqual(ids, ['S6', 'S1', 'S3', 'S4'])                        # too close and no-file moods skipped
         s1 = next(g for g in got if g['id'] == 'S1')
@@ -155,6 +155,20 @@ class SoundEffects(unittest.TestCase):
         self.assertEqual((s6['start'], s6['offset']), (0.0, 0.45))              # the lead-in is skipped at 0:00
         quiet = polish.place_sfx(cues, cat, quiet_parts=[(8.0, 13.0)])
         self.assertNotIn('S3', [g['id'] for g in quiet])
+
+    def test_a_sound_starts_on_its_word_as_clipkaro_does(self):
+        """1.3.0: a mood sound starts at most 0.1 s before its word (ClipKaro's v2.7 timing): a slow sound no longer
+        starts seconds early and gives the joke away; a whoosh still peaks just before its word."""
+        cat = [{'path': '/s/trombone.mp3', 'mood': 'funny', 'length': 3.0, 'peak': 1.4, 'norm_db': 0.0},
+               {'path': '/s/boing.mp3', 'mood': 'shock', 'length': 1.0, 'peak': 0.04, 'norm_db': 0.0},
+               {'path': '/s/whoosh.mp3', 'mood': 'whoosh', 'length': 1.0, 'peak': 0.5, 'norm_db': 0.0}]
+        got = {g['id']: g for g in polish.place_sfx([(10.0, 'funny', 'joke', 'S1'), (20.0, 'shock', 'reveal', 'S2'),
+                                                     (30.0, 'whoosh', 'entry', 'W1'),
+                                                     (40.0, 'funny', 'riser', 'S3', None, 'peak')], cat)}
+        self.assertAlmostEqual(got['S1']['start'], 10.0 - polish.SFX_ONSET_LEAD)   # not 1.55 s early
+        self.assertAlmostEqual(got['S2']['start'], 20.0 - 0.04)                   # a hit lands on the word
+        self.assertAlmostEqual(got['W1']['start'], 30.0 - polish.SFX_LEAD - 0.5)  # a whoosh peaks into the word
+        self.assertAlmostEqual(got['S3']['start'], 40.0 - polish.SFX_LEAD - 1.4)  # "align": "peak" on request
 
     def test_level_by_loudness_under_the_voice(self):
         loud = {'path': '/s/a.wav', 'mood': 'shock', 'length': 1.0, 'peak': 0.1, 'norm_db': 1.0, 'max_m': -10.0}

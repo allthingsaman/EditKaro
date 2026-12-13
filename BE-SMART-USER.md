@@ -29,8 +29,8 @@ A clean recording needs less fixing, less deciding, less usage.
 
 | You want | Say | What happens | Claude usage |
 |---|---|---|---|
-| **Just remove the mistakes** | "edit this video: (path)" | The clean cut: retakes, stumbles, long pauses out. Resolve opens with it. | **lowest** (Claude reads only a short list of likely mistakes, not your whole transcript) |
-| **The full pro edit** | "edit the whole video: (path)" | Clean cut, then a direction and an opening to pick, B-roll, zooms, text, sounds, music if it fits, a storyboard to approve, then Resolve. | **highest** (B-roll is most of it) |
+| **Just remove the mistakes** | "just remove the mistakes: (path)" (or "edit this video", then pick it) | The clean cut: retakes, stumbles, long pauses out. Resolve opens with it. | **lowest** (Claude reads only a short list of likely mistakes, not your whole transcript) |
+| **The full pro edit** | "edit the whole video: (path)" | Clean cut; Claude looks at you line by line and shows a short plan for your yes (1.3.0); then B-roll, zooms, text, sounds, music if it fits, a storyboard to approve, then Resolve. | **highest** (B-roll is most of it; the plan adds a little, and saves usage when it catches a wrong direction early) |
 | Only pictures of what you name | "add B-roll" (after the clean cut) | Trailers, scenes, pictures of what you talk about; purple cards where nothing was found. | high |
 | Only zooms, text, sounds | "polish it" | No B-roll search: much lighter than the full edit. | low-medium |
 | Your own style, learned once | "make the style card" | Measures how the channels you like edit; every later video follows it. | once per set of channels, not per video |
@@ -54,8 +54,10 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 
 ## 3. Edit like a pro
 
-1. **Pick the direction and the opening** when Claude offers them: "tight and punchy" vs "a calm conversation"
-   changes how short the pauses are and how many zooms and sounds. A **cold open** (a strong line from later, played
+1. **Read the plan, then say "yes, start"** (1.3.0): a minute of your time before the expensive part. Correct what it
+   got wrong ("1:35 is just a joke", "open with the Hanuman line"): every later step follows it. (With "no plan, just
+   edit": **pick the direction and the opening** when Claude offers them: "tight and punchy" vs "a calm conversation"
+   changes how short the pauses are and how many zooms and sounds.) A **cold open** (a strong line from later, played
    first) is the pro hook for reviews.
 2. **Approve the storyboard by beat number:** "Beat 7: no zoom", "Beat 12: another clip". Change only what's wrong:
    the rest stays, and nothing is searched again.
@@ -110,8 +112,11 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 
 | Say | When |
 |---|---|
-| "edit this video: (path)" / "edit these, part 1 first: (path) (path)" | Start |
-| "edit the whole video: (path)" | The full pro edit |
+| "edit this video: (path)" / "edit these, part 1 first: (path) (path)" | Start (Claude asks once: just the mistakes out, or the full edit?) |
+| "just remove the mistakes: (path)" | The clean cut, no question |
+| "edit the whole video: (path)" | The full pro edit (a link works too: "edit the whole video: https://...") |
+| "it's a funny parody" · "keep my face most of the time" · "real movie scenes" · "fast and punchy" · "cold open" | With the request: followed in the plan |
+| "yes, start" · "theek hai, start karo" · "change: ..." · "no plan, just edit" | The plan before a full edit (1.3.0) |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

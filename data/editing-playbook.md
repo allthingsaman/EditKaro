@@ -175,6 +175,30 @@ the numbers below apply.
     or a Colour Space Transform, variable frame rate made constant. Free Resolve can't remove noise or flicker (Studio
     only): that happens before Resolve, or not at all.
 
+### Funny moments, parody and lists (1.3.0; `docs/knowledge/cutting.md`, section M)
+29. **Plan around the reader's marks** (`{setup}`, `{punchline}`, `{sarcasm}` at the end of a line, approved with the
+    plan), not around every playful line. A few big laughs beat many small ones: not every joke gets a zoom and a
+    sound.
+30. **Setup to punchline: tight, and his face on the punchline.** Nothing between the setup and the punchline (no
+    clip, no text that gives it away); never leave his face before the punchline is fully said; a pop-up never shows
+    the punchline's words before he says them. "Two frames can make the difference between funny and not funny."
+31. **After the punchline, move on.** Its natural beat stays (`keep_pauses` only when the joke needs a pause); no
+    added pause. An awkward or cringe beat is the exception: 1-2 s of silence before any sound.
+32. **A punch-in on a punchline snaps in** on the word (rule 15's size) and holds 3-4 s or to the end of the sentence;
+    on the payoff, never on a fixed beat, not every joke the same way. A serious line gets a slow push instead.
+33. **A joke's sound comes as it lands, never before:** a sound starts on the word it is anchored on, at most 0.1 s
+    early (ClipKaro's timing; the owner, 2026-12-13: "Clipkaro already doing that perfectly"). For a joke, anchor it
+    on the first word after the punchline, so it plays in the beat and the punchline's last words stay clear; a shock
+    or a reveal on its own word. One sound per gag. Only whooshes and risers build up into their word (`"align": "peak"`, rule 25). Test:
+    take half of them out; if it's as funny, they weren't needed.
+34. **Sarcasm and asides keep the face:** a corner picture, a quick zoom or a deadpan hold, not a full-screen clip.
+    A "contradiction cut" (he says "I'd never ...", the next picture shows it happening) when that footage exists.
+    Never explain a joke with text.
+35. **Lists and rankings ("my top 6"):** item 1 (or a tease of the best) inside the first 30 s; every item opens the
+    same way on screen (its number and name, said and shown, 3-6 s) but with different pictures, and no two items
+    start alike; items about the same length, the best a little longer; a short re-hook before the last 2-3 items;
+    the last item gets the strongest proof. Each item a chapter.
+
 ### The amateur tells to avoid
 Music drowning the voice; clicks or silence holes at cuts; two near-identical framings across a jump; random zooms
 and shakes; decorative B-roll unrelated to the words; many fonts, typos, text too fast; one tempo all through; a long

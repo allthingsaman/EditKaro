@@ -302,9 +302,12 @@ everything again with no Claude usage.
 - **Routine whooshes** (code): on the card's share of B-roll entries (for example 7 in 10), more often
   on fast cuts, never on inserts that play the film's own sound.
 - **Mood sounds** (Claude): only where `polish.json` puts them.
-- **Placement (0.6.0):** the sound's loudest point lands **0.15 s before** the cue word, so it never
-  hides the word (it used to land on it); at most 2.5 s long (it fades out); never two sounds within 0.5 s;
-  never during your rules' quiet parts (for example the verdict).
+- **Placement (1.3.0, ClipKaro's timing):** a mood sound **starts on its cue word, at most 0.1 s early**, so a slow
+  sound (a trombone, a cheer) no longer starts a second or more before a joke and gives it away (the owner: "Clipkaro
+  already doing that perfectly"); a whoosh (and a sound with `"align": "peak"`, a riser) still puts its loudest
+  point **0.15 s before** the word (0.6.0), so it never hides it. For a joke, anchor the sound on the word after the
+  punchline (playbook rule 33). Settings `"sound_onset": "peak"`: every sound as before 1.3.0. At most 2.5 s long (it
+  fades out); never two sounds within 0.5 s; never during your rules' quiet parts (for example the verdict).
 - **Level by loudness, not by peak (0.6.0):** each sound's loudest moment is measured as the ear hears it
   (momentary loudness), then set below your voice (-14 LUFS): whooshes 11 dB under it, sad and fear sounds
   8 dB, the rest 6 dB; never above -3 dBFS at its peak. The old peak-based levels were too quiet for soft
@@ -520,8 +523,8 @@ soundtrack ends."
          "file": "directed-by-weide.wav", "align": "start", "whole": true}],
 "hold_end": {"until": "S10"}
 ```
-- **`"align": "start"`** on a sound: it starts on its word (music, a meme song), instead of its loudest point just
-  before the word (the usual, `"peak"`).
+- **`"align": "start"`** on a sound: it starts exactly on its word (music, a meme song); `"peak"`: its loudest point
+  just before the word (a whoosh, a riser); without it a sound starts on its word, at most 0.1 s early (1.3.0).
 - **`"whole": true`:** the whole sound plays (at most 20 s), not only its first 2.5 s, **as loud as a song** (1.1.5,
   "the soundtrack is not audible"): 1 LU under the voice (about -15 LUFS) with its peaks held under -1.5 dB by a
   limiter, where an effect sits 6 LU under it.
@@ -631,7 +634,8 @@ All tests run without internet and without the speech model.
 
 - **Zooms:** levels rotate as in ClipKaro; no zoom under full-screen B-roll; the face box stays inside
   the frame at every zoom; `max_zoom` respected for 1080p and 4K sources.
-- **Sound effects:** the loudest point lands on the cue within 1 frame; the mood's loudness is applied;
+- **Sound effects:** a mood sound starts on its cue (at most 0.1 s early), a whoosh's loudest point lands before it,
+  within 1 frame; the mood's loudness is applied;
   no two sounds within 0.5 s; no sound in a quiet part named by a rule.
 - **Ducking:** a made-up voice (tone bursts) and made-up music: the music is at least 6 dB lower while
   the voice plays than in the gaps.

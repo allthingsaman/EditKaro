@@ -9,7 +9,14 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 ## What to tell Claude
 | You say | What happens |
 |---|---|
-| "edit this video: /home/me/Videos/ramayana raw.mp4" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
+| "edit this video: C:\Videos\ramayana raw.mp4" | 1.3.0: Claude starts writing down your words and asks once: "Just take the mistakes out, or the full edit?" |
+| "just remove the mistakes: (path)" / "clean cut: (path)" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
+| "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the storyboard, and after your "approved" Resolve opens with the edit |
+| "edit the whole video: https://youtu.be/..." | a link instead of a file: downloaded first, then the same (your own video is never sent to any outside service) |
+| "it's a funny parody" · "keep my face most of the time" · "cute and behind-the-scenes clips" · "fast and punchy" · "cold open" · "no music" (with the request) | 1.3.0: kept word for word (project.json `"wishes"`) and followed in the plan |
+| "yes" / "yes, start" / "theek hai, start karo" | 1.3.0: your yes to the plan: the edit goes on (`brief --approve`) |
+| "change: open with the Hanuman line" / "1:35 is just a joke" / "Ram: only trailer clips" | 1.3.0: the plan changes there; a big change is shown again |
+| "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
@@ -30,7 +37,6 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card, in Resolve through the EditKaro button |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, `todo.md` for what wasn't found (never guessed; a purple card in Resolve) and `credits.md` |
-| "edit the whole video" / "full edit" | the clean cut, then 3 directions and 3 openings to pick from, B-roll and polish, the storyboard page, and after your "approved" Resolve opens with the edit |
 | "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: on to Resolve / that beat changes and a new storyboard is made / to Resolve without it |
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
@@ -356,6 +362,30 @@ goes to PostKaro too, so it posts to the matching accounts.
 downloads 33 free starter sounds when none of your folders has any (`python run.py sounds starter` gets the ones
 missing; a sound you delete stays deleted). A mood your folder lacks gets EditKaro's simple built-in sound.
 
+### read and brief: the plan before a full edit (1.3.0)
+```
+python run.py read <project>                   # a picture of you per line + the marks code measures, for the reader
+python run.py read <project> --check           # joins the readers' parts, checks read/reader.json, a short summary
+python run.py brief <project> --check          # checks brief.json and prints the plan message
+python run.py brief <project> --approve --note "theek hai, start karo"   # your yes (your words kept)
+python run.py brief <project> --status         # no plan / written / approved / changed after your yes
+```
+**read** looks at your own recording: one picture of you for every line you say (your face and hands, cropped from
+the frame, at the line's loudest word; a long line one more every 5 s; a laugh its own; one every 20 s where no line
+is), 21 on a sheet (`read/sheet-NN.jpg`). Next to each line's words code writes what it can measure for free:
+`[laughter 1.2 s]`, `[louder +2.0 dB]` (among the loudest tenth of your lines around there), `[pause 0.9 s before]`,
+`[fast]` / `[slow]`, `[looks away]` / `[no face]`. A 10-minute video: about 100 pictures, under a minute, about 6 sheets
+for Claude to read (about 1.5k tokens each). The **reader** helper reads them with the words and writes
+`read/reader.json`: what the video is and its mood, a mark on the lines that need one (a scene you describe, someone you
+introduce, a joke's setup and punchline, sarcasm, a sincere moment, an explanation, a list item ...), the openings worth
+offering, every person and film with what each moment needs (that exact scene, or footage in the video's mood), your
+gestures, what it is unsure about. Nothing is sent anywhere.
+**brief**: Claude writes `brief.json` from it, with your wishes and preferences, and shows it to you as a short message
+before the B-roll search, the downloads and the polish (the expensive part). Your yes sets the direction and the
+opening (as `storyboard --pick` did) and keeps your words; the B-roll planner and polish then read **THE PLAN** and each
+line's `{mark}` first. A plan changed after your yes counts again only after a new yes. Settings `"plan_first": false`
+(or "no plan, just edit"): the directions and openings below, as before.
+
 ### storyboard: choose the direction and the opening, see the edit before rendering (0.7.0)
 ```
 python run.py storyboard <project> --choices     # the input for Claude's 3 directions and 3 openings
@@ -474,6 +504,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
+| `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
+| `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
 | `cleanup` | `"keep_edit"` | 0.12.0: the clean-up Claude suggests after your export: `"keep_edit"` or `"all"` (it always asks first) |

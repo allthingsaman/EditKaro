@@ -151,6 +151,39 @@ def _num(line_id):
         return None
 
 
+def check_opening(o, info, oid='opening'):
+    """One opening's problems (the storyboard's choices and the plan before the edit, 1.3.0)."""
+    problems = []
+    kind = o.get('kind')
+    if kind not in KINDS:
+        problems.append(f"{oid}: kind must be one of {', '.join(KINDS)}")
+        return problems
+    if not str(o.get('what') or '').strip():
+        problems.append(f'{oid}: "what" is missing (plain words for the owner)')
+    if kind == 'start_at':
+        n = _num(o.get('line'))
+        if n not in info:
+            problems.append(f"{oid}: line {o.get('line')} is not in the clean cut")
+        elif info[n][2] > START_AT_MAX_S:
+            problems.append(f"{oid}: opening at {o.get('line')} would cut the first {fmt_ts(info[n][2])} "
+                            f"(at most {fmt_ts(START_AT_MAX_S)})")
+    elif kind == 'cold_open':
+        a, b = _num(o.get('from')), _num(o.get('to', o.get('from')))
+        if a not in info or b not in info:
+            problems.append(f"{oid}: lines {o.get('from')}-{o.get('to')} are not both in the clean cut")
+            return problems
+        if b < a:
+            problems.append(f'{oid}: "to" comes before "from"')
+            return problems
+        t0, t1 = info[a][2], info[b][3]
+        if t0 < COLD_OPEN_FROM_S:
+            problems.append(f'{oid}: a cold open comes from later in the video (this starts at {fmt_ts(t0)})')
+        if not COLD_OPEN_S[0] <= t1 - t0 <= COLD_OPEN_S[1]:
+            problems.append(f'{oid}: the cold open is {t1 - t0:.1f} s; it should be '
+                            f'{COLD_OPEN_S[0]:.0f}-{COLD_OPEN_S[1]:.0f} s')
+    return problems
+
+
 def check_choices(pdir, quiet=False):
     """-> (choices, problems)."""
     ch = load_json(sb_dir(pdir) / 'choices.json')
@@ -179,33 +212,7 @@ def check_choices(pdir, quiet=False):
     if ops and not any(o.get('kind') == 'as_recorded' for o in ops):
         problems.append('one opening must be "as_recorded" (the way back)')
     for o in ops:
-        oid, kind = o.get('id'), o.get('kind')
-        if kind not in KINDS:
-            problems.append(f"{oid}: kind must be one of {', '.join(KINDS)}")
-            continue
-        if not str(o.get('what') or '').strip():
-            problems.append(f'{oid}: "what" is missing (plain words for the owner)')
-        if kind == 'start_at':
-            n = _num(o.get('line'))
-            if n not in info:
-                problems.append(f"{oid}: line {o.get('line')} is not in the clean cut")
-            elif info[n][2] > START_AT_MAX_S:
-                problems.append(f"{oid}: opening at {o.get('line')} would cut the first {fmt_ts(info[n][2])} "
-                                f"(at most {fmt_ts(START_AT_MAX_S)})")
-        elif kind == 'cold_open':
-            a, b = _num(o.get('from')), _num(o.get('to', o.get('from')))
-            if a not in info or b not in info:
-                problems.append(f"{oid}: lines {o.get('from')}-{o.get('to')} are not both in the clean cut")
-                continue
-            if b < a:
-                problems.append(f'{oid}: "to" comes before "from"')
-                continue
-            t0, t1 = info[a][2], info[b][3]
-            if t0 < COLD_OPEN_FROM_S:
-                problems.append(f'{oid}: a cold open comes from later in the video (this starts at {fmt_ts(t0)})')
-            if not COLD_OPEN_S[0] <= t1 - t0 <= COLD_OPEN_S[1]:
-                problems.append(f'{oid}: the cold open is {t1 - t0:.1f} s; it should be '
-                                f'{COLD_OPEN_S[0]:.0f}-{COLD_OPEN_S[1]:.0f} s')
+        problems += check_opening(o, info, o.get('id'))
     rec = ch.get('recommend') or {}
     if rec and (rec.get('direction') not in {d.get('id') for d in dirs} or rec.get('opening') not in {o.get('id') for o in ops}):
         problems.append('"recommend" names a direction or opening that is not listed')
@@ -216,6 +223,21 @@ def check_choices(pdir, quiet=False):
             print('-> the choices are fine. Ask the owner (one question each, your recommendation first), then:')
             print(f'   python run.py storyboard {pdir.name} --pick D? O?')
     return ch, problems
+
+
+def set_opening(pdir, o, words, info):
+    """cut.json "opening" from a checked opening (the pick, and the approved plan, 1.3.0)."""
+    cut = load_json(pdir / 'cut.json', {}) or {}
+    if o['kind'] == 'as_recorded':
+        cut.pop('opening', None)
+    elif o['kind'] == 'start_at':
+        n = _num(o['line'])
+        cut['opening'] = {'kind': 'start_at', 'line': f'L{n}', 'at': round(words[info[n][0]]['s'], 3), 'what': o['what']}
+    else:
+        a, b = _num(o['from']), _num(o.get('to', o['from']))
+        cut['opening'] = {'kind': 'cold_open', 'from': f'L{a}', 'to': f'L{b}', 'what': o['what'],
+                          'range': [round(words[info[a][0]]['s'], 3), round(words[info[b][1]]['e'], 3)]}
+    save_json(pdir / 'cut.json', cut)
 
 
 def pick(pdir, d_id, o_id):
@@ -231,17 +253,7 @@ def pick(pdir, d_id, o_id):
     project = load_json(pdir / 'project.json', {}) or {}
     project['direction'] = {**d, 'picked': datetime.date.today().isoformat()}
     save_json(pdir / 'project.json', project)
-    cut = load_json(pdir / 'cut.json', {}) or {}
-    if o['kind'] == 'as_recorded':
-        cut.pop('opening', None)
-    elif o['kind'] == 'start_at':
-        n = _num(o['line'])
-        cut['opening'] = {'kind': 'start_at', 'line': f'L{n}', 'at': round(words[info[n][0]]['s'], 3), 'what': o['what']}
-    else:
-        a, b = _num(o['from']), _num(o.get('to', o['from']))
-        cut['opening'] = {'kind': 'cold_open', 'from': f'L{a}', 'to': f'L{b}', 'what': o['what'],
-                          'range': [round(words[info[a][0]]['s'], 3), round(words[info[b][1]]['e'], 3)]}
-    save_json(pdir / 'cut.json', cut)
+    set_opening(pdir, o, words, info)
     print(f"-> direction {d_id}: {d['name']}; opening {o_id}: {o['what']}")
     print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish as usual')
 

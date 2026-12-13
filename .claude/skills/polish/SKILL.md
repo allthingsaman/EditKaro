@@ -56,7 +56,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   A `film_title` shows only while that film's B-roll is on screen (1.1.0): write it with the same title as the
   B-roll item's subject, and the build leaves out (and reports) a title whose film never shows near its words.
 - **sfx**: only clear jokes, shocks, reveals, fails, hype or money talk, and only moods the MOODS line lists. Fewer is
-  better: sounds feel cheap when overused. Code adds the routine whooshes on B-roll entries itself (as often as the
+  better: sounds feel cheap when overused. The sound starts on the anchored word (1.3.0, ClipKaro's timing): for a
+  joke anchor the word after the punchline, for a shock the shocking word. Code adds the routine whooshes on B-roll entries itself (as often as the
   card shows).
 - **sections**: the big parts of the video, each with a music mood or `null`. Follow the card: if its channels have
   music under less than 10 % of the speech, use `null` almost everywhere (perhaps the intro or the outro only). A mood
@@ -79,6 +80,11 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
 - **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is
   on screen.
+- **THE PLAN and the marks** (1.3.0: the plan he approved before the edit, at the top of the input; a `{mark}` at
+  the end of a line): the plan comes before the card's amounts. A `{punchline}` gets the punch-in (it snaps in on the
+  word) and, when a sound fits, a sound anchored on the **first word after** the punchline (a sound starts on its
+  word, at most 0.1 s early: ClipKaro's timing; `"align": "peak"` only for a whoosh or a riser that builds into its
+  word); a `{list_item}` its number as text; the plan's `effects` where it says. The playbook's rules 29-35.
 - **INSTRUCTIONS** (a block in the input, when the owner told the editor something while recording: "yahan zoom
   karo", "screen pe likh dena 50 crore", "add a sound here"): do each one at that place (anchor on the line after it,
   or before it when it points back), even beyond the card's rate; the text exactly as asked. Skip one only when it is

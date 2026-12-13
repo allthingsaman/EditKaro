@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro. It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -22,8 +22,17 @@ If it prints a command with `sudo` or one the owner must run, show it in ONE blo
 **Never run `sudo` yourself.**
 
 ## 1. Start the project
+**Which edit (1.3.0)?** "just remove the mistakes: <path>", "clean cut: <path>" → this skill. "edit the whole video:
+<path>", "full edit: <path>" → the **`full-edit` skill** (it uses this one's steps 1-3 for the clean cut). Only "edit
+this video: <path>" ("edit karo", "ye video edit kar do"), without saying which, and no preference in
+`CLAUDE.local.md` says which: start `ingest` (step below; both edits need it) and, while it runs, ask once
+(AskUserQuestion): "Just take the mistakes out, or the full edit?" with **Just the mistakes out** (the cheapest:
+retakes, stumbles and long pauses out, Resolve opens with it) and **The full edit** (a short plan for your yes first,
+then clips, zooms, text, sounds; uses more of your Claude plan). The full edit: the `full-edit` skill from its step 2.
+
 The owner says "edit this video: <path>", or gives several files ("part 2 comes after part 1"): pass
-them **in recording order**. Pick a short name (`--name ramayana-review`).
+them **in recording order**. A link instead of a file (YouTube, a public page) works too: `ingest` downloads it
+first. Pick a short name (`--name ramayana-review`).
 ```
 python3 run.py ingest "<file 1>" ["<file 2>" ...] --name <project>
 ```
@@ -142,8 +151,8 @@ video instead. The button (Workspace > Scripts > EditKaro) makes a project named
 "v0 EditKaro - don't touch" and his working copy "v1 my edit", and fills in the Deliver page (folder
 `output/<project>/final/`, name `<project>-final`). If the menu doesn't show EditKaro: restart Resolve once.
 
-**A full edit** (the owner asked for the whole edit, B-roll or polish): after the clean cut, offer the directions
-and openings and, after B-roll and polish, the storyboard before it goes to Resolve: the `storyboard` skill.
+**A full edit** (the owner asked for the whole edit, B-roll or polish): the `full-edit` skill (1.3.0: the plan he
+approves before the B-roll search, then B-roll, polish and the storyboard before it goes to Resolve).
 
 ## 5. Report to the owner (short, plain words)
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;

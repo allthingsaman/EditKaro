@@ -3,7 +3,10 @@
 This repo edits a raw talking-head recording (one long take, mistakes and all) into a clean first
 cut (or a full edit), and hands it to DaVinci Resolve, where the owner checks, finishes and exports it. When the user gives a raw video (or several parts
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
-`edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end.
+`edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end. **A full edit** ("edit the whole
+video: <path>", "full edit"): **use the `full-edit` skill** (1.3.0: the clean cut, the reader, a short plan for his yes,
+B-roll, polish, the storyboard, Resolve). Only "edit this video" without saying which: ask once, "Just take the
+mistakes out, or the full edit?" (the edit-video skill, step 1).
 
 Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); 0.6.0
 adds the first ideas from an AI-editing guide (sound effects before the word, the owner's own files in
@@ -30,13 +33,16 @@ graphics card); **1.2.0 the second stable version** (2026-12-12, the owner's ask
 session"): his rules from that edit in the playbook (10a-10c, 12a, 19, 25a, 27a), the planner, the judge and the
 skills (every named character a picture; Type A/B clips; face first, about 60 %; change only where he points), and
 the logic: a busy room blurred by default (`blur --check`), `broll --place` NOTEs where clips take over from his face,
-a saved video and the storyboard show the blur. Next: the owner's first videos on Windows (`docs/test.md`, the open
-boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
+a saved video and the storyboard show the blur; **1.3.0 the editor that understands, phase 1** (the owner's plan,
+`docs/plans/editor-that-understands.md`): the reader (`read`: a picture of him per line, marks code measures, the
+`editkaro-video-reader` helper), the plan he approves before the expensive part (`brief`, the `full-edit` skill),
+the playbook's funny-moments, parody and list rules (29-35), sounds timed as ClipKaro does. Next: phase 2, the critic
+before he sees it; the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
-shorts): **use the `studio` skill**. A full edit's directions and openings, and the storyboard before the long render
-("approved", "Beat 7: no zoom", "just render it"): **use the `storyboard` skill**.
+shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
+old directions and openings when the plan is off: **use the `storyboard` skill**.
 **Editing knowledge:** every decision follows `data/editing-playbook.md` ("Universal" and the section for the kind of
 video, project.json `"genre"`), after the owner's `rules.md`; the research behind it is in `docs/knowledge/`.
 

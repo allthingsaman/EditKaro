@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: EditKaro 0.7.0. Before a full edit — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"). Use for a full edit ("edit the whole video", B-roll and polish), when the owner says "storyboard", "show me the plan first", "approved", "Beat N: ...", or "just render it".
+description: EditKaro 0.7.0. Before a full edit when the plan before the edit is off (1.3.0: normally the full-edit skill's plan chooses) — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"). Use inside a full edit (the full-edit skill sends here), when the owner says "storyboard", "show me the stills", "approved", "Beat N: ...", "just open it" or "just render it".
 ---
 
 # Storyboard (0.7.0)
@@ -9,7 +9,9 @@ All commands run from the repo root: `python run.py storyboard <project> ...`. N
 stills, so wrong edits are caught before the slow part.
 
 ## 1. Directions and openings (once, after the clean cut, before B-roll and polish)
-Only for a full edit (B-roll or finishing touches). A clean cut alone needs none of this.
+**1.3.0: a full edit normally gets the plan instead** (the `full-edit` skill: the reader and `brief.json`, which sets
+the direction and the opening on his yes). This step is for when the plan is off: settings `"plan_first": false`, or
+he said "no plan, just edit". A clean cut alone needs none of this.
 ```
 python run.py storyboard <project> --choices
 ```

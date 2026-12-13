@@ -6,7 +6,9 @@ the best take of every line, and hands you a DaVinci Resolve timeline to finish 
 
 > "edit this video: C:\Users\me\Videos\ramayana raw.mp4"
 
-That's all you type, in Claude Code. A few minutes later:
+That's all you type, in Claude Code. Claude asks once: just take the mistakes out, or the full edit (B-roll, zooms,
+text, sounds)? For the full edit it first looks at you line by line and shows you a short plan for your yes. For the
+clean cut, a few minutes later:
 
 - **DaVinci Resolve opens with your edit one click away** (Workspace > Scripts > EditKaro): your video
   without the retakes, stumbles and long pauses, every cut still editable, a coloured marker at each one
@@ -40,7 +42,7 @@ That's all you type, in Claude Code. A few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.2.0, the second stable version
+## Status: 1.3.0 (1.2.0 is the second stable version)
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
@@ -55,6 +57,11 @@ rules (every character he names gets a picture, the exact scene when he describe
 B-roll researcher searches like a creator: official videos, then fan edits and scene packs, then GIFs; it measures
 every find's quality, and looks through every shot of a trailer when a scene isn't found. All of it is built in, so
 every creator who installs EditKaro starts with it; your own wishes go in your private `CLAUDE.local.md`.
+
+1.3.0 (13 Dec 2026), the editor that understands, part 1: before a full edit EditKaro looks at you, one picture per line
+(your face and hands) with what it can measure (a laugh, a louder line, a pause), marks every joke, scene and
+introduction, and shows you a short plan in plain words before anything expensive starts. Sound effects land on their
+word, as ClipKaro's do. Next: a critic that checks the edit before you see it.
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

@@ -20,6 +20,14 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
   and for how long, memes, the longest face stretch) — aim for it;
 - `RULES`: the owner's own rules (follow them always);
 - `FACE`: stretches where his face doesn't look good (cover them when something fitting exists);
+- `THE PLAN` (1.3.0, when he approved one): what the video is, its mood, how much of his face, how each kind of line
+  is shown, the effects, where clips come from, and his own answers. **It comes first**, before the style card and the
+  playbook's amounts: follow it point by point;
+- `MARKS` and a `{mark}` at the end of a line (the reader's, approved with the plan): `{scene: ...}` that exact scene
+  for the whole line; `{intro: ...}` a clip in the video's mood, the name on screen; `{setup}` / `{punchline}` / 
+  `{sarcasm}` his face stays (a small corner picture at most, never full screen over the punchline); `{sincere}` his
+  face, nothing on top; `{explanation}` a clip as long as the explanation, showing what he says; `{list_item}` the
+  number; `{shows}` what he holds up stays in the picture. A line without a mark is plain: decide as usual;
 - `LINES`: `L101  5:12.4-5:16.0 | 20:31.4  "the sentence"` (clean time | raw time).
 
 Write `plan.json` (or the part file named in the input's last line), in this format:

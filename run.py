@@ -7,6 +7,8 @@
        (Claude reads takes.txt and writes cut.json, as the edit-video skill says)
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md
+    python run.py read <project>               a full edit: pictures of you line by line, for the reader (1.3.0; --check)
+    python run.py brief <project> --check      the plan you approve before a full edit (1.3.0; --approve)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
     python run.py blur <project>               the background behind you blurred, you sharp (--test first; 1.1.5)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
@@ -61,6 +63,8 @@ COMMANDS = {
     'polish': 'editkaro.polish',
     'studio': 'editkaro.studio',
     'storyboard': 'editkaro.storyboard',
+    'read': 'editkaro.reader',
+    'brief': 'editkaro.brief',
     'look': 'editkaro.look',
     'voice': 'editkaro.voice',
     'blur': 'editkaro.bgblur',

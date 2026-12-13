@@ -343,10 +343,17 @@ def plan_input(pdir, quiet=False):
             'LINES (clean time | raw time)']
     from .common import direction_line
     from .look import line_for_planners
+    from .brief import marks_line, plan_lines
+    from .reader import line_marks
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
+    for k, row in enumerate(plan_lines(pdir)):          # 1.3.0: the plan he approved, before everything else
+        head.insert(2 + k, row)
     if line_for_planners(pdir):
         head.insert(-1, line_for_planners(pdir))
+    mk = line_marks(pdir)
+    if mk:
+        head.insert(-1, marks_line())
     for row in instruction_lines(spoken_instructions(pdir, timeline, words, lines), SHOW_TYPES):
         head.insert(-1, row)
     ordered = your_files(pdir)['ordered']
@@ -368,7 +375,9 @@ def plan_input(pdir, quiet=False):
         a = word_span(timeline, words[ws[0]])[0]
         b = word_span(timeline, words[ws[-1]])[1]
         text = ' '.join(words[k]['w'] for k in ws)
-        rows.append((a, f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)} | {fmt_ts(words[ws[0]]['s'])}  \"{text}\""))
+        m = mk.get(ln['n'])
+        rows.append((a, f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)} | {fmt_ts(words[ws[0]]['s'])}  \"{text}\""
+                     + (f"  {{{m[0]}{': ' + m[1] if m[1] else ''}}}" if m else '')))
     total = rows[-1][0] if rows else 0
     out = pdir / 'broll' / 'plan-input.txt'
     parts_dir = pdir / 'broll' / 'parts'

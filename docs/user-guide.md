@@ -9,7 +9,9 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
 
 ## The best way, in one look
 1. **Record** with the tips below.
-2. **Tell Claude:** "edit this video: <path>". Wait; Claude keeps you posted.
+2. **Tell Claude:** "edit this video: <path>". Claude asks once: just take the mistakes out, or the full edit? (Say it
+   up front to skip the question: "just remove the mistakes: <path>" or "edit the whole video: <path>".) Wait; Claude
+   keeps you posted. A full edit shows you a short plan first: say "yes, start" or what to change.
 3. **Resolve opens by itself.** Click **Workspace → Scripts → EditKaro** once. Your edit appears in its own project.
 4. **Finish it in Resolve:** fill the purple cards, watch the yellow markers, change what you like.
 5. **Export** on Resolve's Deliver page (the folder and name are already set): "Add to Render Queue", "Render All".
@@ -46,8 +48,22 @@ Open Claude Code in the EditKaro folder and type:
 Tip: in File Explorer, right-click the video → "Copy as path", and paste it. (On Linux or a Mac the path looks like
 `/home/you/Videos/ramayana raw.mp4`.)
 Several files? Say their order: "edit these, part 1 first: "C:\Users\you\Videos\ram1.mp4" "C:\Users\you\Videos\ram2.mp4"".
-Want the full edit (B-roll, zooms, text, sounds)? Say **"edit the whole video"**. Put a path in quotes if it has
-spaces.
+Claude then asks once: **"Just take the mistakes out, or the full edit?"** (B-roll, zooms, text, sounds). To skip
+the question, say it up front: **"just remove the mistakes: (path)"** or **"edit the whole video: (path)"**. A link
+works instead of a path ("edit the whole video: https://youtu.be/..."): it is downloaded first. Put a path in quotes
+if it has spaces.
+
+**Everything in one message** (fewer questions back; each part is optional):
+
+> edit the whole video: "C:\Users\you\Videos\ramayana raw.mp4"
+> It's a review, a bit funny. The film is Ramayana (2026). Brand: allthings. Cold open.
+> Keep my face most of the time, real movie scenes. Links: Hanuman https://..., Sita https://...
+
+What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
+opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
+behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur",
+"no sound effects", "B-roll only where I name someone", "and save the video". Claude keeps your words exactly as you
+wrote them.
 
 ### 2. Wait: one heavy thing at a time
 Claude runs the steps one by one, never two heavy ones together (your laptop has 14 GB of memory; two heavy jobs at
@@ -68,8 +84,15 @@ They are big: Claude tells you the size and your free space and asks first:
   plays the cleaned voice there too (a sound file next to your video, linked to it; 0.14.0).
 
 ### 4. The full edit (when you asked for it)
-- First two quick choices: the **direction** (for example "tight and punchy" or "a calm conversation") and the
-  **opening** (as recorded, a stronger first line, or a **cold open**: a strong line from later plays first).
+- First **a short plan** (1.3.0), a few minutes after you start: Claude looks at you line by line (your face, your
+  hands, how you say it) and writes about 15 lines: **what I understood** (what the video is, its mood, the funniest
+  moments), **how I'll edit it** (the opening, how much of your face, what your jokes, scenes and introductions get,
+  effects where your hands call for one), **where I'll look for clips**, and **what I'm not sure about**. Then one
+  question: "Does this plan look right?" Say **"yes, start"** (or "theek hai, start karo"), or what to change:
+  "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips". Nothing expensive (the clip
+  search, the downloads) starts before your yes. Don't want the plan? Say **"no plan, just edit"**: then two quick
+  choices, the **direction** and the **opening** (as recorded, a stronger first line, or a **cold open**: a strong line
+  from later plays first).
 - Then a **storyboard**: a page (`storyboard/storyboard.html`, opens in your browser) with a picture of every moment
   where something happens. Say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
@@ -134,8 +157,11 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 ## What to say
 | You say | What happens |
 |---|---|
-| "edit this video: <path>" | the clean cut, checked, then Resolve opens with the edit one click away |
-| "edit the whole video" / "full edit" | the clean cut, directions and openings, B-roll, polish, the storyboard, then Resolve |
+| "edit this video: <path>" | Claude asks once: just the mistakes out, or the full edit? |
+| "just remove the mistakes: <path>" / "clean cut: <path>" | the clean cut, checked, then Resolve opens with the edit one click away |
+| "edit the whole video: <path>" / "full edit: <path>" | the clean cut, a short plan for your yes, B-roll, polish, the storyboard, then Resolve |
+| "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
+| "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |

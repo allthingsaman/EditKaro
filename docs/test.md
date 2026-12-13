@@ -34,6 +34,35 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## 1.3.0: the plan before the edit (doom-team, then your next video)
+
+How Claude tested it: 10 new tests (the marks, the pictures and their crop, the reader's input and check on a small
+video, a long video's parts joined, the plan's rules and length, its message and your yes, the planners' inputs) and
+the new sound timing; 351 tests in all. On doom-team: `read` made 80 pictures of you on 4 sheets in 40 s; a fresh helper (none of
+this session's notes, and told not to open the old edit) read them as the reader and wrote `read/reader.json`:
+**playful**, a list of six counted 1 to 6, the **Mystique bit (L69-L71) as the first opening** (the cold open you
+accepted), Professor X (L32) as an exact **scene**, Wanda's first mention (L20) as a **mood** clip, "Wanda forever"
+(L40) and "apne dil ki bhi sunna" (L99) as effect moments, 3 questions (L49, L82, the camera left running at the end).
+It marked 30 of 69 lines (6 of them list numbers, 7 scenes): a little many, to watch. It used about 110k tokens in
+all (the playbook and its instructions included). A second fresh helper then wrote the plan (`brief.json`, not
+approved: your old edit is untouched). Its first plan was right but 29 lines long; the check now keeps it to about 15,
+and the helper shortened it.
+
+- [ ] 👀 **Grade the plan for doom-team:** open `output/doom-team/read/plan.md` (the message you would have seen). Does
+  "what I understood" get the video and its joke? Is the opening right? Would you change "how I'll edit it"?
+- [ ] 👀 **The pictures of you:** open `output/doom-team/read/sheet-01.jpg`. Can you see your face and hands in each?
+- [ ] 🧪 **The question:** on your next video say only "edit this video: (path)". Does Claude start and ask "Just take
+  the mistakes out, or the full edit?" once?
+- [ ] 🧪 **Everything in one message:** "edit the whole video: (path)", with the mood, "cold open", "keep my face most
+  of the time" and a link. Does the plan follow what you wrote? Answer "change: ..." once: is only that part changed?
+- [ ] 🧪 **Nothing expensive before your yes:** no clip search or download starts until you say "yes, start".
+- [ ] 👂 **The sounds** (ClipKaro's timing) on your next polished video: does a joke's sound come as it lands, not
+  before? Not right: settings `"sound_onset": "peak"` brings back the old timing; tell Claude.
+- [ ] 👀 **"no plan, just edit"**: the old two choices (the direction and the opening) instead of the plan.
+
+For the big test later (a new window edits doom-team from scratch, phase 5 of the plan): tell it not to open
+`docs/plans/` (the plan uses doom-team as its example) or doom-team's old edit files.
+
 ## 1.2.0: your seventh look and the rules from it (doom-team, then your next video)
 
 In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.

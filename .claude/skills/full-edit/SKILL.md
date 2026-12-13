@@ -1,0 +1,112 @@
+---
+name: full-edit
+description: EditKaro's full edit, start to end (1.3.0). The clean cut; then Claude looks at the owner line by line (the reader) and shows a short plan for his yes before any clip is searched; then B-roll, polish, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+---
+
+# The full edit (1.3.0)
+
+The same path every time, like an editing team: **clean cut → read → the plan, his yes → B-roll → polish →
+storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
+commands run from the repo root (`python run.py ...`; `python3` on macOS/Linux).
+
+## 0. What he said with his request
+Never lose a wish: once the project exists, put every wish he gave, word for word, into
+`output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:
+
+| He says | Where it goes |
+|---|---|
+| "the film is Ramayana (2026)" | project.json `"film"` |
+| "Brand: allthings" | `python run.py brand <project> allthings` |
+| "Hanuman: https://...", "links: ..." | project.json `"references"`: `[{"for": "Hanuman", "url": "..."}]` |
+| "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
+| "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45) |
+| a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
+| "no music", "no sound effects", "no clips on my jokes", "B-roll only where I name someone" | the plan's `direction` (music none, sfx none, broll less) and `how` |
+| "no blur" | `python run.py blur <project> --off` |
+| "and save the video" | `render` at the end (edit-video, step 4) |
+| "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
+| "no critic", "quick B-roll", "research deeply", "no Gemini" | not built yet (the plan in `docs/plans/editor-that-understands.md`, phases 2-3): keep the wish, say so in one line |
+
+## 1. The clean cut
+The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, cut.json, `cut --check`, `cut`.
+Not `export` or `resolve` yet.
+
+## 2. The reader: EditKaro looks at him
+```
+python run.py read <project>
+```
+A picture of him per line (face and hands, at the line's loudest word), and the marks code measures (laughter,
+louder, a pause, fast/slow, looks away), in `read/read-input.txt` (or `read/parts/read-part-NN.txt`) with
+`read/sheet-NN.jpg`. Under a minute for a 10-minute video; about 1.5k Claude tokens a sheet. Start one
+**`editkaro-video-reader`** helper per part, all at once (prompt: "Input: output/<project>/read/read-input.txt").
+If the helper type isn't available yet: a general helper with "You are the EditKaro video reader. Read
+.claude/agents/editkaro-video-reader.md; everything after its front matter is your instructions. Input: <path>". Then
+```
+python run.py read <project> --check     # joins the parts; until no PROBLEM; prints a short summary
+```
+
+## 3. The plan, and his yes (before anything expensive)
+Read `read/reader.json` (small), his wishes, `CLAUDE.local.md`, and `data/editing-playbook.md`: "Opening, middle,
+ending", "Funny moments, parody and lists" and the section for this kind of video. Write `output/<project>/brief.json`:
+```json
+{"version": 1,
+ "understood": "A review of Ramayana (2026) by an excited fan: the war and Hanuman are great, the songs drag. Your verdict: watch it in a theatre.",
+ "mood": "informative",
+ "direction": {"name": "Lively fan review", "what": "short pauses, the trailer's scenes when you describe them, the names on screen, music only at the start and the end",
+               "pace": "tight", "zooms": "card", "text": "card", "sfx": "few", "music": "intro_outro", "broll": "card"},
+ "opening": {"kind": "cold_open", "from": "L88", "to": "L90", "what": "open with your boldest line about the war scene, then your real start"},
+ "face_share": 0.6,
+ "how": ["When you describe a scene (Hanuman's leap): that exact scene from the trailer.",
+         "When you introduce an actor: a calm clip of them in the film, their name on screen.",
+         "Your jokes keep your face: a zoom on the punchline, a small sound after it."],
+ "effects": [{"line": "L95", "what": "your rating on screen", "why": "you give a thumbs up with both hands"}],
+ "sources": [{"who": "Ram (Ranbir Kapoor)", "where": "the official trailers first, then the teaser and the song videos"}],
+ "unsure": [{"line": "L63", "question": "'wah, kya VFX hai': sarcasm or praise? (I'll treat it as sarcasm: your face, no clip)"}],
+ "questions": [],
+ "marks": []}
+```
+- **Plain words**, as he talks (Hinglish where he used it). Never an editor's word ("density", "visual language",
+  "narrative", "coverage": `--check` refuses them).
+- **He reads it in a minute** (about 15 lines): `understood` 1-2 sentences; each point one short line (`--check` counts
+  the letters). The details (every person, every scene) belong to the planners, not to the message: name the main
+  people; more than 6 sources are kept for the planners and named in one line.
+- `mood`: funny, playful, serious, emotional, informative, inspiring, angry, calm, hype. `direction`: as the storyboard
+  skill's directions (pace tight / normal / loose; zooms, text, sfx none / few / card / more; music none / intro_outro
+  / card / more; broll less / card / more). `opening`: as the storyboard skill's openings (as_recorded, start_at,
+  cold_open: from the reader's `hooks`, playbook rule 19).
+- `face_share`: his preference, else the kind of video's (a talking head about 0.6).
+- `how`: 1-5 short points: what each kind of line gets (the reader's marks), in his words.
+- `sources`: per person or film, where the clips will come from (his links first, then what you know of their films
+  and shows, official, fan edits, GIFs), one line each.
+- `unsure`: at most 3, each a question with what you'll do if he says nothing. `questions`: at most 2, only when truly
+  unclear: "Should the video feel funny, serious, or emotional?", "Show more of you, or more clips?", "Funny
+  behind-the-scenes clips, or real movie scenes?", "Fast and punchy, or relaxed?"
+- `marks`: changes to the reader's line marks (`{"line": "L34", "mark": "sarcasm", "note": "..."}`, or `"none"`),
+  from his answers.
+```
+python run.py brief <project> --check    # until no PROBLEM; it prints the plan message
+```
+Show the printed message **as it is**, then ask in ONE AskUserQuestion call: "Does this plan look right?" (**Yes, start
+editing** (Recommended) / **Change something**: he types what) plus `questions`, if any. His answer:
+
+| He says | You do |
+|---|---|
+| "yes", "yes, start", "theek hai, start karo", "you decide" | `python run.py brief <project> --approve --note "<his words>"`, then `python run.py cut <project>` (the opening is part of the cut) |
+| "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips", "use this for Sita: https://..." | change brief.json (and `references`), `brief --check`; a small change: say in one line what changed, then `--approve --note "<his words>"`; a big one (another mood or opening): show the plan again and ask again |
+| "always do this" | offer it for his preferences (`CLAUDE.local.md`), in his words |
+
+Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
+wanted, run `blur` in the background when no other heavy job runs, before `export`.
+
+## 4. B-roll, polish, the storyboard, Resolve
+1. **B-roll:** the `broll` skill. Its planner input now starts with THE PLAN and every line's `{mark}`: the planner
+   follows them (a `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
+2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
+   effects, sounds after the joke).
+3. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it").
+4. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
+
+## Never
+- Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit").
+- Ask more than "Does this plan look right?" and two more questions; ask what you can decide.
+- Change a part of the plan he didn't point at.

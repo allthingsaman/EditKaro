@@ -32,6 +32,8 @@ What Claude decides (polish.json) and what code does:
   recording ("where"), following a zoom (editkaro/effects.py); its sound is an sfx item with "start": "<effect id>".
 - voice (1.1.3): your voice turned down from a word to the end (or to an "until" word), e.g. under a shock sound at
   the end; sounds are not ducked under it there.
+- sound effects (1.3.0, ClipKaro's timing): a sound starts on its word, at most 0.1 s early, so a slow one never gives a
+  joke away; whooshes (and "align": "peak") peak just before their word (settings "sound_onset": "peak" = all of them).
 - a sound that starts on its word ("align": "start": music, a meme song) and plays whole ("whole": true, at most
   20 s), and the last frame held until it has played ("hold_end": {"until": "S10"}): the end of the video freezes
   while the song ends (1.1.4).
@@ -67,8 +69,12 @@ FACE_Y_LIFT = 0.04                       # the zoom centres a little above the f
 GAIN = {'shock': -11, 'funny': -12, 'fail': -12, 'money': -12, 'hype': -13, 'attention': -14, 'reveal': -14,
         'fear': -15, 'sad': -16, 'whoosh': -18}
 SFX_MAX_S, SFX_MIN_GAP = 2.5, 0.5
-SFX_LEAD = 0.15                          # an effect's loudest point this long BEFORE its word, never inside it (a whoosh
+SFX_LEAD = 0.15                          # a whoosh's loudest point this long BEFORE its word, never inside it (a whoosh
                                          # peaking in a word swallows it: docs/ideas-from-ai-editor-guide.md, B5)
+SFX_ONSET_LEAD = 0.1                     # 1.3.0, ClipKaro's timing (its v2.7): a mood sound STARTS at most this long
+                                         # before its word; lining up its loudest point made a slow sound start early (a
+                                         # trombone 1 s, a cheer 2.8 s) and gave a joke away. settings "sound_onset":
+                                         # "peak" = the old timing
 VOICE_LUFS = -14.0                       # the voice after the mix; effects are set by loudness relative to it
 SFX_REL = {'whoosh': -11, 'sad': -8, 'fear': -8}   # LU under the voice (whooshes 8-14, impacts 4-8: knowledge/sound.md S1)
 SFX_REL_DEFAULT = -6
@@ -286,17 +292,26 @@ def make_input(pdir, quiet=False):
     from .broll import instruction_lines, spoken_instructions
     from .common import direction_line
     from .look import line_for_planners
+    from .brief import marks_line, plan_lines
+    from .reader import line_marks
     if direction_line(pdir):
         out.insert(2, direction_line(pdir))
+    for k, row in enumerate(plan_lines(pdir)):          # 1.3.0: the plan he approved
+        out.insert(2 + k, row)
     if line_for_planners(pdir):
         out.insert(-1, line_for_planners(pdir))
+    mk = line_marks(pdir)
+    if mk:
+        out.insert(-1, marks_line())
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
         extra = [f'{p} {fmt_ts(x)} {w[:50]}' for x, y, p, w in v2 if a - 0.2 <= x < b + 0.2]
         extra += [f'{g} {fmt_ts(x)} GIF {w[:30]}' for x, g, w in gifs if a - 0.2 <= x < b + 0.2]
-        out.append(f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)}  \"{text}\"" + (f"   [{'; '.join(extra)}]" if extra else ''))
+        m = mk.get(ln['n'])
+        out.append(f"L{ln['n']:<4} {fmt_ts(a)}-{fmt_ts(b)}  \"{text}\"" + (f"   [{'; '.join(extra)}]" if extra else '')
+                   + (f"  {{{m[0]}{': ' + m[1] if m[1] else ''}}}" if m else ''))
     (pdir / 'polish').mkdir(exist_ok=True)
     path = pdir / 'polish' / 'polish-input.txt'
     path.write_text('\n'.join(out) + '\nWRITE: polish.json (in the project folder)\n', encoding='utf-8')
@@ -375,8 +390,9 @@ def check(pdir, quiet=False):
         if it.get('start') and it['start'] not in effect_ids:
             problems.append(f"{it.get('id', 'a sound')}: \"start\" names no effect ({it['start']})")
         if it.get('align') not in (None, 'start', 'peak'):
-            problems.append(f"{it.get('id', 'a sound')}: \"align\" must be \"start\" (the sound starts on its word) or "
-                            f"\"peak\" (its loudest point just before the word, the usual)")
+            problems.append(f"{it.get('id', 'a sound')}: \"align\" must be \"start\" (the sound starts exactly on its "
+                            f"word) or \"peak\" (its loudest point just before the word: a whoosh, a riser); without it "
+                            f"a sound starts on its word, at most {SFX_ONSET_LEAD} s early")
         if it.get('whole') not in (None, True, False):
             problems.append(f"{it.get('id', 'a sound')}: \"whole\" must be true or false")
     hold = plan.get('hold_end')
@@ -681,16 +697,20 @@ def sfx_gain(item, mood):
     return round(min(gain, item['norm_db'] + SFX_PEAK_MAX_DB), 2)
 
 
-def place_sfx(cues, catalog, quiet_parts=(), salt=''):
-    """cues: [(t, mood, why, id[, file[, 'start'[, whole]]])] -> [{t, start, mood, path, offset, length, gain_db, id,
-    why}] with the sound's loudest point SFX_LEAD before t (the word's start), never inside it ('start': it starts at
-    t); at most SFX_MAX_S (whole: the whole sound, at most SFX_WHOLE_MAX); never two within SFX_MIN_GAP; the same file
-    never twice in a row."""
+def place_sfx(cues, catalog, quiet_parts=(), salt='', onset='moment'):
+    """cues: [(t, mood, why, id[, file[, align[, whole]]])] -> [{t, start, mood, path, offset, length, gain_db, id,
+    why}]. Where a sound goes (t is its word's start): a mood sound starts at most SFX_ONSET_LEAD before t (1.3.0,
+    ClipKaro's timing; a sound that hits at once lands on the word, a slow one no longer starts seconds early); a
+    whoosh, align 'peak' or onset 'peak' (the old timing) puts its loudest point SFX_LEAD before t, never inside the
+    word; align 'start': it starts at t. At most SFX_MAX_S (whole: the whole sound, at most SFX_WHOLE_MAX); never two
+    within SFX_MIN_GAP; the same file never twice in a row."""
     out, last_file, used = [], None, {}
     for cue in sorted(cues, key=lambda c: c[0]):
         t, mood, why, cid = cue[:4]
         want = cue[4] if len(cue) > 4 else None         # a file you chose in the review studio
-        from_start = len(cue) > 5 and cue[5] == 'start'   # 1.1.3: starts with an effect, not peaking on a word
+        align = cue[5] if len(cue) > 5 else None
+        from_start = align == 'start'                    # 1.1.3: starts with an effect, not peaking on a word
+        by_peak = align == 'peak' or mood == 'whoosh' or onset == 'peak'
         whole = len(cue) > 6 and bool(cue[6])            # 1.1.4: the whole sound (a song at the end)
         if any(a <= t <= b for a, b in quiet_parts):
             continue
@@ -705,7 +725,7 @@ def place_sfx(cues, catalog, quiet_parts=(), salt=''):
         used[it['path']] = used.get(it['path'], 0) + 1
         last_file = it['path']
         offset = 0.0
-        start = t if from_start else t - SFX_LEAD - it['peak']
+        start = t if from_start else t - SFX_LEAD - it['peak'] if by_peak else t - min(it['peak'], SFX_ONSET_LEAD)
         if start < 0:                                    # the very start of the video: skip the sound's lead-in
             offset, start = -start, 0.0
         length = min(SFX_WHOLE_MAX if whole else SFX_MAX_S, it['length'] - offset)
@@ -1135,7 +1155,7 @@ def build(pdir, quiet=False):
              it.get('whole'))
             if it.get('start') in starts else
             (it['at']['t'], it.get('mood'), it.get('why', ''), it.get('id') or f'S{k + 1:02d}', it.get('file'),
-             'start' if it.get('align') == 'start' else None, it.get('whole'))
+             it.get('align') if it.get('align') in ('start', 'peak') else None, it.get('whole'))
             for k, it in enumerate(plan.get('sfx') or []) if it.get('at') and (not it.get('start') or it['start'] in starts)]
     share = float(_t(c, 'sfx', 'on_broll_entry', default=0) or 0)
     if share > 0 and any(it['mood'] == 'whoosh' for it in catalog):
@@ -1143,7 +1163,7 @@ def build(pdir, quiet=False):
         for k, it in enumerate(v2s):
             if (int(k / step) != int((k + 1) / step) or share >= 1) and f"W{k + 1:02d}" not in (plan.get('skip') or []):
                 cues.append((float(Fraction(it['rec_f']) / fps), 'whoosh', 'B-roll entry', f"W{k + 1:02d}"))
-    placed = place_sfx(cues, catalog, salt=pdir.name)
+    placed = place_sfx(cues, catalog, salt=pdir.name, onset=settings().get('sound_onset', 'moment'))
     speech = speech_spans(words, timeline)
     low = [(Fraction(v['f0']) / fps, Fraction(v['f1']) / fps) for v in levels if v['db'] <= VOICE_DUCK_FREE]
     speech = [(a, b) for a, b in speech if not any(x <= (a + b) / 2 <= y for x, y in low)]   # 1.1.3: voice turned down

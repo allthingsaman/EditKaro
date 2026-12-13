@@ -223,7 +223,7 @@ class VoiceDown(unittest.TestCase):
                {'path': '/s/fahh.wav', 'mood': 'meme-shock', 'length': 2.0, 'peak': 0.4, 'norm_db': 0.0}]
         got = polish.place_sfx([(10.0, 'love', 'hearts', 'S1', None, 'start'), (20.0, 'meme-shock', 'end', 'S2')], cat)
         self.assertEqual(got[0]['start'], 10.0)                                 # with the hearts, not 1.35 s before
-        self.assertAlmostEqual(got[1]['start'], 20.0 - polish.SFX_LEAD - 0.4)   # the usual: peak just before the word
+        self.assertAlmostEqual(got[1]['start'], 20.0 - polish.SFX_ONSET_LEAD)   # the usual (1.3.0): on its word
 
 
 class Times(unittest.TestCase):

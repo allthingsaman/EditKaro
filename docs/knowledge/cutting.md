@@ -404,14 +404,73 @@ Frame counts are given at 30 fps (1 frame = 33 ms), which is what most phones re
 
 ---
 
+## M. Funny moments, parody and lists (researched 13 December 2026, for 1.3.0)
+
+The playbook's rules 29-35. The strongest source is a comedy TV picture editor writing in the film editors' guild
+magazine; most others are editing-tool, sound-library and creator-tool blogs (2023-2026). "One source" marks a rule
+only one source gives.
+
+### 47. Timing decides whether a joke lands.
+- "Two frames can make the difference between funny and not funny" (the TV comedy editor). A frame-by-frame study of
+  a comedy trailer found a joke killed by 19 extra frames, 11 of them padding at the end of a shot (one source, older).
+- Cut everything between setup and punchline, but keep the setup clear; the funniest word goes last (the TV comedy
+  editor; an editing blog on a comedians' talk show).
+- Never leave the speaker before the punchline is fully said; on the funny line, the angle that shows the face (the
+  TV comedy editor). Keep action and reaction in one shot (one source).
+- "The enemy of comedy is the unnecessary pause": pause only when the joke demands it (the TV comedy editor). Cut
+  to the reaction quickly (two creator blogs); leave a little silence so it lands (a studio blog). Awkward or cringe
+  beats: hold 1-2 s of silence before any sound (a sound-effects blog; an editing-software blog).
+- A few big laughs beat many small ones; a montage works best with 3 shots (one source).
+
+### 48. Punch-in zooms on jokes.
+- 10-20 % tighter (under 10 % is invisible, over 30 % reads as a jump and softens 1080p: a zoom-tool guide); another
+  guide says 115-125 %, under 130 % on 1080p.
+- For comedy a snap (1 frame); for a serious line a slow drift of about 0.5 s; hold at least 3-4 s; on the payoff
+  line, never on a fixed interval (one source). A crash zoom reads as the camera commenting; aimed at the same beat
+  every time it becomes predictable (a glossary).
+- About one punch-in per 8-12 s of static footage (one source, short-form advice); a cut or effect every 4-7 s was
+  called "completely unsustainable": "viewers want remarkable, not repeatable editing" (an analytics firm's video,
+  one source).
+
+### 49. Sound effects on jokes.
+- After the beat: an impact 2-5 frames after, a gag 0.2-0.5 s after; lead by 10-30 frames only when building up to a
+  gag (a sound-effects vendor's blog). A sound before the break gives the joke away; keep a verbal joke's last words
+  clear of the effect (a sound vendor's guide). One strong sound per gag.
+- No number per minute: "there is no correct effects-per-minute target"; try removing half (a creator-tool blog).
+- Cut busy music before a pause; a sudden music stop sharpens the timing (a sound vendor; a creator blog).
+- A record scratch and freeze frame is a deliberate stop, widely called a cliché; no numbers found.
+
+### 50. Sarcasm and asides.
+- The contradiction cut (smash cut): "I'd never ..." and the next shot shows the opposite (an encyclopedia entry).
+- Labels can amplify a moment (a studio blog), but captions "routinely spoil the delivery / timing of punchlines": text
+  must not "speak louder than your words" (a consultant to comedians). Short emphasis text 1-1.5 s, a 3-5 word callout
+  1.5-2.5 s (a creator-tool blog).
+- Keep the eyes and eyebrows in the picture on a reaction; don't break the established realism to explain a joke.
+- No numbers found for a deadpan hold or corner pictures.
+
+### 51. List and ranking videos.
+- A 0-25 s hook, then straight to item 1 (a script guide); a great item or a tease of it in the first 30 s; tease only
+  one; ranking rules in 2-4 criteria (a course chapter).
+- About a minute an item, items alike in length, the best slightly longer (a creator-tools blog); 100-150 words (a
+  script guide) or 90-110 words (a course chapter) an item.
+- Name it at once; the same on-screen number every time, name shown and said, a chapter each; name text 3-6 s.
+- Same skeleton, different "skins": "no two items start the same way"; new pictures for each item.
+- Attention slumps around items 5-7 (anecdotal); a break of 10-25 s every 2-3 items (one source); a "final stretch"
+  hook before the top 3; the #1 restates the criteria with the strongest proof. Countdown order is the default.
+
 ## Where the sources disagree (choose with a setting, not a fixed rule)
 
 - **Gap between sentences:** zero gap with syllables touching (one YouTube editor) versus about 1/3 second (an editing trainer) versus "keep pauses for authenticity" (a retention-editing tutorial, podcast editors). This is the "tightness" dial in rule 10.
 - **Pause after a joke:** "hold the beat" versus "the unnecessary pause is the enemy of comedy". Keep a short beat and the reaction, then move on.
 - **Jump cuts:** fine and expected on YouTube (a tutorial on hiding jump cuts, a video-hosting site) versus "unprofessional" in documentary (an editing blog). Decide by genre.
+- **A sound on a joke:** just after the beat (a sound-effects vendor; a sound vendor: before it gives the joke away) versus EditKaro's "loudest point just before the word" (0.6.0, right for whooshes and build-ups). Settled in 1.3.0: ClipKaro's timing (a sound starts on its word, at most 0.1 s early; whooshes still peak into it), and the playbook (rule 33) anchors a joke's sound on the word after the punchline, so it lands in the beat.
+- **Zoom size:** 10-20 % (a zoom-tool guide) versus 15-25 % (another guide); the playbook keeps 110-120 %.
+- **Lists:** tease #1 early (three guides) versus "numbered lists hurt retention" (a marketing site, seen only in a search summary). The playbook teases one item, never the #1 reveal itself.
 - **Moving the subject sideways during a punch-in:** adds variety (a tutorial on hiding jump cuts) but moves the eye (eye-trace rule). Keep the shift small.
 
 ## Sources actually read
+
+13 December 2026 (section M, through a research helper; 22 pages): a comedy TV picture editor's article in the editors' guild magazine; a video essayist's frame analysis of a comedy trailer (search summary); two editing-blog articles on cutting comedy; two zoom guides from editing-tool makers; a sound-effects maker's and a sound library's guides to comedy timing; two creator-tool articles (sound design; how long text stays); a video studio's comedy-editing guide; a creator network's fast-paced comedy tips; an editing-software company's comedy clip guide; an analytics firm's video on retention editing (transcript); a glossary entry on crash zooms; an encyclopedia entry on the smash cut; a comedy consultant's post on captions; a trope wiki on the record scratch; a creator-tools blog, a script-template guide and an online course on list videos; a marketing site on retention (search summary only).
 
 Each source other than official documents is described without its name (the owner's rule: no other creators'
 names on GitHub).

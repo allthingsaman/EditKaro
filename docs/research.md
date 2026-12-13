@@ -894,3 +894,42 @@ his Doomsday trailer the sheet shows Thor's charge and Doom stopping it at 93.6-
 web search and two hand-made sheets. `broll --look P14` makes the sheet for any item without a new search (when the
 creator says "it's in that trailer"); for a scene in no video yet, the broll skill searches the web for which official
 video holds it, adds that link to the item, and searches it again: its whole-video sheet follows by itself.
+
+## 20. The editor that understands, phase 1: the reader and the plan (1.3.0, 13 Dec 2026)
+
+The owner's plan (`docs/plans/editor-that-understands.md`, approved 13 Dec 2026: "go with (b), build phase 1").
+Online research for the whole plan (video models, Gemini's prices and limits, small local vision models, hand
+gestures, speech emotion for Hindi) is in that plan's sources; this phase installs nothing.
+
+**How Claude sees the owner.** The options were picture sheets read by Claude (what EditKaro and ClipKaro already do),
+Gemini watching the video, or a small vision model on the laptop. His own recordings stay on his computer (his
+decision), and the small models caption a picture but don't judge an edit, so Claude reads sheets. The change is
+**what** the sheets show: `look` takes a picture every 10 s and skips talking heads ("its words are enough"); the
+reader takes **one picture per line, at the line's loudest word** (stress and expression tend to come together; a
+long line one more every 5 s, a laugh its own, the clock every 20 s only where no line is), **cropped to his face and
+hands** (YuNet's face box: from 0.6 face heights above it to about 4.2 below, in a 4:5 portrait, so a heart made with
+the hands at the chest is in the picture). Measured on doom-team: `look`'s full frames (30 a sheet) show his face
+about 50 pixels high, the reader's crops about 95 (21 a sheet, about 1,550 tokens a sheet, as ClipKaro's). doom-team:
+80 pictures, 4 sheets, 40 s.
+
+**The marks code measures** (ClipKaro's lesson: the critic and the reader judge better with facts next to the words):
+laughter from YAMNet (sounds.json), a pause the viewer hears, words a second against the video's median, "looks away"
+or "no face" from the line's picture (the face check's yaw rule). **Loudness is relative**: a clip-on mic and a phone
+kept doom-team's lines within about ±2 dB of each other, so the planned "+4 dB louder" never fired; a line is marked
+louder when it is among the loudest tenth of the video against the lines within 60 s, and at least 1.5 dB over them.
+On doom-team that marks the Wanda part (1:00-1:28), where he gets excited. No model for Hindi sarcasm or tone of
+voice exists (searched for the plan), so tone comes from words, face, laugh and loudness together, and "unsure" when
+they disagree.
+
+**The plan before the edit** replaces the directions-and-openings question with one message. Its check refuses
+editor's words ("density", "narrative", "coverage" ...: the owner is a creator) and more than two extra questions;
+its opening is checked as the storyboard checks one; the yes is kept with its fingerprint, so a plan changed after
+his yes doesn't count until he says yes again.
+
+**Funny moments, parody and lists** (playbook rules 29-35, `docs/knowledge/cutting.md` section M): one research round
+over 22 sources (a comedy TV editor in the editors' guild magazine; editing, sound and creator-tool blogs). Where they
+disagreed with EditKaro: a sound on a joke. EditKaro (0.6.0) put a sound's loudest point just before its word, so a
+slow sound started early and could give the joke away; the sources say the sound comes as the joke lands or just
+after. **ClipKaro had already solved it** (its 2.7: a mood sound starts at most 0.1 s before its moment; the owner:
+"Clipkaro already doing that perfectly"), so EditKaro takes ClipKaro's timing (`sound_onset`), whooshes still peak
+into their word, and the playbook anchors a joke's sound on the word after the punchline.

@@ -1,0 +1,293 @@
+"""The plan you approve before a full edit (1.3.0).
+
+    python run.py brief <project> --check                  checks brief.json and prints the plan message for you
+    python run.py brief <project> --approve --note "..."   your yes (your words kept): the direction and the opening
+                                                           go into the edit; then `cut` again
+    python run.py brief <project> --status
+
+After the clean cut and the reader (`read`), the main Claude writes output/<project>/brief.json: what it understood,
+the mood, how it will edit (the opening, the direction, how much of your face, the effects), where it will look for
+clips, and what it is unsure about. `--check` prints it as a short message (about 15 lines, plain words) that Claude
+shows you before the expensive part (the B-roll search, the downloads, the polish). Your yes, or your changes, are
+kept in brief.json; the B-roll planner and polish read the approved plan and the line marks first.
+
+It replaces the old "pick a direction, pick an opening" question. The way back: settings "plan_first": false (or "no
+plan, just edit" in your message): the storyboard's directions and openings, as before 1.3.0.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+from pathlib import Path
+
+from .common import die, load_json, project_dir, save_json
+
+MOODS = ('funny', 'playful', 'serious', 'emotional', 'informative', 'inspiring', 'angry', 'calm', 'hype')
+MAX_QUESTIONS = 2
+MAX_UNSURE = 3
+MAX_HOW = 5
+# he reads the plan in about a minute (about 15 lines): the first test plan, on doom-team, was 4,600 letters on 29 lines
+LIMITS = {'understood': 260, 'direction': 170, 'opening': 130, 'how': 160, 'effect': 100, 'where': 120, 'question': 150}
+MAX_EFFECTS = 4
+SHOWN_SOURCES = 6                 # more are kept for the planners, and named in one line
+MAX_MESSAGE = 2200
+# words an editor uses that a creator shouldn't have to learn (the plan is in plain words)
+JARGON = ('density', 'visual language', 'narrative', 'hierarchy', 'cadence', 'a-roll', 'j-cut', 'l-cut', 'montage',
+          'b-roll ratio', 'cutaway', 'insert shot', 'coverage')
+APPROVAL_KEYS = ('approved', 'approved_sig', 'answers')
+
+
+def path_of(pdir):
+    return Path(pdir) / 'brief.json'
+
+
+def sig(brief):
+    """The plan's fingerprint without the approval: a change after the yes shows."""
+    body = {k: v for k, v in (brief or {}).items() if k not in APPROVAL_KEYS}
+    return hashlib.md5(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def _info(pdir):
+    from .storyboard import _line_info
+    timeline = load_json(Path(pdir) / 'timeline.json')
+    if not timeline:
+        die(f'no timeline.json: run the clean cut first (python run.py cut {Path(pdir).name})')
+    return _line_info(pdir, timeline)
+
+
+def _num(x):
+    from .storyboard import _num as n
+    return n(x)
+
+
+def check(pdir, brief=None, quiet=False):
+    """-> (brief, problems, words, info)."""
+    from .reader import MARKS
+    from .storyboard import FIELDS, check_opening
+    brief = brief if brief is not None else load_json(path_of(pdir))
+    if not brief:
+        die(f'no brief.json yet: after  python run.py read {Path(pdir).name} --check  Claude writes it (the full-edit skill)')
+    words, info = _info(pdir)
+    problems = []
+
+    def line_ok(x, what):
+        if _num(x) not in info:
+            problems.append(f'{what}: line {x} is not in the clean cut')
+            return False
+        return True
+    if not str(brief.get('understood') or '').strip():
+        problems.append('"understood" is missing: what the video is, in a sentence or two')
+    if brief.get('mood') not in MOODS:
+        problems.append(f"mood must be one of {', '.join(MOODS)}")
+    d = brief.get('direction') or {}
+    for f in ('name', 'what'):
+        if not str(d.get(f) or '').strip():
+            problems.append(f'direction: "{f}" is missing')
+    for f, allowed in FIELDS.items():
+        if d.get(f) is not None and d[f] not in allowed:
+            problems.append(f"direction: {f} must be one of {', '.join(allowed)}")
+    o = brief.get('opening')
+    if not o:
+        problems.append('"opening" is missing ({"kind": "as_recorded", "what": "..."} at least)')
+    else:
+        problems += check_opening(o, info, 'opening')
+    fs = brief.get('face_share')
+    if fs is not None and not (isinstance(fs, (int, float)) and 0.3 <= fs <= 0.95):
+        problems.append('face_share is a share of the time, 0.3-0.95 (0.6 = your face 60 % of the time)')
+    how = brief.get('how') or []
+    if not 1 <= len(how) <= MAX_HOW:
+        problems.append(f'"how": 1-{MAX_HOW} short points, please (there are {len(how)})')
+    for e in brief.get('effects') or []:
+        line_ok(e.get('line'), 'effect')
+        if not str(e.get('what') or '').strip():
+            problems.append(f"effect {e.get('line')}: \"what\" is missing")
+    for s in brief.get('sources') or []:
+        if not str(s.get('who') or '').strip() or not str(s.get('where') or '').strip():
+            problems.append('every source needs "who" and "where"')
+    unsure = brief.get('unsure') or []
+    if len(unsure) > MAX_UNSURE:
+        problems.append(f'at most {MAX_UNSURE} "unsure" points (there are {len(unsure)}): decide the rest yourself')
+    for u in unsure:
+        line_ok(u.get('line'), 'unsure')
+        if not str(u.get('question') or '').strip():
+            problems.append(f"unsure {u.get('line')}: the question is missing")
+    qs = brief.get('questions') or []
+    if len(qs) > MAX_QUESTIONS:
+        problems.append(f'at most {MAX_QUESTIONS} questions besides "Does this plan look right?" (there are {len(qs)})')
+    for q in qs:
+        opts = q.get('options') or []
+        if not str(q.get('q') or '').strip() or not 2 <= len(opts) <= 4:
+            problems.append('a question needs "q" and 2-4 "options"')
+    for m in brief.get('marks') or []:
+        if line_ok(m.get('line'), 'marks') and m.get('mark') not in (*MARKS, 'none'):
+            problems.append(f"marks {m.get('line')}: mark must be one of {', '.join(MARKS)} or none")
+    text = ' '.join(str(x) for x in [brief.get('understood'), d.get('name'), d.get('what'), *how,
+                                     *(u.get('question') for u in unsure), *(q.get('q') for q in qs),
+                                     *(e.get('what') for e in brief.get('effects') or [])]).lower()
+    for j in JARGON:
+        if j in text:
+            problems.append(f'"{j}": an editor\'s word; say it in plain words (the owner is a creator, not an editor)')
+    def short(text, limit, what):
+        if len(str(text or '')) > limit:
+            problems.append(f'{what} is {len(str(text))} letters: at most {limit}, please (he reads the plan in a minute)')
+    short(brief.get('understood'), LIMITS['understood'], '"understood"')
+    short(d.get('what'), LIMITS['direction'], 'the direction\'s "what"')
+    short((o or {}).get('what'), LIMITS['opening'], 'the opening\'s "what"')
+    for k, h in enumerate(how, 1):
+        short(h, LIMITS['how'], f'"how" point {k}')
+    fx = brief.get('effects') or []
+    if len(fx) > MAX_EFFECTS:
+        problems.append(f'at most {MAX_EFFECTS} effects in the plan (there are {len(fx)}): the clearest ones')
+    for e in fx:
+        short(f"{e.get('what') or ''} {e.get('why') or ''}", LIMITS['effect'], f"the effect at {e.get('line')}")
+    for x in brief.get('sources') or []:
+        short(x.get('where'), LIMITS['where'], f"where to look for {x.get('who')}")
+    for u in unsure:
+        short(u.get('question'), LIMITS['question'], f"the question at {u.get('line')}")
+    if not problems and len(message(brief, words, info)) > MAX_MESSAGE:
+        problems.append(f'the plan is {len(message(brief, words, info))} letters: at most {MAX_MESSAGE} (about 15 lines), '
+                        'please: fewer, shorter points')
+    if not quiet:
+        for p in problems:
+            print(f'PROBLEM {p}')
+    return brief, problems, words, info
+
+
+def _at(info, line_id):
+    """A line's clean time as the owner reads it: 1:05 (no tenths)."""
+    n = _num(line_id)
+    if n not in info:
+        return '?'
+    t = int(info[n][2])
+    return f'{t // 60}:{t % 60:02d}'
+
+
+def _quote(words, info, line_id, n_words=7):
+    n = _num(line_id)
+    if n not in info:
+        return ''
+    k0, k1 = info[n][0], info[n][1]
+    ws = [words[k]['w'] for k in range(k0, min(k1, k0 + n_words - 1) + 1)]
+    return '"' + ' '.join(ws) + (' ...' if k1 - k0 + 1 > n_words else '') + '"'
+
+
+def message(brief, words, info):
+    """The plan as the owner reads it: about 15 lines, Markdown."""
+    d = brief.get('direction') or {}
+    o = brief.get('opening') or {}
+    L = [f"**What I understood:** {brief['understood'].strip()}", '', '**How I\'ll edit it:**']
+    if o.get('kind') == 'cold_open':
+        L.append(f"- Opening: {o.get('what')} ({_quote(words, info, o.get('from'))}, from {_at(info, o.get('from'))})")
+    elif o.get('kind') == 'start_at':
+        L.append(f"- Opening: {o.get('what')} (from {_at(info, o.get('line'))})")
+    else:
+        L.append(f"- Opening: {o.get('what') or 'as you recorded it'}")
+    L.append(f"- {d.get('name')}: {d.get('what')}")
+    if brief.get('face_share'):
+        L.append(f"- Your face on screen about {round(brief['face_share'] * 100):.0f} % of the time.")
+    L += [f'- {h}' for h in brief.get('how') or []]
+    fx = brief.get('effects') or []
+    if fx:
+        L.append('- Effects: ' + '; '.join(f"{e['what']} at {_at(info, e['line'])}" + (f" ({e['why']})" if e.get('why') else '')
+                                          for e in fx))
+    src = brief.get('sources') or []
+    if src:
+        L += ['', "**Where I'll look for clips:**"] + [f"- {s['who']}: {s['where']}" for s in src[:SHOWN_SOURCES]]
+        if len(src) > SHOWN_SOURCES:
+            L.append('- and ' + ', '.join(s['who'] for s in src[SHOWN_SOURCES:]) + ' (the same way)')
+    un = brief.get('unsure') or []
+    if un:
+        L += ['', "**I'm not sure about:**"] + [f"- {_at(info, u['line'])} {_quote(words, info, u['line'])}: {u['question']}"
+                                                  for u in un]
+    return '\n'.join(L)
+
+
+def apply(pdir, brief, words, info, note=''):
+    """The owner's yes: project.json "direction" and cut.json "opening" (as the storyboard's pick did), the yes kept."""
+    from .storyboard import set_opening
+    now = datetime.datetime.now().isoformat(timespec='seconds')
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    project['direction'] = {**(brief.get('direction') or {}), 'id': 'plan', 'from': 'brief.json', 'picked': now[:10]}
+    save_json(Path(pdir) / 'project.json', project)
+    set_opening(pdir, brief['opening'], words, info)
+    brief['approved'] = now
+    brief['approved_sig'] = sig(brief)
+    if note:
+        brief.setdefault('answers', []).append({'at': now, 'said': note})
+    save_json(path_of(pdir), brief)
+
+
+def approved(pdir):
+    """The approved plan, or None (no plan, not approved yet, or changed after the yes)."""
+    b = load_json(path_of(pdir), {}) or {}
+    return b if b.get('approved') and b.get('approved_sig') == sig(b) else None
+
+
+def plan_lines(pdir):
+    """The planners' lines about the approved plan (B-roll planner, polish), or []."""
+    b = approved(pdir)
+    if not b:
+        return []
+    d = b.get('direction') or {}
+    out = [f"THE PLAN (the owner approved it {b['approved'][:10]}; it comes before the style card's amounts and the "
+           f"playbook's defaults): {b['understood'].strip()} Mood: {b.get('mood')}."
+           + (f" His face on screen about {round(b['face_share'] * 100):.0f} % of the time." if b.get('face_share') else '')]
+    out += [f'  - {h}' for h in b.get('how') or []]
+    for e in b.get('effects') or []:
+        out.append(f"  - effect: {e.get('what')} at {e.get('line')}" + (f" ({e['why']})" if e.get('why') else ''))
+    for s in b.get('sources') or []:
+        out.append(f"  - clips of {s['who']}: {s['where']}")
+    for a in b.get('answers') or []:
+        out.append(f"  - the owner said: \"{a.get('said')}\"")
+    out.append(f"  (direction: {d.get('name')})")
+    return out
+
+
+def marks_line():
+    """The planners' legend for the {mark} at the end of a line (the reader's, approved with the plan)."""
+    from .reader import MARKS
+    return ('MARKS at the end of a line ({mark}: the reader\'s, approved with the plan): '
+            + '; '.join(f'{k}: {v}' for k, v in MARKS.items()))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    ap.add_argument('--check', action='store_true', help='check brief.json and print the plan message')
+    ap.add_argument('--approve', action='store_true', help="the owner's yes")
+    ap.add_argument('--note', default='', help="the owner's words with his yes (kept)")
+    ap.add_argument('--status', action='store_true')
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    if a.status:
+        b = load_json(path_of(pdir), {}) or {}
+        if not b:
+            print('no plan yet')
+        elif approved(pdir):
+            print(f"approved {b['approved']}")
+        elif b.get('approved'):
+            print('changed after his yes: show him what changed, then --approve again')
+        else:
+            print('written, not approved yet')
+        return
+    brief, problems, words, info = check(pdir)
+    if problems:
+        raise SystemExit(1)
+    if a.approve:
+        apply(pdir, brief, words, info, a.note)
+        print(f"-> approved: direction \"{brief['direction']['name']}\", opening: {brief['opening'].get('what')}")
+        print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish')
+        return
+    text = message(brief, words, info)
+    (pdir / 'read').mkdir(exist_ok=True)
+    (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
+    print(text)
+    print('\n-> the plan is fine. Show it to the owner as it is, then ask "Does this plan look right?" '
+          '(Yes, start editing / Change something)' + (f" and the {len(brief.get('questions') or [])} question(s) in "
+                                                       'brief.json' if brief.get('questions') else '') + '.')
+    if brief.get('approved') and brief.get('approved_sig') != sig(brief):
+        print('   (it changed after his yes: tell him what changed and ask again)')
+
+
+if __name__ == '__main__':
+    main()

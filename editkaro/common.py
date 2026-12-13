@@ -65,6 +65,12 @@ DEFAULT_SETTINGS = {
     # 0.7.0
     'storyboard': True,          # an edit with B-roll or finishing touches renders only after you approve its
                                  # storyboard (python run.py storyboard <project>); false = render straight away
+    # 1.3.0
+    'plan_first': True,          # a full edit: Claude looks at you line by line (`read`) and shows you a short plan
+                                 # (`brief`) before the B-roll search; false = the storyboard's directions and openings
+                                 # (before 1.3.0). "no plan, just edit" in a message: false for that video
+    'sound_onset': 'moment',     # a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing);
+                                 # "peak" = its loudest point just before the word (before 1.3.0)
     # 0.8.0
     'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
                                   # the .srt files are always written

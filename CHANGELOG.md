@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.3.0 (2026-12-13): the editor that understands, phase 1: the reader and the plan before the edit
+The owner's plan (`docs/plans/editor-that-understands.md`): "a fresh Claude window with only EditKaro should edit
+doom-team as well as the seventh round". His go: "yes, go with (b), build phase 1".
+- **EditKaro looks at him** (`python run.py read <project>`): one picture per line he says, at its loudest word (a
+  long line one more every 5 s, a laugh its own, the clock every 20 s only where no line is), cropped to his face and
+  hands, 21 a sheet; next to the words what code measures for free: laughter, louder (among the loudest tenth of his
+  lines around there: a clip-on mic keeps lines within 2 dB), a pause before, fast or slow, looks away / no face.
+  doom-team: 80 pictures on 4 sheets in 40 s, his face about twice as big as on `look`'s sheets.
+- **The reader** (a new helper, `editkaro-video-reader`): reads the words, the marks and the pictures and writes
+  `read/reader.json`: what the video is and its mood, a mark on each line that needs one (scene, intro, setup,
+  punchline, sarcasm, sincere, explanation, list item, shows, call to action), the openings worth offering, every
+  person and film with what each moment needs (that exact scene, or footage in the video's mood), his gestures, and
+  at most 3 questions. `read --check` joins a long video's parts and checks it.
+- **The plan he approves before the expensive part** (`python run.py brief <project>`; the new `full-edit` skill): about
+  15 lines (what I understood, how I'll edit it, where I'll look for clips, what I'm not sure about) and one question,
+  "Does this plan look right?", at most two more. Plain words: the check refuses editor's words ("density",
+  "narrative", "coverage" ...). His yes (`--approve --note "<his words>"`) sets the direction and the opening as the
+  storyboard's pick did, and keeps his words; a plan changed after his yes counts again only after a new yes. It
+  replaces the directions-and-openings question; the way back: settings `"plan_first": false` or "no plan, just edit".
+  Read in a minute: the first test plan (doom-team) came out 4,600 letters on 29 lines, so the check now counts the
+  letters (1-2 sentences understood, at most 5 one-line points, 4 effects, 3 questions, about 2,200 letters in all;
+  more than 6 sources are kept for the planners and named in one line).
+- **The planners follow it:** the B-roll planner's and polish's inputs start with THE PLAN and end each line with its
+  `{mark}` (a `{scene}` gets that scene, an `{intro}` footage in the video's mood, a `{punchline}` keeps his face).
+- **"edit this video" asks once** (the owner's choice (b)): "Just take the mistakes out, or the full edit?", while the
+  words are written down. "just remove the mistakes: <path>" / "clean cut" and "edit the whole video: <path>" / "full
+  edit" skip the question. Wishes given with the request ("it's a funny parody", "keep my face most of the time") are
+  kept word for word in project.json `"wishes"` and read first.
+- **Funny moments, parody and lists** (playbook rules 29-35; `docs/knowledge/cutting.md`, section M; 22 sources):
+  setup to punchline tight, his face on the punchline, move on after it; a punch-in snaps in on the payoff; sarcasm
+  keeps the face; never explain a joke with text; list items open alike on screen but never with the same pictures.
+- **Sounds timed as ClipKaro times them** (the owner: "Clipkaro already doing that perfectly"): a sound effect starts
+  on its word, at most 0.1 s early, so a slow sound (a trombone, a cheer) no longer starts a second or more before the
+  joke; whooshes still peak into their word, `"align": "peak"` asks for it on any sound. The way back: settings
+  `"sound_onset": "peak"`. A joke's sound is anchored on the word after the punchline (playbook rule 33).
+- Tests: `tests/test_reader.py` (10: the marks, the pictures and the crop, the reader's input and check on a small
+  video, the parts joined, the plan's rules, its message and the yes, the planners' inputs, the plan's length) and the new sound timing;
+  docs: usage, user guide, BE-SMART-USER, architecture, research section 20, test.md.
+
 ## 1.2.0 (2026-12-12): the second stable version: what the first full edit taught
 The owner, after seven looks at doom-team in Resolve: "grasp all the learning, all the knowledge from this session and
 apply it in your repo, in whatever you think it fits, in memory, in rules, in logics ... release a new stable version."
