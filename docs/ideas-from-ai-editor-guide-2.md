@@ -122,6 +122,7 @@ it" brings it back, about 2 hours). Built in this order, each part tested and in
 9. Tests and docs; then the big test in a fresh window; then version 2.0.0 (the owner, 13 Dec: the next stable
    version is 2.0, after every phase and the test). **Tests and docs done** (14 Dec): `install.py` sets up the
    graphics engine, "no motion graphics" switches the graphics off, a docs test keeps settings, commands and test
-   files in step, and `docs/test.md` lists what to look at in the big test.
+   files in step, and `docs/test.md` lists what to look at in the big test. **2.0.0 released on 14 Dec** (the owner's
+   ask: merged into `main` and tagged before the big test, which comes next).
 
 Each new thing can be switched off: "no motion graphics" for one video, settings for all.

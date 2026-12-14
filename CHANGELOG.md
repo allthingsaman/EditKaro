@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.0.0 (being built): equipped before the big test
-(Planned as 1.7.0. The owner, 13 Dec 2026: the next stable version, after every phase and the test, is 2.0.0; it is
-built on the `develop` branch, with a commit after each piece of work.)
+## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
+(Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on
+14 Dec at the owner's ask, before the big test: the test and the rules from it come next.)
 The owner's go (13 Dec 2026): "yes, approved, start with the brand colours": everything from the second AI-editing
 guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before doom-team is edited again.
 - **Your brand colours** (`python run.py colours`): four colours, each with one job (the box behind the words, the

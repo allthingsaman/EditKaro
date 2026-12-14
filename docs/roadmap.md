@@ -54,11 +54,11 @@ stable version). **1.3.0-1.6.0 (13 Dec), the editor that understands:** it looks
 for your yes, a fresh critic checks the edit before you, researchers look for clips the way you do, and code watches
 your hands and face.
 
-**2.0.0 (being built), equipped before the test** ([ideas-from-ai-editor-guide-2.md](ideas-from-ai-editor-guide-2.md),
+**2.0.0 (14 Dec 2026), equipped before the test** ([ideas-from-ai-editor-guide-2.md](ideas-from-ai-editor-guide-2.md),
 section 4): your brand colours, moving graphics (12 kinds, words behind your head among them), fewer and better sound
 effects, the critic's score with your 9.5 rule, learning from your own changes in Resolve, and a reference clip to
 copy from. Then the test: a video edited again from scratch in a fresh window and compared with your own edit; your
-changes on it become rules; then the release.
+changes on it become rules.
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),

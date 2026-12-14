@@ -153,6 +153,8 @@ section, never rewritten, so the history stays readable.
   EditKaro knows more now. It learns from what you ask for while it edits and from your own changes in Resolve, first
   on the test's new edit, where only changes you make again and again count and small ones are left alone.
 - **Your old rules stay; `rules.md` stays on this computer (14 Dec)**, never on GitHub, like `CLAUDE.local.md`.
+- **2.0.0 released before the test (14 Dec):** "merge develop into main and tag 2.0.0". The big test comes next, on
+  2.0.0; its rules go into the next version.
 
 ## Open questions
 | Question | When | Status |
