@@ -657,6 +657,25 @@ class ManyKeys(Base):
             self.assertEqual(assets._tmdb('/search/movie', {'query': 'Sholay'}), b'{"results": []}')
         self.assertEqual(asked, ['https://api.themoviedb.org/3/search/movie', 'https://api.tmdb.org/3/search/movie'])
 
+    def test_commons_too_busy_asks_again(self):
+        """2.1.0: Commons' search says "too busy" now and then; that is not "no pictures" (the fresh test)."""
+        busy = json.dumps({'error': {'code': 'cirrussearch-too-busy-error', 'info': 'Search is currently too busy.'}}).encode()
+        found = json.dumps({'query': {'pages': {'1': {'index': 1, 'title': 'File:Dara Singh 1960.jpg', 'imageinfo': [
+            {'mime': 'image/jpeg', 'thumburl': 'https://upload.example/dara.jpg', 'descriptionurl': 'https://c.example/d',
+             'extmetadata': {'Artist': {'value': 'Someone'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}}}}).encode()
+        answers, slept = [busy, busy, found, b'JPEG'], []
+
+        def get(url, params=None, headers=None, timeout=30):
+            return answers.pop(0)
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append):
+            got = assets.wikimedia('Dara Singh')
+        self.assertEqual([g['title'] for g in got], ['Dara Singh 1960.jpg'])
+        self.assertEqual(slept, list(assets.WIKI_BUSY_WAITS[:2]))
+        answers[:], slept[:] = [busy] * 5, []
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append):
+            self.assertEqual(assets.wikimedia('Dara Singh'), [])                   # busy every time: nothing, no hang
+        self.assertEqual(slept, list(assets.WIKI_BUSY_WAITS))
+
 
 class ThePoolInTheSearch(Base):
     def setUp(self):

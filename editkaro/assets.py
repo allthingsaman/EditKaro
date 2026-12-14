@@ -499,18 +499,28 @@ def given_sources(links, notes, found=False):
 
 # ---------------------------------------------------------------- pictures
 
+WIKI_BUSY_WAITS = (3, 8, 15)    # 2.1.0: Commons' search answers "too busy, try again later" now and then; it was
+                                # taken as "no pictures" (the fresh test: well-known actresses with no photo found)
+
+
 def wikimedia(query, n=8):
     """Pictures from Wikimedia Commons: [{id, file, title, author, licence, url}] (downloaded, 1280 px wide).
     (The search is ClipKaro's broll.commons, same owner, MIT.)"""
     folder = library() / 'wikimedia'
     folder.mkdir(parents=True, exist_ok=True)
-    try:
-        j = json.loads(_get('https://commons.wikimedia.org/w/api.php', {
-            'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': f'{query} filetype:bitmap',
-            'gsrnamespace': 6, 'gsrlimit': n, 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|mime',
-            'iiurlwidth': 1280}))
-    except Exception:
-        return []
+    for wait in WIKI_BUSY_WAITS + (None,):
+        try:
+            j = json.loads(_get('https://commons.wikimedia.org/w/api.php', {
+                'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': f'{query} filetype:bitmap',
+                'gsrnamespace': 6, 'gsrlimit': n, 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|mime',
+                'iiurlwidth': 1280}))
+        except Exception:
+            return []
+        if (j.get('error') or {}).get('code') != 'cirrussearch-too-busy-error':
+            break
+        if wait is None:                            # still busy: nothing this time (a later search asks again)
+            return []
+        time.sleep(wait)
     import html
     out = []
     for p in sorted((j.get('query') or {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
