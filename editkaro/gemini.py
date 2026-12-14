@@ -36,6 +36,10 @@ INTERNET = ('youtube', 'x', 'web')   # where an asset must come from to be sent 
 YT_DAILY_S = 7.5 * 3600          # the free tier takes at most 8 hours of YouTube a day: stop a little before
 UPLOAD_MAX_MB = 300              # a clip bigger than this is not sent (Claude's sheets map it instead)
 TIMEOUT = 600                    # a map of a few minutes of video can take Google several minutes to write
+MAP_WAIT = 300                   # 2.1.0 (the owner): the longest one map may take, every try included; Google sometimes
+                                 # never answers (4 of 25 maps in one search) and the search waited 10 minutes each time.
+                                 # Most maps come in 1-4 minutes; after this the judges map it from their sheets
+_LIMIT = threading.local()       # this thread's deadline for the map it is asking for (map_source), or none
 USAGE = 'gemini-usage.json'      # seconds of YouTube sent today, per key (by its fingerprint; CACHE)
 PACIFIC = datetime.timezone(datetime.timedelta(hours=-8))   # Google's free day starts at midnight in California
 MINUTE_REST_S = 65               # a key over its per-minute limit rests this long
@@ -137,8 +141,15 @@ def _call(method, url, body=None, headers=None, timeout=None, raw=False, k=None)
          **({'Content-Type': 'application/json'} if body is not None and not isinstance(body, bytes) else {}),
          **(headers or {})}
     req = urllib.request.Request(url, data=data, headers=h, method=method)
+    timeout = timeout or TIMEOUT
+    end = getattr(_LIMIT, 'end', None)
+    if end is not None and method != 'DELETE':  # a map's own deadline (taking its clip back off Google is never cut)
+        left = end - time.monotonic()
+        if left < 1:
+            raise GeminiError(f'no answer in {MAP_WAIT // 60} minutes')
+        timeout = min(timeout, left)
     try:
-        with urllib.request.urlopen(req, timeout=timeout or TIMEOUT) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             got = r.read()
             return (got, dict(r.headers)) if raw else (json.loads(got.decode('utf-8')) if got else {})
     except urllib.error.HTTPError as e:
@@ -149,6 +160,8 @@ def _call(method, url, body=None, headers=None, timeout=None, raw=False, k=None)
         msg = err.get('message', '') if isinstance(err, dict) else ''
         raise GeminiError(f'{e.code} {msg[:300]}'.strip(), kind=_kind(e.code, err)) from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
+        if end is not None and method != 'DELETE' and time.monotonic() >= end - 1:
+            raise GeminiError(f'no answer in {MAP_WAIT // 60} minutes') from None
         raise GeminiError(f'no answer ({e})') from None
 
 
@@ -343,6 +356,9 @@ def with_keys(once, youtube_s=0, info=None):
                     busy = e
                     if wait is None:
                         break
+                    end = getattr(_LIMIT, 'end', None)
+                    if end is not None and time.monotonic() + wait >= end:
+                        raise                       # waiting again would pass the map's deadline: the judges map it
                     time.sleep(wait)
         raise busy
 
@@ -386,7 +402,11 @@ def map_source(aid, names=(), moods=(), shots=(), dur=None, info=None):
         finally:
             forget(f['name'], k=k)
 
-    got = with_keys(once, youtube_s=dur if yt else 0, info=info)
+    _LIMIT.end = time.monotonic() + MAP_WAIT        # every try of this map together, at most MAP_WAIT seconds
+    try:
+        got = with_keys(once, youtube_s=dur if yt else 0, info=info)
+    finally:
+        _LIMIT.end = None
     st = got.get('stretches') if isinstance(got, dict) else None
     if not isinstance(st, list) or not st:
         raise GeminiError('the map is empty')

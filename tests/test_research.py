@@ -533,6 +533,62 @@ class ManyKeys(Base):
                 gemini.map_source('yt:fan', dur=20.0)                              # then the judges map it
         self.assertEqual(slept, list(gemini.BUSY_WAITS))
 
+    def test_one_map_waits_five_minutes_at_most(self):
+        """2.1.0 (the owner): Google sometimes never answers; the search waited 10 minutes each time. One map, every
+        try included, waits MAP_WAIT at most, then the judges map it."""
+        self.source('yt:fan', video=False)
+        clock, asked = [1000.0], []
+
+        class Answer:
+            headers = {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return json.dumps(ManyKeys.ANSWER).encode('utf-8')
+
+        def urlopen(req, timeout=None):
+            asked.append(timeout)
+            return Answer()
+        with mock.patch.object(assets, 'keys', lambda: self.KEYS), \
+                mock.patch.object(gemini.urllib.request, 'urlopen', urlopen), \
+                mock.patch.object(gemini.time, 'monotonic', lambda: clock[0]):
+            self.assertEqual(gemini.map_source('yt:fan', dur=20.0), [{'start': 0, 'end': 4}])
+        self.assertTrue(asked and all(t <= gemini.MAP_WAIT for t in asked))       # not the 10 minutes of TIMEOUT
+        self.assertIsNone(getattr(gemini._LIMIT, 'end', None))                    # other questions keep TIMEOUT
+
+        slept = []
+
+        def busy(method, url, body=None, headers=None, timeout=0, raw=False, k=None):
+            clock[0] += 100                                                       # each try takes 100 s
+            raise gemini.GeminiError('503 busy', kind='busy')
+
+        def sleep(s):
+            slept.append(s)
+            clock[0] += s
+        with mock.patch.object(assets, 'keys', lambda: self.KEYS), mock.patch.object(gemini, '_call', busy), \
+                mock.patch.object(gemini.time, 'sleep', sleep), mock.patch.object(gemini.time, 'monotonic', lambda: clock[0]):
+            with self.assertRaisesRegex(gemini.GeminiError, '503'):
+                gemini.map_source('yt:fan', dur=20.0)                              # 100 + 20 + 100 + 60 + 100: stop
+        self.assertEqual(slept, [20, 60])                                          # never the third wait or model
+
+        clock[0] = 5000.0
+        gemini._LIMIT.end = 4999.0                                                 # its 5 minutes are over
+        try:
+            with mock.patch.object(gemini.urllib.request, 'urlopen', urlopen), \
+                    mock.patch.object(gemini.time, 'monotonic', lambda: clock[0]):
+                with self.assertRaisesRegex(gemini.GeminiError, 'no answer in 5 minutes'):
+                    gemini._call('POST', 'https://example.invalid/x', {}, k='KEY-SIX')
+                asked.clear()
+                gemini._call('DELETE', 'https://example.invalid/x', k='KEY-SIX')  # its clip is still taken back
+                self.assertEqual(asked, [gemini.TIMEOUT])
+        finally:
+            gemini._LIMIT.end = None
+
     def test_a_refused_key_rests_and_a_plain_error_stops(self):
         self.source('yt:fan', video=False)
 
