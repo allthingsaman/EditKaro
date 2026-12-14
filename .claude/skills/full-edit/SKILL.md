@@ -190,6 +190,12 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 ## 4. B-roll, polish, the critic, the storyboard, Resolve
 1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
    the clip found (or a purple "still needed" card).
+   **His list, at once (2.1.0, the owner):** no third search for a place still needed. Right after `--place`, while
+   polish and the critic run, tell him in a few lines what you want (`todo.md`: what, where, how long, one line
+   each). His files: into `output/<project>/mine/` named after the place (two of his GIFs for one place: join them
+   into one `P7.mp4`; a GIF repeats for as long as its slot), then `--place`. "Not found" / "skip it": that item's
+   `"none_found": true` in plan.json, then `--place` (the judge's unsure match goes in, or his face stays). The critic
+   never scores his own files or those places (his words: "I tried my best ... exclude this out of your rating").
    **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b):
    `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's

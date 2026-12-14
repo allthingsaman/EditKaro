@@ -1830,6 +1830,11 @@ def place(pdir, quiet=False):
             v = {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', it.get('dur', 3.0)), 'why': 'your file'}
         else:
             v = verdict(it, finds.get(iid), picks)
+        if v['state'] != 'pick' and it.get('none_found'):   # 2.1.0 (the owner): he looked too and found nothing:
+            if v['state'] in ('unsure', 'unjudged') and v.get('cand'):   # the best there is goes in, or his face
+                v = {**v, 'state': 'pick'}                  # stays (no purple card); the critic doesn't score it
+            else:
+                continue
         if v['state'] != 'pick':
             if v['state'] in ('unsure', 'unjudged'):
                 todo_weak.append(iid)

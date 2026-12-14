@@ -116,7 +116,9 @@ They are big: Claude tells you the size and your free space and asks first:
   grim clip under a joke, the same shot twice, your face gone too long, a clip much shorter than what you explain.
   Claude fixes what it finds; taste, and anything that goes against your plan, is left for you. 2.0.0: it gives the
   edit **a score out of 10**, and Claude keeps fixing until it reaches 9.5 (your rule; at most 3 rounds), then tells
-  you the honest score. Don't want it? Say **"no critic"**.
+  you the honest score. Don't want it? Say **"no critic"**. 2.1.0: a picture EditKaro couldn't find comes to you
+  at once, as one short list; what you find goes in, "not found" leaves the best there is (or your face), and the
+  critic never scores those places or your own files.
 - **Researchers** (1.5.0) look for your clips the way you do: for each person, which films and shows give the best
   footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
   your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of

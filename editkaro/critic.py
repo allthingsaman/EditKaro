@@ -128,7 +128,8 @@ MUST_CAP = 9.0                    # a must still open: the score is at most this
 MIN_SCORE = 9.5                   # settings "min_score": under it, fix and look again
 MAX_FIX_ROUNDS = 3                # settings "max_fix_rounds": rounds of fixes after the first look
 DUCK_MIN_DB = 6.0                 # the music at least this much lower while he speaks (as qa checks)
-FREE_NOTES = ('not changed:', 'the critic thinks it is fine here')   # on his list, costing nothing
+YOURS_NOTE = 'your own picture (the best you found): not scored'   # 2.1.0
+FREE_NOTES = ('not changed:', 'the critic thinks it is fine here', YOURS_NOTE)   # on his list, costing nothing
 WHERE = {'full': 'full screen', 'side': 'in a box beside him', 'corner': 'small, in a corner',
          'ring': 'small, one of a ring of photos around him'}
 
@@ -1011,6 +1012,16 @@ def _check_review(doc, packet, kind_label):
     return probs
 
 
+def his_pictures(pdir, timeline):
+    """2.1.0 (the owner, 2026-12-14: "I tried my best, I find this ... exclude this out of your rating"): the plan ids
+    he filled himself (his files in mine/) and those he looked for and found nothing ("none_found" in plan.json)."""
+    out = {v.get('plan') for v in (timeline.get('tracks') or {}).get('V2') or []
+           if str(((timeline.get('media') or {}).get(v.get('media')) or {}).get('asset') or '').startswith('yours:')}
+    plan = load_json(Path(pdir) / 'plan.json', {}) or {}
+    out |= {it.get('id') for it in plan.get('items') or [] if it.get('none_found')}
+    return {x for x in out if x}
+
+
 def _item(kind, t, tiles_near, what, fix, by, ids=(), sure=True, t1=None, beat=None):
     return {'kind': kind, 'how_bad': KINDS[kind][0], 't': round(t, 2), 't1': round(t1 if t1 is not None else t, 2),
             'at': fmt_ts(t), 'beat': beat, 'tiles': [tl['n'] for tl in tiles_near],
@@ -1143,6 +1154,14 @@ def merge(pdir, quiet=False):
         items, pending, for_you = ([i for i in grp if not seen_before(i)] for grp in (items, pending, for_you))
         for_you = mine + for_you
         done = (old.get('done') or []) + done
+    yours = his_pictures(pdir, timeline)               # 2.1.0 (the owner): what he found himself is the best there is:
+    if yours:                                           # on his list, never scored (no loop of fixes it can't pass)
+        his = lambda i: bool(set(i.get('ids') or []) & yours)   # noqa: E731
+        for i in items + pending + for_you:
+            if his(i):
+                i['note'] = YOURS_NOTE
+        for_you += [i for i in items + pending if his(i)]
+        items, pending = [i for i in items if not his(i)], [i for i in pending if not his(i)]
     for k, it in enumerate(items + pending + for_you, 1):
         it['id'] = f'X{k}'
     out = {'version': 1, 'round': rnd, 'final': False,

@@ -1316,6 +1316,23 @@ class BrollPlaceProject(unittest.TestCase):
             g1_before = next(m for m in tl['markers'] if m.get('id') == 'G1')
             self.assertAlmostEqual(g1_before['at'] - g1['at'], 6.0, delta=0.05)          # moved with its words
 
+    def test_none_found_places_the_best_there_is_or_keeps_his_face(self):
+        """2.1.0 (the owner: "if I didn't able to find that ... we use there what we have"): P1's unsure guess goes in,
+        P3 (nothing at all) leaves his face, and neither leaves a purple card."""
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            plan = json.loads((pdir / 'plan.json').read_text())
+            for it in plan['items']:
+                if it['id'] in ('P1', 'P3'):
+                    it['none_found'] = True
+            (pdir / 'plan.json').write_text(json.dumps(plan))
+            tl = self.run_place(pdir, lib)
+            self.assertEqual(sorted(it['plan'] for it in tl['tracks']['V2']), ['P1', 'P2'])
+            colours = {m['id']: m['color'] for m in tl['markers'] if m.get('by') == 'broll'}
+            self.assertEqual(colours, {'G1': 'blue'})
+
     def test_your_files_win_and_are_never_judged(self):
         """mine/P3.jpg fills marker P3 (nothing was found for it); mine/P1.gif beats the weak guess and becomes an mp4
         copy; both credited as your own; the to-do tells you the file name for what is left, and a generation prompt

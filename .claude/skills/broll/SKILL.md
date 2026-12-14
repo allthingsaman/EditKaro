@@ -162,6 +162,9 @@ back; his rule: the face stays the main picture, about 60 %), how many still nee
 Images: he finds the rarest clips himself; his link back to you, `--again`); for things and places (never a real
 film or person) a ready prompt for an AI video tool. Warn once about copyright (studio clips can get a Content ID claim;
 `credits.md` has the description text). Never claim more than was placed.
+2.1.0 (the owner): this list is his, at once, in a few lines (what you want, where, how long); no further search
+for those places. His files go into `mine/`; his "not found": the item's `"none_found": true` in plan.json, then
+`--place` (the judge's unsure match goes in, or his face stays, no purple card); the critic never scores either.
 
 ## Never
 - Place a weak or unsure match: it gets a purple marker and goes into `candidates.otio` instead.

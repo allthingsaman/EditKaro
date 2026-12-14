@@ -120,6 +120,31 @@ class TheFacts(unittest.TestCase):
 
 
 class TheMerge(unittest.TestCase):
+    @mock.patch.object(cr, 'rounds_cfg', return_value=(9.5, 3))
+    def test_his_own_pictures_and_the_ones_nobody_found_are_never_scored(self, _cfg):
+        """2.1.0 (the owner: "I tried my best, I find this ... exclude this out of your rating"): a problem with a
+        picture from his own files (mine/), or at a place he looked for and found nothing, goes on his list, free."""
+        with tempfile.TemporaryDirectory() as d:
+            pdir, tl = made_up_edit(d)
+            tl['media']['c2']['asset'] = 'yours:p/P6.mp4'                    # the black clip is his own file
+            (pdir / 'timeline.json').write_text(json.dumps(tl))
+            with mock.patch('editkaro.assets.index', return_value={'assets': {}}), \
+                    mock.patch.object(cr, '_face_box', face_in_the_middle), \
+                    mock.patch.object(cr, 'EXPLAIN_MIN_S', 2.0), mock.patch('builtins.print'):
+                cr.make(pdir)
+            (pdir / 'plan.json').write_text(json.dumps({'items': [{'id': 'P7', 'none_found': True}]}))
+            r1 = pdir / 'critic' / 'r1'
+            facts = json.loads((r1 / 'facts.json').read_text(encoding='utf-8'))['facts']
+            (r1 / 'review.json').write_text(json.dumps({'seen': 'fine', 'problems': [],
+                                                        'facts': [{'id': f['id'], 'agree': True} for f in facts]}))
+            with mock.patch('builtins.print'):
+                self.assertEqual(cr.merge(pdir), 0)
+            fx = json.loads((pdir / 'critic' / 'fixes.json').read_text(encoding='utf-8'))
+            his = [f for f in fx['for_you'] if f.get('note') == cr.YOURS_NOTE]
+            self.assertEqual(sorted(f['kind'] for f in his), ['black_or_empty', 'card_left'])
+            self.assertFalse([f for f in fx['fix'] + fx['pending'] if {'P6', 'P7'} & set(f.get('ids') or [])])
+            self.assertEqual(cr.score(his, 60.0)['total'], 10.0)                  # they cost nothing
+
     @mock.patch.object(cr, 'rounds_cfg', return_value=(10.0, 1))     # 1.4.0's way (2.0.0: "min_score": 10,
     def test_check_must_needs_backing_second_look_skip_and_round_2(self, _cfg):   # "max_fix_rounds": 1)
         with tempfile.TemporaryDirectory() as d:

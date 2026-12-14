@@ -585,6 +585,13 @@ Other files there (best named in speaking order, `01-website.mp4`) are listed in
 planner gives an item `"mine": "<file name>"` where the words talk about it (no `look_for`, `subject` or `search`
 needed). In `credits.md` they are "your own file"; they never enter the shared asset library.
 
+**Your list, once (2.1.0).** Right after `broll --place`, Claude tells you in a few lines what it couldn't find (what
+it wants, where in the video, how long), while the finishing touches and the critic run: no more searching for it. You
+look; a file you put into `mine/` (named after the place) goes in. Found nothing either? Say "not found": the place
+gets `"none_found": true` in `plan.json`, and `--place` puts in the best match there is (the judge's unsure one), or
+leaves your face (no purple card). The critic never scores your own files or those places: they go on your list as
+"your own picture (the best you found): not scored", so the rounds of fixes don't loop on what nobody can find.
+
 **Your own links (1.1.0).** project.json `"references"` (`[{"for": "Dara Singh", "url": "..."}]`) are listed in
 the planner's input (REFERENCES); the planner puts each on the items whose moment it may hold, as `"sources"`. The
 search looks through each linked video whole, like a trailer (YouTube, other pages yt-dlp knows), takes a post on X
