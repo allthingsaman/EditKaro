@@ -20,6 +20,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
 | "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
+| "no motion graphics" | 2.0.0: no moving graphics in this video (no subscribe button, title cards, words behind you ...); the plain text pop-ups stay |
 | "no gesture effects" | 1.6.0: code doesn't look at your face and hands for this video (no heart, thumbs up or laugh marks, no effect suggestions from them) |
 | "this video, 0:45-1:20: copy its motion graphics" (a link, or a video on your computer) | 2.0.0: a reference clip: only that stretch is downloaded, code measures it (cuts, zooms, colours, sounds), Gemini watches it and writes what to copy (never your own videos); the plan says what it copies, the B-roll planner and polish follow it (`refclip`) |
 | "use its colours" | 2.0.0: the reference clip's colours for this video's text pop-ups and graphics (`colours <project> --pick reference --this-video`) |
@@ -446,7 +447,9 @@ python run.py graphics --list                          # the kinds, their words 
 python run.py graphics --sample nametag --project <p>  # one graphic alone, in that video's size and colours
 ```
 Each takes about 15 seconds to draw (45 at 4K); a graphic that didn't change is kept, not drawn again. Without the
-engine the edit goes on without moving graphics.
+engine the edit goes on without moving graphics. `python install.py` sets the engine up by itself when Node.js 22.19+
+is on your computer. "No motion graphics" leaves them out of one video (project.json `"graphics": false`); settings
+`"graphics": false` for every video (as before 2.0.0).
 
 **Sound effects (1.0.0).** `python run.py sounds` shows which folder is used and how many sounds each mood has. Setup
 downloads 33 free starter sounds when none of your folders has any (`python run.py sounds starter` gets the ones
@@ -721,6 +724,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `brand` | `""` | 1.0.0: your usual brand when the brand folder has several (a folder's name; best in `settings.local.json`). "Brand: name" for one video wins |
 | `logo_shape` | `"circle"` | 1.0.0: a logo whose background fills its square is made round; `"square"` leaves every logo as it is |
 | `colours` | (not set) | 2.0.0: your colours when you have no brand folder, e.g. `{"accent": "#E63946"}` (best in `settings.local.json`); a brand's `colours.json` and one video's own colours win |
+| `graphics` | `true` | 2.0.0: moving graphics (a subscribe button, title cards, words behind you ...) on V6; `false`: none, as before 2.0.0. One video: "no motion graphics" (project.json `"graphics": false`) |
 | `sounds_per_min` | `3` | 2.0.0: sound effects a minute at most across the video (a button's clicks count once, a song played whole not at all); the routine whooshes go first; `0`: no cap (as before) |
 | `vary_repeats` | `true` | 2.0.0: a sound heard again plays slightly higher or lower and a little quieter; `false`: exactly the same each time (as before) |
 | `still_note_s` | `45` | 2.0.0: `polish --check` notes a stretch this long with nothing new on screen; `0`: never |

@@ -14,7 +14,8 @@ ProRes 4444 .mov for timeline.xml / timeline.otio and a saved video. The polish 
 
 The engine is pinned (ENGINE_VERSION) and runs with its telemetry, its self-update and its first-use downloads
 switched off; the pages load nothing from the internet (GSAP and the font sit next to each page). Without Node or the
-engine, EditKaro says so and the edit goes on without moving graphics.
+engine, EditKaro says so and the edit goes on without moving graphics. Off: "no motion graphics" (project.json
+"graphics": false) for one video, settings "graphics": false for all (as before 2.0.0).
 """
 import argparse
 import hashlib
@@ -161,9 +162,27 @@ def setup():
         print(f'installing the graphics engine (hyperframes {ENGINE_VERSION}, gsap {GSAP_VERSION}) into {HOME} ...')
         subprocess.run([npm, 'install', '--prefix', str(HOME), f'hyperframes@{ENGINE_VERSION}', f'gsap@{GSAP_VERSION}',
                         '--ignore-scripts', '--no-fund', '--no-audit', '--save-exact'], check=True, env=env())
-    print('its browser (downloaded once, about 150 MB) ...')
+    print('its browser (about 150 MB the first time; after that only checked) ...')
     subprocess.run([node(), str(cli()), 'browser', 'ensure'], check=True, env=env())
     print('graphics engine ready')
+
+
+def install_step():
+    """install.py (2.0.0): the engine set up when Node.js 22.19+ is on this computer; else one line on what is missing
+    (the edits go on without moving graphics). -> True when ready."""
+    v = node_version()
+    if not v or v < NODE_MIN:
+        print(f"[!] moving graphics need Node.js 22.19 or newer ({'not found' if not v else f'{v[0]}.{v[1]} found'}): "
+              'the edits go on without them. Later: install Node.js (nodejs.org), then  python run.py graphics --setup')
+        return False
+    try:
+        setup()
+    except (SystemExit, subprocess.CalledProcessError, OSError) as e:
+        print(f'[!] the moving graphics engine could not be set up ({e}): the edits go on without them. Later:  '
+              'python run.py graphics --setup')
+        return False
+    print('[ok] moving graphics engine')
+    return True
 
 
 # ---------------------------------------------------------------- one graphic
@@ -612,8 +631,17 @@ def cut_out(timeline, f0, words, out_dir, W, H, cache=True):
     return got
 
 
-def input_line():
+def on(pdir=None):
+    """Moving graphics are used: neither settings nor the project says "graphics": false ("no motion graphics")."""
+    if settings().get('graphics', True) is False:
+        return False
+    return pdir is None or (load_json(Path(pdir) / 'project.json', {}) or {}).get('graphics') is not False
+
+
+def input_line(pdir=None):
     """The polish input's line: the kinds of moving graphics, and whether this computer can draw them."""
+    if not on(pdir):
+        return 'GRAPHICS: OFF for this video ("no motion graphics", "graphics": false): plan none'
     ok, why = ready()
     kinds = ', '.join(f"{k} ({'/'.join(K['words'])})" if K['words'] else k for k, K in KINDS.items())
     return (f'GRAPHICS (moving, on V6; "graphics" in polish.json; python run.py graphics --list): {kinds}'
@@ -631,6 +659,9 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
     root = Path(pdir) / 'polish' / 'graphics'
     if not items:
         shutil.rmtree(root, ignore_errors=True)
+        return []
+    if not on(pdir):
+        report.append(f'! moving graphics: off for this video ("graphics": false): {len(items)} left out')
         return []
     ok, why = ready()
     if not ok:

@@ -49,6 +49,17 @@ Every idea from the guide that the owner said yes to is now built. **1.0.0 (11 D
 checked on a real Windows computer on every change, plus brands, starter sound effects, the caption check and Hinglish
 caption spelling, YouTube's sign-in check and private settings, borrowed from ClipKaro ([CHANGELOG](../CHANGELOG.md)).
 
+**1.1.0-1.2.0 (12 Dec 2026):** your seven looks at the first full edit, built in for every creator (1.2.0, the second
+stable version). **1.3.0-1.6.0 (13 Dec), the editor that understands:** it looks at you line by line and shows a plan
+for your yes, a fresh critic checks the edit before you, researchers look for clips the way you do, and code watches
+your hands and face.
+
+**2.0.0 (being built), equipped before the test** ([ideas-from-ai-editor-guide-2.md](ideas-from-ai-editor-guide-2.md),
+section 4): your brand colours, moving graphics (12 kinds, words behind your head among them), fewer and better sound
+effects, the critic's score with your 9.5 rule, learning from your own changes in Resolve, and a reference clip to
+copy from. Then the test: a video edited again from scratch in a fresh window and compared with your own edit; your
+changes on it become rules; then the release.
+
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
 most valuable first, each as its own version with tests and docs:

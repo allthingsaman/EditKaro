@@ -42,7 +42,7 @@ clean cut, a few minutes later:
 - **Local and private.** Everything runs on your computer: **Windows**, macOS and Linux. Windows is checked on a real
   Windows computer on every change (install, every test, a video in a folder with Hindi letters).
 
-## Status: 1.6.1 (1.2.0 is the second stable version)
+## Status: 2.0.0 being built (1.2.0 is the second stable version)
 | Phase | | Status |
 |---|---|---|
 | 1 | Clean cut + DaVinci Resolve export | **built** (used on real videos) |
@@ -69,8 +69,15 @@ video needs, a web search for official videos, fan edits, scene packs and GIFs),
 happens in it, kept for your next video (made by Gemini with your free key, never from your own recordings), and the
 judges choose a person's places together, never the same shot twice. 1.6.0, part 4: code watches your hands and
 face 10 times a second (a heart with both hands, even a quick one, a hand on your heart, crossed arms, a thumbs up, a
-laugh), the plan offers effects there, and the hearts come out of your hands exactly. Next: the test, a video edited
-again from scratch and compared with your own edit.
+laugh), the plan offers effects there, and the hearts come out of your hands exactly.
+
+2.0.0 (being built), equipped before the test: your brand colours on every text and graphic; moving graphics (a
+subscribe button that gets clicked, title cards, a list's numbers, a topic tag, big words behind your head) in your
+colours and font, on their own track in Resolve; fewer, better-placed sound effects (about 3 a minute, the music
+dropping out just before a reveal); a score out of 10 from the critic, with the edit fixed until it reaches 9.5; your
+own changes in Resolve offered back as rules (with your yes); and a moment of another video you point at ("copy its
+motion graphics"), watched and copied. Next: the test, a video edited again from scratch and compared with your own
+edit; then the release.
 
 After the edit: `final` makes the upload video from your Resolve export, `post` writes the YouTube and Facebook texts
 with chapters (posted by PostKaro, with an Instagram teaser made by ClipKaro). What's new: [CHANGELOG.md](CHANGELOG.md).

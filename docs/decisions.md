@@ -143,6 +143,17 @@ section, never rewritten, so the history stays readable.
   they are stays in `styles/<niche>/sources.json` on your computer only. Older versions on GitHub keep their history
   (not rewritten, your choice).
 
+## 2026-12-13 and 14: 2.0.0, equipped before the test
+- **Everything from the second AI-editing guide, before the test (13 Dec):** "yes, approved, start with the brand
+  colours", with your rule that an edit scores itself and is fixed until it reaches 9.5, and without colour correction
+  (your footage is well lit). The order: [ideas-from-ai-editor-guide-2.md](ideas-from-ai-editor-guide-2.md), section 4.
+- **The next stable version is 2.0.0 (13 Dec)**, after every part and the test; built on a separate branch
+  (`develop`), saved after every piece of work. You put it on GitHub yourself.
+- **Not learning from your earlier edit of the test video (13 Dec):** you weren't confident in those changes, and
+  EditKaro knows more now. It learns from what you ask for while it edits and from your own changes in Resolve, first
+  on the test's new edit, where only changes you make again and again count and small ones are left alone.
+- **Your old rules stay; `rules.md` stays on this computer (14 Dec)**, never on GitHub, like `CLAUDE.local.md`.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

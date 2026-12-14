@@ -312,6 +312,22 @@ class OnV6(Drawn):
         self.assertEqual((t['tracks']['V6'], cues), ([], []))
         self.assertTrue(report[0].startswith('! moving graphics: Node.js'))
 
+    def test_no_motion_graphics_for_one_video_or_all(self):
+        """2.0.0, step 9: "no motion graphics" (project.json "graphics": false), settings "graphics": false for all."""
+        p = Path(self.tmp.name) / 'p'
+        p.mkdir(exist_ok=True)
+        (p / 'project.json').write_text(json.dumps({'graphics': False}), encoding='utf-8')
+        t, cues, report, _ = self.lay([{'id': 'G01', 'kind': 'subscribe', 't': 4.0}])
+        self.assertEqual((t['tracks']['V6'], cues), ([], []))
+        self.assertIn('off for this video', report[0])
+        self.assertIn('OFF for this video', graphics.input_line(p))
+        (p / 'project.json').write_text('{}', encoding='utf-8')
+        self.assertTrue(graphics.on(p))
+        self.assertNotIn('OFF', graphics.input_line(p))
+        with mock.patch.object(graphics, 'settings', lambda: {'graphics': False}):
+            self.assertFalse(graphics.on(p))
+            self.assertFalse(graphics.on())
+
     def test_resolve_gets_them_on_the_graphics_track(self):
         from editkaro import resolve_build
         t, _, _, _ = self.lay([{'id': 'G03', 'kind': 'topic', 't': 2.0, 'until_t': 14.0,
@@ -455,6 +471,29 @@ class Engine(unittest.TestCase):
         self.assertIn('Node.js', why)
         with mock.patch.object(graphics, 'node_version', return_value=(20, 11)):
             self.assertIn('too old', graphics.ready()[1])
+
+    def test_install_sets_it_up_only_with_node(self):
+        """2.0.0, step 9: install.py sets the engine up when Node.js 22.19+ is here; else one line, and it goes on."""
+        import subprocess
+        said = []
+        quiet = mock.patch('builtins.print', lambda *a, **k: said.append(' '.join(map(str, a))))
+        with quiet, mock.patch.object(graphics, 'node_version', return_value=(20, 11)), \
+                mock.patch.object(graphics, 'setup') as setup:
+            self.assertFalse(graphics.install_step())
+            setup.assert_not_called()
+        self.assertIn('22.19 or newer (20.11 found)', said[-1])
+        with quiet, mock.patch.object(graphics, 'node_version', return_value=None), mock.patch.object(graphics, 'setup'):
+            self.assertFalse(graphics.install_step())
+        self.assertIn('(not found)', said[-1])
+        with quiet, mock.patch.object(graphics, 'node_version', return_value=(22, 20)), \
+                mock.patch.object(graphics, 'setup') as setup:
+            self.assertTrue(graphics.install_step())
+            setup.assert_called_once()
+        self.assertEqual(said[-1], '[ok] moving graphics engine')
+        with quiet, mock.patch.object(graphics, 'node_version', return_value=(22, 20)), \
+                mock.patch.object(graphics, 'setup', side_effect=subprocess.CalledProcessError(1, 'npm')):
+            self.assertFalse(graphics.install_step())
+        self.assertIn('could not be set up', said[-1])
 
     def test_frame_rates(self):
         self.assertEqual(graphics.fps_text('60/1'), '60')

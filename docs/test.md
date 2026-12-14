@@ -34,6 +34,35 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## 2.0.0: equipped before the big test (the big test, then your next video)
+
+How Claude tested it: tests for every part (over 100 new; `python run.py test --full` draws real graphics), your look
+at the graphics engine in Resolve (13 Dec: "The movement is good ... no black boxes and it all plays smoothly"), words
+behind your head tried on 4 s of your own recording, the score worked out on an earlier critic's review, `learn` checked
+on a Resolve edit with known changes (found exactly, no false ones), and a reference clip tried on a public tutorial
+(Gemini's seconds matched the pictures within a second). Most of it you see for the first time in the big test.
+- [ ] 🧪 **The big test:** in a fresh Claude Code window, "edit the whole video: (the doom-team recording)" as a new
+  project. Every part below should show up by itself. What you change in Resolve afterwards becomes the next rules
+  (small changes are left alone).
+- [ ] 🧪 **Your colours:** the plan asks once per brand (from your logo, from your room, EditKaro's yellow). Do the
+  pop-ups look like your channel? (Your logos gave: allthings blue and orange, animethings orange-red and cyan,
+  gamingthings purple and cyan.)
+- [ ] 🧪 **Moving graphics** in Resolve (V6 "Graphics"): the subscribe button where you ask for it (the click heard), a
+  rank badge on a list's number, a topic tag on a long part. Off your face? In your colours? "no motion graphics"
+  leaves them out of one video.
+- [ ] 👀 **Words behind your head**, at most once, on the biggest moment: you stand in front of the words, your edges
+  clean?
+- [ ] 👂 **Sounds:** about 3 a minute at most, none that grates; a reveal with "drop then hit" (the music stops just
+  before it); a sound heard again not exactly the same.
+- [ ] 👀 **The score:** the storyboard shows the critic's score out of 10 and what it couldn't fix. Does the number
+  match how good the edit feels?
+- [ ] 🧪 **Learning from your edit:** after you finish the big test's edit in Resolve, **Workspace > Scripts >
+  EditKaro save my edit**, then say "learn from my edit": Claude offers the changes you made again and again as rules,
+  one by one; only your yes adds them.
+- [ ] 🧪 **A reference clip:** on a later video, "this video, 0:45-1:20: copy its motion graphics" (a YouTube link).
+  The plan says in one line what it copies; does the edit feel like that moment?
+- [ ] 🧪 **The install:** `python install.py` again: it ends with "[ok] moving graphics engine" (Node.js 22.19+).
+
 ## 1.6.0: your face and hands (doom-team, then your next video)
 
 How Claude tested it: 20 new tests (made-up hands for every gesture and the things that look like one: curled hands

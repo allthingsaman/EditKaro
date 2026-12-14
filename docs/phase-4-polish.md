@@ -598,7 +598,10 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   topic's held picture is a still between its two runs. timeline.xml and timeline.otio get the same animation as a
   see-through .mov (ProRes 4444). The storyboard, the critic's pictures and a saved video show them.
 - **Without the engine** (no Node.js 22.19+, or `graphics --setup` not run): the build says so and leaves them out;
-  the rest of the edit is the same.
+  the rest of the edit is the same. `install.py` sets the engine up when Node.js 22.19+ is there (`--no-graphics`: not).
+- **Off:** "no motion graphics" (project.json `"graphics": false`) for one video, settings `"graphics": false` for
+  all: the GRAPHICS line tells Claude to plan none, `--check` notes any left in polish.json, and the build leaves them
+  out (as before 2.0.0).
 - **Words behind his head** (`behind`): the words are drawn big across the middle of the picture, then his outline
   is cut out of them picture by picture, so he stands in front of them. The outline comes from the model that blurs
   the room behind him (1.1.5; nothing new to download), in each piece's zoom. The words' colour is chosen to read on

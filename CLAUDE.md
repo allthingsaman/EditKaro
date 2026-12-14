@@ -48,8 +48,15 @@ recordings; else the judges map what they look through whole); the judges choose
 model zoo and ClipKaro's expression model, nothing new to install; a heart with both hands, fists at the chest, thumbs
 up, a hand resting on the chest, a hand on the face, a laugh, a big smile, as marks and pink pictures for the reader;
 the plan's effect NOTEs; polish takes an effect's "where" from his hands; `"gestures": false` / "no gesture effects"); 1.6.1 the examples
-made neutral (made-up Ramayan ones) before the test. Next: phase 5, the test (doom-team edited again in a fresh window); the owner's first videos on Windows
-(`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
+made neutral (made-up Ramayan ones) before the test; 2.0.0, equipped before the test (being built on the `develop`
+branch, a commit after every piece; never push or merge; `docs/ideas-from-ai-editor-guide-2.md` section 4): brand colours
+(`colours`), moving graphics on V6 (`graphics`, 12 kinds with words behind his head; Node.js 22.19+, set up by `install.py`;
+`"graphics": false` / "no motion graphics"), fewer and better sounds (about 3 a minute, drop then hit, a repeat varied), the
+critic's score and his 9.5 rule (`min_score`, `max_fix_rounds`), learning from his finished edit in Resolve (`learn`, the
+"EditKaro save my edit" script; rules only with his yes; never from his old doom-team edit), a reference clip to copy
+from (`refclip`: Gemini watches only the stretch, never his own videos). Next: the test (doom-team edited again from
+scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
+alone); then 2.0.0, which he pushes; the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,

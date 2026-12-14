@@ -120,6 +120,8 @@ it" brings it back, about 2 hours). Built in this order, each part tested and in
    Claude's look. Tried on a public tutorial's 35 s opening: Gemini's seconds for its cards, its words and its light
    flashes matched the pictures within a second.
 9. Tests and docs; then the big test in a fresh window; then version 2.0.0 (the owner, 13 Dec: the next stable
-   version is 2.0, after every phase and the test).
+   version is 2.0, after every phase and the test). **Tests and docs done** (14 Dec): `install.py` sets up the
+   graphics engine, "no motion graphics" switches the graphics off, a docs test keeps settings, commands and test
+   files in step, and `docs/test.md` lists what to look at in the big test.
 
 Each new thing can be switched off: "no motion graphics" for one video, settings for all.

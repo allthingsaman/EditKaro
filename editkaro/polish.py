@@ -346,7 +346,7 @@ def make_input(pdir, quiet=False):
     for row in instruction_lines(spoken_instructions(pdir, timeline), POLISH_TYPES):
         out.insert(-1, row)
     from .graphics import input_line                    # 2.0.0: the moving graphics this computer can draw
-    out.insert(-1, input_line())
+    out.insert(-1, input_line(pdir))
     from .refclip import lines as reference_lines       # 2.0.0: a moment he pointed at, and what to copy from it
     for row in reference_lines(pdir, 'polish'):
         out.insert(-1, row)
@@ -535,7 +535,11 @@ def check(pdir, quiet=False):
                 problems.append(f"{it.get('id', 'a graphic')}: \"until\" {got}")
             elif got:
                 it['until_t'] = got['t_word_end']
-    if plan.get('graphics'):
+    from .graphics import on as graphics_on
+    if plan.get('graphics') and not graphics_on(pdir):
+        notes.append(f"moving graphics are off for this video (\"graphics\": false): the {len(plan['graphics'])} in "
+                     'polish.json are left out (take them out, or he turns them on again)')
+    elif plan.get('graphics'):
         from .graphics import check as check_graphics
         total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else None
         more = check_graphics(plan, total, covered_fn(timeline) if timeline.get('fps') else None)

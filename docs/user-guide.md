@@ -102,11 +102,21 @@ They are big: Claude tells you the size and your free space and asks first:
   heart, a hand on your face, a laugh, a big smile. The plan offers an effect where you made a heart or put a hand on
   your heart ("hearts at 2:00?"), and the hearts come out of your hands exactly. Pointing and counting on your fingers
   it leaves to Claude's eyes. Don't want it? Say **"no gesture effects"**.
+- **Your colours** (2.0.0), asked once per channel with the plan: from your logo, from your room, or EditKaro's
+  yellow. Every text pop-up and moving graphic is drawn in them.
+- **A moment to copy** (2.0.0): "this video, 0:45-1:20: copy its motion graphics" (a link). EditKaro downloads only
+  that stretch, Gemini watches it, and the plan says in one line what your edit copies from it. Your own videos are
+  never sent anywhere.
+- **Moving graphics** (2.0.0): a subscribe button that gets clicked where you ask people to subscribe, a list's
+  numbers on a badge, a tag while a long part lasts, big words behind your head on the biggest moment, in your colours
+  and font, on their own track in Resolve. About 3 sound effects a minute at most, and the music drops out just before
+  a big reveal. Don't want the graphics? Say **"no motion graphics"**.
 - Before you see it, **a fresh critic** (1.4.0) looks at pictures of the finished edit with your words under each:
   the wrong character, a black frame, text over your face, a clip over your punchline, a studio logo inside a clip, a
   grim clip under a joke, the same shot twice, your face gone too long, a clip much shorter than what you explain.
-  Claude fixes what it finds (at most two rounds); taste, and anything that goes against your plan, is left for you.
-  Don't want it? Say **"no critic"**.
+  Claude fixes what it finds; taste, and anything that goes against your plan, is left for you. 2.0.0: it gives the
+  edit **a score out of 10**, and Claude keeps fixing until it reaches 9.5 (your rule; at most 3 rounds), then tells
+  you the honest score. Don't want it? Say **"no critic"**.
 - **Researchers** (1.5.0) look for your clips the way you do: for each person, which films and shows give the best
   footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
   your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of
@@ -132,6 +142,10 @@ Claude opens Resolve for you and lists what is left (each purple card: its time 
 5. The basics of editing in Resolve in plain words: [resolve.md](resolve.md), section 7.
 
 ### 6. Export
+**Before you export** (2.0.0), with your finished "v1 my edit" open: **Workspace → Scripts → EditKaro save my edit**.
+It saves what you changed, so later you can say **"learn from my edit"**: the changes you made again and again
+(every title earlier, the sounds taken out ...) are offered as rules, one by one; only your yes adds one.
+
 On the **Deliver** page the folder (`output/<project>/final/`) and the name are already set by the button. Check, then
 **Add to Render Queue** → **Render All**.
 - **Windows and Mac:** you get an MP4, ready to upload.
@@ -184,6 +198,9 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
+| "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |
+| "this video, 0:45-1:20: copy its motion graphics" · "use its colours" | 2.0.0: a moment of another video to copy from; its colours for your pop-ups |
+| "learn from my edit" | 2.0.0: after **EditKaro save my edit** in Resolve: your repeated changes offered as rules |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |

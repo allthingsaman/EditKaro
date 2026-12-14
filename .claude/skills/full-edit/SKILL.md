@@ -1,9 +1,9 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (1.6.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish, a fresh critic that checks pictures of the finished edit and the fixes, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes before any clip is searched (his colours and a reference clip he points at included); then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
 ---
 
-# The full edit (1.6.0)
+# The full edit (2.0.0)
 
 The same path every time, like an editing team: **clean cut → read → the plan, his yes → research and B-roll →
 polish → the critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
@@ -33,6 +33,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
+| "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 

@@ -102,6 +102,8 @@ DEFAULT_SETTINGS = {
     # 2.0.0 (learning from your edit in Resolve)
     'learn': True,               # remind you to save your finished timeline (Workspace > Scripts > EditKaro save my
                                  # edit) so `learn` can offer rules from your changes; false: no reminders
+    'graphics': True,            # 2.0.0: moving graphics (subscribe, title cards, words behind you ...) on V6; false: none
+                                 # (as before 2.0.0); one video: project.json "graphics": false ("no motion graphics")
     'my_channels': [],           # 2.0.0: your channels (links, @handles): a reference clip from them is never sent to
                                  # Gemini (refclip; a file on this computer never is either)
     # 0.8.0

@@ -7,6 +7,7 @@
     python install.py --gpu      # the same as the default, but explain clearly when no GPU can be used
     python install.py --models   # also download the speech models ahead of time (without a GPU)
     python install.py --no-sounds  # skip the free starter sound effects (1.0.0; Mixkit, no credit needed)
+    python install.py --no-graphics  # skip the moving graphics' engine (2.0.0; about 270 MB, needs Node.js 22.19+)
 
 On macOS and Linux type python3 (on a Mac: python3.13 install.py, see docs/installation.md).
 On Windows: py -3.13 install.py (0.14.0: the Windows checks below were written by reading, see docs/installation.md).
@@ -39,11 +40,11 @@ INSTALL_HINTS = {
     'node': {
         'nt': 'winget install -e --id OpenJS.NodeJS.LTS   (then open a NEW terminal)',
         'darwin': 'brew install node',
-        'debian': 'sudo apt install nodejs   (if that gives a version older than 20, use the LTS from nodejs.org)',
+        'debian': 'sudo apt install nodejs   (if that gives a version older than 22.19, use the LTS from nodejs.org)',
         'fedora': 'sudo dnf install nodejs',
         'arch': 'sudo pacman -S nodejs npm',
         'suse': 'sudo zypper install nodejs',
-        'linux': 'install Node.js 20+ (LTS) from nodejs.org',
+        'linux': 'install Node.js 22.19+ (LTS) from nodejs.org',
     },
 }
 
@@ -316,6 +317,12 @@ def main():
     # same 33 sounds ClipKaro uses) comes into sounds/, straight from Mixkit (its terms don't allow them on GitHub)
     if PY.exists() and '--no-sounds' not in sys.argv:
         subprocess.run([str(PY), '-m', 'editkaro.sounds', 'starter'], cwd=ROOT, env=hf_env(), check=False)
+
+    # 2.0.0: the moving graphics' engine (subscribe button, title cards ...), about 270 MB once in EditKaro's cache,
+    # when Node.js 22.19+ is here; without it the edits go on without moving graphics (--no-graphics skips it)
+    if PY.exists() and '--no-graphics' not in sys.argv:
+        subprocess.run([str(PY), '-c', 'from editkaro.graphics import install_step; install_step()'], cwd=ROOT,
+                       env=hf_env(), check=False)
 
     # 1.0.0: PostKaro, the posting app (optional): the last step of an edit hands the video to it
     if PY.exists():

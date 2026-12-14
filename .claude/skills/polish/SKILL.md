@@ -91,7 +91,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   closing meme sound: `{"id": "V01", "anchor": {"line", "say"}, "db": -12}`.
 - The full format of both: `docs/phase-4-polish.md`, sections 3.15 and 3.16.
 - **graphics** (2.0.0: moving graphics on V6, drawn in his colours and font, placed away from his face by code; the
-  input's GRAPHICS line lists the kinds and says when this computer can't draw them): `{"id": "G01", "kind":
+  input's GRAPHICS line lists the kinds and says when this computer can't draw them, or that they are OFF: then
+  none): `{"id": "G01", "kind":
   "rank", "anchor": {"line", "say"}, "words": {"number": "#1", "name": "Bajrang Bali"}, "why"}`.
   Where each fits: `subscribe` / `like` (`"mode": "comment"` for a comment ask) on his ask (a `{cta}`; anchor on
   "subscribe": the click lands just after the word; at most twice a video); `rank` on a `{list_item}` ("number":

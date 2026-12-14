@@ -71,6 +71,11 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 6. **"Post it"**: the YouTube and Facebook texts with chapters, and a vertical teaser for Instagram.
 7. **Teach it once:** "add to my preferences: never cut my intro 'Namaste dosto'", "keep pauses shorter",
    "my videos are in Hinglish". Every later edit follows them, with no questions.
+8. **Show, don't describe** (2.0.0): a moment you love in another video says more than a paragraph: "this video,
+   0:45-1:20: copy its motion graphics". The plan tells you what it will copy.
+9. **Let it learn from your Resolve work** (2.0.0): before exporting, Workspace > Scripts > EditKaro save my edit;
+   later "learn from my edit". What you fix again and again becomes a rule, with your yes, so the next edit needs
+   less fixing.
 
 ---
 
@@ -122,6 +127,9 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "quick B-roll" | A full edit with the plain clip search: no researchers (1.5.0; cheaper, fewer fan edits) |
 | "no Gemini" | The researchers' clips mapped by Claude's sheets alone, not by Gemini (1.5.0) |
 | "no gesture effects" | A full edit where code doesn't watch your hands and face: no hearts or heartbeats offered from your gestures (1.6.0) |
+| "no motion graphics" | A full edit without the moving graphics (2.0.0; the plain text pop-ups stay) |
+| "this video, 0:45-1:20: copy its motion graphics" | A moment of another video to copy from (2.0.0; a link; your own videos are never sent) |
+| "learn from my edit" | After Workspace > Scripts > EditKaro save my edit in Resolve: your repeated changes offered as rules (2.0.0) |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

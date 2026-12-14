@@ -28,7 +28,7 @@ The rest of this page is the same setup by hand.
 | 1 | **Claude Code** (or another AI helper: [AGENTS.md](../AGENTS.md)) | the editor that decides which take stays |
 | 2 | **Python 3.10-3.14** (**3.12 or 3.13 recommended**; on Windows 3.13) | the language EditKaro is written in |
 | 3 | **ffmpeg** with **libx264** and **libass** (and DNxHR/ProRes, which full builds have) | cutting, rendering, captions |
-| 4 | **Node.js 20+** (optional) | helps downloads from YouTube (B-roll, style cards) |
+| 4 | **Node.js 22.19+** (optional) | helps downloads from YouTube (B-roll, style cards); 2.0.0: draws the moving graphics (subscribe button, title cards); without it the edits go on without them |
 | 5 | **Git** | downloads and updates EditKaro |
 | 6 | **NVIDIA driver** (only with an NVIDIA card) | fast transcription (10x or more) |
 | 7 | **EditKaro itself**: `python install.py` | sets up everything else inside EditKaro's own folder |
@@ -198,6 +198,7 @@ python install.py              # everything; an NVIDIA card is found and set up 
 python install.py --cpu        # skip the NVIDIA part
 python install.py --models     # also download the speech models now (useful without an NVIDIA card)
 python install.py --no-sounds  # don't download the free starter sound effects
+python install.py --no-graphics  # don't set up the moving graphics' engine (2.0.0)
 ```
 1. **Checks your tools**: Python, ffmpeg (with libx264, libass, DNxHR and ProRes), Node.js. If something is missing it
    prints an `[X]` line with the exact command for **your** system.
@@ -208,8 +209,10 @@ python install.py --no-sounds  # don't download the free starter sound effects
    there.
 4. **Sound effects**: the free starter set, only when none of your folders (EditKaro's or ClipKaro's) has sounds yet.
    A sound you delete stays deleted.
-5. **Says whether DaVinci Resolve and PostKaro** (the posting app, optional) are installed.
-6. On Windows: warns if the folder is inside OneDrive, or so deep that long paths could fail.
+5. **Moving graphics** (2.0.0): with Node.js 22.19 or newer, the graphics engine and its browser (about 270 MB, once,
+   in EditKaro's cache folder). Without Node.js it says so in one line, and the edits go on without moving graphics.
+6. **Says whether DaVinci Resolve and PostKaro** (the posting app, optional) are installed.
+7. On Windows: warns if the folder is inside OneDrive, or so deep that long paths could fail.
 
 It changes nothing outside the EditKaro folder, except the downloaded models (below). **You can run it again any
 time**; finished work is skipped, and a broken download continues where it stopped.
@@ -230,6 +233,7 @@ installed):
 [!] DaVinci Resolve is not installed. EditKaro hands every edit to it: download the free DaVinci Resolve for Windows
     and run its installer ...
 [ok] sound effects: 33 free starter sounds downloaded into C:\Users\you\EditKaro\sounds
+[ok] moving graphics engine
 -> PostKaro (the posting app, optional) is not installed. ... say "install PostKaro" in Claude Code to add it
 
 Setup complete. Open this folder in Claude Code (or another AI coding agent, see AGENTS.md) and say:

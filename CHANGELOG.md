@@ -132,6 +132,16 @@ guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before d
   Tried for real on 35 s of a public editing tutorial (a channel card, a thumbnail, words popping in, red light flashes):
   Gemini's seconds matched the pictures within a second, and its colour codes come without the # (mended now). Code
   heard none of the soft pops or the quiet music under the voice, so the notes say what code can't hear.
+- **Ready for the test (step 9):** `python install.py` sets up the moving graphics' engine by itself when Node.js
+  22.19+ is there (one line when it isn't; `--no-graphics` skips it), and the Windows check does too. "No motion
+  graphics" now switches them off for one video (project.json `"graphics": false`), settings `"graphics": false` for
+  all, as the plan promised for every new part. run.py's help lists every command. The docs speak of 2.0.0 everywhere
+  (CLAUDE.md, the README, the user guide, the tips, the roadmap, your decisions, the full-edit skill, the install
+  guide), and `docs/test.md` has the 2.0.0 boxes for the big test. CLAUDE.md tells the test's fresh window never to
+  open your earlier edits of the test video.
+- Tests: `tests/test_docs.py` (new, 6: every setting explained in `docs/usage.md`, every command in the help and the
+  usage, every test file run by `python run.py test`, every skill and helper with its name and description, nothing a
+  fresh window reads naming the test video); the graphics switch and the install step (`tests/test_graphics.py`).
 - Tests: `tests/test_refclip.py` (7: a file measured and drawn, never sent; Gemini watching the stretch's file at 4
   pictures a second and deleting it; his own channel, `--mine`, Gemini off, refused; the answer tidied; the plan's
   reference line; the colours from it).
