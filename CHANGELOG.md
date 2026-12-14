@@ -108,7 +108,8 @@ guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before d
   corrected from EditKaro's own timeline in the same project. Why this way: `docs/research.md` section 28. New files:
   `editkaro/learn.py`, `editkaro/resolve_save.lua`. Not run on the test video: your earlier changes to it are not a
   reference to learn from (your choice, 13 Dec); EditKaro learns from your later edits, first the test's new one.
-- `rules.md` reads a rule that ends in brackets correctly (its dated origin is found first).
+- `rules.md` reads a rule that ends in brackets correctly (its dated origin is found first), and stays on this
+  computer: it is in `.gitignore` now, like `CLAUDE.local.md` (your choice, 14 Dec).
 - Tests: `tests/test_learn.py` (13: the file Resolve writes, read back exactly; a made-up edit with known changes; the
   rules only from patterns; your yes, "also in"; the test video kept aside; a Resolve that counts its own way; the
   script run by Resolve's own Lua against a stand-in Resolve). Checked on doom-team's own Resolve files: nothing changed gives no change at all (112

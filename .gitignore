@@ -58,6 +58,8 @@ docs/knowledge/sources.md
 
 # 1.2.0: your own preferences (Claude Code reads it next to CLAUDE.md): on this computer only
 CLAUDE.local.md
+# 2.0.0: the rules EditKaro learned from you (the studio, `learn`): on this computer only, like your preferences
+rules.md
 
 # unfinished downloads (yt-dlp) and converted models
 *.part

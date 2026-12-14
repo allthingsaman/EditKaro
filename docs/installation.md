@@ -124,6 +124,7 @@ a cloud folder) into the same places, if you have them:
 |---|---|
 | your private settings | `settings.local.json` in the EditKaro folder |
 | your preferences (1.2.0) | `CLAUDE.local.md` in the EditKaro folder |
+| the rules EditKaro learned from you (2.0.0) | `rules.md` in the EditKaro folder; the history of what `learn` offered: `learn-history.json` in EditKaro's cache folder (`~/.cache/editkaro`) |
 | which channels your style card measured (needed only to update the card) | `styles/movie-review/sources.json` |
 | your music, sound effects, logo and outro | `music/`, `sounds/`, `brand/` in the EditKaro folder, or the same folders in ClipKaro's folder (clone ClipKaro next to EditKaro first) |
 | your YouTube login file | `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder (or export it again: [user-guide.md](user-guide.md), "YouTube asks you to sign in") |

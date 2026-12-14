@@ -88,8 +88,8 @@ output/<project>/
   shorts-hints.md           the strongest moments, for ClipKaro
 ```
 
-`rules.md` holds no footage, so it can be committed locally if you like; everything in `output/` stays
-out of git, as always.
+`rules.md` stays on this computer (2.0.0: it is in `.gitignore`, like your `CLAUDE.local.md`; moving to a new
+computer, copy it too); everything in `output/` stays out of git, as always.
 
 ### 2.3 Timeline tracks and markers
 
