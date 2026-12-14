@@ -755,6 +755,12 @@ results are fingerprinted and scored; the sheet shows the best 8.
   the whole screen. They sit in rows, edge to edge (`broll.cover_boxes`: as many rows as make the photos closest to
   portrait shape), and come from the outside in, so your face, in the middle, is covered last; each has a thin white
   edge. The default (`"edge"`, or no `ring_style`) is the ring around your face, as before.
+- **A pile of photos** (`"ring_style": "pile"`, 2.1.0, the owner: "one photo come, second photo come with more zoom
+  but on tilted angle, then third, fourth, until it will cover the whole screen"): printed photos (a white border, a
+  soft shadow) land one on another, each a little bigger and tilted left or right in turn: the first ones around your
+  face, then up to four big wide ones over the four quarters of the screen, the last and biggest over your face. At
+  the end the whole screen is photos (code checks every corner). The way photos cover the screen when you ask for
+  that; the straight wall above only when you ask for rows or a grid. 8-12 photos look best.
   `"ring_style_cold_open"` (1.1.4) gives the ring another style where it plays in the cold open (the owner: the hook
   keeps the ring around his face, the same moment later in the video gets the wall).
 - **How long a clip may run** (1.1.1): its shot in the source, as before; a clip that *runs on* (one of your own

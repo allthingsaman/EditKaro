@@ -66,6 +66,8 @@ DEFAULT_SETTINGS = {
     'storyboard': True,          # an edit with B-roll or finishing touches renders only after you approve its
                                  # storyboard (python run.py storyboard <project>); false = render straight away
     # 1.3.0
+    'first_storyboard': True,    # 2.1.0: a full edit shows you its main places (where each picture goes, a still of
+                                 # you at each) after the plan and before any search (storyboard --first); false = no
     'plan_first': True,          # a full edit: Claude looks at you line by line (`read`) and shows you a short plan
                                  # (`brief`) before the B-roll search; false = the storyboard's directions and openings
                                  # (before 1.3.0). "no plan, just edit" in a message: false for that video

@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: EditKaro 0.7.0. Before a full edit when the plan before the edit is off (1.3.0: normally the full-edit skill's plan chooses) — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"). Use inside a full edit (the full-edit skill sends here), when the owner says "storyboard", "show me the stills", "approved", "Beat N: ...", "just open it" or "just render it".
+description: EditKaro 0.7.0. Before a full edit when the plan before the edit is off (1.3.0: normally the full-edit skill's plan chooses) — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"); 2.1.0: the first storyboard before any search (every place a picture goes, a still of him at each, purple sketches), changed by place number ("Place 4: keep my face"). Use inside a full edit (the full-edit skill sends here), when the owner says "storyboard", "show me the stills", "approved", "Beat N: ...", "go ahead", "Place N: ...", "just open it" or "just render it".
 ---
 
 # Storyboard (0.7.0)
@@ -48,6 +48,12 @@ python run.py cut <project>                      # the opening is part of the cu
 The owner said "you decide" / doesn't want to choose: pick your recommendation and say so. Then B-roll and polish as
 usual: their inputs carry the chosen DIRECTION line, which comes before the style card's amounts.
 
+## 1b. The first storyboard (2.1.0: after the B-roll planner, before any search)
+In a full edit the `full-edit` skill, step 3b, runs it: `python run.py storyboard <project> --first` draws every place
+a picture goes (a still of him there, his words, a purple sketch of what covers him), `--first --approve` takes his
+"go ahead", and only then may the researchers and the search start (`broll` stops before it; `--anyway`). He answers
+by place number; each change goes into plan.json (or brief.json's effects) at that place only, then `--first` again.
+
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 ```
 python run.py storyboard <project>
@@ -55,7 +61,9 @@ python run.py storyboard <project>
 It writes `storyboard/storyboard.html` (a page: one card per beat with its still, time, words and what happens),
 `storyboard/storyboard.txt` (the same in one line per beat, for you) and the stills. Read `storyboard.txt`; look at a
 few stills yourself when something may clash (a punch-in under a full-screen card, two pop-ups at once). Tell the
-owner in a few lines: the number of beats, what to look at, and how to answer. Give the page's full path.
+owner in a few lines: the number of beats, what to look at, and how to answer. Give the page's full path. After a
+first storyboard (2.1.0), the page and `storyboard.txt` (`DIFFERENT` lines) list what came out different from it: a
+place with no good clip found yet, one left out, one added since: name those first, they are what's new to him.
 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
@@ -63,12 +71,19 @@ in the video, not for the main hook"):** a passage that plays twice (in the cold
 screenshot or time points; the cold open keeps its look (`cut.json` opening `"tail"`, `"ring_style_cold_open"`) unless
 he names the hook. Keep what he said was good ("that was good", "keep it"): never swap a clip he praised.
 
+**A change against his own words there (2.1.0, the owner):** he asks for something that doesn't match what he says at
+that place (Ravan's clip where he talks about Hanuman): say so in one line (what he says there, what you would show,
+that the critic would mark it wrong), then do what he decides. **Every change he asks for** is kept for learning:
+`python run.py learn <project> --asked "<his words>" --at "Beat 7" --stage storyboard` (the full-edit skill, "His way
+of working").
+
 | The owner says | You do |
 |---|---|
 | "approved" / "looks good" | `python run.py storyboard <project> --approve --note "<their words>"`, then `export`, `qa`, `resolve` (`render` only if he asked to save the video) |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |
 | "Beat 3: the text should say ..." | that text in polish.json |
+| "Beat 9: a pile of photos" / "photos until the screen is covered" | the ring's items in plan.json: `"layout": "ring"`, `"ring": "R1"`, `"ring_style": "pile"` (2.1.0: tilted photos piling up; `"cover"`: a straight wall, only when he asks for rows or a grid) |
 | "a different opening" / "the cold open is too long" | `storyboard --pick` again (or edit cut.json "opening"), then `cut`, `broll --place`, `polish --build` |
 | "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what

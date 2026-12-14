@@ -190,6 +190,7 @@ python run.py learn <project> --test           # the test video: its rules kept 
 python run.py learn --parked                   # the rules kept aside
 python run.py learn --unpark all               # (after the test) the rules kept aside into rules.md
 python run.py learn <project> --snapshot "<file>"   # another saved timeline
+python run.py learn <project> --asked "<your words>" --at "Place 4" --stage "first storyboard"   # 2.1.0: a change you asked for
 ```
 First, in Resolve, with your finished timeline open: **Workspace > Scripts > EditKaro save my edit** (it comes with the
 EditKaro button; it changes nothing in Resolve). It saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro -
@@ -205,6 +206,11 @@ later edit reads (the planners, polish, the critic). A rule offered again in a l
 video>" (the history is in EditKaro's cache folder). Without EditKaro's timeline in the Resolve project, the Resolve
 files stand in for it. `final` reminds you to save your timeline when it hasn't been saved (settings `"learn": false`:
 no reminders).
+**What you ask for in the chat (2.1.0):** every change you ask Claude for (at the plan, at either storyboard, after you
+watched the edit in Resolve) is kept too, with the line it was about (`learn --asked`), in the project's folder (never
+on GitHub). When you wrap up a video, Claude looks at those and your other changes together and offers a rule only for
+what you did again and again, or said "always"; your yes puts it in `rules.md`, which stays on your computer. Only
+what you say should be EditKaro's default for everyone goes into EditKaro itself.
 
 ### cleanup: free the disk after your export (0.12.0)
 ```
@@ -589,6 +595,8 @@ python run.py storyboard <project> --pick D1 O2  # your choice; then `cut` again
 python run.py storyboard <project>               # storyboard/storyboard.html: a still of every beat (no render)
 python run.py storyboard <project> --approve     # you said "approved": render may start
 python run.py storyboard <project> --status      # off / not needed / none / waiting / changed / approved
+python run.py storyboard <project> --first       # 2.1.0: the first storyboard, before any search (storyboard/first.html)
+python run.py storyboard <project> --first --approve   # you said "go ahead": the clips may be searched
 ```
 **Directions** are how the edit feels (for example tight and punchy, a calm conversation, a film essay): the pace,
 how many punch-ins, pop-ups and sounds, music or not, more or less B-roll. The B-roll and polish plans follow the one
@@ -602,6 +610,15 @@ beep, so the jump back to the start feels on purpose (settings `cold_open_break`
 a punch-in, a pop-up, a sound, a missing picture, a new part), with a still drawn from your video with everything
 planned on it, the time, your words and what happens. Answer Claude by beat number ("Beat 7: no zoom", "Beat 12:
 another clip"), or "approved". Any change after the approval asks for a new storyboard.
+**The first storyboard (2.1.0, a full edit):** editing is a matter of taste, so you see the edit twice before it is
+made. After you said yes to the short plan, Claude decides where each picture goes, and `storyboard <project> --first`
+shows every one of those places, before anything is searched or downloaded: a still of you at that moment, your words,
+and in purple what will cover you there (a clip full screen, a box beside you, a small picture in a corner, a ring or
+a pile of photos), green where your face stays, blue for a GIF, pink for an effect. Answer by place number ("Place 4:
+keep my face", "Place 9: a pile of photos", "Place 12: a clip of her smiling, not crying"); when you say "go ahead",
+the clips are searched and the edit is built, and the storyboard above (with the real pictures) names at its top what
+came out different ("Place 7: no good clip found yet"). Settings `first_storyboard`: `false` goes straight from the
+plan to the search, as before 2.1.0; "just find the clips" skips it once (`broll <project> --anyway`).
 
 ### studio: the review studio (Phase 5)
 ```
@@ -699,6 +716,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
+| `first_storyboard` | `true` | 2.1.0: a full edit shows you where each picture goes (a still of you at each place, purple sketches) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
 | `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video |

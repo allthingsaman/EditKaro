@@ -542,7 +542,8 @@ def with_cold_open(timeline):
                     new['fade_out'] = bool(it.get('fade_out')) or y == f1
                 if new.get('box_cold_open'):            # 1.1.4: a ring in the cold open its own way (the hook as it was)
                     new['box'] = new.pop('box_cold_open')
-                    new['ring_style'] = 'cover' if new['box'].get('cover') else 'edge'
+                    new['ring_style'] = ('pile' if new['box'].get('pile') else 'cover' if new['box'].get('cover')
+                                         else 'edge')
                 if tail and y == f1 and name == 'V2' and (new.get('ring') or is_still(it)):
                     new['len_f'] += tl_n                 # a ring photo or a picture stays on over the tail
                     if is_still(it):

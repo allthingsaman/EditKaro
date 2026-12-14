@@ -1542,9 +1542,82 @@ RING_TILE = 0.25             # 1.1.1: a ring photo's height, as a share of the f
 RING_ASPECT = 0.8            # its width / height: portrait photos
 RING_MARGIN = 0.03           # from the frame's edge, a share of its height
 RING_STEP = 0.2              # the shortest step between two ring photos (each stays to the end of the ring)
-RING_STYLES = ('edge', 'cover')   # 1.1.3: around your face (the default), or a wall that covers the whole screen
+RING_STYLES = ('edge', 'cover', 'pile')   # 1.1.3: around your face (the default), or a wall that covers the whole
+#                                          screen; 2.1.0: or a pile of tilted photos that ends up covering it
 RING_FACE = (0.5, 0.42)      # 1.1.3: where your face usually is: a wall's photos come from the outside in, to it
+PILE_FIRST_H = 0.42          # 2.1.0: the pile's first photos (portraits), a share of the frame's height ...
+PILE_SMALL_H = 0.56          # ... growing to this before the corners
+PILE_CORNER_H = 0.6          # then up to four wide photos over the four quarters of the frame (grown when needed) ...
+PILE_FACE_H = 0.74           # ... and the last one, wide, over your face
+PILE_WIDE = 1.5              # the wide photos' width / height
+PILE_AROUND = ((0.14, 0.27), (0.86, 0.31), (0.16, 0.71), (0.84, 0.73), (0.31, 0.17), (0.69, 0.84), (0.12, 0.49),
+               (0.88, 0.52), (0.32, 0.83), (0.69, 0.16))   # the first photos: around you, left and right in turn
+PILE_CORNERS = ((0.26, 0.27), (0.74, 0.73), (0.75, 0.26), (0.25, 0.74))   # top left, bottom right, top right, bottom left
+PILE_TILT = (-7, 9, -11, 6, -9, 12, -5, 10, -12, 7, -8, 11)   # the first photos' tilt in degrees, left and right in turn
+PILE_CORNER_TILT = (-6, 5, 7, -4)
+PILE_LAST_TILT = 3           # the last photo (over your face)
+PILE_MASK = (192, 108)       # the grid the pile's cover is checked on (every cell covered at the end)
 
+
+def _pile_mask(boxes, ar):
+    """How much of the frame a pile's boxes cover together (0-1), on a PILE_MASK grid."""
+    from PIL import Image, ImageDraw
+    gw = max(16, int(round(PILE_MASK[1] * ar)))
+    gh = PILE_MASK[1]
+    m = Image.new('L', (gw, gh), 0)
+    d = ImageDraw.Draw(m)
+    for b in boxes:
+        d.polygon(pile_corners(b, gw, gh), fill=255)
+    return sum(1 for v in m.getdata() if v) / float(gw * gh)
+
+
+def pile_corners(box, W, H):
+    """The four corners (pixels) of a pile photo's box, tilted by its angle around its centre."""
+    cx, cy, w, h = box['cx'] * W, box['cy'] * H, box['w'] * W / 2, box['h'] * H / 2
+    a = math.radians(-float(box.get('angle') or 0))   # (positive = turned to the left, as PIL's rotate)
+    ca, sa = math.cos(a), math.sin(a)
+    return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))]
+
+
+def pile_boxes(n, W=1920, H=1080):
+    """2.1.0 (the owner, 2026-12-14: "one photo come, second photo come with more zoom but on tilted angle, then third,
+    fourth, until it will cover the whole screen"): the boxes of n photos that land one on another, each a little
+    bigger than the one before, tilted left and right in turn: first portraits around you (clear of your face), then up
+    to four wide ones over the frame's four quarters, the last one over your face. Together they cover
+    the whole screen at the end (checked on a grid; the last five grow a little until they do), the first ones peeking
+    out under them. Each box as in ring_boxes, with "angle" (degrees) and "pile": True."""
+    if n <= 0:
+        return []
+    ar = W / H
+    fx, fy = RING_FACE
+    corners = min(4, n - 1)                              # (the first ones stay clear of your face, the rest cover it)
+    first = n - 1 - corners                              # the portraits before the corners
+    grow = 1.0
+    for _ in range(80):
+        boxes = []
+        for k in range(n):
+            if k < first:
+                f = k / max(1, first - 1) if first > 1 else 0.0
+                h = PILE_FIRST_H + (PILE_SMALL_H - PILE_FIRST_H) * f
+                (x, y), lap = PILE_AROUND[k % len(PILE_AROUND)], k // len(PILE_AROUND)
+                x, y = x + 0.03 * lap * (1 if x < 0.5 else -1), y + 0.04 * lap   # a second lap a little inwards
+                aspect, tilt = RING_ASPECT, PILE_TILT[k % len(PILE_TILT)]
+            elif k < n - 1:
+                (x, y), h, aspect = PILE_CORNERS[k - first], PILE_CORNER_H * grow, PILE_WIDE
+                tilt = PILE_CORNER_TILT[k - first]
+            else:
+                x, y, h, aspect = fx, fy, PILE_FACE_H * grow, PILE_WIDE
+                tilt = PILE_LAST_TILT if n % 2 else -PILE_LAST_TILT
+            w = h * aspect / ar                          # as a share of the width
+            boxes.append({'scale': round(h, 4), 'cx': round(x, 4), 'cy': round(y, 4), 'w': round(w, 4),
+                          'h': round(h, 4), 'angle': tilt, 'pile': True})
+        if _pile_mask(boxes, ar) >= 1.0:
+            break
+        grow *= 1.03
+    for b in boxes[first:]:                              # a little more, so no sliver of the frame stays open
+        b['h'] = b['scale'] = round(b['h'] * 1.02, 4)
+        b['w'] = round(b['w'] * 1.02, 4)
+    return boxes
 
 def cover_boxes(n, W=1920, H=1080):
     """1.1.3 (the owner, 2026-12-12: "multiple good actress faces coming on the screen until it's totally cover up the
@@ -1575,9 +1648,11 @@ def ring_boxes(n, W=1920, H=1080, style='edge'):
     top middle stays clear for your face. A photo sits in each of the four corners; the others are shared out by each
     side's length, evenly spaced, the photos as big as fits (at most RING_TILE of the height). Each box: cx, cy (shares
     of the frame), w, h (shares of its width and height), scale (= h, for the previews). style "cover" (1.1.3): a wall
-    of photos over the whole screen instead (cover_boxes)."""
+    of photos over the whole screen instead (cover_boxes); "pile" (2.1.0): tilted photos piling up (pile_boxes)."""
     if style == 'cover':
         return cover_boxes(n, W, H)
+    if style == 'pile':
+        return pile_boxes(n, W, H)
     if n <= 0:
         return []
     ar = W / H
@@ -1856,7 +1931,7 @@ def place(pdir, quiet=False):
         if v.get('ring'):
             rings.setdefault(v['ring'], []).append(v)
     for group in rings.values():
-        style = 'cover' if any(v.get('ring_style') == 'cover' for v in group) else 'edge'
+        style = next((s for s in ('pile', 'cover') if any(v.get('ring_style') == s for v in group)), 'edge')
         front = next((v['ring_style_cold_open'] for v in group if v.get('ring_style_cold_open')), None)
         if front and front != style:                    # 1.1.4: the hook keeps its own look (timeline.with_cold_open)
             for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], front)):
@@ -2144,6 +2219,8 @@ def main():
     ap.add_argument('--look', metavar='P14',
                     help='no new search: the judges look through the whole of these items\' best official or linked '
                          'video, every shot (a scene you know is in it, but not found)')
+    ap.add_argument('--anyway', action='store_true',
+                    help='2.1.0: search (or research) before the first storyboard got his yes')
     a = ap.parse_args()
     if a.library:
         library_report(a.clean)
@@ -2151,6 +2228,12 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
+    searching = not (a.plan or a.check or a.place or a.look) or (a.research and not a.check)
+    if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
+        from .firstboard import gate
+        why = gate(pdir)
+        if why:
+            die(why)
     if a.research:
         from . import research
         if a.check:

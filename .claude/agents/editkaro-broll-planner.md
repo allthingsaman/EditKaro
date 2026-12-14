@@ -115,8 +115,10 @@ The rules:
     and away from his hands; a **ring** (`"layout": "ring"`, `"ring": "R1"`, the items in the order they appear, one
     anchor with `lag` steps of 0.25-0.3 s, the last one long) puts many small photos around the frame's edge, from the
     top-left down, along the bottom and up to the top-right, and they stay: only when the owner asks for one
-    (`"ring_style": "cover"` on its items: a wall of photos that ends up covering the whole screen, from the outside
-    in, his face last, when he asks for faces "until it covers the screen"; `"ring_style_cold_open": "edge"` keeps the
+    (`"ring_style": "pile"` on its items: photos that land one on another, each a little bigger and tilted, first
+    around his face, then over it, until they cover the whole screen, when he asks for faces "until it covers the
+    screen" or "a pile"; 8-12 photos look best; `"ring_style": "cover"`: a straight wall of photos in rows instead,
+    only when he asks for rows, a grid or a wall; `"ring_style_cold_open": "edge"` keeps the
     ring around his face where the passage plays in the cold open); a quick
     run of corner pictures, 0.6-0.9 s each, alternating corners, works for a quick list
     of names ("Ram, Lakshman, Sita, sab wahan the").

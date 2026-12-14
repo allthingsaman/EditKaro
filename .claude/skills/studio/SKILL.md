@@ -19,7 +19,7 @@ writes the changes and builds a 540p preview in the background (Undo is one clic
 
 ## 2. "I made changes in the studio": the learning round
 1. `python run.py studio <project> --corrections` (one line per correction: what EditKaro had, what they did, the line,
-   their note) and `python run.py studio --rules` (the rules so far).
+   their note; 2.1.0: also what he asked for in the chat, `asked <stage> <where> -> <his words>`, from `learn --asked`) and `python run.py studio --rules` (the rules so far).
 2. Look for **patterns**: the same kind of change at least 2-3 times, or a note that says "always" / "never". A one-off
    fix is not a rule.
 3. Propose each rule to the owner in plain words **with its evidence** ("You removed 4 of 5 memes in serious story

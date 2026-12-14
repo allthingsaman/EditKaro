@@ -212,6 +212,7 @@ def with_fitted(timeline, folder):
 
 RING_BORDER = 0.035        # a ring photo's white border, a share of its height
 COVER_BORDER = 0.004       # 1.1.3: a wall photo's thin white edge, a share of the frame's height
+PILE_BORDER = 0.012        # 2.1.0: a pile photo's white border (a printed photo), a share of the frame's height
 RING_FACE_H = 0.30         # a face fills about this share of its photo (head and shoulders)
 PICTURE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
 
@@ -260,6 +261,18 @@ def ring_photo(src, t, w, h, border=None):
     return tile
 
 
+def _over(frame, pic, x, y, clip=False):
+    """pic over frame with its top-left corner at (x, y), which may lie outside the frame (2.1.0: a pile's photos
+    reach past the edges). clip: the old way, the corner moved inside the frame (a ring's shadow)."""
+    if clip:
+        x, y = max(0, x), max(0, y)
+    sx, sy = max(0, -x), max(0, -y)
+    if sx >= pic.width or sy >= pic.height or x >= frame.width or y >= frame.height:
+        return
+    part = pic.crop((sx, sy, min(pic.width, sx + frame.width - max(0, x)), min(pic.height, sy + frame.height - max(0, y))))
+    frame.alpha_composite(part, (max(0, x), max(0, y)))
+
+
 def with_rings(timeline, folder):
     """1.1.1 (the owner, 2026-12-12: many actresses "from top left, then next, then next, to the top right, a
     rectangular edge loop"): a ring's photos (V2 items with "ring", each in its box from the B-roll placing) appear
@@ -298,6 +311,15 @@ def with_rings(timeline, folder):
                        if src and Path(src).exists() else None)
                 photos.append((pic, x0, y0, src, t))
                 continue
+            if bx.get('pile'):                          # 2.1.0: a pile: a printed photo (white border), tilted
+                w, h = int(W * bx['w']) // 2 * 2, int(H * bx['h']) // 2 * 2
+                pic = ring_photo(src, t, w, h, border=round(H * PILE_BORDER)) if src and Path(src).exists() else None
+                if pic is not None and bx.get('angle'):
+                    from PIL import Image
+                    pic = pic.rotate(float(bx['angle']), resample=Image.BICUBIC, expand=True)
+                photos.append((pic, int(round(W * bx['cx'] - pic.width / 2)) if pic else 0,
+                               int(round(H * bx['cy'] - pic.height / 2)) if pic else 0, src, t))
+                continue
             w, h = int(W * bx.get('w', bx['scale'])) // 2 * 2, int(H * bx.get('h', bx['scale'])) // 2 * 2
             pic = ring_photo(src, t, w, h) if src and Path(src).exists() else None
             photos.append((pic, int(W * bx['cx'] - w / 2), int(H * bx['cy'] - h / 2), src, t))
@@ -308,12 +330,17 @@ def with_rings(timeline, folder):
         frame = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         for k, (it, (pic, x, y, _, _)) in enumerate(zip(items, photos)):
             if pic is not None:                         # a soft shadow under it, then the photo
-                pad = max(4, pic.height // (30 if (it.get('box') or {}).get('cover') else 12))
-                sh = Image.new('RGBA', (pic.width + 2 * pad, pic.height + 2 * pad), (0, 0, 0, 0))
-                sh.paste((0, 0, 0, 130), (pad, pad, pad + pic.width, pad + pic.height))
+                bx0 = it.get('box') or {}
+                pad = max(4, pic.height // (30 if bx0.get('cover') else 40 if bx0.get('pile') else 12))
+                if bx0.get('pile'):                     # (a tilted photo: the shadow has its shape)
+                    sh = Image.new('RGBA', (pic.width + 2 * pad, pic.height + 2 * pad), (0, 0, 0, 0))
+                    sh.paste((0, 0, 0, 150), (pad, pad), pic.getchannel('A'))
+                else:
+                    sh = Image.new('RGBA', (pic.width + 2 * pad, pic.height + 2 * pad), (0, 0, 0, 0))
+                    sh.paste((0, 0, 0, 130), (pad, pad, pad + pic.width, pad + pic.height))
                 sh = sh.filter(ImageFilter.GaussianBlur(pad / 2))
-                frame.alpha_composite(sh, (max(0, x - pad), max(0, y - pad + pad // 3)))
-                frame.alpha_composite(pic, (x, y))
+                _over(frame, sh, x - pad, y - pad + pad // 3, clip=not bx0.get('pile'))
+                _over(frame, pic, x, y)
             png = folder / f'ring-{name}-{key}-{k:02d}.png'
             if not (png.exists() and png.stat().st_size > 0):
                 frame.save(png)

@@ -5,7 +5,8 @@ cut (or a full edit), and hands it to DaVinci Resolve, where the owner checks, f
 in order) and asks to edit it, clean it up, cut the retakes or make a first cut, **use the
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end. **A full edit** ("edit the whole
 video: <path>", "full edit"): **use the `full-edit` skill** (1.5.0: the clean cut, the reader, a short plan for his yes,
-the researchers and B-roll, polish, the critic, the storyboard, Resolve). Only "edit this video" without saying which: ask once, "Just take the
+2.1.0: the first storyboard of where each picture goes for his yes before any search, the researchers and B-roll,
+polish, the critic, the last storyboard, Resolve). Only "edit this video" without saying which: ask once, "Just take the
 mistakes out, or the full edit?" (the edit-video skill, step 1).
 
 Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); 0.6.0
@@ -55,7 +56,10 @@ piece, merged only when he asks; never push; `docs/ideas-from-ai-editor-guide-2.
 `"graphics": false` / "no motion graphics"), fewer and better sounds (about 3 a minute, drop then hit, a repeat varied), the
 critic's score and his 9.5 rule (`min_score`, `max_fix_rounds`), learning from his finished edit in Resolve (`learn`, the
 "EditKaro save my edit" script; rules only with his yes; never from his old doom-team edit), a reference clip to copy
-from (`refclip`: Gemini watches only the stretch, never his own videos). Next: the test (doom-team edited again from
+from (`refclip`: Gemini watches only the stretch, never his own videos); **2.1.0 (being built on `develop`)**: he
+sees the edit before it is made (the first storyboard before any search, `storyboard --first`; the last one names
+what came out different), a pile of photos (`"ring_style": "pile"`), a change against his own words said plainly,
+his asks kept for learning (`learn --asked`). Next: the test (doom-team edited again from
 scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
 alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.

@@ -1,13 +1,27 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes before any clip is searched (his colours and a reference clip he points at included); then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes, and DaVinci Resolve. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ..."), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes (his colours and a reference clip he points at included); 2.1.0: the first storyboard (every place a picture goes, a still of him at each, purple sketches) for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes (naming what came out different from the first), and DaVinci Resolve; his change requests kept for learning. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ...") or the first storyboard ("go ahead", "Place 4: keep my face"), or says "no plan, just edit".
 ---
 
 # The full edit (2.0.0)
 
-The same path every time, like an editing team: **clean cut → read → the plan, his yes → research and B-roll →
-polish → the critic and its fixes → storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the two checkpoints. All
-commands run from the repo root (`python run.py ...`; `python3` on macOS/Linux).
+The same path every time, like an editing team: **clean cut → read → the plan, his yes → where each picture goes, the
+first storyboard, his yes → research and B-roll → polish → the critic and its fixes → the last storyboard, his yes →
+Resolve.** Each step has its own skill; this one keeps the order and the three checkpoints. All commands run from the
+repo root (`python run.py ...`; `python3` on macOS/Linux).
+
+**His way of working (the owner, 2026-12-14):** editing is a matter of taste, so he sees the edit before it is made,
+not after. Ask what you're unsure of in simple words (he is a creator, not an editor). Show him where everything goes
+(the first storyboard) before anything is searched, and the real pictures (the last storyboard) before Resolve; change
+it by place or beat number until he says yes. A change he asks for that goes against his own words at that place (he
+asks for Ravan's clip where he talks about Hanuman): say so in one line, with what you'd show instead and that the
+critic would mark it wrong, then do what he decides (warn, never block). Every change he asks for (at the plan, the
+storyboards, after Resolve): `python run.py learn <project> --asked "<his words>" --at "Place 4" --stage "first
+storyboard"` (`--at`: "L34", "Place 4", "Beat 7" or a time; `--stage`: plan, first storyboard, storyboard, after
+resolve): kept in the project (never on GitHub) for the learning round when he wraps up (`studio <project>
+--corrections`, the studio skill's learning round: rules only from patterns or his "always", each with his yes). Only
+when he says a change should be EditKaro's default for everyone does it go into the code or the playbook (ask first:
+rule 2).
 
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
@@ -131,9 +145,27 @@ for it. No answer: EditKaro's own, asked again next time. His plan answer:
 Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
 wanted, run `blur` in the background when no other heavy job runs, before `export`.
 
+## 3b. The first storyboard: where each picture goes, his yes (2.1.0, before any search)
+1. **The planner:** the `broll` skill, step 1 (`broll <project> --plan`, the `editkaro-broll-planner` helpers,
+   `broll <project> --check`). Its input starts with THE PLAN and every line's `{mark}`: the planner follows them (a
+   `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
+2. **The page:** `python run.py storyboard <project> --first` (seconds): `storyboard/first.html`, a still of him at
+   every place a picture goes, with his words and a purple sketch of what covers him there (full screen, a box
+   beside him, a corner, a ring or a pile of photos), green where his face stays, blue for a GIF, pink for the plan's
+   effects; `storyboard/first.txt` is the same for you, one line a place. Open the page for him (Windows: `start
+   "" "<path>"`; macOS: `open`; Linux: `xdg-open`), say in 3-4 lines what it shows (how many places, the main clips,
+   anything you're unsure of), and ask in ONE AskUserQuestion call: "Does the first storyboard look right?" (**Go
+   ahead, find the clips** (Recommended) / **Change something**: he types it by place number).
+3. **His answer:** "go ahead" -> `python run.py storyboard <project> --first --approve --note "<his words>"`. A change
+   ("Place 4: keep my face", "Place 9: a pile of photos", "Place 12: a clip of her smiling, not crying", "add the fight
+   at 3:10") -> change plan.json (or brief.json's effects) at that place only, `broll --check`, record it (`learn
+   --asked`, above), `storyboard <project> --first` again and show only what changed; ask again until he says go ahead.
+   A wish EditKaro can't make yet: say so plainly and offer the nearest it can.
+   The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
+   the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
+
 ## 4. B-roll, polish, the critic, the storyboard, Resolve
-1. **B-roll:** the `broll` skill. Its planner input now starts with THE PLAN and every line's `{mark}`: the planner
-   follows them (a `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
+1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b).
    **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b):
    `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
@@ -179,11 +211,13 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
      these", by beat).
 4. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it"). In your
    message, name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so
-   plainly and what needs him.
+   plainly and what needs him; and what came out different from the first storyboard (the page lists it at the top:
+   a place with no good clip found yet, one left out, one new), so he sees only what's new to him.
 5. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
 
 ## Never
-- Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit").
+- Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit") and to the
+  first storyboard (unless "just find the clips" or settings `"first_storyboard": false`).
 - Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
   each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.

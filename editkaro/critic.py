@@ -200,7 +200,10 @@ def on_screen(pdir, timeline, t, index):
         m = timeline['media'][it['media']]
         a, b = _span(it, fps)
         lay = it.get('layout', 'full')
-        where = 'as a band, his face visible' if (it.get('box') or {}).get('band') else WHERE.get(lay, lay)
+        bx = it.get('box') or {}
+        where = ('as a band, his face visible' if bx.get('band') else
+                 'one more photo of a pile that ends up covering the screen' if bx.get('pile') else
+                 'one more photo of a wall that ends up covering the screen' if bx.get('cover') else WHERE.get(lay, lay))
         pic = bool(it.get('still')) or m.get('kind') == 'still'
         pos = float(m.get('offset') or 0) + it['src_in'] + (t - a)
         out.append(f"{'picture' if pic else 'clip'} {it.get('plan')} {where}, {b - a:.1f} s ({fmt_ts(a)}-{fmt_ts(b)}), "
@@ -593,7 +596,8 @@ def measure(pdir, timeline, tiles, quiet=False):
     # moves his face under it)
     for it in tr.get('V2') or []:
         box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
-        if not box or box.get('band') or box.get('cover'):   # a wall of photos covers him on purpose (1.1.3)
+        if not box or box.get('band') or box.get('cover') or box.get('pile'):   # a wall (1.1.3) or a pile (2.1.0) of
+            #                                                                    photos covers him on purpose
             continue
         a, b = _span(it, fps)
         for t in sorted({a + min(0.2, (b - a) / 2), (a + b) / 2, max(a, b - 0.2)}):

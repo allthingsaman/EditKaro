@@ -11,6 +11,10 @@
     python run.py learn <project> --add 2 --as "<your words>"    one rule, in your own words
     python run.py learn --parked                  the rules kept aside
     python run.py learn --unpark 3|all            parked rules into rules.md (after the test)
+    python run.py learn <project> --asked "<his words>" --at "Place 4"    2.1.0: a change he asked for in the chat (at
+                                                  a storyboard, or after Resolve), kept with the line it was about in
+                                                  the project's corrections (private, never on GitHub), for the
+                                                  learning round (studio <project> --corrections)
 
 What it compares: the cut (stretches of your recording you put back, or cut more: the words, the pauses), the zooms on
 your face, every other clip (deleted, swapped, moved, shorter or longer, another moment of it, full screen or smaller,
@@ -53,7 +57,7 @@ CAT_WORDS = {               # (many, one)
 }
 SINGLE = ('music', 'logo', 'outro', 'hold', 'break')     # one per video: one change is already a pattern
 LAYOUT_WORDS = {'full': 'full-screen clips over your face', 'side': 'pictures beside you',
-                'corner': 'small pictures in a corner', 'ring': 'rings of photos around you',
+                'corner': 'small pictures in a corner', 'ring': 'rings, walls or piles of photos',
                 'cover': 'clips covering your face'}
 KIND_WORDS = {'retake': 'the earlier takes of a repeated line', 'restart': 'a line begun again (the restart)',
               'extra': 'a line said twice (the first time)', 'dead air': 'the silences', 'lone word': 'a lone word',
@@ -1208,6 +1212,46 @@ def unpark(which):
     return pick
 
 
+def asked(pdir, words, at=None, stage=None):
+    """2.1.0 (the owner, 2026-12-14: the changes he asks for after the edit "you would keep that in your file which you
+    have designed for my personalized settings, which will not go on GitHub, and that you will use to learn"): one
+    change he asked for in the chat, with the line it was about, into studio/corrections.jsonl (output/ is never
+    uploaded), where the learning round reads it with his studio corrections. at: "L34", "Place 4" (the first
+    storyboard), "Beat 7" (the storyboard), a time of the edit ("3:10"), or nothing. -> the record."""
+    import json
+    from .common import load_json
+    from .edits import parse_time
+    from .studio import _lines, line_at
+    pdir = Path(pdir)
+    timeline = load_json(pdir / 'timeline.json', {}) or {}
+    lid, say, t = None, '', None
+    a = str(at or '').strip()
+    m = re.match(r'(?i)^(place|beat)\s*(\d+)$', a)
+    if re.match(r'(?i)^L\d+$', a):
+        lid = a.upper()
+        ln = _lines(pdir).get(lid)
+        ws = load_json(pdir / 'transcript' / 'words.json', []) or []
+        say = ' '.join(w['w'] for w in ws[ln['i0']:ln['i1'] + 1])[:160] if ln and ws else ''
+    elif m:
+        src = ('first.json', 'places') if m.group(1).lower() == 'place' else ('beats.json', 'beats')
+        got = load_json(pdir / 'storyboard' / src[0], {}) or {}
+        p = next((p for p in got.get(src[1]) or [] if p.get('n') == int(m.group(2))), None)
+        if p:
+            t, lid, say = p.get('t'), p.get('line'), str(p.get('words') or '')[:160]
+    elif a:
+        t = parse_time(a)
+        if timeline:
+            lid, say = line_at(pdir, timeline, t)
+    rec = {'when': datetime.datetime.now().isoformat(timespec='seconds'), 'project': pdir.name, 'kind': 'asked',
+           'action': stage or 'asked', 'target': a or None, 'to': str(words).strip(), 'had': {},
+           'context': {'line': lid, 'say': say, **({'t': t} if t is not None else {})}}
+    (pdir / 'studio').mkdir(parents=True, exist_ok=True)
+    with open(pdir / 'studio' / 'corrections.jsonl', 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    print(f"-> kept for learning: \"{rec['to'][:80]}\"" + (f" ({a}{', ' + lid if lid and lid != a else ''})" if a else ''))
+    return rec
+
+
 def main():
     ap = argparse.ArgumentParser(prog='run.py learn', description=__doc__.split('\n\n')[0])
     ap.add_argument('project', nargs='?')
@@ -1218,6 +1262,10 @@ def main():
     ap.add_argument('--park', action='store_true', help='with --add: keep it aside instead of rules.md')
     ap.add_argument('--parked', action='store_true', help='the rules kept aside')
     ap.add_argument('--unpark', help='rules kept aside into rules.md: a number, 1,3 or all')
+    ap.add_argument('--asked', metavar='WORDS', help='2.1.0: a change he asked for in the chat, kept for learning')
+    ap.add_argument('--at', help='with --asked: "L34", "Place 4", "Beat 7" or a time of the edit ("3:10")')
+    ap.add_argument('--stage', choices=('plan', 'first storyboard', 'storyboard', 'after resolve'),
+                    help='with --asked: when he asked')
     a = ap.parse_args()
     if a.parked:
         show_parked()
@@ -1228,6 +1276,9 @@ def main():
     if not a.project:
         ap.error('which project? python run.py learn <project>')
     pdir = project_dir(a.project)
+    if a.asked:
+        asked(pdir, a.asked, a.at, a.stage)
+        return
     if a.add:
         add(pdir, a.add, a.words, park=a.park or a.test)
         return

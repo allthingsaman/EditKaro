@@ -140,6 +140,13 @@ def overlays(timeline, work):
             bw, bh = int(W * box.get('w', box['scale'])) // 2 * 2, int(H * box.get('h', box['scale'])) // 2 * 2
             f += f",scale={bw - 8}:{bh - 8},pad={bw}:{bh}:4:4:color=white"
             x, y = int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)
+            if box.get('angle'):                        # 2.1.0: a pile's photo, tilted (see-through corners)
+                import math
+                a = math.radians(-float(box['angle']))
+                ow = int(abs(bw * math.cos(a)) + abs(bh * math.sin(a))) // 2 * 2 + 2
+                oh = int(abs(bw * math.sin(a)) + abs(bh * math.cos(a))) // 2 * 2 + 2
+                f += f",format=yuva420p,rotate={a:.5f}:ow={ow}:oh={oh}:c=none"
+                x, y = int(W * box['cx'] - ow / 2), int(H * box['cy'] - oh / 2)
         out.append(('broll', args, t0, t1, f, x, y))
     from .common import settings
     motion = settings().get('text_motion', True)

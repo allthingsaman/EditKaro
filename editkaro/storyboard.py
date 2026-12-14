@@ -7,6 +7,8 @@
     python run.py storyboard <project>                the beats, a still per beat, storyboard/storyboard.html
     python run.py storyboard <project> --approve      the owner said "approved": render may start
     python run.py storyboard <project> --status
+    python run.py storyboard <project> --first        2.1.0: the first storyboard, before any search (firstboard.py)
+    python run.py storyboard <project> --first --approve   his "go ahead": the researchers and the search may start
 
 Directions are how the edit feels (tight and punchy, calm and personal, documentary ...): the B-roll and polish
 planners read the chosen one before the style card's amounts. Openings: as recorded, start at a later line (the
@@ -299,6 +301,8 @@ def events(pdir, timeline):
                  'in a box beside you' if it.get('layout') == 'side' else
                  f"small, {(it.get('box') or {}).get('corner', 'in a corner')}, your face visible"
                  if it.get('layout') == 'corner' else
+                 'one more photo in the pile, until it covers the screen' if (it.get('box') or {}).get('pile') else
+                 'one more photo in the wall, until it covers the screen' if (it.get('box') or {}).get('cover') else
                  'small, one more photo in the ring around your face' if it.get('layout') == 'ring' else 'full screen')
         out.append((sec(it['rec_f']), f"B-roll {it.get('label') or it.get('plan')} ({where}, {sec(it['len_f']):.1f} s)",
                     [it.get('plan')]))
@@ -436,7 +440,12 @@ def still(pdir, timeline, t, cache=None, base_only=False):
             small = _fit(pic, bw - 4, bh - 4)
             framed = Image.new('RGB', (bw, bh), (255, 255, 255))
             framed.paste(small, (2, 2))
-            img.paste(framed, (int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)))
+            if box.get('angle'):                        # 2.1.0: a pile's photo, tilted
+                framed = framed.convert('RGBA').rotate(float(box['angle']), resample=Image.BICUBIC, expand=True)
+                img.paste(framed, (int(W * box['cx'] - framed.width / 2), int(H * box['cy'] - framed.height / 2)),
+                          framed)
+            else:
+                img.paste(framed, (int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)))
         else:
             img = _fit(pic, W, H)
     for mk in timeline['markers']:
@@ -536,6 +545,11 @@ def write_page(pdir, timeline, bs, d):
         head.append(f"<b>Direction:</b> {html.escape(direction.get('name', ''))}: {html.escape(direction.get('what', ''))}")
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, then the video")
+    from .firstboard import differences
+    diff = differences(pdir, timeline)
+    if diff:                                            # 2.1.0: what came out different from the first storyboard
+        head.append('<div class="how"><b>Different from the first storyboard</b> (the one you said yes to):<ul>' + ''.join(
+            f"<li>{'Place ' + str(n) + ': ' if n else ''}{html.escape(x)}</li>" for n, x in diff) + '</ul></div>')
     sc = critic_score(pdir)
     if sc:                                              # 2.0.0: the critic's score
         head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
@@ -593,6 +607,9 @@ def build(pdir, quiet=False):
     s = sig(timeline)
     save_json(d / 'beats.json', {'sig': s, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'beats': bs})
     lines = [f"B{b['n']:03d} {fmt_ts(b['t'])} {'; '.join(b['what'])} | \"{b['words'][:100]}\"" for b in bs]
+    from .firstboard import differences
+    lines += [f"DIFFERENT from the first storyboard: {'Place ' + str(n) + ' ' if n else ''}{x}" for n, x in
+              differences(pdir, timeline)]
     sc = critic_score(pdir)
     lines += [f'SCORE (the critic): {sc}'] if sc else []
     lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
@@ -669,8 +686,19 @@ def main():
     g.add_argument('--approve', action='store_true', help='the owner approved the storyboard')
     g.add_argument('--status', action='store_true')
     ap.add_argument('--note', default='', help='--approve: what the owner said')
+    ap.add_argument('--first', action='store_true',
+                    help='2.1.0: the first storyboard (before any search); with --approve or --status: its yes')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    if a.first:
+        from . import firstboard
+        if a.approve:
+            firstboard.approve(pdir, a.note)
+        elif a.status:
+            print(firstboard.status(pdir))
+        else:
+            firstboard.build(pdir)
+        return
     if a.choices:
         choices_input(pdir)
     elif a.check:
