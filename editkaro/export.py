@@ -950,6 +950,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
         die(f'no timeline.json in {pdir.name}: run `python run.py cut {pdir.name}` first')
+    from .firstboard import refuse_sketch
+    refuse_sketch(timeline, pdir, 'export')             # 2.1.0: purple sketch cards never reach Resolve
     codec = codec or cfg.get('edit_copy_codec', 'dnxhr_lb')
     if codec not in CODECS:
         die(f'unknown --codec {codec}: one of {", ".join(CODECS)}')

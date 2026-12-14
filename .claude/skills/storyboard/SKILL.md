@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: EditKaro 0.7.0. Before a full edit when the plan before the edit is off (1.3.0: normally the full-edit skill's plan chooses) — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"); 2.1.0: the first storyboard before any search (every place a picture goes, a still of him at each, purple sketches), changed by place number ("Place 4: keep my face"). Use inside a full edit (the full-edit skill sends here), when the owner says "storyboard", "show me the stills", "approved", "Beat N: ...", "go ahead", "Place N: ...", "just open it" or "just render it".
+description: EditKaro 0.7.0. Before a full edit when the plan before the edit is off (1.3.0: normally the full-edit skill's plan chooses) — three directions (how the edit feels) and three openings (as recorded, start on a stronger line, or a cold open) for the owner to pick; then, before it goes to DaVinci Resolve (or a video is saved), a storyboard page with a still of every beat (B-roll, punch-ins, text, sounds, missing pictures) the owner approves or changes by beat number ("Beat 7: no zoom"); 2.1.0: the storyboard before B-roll, before any search (the whole plan beat by beat: purple cards where pictures go, everything else as it will be, every line he says), named after the video, and on both storyboards a box to answer under each beat and one Submit (his answers come back as a file). Use inside a full edit (the full-edit skill sends here), when the owner says "storyboard", "show me the stills", "approved", "Beat N: ...", "go ahead", "just open it" or "just render it", or sends answers from the page.
 ---
 
 # Storyboard (0.7.0)
@@ -48,22 +48,31 @@ python run.py cut <project>                      # the opening is part of the cu
 The owner said "you decide" / doesn't want to choose: pick your recommendation and say so. Then B-roll and polish as
 usual: their inputs carry the chosen DIRECTION line, which comes before the style card's amounts.
 
-## 1b. The first storyboard (2.1.0: after the B-roll planner, before any search)
-In a full edit the `full-edit` skill, step 3b, runs it: `python run.py storyboard <project> --first` draws every place
-a picture goes (a still of him there, his words, a purple sketch of what covers him), `--first --approve` takes his
-"go ahead", and only then may the researchers and the search start (`broll` stops before it; `--anyway`). He answers
-by place number; each change goes into plan.json (or brief.json's effects) at that place only, then `--first` again.
+## 1b. The storyboard before B-roll (2.1.0: after the B-roll planner, before any search)
+In a full edit the `full-edit` skill, step 3b, runs it: `broll <project> --sketch` puts a purple card wherever a
+picture will go, polish builds everything else on top, and `python run.py storyboard <project> --first` draws the
+whole plan beat by beat (`storyboard/pre-broll-storyboard.html`, called "<the video's name>: storyboard before
+B-roll"; `--name "..."` sets the name). `--first --open` (in the background) shows it with the answer boxes and ends
+when he presses a button; `--first --replies` lists his answers; `--first --approve` takes his "go ahead", and only
+then may the researchers and the search start (`broll` stops before it; `--anyway`).
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 ```
 python run.py storyboard <project>
 ```
-It writes `storyboard/storyboard.html` (a page: one card per beat with its still, time, words and what happens),
-`storyboard/storyboard.txt` (the same in one line per beat, for you) and the stills. Read `storyboard.txt`; look at a
-few stills yourself when something may clash (a punch-in under a full-screen card, two pop-ups at once). Tell the
-owner in a few lines: the number of beats, what to look at, and how to answer. Give the page's full path. After a
-first storyboard (2.1.0), the page and `storyboard.txt` (`DIFFERENT` lines) list what came out different from it: a
-place with no good clip found yet, one left out, one added since: name those first, they are what's new to him.
+It writes `storyboard/storyboard.html` (a page called "<the video's name>: final storyboard (with B-roll)": one card
+per beat with its still, time, what happens and every line he says until the next beat), `storyboard/storyboard.txt`
+(one line per beat, for you) and the stills. Read `storyboard.txt`; look at a few stills yourself when something may
+clash (a punch-in under a full-screen card, two pop-ups at once). It refuses while the B-roll is still the purple
+sketch (that is `--first`'s job). Then show it with the answer boxes, **in the background**:
+```
+python run.py storyboard <project> --open       # opens his browser; ends when he presses a button, prints his answers
+python run.py storyboard <project> --replies    # his answers again, one line each (storyboard/replies.json)
+```
+Tell the owner in a few lines: the number of beats, what to look at, and that he can write under any beat and press
+one button at the end (or answer in the chat: then stop the page's task). After a storyboard before B-roll (2.1.0),
+the page and `storyboard.txt` (`DIFFERENT` lines) list what came out different from it: a picture with no good clip
+found yet, one left out, one added since: name those first, they are what's new to him.
 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
@@ -79,7 +88,9 @@ of working").
 
 | The owner says | You do |
 |---|---|
-| "approved" / "looks good" | `python run.py storyboard <project> --approve --note "<their words>"`, then `export`, `qa`, `resolve` (`render` only if he asked to save the video) |
+| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then `export`, `qa`, `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again) |
+| "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
+| "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |
 | "Beat 3: the text should say ..." | that text in polish.json |

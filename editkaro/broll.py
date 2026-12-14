@@ -4,6 +4,8 @@ fitting covers it; jokes get GIF slots; nothing is ever guessed.
     python run.py broll <project> --plan      face check + the planner's input (parts for long videos)
        (Claude: editkaro-broll-planner helpers -> plan.json, or broll/parts/plan-part-NN.json)
     python run.py broll <project> --check     check plan.json: anchors found and kept, fields, clashes
+    python run.py broll <project> --sketch    2.1.0: no search: every planned picture as a purple card in its place
+                                              (the storyboard before B-roll; firstboard.py)
     python run.py broll <project> --research  1.5.0: the researchers' inputs, one per few subjects (who and what)
        (Claude: editkaro-broll-researcher helpers -> broll/research/research-NN.json; then --research --check)
     python run.py broll <project>             search, find the moments, make contact sheets -> broll/finds.json
@@ -1908,8 +1910,8 @@ def place(pdir, quiet=False):
             timeline['tracks']['V2'][-1]['box'] = corner_box(it.get('corner'))
         if it.get('layout') == 'ring':                  # 1.1.1: one photo of a ring around your face (boxes below)
             timeline['tracks']['V2'][-1]['ring'] = str(it.get('ring') or 'R1')
-            if it.get('ring_style') == 'cover':         # 1.1.3: the photos cover the whole screen in the end
-                timeline['tracks']['V2'][-1]['ring_style'] = 'cover'
+            if it.get('ring_style') in ('cover', 'pile'):   # 1.1.3: the photos cover the whole screen in the end
+                timeline['tracks']['V2'][-1]['ring_style'] = it['ring_style']   # (2.1.0: or pile up, tilted)
             if it.get('ring_style_cold_open'):          # 1.1.4: in the cold open (the hook) another way
                 timeline['tracks']['V2'][-1]['ring_style_cold_open'] = it['ring_style_cold_open']
         if not sure:
@@ -2219,8 +2221,11 @@ def main():
     ap.add_argument('--look', metavar='P14',
                     help='no new search: the judges look through the whole of these items\' best official or linked '
                          'video, every shot (a scene you know is in it, but not found)')
+    ap.add_argument('--sketch', action='store_true',
+                    help='2.1.0: no search: every planned picture as a purple card in its place on V2, for the '
+                         'storyboard before B-roll')
     ap.add_argument('--anyway', action='store_true',
-                    help='2.1.0: search (or research) before the first storyboard got his yes')
+                    help='2.1.0: search (or research) before the storyboard before B-roll got his yes')
     a = ap.parse_args()
     if a.library:
         library_report(a.clean)
@@ -2228,7 +2233,7 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    searching = not (a.plan or a.check or a.place or a.look) or (a.research and not a.check)
+    searching = not (a.plan or a.check or a.place or a.look or a.sketch) or (a.research and not a.check)
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
         why = gate(pdir)
@@ -2246,6 +2251,9 @@ def main():
         check_plan(pdir)
     elif a.place:
         place(pdir)
+    elif a.sketch:
+        from .firstboard import sketch
+        sketch(pdir)
     elif a.look:
         look_again(pdir, [x.strip().upper() for x in a.look.split(',') if x.strip()])
     else:

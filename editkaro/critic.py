@@ -785,6 +785,8 @@ def make(pdir, rnd=1, quiet=False):
     timeline = load_json(Path(pdir) / 'timeline.json')
     if not timeline:
         die(f'no timeline.json: run the clean cut first (python run.py cut {Path(pdir).name})')
+    from .firstboard import refuse_sketch
+    refuse_sketch(timeline, pdir, 'critic')             # 2.1.0: the critic looks at the real clips only
     name = Path(pdir).name
     if rnd == 1:
         shutil.rmtree(Path(pdir) / 'critic', ignore_errors=True)

@@ -1636,7 +1636,10 @@ def build(pdir, quiet=False):
               f"{len({x['id'] for x in timeline['tracks']['V6']})} graphic(s) on V6, "
               f"{len(timeline['tracks']['A3'])} sound(s) on A3, "
               f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")
-        print(f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
+        from .firstboard import has_sketch
+        print(f'next: python run.py storyboard {pdir.name} --first  (the storyboard before B-roll: his yes before any '
+              'search)' if has_sketch(timeline) else
+              f'next: python run.py storyboard {pdir.name}  (the stills, before Resolve), then export and resolve'
               if settings().get('storyboard', True) else
               f'next: python run.py export {pdir.name}  and  python run.py resolve {pdir.name}  (render: only when the '
               'owner asks to save the video)')

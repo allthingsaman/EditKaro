@@ -11,7 +11,7 @@
     python run.py learn <project> --add 2 --as "<your words>"    one rule, in your own words
     python run.py learn --parked                  the rules kept aside
     python run.py learn --unpark 3|all            parked rules into rules.md (after the test)
-    python run.py learn <project> --asked "<his words>" --at "Place 4"    2.1.0: a change he asked for in the chat (at
+    python run.py learn <project> --asked "<his words>" --at "Beat 4"     2.1.0: a change he asked for in the chat (at
                                                   a storyboard, or after Resolve), kept with the line it was about in
                                                   the project's corrections (private, never on GitHub), for the
                                                   learning round (studio <project> --corrections)
@@ -1216,8 +1216,9 @@ def asked(pdir, words, at=None, stage=None):
     """2.1.0 (the owner, 2026-12-14: the changes he asks for after the edit "you would keep that in your file which you
     have designed for my personalized settings, which will not go on GitHub, and that you will use to learn"): one
     change he asked for in the chat, with the line it was about, into studio/corrections.jsonl (output/ is never
-    uploaded), where the learning round reads it with his studio corrections. at: "L34", "Place 4" (the first
-    storyboard), "Beat 7" (the storyboard), a time of the edit ("3:10"), or nothing. -> the record."""
+    uploaded), where the learning round reads it with his studio corrections. at: "L34", "Beat 7" (of the storyboard
+    before B-roll when the stage says "first" or "before", else of the final storyboard), a time of the edit
+    ("3:10"), or nothing. -> the record."""
     import json
     from .common import load_json
     from .edits import parse_time
@@ -1233,9 +1234,11 @@ def asked(pdir, words, at=None, stage=None):
         ws = load_json(pdir / 'transcript' / 'words.json', []) or []
         say = ' '.join(w['w'] for w in ws[ln['i0']:ln['i1'] + 1])[:160] if ln and ws else ''
     elif m:
-        src = ('first.json', 'places') if m.group(1).lower() == 'place' else ('beats.json', 'beats')
-        got = load_json(pdir / 'storyboard' / src[0], {}) or {}
-        p = next((p for p in got.get(src[1]) or [] if p.get('n') == int(m.group(2))), None)
+        sd = pdir / 'storyboard'
+        early = m.group(1).lower() == 'place' or re.search(r'(?i)first|before', str(stage or '')) \
+            or not (sd / 'beats.json').exists()
+        got = load_json(sd / ('first.json' if early else 'beats.json'), {}) or {}
+        p = next((p for p in got.get('beats') or [] if p.get('n') == int(m.group(2))), None)
         if p:
             t, lid, say = p.get('t'), p.get('line'), str(p.get('words') or '')[:160]
     elif a:
@@ -1263,7 +1266,8 @@ def main():
     ap.add_argument('--parked', action='store_true', help='the rules kept aside')
     ap.add_argument('--unpark', help='rules kept aside into rules.md: a number, 1,3 or all')
     ap.add_argument('--asked', metavar='WORDS', help='2.1.0: a change he asked for in the chat, kept for learning')
-    ap.add_argument('--at', help='with --asked: "L34", "Place 4", "Beat 7" or a time of the edit ("3:10")')
+    ap.add_argument('--at', help='with --asked: "L34", "Beat 7" (with --stage "first storyboard": of the storyboard '
+                                 'before B-roll) or a time of the edit ("3:10")')
     ap.add_argument('--stage', choices=('plan', 'first storyboard', 'storyboard', 'after resolve'),
                     help='with --asked: when he asked')
     a = ap.parse_args()

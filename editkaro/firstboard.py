@@ -1,315 +1,182 @@
-"""The first storyboard (2.1.0): the main places of a full edit, before any clip is searched.
+"""The first storyboard (2.1.0): the whole edit as planned, before any clip is searched.
 
-    python run.py storyboard <project> --first              the page: storyboard/first.html (+ first.txt for Claude)
+    python run.py broll <project> --sketch                  every planned picture laid out as a purple card (what it
+                                                            will show, how long, where), in its place on V2
+    python run.py storyboard <project> --first              the page: storyboard/pre-broll-storyboard.html, called
+                                                            "<the video's name>: storyboard before B-roll" (+ .txt)
+    python run.py storyboard <project> --first --open       the page in the browser, with a box to answer at every
+                                                            beat and one Submit (storyboard/first-replies.json)
+    python run.py storyboard <project> --first --replies    his answers from the page, one line each
     python run.py storyboard <project> --first --approve    the owner said "go ahead": the search may start
 
-The owner (2026-12-14): "it give you a rough idea that with a purple pages that there goes this versus this fighting
-sequence, there goes this person smiling clip ... we would show that pre b-roll storyboard". After his yes to the
-plan, the B-roll planner decides where each picture goes; this page shows every one of those places as a still of him
-at that moment, with what he says there and a purple sketch of what will cover him (full screen, a box beside him, a
-corner, a ring, a pile or a wall of photos, a GIF), plus the opening and the plan's effects. He changes it by place
-number ("Place 4: keep my face"); only after his yes do the researchers, the search and the judges run, and they
-follow it. The storyboard before Resolve (`storyboard <project>`) then names what came out different ("Place 7: no
-good clip found yet").
+The owner (2026-12-14): "storyboard is kind of your whole plan ... with all the purple screen where you are going to
+use b-roll. I know that you haven't searched the b-roll yet, so you don't have clear idea what you gonna put, but you
+have a low level idea that yeah, I will put something like that there. So you should show me all screen ... with the
+hook, like video start from there, then the beep." After his yes to the short plan, the B-roll planner decides where
+each picture goes and `broll --sketch` puts a purple card there (full screen, beside him, in a corner, a ring or a
+pile of photos), so polish plans and draws everything else on top as usual (zooms, words on screen, sounds, music,
+moving graphics, effects, the logo, the outro): the first storyboard is then the real storyboard of that plan, beat by
+beat, with his words at every beat. He answers on the page (or in the chat); only after his yes do the researchers,
+the search and the judges run, and `broll --place` swaps each card for the clip found (or a purple "still needed"
+card). A sketch never reaches Resolve or a saved video (export, render, resolve and the critic refuse it).
 
 The way back: settings "first_storyboard": false (straight from the plan to the search, as before 2.1.0), or
 `broll <project> --anyway` for one search.
 """
 import datetime
-import hashlib
-import html
-import json
+from fractions import Fraction
 from pathlib import Path
 
-from .common import die, fmt_ts, load_json, save_json, settings
+from .common import die, fmt_ts, load_json, rate, save_json, settings
 
-JOIN_S = 1.0                         # things within 1 s of each other are one place
 PURPLE = (76, 29, 149)
-SHADES = (PURPLE, (109, 40, 217), (91, 33, 182), (124, 58, 237))   # a ring's or a pile's photos, one from the next
-STYLE_WORDS = {'edge': 'one after another in a ring around your face',
-               'pile': 'piling up one on another, tilted, until they cover the whole screen',
-               'cover': 'a wall of photos in rows, until it covers the whole screen'}
-CORNER_BOX = {'top-left': (0.2, 0.22), 'top-right': (0.8, 0.22), 'bottom-left': (0.2, 0.75),
-              'bottom-right': (0.8, 0.75)}
+CARD_W = 960                         # a sketch card's size (portrait for a ring's or a pile's photo)
+STYLE_WORDS = {'edge': 'in a ring around your face', 'pile': 'piling up, tilted, until they cover the whole screen',
+               'cover': 'a wall of photos, until it covers the whole screen'}
 
 
-def _dir(pdir):
-    d = Path(pdir) / 'storyboard'
-    d.mkdir(parents=True, exist_ok=True)
-    return d
-
-
-def items(pdir):
-    """The B-roll plan's items with their clean time ("at"), as `broll --check` resolves them; those cut out or removed
-    by him left out."""
-    from .broll import check_plan
-    if not (Path(pdir) / 'plan.json').exists() and not list((Path(pdir) / 'broll' / 'parts').glob('plan-part-*.json')):
-        die(f'no B-roll plan yet: python run.py broll {Path(pdir).name} --plan, then the planner helpers')
-    plan, problems = check_plan(pdir, quiet=True)
-    if problems:
-        die(f'the plan has problems: python run.py broll {Path(pdir).name} --check')
-    return [it for it in plan.get('items', []) if 'at' in it and not it.get('dropped') and not it.get('removed_by_you')]
-
-
-def say_item(it):
-    """One item in plain words: what it shows, where, how long."""
-    t = it.get('type')
-    what = str(it.get('what') or it.get('describe') or '').strip().rstrip('.')
-    dur = float(it.get('dur') or 0)
-    if t == 'keep_face':
-        return f"Your face stays here, no picture{': ' + what if what else ''}"
-    if t == 'gif_slot':
-        return f"A GIF ({it.get('emotion')}): {what}, about {dur:.0f} s ({it['id']})"
-    lay = it.get('layout', 'full')
-    where = ('over your face, full screen' if t == 'face_cover' else
-             'in a box beside you' if lay == 'side' else
-             f"small, in the {it.get('corner', 'top-right').replace('-', ' ')} corner" if lay == 'corner' else
-             'full screen')
-    return f"{what} ({where}, about {dur:.0f} s; {it['id']})"
-
-
-def say_ring(group):
-    style = next((s for s in ('pile', 'cover') if any(g.get('ring_style') == s for g in group)), 'edge')
-    whats = '; '.join(str(g.get('what') or '').strip().rstrip('.') for g in group)
-    return (f"{len(group)} photos, {STYLE_WORDS[style]}: {whats} ({group[0]['id']}-{group[-1]['id']})", style)
-
-
-def places(pdir, timeline):
-    """[{'n', 't', 'line', 'words', 'what': [...], 'ids': [...], 'draw': [...]}]: the opening, every planned picture
-    (a ring of photos as one), the plan's effects; things within JOIN_S of each other are one place."""
-    from .storyboard import _line_info, _num
-    events = []
-    co = timeline.get('cold_open')
-    op = (load_json(Path(pdir) / 'cut.json', {}) or {}).get('opening') or {}
-    if co:
-        events.append((0.0, f"Cold open: {co['lines'][0]}-{co['lines'][1]} plays first (\"{co['say'][:90]}\"), then the "
-                            'video from the start', ['opening'], [], round(float(co['t0']) + 0.5, 3)))
-    elif op.get('kind') == 'start_at':
-        events.append((0.0, f"Opens at {op.get('line')} (the warm-up before it is cut)", ['opening'], [], None))
-    else:
-        events.append((0.0, 'Opens as recorded', ['opening'], [], None))
-    rings = {}
-    for it in sorted(items(pdir), key=lambda x: x['at']):
-        if it.get('layout') == 'ring' and it.get('type') != 'gif_slot':
-            rings.setdefault(str(it.get('ring') or 'R1'), []).append(it)
-            continue
-        events.append((float(it['at']), say_item(it), [it['id']], [('item', it)], None))
-    for name, group in rings.items():
-        text, style = say_ring(group)
-        events.append((float(group[0]['at']), text, [g['id'] for g in group], [('ring', group, style)], None))
-    brief = load_json(Path(pdir) / 'brief.json', {}) or {}
-    if brief.get('effects'):
-        _, info = _line_info(pdir, timeline)
-        for k, e in enumerate(brief['effects']):
-            n = _num(e.get('line'))
-            if n in info:
-                events.append((float(info[n][2]), f"Effect: {e.get('what')}" + (f" ({e['why']})" if e.get('why') else ''),
-                               [f"effect-{e.get('line')}"], [('effect', e)], None))
-    events.sort(key=lambda e: e[0])
-    out = []
-    for t, text, ids, draw, still_t in events:
-        if out and t - out[-1]['t'] <= JOIN_S and 'opening' not in out[-1]['ids']:
-            out[-1]['what'].append(text)
-            out[-1]['ids'] += ids
-            out[-1]['draw'] += draw
-            continue
-        out.append({'t': round(t, 3), 'what': [text], 'ids': list(ids), 'draw': list(draw),
-                    **({'still_t': still_t} if still_t is not None else {})})
-    words, rows = _line_rows(pdir, timeline)
-    for k, p in enumerate(out):
-        p['n'] = k + 1
-        at = p.get('still_t', p['t'])
-        r = next((r for r in rows if r[2] <= at + 0.3 <= r[3] + 0.3), None) or next((r for r in rows if r[2] >= at), None)
-        p['words'] = ' '.join(words[i]['w'] for i in r[1]) if r else ''
-        p['line'] = f"L{r[0]['n']}" if r else None
-    return out
-
-
-def _line_rows(pdir, timeline):
-    from .storyboard import _rows
-    return _rows(pdir, timeline)
-
-
-# ---------------------------------------------------------------- the stills (his picture, the purple sketch)
-
-def _card(img, box, head, body, fill=PURPLE, angle=0):
-    """A purple card (x0, y0, x1, y1 in pixels) with a head line and up to 3 lines of words, tilted by angle."""
+def card_png(it, path, portrait=False):
+    """A sketch card: purple, the item's id "to find", what it will show (and how long). -> path."""
     from PIL import Image, ImageDraw
     from . import textdraw
     from .polish import font_for
-    x0, y0, x1, y1 = [int(round(v)) for v in box]
-    w, h = max(8, x1 - x0), max(8, y1 - y0)
-    card = Image.new('RGBA', (w, h), (*fill, 238))
-    d = ImageDraw.Draw(card)
-    d.rectangle([0, 0, w - 1, h - 1], outline=(255, 255, 255, 255), width=max(1, h // 60))
-    size = max(9, min(22, h // 7, w // 14))
-    if head:
-        textdraw.text(card, (w // 2, h // 2 - (size if body else 0)), head, font_for(head, size), (255, 255, 255), anchor='mm')
-    if body:
-        small = font_for(body, max(8, size * 3 // 4))
+    W, H = (CARD_W * 3 // 4, CARD_W) if portrait else (CARD_W, CARD_W * 9 // 16)
+    img = Image.new('RGB', (W, H), PURPLE)
+    d = ImageDraw.Draw(img)
+    d.rectangle([6, 6, W - 7, H - 7], outline=(196, 181, 253), width=4)
+    head = f"{it['id']} · to find" + ('' if it.get('layout') == 'ring' else f", about {float(it.get('dur') or 0):.0f} s")
+    textdraw.text(img, (W // 2, int(H * 0.16)), head, font_for(head, W // 18), (233, 213, 255), anchor='mm')
+    what = str(it.get('what') or it.get('describe') or '').strip()
+    top, bottom = int(H * 0.32), int(H * 0.93)           # the words fit between the head and the card's edge
+    for size in range(W // (13 if portrait else 17), W // 40 - 1, -2):
+        f = font_for(what, size)
         rows, cur = [], ''
-        for word in str(body).split():
-            if cur and d.textlength(cur + ' ' + word, font=small) > w * 0.86:
+        for word in what.split():
+            if cur and d.textlength(cur + ' ' + word, font=f) > W * 0.88:
                 rows.append(cur)
                 cur = word
             else:
                 cur = (cur + ' ' + word).strip()
         rows.append(cur)
-        for k, r in enumerate(rows[:3]):
-            textdraw.text(card, (w // 2, h // 2 + 4 + (size * 3 // 4 + 4) * k), r, small, (225, 215, 255), anchor='mm')
-    if angle:
-        card = card.rotate(float(angle), resample=Image.BICUBIC, expand=True)
-    from .fit import _over                              # (a tilted card may reach past the frame's edge)
-    _over(img, card, int((x0 + x1) / 2 - card.width / 2), int((y0 + y1) / 2 - card.height / 2))
+        if len(rows) * (size + 6) <= bottom - top:
+            break
+    most = max(1, (bottom - top) // (size + 6))
+    if len(rows) > most:                                  # still too long: the start, and "..."
+        rows = rows[:most]
+        rows[-1] = rows[-1].rstrip('.,;: ') + ' ...'
+    y0 = top + ((bottom - top) - len(rows) * (size + 6)) // 2 + (size + 6) // 2
+    for k, r in enumerate(rows):
+        textdraw.text(img, (W // 2, y0 + k * (size + 6)), r, f, (255, 255, 255), anchor='mm')
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path)
+    return path
 
 
-def _tag(img, xy, words, fill):
-    """A small coloured label (a GIF slot, an effect, 'your face stays')."""
-    from PIL import ImageDraw
-    from . import textdraw
-    from .polish import font_for
-    W, H = img.size
-    f = font_for(words, max(9, H // 22))
-    d = ImageDraw.Draw(img)
-    tw = d.textlength(words, font=f)
-    x, y = xy
-    x = min(max(4, x), W - tw - 16)
-    d.rounded_rectangle([x, y, x + tw + 12, y + H // 22 + 10], radius=6, fill=(*fill, 235))
-    textdraw.text(img, (x + 6, y + 4), words, f, (255, 255, 255))
+def has_sketch(timeline):
+    return any(it.get('sketch') for it in (timeline or {}).get('tracks', {}).get('V2') or [])
 
 
-def still(pdir, timeline, place, cache):
-    """His picture at that place (as the storyboard draws it, the background blur included) with the purple sketch."""
-    from .broll import ring_boxes
-    from .storyboard import still as base_still
-    t = place.get('still_t', place['t'] + 0.3)
-    t = min(t, max(0.0, float(timeline['duration']) - 0.1))
-    img = base_still(pdir, timeline, t, cache, base_only=True).convert('RGBA')
-    W, H = img.size
-    tags = []
-    for d in place['draw']:
-        if d[0] == 'ring':
-            group, style = d[1], d[2]
-            boxes = ring_boxes(len(group), W, H, style)
-            for k, b in enumerate(boxes):
-                x0, x1 = (b['cx'] - b['w'] / 2) * W, (b['cx'] + b['w'] / 2) * W
-                y0, y1 = (b['cy'] - b['h'] / 2) * H, (b['cy'] + b['h'] / 2) * H
-                last = k == len(boxes) - 1 and style != 'edge'
-                _card(img, (x0, y0, x1, y1), f"{len(group)} photos" if last else str(k + 1),
-                      {'pile': 'piling up until the screen is covered',
-                       'cover': 'a wall until the screen is covered'}.get(style, '') if last else '',
-                      fill=SHADES[k % len(SHADES)], angle=b.get('angle', 0))
-            continue
-        if d[0] == 'effect':
-            tags.append((f"Effect: {d[1].get('what')}"[:60], (190, 24, 93)))
-            continue
-        it = d[1]
-        t_ = it.get('type')
-        what = str(it.get('what') or it.get('describe') or '')
-        if t_ == 'keep_face':
-            tags.append(('Your face stays', (21, 128, 61)))
-        elif t_ == 'gif_slot':
-            tags.append((f"GIF: {it.get('emotion')}", (30, 64, 175)))
-        elif it.get('layout') == 'side':
-            _card(img, (W * 0.63, H * 0.2, W * 0.97, H * 0.8), f"{it['id']}: beside you", what)
-        elif it.get('layout') == 'corner':
-            cx, cy = CORNER_BOX.get(it.get('corner'), CORNER_BOX['top-right'])
-            _card(img, (W * (cx - 0.17), H * (cy - 0.17), W * (cx + 0.17), H * (cy + 0.17)), it['id'], what)
-        else:
-            _card(img, (0, 0, W, H), f"{it['id']}: full screen, about {float(it.get('dur') or 0):.0f} s", what)
-    for k, (words, fill) in enumerate(tags):
-        _tag(img, (8, H - (k + 1) * (H // 22 + 16)), words, fill)
-    return img.convert('RGB')
+def refuse_sketch(timeline, pdir, what):
+    """Stop `what` (export, render, resolve, the critic) while V2 holds the first storyboard's sketch cards."""
+    if has_sketch(timeline):
+        die(f'{what}: the B-roll is still the first storyboard\'s sketch (purple cards, nothing searched yet). After his '
+            f'"go ahead": python run.py broll {Path(pdir).name} --research / broll {Path(pdir).name} (the search), '
+            f'then broll {Path(pdir).name} --place and polish {Path(pdir).name} --build.')
 
 
-# ---------------------------------------------------------------- the page, the yes, the gate
-
-def sig(pdir):
-    """What the first storyboard shows: the plan's items, the effects and the opening."""
-    keys = ('id', 'type', 'at', 'what', 'describe', 'layout', 'corner', 'ring', 'ring_style', 'dur', 'emotion')
-    its = [{k: it.get(k) for k in keys} for it in items(pdir)]
-    brief = load_json(Path(pdir) / 'brief.json', {}) or {}
-    op = (load_json(Path(pdir) / 'cut.json', {}) or {}).get('opening')
-    blob = json.dumps({'items': its, 'effects': brief.get('effects'), 'opening': op}, sort_keys=True, ensure_ascii=False)
-    return hashlib.md5(blob.encode('utf-8')).hexdigest()[:16]
-
-
-def write_page(pdir, timeline, ps, d):
-    project = load_json(Path(pdir) / 'project.json', {}) or {}
-    brief = load_json(Path(pdir) / 'brief.json', {}) or {}
-    title = html.escape(project.get('title') or Path(pdir).name)
-    cards = []
-    for p in ps:
-        lis = ''.join(f'<li>{html.escape(w)}</li>' for w in p['what'])
-        cards.append(f'''<article id="p{p['n']}"><img src="first/P{p['n']:03d}.jpg" alt="Place {p['n']}" loading="lazy">
-<div class="meta"><b>Place {p['n']}</b> <span>{fmt_ts(p['t'])}{' · ' + html.escape(p['line']) if p.get('line') else ''}</span></div>
-<p class="words">“{html.escape(p['words'][:220])}”</p><ul>{lis}</ul></article>''')
-    head = []
-    if brief.get('understood'):
-        head.append(f"<b>The video:</b> {html.escape(brief['understood'])}")
-    if (brief.get('direction') or {}).get('name'):
-        head.append(f"<b>How it feels:</b> {html.escape(brief['direction']['name'])}: "
-                    f"{html.escape(brief['direction'].get('what', ''))}")
-    page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>First storyboard: {title}</title><style>
-:root {{ --bg: #f6f5f2; --fg: #1d1d1f; --muted: #6b6b70; --card: #fff; --line: #e2e0da; --accent: #6d28d9; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #141416; --fg: #ececee; --muted: #a0a0a8; --card: #1e1e22; --line: #2e2e34; --accent: #a78bfa; }} }}
-body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }}
-header {{ padding: 20px 16px 8px; max-width: 1200px; margin: auto; }} h1 {{ margin: 0 0 6px; font-size: 22px; }}
-header p {{ margin: 4px 0; color: var(--muted); }} .how {{ color: var(--fg); background: var(--card); border: 1px solid var(--line);
-  border-radius: 10px; padding: 10px 12px; margin-top: 10px; }}
-main {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 12px 16px 40px; max-width: 1200px; margin: auto; }}
-article {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }}
-article img {{ width: 100%; display: block; aspect-ratio: {int(timeline['width'])} / {int(timeline['height'])}; object-fit: cover; background: #000; }}
-.meta {{ padding: 8px 12px 0; display: flex; justify-content: space-between; }} .meta b {{ color: var(--accent); }}
-.meta span {{ color: var(--muted); font-variant-numeric: tabular-nums; }}
-.words {{ margin: 6px 12px; font-style: italic; }} ul {{ margin: 0 0 12px; padding: 0 12px 0 30px; }}
-</style></head><body><header><h1>First storyboard: {title}</h1>
-<p>{len(ps)} places · {fmt_ts(float(timeline['duration']))} · made {datetime.datetime.now():%d %b %Y, %H:%M}</p>
-{''.join(f'<p>{h}</p>' for h in head)}
-<p class="how">Nothing is searched yet. Each place shows you at that moment, what you say there, and in purple what
-will cover you there: a clip full screen, a box beside you, a small picture in a corner, a ring or a pile of photos.
-Green: your face stays. Blue: a GIF. Pink: an effect. Everywhere else it's your face. Zooms, words on screen, sounds and
-moving graphics come after the clips are found: you see them in the last storyboard.<br>
-Happy with it? Tell Claude <b>“go ahead”</b>. A change? Say it by place number: <b>“Place 4: keep my face”</b>,
-<b>“Place 9: a pile of photos”</b>, <b>“Place 12: a clip of her smiling, not crying”</b>, <b>“add a clip of the fight at
-3:10”</b>.</p>
-</header><main>{''.join(cards)}</main></body></html>'''
-    (d / 'first.html').write_text(page, encoding='utf-8')
-
-
-def build(pdir, quiet=False):
+def sketch(pdir, quiet=False):
+    """Every planned picture (the B-roll plan, checked) as a purple card in its place on V2, laid out by the same rules
+    as the clips will be (`broll.lay_out`: must-haves first, your face where it must stay), as long as planned; GIF
+    slots as blue markers. -> the timeline (saved)."""
+    from .broll import MIN_BROLL, RING_STEP, check_plan, corner_box, frame_span, lay_out, ring_boxes, word_gaps
     pdir = Path(pdir)
+    plan, problems = check_plan(pdir, quiet=True)
+    if problems:
+        die(f'the plan has problems: python run.py broll {pdir.name} --check')
     timeline = load_json(pdir / 'timeline.json')
-    if not timeline:
-        die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
-    d = _dir(pdir)
-    sd = d / 'first'
-    sd.mkdir(exist_ok=True)
-    for old in sd.glob('P*.jpg'):
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    fps = rate(timeline['fps'])
+    total = float(Fraction(timeline['frames']) / fps)
+    items = {it['id']: it for it in plan['items'] if not it.get('dropped') and not it.get('removed_by_you') and 'at' in it}
+    keep = [(it['at'], it['at'] + float(it.get('dur', 0))) for it in items.values() if it['type'] == 'keep_face']
+    cuts = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+    wanted = []
+    for iid, it in items.items():
+        if it['type'] in ('keep_face', 'gif_slot'):
+            continue
+        dur = float(it.get('dur', 3.0))
+        rng = it.get('dur_range') or [max(MIN_BROLL, dur - 1), dur + 1]
+        least = max(RING_STEP, rng[0]) if it.get('layout') == 'ring' else rng[0]
+        wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
+                       'min': max(least, rng[0]), 'max': rng[1], 'cand_len': 1e9, 'least': least,
+                       'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
+    placed, _ = lay_out(wanted, keep, cuts, word_gaps(timeline, words), total)
+    sd = pdir / 'storyboard' / 'sketch'
+    for old in sd.glob('*.png'):
         old.unlink()
-    ps = places(pdir, timeline)
+    timeline['tracks']['V2'] = []
+    timeline['media'] = {k: m for k, m in timeline['media'].items()
+                         if m.get('kind') not in ('asset', 'still') or m.get('polish')}
+    timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'broll']
+    for n, (iid, t0, t1) in enumerate(sorted(placed, key=lambda p: p[1]), 1):
+        it = items[iid]
+        png = card_png(it, sd / f'{iid}.png', portrait=it.get('layout') == 'ring')
+        mid = f's{n}'
+        timeline['media'][mid] = {'path': str(png), 'kind': 'still', 'sketch': True, 'edit_copy': None}
+        rec_f, len_f = frame_span(t0, t1, fps)
+        v = {'media': mid, 'src_in': 0.0, 'src_out': round(t1 - t0, 3), 'rec_in': round(float(Fraction(rec_f) / fps), 6),
+             'rec_f': rec_f, 'len_f': len_f, 'plan': iid, 'layout': it.get('layout', 'full'), 'still': True,
+             'sketch': True, 'label': f"{iid} {it.get('what') or ''}"[:80]}
+        if it.get('layout') == 'corner':
+            v['box'] = corner_box(it.get('corner'))
+        if it.get('layout') == 'ring':
+            v['ring'] = str(it.get('ring') or 'R1')
+            if it.get('ring_style') in ('cover', 'pile'):
+                v['ring_style'] = it['ring_style']
+        timeline['tracks']['V2'].append(v)
+    rings = {}
+    for v in timeline['tracks']['V2']:
+        if v.get('ring'):
+            rings.setdefault(v['ring'], []).append(v)
+    for group in rings.values():
+        style = next((s for s in ('pile', 'cover') if any(v.get('ring_style') == s for v in group)), 'edge')
+        for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], style)):
+            v['box'] = box
+            if box.get('w', box.get('scale', 1)) * timeline['width'] > box.get('h', box.get('scale', 1)) * timeline['height']:
+                card_png(items[v['plan']], timeline['media'][v['media']]['path'])   # a wide photo: a wide card
+    for iid, it in items.items():
+        if it['type'] == 'gif_slot':
+            f = int(round(Fraction(it['at']).limit_denominator(100000) * fps))
+            timeline['markers'].append({'at': round(it['at'], 3), 'frame': f, 'color': 'blue', 'id': iid, 'by': 'broll',
+                                        'name': f'{iid} GIF slot', 'dur': float(it.get('dur', 1.5)), 'kind': 'broll',
+                                        'what': it.get('describe'),
+                                        'note': f"GIF: {it.get('describe')}, about {float(it.get('dur', 1.5)):.1f} s"})
+    timeline['markers'].sort(key=lambda m: m['frame'])
+    left = sorted(set(i for i, it in items.items() if it['type'] not in ('keep_face', 'gif_slot')) - {p[0] for p in placed})
+    timeline['broll'] = {'sketch': True, 'placed': len(placed), 'left_out': left,
+                         'placed_at': datetime.datetime.now().isoformat(timespec='seconds')}
+    save_json(pdir / 'timeline.json', timeline)
     if not quiet:
-        print(f'-> {len(ps)} places: drawing a still for each (nothing searched yet) ...', flush=True)
-    cache = {}
-    for p in ps:
-        still(pdir, timeline, p, cache).save(sd / f"P{p['n']:03d}.jpg", quality=82)
-    write_page(pdir, timeline, ps, d)
-    keep = [{k: p[k] for k in ('n', 't', 'line', 'words', 'what', 'ids')} for p in ps]
-    save_json(d / 'first.json', {'sig': sig(pdir), 'made': datetime.datetime.now().isoformat(timespec='seconds'),
-                                 'places': keep})
-    lines = [f"Place {p['n']} {fmt_ts(p['t'])} {p.get('line') or ''} | {'; '.join(p['what'])} | \"{p['words'][:100]}\""
-             for p in ps]
-    (d / 'first.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    if not quiet:
-        print(f"-> {d / 'first.html'}  (open it in your browser)  and  first.txt")
-        print(f'next: the owner looks; "go ahead" ->  python run.py storyboard {pdir.name} --first --approve,  then '
-              f'the researchers and the search (python run.py broll {pdir.name} --research)')
-    return ps
+        print(f"-> the plan's {len(placed)} picture(s) laid out as purple cards on V2 (nothing searched yet)"
+              + (f"; no room for {', '.join(left)}" if left else ''))
+        print(f'next: the finishing plan (polish.json; the polish skill), python run.py polish {pdir.name} --build, then '
+              f'python run.py storyboard {pdir.name} --first')
+    return timeline
 
 
-def status(pdir):
-    """'off' | 'approved' | 'waiting' (made for this plan, no yes yet) | 'changed' (the plan changed) | 'none'."""
+def say_ring(group):
+    """A ring's or a pile's photos in plain words, with the invitation to name the people. -> (words, style)"""
+    style = next((s for s in ('pile', 'cover') if any(g.get('ring_style') == s for g in group)), 'edge')
+    whats = '; '.join(str(g.get('what') or '').strip().rstrip('.') for g in group if g.get('what'))
+    return (f"{len(group)} photos, {STYLE_WORDS[style]}" + (f": {whats}" if whats else '')
+            + ". I choose who, unless you name them in your answer", style)
+
+
+# ---------------------------------------------------------------- the yes and the gate
+
+def status(pdir, timeline=None):
+    """'off' | 'approved' | 'waiting' (made for this edit, no yes yet) | 'changed' | 'none'."""
     if not settings().get('first_storyboard', True):
         return 'off'
     d = Path(pdir) / 'storyboard'
@@ -318,24 +185,28 @@ def status(pdir):
     made = load_json(d / 'first.json', {}) or {}
     if not made:
         return 'none'
-    return 'waiting' if made.get('sig') == sig(pdir) else 'changed'
+    from .storyboard import sig
+    timeline = timeline or load_json(Path(pdir) / 'timeline.json')
+    return 'waiting' if made.get('sig') == sig(timeline) else 'changed'
 
 
 def approve(pdir, note=''):
     pdir = Path(pdir)
-    made = load_json(pdir / 'storyboard' / 'first.json', {}) or {}
-    if not made or made.get('sig') != sig(pdir):
+    st = status(pdir)
+    if st in ('none', 'changed'):
         die(f'make the first storyboard for this plan first: python run.py storyboard {pdir.name} --first')
-    save_json(_dir(pdir) / 'first-approved.json', {'sig': made['sig'], 'at': datetime.datetime.now().isoformat(timespec='seconds'),
-                                                    'note': note, 'places': made['places']})
+    made = load_json(pdir / 'storyboard' / 'first.json', {}) or {}
+    save_json(pdir / 'storyboard' / 'first-approved.json',
+              {'sig': made.get('sig'), 'at': datetime.datetime.now().isoformat(timespec='seconds'), 'note': note,
+               'beats': [{k: b.get(k) for k in ('n', 't', 'line', 'ids', 'what')} for b in made.get('beats') or []]})
     print(f'-> the first storyboard is approved. next: the researchers and the search (python run.py broll {pdir.name} '
           '--research, then broll)')
 
 
 def gate(pdir):
     """None when the B-roll research and search may start; otherwise what to do first. Only a full edit with an
-    approved plan waits (an "add B-roll" alone doesn't); once he said yes, later changes to the plan (his own, the
-    critic's fixes) never stop it again."""
+    approved plan waits (an "add B-roll" alone doesn't); once he said yes, later changes (his own, the critic's
+    fixes) never stop it again."""
     if not settings().get('first_storyboard', True):
         return None
     from .brief import approved
@@ -345,34 +216,36 @@ def gate(pdir):
     if st == 'approved':
         return None
     name = Path(pdir).name
-    back = (f'(Or go on anyway: the same command with --anyway; settings.json "first_storyboard": false turns this '
+    back = ('(Or go on anyway: the same command with --anyway; settings.json "first_storyboard": false turns this '
             'step off.)')
     if st == 'waiting':
-        return (f'The first storyboard waits for his yes: output/{name}/storyboard/first.html; then\n'
+        return (f'The storyboard before B-roll waits for his yes: python run.py storyboard {name} --first --open '
+                f'(output/{name}/storyboard/pre-broll-storyboard.html); then\n'
                 f'  python run.py storyboard {name} --first --approve\n' + back)
-    return (f'Show him the first storyboard before any search: python run.py storyboard {name} --first, then after his '
-            f'"go ahead":\n  python run.py storyboard {name} --first --approve\n' + back)
+    return (f'Show him the first storyboard before any search: python run.py broll {name} --sketch, the finishing plan '
+            f'and polish {name} --build, python run.py storyboard {name} --first; after his "go ahead":\n'
+            f'  python run.py storyboard {name} --first --approve\n' + back)
 
 
 def differences(pdir, timeline):
-    """2.1.0: what came out different from the first storyboard he approved: [(place n, text)] (none without one)."""
+    """What came out different from the first storyboard he approved: [(beat n there, text)] (none without one)."""
     ap = load_json(Path(pdir) / 'storyboard' / 'first-approved.json', {}) or {}
-    if not ap.get('places'):
+    if not ap.get('beats'):
         return []
-    was = {}
-    for p in ap['places']:
-        for i in p.get('ids') or []:
-            if i and i != 'opening' and not i.startswith('effect-'):
-                was.setdefault(i, p['n'])
     plan = {it.get('id'): it for it in (load_json(Path(pdir) / 'plan.json', {}) or {}).get('items', [])}
-    placed = {it.get('plan') for it in timeline['tracks'].get('V2') or []}
+    was = {}
+    for b in ap['beats']:
+        for i in b.get('ids') or []:
+            if i in plan:
+                was.setdefault(i, b['n'])
+    placed = {it.get('plan') for it in timeline['tracks'].get('V2') or [] if not it.get('sketch')}
     marks = {m.get('id'): m for m in timeline.get('markers') or [] if m.get('by') == 'broll'}
     out = []
     for iid, n in sorted(was.items(), key=lambda kv: (kv[1], kv[0])):
         it = plan.get(iid) or {}
-        what = str(it.get('what') or it.get('describe') or '').strip()[:70]
         if it.get('type') in ('keep_face', 'gif_slot'):
             continue
+        what = str(it.get('what') or it.get('describe') or '').strip()[:70]
         if (marks.get(iid) or {}).get('color') == 'purple':
             out.append((n, f'{iid} ({what}): no good clip found yet, a purple card (todo.md says what to drop in)'))
         elif iid not in placed:
@@ -380,6 +253,23 @@ def differences(pdir, timeline):
                    f"left out: {it['dropped']}" if it.get('dropped') else 'left out (no room next to the clips around it)')
             out.append((n, f'{iid} ({what}): {why}'))
     for it in timeline['tracks'].get('V2') or []:
-        if it.get('plan') and it['plan'] not in was and not it.get('placeholder'):
+        if it.get('plan') and it['plan'] not in was and not it.get('placeholder') and not it.get('sketch'):
             out.append((0, f"{it['plan']}: new since the first storyboard ({str(it.get('label') or '')[:70]})"))
     return out
+
+
+def replies_text(pdir, first=True):
+    """His answers from the page (storyboard/first-replies.json or replies.json), one line each, for Claude."""
+    f = Path(pdir) / 'storyboard' / ('first-replies.json' if first else 'replies.json')
+    r = load_json(f, {}) or {}
+    if not r:
+        return f'no answers yet ({f.name})'
+    out = [f"{'FIRST STORYBOARD' if first else 'STORYBOARD'} answers, sent {str(r.get('submitted', ''))[:16]}: "
+           + ('LOOKS GOOD (go ahead)' if r.get('approve') else 'changes')]
+    if (r.get('general') or '').strip():
+        out.append(f"ALL: {r['general'].strip()}")
+    for x in r.get('replies') or []:
+        if (x.get('reply') or '').strip():
+            out.append(f"Beat {x.get('n')} {fmt_ts(float(x.get('t') or 0))} {x.get('line') or ''} "
+                       f"[{', '.join(x.get('ids') or [])}]: {x['reply'].strip()}")
+    return '\n'.join(out)

@@ -5,17 +5,31 @@ The owner's way of working (14 Dec 2026): editing is a matter of taste, so EditK
 words, shows where everything goes before anything is searched, and the real pictures before Resolve, and changes
 them by number until he says yes. Built on `develop` before the big test, at his ask ("yes, build the first storyboard
 and the pile").
-- **The first storyboard** (`python run.py storyboard <project> --first`): after his yes to the plan, the B-roll
-  planner decides where each picture goes, and a page shows every place before any search: a still of him at that
-  moment (the background blur included), his words, and a purple sketch of what will cover him (a clip full screen, a
-  box beside him, a corner, a ring or a pile of photos, each with what it shows and how long), green where his face
-  stays, blue for a GIF, pink for the plan's effects; the opening first. He answers by place number; `--first
-  --approve` takes his "go ahead". The researchers and the search wait for it (`broll` stops with a message; `--anyway`;
-  only a full edit with an approved plan waits, and once he said yes, later fixes never stop it). Settings
-  `"first_storyboard": false` = as before. The full-edit, storyboard and broll skills follow it (step 3b).
-- **The last storyboard names what came out different** from the first one he said yes to: a place with no good clip
-  found yet (a purple card), one left out and why, one new since (a critic's fix); on the page and as `DIFFERENT` lines
-  for Claude.
+- **The storyboard before B-roll** (the owner, after the first sample: "storyboard is kind of your whole plan"): after
+  his yes to the plan, the B-roll planner decides where each picture goes, `python run.py broll <project> --sketch`
+  puts a purple card there (what it will show, how long, where: full screen, beside him, a corner, a ring or a pile;
+  laid out by the same rules as the clips; no search), polish plans and builds everything else on top, and `python run.py
+  storyboard <project> --first` shows the whole edit beat by beat: the cold open, the TV beep (its own beat, colour
+  bars or his clip), every card, the zooms, words on screen, effects, moving graphics and sounds, with every line he
+  says under the pictures (to fix a word written wrong). For a ring or a pile of photos the page asks whether he wants
+  particular people. `--first --approve` takes his "go ahead". The researchers and the search wait for it (`broll`
+  stops with a message; `--anyway`; only a full edit with an approved plan waits, and once he said yes, later fixes
+  never stop it); `broll --place` swaps the cards for the clips found. Export, render, Resolve and the critic refuse a
+  sketch. Settings `"first_storyboard": false` = as before. The full-edit, storyboard, polish and broll skills follow it.
+- **Answers on the page** (the owner: "give me a button of reply there ... and at the end give me a submit button ...
+  make a JSON file"): both storyboards have a box under every beat, one for the whole video, and two buttons (**Send
+  my changes**, **Looks good, go ahead**). `storyboard <project> [--first] --open` serves the page on this computer
+  only (127.0.0.1, a new key each time, a cookie other sites can't send, the page's own origin, at most 1 MB, only the
+  page and its stills served; Python's own web server, nothing new to install) and ends when he presses a button,
+  printing his answers for Claude (`storyboard/first-replies.json` / `replies.json`, every send also kept in
+  `answers-history.jsonl`); what he types is kept as he types. Opened as a plain file, the button copies the answers to
+  paste in the chat. `--replies` lists them again.
+- **The storyboards carry the video's name**: "<name>: storyboard before B-roll" (`pre-broll-storyboard.html`) and
+  "<name>: final storyboard (with B-roll)"; `storyboard <project> --name "..."` (project.json `"video_name"`), else the
+  film's title, else the project's name.
+- **The final storyboard names what came out different** from the storyboard before B-roll he said yes to: a picture
+  with no good clip found yet (a purple card), one left out and why, one new since (a critic's fix); on the page and as
+  `DIFFERENT` lines for Claude.
 - **A pile of photos** (`"ring_style": "pile"`, the owner: "one photo come, second photo come with more zoom but on
   tilted angle ... until it will cover the whole screen"): printed photos (a white border, a shadow in their shape)
   land one on another, each a little bigger and tilted left and right in turn: the first ones around his face, then up
@@ -24,11 +38,15 @@ and the pile").
   hook copy. It is now the way faces cover the screen; the straight wall (`"cover"`) stays for rows or a grid.
 - **A change against his own words** at that place (he asks for Ravan where he talks about Hanuman): Claude says so in
   one line, with what it would show and that the critic would mark it wrong, then does what he decides.
-- **His asks kept for learning** (`python run.py learn <project> --asked "<his words>" --at "Place 4"`): every change he
+- **His asks kept for learning** (`python run.py learn <project> --asked "<his words>" --at "Beat 4"`): every change he
   asks for in the chat (the plan, either storyboard, after Resolve) goes with the line it was about into the project's
   corrections (never on GitHub), read by the learning round with his studio and Resolve changes; rules only from
   patterns or his "always", each with his yes; a default for everyone only on his word.
-- Tests: `tests/test_first_storyboard.py`.
+- A pile's style now reaches the placed clips too (`broll --place` copied only the straight wall's).
+- The storyboards draw a ring's or a pile's photos as the edit shows them: every photo landed so far stays on screen
+  (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands.
+- Tests: `tests/test_first_storyboard.py` (the sketch, the beats and every line, the cold open and the TV beep, the
+  name, the page server's safety and his saved answers).
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

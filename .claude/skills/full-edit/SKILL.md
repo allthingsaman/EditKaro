@@ -1,23 +1,24 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes (his colours and a reference clip he points at included); 2.1.0: the first storyboard (every place a picture goes, a still of him at each, purple sketches) for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes (naming what came out different from the first), and DaVinci Resolve; his change requests kept for learning. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ...") or the first storyboard ("go ahead", "Place 4: keep my face"), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes (his colours and a reference clip he points at included); 2.1.0: the storyboard before B-roll (the whole plan beat by beat: purple cards where pictures go, the zooms, words, effects, graphics, the cold open and the TV beep, every line he says, a box to answer at each beat and one Submit) for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes (naming what came out different from the first), and DaVinci Resolve; his change requests kept for learning. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ...") or the storyboard before B-roll ("go ahead", "Beat 4: keep my face", answers sent from the page), or says "no plan, just edit".
 ---
 
 # The full edit (2.0.0)
 
-The same path every time, like an editing team: **clean cut → read → the plan, his yes → where each picture goes, the
-first storyboard, his yes → research and B-roll → polish → the critic and its fixes → the last storyboard, his yes →
-Resolve.** Each step has its own skill; this one keeps the order and the three checkpoints. All commands run from the
+The same path every time, like an editing team: **clean cut → read → the plan, his yes → the whole plan as a storyboard
+before B-roll (purple cards where pictures go, the finishing touches on top), his yes → research and B-roll → the
+finishing touches again on the real clips → the critic and its fixes → the final storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the three checkpoints. All commands run from the
 repo root (`python run.py ...`; `python3` on macOS/Linux).
 
 **His way of working (the owner, 2026-12-14):** editing is a matter of taste, so he sees the edit before it is made,
 not after. Ask what you're unsure of in simple words (he is a creator, not an editor). Show him where everything goes
-(the first storyboard) before anything is searched, and the real pictures (the last storyboard) before Resolve; change
-it by place or beat number until he says yes. A change he asks for that goes against his own words at that place (he
+(the storyboard before B-roll) before anything is searched, and the real pictures (the final storyboard) before
+Resolve; change it by beat number until he says yes. He answers on the page itself (a box under each beat, one
+button), or in the chat. A change he asks for that goes against his own words at that place (he
 asks for Ravan's clip where he talks about Hanuman): say so in one line, with what you'd show instead and that the
 critic would mark it wrong, then do what he decides (warn, never block). Every change he asks for (at the plan, the
-storyboards, after Resolve): `python run.py learn <project> --asked "<his words>" --at "Place 4" --stage "first
-storyboard"` (`--at`: "L34", "Place 4", "Beat 7" or a time; `--stage`: plan, first storyboard, storyboard, after
+storyboards, after Resolve): `python run.py learn <project> --asked "<his words>" --at "Beat 4" --stage "first
+storyboard"` (`--at`: "L34", "Beat 7" or a time; `--stage`: plan, first storyboard (its beats), storyboard, after
 resolve): kept in the project (never on GitHub) for the learning round when he wraps up (`studio <project>
 --corrections`, the studio skill's learning round: rules only from patterns or his "always", each with his yes). Only
 when he says a change should be EditKaro's default for everyone does it go into the code or the playbook (ask first:
@@ -145,32 +146,57 @@ for it. No answer: EditKaro's own, asked again next time. His plan answer:
 Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
 wanted, run `blur` in the background when no other heavy job runs, before `export`.
 
-## 3b. The first storyboard: where each picture goes, his yes (2.1.0, before any search)
-1. **The planner:** the `broll` skill, step 1 (`broll <project> --plan`, the `editkaro-broll-planner` helpers,
+## 3b. The storyboard before B-roll: the whole plan, his yes (2.1.0, before any search)
+He sees the whole edit as planned, beat by beat, before anything is searched: where each picture goes (a purple card
+saying what it will show), and everything else as it will be (zooms, words on screen, effects, moving graphics,
+sounds, music, the cold open and the TV beep), with every line he says under the pictures (so he can also fix a word
+written wrong). He knows nothing is searched yet: he wants to see what you plan to put there.
+1. **The video's name:** `python run.py storyboard <project> --name "<2-4 words: what the video is>"` (from
+   reader.json's `video.about`: "Ramayana review", "Hanuman's best scenes"). The pages are then called
+   "<name>: storyboard before B-roll" and "<name>: final storyboard (with B-roll)".
+2. **The planner:** the `broll` skill, step 1 (`broll <project> --plan`, the `editkaro-broll-planner` helpers,
    `broll <project> --check`). Its input starts with THE PLAN and every line's `{mark}`: the planner follows them (a
    `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
-2. **The page:** `python run.py storyboard <project> --first` (seconds): `storyboard/first.html`, a still of him at
-   every place a picture goes, with his words and a purple sketch of what covers him there (full screen, a box
-   beside him, a corner, a ring or a pile of photos), green where his face stays, blue for a GIF, pink for the plan's
-   effects; `storyboard/first.txt` is the same for you, one line a place. Open the page for him (Windows: `start
-   "" "<path>"`; macOS: `open`; Linux: `xdg-open`), say in 3-4 lines what it shows (how many places, the main clips,
-   anything you're unsure of), and ask in ONE AskUserQuestion call: "Does the first storyboard look right?" (**Go
-   ahead, find the clips** (Recommended) / **Change something**: he types it by place number).
-3. **His answer:** "go ahead" -> `python run.py storyboard <project> --first --approve --note "<his words>"`. A change
-   ("Place 4: keep my face", "Place 9: a pile of photos", "Place 12: a clip of her smiling, not crying", "add the fight
-   at 3:10") -> change plan.json (or brief.json's effects) at that place only, `broll --check`, record it (`learn
-   --asked`, above), `storyboard <project> --first` again and show only what changed; ask again until he says go ahead.
-   A wish EditKaro can't make yet: say so plainly and offer the nearest it can.
+3. **The sketch:** `python run.py broll <project> --sketch` (seconds, no search): every planned picture as a purple
+   card in its place (what it will show, how long, where: full screen, beside him, a corner, a ring or a pile of
+   photos), laid out by the same rules as the clips will be; GIF slots as blue markers.
+4. **The finishing plan, on top of it:** the `polish` skill, steps 1-3 up to `polish <project> --build` (zooms, words
+   on screen, sounds, music, the plan's effects, moving graphics, the logo, the outro). `pip` works on the cards (they
+   carry the plan's ids). Not `export`, `render` or `resolve`: they refuse a sketch.
+5. **The page:** `python run.py storyboard <project> --first` (seconds), then **in the background**
+   `python run.py storyboard <project> --first --open`: it opens his browser on the page (only on this computer, with
+   a key) and ends by itself when he presses **Send my changes** or **Looks good, go ahead**, printing his answers
+   (you're told when it ends). In the chat, 3-4 lines: what it shows (how many beats and pictures to find, the
+   opening, the effects and graphics, anything you're unsure of), that he can write under any beat and press one
+   button at the end, or answer here. Ask nothing else while the page waits. If he answers in the chat instead, stop
+   the page (its task) and go on from his words.
+6. **His answers** (`python run.py storyboard <project> --first --replies`: one line per answer, with the beat, its
+   line and ids; the file is `storyboard/first-replies.json`):
+   - **Looks good, nothing written:** `python run.py storyboard <project> --first --approve --note "looks good (page)"`.
+   - **Answers:** do each at its beat only (the storyboard skill's change table): a word written wrong ("L12 says
+     Raavan, not Ravan") -> `fixword <project> "wrong" "right" --at <second>`; another picture, his face instead, a
+     pile with the people he names -> that item in plan.json (`what`, `look_for`), `broll --check`, `broll --sketch`;
+     a zoom, words on screen, a sound, an effect or a graphic -> polish.json, `polish --check`, `polish --build`; the
+     opening or the TV beep -> brief.json / cut.json, `cut`, then `broll --sketch` and `polish --build`. Record each
+     (`learn --asked "<his words>" --at "Beat 4" --stage "first storyboard"`). A change against his own words there:
+     say so in one line (above), then do what he decides. A wish EditKaro can't make yet: say so plainly and offer the
+     nearest it can.
+   - Then `storyboard <project> --first` and `--first --open` again, and say in the chat only what changed. Answers
+     sent with **Looks good, go ahead** are small notes: make them, then `--first --approve` without asking again
+     (a big change, another opening or many pictures: show it again).
    The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
    the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
 
 ## 4. B-roll, polish, the critic, the storyboard, Resolve
-1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b).
+1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
+   the clip found (or a purple "still needed" card).
    **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b):
    `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
-2. **Polish:** the `polish` skill (THE PLAN and the marks are in its input too: zooms on punchlines, the plan's
+2. **Polish:** after 3b the finishing plan exists: only `polish <project> --build` again (it fits the real clips;
+   change polish.json only where a clip changed what he sees). Without 3b: the `polish` skill (THE PLAN and the marks
+   are in its input too: zooms on punchlines, the plan's
    effects, sounds after the joke). 1.6.0: an effect at a line where code saw his hands needs no "where": `polish
    --check` takes it from his hands (its YOUR HANDS line). 2.0.0: moving graphics (the subscribe button on his
    `{cta}`, a rank badge on a `{list_item}`, a name tag, a topic tag for a long part ...: the polish skill's
@@ -209,15 +235,17 @@ wanted, run `blur` in the background when no other heavy job runs, before `expor
      "enough, show me": `critic <project> --stop`.
    - Nothing to tell him yet: the storyboard page shows the score and his list at the top ("I'm not sure about
      these", by beat).
-4. **The storyboard:** the `storyboard` skill, sections 2-3 ("approved", "Beat 7: no zoom", "just open it"). In your
-   message, name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so
-   plainly and what needs him; and what came out different from the first storyboard (the page lists it at the top:
-   a place with no good clip found yet, one left out, one new), so he sees only what's new to him.
+4. **The final storyboard:** the `storyboard` skill, sections 2-3 (`storyboard <project>`, then `storyboard
+   <project> --open` in the background, as in 3b; "approved", "Beat 7: no zoom", "just open it"). In your message,
+   name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so plainly and
+   what needs him; and what came out different from the storyboard before B-roll (the page lists it at the top: a
+   picture with no good clip found yet, one left out, one new), so he sees only what's new to him.
 5. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
 
 ## Never
-- Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit") and to the
-  first storyboard (unless "just find the clips" or settings `"first_storyboard": false`).
+- Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit"); start the
+  research, search or downloads before his yes to the storyboard before B-roll (unless "just find the clips" or
+  settings `"first_storyboard": false`).
 - Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
   each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.

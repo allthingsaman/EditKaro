@@ -121,9 +121,15 @@ They are big: Claude tells you the size and your free space and asks first:
   footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
   your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of
   what happens in it, kept for your next video about the same people. Say **"quick B-roll"** for the plain search.
-- Then a **storyboard**: a page (`storyboard/storyboard.html`, opens in your browser) with a picture of every moment
-  where something happens, and at the top the critic's short list, **"I'm not sure about these"**, by beat. Say
-  **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
+- **Before any clip is searched** (2.1.0), a **storyboard before B-roll**: the whole plan, beat by beat, named after
+  your video ("Ramayana review: storyboard before B-roll"): a purple card wherever a picture will go (saying what it
+  will show), the zooms, words on screen, effects, graphics, the cold open and the TV beep as they will look, and
+  under each picture every line you say (tell Claude if a word is written wrong). Write in the box under any beat you
+  want changed (for a pile of photos: the people you want), then press **Send my changes** or **Looks good, go
+  ahead**. Nothing is searched before you say go ahead.
+- Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
+  came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same
+  way, or say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
   in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
   `P8.mp4`) and say "I put my files in".

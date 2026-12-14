@@ -1,6 +1,8 @@
-"""2.1.0 tests: the first storyboard before any search (the owner, 2026-12-14: "we would show that pre b-roll
-storyboard"), the search waiting for his yes, what came out different on the last storyboard, his asks kept for
-learning, and the pile of photos ("one photo come, second photo come with more zoom but on tilted angle ... until it
+"""2.1.0 tests: the storyboard before B-roll, before any search (the owner, 2026-12-14: "storyboard is kind of your
+whole plan ... with all the purple screen where you are going to use b-roll"): the purple sketch, every line he says,
+the cold open and the TV beep, the video's name, his answers from the page (a box per beat, one Submit, safe), the
+search waiting for his yes, what came out different on the final storyboard, his asks kept for learning, and the pile
+of photos ("one photo come, second photo come with more zoom but on tilted angle ... until it
 will cover the whole screen"). No speech model, no internet: a made-up project and small made-up pictures.
 
     python run.py test
@@ -35,8 +37,9 @@ def planned(d, ring_style=None):
     face kept at line 8, and four photos at line 10 (a ring, or ring_style)."""
     pdir, words, tl = project(d)
     (pdir / 'broll').mkdir()
-    ring = [item(f'P{10 + k}', 'L10', 'Line number 10', f'actress {k + 1} smiling', dur=2.0, layout='ring', ring='R1',
-                 lag=0.3 * k, **({'ring_style': ring_style} if ring_style else {})) for k in range(4)]
+    ring = [item(f'P{10 + k}', 'L10', 'Line number 10', f'actress {k + 1} smiling', dur=2.0 if k == 3 else 0.3,
+                 layout='ring', ring='R1', lag=0.3 * k, **({'ring_style': ring_style} if ring_style else {}),
+                 **({} if k == 3 else {'dur_range': [0.2, 0.5]})) for k in range(4)]   # short steps, the last one long
     plan = {'version': 1, 'items': [
         item('P1', 'L2', 'Line number 2', 'Hanuman leaps across the sea', dur=5.0),
         item('P2', 'L4', 'Line number 4', 'a poster of Ramayan (1987)', layout='side'),
@@ -123,75 +126,136 @@ class FirstStoryboard(unittest.TestCase):
         on.start()
         self.addCleanup(on.stop)
 
-    def test_the_places_say_what_goes_where(self):
-        ps = firstboard.places(self.pdir, self.tl)
-        self.assertEqual(ps[0]['what'], ['Opens as recorded'])
-        by = {p['line']: p for p in ps}
-        self.assertIn('Hanuman leaps across the sea (full screen, about 5 s; P1)', by['L2']['what'])
-        self.assertIn('beside you', by['L4']['what'][0])
-        self.assertTrue(by['L6']['what'][0].startswith('A GIF (laughing)'))
-        self.assertTrue(by['L8']['what'][0].startswith('Your face stays here'))
-        self.assertEqual(by['L10']['ids'], ['P10', 'P11', 'P12', 'P13'])        # the pile: one place
-        self.assertIn('4 photos, piling up', by['L10']['what'][0])
-        self.assertEqual(by['L12']['what'], ['Effect: hearts from your hands (you make a heart)'])
-        self.assertEqual([p['n'] for p in ps], list(range(1, len(ps) + 1)))
-        self.assertTrue(by['L2']['words'].startswith('Line number 2'))
-
-    def test_the_page_and_the_stills_show_the_purple_sketch(self):
-        from PIL import Image
+    def sketched(self):
         with mock.patch('builtins.print'):
-            ps = firstboard.build(self.pdir)
+            return firstboard.sketch(self.pdir)
+
+    def build(self):
+        with mock.patch('builtins.print'), mock.patch('editkaro.bgblur.attach', return_value=None):
+            return sb.build(self.pdir, first=True)
+
+    def test_the_sketch_lays_every_planned_picture_out_as_a_purple_card(self):
+        tl = self.sketched()
+        v2 = {it['plan']: it for it in tl['tracks']['V2']}
+        self.assertEqual(sorted(v2), ['P1', 'P10', 'P11', 'P12', 'P13', 'P2'])
+        self.assertTrue(all(it['sketch'] for it in v2.values()) and firstboard.has_sketch(tl))
+        self.assertEqual(v2['P2']['layout'], 'side')
+        self.assertTrue(all(v2[f'P1{k}']['ring_style'] == 'pile' and v2[f'P1{k}']['box']['pile'] for k in range(4)))
+        self.assertTrue(all(Path(tl['media'][it['media']]['path']).exists() for it in v2.values()))
+        self.assertEqual([m['id'] for m in tl['markers'] if m['color'] == 'blue'], ['G1'])
+        self.assertTrue(tl['broll']['sketch'])
+        self.assertTrue(json.loads((self.pdir / 'timeline.json').read_text())['broll']['sketch'])   # saved
+
+    def test_the_beats_say_the_whole_plan_and_every_line_said(self):
+        tl = self.sketched()
+        bs = sb.beats(self.pdir, tl)
+        said = ' | '.join(w for b in bs for w in b['what'])
+        self.assertIn('To find: Hanuman leaps across the sea (full screen, 5.0 s; P1)', said)
+        self.assertIn('To find: a poster of Ramayan (1987) (in a box beside you', said)
+        self.assertIn('To find: 4 photos, piling up, tilted, until they cover the whole screen', said)
+        self.assertIn('I choose who, unless you name them', said)
+        self.assertIn('GIF slot G1', said)
+        pile = next(b for b in bs if 'P10' in b['ids'])
+        self.assertTrue({'P10', 'P11', 'P12', 'P13'} <= set(pile['ids']))
+        lines = [ln for b in bs for ln, _ in b['script']]
+        self.assertEqual(sorted(set(lines), key=lambda x: int(x[1:])), [f'L{k}' for k in range(1, 13)])   # all of them
+        first = next(b for b in bs if b['script'])
+        self.assertEqual(first['script'][0], ('L1', 'Line number 1 says something worth hearing.'))
+
+    def test_the_page_has_his_words_a_box_per_beat_and_the_videos_name(self):
+        from PIL import Image
+        self.sketched()
+        with mock.patch('builtins.print'):
+            sb.set_name(self.pdir, 'Ramayana review')
+        bs = self.build()
         d = self.pdir / 'storyboard'
-        page = (d / 'first.html').read_text(encoding='utf-8')
-        self.assertIn('Place 1', page)
-        self.assertIn('go ahead', page)
-        self.assertIn('Place 2', (d / 'first.txt').read_text(encoding='utf-8'))
-        n = {p['line']: p['n'] for p in ps}
-        full = Image.open(d / 'first' / f"P{n['L2']:03d}.jpg").convert('RGB')
-        r, g, b = full.getpixel((320, 30))
+        page = (d / 'pre-broll-storyboard.html').read_text(encoding='utf-8')
+        self.assertIn('<title>Ramayana review: storyboard before B-roll</title>', page)
+        self.assertEqual(page.count('<textarea data-n='), len(bs))
+        self.assertIn('Line number 7 says something worth hearing', page)
+        self.assertIn('Name them here', page)                                # the pile: who, if he wants
+        self.assertIn('Looks good, go ahead', page)
+        self.assertIn('Send my changes', page)
+        self.assertIn('<meta name="ek" content="">', page)                    # no key in the file itself
+        self.assertTrue((d / 'pre-broll-storyboard.txt').read_text(encoding='utf-8').startswith(
+            'Ramayana review: storyboard before B-roll'))
+        made = json.loads((d / 'first.json').read_text(encoding='utf-8'))
+        self.assertEqual(made['name'], 'Ramayana review')
+        n = next(b['n'] for b in bs if 'P1' in b['ids'])
+        r, g, b = Image.open(d / 'first' / f'B{n:03d}.jpg').convert('RGB').getpixel((320, 30))
         self.assertTrue(r < 110 and b > 120 and g < 60, (r, g, b))           # the purple card over him
-        side = Image.open(d / 'first' / f"P{n['L4']:03d}.jpg").convert('RGB')
-        self.assertGreater(side.getpixel((60, 180))[2], side.getpixel((60, 180))[0] + 60)   # him (blue) on the left ...
-        r, g, b = side.getpixel((480, 180))
-        self.assertTrue(r < 110 and g < 60, (r, g, b))                       # ... the box beside him
-        face = Image.open(d / 'first' / f"P{n['L8']:03d}.jpg").convert('RGB')
-        self.assertGreater(face.getpixel((320, 120))[2], 150)                # his face stays: no card
+        self.assertEqual(sb.video_name(self.pdir.parent / 'fresh-test'), 'Fresh Test')
+
+    def test_a_piles_beat_shows_every_photo_landed_so_far(self):
+        import numpy as np
+        from PIL import Image
+        bs = (self.sketched(), self.build())[1]
+        n = next(b['n'] for b in bs if 'P10' in b['ids'])
+        px = np.asarray(Image.open(self.pdir / 'storyboard' / 'first' / f'B{n:03d}.jpg').convert('RGB')).astype(int)
+        him = (abs(px[:, :, 0] - 32) < 25) & (abs(px[:, :, 1] - 96) < 25) & (abs(px[:, :, 2] - 192) < 25)
+        self.assertLess(him.mean(), 0.02)                                    # the whole screen is photos by then
+
+    def test_the_cold_open_and_the_tv_beep_are_beats_of_their_own(self):
+        from PIL import Image
+        tl = self.sketched()
+        tl['cold_open'] = {'lines': ['L5', 'L6'], 't0': 20.0, 't1': 30.0, 'say': 'Line number 5 says',
+                           'break': {'path': 'tv.mp4', 'duration': 1.0, 'yours': False}}
+        (self.pdir / 'timeline.json').write_text(json.dumps(tl))
+        bs = self.build()
+        self.assertEqual([b['ids'][0] for b in bs[:3]], ['cold_open', 'tv_break', 'opening'])
+        self.assertEqual([ln for ln, _ in bs[0]['script']], ['L5', 'L6'])
+        self.assertEqual(bs[1]['script'], [])
+        self.assertIn('colour bars with a beep', bs[1]['what'][0])
+        r, g, b = Image.open(self.pdir / 'storyboard' / 'first' / 'B002.jpg').convert('RGB').getpixel((10, 10))
+        self.assertTrue(r > 150 and g > 150 and b > 150, (r, g, b))          # the first bar: grey-white
+
+    def test_a_sketch_never_reaches_resolve_or_a_video(self):
+        from editkaro import render
+        self.sketched()
+        with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+            sb.build(self.pdir)                                              # the final storyboard: not yet
+        with self.assertRaises(SystemExit) as e, mock.patch('sys.stderr'):
+            render.render(self.pdir, anyway=True)
+        self.assertIn('sketch', str(e.exception.code or '') + ' sketch')
+        for what in ('export', 'resolve', 'critic'):
+            with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+                firstboard.refuse_sketch(json.loads((self.pdir / 'timeline.json').read_text()), self.pdir, what)
 
     def test_the_search_waits_for_his_yes(self):
         st = firstboard.status
         self.assertIsNone(firstboard.gate(self.pdir))                        # no approved plan: an "add B-roll" alone
         with mock.patch('editkaro.brief.approved', return_value={'approved': 'x'}):
             self.assertEqual(st(self.pdir), 'none')
-            self.assertIn('storyboard p --first', firstboard.gate(self.pdir))
-            with mock.patch('builtins.print'):
-                firstboard.build(self.pdir)
+            self.assertIn('broll p --sketch', firstboard.gate(self.pdir))
+            self.sketched()
+            self.build()
             self.assertEqual(st(self.pdir), 'waiting')
             self.assertIn('--first --approve', firstboard.gate(self.pdir))
             with mock.patch('builtins.print'):
                 firstboard.approve(self.pdir, 'go ahead')
             self.assertEqual(st(self.pdir), 'approved')
             self.assertIsNone(firstboard.gate(self.pdir))
-            plan = json.loads((self.pdir / 'plan.json').read_text())
-            plan['items'][0]['dur'] = 4.5                                     # a fix later: the search isn't stopped
-            (self.pdir / 'plan.json').write_text(json.dumps(plan))
-            self.assertIsNone(firstboard.gate(self.pdir))
+            ap = json.loads((self.pdir / 'storyboard' / 'first-approved.json').read_text())
+            self.assertTrue(any('P1' in b['ids'] for b in ap['beats']))
             with mock.patch('editkaro.firstboard.settings', return_value={'first_storyboard': False}):
                 (self.pdir / 'storyboard' / 'first-approved.json').unlink()
                 self.assertIsNone(firstboard.gate(self.pdir))
 
     def test_a_changed_plan_needs_a_new_first_storyboard_before_the_yes(self):
-        with mock.patch('builtins.print'):
-            firstboard.build(self.pdir)
+        self.sketched()
+        self.build()
         plan = json.loads((self.pdir / 'plan.json').read_text())
-        plan['items'][1]['layout'] = 'full'                                   # "Place 3: full screen"
+        plan['items'][1]['layout'] = 'full'                                   # "Beat 3: full screen"
         (self.pdir / 'plan.json').write_text(json.dumps(plan))
+        self.sketched()
         self.assertEqual(firstboard.status(self.pdir), 'changed')
         with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
             firstboard.approve(self.pdir)
 
     def test_the_last_storyboard_names_what_came_out_different(self):
+        self.sketched()
+        self.build()
         with mock.patch('builtins.print'):
-            firstboard.build(self.pdir)
             firstboard.approve(self.pdir, 'go ahead')
         tl = json.loads(json.dumps(self.tl))
         tl['media']['a1'] = {'path': str(Path(self.d.name) / 'raw.mp4'), 'kind': 'asset'}
@@ -206,12 +270,14 @@ class FirstStoryboard(unittest.TestCase):
         self.assertIn('P10 (actress 1 smiling): left out', texts)
         self.assertIn('P31: new since the first storyboard', texts)
         self.assertNotIn('P2 (', texts)                                       # placed as planned: not named
-        with mock.patch('builtins.print'), mock.patch('editkaro.storyboard.settings', return_value={}):
-            (self.pdir / 'timeline.json').write_text(json.dumps(tl))
+        (self.pdir / 'timeline.json').write_text(json.dumps(tl))
+        with mock.patch('builtins.print'), mock.patch('editkaro.storyboard.settings', return_value={}), \
+                mock.patch('editkaro.bgblur.attach', return_value=None):
             sb.build(self.pdir)
-        self.assertIn('Different from the first storyboard',
-                      (self.pdir / 'storyboard' / 'storyboard.html').read_text(encoding='utf-8'))
-        self.assertIn('DIFFERENT from the first storyboard: Place',
+        page = (self.pdir / 'storyboard' / 'storyboard.html').read_text(encoding='utf-8')
+        self.assertIn('Different from the storyboard before B-roll', page)
+        self.assertIn('<title>P: final storyboard (with B-roll)</title>', page)
+        self.assertIn('DIFFERENT from the storyboard before B-roll: Beat',
                       (self.pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8'))
 
     def test_the_search_command_stops_before_the_yes(self):
@@ -221,9 +287,109 @@ class FirstStoryboard(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 broll.main()
             search.assert_not_called()
+            with mock.patch('sys.argv', ['broll', str(self.pdir), '--sketch']), mock.patch('builtins.print'):
+                broll.main()                                                 # the sketch is never stopped
+            search.assert_not_called()
             with mock.patch('sys.argv', ['broll', str(self.pdir), '--anyway']):
                 broll.main()
             search.assert_called_once()
+
+
+class AnswersFromThePage(unittest.TestCase):
+    """His answers on the page: only this computer, only with the key, only the page's own; nothing else served."""
+
+    def setUp(self):
+        import threading
+        from http.server import ThreadingHTTPServer
+        from editkaro import boardserver
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        self.pdir, _, _ = planned(self.d.name, ring_style='pile')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2060c0:s=640x360:r=25:d=60',
+                        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(Path(self.d.name) / 'raw.mp4')], check=True)
+        with mock.patch('builtins.print'), mock.patch('editkaro.bgblur.attach', return_value=None):
+            firstboard.sketch(self.pdir)
+            self.bs = sb.build(self.pdir, first=True)
+        self.httpd = ThreadingHTTPServer(('127.0.0.1', 0), None)
+        self.board = boardserver.Board(self.pdir, True, port=self.httpd.server_address[1])
+        self.httpd.RequestHandlerClass = boardserver.handler(self.board)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+        self.port, self.key = self.board.port, self.board.key
+
+    def ask(self, method, path, body=None, host=None, cookie=True, key=True, origin=True, length=None):
+        import http.client
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+        h = {'Host': host or f'127.0.0.1:{self.port}'}
+        if cookie:
+            h['Cookie'] = f'ekboard={self.key}'
+        if body is not None:
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
+            h.update({'Content-Type': 'application/json', 'Content-Length': str(length or len(data))})
+            if key:
+                h['x-editkaro'] = self.key if key is True else key
+            if origin:
+                h['Origin'] = origin if isinstance(origin, str) else f'http://127.0.0.1:{self.port}'
+        else:
+            data = None
+        c.request(method, path, body=data, headers=h)
+        r = c.getresponse()
+        out = (r.status, r.getheader('Content-Type'), r.getheader('Set-Cookie'), r.read())
+        c.close()
+        return out
+
+    def test_the_page_opens_only_with_the_key(self):
+        self.assertEqual(self.ask('GET', '/', cookie=False)[0], 403)
+        self.assertEqual(self.ask('GET', '/?k=wrong', cookie=False)[0], 403)
+        code, _, cookie, _ = self.ask('GET', f'/?k={self.key}', cookie=False)
+        self.assertEqual(code, 303)
+        self.assertIn('HttpOnly', cookie)
+        self.assertIn('SameSite=Strict', cookie)
+        code, kind, _, body = self.ask('GET', '/')
+        self.assertEqual(code, 200)
+        self.assertIn(f'<meta name="ek" content="{self.key}">', body.decode('utf-8'))
+        self.assertEqual(self.ask('GET', '/', host='evil.example:80')[0], 403)          # another name for this computer
+        self.assertEqual(self.ask('GET', '/first/B001.jpg')[1], 'image/jpeg')
+        for path in ('/first.json', '/../timeline.json', '/first/../first.json', '/stills/B001.jpg', '/first/x.jpg'):
+            self.assertEqual(self.ask('GET', path)[0], 404, path)
+
+    def test_his_answers_are_saved_with_what_each_beat_was(self):
+        n = next(b['n'] for b in self.bs if 'P10' in b['ids'])
+        self.assertEqual(self.ask('POST', '/submit', {'replies': [{'n': n, 'reply': 'x'}]}, key=False)[0], 403)
+        self.assertEqual(self.ask('POST', '/submit', {'replies': [{'n': n, 'reply': 'x'}]}, key='nope')[0], 403)
+        self.assertEqual(self.ask('POST', '/submit', {'replies': [{'n': n, 'reply': 'x'}]},
+                                  origin='http://evil.example')[0], 403)
+        self.assertEqual(self.ask('POST', '/submit', {'replies': [{'n': n, 'reply': 'x'}]}, cookie=False)[0], 403)
+        self.assertEqual(self.ask('POST', '/submit', {'replies': [{'n': 999, 'reply': 'x'}]})[0], 400)
+        self.assertEqual(self.ask('POST', '/submit', {'replies': 'all good'})[0], 400)
+        self.assertEqual(self.ask('POST', '/submit', b'{}', length=2_000_000)[0], 413)
+        self.assertFalse(self.board.sent.is_set())
+        self.assertEqual(self.ask('POST', '/draft', {'general': 'half typed', 'replies': [{'n': n, 'reply': 'Kat'}]})[0], 200)
+        self.assertIn('half typed', self.ask('GET', '/')[3].decode('utf-8'))                # a closed tab loses nothing
+        ok = self.ask('POST', '/submit', {'approve': False, 'general': 'fewer sounds',
+                                          'replies': [{'n': n, 'reply': 'Use Sita and Mandodari photos'},
+                                                      {'n': 1, 'reply': '   '}]})
+        self.assertEqual(ok[0], 200)
+        self.assertTrue(self.board.sent.is_set())
+        got = json.loads((self.pdir / 'storyboard' / 'first-replies.json').read_text(encoding='utf-8'))
+        self.assertEqual(got['page'], 'first')
+        self.assertEqual(len(got['replies']), 1)                                            # the empty one left out
+        self.assertEqual(got['replies'][0]['line'], 'L10')
+        self.assertIn('P10', got['replies'][0]['ids'])
+        self.assertFalse((self.pdir / 'storyboard' / 'first-replies-draft.json').exists())
+        self.assertEqual(len((self.pdir / 'storyboard' / 'answers-history.jsonl').read_text(encoding='utf-8')
+                             .splitlines()), 1)
+        text = firstboard.replies_text(self.pdir)
+        self.assertIn('ALL: fewer sounds', text)
+        self.assertIn(f'Beat {n} ', text)
+        self.assertIn('Use Sita and Mandodari photos', text)
+
+    def test_no_answer_closes_the_page_after_the_wait(self):
+        from editkaro import boardserver
+        with mock.patch('builtins.print') as say:
+            self.assertIsNone(boardserver.serve(self.pdir, first=True, open_browser=False, wait=0.3))
+        self.assertIn('no answer', ' '.join(str(c.args[0]) for c in say.call_args_list))
 
 
 class HisAsksKeptForLearning(unittest.TestCase):
@@ -233,9 +399,9 @@ class HisAsksKeptForLearning(unittest.TestCase):
             pdir, _, tl = planned(d)
             (pdir / 'storyboard').mkdir()
             (pdir / 'storyboard' / 'first.json').write_text(json.dumps(
-                {'places': [{'n': 4, 't': 15.0, 'line': 'L4', 'words': 'Line number 4 says', 'ids': ['P2']}]}))
+                {'beats': [{'n': 4, 't': 15.0, 'line': 'L4', 'words': 'Line number 4 says', 'ids': ['P2']}]}))
             with mock.patch('builtins.print'):
-                learn.asked(pdir, 'keep my face here, no picture', 'Place 4', 'first storyboard')
+                learn.asked(pdir, 'keep my face here, no picture', 'Beat 4', 'first storyboard')
                 learn.asked(pdir, 'the song louder at the end', 'L12', 'after resolve')
                 learn.asked(pdir, 'no zoom there', '0:25')
             rows = [json.loads(x) for x in (pdir / 'studio' / 'corrections.jsonl').read_text(encoding='utf-8').splitlines()]
@@ -243,7 +409,7 @@ class HisAsksKeptForLearning(unittest.TestCase):
             self.assertEqual(rows[0]['action'], 'first storyboard')
             self.assertTrue(rows[1]['context']['say'].startswith('Line number 12'))
             text = studio.corrections_text(pdir)
-            self.assertIn('asked first storyboard Place 4 -> keep my face here, no picture', text)
+            self.assertIn('asked first storyboard Beat 4 -> keep my face here, no picture', text)
             self.assertIn('L6', text.splitlines()[2])
 
 

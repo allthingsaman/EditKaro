@@ -53,9 +53,11 @@ Then:
 python run.py broll <project> --check
 ```
 until it prints no PROBLEM (fix plan.json: a `say` not found in its line, a missing field).
-**A full edit (2.1.0):** now the first storyboard (`storyboard <project> --first`, the full-edit skill step 3b): the
-research and the search below wait for his "go ahead" (`broll` stops with a message until `storyboard <project>
---first --approve`; `--anyway` when he says "just find the clips").
+**A full edit (2.1.0):** now the storyboard before B-roll (the full-edit skill, step 3b): `python run.py broll
+<project> --sketch` lays every planned picture out as a purple card in its place (no search; the same layout rules as
+the clips), polish builds on top, and `storyboard <project> --first` shows it all. The research and the search below
+wait for his "go ahead" (`broll` stops with a message until `storyboard <project> --first --approve`; `--anyway` when
+he says "just find the clips"). `broll --place` later swaps every card for the clip found.
 
 ## 1b. Research (1.5.0; skip on "quick B-roll" or settings `"research": "quick"`)
 ```

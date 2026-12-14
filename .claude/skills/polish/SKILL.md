@@ -11,6 +11,9 @@ files). Claude never watches video: it reads `polish/polish-input.txt` (one line
 
 ## 0. Before you start
 - The project has a clean cut (`timeline.json`); B-roll (Phase 3) is placed if the owner wanted it (`broll --place`).
+  **A full edit (2.1.0):** the first time, polish runs on the purple sketch (`broll --sketch`, before any search: the
+  full-edit skill, step 3b): plan and build everything as usual (a side picture by its plan id works on the cards),
+  for the storyboard before B-roll. After the search and `broll --place`: only `--build` again (no new plan).
 - The style card (`styles/<style>/style.json`) sets how much of each: its line is at the top of the input.
 - Sounds, music and brand files: settings.json `sounds_folder`, `music_folder`, `brand_folder`, else EditKaro's own
   folders, else ClipKaro's next to EditKaro. The input's MOODS line says which moods have files (1.0.0: a mood the

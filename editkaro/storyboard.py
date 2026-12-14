@@ -7,8 +7,13 @@
     python run.py storyboard <project>                the beats, a still per beat, storyboard/storyboard.html
     python run.py storyboard <project> --approve      the owner said "approved": render may start
     python run.py storyboard <project> --status
-    python run.py storyboard <project> --first        2.1.0: the first storyboard, before any search (firstboard.py)
+    python run.py storyboard <project> --first        2.1.0: the storyboard before B-roll, before any search
+                                                      (storyboard/pre-broll-storyboard.html; firstboard.py)
+    python run.py storyboard <project> [--first] --open      the page with a box at every beat and one Submit
+                                                      (boardserver.py; it ends when he presses it)
+    python run.py storyboard <project> [--first] --replies   his answers, one line each
     python run.py storyboard <project> --first --approve   his "go ahead": the researchers and the search may start
+    python run.py storyboard <project> --name "Ramayana review"   the video's name on its storyboards
 
 Directions are how the edit feels (tight and punchy, calm and personal, documentary ...): the B-roll and polish
 planners read the chosen one before the style card's amounts. Openings: as recorded, start at a later line (the
@@ -282,6 +287,10 @@ def events(pdir, timeline):
     if co:
         out.append((0.0, f"Cold open: {co['lines'][0]}-{co['lines'][1]} ({fmt_ts(co['t0'])}) plays first, \"{co['say'][:90]}\"; "
                          'then the video from the start', ['cold_open']))
+        if co.get('break'):                             # 2.1.0: the TV break between them, a beat of its own
+            out.append((0.0, 'The TV break: ' + ('your own clip' if co['break'].get('yours') else 'colour bars with a beep')
+                        + f" ({float(co['break'].get('duration') or 1.0):.1f} s), then the video from the start",
+                        ['tv_break']))
         out.append((0.0, 'The video from the start', ['opening']))
     elif op.get('kind') == 'start_at':
         out.append((0.0, f"Opens at {op.get('line')} (the warm-up before it is cut)", ['opening']))
@@ -296,7 +305,28 @@ def events(pdir, timeline):
                 out.append((info[n][2], f"Part: {s.get('name') or ''}" + (f", music: {s['music']}" if s.get('music') else ''),
                             []))
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
+    plan_items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
+    rings_seen = set()
     for it in timeline['tracks'].get('V2') or []:
+        if it.get('ring') and it.get('sketch'):         # 2.1.0: a ring or a pile of photos to find: one line
+            if it['ring'] in rings_seen:
+                continue
+            rings_seen.add(it['ring'])
+            from .firstboard import say_ring
+            group = [plan_items.get(v.get('plan')) or {'id': v.get('plan')} for v in timeline['tracks']['V2']
+                     if v.get('ring') == it['ring']]
+            out.append((sec(it['rec_f']), 'To find: ' + say_ring(group)[0],
+                        [v.get('id') for v in group if v.get('id')]))
+            continue
+        if it.get('sketch'):                            # 2.1.0: a planned picture, not searched yet
+            p = plan_items.get(it.get('plan')) or {}
+            where = ('in a box beside you' if it.get('layout') == 'side' else
+                     f"small, in the {str(p.get('corner') or 'top-right').replace('-', ' ')} corner"
+                     if it.get('layout') == 'corner' else 'over your face' if p.get('type') == 'face_cover'
+                     else 'full screen')
+            out.append((sec(it['rec_f']), f"To find: {p.get('what') or it.get('label')} ({where}, "
+                                          f"{sec(it['len_f']):.1f} s; {it.get('plan')})", [it.get('plan')]))
+            continue
         where = ('as a band, your face visible' if (it.get('box') or {}).get('band') else
                  'in a box beside you' if it.get('layout') == 'side' else
                  f"small, {(it.get('box') or {}).get('corner', 'in a corner')}, your face visible"
@@ -313,6 +343,20 @@ def events(pdir, timeline):
                     [f"Z{z['beat']}" if z.get('beat') is not None else 'zoom']))
     for it in timeline['tracks'].get('V3') or []:
         out.append((sec(it['rec_f']), f"Text {it.get('id')}: \"{it.get('text')}\"", [it.get('id')]))
+    eff = {x.get('id'): x for x in pol.get('effects') or []}
+    for it in timeline['tracks'].get('V5') or []:      # 2.1.0: effects (hearts, love ...) as beats too
+        e = eff.get(it.get('id')) or {}
+        out.append((sec(it['rec_f']), f"Effect {it.get('id')}: {e.get('kind') or it.get('label')}"
+                    + (f" ({e['why']})" if e.get('why') else ''), [it.get('id')]))
+    gfx, seen_g = {x.get('id'): x for x in pol.get('graphics') or []}, set()
+    for it in timeline['tracks'].get('V6') or []:      # 2.1.0: the moving graphics, once each
+        if it.get('id') in seen_g:
+            continue
+        seen_g.add(it.get('id'))
+        g = gfx.get(it.get('id')) or {}
+        w = ' / '.join(str(v) for v in (g.get('words') or {}).values() if v)
+        out.append((sec(it['rec_f']), f"Moving graphic {it.get('id')}: {it.get('graphic') or g.get('kind')}"
+                    + (f' "{w}"' if w else ''), [it.get('id')]))
     for it in timeline['tracks'].get('A3') or []:
         why = sfx_why.get(it.get('id'))
         out.append((sec(it['rec_f']), f"Sound {it.get('id')}: {it.get('mood')}" + (f" ({why})" if why else ''), [it.get('id')]))
@@ -339,7 +383,8 @@ def beats(pdir, timeline):
     out = []
     co = timeline.get('cold_open')
     for t, text, ids in events(pdir, timeline):
-        if out and t - out[-1]['t'] <= BEAT_JOIN_S and 'cold_open' not in out[-1]['ids']:
+        if out and t - out[-1]['t'] <= BEAT_JOIN_S and not {'cold_open', 'tv_break'} & set(out[-1]['ids']) \
+                and 'tv_break' not in ids:
             out[-1]['what'].append(text)
             out[-1]['ids'] += [i for i in ids if i]
             continue
@@ -354,6 +399,15 @@ def beats(pdir, timeline):
             next((r for r in rows if r[2] >= at), None)
         b['words'] = ' '.join(words[i]['w'] for i in r[1]) if r else ''
         b['line'] = f"L{r[0]['n']}" if r else None
+        if 'tv_break' in b['ids']:                      # 2.1.0: every line said until the next beat, in full
+            b['script'], b['words'], b['line'] = [], '', None
+        elif 'cold_open' in b['ids'] and co:
+            b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
+                           if x[3] > co['t0'] + 0.05 and x[2] < co['t1'] - 0.05]
+        else:
+            nxt = b['end'] if k + 1 < len(out) else total + 1
+            b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
+                           if (x is r) or (b['t'] - 0.05 <= x[2] < nxt - 0.05)]
     return out
 
 
@@ -417,8 +471,18 @@ def still(pdir, timeline, t, cache=None, base_only=False):
         img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
     if base_only:
         return img
-    for it in timeline['tracks'].get('V2') or []:
-        if not covers(it):
+    ring_end = {}                                       # 2.1.0: a ring's (a pile's) photos stay to its end, as in
+    for it in timeline['tracks'].get('V2') or []:      # the edit (fit.with_rings): all those landed so far are drawn
+        if it.get('ring'):
+            key = (it['ring'], bool(it.get('cold_open')))
+            ring_end[key] = max(ring_end.get(key, 0), it['rec_f'] + it['len_f'])
+
+    def shows(it):
+        if it.get('ring'):
+            return it['rec_f'] <= f < ring_end[(it['ring'], bool(it.get('cold_open')))]
+        return covers(it)
+    for it in sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']):
+        if not shows(it):
             continue
         m = timeline['media'][it['media']]
         p = Path(m['path'])
@@ -529,65 +593,243 @@ def critic_score(pdir):
                         'you is in the list below)' if s['under'] else '')
 
 
-def write_page(pdir, timeline, bs, d):
+def video_name(pdir):
+    """2.1.0: the video's name on its storyboards ("Ramayana review: storyboard before B-roll"): project.json
+    "video_name" (`storyboard <project> --name "..."`), else the film's title, else the project's folder name."""
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    return (str(project.get('video_name') or '').strip() or str((project.get('film') or {}).get('title') or '').strip()
+            or Path(pdir).name.replace('-', ' ').replace('_', ' ').strip().title())
+
+
+PAGE_FILE = {True: 'pre-broll-storyboard', False: 'storyboard'}     # first (before the search) / last
+TITLE = {True: 'storyboard before B-roll', False: 'final storyboard (with B-roll)'}
+
+
+def page_paths(pdir, first):
+    """(page.html, text for Claude, beats.json, stills folder name, answers.json) of one storyboard."""
+    d = Path(pdir) / 'storyboard'
+    return (d / f'{PAGE_FILE[first]}.html', d / f'{PAGE_FILE[first]}.txt', d / ('first.json' if first else 'beats.json'),
+            'first' if first else 'stills', d / ('first-replies.json' if first else 'replies.json'))
+
+
+def tv_still(timeline, W, H):
+    """2.1.0: the TV break's picture: a frame of his own clip, or colour bars."""
+    from PIL import Image, ImageDraw
+    br = (timeline.get('cold_open') or {}).get('break') or {}
+    if br.get('yours') and br.get('path'):
+        pic = _grab(br['path'], float(br.get('duration') or 1.0) / 2, W)
+        if pic:
+            return _fit(pic, W, H, blur_bg=False)
+    img = Image.new('RGB', (W, H), (16, 16, 16))
+    d = ImageDraw.Draw(img)
+    for k, c in enumerate([(192, 192, 192), (192, 192, 0), (0, 192, 192), (0, 192, 0), (192, 0, 192), (192, 0, 0),
+                           (0, 0, 192)]):
+        d.rectangle([k * W // 7, 0, (k + 1) * W // 7, int(H * 0.72)], fill=c)
+    from .polish import font_for
+    d.text((W // 2, int(H * 0.86)), 'BEEP', fill=(255, 255, 255), font=font_for('BEEP', H // 9), anchor='mm')
+    return img
+
+
+PAGE_CSS = """
+:root { --bg: #f6f5f2; --fg: #1d1d1f; --muted: #6b6b70; --card: #fff; --line: #e2e0da; --accent: #6d28d9; --ok: #15803d; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141416; --fg: #ececee; --muted: #a0a0a8; --card: #1e1e22; --line: #2e2e34; --accent: #a78bfa; --ok: #4ade80; } }
+body { margin: 0 0 90px; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+header { padding: 20px 16px 8px; max-width: 1200px; margin: auto; } h1 { margin: 0 0 6px; font-size: 22px; }
+header p { margin: 4px 0; color: var(--muted); } .how { color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; margin-top: 10px; } .how p { color: var(--fg); margin: 4px 0; }
+.chip { display: inline-block; padding: 0 7px; border-radius: 6px; color: #fff; font-size: 13px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; padding: 12px 16px 20px; max-width: 1200px; margin: auto; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+article img { width: 100%; display: block; object-fit: cover; background: #000; }
+.meta { padding: 8px 12px 0; display: flex; justify-content: space-between; } .meta b { color: var(--accent); }
+.meta span { color: var(--muted); font-variant-numeric: tabular-nums; }
+ul { margin: 6px 0 6px; padding: 0 12px 0 30px; }
+.script { margin: 4px 12px 8px; padding: 6px 8px; border-left: 3px solid var(--line); max-height: 11em; overflow: auto; font-size: 14px; }
+.script p { margin: 2px 0; } .script .ln { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.script .co { color: var(--muted); font-style: italic; }
+textarea { box-sizing: border-box; width: calc(100% - 24px); margin: auto 12px 12px; min-height: 52px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+textarea:not(:placeholder-shown) { border-color: var(--accent); }
+.all { max-width: 1200px; margin: 0 auto; padding: 0 16px; } .all textarea { width: 100%; margin: 6px 0 0; min-height: 80px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px;
+  display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.bar span { color: var(--muted); margin-right: auto; }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; } button:disabled { opacity: .5; cursor: default; }
+#sent { color: var(--ok); }
+"""
+
+PAGE_JS = r"""
+const KEY = document.querySelector('meta[name="ek"]').content;
+const INFO = JSON.parse(document.getElementById('info').textContent);
+const STORE = 'editkaro:' + INFO.project + ':' + INFO.page;
+const boxes = [...document.querySelectorAll('textarea[data-n]')], general = document.getElementById('general');
+const say = document.getElementById('count'), sent = document.getElementById('sent');
+function collect() {
+  return {general: general.value, replies: boxes.filter(t => t.value.trim()).map(t => ({n: +t.dataset.n, reply: t.value}))};
+}
+function count() {
+  const c = collect(), n = c.replies.length + (c.general.trim() ? 1 : 0);
+  say.textContent = n ? n + (n === 1 ? ' answer written' : ' answers written') : 'No answers yet: write under any beat you want changed';
+}
+let timer = null;
+function keep() {
+  const c = collect();
+  try { localStorage.setItem(STORE, JSON.stringify(c)); } catch (e) {}
+  count();
+  if (!KEY) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => fetch('/draft', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY},
+                                           body: JSON.stringify(c)}).catch(() => {}), 1200);
+}
+(function load() {
+  let d = JSON.parse(document.getElementById('draft').textContent || 'null');
+  if (!d) { try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {} }
+  if (d) {
+    general.value = d.general || '';
+    for (const r of d.replies || []) { const t = boxes.find(b => +b.dataset.n === r.n); if (t) t.value = r.reply; }
+  }
+  count();
+})();
+boxes.concat([general]).forEach(t => t.addEventListener('input', keep));
+async function send(approve) {
+  const c = collect();
+  if (approve && !c.replies.length && !c.general.trim() && !confirm('Go ahead with this plan as it is?')) return;
+  if (!approve && !c.replies.length && !c.general.trim()) { alert('Nothing written yet: write under a beat, or press "Looks good".'); return; }
+  const body = JSON.stringify({approve: approve, general: c.general, replies: c.replies});
+  document.querySelectorAll('.bar button').forEach(b => b.disabled = true);
+  if (KEY) {
+    try {
+      const r = await fetch('/submit', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY}, body});
+      if (!r.ok) throw new Error(await r.text());
+      sent.textContent = 'Sent. Claude has your answers now; you can close this page.';
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      return;
+    } catch (e) { sent.textContent = 'Could not send (' + e.message + '): copied instead, paste it into the chat.'; }
+  }
+  try {
+    await navigator.clipboard.writeText('My storyboard answers (' + INFO.page + '): ' + body);
+    if (!KEY) sent.textContent = 'Copied. Paste it into the chat with Claude.';
+  } catch (e) { prompt('Copy this and paste it into the chat with Claude:', body); }
+  document.querySelectorAll('.bar button').forEach(b => b.disabled = false);
+}
+document.getElementById('ok').addEventListener('click', () => send(true));
+document.getElementById('send').addEventListener('click', () => send(false));
+"""
+
+
+def _json_in_html(obj):
+    return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
+
+
+def write_page(pdir, timeline, bs, d, first=False):
+    """The page: one card per beat (its still, what happens, every line said until the next beat, a box for his
+    answer), the video's name, what the page is in plain words, and one Submit (2.1.0; boardserver.py saves it)."""
     project = load_json(pdir / 'project.json', {}) or {}
     direction = project.get('direction') or {}
     co = timeline.get('cold_open')
-    title = html.escape(project.get('title') or pdir.name)
+    title = html.escape(f'{video_name(pdir)}: {TITLE[first]}')
+    stills = page_paths(pdir, first)[3]
+    plan = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
+    ring_ids = {v.get('plan') for v in timeline['tracks'].get('V2') or [] if v.get('ring')} | \
+        {i for i, it in plan.items() if it.get('layout') == 'ring'}
+    aspect = f"{int(timeline['width'])} / {int(timeline['height'])}"
     cards = []
     for b in bs:
         items = ''.join(f'<li>{html.escape(w)}</li>' for w in b['what'])
-        cards.append(f'''<article id="b{b['n']}"><img src="stills/B{b['n']:03d}.jpg" alt="Beat {b['n']}" loading="lazy">
-<div class="meta"><b>Beat {b['n']}</b> <span>{fmt_ts(b['t'])}{' · ' + html.escape(b['line']) if b.get('line') else ''}</span></div>
-<p class="words">“{html.escape(b['words'][:220])}”</p><ul>{items}</ul></article>''')
+        script = ''.join(f'<p><span class="ln">{html.escape(ln)}</span>{html.escape(tx)}</p>'
+                         for ln, tx in b.get('script') or [])
+        if 'cold_open' in b['ids']:
+            script = '<p class="co">Played first (and again in its own place):</p>' + script
+        if 'tv_break' in b['ids']:
+            script = '<p class="co">No words: the beep between the cold open and the start.</p>'
+        hint = (f'Beat {b["n"]}: want particular people in these photos? Name them here (or leave it to me)'
+                if ring_ids & set(b['ids']) else
+                f'Beat {b["n"]}: leave empty if it is fine. A change? "no zoom", "show ... instead", "L12 says ... not ..."')
+        where = f"{fmt_ts(b['t'])}{' · ' + html.escape(b['line']) if b.get('line') else ''}"
+        cards.append(
+            f'<article id="b{b["n"]}"><img src="{stills}/B{b["n"]:03d}.jpg" alt="Beat {b["n"]}" loading="lazy" '
+            f'style="aspect-ratio: {aspect}">\n<div class="meta"><b>Beat {b["n"]}</b> <span>{where}</span></div>\n'
+            f'<ul>{items}</ul>' + (f'<div class="script">{script}</div>' if script else '')
+            + f'\n<textarea data-n="{b["n"]}" placeholder="{html.escape(hint)}"></textarea></article>')
     head = []
+    if first:
+        head.append('<div class="how"><p><b>What this is:</b> my whole plan for this video, before I search for a single '
+                    'clip. Each beat is a moment where something changes; its picture shows how that moment will look '
+                    '(your face, the zooms, the words on screen, effects and moving graphics as they will be). '
+                    '<span class="chip" style="background:#4c1d95">Purple cards</span> are pictures I will look for: '
+                    'the card says what. <span class="chip" style="background:#1e40af">Blue</span> = a GIF on a joke.</p>'
+                    '<p><b>Your words:</b> under each picture, every line you say until the next beat (L12 = line 12 of '
+                    'your transcript). A word written wrong? Tell me in that beat\'s box: the captions get it right too.</p>'
+                    '<p><b>How to answer:</b> write only where you want a change, and anything about the whole video at '
+                    'the bottom. Then press <b>Send my changes</b>, or <b>Looks good, go ahead</b>. Nothing is searched, '
+                    'rendered or put in Resolve before you say go ahead. Your answers are kept as you type.</p></div>')
+    else:
+        head.append('<div class="how"><p><b>What this is:</b> the edit as it will open in Resolve: the clips found are in '
+                    'their places. <span class="chip" style="background:#4c1d95">Purple</span> = a picture still needed '
+                    '(todo.md says what to drop in). Under each picture, every line you say until the next beat.</p>'
+                    '<p><b>How to answer:</b> write only where you want a change, then press <b>Send my changes</b>, or '
+                    '<b>Looks good, go ahead</b> (then it goes to Resolve).</p></div>')
     if direction:
         head.append(f"<b>Direction:</b> {html.escape(direction.get('name', ''))}: {html.escape(direction.get('what', ''))}")
     if co:
-        head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, then the video")
-    from .firstboard import differences
-    diff = differences(pdir, timeline)
-    if diff:                                            # 2.1.0: what came out different from the first storyboard
-        head.append('<div class="how"><b>Different from the first storyboard</b> (the one you said yes to):<ul>' + ''.join(
-            f"<li>{'Place ' + str(n) + ': ' if n else ''}{html.escape(x)}</li>" for n, x in diff) + '</ul></div>')
-    sc = critic_score(pdir)
-    if sc:                                              # 2.0.0: the critic's score
-        head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
-    unsure = critic_list(pdir, bs)
-    if unsure:                                          # 1.4.0: what the critic left for you
-        head.append('<div class="how"><b>I\'m not sure about these</b> (the critic looked before you; tell Claude what '
-                    'to change, or nothing):<ul>' + ''.join(
-                        f'<li><a href="#b{n}">Beat {n}</a> ({fmt_ts(t)}): {html.escape(x)}</li>' for n, t, x in unsure)
-                    + '</ul></div>')
-    page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Storyboard: {title}</title><style>
-:root {{ --bg: #f6f5f2; --fg: #1d1d1f; --muted: #6b6b70; --card: #fff; --line: #e2e0da; --accent: #6d28d9; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #141416; --fg: #ececee; --muted: #a0a0a8; --card: #1e1e22; --line: #2e2e34; --accent: #a78bfa; }} }}
-body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }}
-header {{ padding: 20px 16px 8px; max-width: 1200px; margin: auto; }} h1 {{ margin: 0 0 6px; font-size: 22px; }}
-header p {{ margin: 4px 0; color: var(--muted); }} .how {{ color: var(--fg); background: var(--card); border: 1px solid var(--line);
-  border-radius: 10px; padding: 10px 12px; margin-top: 10px; }}
-main {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 12px 16px 40px; max-width: 1200px; margin: auto; }}
-article {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }}
-article img {{ width: 100%; display: block; aspect-ratio: {int(timeline['width'])} / {int(timeline['height'])}; object-fit: cover; background: #000; }}
-.meta {{ padding: 8px 12px 0; display: flex; justify-content: space-between; }} .meta b {{ color: var(--accent); }}
-.meta span {{ color: var(--muted); font-variant-numeric: tabular-nums; }}
-.words {{ margin: 6px 12px; font-style: italic; }} ul {{ margin: 0 0 12px; padding: 0 12px 0 30px; }}
-</style></head><body><header><h1>Storyboard: {title}</h1>
-<p>{len(bs)} beats · {fmt_ts(float(timeline['duration']))}{' + the cold open' if co else ''} · made {datetime.datetime.now():%d %b %Y, %H:%M}</p>
-{''.join(h if h.startswith('<div') else f'<p>{h}</p>' for h in head)}
-<p class="how">Nothing is rendered yet. Happy with it? Tell Claude <b>“approved”</b>. A change? Say it by beat number:
-<b>“Beat 7: no zoom”</b>, <b>“Beat 12: another clip”</b>, <b>“Beat 3: text says …”</b>. Or <b>“just render it”</b>.</p>
-</header><main>{''.join(cards)}</main></body></html>'''
-    (d / 'storyboard.html').write_text(page, encoding='utf-8')
+        head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, "
+                    + ('then the TV break, ' if co.get('break') else '') + 'then the video from the start')
+    if not first:
+        from .firstboard import differences
+        diff = differences(pdir, timeline)
+        if diff:                                        # 2.1.0: what came out different from the first storyboard
+            head.append('<div class="how"><b>Different from the storyboard before B-roll</b> (the one you said yes '
+                        'to):<ul>' + ''.join(f"<li>{'Beat ' + str(n) + ' there: ' if n else ''}{html.escape(x)}</li>"
+                                             for n, x in diff) + '</ul></div>')
+        sc = critic_score(pdir)
+        if sc:                                          # 2.0.0: the critic's score
+            head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
+        unsure = critic_list(pdir, bs)
+        if unsure:                                      # 1.4.0: what the critic left for you
+            head.append('<div class="how"><b>I\'m not sure about these</b> (the critic looked before you; tell me what '
+                        'to change, or nothing):<ul>' + ''.join(
+                            f'<li><a href="#b{n}">Beat {n}</a> ({fmt_ts(t)}): {html.escape(x)}</li>' for n, t, x in unsure)
+                        + '</ul></div>')
+    info = _json_in_html({'project': pdir.name, 'page': 'first' if first else 'last', 'sig': sig(timeline)})
+    made = (f"{len(bs)} beats · {fmt_ts(float(timeline['duration']))}{' + the cold open' if co else ''} · made "
+            f"{datetime.datetime.now():%d %b %Y, %H:%M}")
+    page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            f'<meta name="ek" content=""><title>{title}</title><style>{PAGE_CSS}</style></head><body>'
+            f'<header><h1>{title}</h1>\n<p>{made}</p>\n'
+            + ''.join(h if h.startswith('<div') else f'<p>{h}</p>' for h in head)
+            + f'\n</header><main>{"".join(cards)}</main>\n'
+            '<section class="all"><b>Anything about the whole video?</b> (optional)<textarea id="general" '
+            'placeholder="For example: fewer sounds, more of my face in the middle part, other people in the photos ...">'
+            '</textarea></section>\n<div class="bar"><span id="count"></span><span id="sent"></span>'
+            '<button id="send">Send my changes</button><button id="ok" class="main">Looks good, go ahead</button></div>\n'
+            f'<script id="info" type="application/json">{info}</script>\n'
+            '<script id="draft" type="application/json">null</script>\n'
+            f'<script>{PAGE_JS}</script></body></html>')
+    page_paths(pdir, first)[0].write_text(page, encoding='utf-8')
 
 
-def build(pdir, quiet=False):
+def build(pdir, quiet=False, first=False):
+    """The storyboard (first=True: the one before any search, 2.1.0): a still per beat, the page, the text for Claude
+    and the beats (with their sig: the yes belongs to this version)."""
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
         die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
+    from .firstboard import has_sketch
+    if not first and has_sketch(timeline):
+        die(f'the B-roll is still the purple sketch (nothing searched yet): that is the storyboard before B-roll, '
+            f'python run.py storyboard {pdir.name} --first. This one comes after the search and broll --place.')
+    if first and not has_sketch(timeline) and not quiet:
+        if timeline['tracks'].get('V2'):
+            print('NOTE: the clips are already searched and placed: this is the final storyboard\'s job '
+                  f'(python run.py storyboard {pdir.name}, without --first)')
+        elif (pdir / 'plan.json').exists():
+            print(f'NOTE: the B-roll plan is not laid out, so no purple cards: python run.py broll {pdir.name} --sketch '
+                  'first (then polish --build)')
     d = sb_dir(pdir)
-    sd = d / 'stills'
+    page, txt, made_f, stills, _ = page_paths(pdir, first)
+    sd = d / stills
     sd.mkdir(exist_ok=True)
     for old in sd.glob('B*.jpg'):
         old.unlink()
@@ -595,32 +837,49 @@ def build(pdir, quiet=False):
     if not quiet:
         print(f'-> {len(bs)} beats: drawing a still for each (no render) ...', flush=True)
     cache = {}
+    fps = rate(timeline['fps'])
+    ring_last = {}                                      # a ring or a pile: its still when the last photo is on
+    for v in timeline['tracks'].get('V2') or []:
+        if v.get('ring'):
+            ring_last[v['ring']] = max(ring_last.get(v['ring'], 0.0), float(Fraction(v['rec_f']) / fps) + 0.15)
+    ring_of = {v.get('plan'): ring_last[v['ring']] for v in timeline['tracks'].get('V2') or [] if v.get('ring')}
     for k, b in enumerate(bs, 1):
         span = b['end'] - b['t']
         t = b['still_t'] if 'still_t' in b else b['t'] + min(0.4, max(0.0, span / 2))
+        if 'still_t' not in b and any(i in ring_of for i in b['ids']):
+            t = max(t, max(ring_of[i] for i in b['ids'] if i in ring_of))
         if t >= float(timeline['duration']):
             t = max(0.0, float(timeline['duration']) - 0.1)
-        still(pdir, timeline, t, cache).save(sd / f"B{b['n']:03d}.jpg", quality=82)
+        img = still(pdir, timeline, t, cache)
+        if 'tv_break' in b['ids']:
+            img = tv_still(timeline, img.width, img.height)
+        img.save(sd / f"B{b['n']:03d}.jpg", quality=82)
         if not quiet and k % 20 == 0:
             print(f'   {k}/{len(bs)}', flush=True)
-    write_page(pdir, timeline, bs, d)
+    write_page(pdir, timeline, bs, d, first)
     s = sig(timeline)
-    save_json(d / 'beats.json', {'sig': s, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'beats': bs})
-    lines = [f"B{b['n']:03d} {fmt_ts(b['t'])} {'; '.join(b['what'])} | \"{b['words'][:100]}\"" for b in bs]
-    from .firstboard import differences
-    lines += [f"DIFFERENT from the first storyboard: {'Place ' + str(n) + ' ' if n else ''}{x}" for n, x in
-              differences(pdir, timeline)]
-    sc = critic_score(pdir)
-    lines += [f'SCORE (the critic): {sc}'] if sc else []
-    lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
-    (d / 'storyboard.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    approved = load_json(d / 'approved.json', {}) or {}
-    if approved.get('sig') != s:
-        (d / 'approved.json').unlink(missing_ok=True)
+    name = video_name(pdir)
+    save_json(made_f, {'sig': s, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'name': name,
+                       'beats': bs})
+    lines = [f'{name}: {TITLE[first]}, {len(bs)} beats']
+    lines += [f"B{b['n']:03d} {fmt_ts(b['t'])} {'; '.join(b['what'])} | \"{b['words'][:100]}\"" for b in bs]
+    if not first:
+        from .firstboard import differences
+        lines += [f"DIFFERENT from the storyboard before B-roll: {'Beat ' + str(n) + ' there ' if n else ''}{x}"
+                  for n, x in differences(pdir, timeline)]
+        sc = critic_score(pdir)
+        lines += [f'SCORE (the critic): {sc}'] if sc else []
+        lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
+    txt.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    yes = d / ('first-approved.json' if first else 'approved.json')
+    if (load_json(yes, {}) or {}).get('sig') != s:      # a yes belongs to the version he saw
+        yes.unlink(missing_ok=True)
     if not quiet:
-        print(f"-> {d / 'storyboard.html'}  (open it in your browser)  and  storyboard.txt")
-        print(f'next: the owner looks; "approved" ->  python run.py storyboard {pdir.name} --approve,  then export and '
-              'resolve')
+        flag = ' --first' if first else ''
+        print(f'-> {page}  ("{name}: {TITLE[first]}")  and  {txt.name}')
+        print(f'next: show it with the reply boxes:  python run.py storyboard {pdir.name}{flag} --open  (in the '
+              f'background: it ends when he presses a button), then  storyboard {pdir.name}{flag} --replies; '
+              f'"go ahead" ->  python run.py storyboard {pdir.name}{flag} --approve')
     return bs
 
 
@@ -676,6 +935,15 @@ def approve(pdir, note=''):
           'when the owner asks to save the video)')
 
 
+def set_name(pdir, name):
+    """2.1.0: the video's name on its storyboards (project.json "video_name")."""
+    f = Path(pdir) / 'project.json'
+    project = load_json(f, {}) or {}
+    project['video_name'] = name.strip()
+    save_json(f, project)
+    print(f'-> the storyboards are now called "{name.strip()}: {TITLE[True]}" and "{name.strip()}: {TITLE[False]}"')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
@@ -685,11 +953,36 @@ def main():
     g.add_argument('--pick', nargs=2, metavar=('D', 'O'), help='the owner\'s choice, e.g. --pick D2 O3')
     g.add_argument('--approve', action='store_true', help='the owner approved the storyboard')
     g.add_argument('--status', action='store_true')
+    g.add_argument('--open', action='store_true',
+                   help='2.1.0: the page in the browser with a box at every beat and one Submit; ends when he presses '
+                        'it (run it in the background)')
+    g.add_argument('--replies', action='store_true', help='2.1.0: his answers from the page, one line each')
     ap.add_argument('--note', default='', help='--approve: what the owner said')
     ap.add_argument('--first', action='store_true',
-                    help='2.1.0: the first storyboard (before any search); with --approve or --status: its yes')
+                    help='2.1.0: the storyboard before B-roll (before any search); with --approve, --status, --open, '
+                         '--replies: that one')
+    ap.add_argument('--name', help='2.1.0: the video\'s name on its storyboards, e.g. "Ramayana review"')
+    ap.add_argument('--no-browser', action='store_true', help='--open: print the link only')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    if a.name:
+        set_name(pdir, a.name)
+        if not (a.first or a.open or a.approve or a.status or a.replies or a.choices or a.check or a.pick):
+            return
+    if a.open:
+        from .boardserver import serve
+        timeline = load_json(pdir / 'timeline.json')
+        if not timeline:
+            die(f'no timeline.json: run the clean cut first (python run.py cut {pdir.name})')
+        made = load_json(page_paths(pdir, a.first)[2], {}) or {}
+        if made.get('sig') != sig(timeline) or not page_paths(pdir, a.first)[0].exists():
+            build(pdir, first=a.first)                  # missing or made for an older version: made again first
+        serve(pdir, first=a.first, open_browser=not a.no_browser)
+        return
+    if a.replies:
+        from .firstboard import replies_text
+        print(replies_text(pdir, a.first))
+        return
     if a.first:
         from . import firstboard
         if a.approve:
@@ -697,7 +990,7 @@ def main():
         elif a.status:
             print(firstboard.status(pdir))
         else:
-            firstboard.build(pdir)
+            build(pdir, first=True)
         return
     if a.choices:
         choices_input(pdir)

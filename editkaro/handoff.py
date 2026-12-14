@@ -288,6 +288,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
     if not timeline:
         print(f'ERROR: no timeline.json in {pdir.name}: run cut first', file=sys.stderr)
         return 1
+    from .firstboard import refuse_sketch
+    refuse_sketch(timeline, pdir, 'resolve')            # 2.1.0: purple sketch cards never reach Resolve
     if not anyway:                                  # a full edit goes to Resolve after you approve its storyboard (0.7.0)
         from .storyboard import gate
         why = gate(pdir, timeline)
