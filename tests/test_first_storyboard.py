@@ -435,5 +435,28 @@ class HisAsksKeptForLearning(unittest.TestCase):
             self.assertIn('L6', text.splitlines()[2])
 
 
+class PileClipIsOneFrame(unittest.TestCase):
+    def test_a_clip_in_a_pile_is_drawn_from_the_frame_the_edit_uses(self):
+        """A trailer in a pile of photos stays one frame in the edit (fit.with_rings): the storyboard and the critic's
+        pictures show that frame, never the trailer playing on to its title card."""
+        from PIL import Image
+        tl = {'fps': '30/1', 'width': 1920, 'height': 1080, 'zooms': [], 'markers': [],
+              'media': {'c': {'path': 'trailer.mp4', 'kind': 'asset'}},
+              'tracks': {'V1': [], 'V2': [{'media': 'c', 'src_in': 2.0, 'src_out': 2.5, 'rec_f': 300, 'len_f': 15,
+                                           'ring': 'R1', 'layout': 'ring',
+                                           'box': {'cx': 0.5, 'cy': 0.5, 'w': 0.3, 'h': 0.4, 'scale': 0.3, 'pile': True}},
+                                          {'media': 'c', 'src_in': 9.0, 'src_out': 9.5, 'rec_f': 360, 'len_f': 15,
+                                           'ring': 'R1', 'layout': 'ring',
+                                           'box': {'cx': 0.4, 'cy': 0.4, 'w': 0.3, 'h': 0.4, 'scale': 0.3, 'pile': True}}]}}
+        asked = []
+
+        def grab(path, t, w):
+            asked.append(round(t, 3))
+            return Image.new('RGB', (64, 36), (200, 50, 50))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sb, '_grab', grab):
+            sb.still(Path(d), tl, 12.4)                 # 2.4 s after the first photo landed, the pile still on
+        self.assertEqual(asked, [2.2, 9.2])            # each clip's one frame, not 2.0 + 2.4 = 4.4 s into the trailer
+
+
 if __name__ == '__main__':
     unittest.main()

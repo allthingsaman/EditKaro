@@ -497,6 +497,9 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                 pic = Image.open(p).convert('RGB')
             except OSError:
                 pic = None
+        elif it.get('ring'):                            # 2.1.0: a clip in a ring or a pile is one frame in the edit,
+            a, b = float(it.get('src_in') or 0), float(it.get('src_out') or 0)   # the one fit.with_rings takes
+            pic = _grab(p, a + 0.4 * (b - a), W)        # (it doesn't play on to the clip's title card)
         else:
             pic = _grab(p, it['src_in'] + (t - float(Fraction(it['rec_f']) / fps)), W)
         if pic is None:
