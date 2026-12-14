@@ -822,6 +822,36 @@ def write_page(pdir, timeline, bs, d, first=False):
     page_paths(pdir, first)[0].write_text(page, encoding='utf-8')
 
 
+def still_times(timeline, bs):
+    """When each beat's still is taken: a little into the beat; a ring or a pile when its last photo is on; 2.1.0: a
+    clip that starts a moment after the beat's first event (a sound just before it): a little into the clip, so the
+    beat shows it (the owner saw his face on the beat of a clip he asked about)."""
+    fps = rate(timeline['fps'])
+    v2 = timeline['tracks'].get('V2') or []
+    ring_last = {}                                      # a ring or a pile: its still when the last photo is on
+    for v in v2:
+        if v.get('ring'):
+            ring_last[v['ring']] = max(ring_last.get(v['ring'], 0.0), float(Fraction(v['rec_f']) / fps) + 0.15)
+    ring_of = {v.get('plan'): ring_last[v['ring']] for v in v2 if v.get('ring')}
+    clip_on = {}
+    for v in v2:
+        if v.get('plan') and not v.get('ring'):
+            clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps)
+                               + min(0.4, float(Fraction(v.get('len_f') or 0) / fps) / 2))
+    out = []
+    for b in bs:
+        span = b['end'] - b['t']
+        t = b['still_t'] if 'still_t' in b else b['t'] + min(0.4, max(0.0, span / 2))
+        if 'still_t' not in b and any(i in ring_of for i in b['ids']):
+            t = max(t, max(ring_of[i] for i in b['ids'] if i in ring_of))
+        elif 'still_t' not in b and any(i in clip_on for i in b['ids']):
+            t = max(t, min(clip_on[i] for i in b['ids'] if i in clip_on))
+        if t >= float(timeline['duration']):
+            t = max(0.0, float(timeline['duration']) - 0.1)
+        out.append(t)
+    return out
+
+
 def build(pdir, quiet=False, first=False):
     """The storyboard (first=True: the one before any search, 2.1.0): a still per beat, the page, the text for Claude
     and the beats (with their sig: the yes belongs to this version)."""
@@ -849,19 +879,7 @@ def build(pdir, quiet=False, first=False):
     if not quiet:
         print(f'-> {len(bs)} beats: drawing a still for each (no render) ...', flush=True)
     cache = {}
-    fps = rate(timeline['fps'])
-    ring_last = {}                                      # a ring or a pile: its still when the last photo is on
-    for v in timeline['tracks'].get('V2') or []:
-        if v.get('ring'):
-            ring_last[v['ring']] = max(ring_last.get(v['ring'], 0.0), float(Fraction(v['rec_f']) / fps) + 0.15)
-    ring_of = {v.get('plan'): ring_last[v['ring']] for v in timeline['tracks'].get('V2') or [] if v.get('ring')}
-    for k, b in enumerate(bs, 1):
-        span = b['end'] - b['t']
-        t = b['still_t'] if 'still_t' in b else b['t'] + min(0.4, max(0.0, span / 2))
-        if 'still_t' not in b and any(i in ring_of for i in b['ids']):
-            t = max(t, max(ring_of[i] for i in b['ids'] if i in ring_of))
-        if t >= float(timeline['duration']):
-            t = max(0.0, float(timeline['duration']) - 0.1)
+    for k, (b, t) in enumerate(zip(bs, still_times(timeline, bs)), 1):
         img = still(pdir, timeline, t, cache, front='cold_open' in b['ids'])
         if 'tv_break' in b['ids']:
             img = tv_still(timeline, img.width, img.height)

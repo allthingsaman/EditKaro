@@ -478,5 +478,25 @@ class HookListsOnlyItsLines(unittest.TestCase):
         self.assertEqual([ln for ln, _ in hook['script']], ['L6', 'L7'])
 
 
+class BeatShowsItsClip(unittest.TestCase):
+    """2.1.0 (the owner's final storyboard: "I didn't see any Sadie Sink image"): a beat that starts with a sound a
+    moment before its clip showed his face; its still is taken a little into the clip."""
+
+    def test_the_still_is_taken_inside_the_clip_that_starts_after_the_sound(self):
+        tl = {'fps': '25', 'duration': 60.0, 'tracks': {'V2': [
+            {'plan': 'P3', 'rec_f': 260, 'len_f': 75},       # 10.4-13.4 s
+            {'plan': 'P4', 'rec_f': 500, 'len_f': 50, 'ring': 'R1'},
+            {'plan': 'P5', 'rec_f': 750, 'len_f': 50}]}}     # 30.0-32.0 s, from the beat's start
+        bs = [{'t': 9.8, 'end': 14.0, 'ids': ['S03', 'P3', 'T11']},   # the sound 0.6 s before the clip
+              {'t': 20.0, 'end': 22.0, 'ids': ['P4']},
+              {'t': 30.0, 'end': 33.0, 'ids': ['P5']},
+              {'t': 40.0, 'end': 42.0, 'ids': ['Z1']}]
+        t = sb.still_times(tl, bs)
+        self.assertAlmostEqual(t[0], 10.8, places=3)    # 0.4 s into P3, not 10.2 (his face)
+        self.assertAlmostEqual(t[1], 20.4, places=3)    # a pile: as before (its last photo is on by then)
+        self.assertAlmostEqual(t[2], 30.4, places=3)    # a clip at the beat's start: as before
+        self.assertAlmostEqual(t[3], 40.4, places=3)
+
+
 if __name__ == '__main__':
     unittest.main()
