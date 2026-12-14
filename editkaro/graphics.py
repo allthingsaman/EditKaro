@@ -462,6 +462,9 @@ def check(plan, total=None, covered=None):
                 problems.append(f"{name}: \"shape\" must be one of {', '.join(SHAPES)}")
         if kind == 'like' and it.get('mode', 'like') not in ('like', 'comment'):
             problems.append(f'{name}: "mode" must be "like" or "comment"')
+        if it.get('colour') is not None and not (isinstance(it['colour'], str)
+                                                  and re.fullmatch(r'#[0-9A-Fa-f]{6}', it['colour'])):
+            problems.append(f'{name}: "colour" must be like "#2E7D32" (its own colour, in place of the video\'s)')
         if K.get('matte') and covered and it.get('at') and covered(*span(it)) > 0.2:
             problems.append(f'{name}: words behind his head need him on screen, but B-roll covers him there: anchor '
                             'it where his face shows')
@@ -698,16 +701,24 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
                 **place(kind, item, face, W, H, logo_corner, any(a < f1 and f0 < b for a, b in low))}
         out = root / gid
         used.add(gid)
+        own = g.get('colour')                           # 2.1.0 (the owner: big words in a costume's colour): one graphic
+        g_colours = colours                             # in its own colour: the words behind his head, else its accent
+        if own:
+            from .colours import to_rgb
+            g_colours = {**(colours or {}), 'accent': to_rgb(own)}
         if not quiet:
             print(f'   drawing {gid} ({kind}) ...', flush=True)
         if K.get('matte'):                              # words behind his head: a hole shaped like him in each
             try:
-                f_look = f0 + max(0, int((f1 - f0) * 0.3))
-                rgb = screen_frame(timeline, f_look, W, H)
-                if rgb is not None:
-                    y = data['y']
-                    data['fill'] = fill_for(rgb, (0.05, max(0.0, y - 0.12), 0.95, min(1.0, y + 0.12)), colours)
-                words_run = make(kind, data, out, W, H, fps, t1 - t0, colours, fonts, logo, mov=False)
+                if own:
+                    data['fill'] = own.upper()
+                else:
+                    f_look = f0 + max(0, int((f1 - f0) * 0.3))
+                    rgb = screen_frame(timeline, f_look, W, H)
+                    if rgb is not None:
+                        y = data['y']
+                        data['fill'] = fill_for(rgb, (0.05, max(0.0, y - 0.12), 0.95, min(1.0, y + 0.12)), colours)
+                words_run = make(kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo, mov=False)
                 got = cut_out(timeline, f0, words_run, out, W, H)
             except Exception as e:                      # (no outline model, a recording that can't be read ...)
                 report.append(f'! graphic {gid} ({kind}): {type(e).__name__}: {str(e)[:160]}: left out')
@@ -715,7 +726,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             runs = [('', got, f0)]
             cached = got.get('cached')
         elif K.get('held') and t1 - t0 > K['held'] + 0.3 + LEAVE_S + 1.0:
-            got = make_held(kind, data, out, W, H, fps, t1 - t0, colours, fonts, logo)
+            got = make_held(kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo)
             runs = [('in', got['in'], f0)]
             hold_f = max(1, f1 - f0 - got['in']['frames'] - got['out']['frames'])
             still_f = f0 + got['in']['frames']
@@ -727,7 +738,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             runs.append(('out', got['out'], still_f + hold_f))
             cached = got.get('cached')
         else:
-            got = make(kind, data, out, W, H, fps, t1 - t0, colours, fonts, logo)
+            got = make(kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo)
             runs = [('', got, f0)]
             cached = got.get('cached')
         drawn += 0 if cached else 1

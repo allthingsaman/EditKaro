@@ -108,7 +108,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   "RAVAN"}`) behind his head on the video's biggest moment, about once a video, only where his face is on screen
   (`--check` stops it under B-roll; it takes 1.5-2 minutes to draw at 4K). A film's title stays a `text` pop-up (it shows with its footage only),
   and so does a person's name (the owner, 13 Dec 2026: "keep the plain box"): `nametag` only when he asks for one.
-  `"dur"` within the kind's range, `"side": "left" | "right"` only to override. The click sounds and entry whooshes
+  `"dur"` within the kind's range, `"side": "left" | "right"` only to override. 2.1.0: `"colour": "#RRGGBB"` only
+  when he asks for a colour ("in the costume's green"): words behind his head drawn in it, any other kind's accent. The click sounds and entry whooshes
   come with them (don't add an sfx for them). Fewer is better: about 1-3 a minute at most, never two at the bottom at
   once (`--check` says so); none over a moment where only his face should speak (a sincere line).
 - **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups

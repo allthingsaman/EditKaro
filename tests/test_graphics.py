@@ -456,6 +456,40 @@ class WordsBehindHisHead(unittest.TestCase):
                          lambda x: int(round(x * 25)), 8.0, report, quiet=True)
         self.assertTrue(report[0].startswith('! graphic G01 (behind): OSError'))   # left out, the edit goes on
 
+    def test_its_own_colour(self):
+        """2.1.0 (the owner: big words in a costume's colour): one graphic in its own colour; the others keep the video's."""
+        problems, _ = graphics.check({'graphics': [
+            {'id': 'G01', 'kind': 'behind', 'words': {'text': 'RAVAN'}, 'colour': 'green'},
+            {'id': 'G02', 'kind': 'behind', 'words': {'text': 'LANKA'}, 'colour': '#2e5e3a'}]})
+        self.assertEqual([p.split(':')[0] for p in problems], ['G01'])
+        self.assertIn('"colour" must be like', problems[0])
+        drawn = {'frames': 75, 'pattern': 'x/frame_%06d.png', 'first': 1, 'last': 75, 'mov': 'x.mov'}
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(graphics, 'ready', return_value=(True, '')), \
+                mock.patch.object(graphics, 'screen_frame') as looked, \
+                mock.patch.object(graphics, 'make', return_value=drawn) as made, \
+                mock.patch.object(graphics, 'cut_out', return_value=drawn):
+            t = self.timeline()
+            t['tracks']['V1'][0]['len_f'] = t['tracks']['V1'][1]['len_f'] = 100
+            t['tracks']['V1'][1]['rec_f'] = 100
+            t['frames'] = 200
+
+            def add_media(mid, path, kind, **more):
+                t['media'][mid] = {'path': str(path), 'kind': kind, **more}
+            mine = {'accent': (255, 214, 10), 'text': (255, 255, 255)}
+            graphics.lay(Path(d), {'graphics': [
+                {'id': 'G01', 'kind': 'behind', 'words': {'text': 'BAJRANG BALI'}, 'colour': '#2e5e3a', 'at': {'t': 2.0}},
+                {'id': 'G02', 'kind': 'rank', 'words': {'number': '#1', 'name': 'Hanuman'}, 'colour': '#C8102E',
+                 'at': {'t': 3.0}},
+                {'id': 'G03', 'kind': 'rank', 'words': {'number': '#2', 'name': 'Ravan'}, 'at': {'t': 4.4}}]},
+                t, {}, mine, None, add_media, lambda x: int(round(x * 25)), 8.0, [], quiet=True)
+        behind, own, plain = made.call_args_list
+        self.assertEqual(behind[0][1]['fill'], '#2E5E3A')                       # its colour, the wall not looked at
+        looked.assert_not_called()
+        self.assertEqual(own[0][7]['accent'], (200, 16, 46))                    # a badge in its own accent
+        self.assertEqual(own[0][7]['text'], (255, 255, 255))                    # the rest as the video's
+        self.assertEqual(plain[0][7], mine)                                     # the next one: the video's colours
+
 
 class Engine(unittest.TestCase):
     def test_the_engine_runs_quietly(self):

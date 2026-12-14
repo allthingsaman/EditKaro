@@ -610,6 +610,10 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   minutes per moment at 4K 60 fps (40 s at 1080p 30 fps), kept like the others between builds (in
   `polish/graphics/<id>/cut/`). Under B-roll it is a PROBLEM (`--check`: he must be on screen). If the model can't
   run, the build prints a `!` line and leaves that one out; the rest of the edit is the same.
+- **One graphic in its own colour** (2.1.0, the owner: big words in the colour of a character's costume): `"colour":
+  "#2E5E3A"` on a graphic, only when he asks for a colour. Words behind his head are drawn in it (the wall isn't
+  looked at); any other kind uses it as its accent (the badge, the bar, the button), its other colours stay the
+  video's. Every other graphic keeps the video's colours. Not `#RRGGBB`: a PROBLEM. The way back: take the line out.
 
 ### 3.19 Sound, pace and the words' language (2.0.0)
 
