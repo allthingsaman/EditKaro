@@ -995,6 +995,18 @@ def thin_sounds(cues, kinds, total, per_min=SOUNDS_PER_MIN, busy=SOUNDS_BUSY):
     return [c for c in cues if c[3] not in gone], sorted(gone)
 
 
+def over_sounds(placed, kinds):
+    """2.1.0: the routine whooshes (a B-roll entry's, a graphic's) that would start while another sound still plays:
+    left out (the sound track holds one sound at a time; in Resolve the whoosh would cut the other one short)."""
+    out = []
+    for q in sorted(placed, key=lambda x: x['start']):
+        if kinds.get(q['id']) in ('broll', 'graphic') and q['mood'] == 'whoosh' and any(
+                p is not q and p not in out and p['start'] <= q['start'] < p['start'] + p['length'] - 1e-3
+                for p in placed):
+            out.append(q)
+    return out
+
+
 def drop_windows(placed):
     """2.0.0, "drop then hit": [(from, to, id)]: the music stops from `drop` seconds before each such sound starts."""
     out = []
@@ -1494,6 +1506,8 @@ def build(pdir, quiet=False):
     in_gap = [q for q in placed if kinds.get(q['id']) in ('broll', 'graphic') and q['mood'] == 'whoosh' and
               any(q['start'] < b and q['start'] + q['length'] > a and q['id'] != cid for a, b, cid in windows)]
     placed = [q for q in placed if q not in in_gap]
+    over = over_sounds(placed, kinds)                   # 2.1.0: never a whoosh over another sound
+    placed = [q for q in placed if q not in over]
     for a, b, cid in windows:
         hit = [q['id'] for q in placed if q['id'] != cid and q['start'] < b and q['start'] + q['length'] > a]
         if hit:
@@ -1512,15 +1526,16 @@ def build(pdir, quiet=False):
                                          'source': Path(cue['path']).name,
                                          **({'drop': cue['drop']} if cue.get('drop') else {}),
                                          **({'vary': cue['vary']} if cue.get('vary') else {})})
-    skipped = n_cues - len(placed) - len(thinned) - len(in_gap)
+    skipped = n_cues - len(placed) - len(thinned) - len(in_gap) - len(over)
     varied = sum(1 for q in placed if q.get('vary'))
     report.append(f"sound effects: {len(placed)} on A3" + (f' ({skipped} skipped: no sound of that mood, or too close)' if skipped else '')
                   + f" (sounds from {folder('sounds')})")
-    if thinned or in_gap:
-        report.append(f"sounds a minute: {len(thinned) + len(in_gap)} routine whoosh(es) left out "
-                      + (f"to keep about {float(cfg.get('sounds_per_min', SOUNDS_PER_MIN)):g} a minute" if thinned else '')
-                      + (' and ' if thinned and in_gap else '') + ('to keep the gap before a drop quiet' if in_gap else '')
-                      + f" ({', '.join(thinned + [q['id'] for q in in_gap])})")
+    if thinned or in_gap or over:
+        why = ([f"to keep about {float(cfg.get('sounds_per_min', SOUNDS_PER_MIN)):g} a minute"] if thinned else []) + \
+              (['to keep the gap before a drop quiet'] if in_gap else []) + \
+              (['so none starts over another sound'] if over else [])
+        report.append(f"sounds a minute: {len(thinned) + len(in_gap) + len(over)} routine whoosh(es) left out "
+                      + ' and '.join(why) + f" ({', '.join(thinned + [q['id'] for q in in_gap + over])})")
     if varied:
         report.append(f'sounds heard again: {varied} played a little higher or lower and quieter, so none sounds copied')
     # 5. the music bed on A2

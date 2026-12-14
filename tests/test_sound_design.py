@@ -302,5 +302,33 @@ class PolishInput(unittest.TestCase):
             self.assertIn('no cap', polish.sounds_line(240.0))
 
 
+class OneSoundAtATime(unittest.TestCase):
+    """2.1.0: a reveal sound (2.2 s) and a graphic's whoosh 0.6 s after it overlapped on the sound track: in Resolve's
+    file every later sound landed 1.55 s late (and in Resolve the whoosh cut the reveal short)."""
+
+    def test_a_routine_whoosh_never_starts_over_another_sound(self):
+        placed = [{'id': 'S07', 'mood': 'reveal', 'start': 10.0, 'length': 2.2},
+                  {'id': 'G08-s1', 'mood': 'whoosh', 'start': 10.6, 'length': 0.6},    # over S07: left out
+                  {'id': 'S08', 'mood': 'funny', 'start': 12.7, 'length': 1.0},       # Claude's own: stays
+                  {'id': 'W03', 'mood': 'whoosh', 'start': 13.7, 'length': 0.5},      # after S08 ended: stays
+                  {'id': 'G09-s1', 'mood': 'whoosh', 'start': 20.0, 'length': 0.6}]
+        kinds = {'S07': 'own', 'G08-s1': 'graphic', 'S08': 'own', 'W03': 'broll', 'G09-s1': 'graphic'}
+        self.assertEqual([q['id'] for q in polish.over_sounds(placed, kinds)], ['G08-s1'])
+
+    def test_in_resolves_file_a_sound_over_another_moves_nothing_after_it(self):
+        from editkaro import export
+        t = tl()
+        t['media'].update({f's{k}': {'path': f'/p/S0{k}.wav', 'kind': 'audio', 'polish': True, 'duration': 3.0}
+                           for k in range(1, 4)})
+        t['tracks']['A3'] = [{'media': 's1', 'src_in': 0.0, 'src_out': 2.2, 'rec_f': 100, 'len_f': 55, 'id': 'S1'},
+                             {'media': 's2', 'src_in': 0.0, 'src_out': 0.6, 'rec_f': 115, 'len_f': 15, 'id': 'S2'},
+                             {'media': 's3', 'src_in': 0.0, 'src_out': 1.0, 'rec_f': 300, 'len_f': 25, 'id': 'S3'}]
+        o = export.otio_timeline(t, 'test', False)
+        a3 = next(tr for tr in o.tracks if tr.name == 'A3')
+        at = {c.metadata['editkaro']['id']: (c.range_in_parent().start_time.value, c.duration().value)
+              for c in a3.find_clips()}
+        self.assertEqual(at, {'S1': (100, 15), 'S2': (115, 15), 'S3': (300, 25)})   # S1 ends where S2 starts
+
+
 if __name__ == '__main__':
     unittest.main()

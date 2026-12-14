@@ -427,10 +427,18 @@ def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
     RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
     tl_fps = rate(timeline['fps'])
     track = otio.schema.Track(name=name, kind=kind)
-    at = 0
+    at, prev = 0, None
     for it in sorted(items, key=lambda x: x['rec_f']):
         if it['rec_f'] > at:
             track.append(otio.schema.Gap(source_range=TR(RT(0, fr), RT(it['rec_f'] - at, fr))))
+        elif it['rec_f'] < at and prev is not None:     # 2.1.0: it starts while the one before still plays (a track
+            last = track[-1]                            # holds one at a time): that one ends here, as Resolve's
+            pf = last.source_range.duration.rate        # button overwrites it, so nothing after it moves later
+            n = int(round((it['rec_f'] - prev['rec_f']) * pf / fr))
+            if n > 0:
+                last.source_range = TR(last.source_range.start_time, RT(n, pf))
+            else:
+                track.remove(last)
         path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
         f = float(fps)
         n_in = frames(s_in, fps)
@@ -441,7 +449,7 @@ def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
                                 source_range=TR(RT(n_in, f), RT(n_len, f)))
         clip.metadata['editkaro'] = {k: it.get(k) for k in ('plan', 'layout', 'box', 'id', 'kind', 'text', 'mood') if it.get(k)}
         track.append(clip)
-        at = it['rec_f'] + it['len_f']
+        at, prev = it['rec_f'] + it['len_f'], it
     return track
 
 
