@@ -1100,17 +1100,30 @@ def _cand_cell(c, want=None):
     return _label(pair, tag)
 
 
+def lay_answers(out, d, only=None):
+    """d's answers laid over out's: a later answer about an item wins (1.2.0: --look); 2.1.0: inside one file too,
+    its last answer about an item. only: keep the answers about these items alone."""
+    keep = (lambda i: True) if only is None else (lambda i: i in only)   # noqa: E731
+    q = d.get('quick_check') or {}
+    picks = list({p.get('item'): p for p in d.get('picks', []) if keep(p.get('item'))}.values())
+    ok = [i for i in q.get('ok', []) if keep(i)]
+    rej = [r for r in q.get('reject', []) if keep(r.get('item'))]
+    new = {p.get('item') for p in picks} | set(ok) | {r.get('item') for r in rej}
+    out['picks'] = [p for p in out['picks'] if p.get('item') not in new] + picks
+    out['quick_check']['ok'] = [i for i in out['quick_check']['ok'] if i not in new] + ok
+    out['quick_check']['reject'] = [r for r in out['quick_check']['reject'] if r.get('item') not in new] + rej
+    return out
+
+
 def kept_answers(pdir, keep_ids):
-    """1.1.0: the judges' answers about items that were not searched again (their candidates keep their numbers)."""
+    """1.1.0: the judges' answers about items that were not searched again (their candidates keep their numbers).
+    2.1.0: each item's last answer only (a judge's look again, a fix after the critic), as picks.json has it."""
     files = sorted((pdir / 'broll').glob('judge-*.json'))
     srcs = [load_json(f) or {} for f in files] or [load_json(pdir / 'picks.json', {}) or {}]
     out = {'picks': [], 'quick_check': {'ok': [], 'reject': []},
            'notes': 'kept from the judges before: these items were not searched again'}
     for d in srcs:
-        out['picks'] += [p for p in d.get('picks', []) if p.get('item') in keep_ids]
-        q = d.get('quick_check') or {}
-        out['quick_check']['ok'] += [i for i in q.get('ok', []) if i in keep_ids]
-        out['quick_check']['reject'] += [r for r in q.get('reject', []) if r.get('item') in keep_ids]
+        lay_answers(out, d, keep_ids)
     return out
 
 
@@ -1416,13 +1429,8 @@ def merge_picks(pdir):
         if any(x.get('maps') for x in judged):              # 1.5.0: the maps the judges wrote, kept in the library
             from .research import save_judge_maps
             save_judge_maps(pdir, load_json(pdir / 'broll' / 'finds.json', {}) or {}, judged)
-        for j in judges:                                    # 1.2.0: a later answer about an item wins (--look)
-            d = load_json(j) or {}
-            q = d.get('quick_check') or {}
-            new = {p.get('item') for p in d.get('picks', [])} | set(q.get('ok', [])) | {r.get('item') for r in q.get('reject', [])}
-            out['picks'] = [p for p in out['picks'] if p.get('item') not in new] + d.get('picks', [])
-            out['quick_check']['ok'] = [i for i in out['quick_check']['ok'] if i not in new] + q.get('ok', [])
-            out['quick_check']['reject'] = [r for r in out['quick_check']['reject'] if r.get('item') not in new] + q.get('reject', [])
+        for d in judged:                                    # 1.2.0: a later answer about an item wins (--look)
+            lay_answers(out, d)
         save_json(pdir / 'picks.json', out)
     mine = (load_json(pdir / 'broll' / 'owner-picks.json', {}) or {}).get('items') or {}
     if mine:

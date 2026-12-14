@@ -46,6 +46,29 @@ class KeptJudgeAnswers(unittest.TestCase):
             self.assertEqual(kept['quick_check']['ok'], ['P3'])
             self.assertEqual([r['item'] for r in kept['quick_check']['reject']], ['P4'])
 
+    def test_a_later_answer_about_an_item_is_the_one_kept(self):
+        # 2.1.0: a look again (judge-look-NN) answered P1 and P3 after judge-01; searching P2 again must keep those
+        # later answers, not the first ones, and picks.json must read them so
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d)
+            (pdir / 'broll').mkdir()
+            (pdir / 'broll' / 'judge-01.json').write_text(json.dumps({
+                'picks': [{'item': 'P1', 'pick': None, 'why': 'nothing right'}, {'item': 'P2', 'pick': 'C1'}],
+                'quick_check': {'ok': ['P3']}}), encoding='utf-8')
+            (pdir / 'broll' / 'judge-look-01.json').write_text(json.dumps({
+                'picks': [{'item': 'P1', 'pick': 'C5', 'in': 1.0, 'out': 4.0, 'sure': True}],
+                'quick_check': {'reject': [{'item': 'P3', 'why': 'wrong film'}]}}), encoding='utf-8')
+            kept = broll.kept_answers(pdir, {'P1', 'P3'})
+            self.assertEqual([(p['item'], p['pick']) for p in kept['picks']], [('P1', 'C5')])
+            self.assertEqual(kept['quick_check']['ok'], [])
+            self.assertEqual([r['item'] for r in kept['quick_check']['reject']], ['P3'])
+            for f in (pdir / 'broll').glob('judge-*.json'):
+                f.unlink()
+            (pdir / 'broll' / 'judge-00-kept.json').write_text(json.dumps({   # an older kept file: both answers
+                'picks': [{'item': 'P1', 'pick': None}, {'item': 'P1', 'pick': 'C5', 'sure': True}]}), encoding='utf-8')
+            picks = broll.merge_picks(pdir)
+            self.assertEqual([(p['item'], p['pick']) for p in picks['picks']], [('P1', 'C5')])
+
 
 class LoneWord(unittest.TestCase):
     # "jung jeeti." | removed take "Ek main" | "To," (no length, as the speech model gave it) | 2.8 s | "Ek main"
