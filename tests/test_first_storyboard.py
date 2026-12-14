@@ -458,5 +458,25 @@ class PileClipIsOneFrame(unittest.TestCase):
         self.assertEqual(asked, [2.2, 9.2])            # each clip's one frame, not 2.0 + 2.4 = 4.4 s into the trailer
 
 
+class HookListsOnlyItsLines(unittest.TestCase):
+    """2.1.0 (the owner's final storyboard): the hook's beat listed the line before it, whose last word ends a moment
+    after the hook starts; it isn't heard there, so it isn't listed."""
+
+    def test_the_line_before_the_hook_is_not_listed_in_it(self):
+        words = [{'w': w} for w in ('Before', 'hook.', 'Yaar', 'listen', 'to', 'this.', 'After.')]
+        line = lambda n, ws, a, b: ({'n': n}, ws, a, b)   # noqa: E731
+        rows = [line(5, [0, 1], 6.0, 10.075),           # ends 0.075 s inside the hook
+                line(6, [2], 10.1, 10.3),               # a short line, all of it in the hook
+                line(7, [3, 4, 5], 10.3, 18.9),
+                line(8, [6], 19.0, 22.0)]
+        tl = {'duration': 30.0, 'fps': '25', 'tracks': {'V2': []}, 'cold_open': {'t0': 10.0, 't1': 19.0}}
+        evs = [(0.0, 'Cold open', ['cold_open']), (25.0, 'a zoom', ['Z1'])]
+        with mock.patch.object(sb, '_rows', return_value=(words, rows)), \
+                mock.patch.object(sb, 'events', return_value=evs):
+            bs = sb.beats(Path('.'), tl)
+        hook = next(b for b in bs if 'cold_open' in b['ids'])
+        self.assertEqual([ln for ln, _ in hook['script']], ['L6', 'L7'])
+
+
 if __name__ == '__main__':
     unittest.main()

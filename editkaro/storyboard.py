@@ -406,9 +406,10 @@ def beats(pdir, timeline):
         b['line'] = f"L{r[0]['n']}" if r else None
         if 'tv_break' in b['ids']:                      # 2.1.0: every line said until the next beat, in full
             b['script'], b['words'], b['line'] = [], '', None
-        elif 'cold_open' in b['ids'] and co:
+        elif 'cold_open' in b['ids'] and co:            # 2.1.0: a line in the hook only when it is heard there (the
+            a0, a1 = float(co['t0']), float(co['t1'])   # line before can end a moment after the hook starts)
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
-                           if x[3] > co['t0'] + 0.05 and x[2] < co['t1'] - 0.05]
+                           if min(x[3], a1) - max(x[2], a0) > min(0.25, (x[3] - x[2]) / 2)]
         else:
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
