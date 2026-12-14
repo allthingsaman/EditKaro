@@ -102,6 +102,8 @@ DEFAULT_SETTINGS = {
     # 2.0.0 (learning from your edit in Resolve)
     'learn': True,               # remind you to save your finished timeline (Workspace > Scripts > EditKaro save my
                                  # edit) so `learn` can offer rules from your changes; false: no reminders
+    'my_channels': [],           # 2.0.0: your channels (links, @handles): a reference clip from them is never sent to
+                                 # Gemini (refclip; a file on this computer never is either)
     # 0.8.0
     'burn_captions': 'vertical',  # captions burned into preview.mp4: "vertical" (vertical videos only) | true | false;
                                   # the .srt files are always written

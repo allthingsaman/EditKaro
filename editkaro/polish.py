@@ -347,6 +347,9 @@ def make_input(pdir, quiet=False):
         out.insert(-1, row)
     from .graphics import input_line                    # 2.0.0: the moving graphics this computer can draw
     out.insert(-1, input_line())
+    from .refclip import lines as reference_lines       # 2.0.0: a moment he pointed at, and what to copy from it
+    for row in reference_lines(pdir, 'polish'):
+        out.insert(-1, row)
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
         extra = [f'{p} {fmt_ts(x)} {w[:50]}' for x, y, p, w in v2 if a - 0.2 <= x < b + 0.2]

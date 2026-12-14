@@ -20,6 +20,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "my colours: from my logo" / "from my room" / "accent #E63946" | `python run.py colours <project> --pick logo` / `--pick room` / `--accent "#E63946"` (2.0.0; kept for the brand) |
 | "words on screen in Hinglish" / "in English" / "in Hindi" | `python run.py brief <project> --screen-text hinglish` / `english` / `hindi` (2.0.0; kept for every video; "for this video only": add `--this-video`) |
 | "Hanuman: https://...", "links: ..." | project.json `"references"`: `[{"for": "Hanuman", "url": "..."}]` |
+| "this video, 0:45-1:20: copy its motion graphics" (a link, or a video on his computer) | 2.0.0: `python run.py refclip <project> <link or file> --from 0:45 --to 1:20 --notes "<his words>"` (after the project exists; in the background: it downloads only that stretch; add `--mine` when he says it is his own video). It prints the notes; Gemini watched it unless the notes say "not described yet": then look at its sheet (`refclip/R1/sheet-1.jpg`, a few pictures) and write `refclip/R1/claude.json` (the same keys: summary, copy, graphics, text_style, colours, sounds, music, pace, layout, transitions, cannot), then `refclip <project> --check R1`. The plan's `reference` says what the edit copies |
+| "use its colours" | `python run.py colours <project> --pick reference --this-video` (2.0.0; without `--this-video`: for the brand, only when he says so) |
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45) |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
@@ -93,6 +95,9 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
   behind-the-scenes clips, or real movie scenes?", "Fast and punchy, or relaxed?"
 - `marks`: changes to the reader's line marks (`{"line": "L34", "mark": "sarcasm", "note": "..."}`, or `"none"`),
   from his answers.
+- `reference` (2.0.0, needed when he gave a reference clip: `python run.py refclip <project>` shows its notes): one
+  sentence, at most 200 letters, what this edit copies from it, in his words ("Titles slide in on a yellow bar with a
+  whoosh, a zoom on every punchline, like your clip"). Only what EditKaro can make (its notes say what it can't).
 ```
 python run.py brief <project> --check    # until no PROBLEM; it prints the plan message
 ```

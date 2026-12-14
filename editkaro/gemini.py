@@ -185,12 +185,22 @@ def parse_json(text):
         raise GeminiError(f'the answer is not valid JSON ({e})') from None
 
 
-def ask(video, prompt, schema, k=None, m=None):
+def video_part(video, fps=None):
+    """The Interactions API's video part; fps (2.0.0): pictures a second Google looks at (its default is 1; up to 24),
+    the docs' "processing": {"type": "static", "fps": ...} (read 14 December 2026)."""
+    part = {'type': 'video', **video}
+    if fps:
+        part['processing'] = {'type': 'static', 'fps': round(min(24.0, max(0.1, float(fps))), 2)}
+    return part
+
+
+def ask(video, prompt, schema, k=None, m=None, fps=None):
     """One question about one video -> its JSON answer. video: {'uri': ..., 'mime_type': ...}. The Interactions API
-    first; generateContent if that call shape is refused (not when the key is, or Google is busy: the caller decides)."""
+    first; generateContent if that call shape is refused (not when the key is, or Google is busy: the caller decides).
+    fps: pictures a second (video_part)."""
     m = m or model()
     body = {'model': m, 'store': False,
-            'input': [{'type': 'text', 'text': prompt}, {'type': 'video', **video}],
+            'input': [{'type': 'text', 'text': prompt}, video_part(video, fps)],
             'response_format': {'type': 'text', 'mime_type': 'application/json', 'schema': schema}}
     try:
         return parse_json(text_of(_call('POST', f'{API}/v1beta/interactions', body, k=k)))
@@ -199,6 +209,8 @@ def ask(video, prompt, schema, k=None, m=None):
             raise
         first = e
     part = {'file_data': {'file_uri': video['uri'], **({'mime_type': video['mime_type']} if video.get('mime_type') else {})}}
+    if fps:
+        part['videoMetadata'] = {'fps': video_part(video, fps)['processing']['fps']}
     body = {'contents': [{'parts': [part, {'text': prompt + '\n\nAnswer with JSON only, in this shape: '
                                             + json.dumps(schema)}]}],
             'generationConfig': {'responseMimeType': 'application/json'}}
@@ -309,6 +321,47 @@ def map_schema(moods, shots):
             'required': ['stretches']}
 
 
+def with_keys(once, youtube_s=0, info=None):
+    """once(key, model) -> its answer, asked patiently: Google busy, the same key waits and asks again (BUSY_WAITS),
+    then the second model; a key whose free limit is used up (or that Google refuses) rests and the next key goes on.
+    youtube_s: seconds of YouTube by link this question costs (a key without that much left today is skipped).
+    info (a dict): gets 'model', the model that answered. Raises GeminiError."""
+    from . import assets
+
+    def patient(k):
+        busy = None
+        for m in [x for x in (model(), busy_model()) if x]:
+            for wait in BUSY_WAITS + (None,):
+                try:
+                    ans = once(k, m)
+                    if info is not None:
+                        info['model'] = m
+                    return ans
+                except GeminiError as e:
+                    if e.kind != 'busy':
+                        raise
+                    busy = e
+                    if wait is None:
+                        break
+                    time.sleep(wait)
+        raise busy
+
+    last = None
+    for k in assets.keys_now('gemini'):           # the keys in their order; one whose free limit is used up rests
+        if youtube_s and youtube_s > youtube_left(k):
+            last = GeminiError("today's free YouTube hours are used up")
+            continue
+        try:
+            return patient(k)
+        except GeminiError as e:
+            if e.kind not in REST_KINDS:
+                raise
+            with LOCK:
+                assets.rest_key('gemini', k, rest_for(e.kind))
+            last = e
+    raise last or GeminiError("every Gemini key's free limit is used up for now")
+
+
 def map_source(aid, names=(), moods=(), shots=(), dur=None, info=None):
     """Gemini's map of one internet video -> [{'start', 'end', 'who', 'what', 'mood', 'shot', 'bad'}]. Raises
     GeminiError (the caller falls back to Claude's sheets). dur: the video's length, when the index lacks it. info
@@ -333,40 +386,7 @@ def map_source(aid, names=(), moods=(), shots=(), dur=None, info=None):
         finally:
             forget(f['name'], k=k)
 
-    def patient(k):                               # Google busy: wait and ask again (same key), then the second model
-        busy = None
-        for m in [x for x in (model(), busy_model()) if x]:
-            for wait in BUSY_WAITS + (None,):
-                try:
-                    ans = once(k, m)
-                    if info is not None:
-                        info['model'] = m
-                    return ans
-                except GeminiError as e:
-                    if e.kind != 'busy':
-                        raise
-                    busy = e
-                    if wait is None:
-                        break
-                    time.sleep(wait)
-        raise busy
-
-    got, last = None, None
-    for k in assets.keys_now('gemini'):           # the keys in their order; one whose free limit is used up rests
-        if yt and dur > youtube_left(k):
-            last = GeminiError("today's free YouTube hours are used up")
-            continue
-        try:
-            got = patient(k)
-            break
-        except GeminiError as e:
-            if e.kind not in REST_KINDS:
-                raise
-            with LOCK:
-                assets.rest_key('gemini', k, rest_for(e.kind))
-            last = e
-    if got is None:
-        raise last or GeminiError("every Gemini key's free limit is used up for now")
+    got = with_keys(once, youtube_s=dur if yt else 0, info=info)
     st = got.get('stretches') if isinstance(got, dict) else None
     if not isinstance(st, list) or not st:
         raise GeminiError('the map is empty')

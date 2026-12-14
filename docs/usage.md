@@ -21,6 +21,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
 | "no Gemini" · "set up Gemini" | 1.5.0: Gemini doesn't map this video's B-roll sources · Claude tells you where keys.json is, and you paste your Gemini key into it yourself |
 | "no gesture effects" | 1.6.0: code doesn't look at your face and hands for this video (no heart, thumbs up or laugh marks, no effect suggestions from them) |
+| "this video, 0:45-1:20: copy its motion graphics" (a link, or a video on your computer) | 2.0.0: a reference clip: only that stretch is downloaded, code measures it (cuts, zooms, colours, sounds), Gemini watches it and writes what to copy (never your own videos); the plan says what it copies, the B-roll planner and polish follow it (`refclip`) |
+| "use its colours" | 2.0.0: the reference clip's colours for this video's text pop-ups and graphics (`colours <project> --pick reference --this-video`) |
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
@@ -419,6 +421,7 @@ python run.py colours <project>                    # the colours this video gets
 python run.py colours <project> --suggest          # three choices drawn over a picture of your video:
                                                    # from your logo, from your room, EditKaro's own
 python run.py colours <project> --pick room        # keep one (logo / room / editkaro) for the video's brand
+python run.py colours <project> --pick reference   # 2.0.0: the colours of your reference clip (refclip, below)
 python run.py colours <project> --accent "#E63946" # your own (also --background, --text, --accent2)
 ```
 "From your room" takes the colours of the room you record in (you are left out), so the text looks like part of your
@@ -496,6 +499,34 @@ before the B-roll search, the downloads and the polish (the expensive part). You
 opening (as `storyboard --pick` did) and keeps your words; the B-roll planner and polish then read **THE PLAN** and each
 line's `{mark}` first. A plan changed after your yes counts again only after a new yes. Settings `"plan_first": false`
 (or "no plan, just edit"): the directions and openings below, as before.
+
+### refclip: a moment of another video to copy from (2.0.0)
+```
+python run.py refclip <project> <link> --from 0:45 --to 1:20 --notes "copy its motion graphics"
+python run.py refclip <project> <file> --from 0:45 --to 1:20 --notes "..."   # a video on your computer
+python run.py refclip <project>                    # this video's reference clips and their notes
+python run.py refclip <project> --again R1         # Gemini watches it again (it was busy, or a key was added)
+python run.py refclip <project> --drop R1          # forget one
+```
+Tell Claude "this video, 0:45-1:20: copy its motion graphics". The style card measures whole channels; this is one
+moment you point at. Only that stretch is downloaded (up to 720p, into `refclip/R1/`). Code measures it: how often
+the picture changes, the shortest shot, zooms and moves, its colours, how loud it is, the music and the sound effects
+with their seconds, and draws a sheet of its pictures. Then Gemini watches the stretch (the small file is sent and
+deleted from Google's side right after; up to 4 pictures a second, so quick graphics are seen) and writes what to copy,
+your notes first: the graphics (matched to EditKaro's twelve kinds where one fits), the colours, how the words on
+screen look, the sounds and when they fall, the music, the pace, where the speaker and the pictures sit, the
+transitions, and what EditKaro can't make (3D, hand-drawn animation).
+
+Where the notes go: the plan you approve says in one line what the edit copies from it ("From your reference clip:
+..."); the B-roll planner (the pace, where pictures sit) and polish (graphics, words, sounds, zooms) read them before
+the style card's amounts: your pick for this video comes before the channels' average. Its colours go to your pop-ups
+only when you say so ("use its colours": `colours <project> --pick reference`, `--this-video` for this video only;
+a set that would be hard to read is swapped for a readable one drawn from the clip's colours).
+
+**Never your own videos:** a video on your computer is never sent (it may be yours): code measures it and Claude looks
+at its pictures. The same for a link from your own channel (settings `"my_channels"`) or one you call yours
+(`--mine`). With Gemini off ("no Gemini", `"gemini": false`) or busy, the same: code and Claude's look. No reference
+given: nothing changes.
 
 ### critic: a fresh look at the edit before you see it (1.4.0)
 ```
@@ -676,6 +707,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
 | `learn` | `true` | 2.0.0: `final` and the Resolve messages remind you to save your finished timeline (Workspace > Scripts > EditKaro save my edit) so `learn` can offer rules from your changes. `false`: no reminders (the script and `learn` still work) |
+| `my_channels` | `[]` | 2.0.0: your channels (links or @handles, e.g. `["https://www.youtube.com/@yourname"]`): a reference clip (`refclip`) from them is never sent to Gemini |
 | `cleanup` | `"keep_edit"` | 0.12.0: the clean-up Claude suggests after your export: `"keep_edit"` or `"all"` (it always asks first) |
 | `resolve_clean_voice` | `true` | 0.14.0: when Resolve reads your original files (Windows, Mac, `--originals`), the voice track (A1) plays a noisy recording's cleaned voice (`resolve/media/voice-part-NN.wav`, linked to its picture); `false`: the recording's own sound there (as before). On Linux the edit copies carry the cleaned voice either way |
 | `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |

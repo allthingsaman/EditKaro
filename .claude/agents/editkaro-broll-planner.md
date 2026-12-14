@@ -23,6 +23,9 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
 - `THE PLAN` (1.3.0, when he approved one): what the video is, its mood, how much of his face, how each kind of line
   is shown, the effects, where clips come from, and his own answers. **It comes first**, before the style card and the
   playbook's amounts: follow it point by point;
+- `REFERENCE` (2.0.0, when he pointed at a moment of another video to copy from): what to copy, its pace and where its
+  pictures sit (full screen, beside him, a corner). After THE PLAN, before the style card's amounts: place clips its
+  way (its layout, how long a picture stays) as far as his video allows; the face rules still hold;
 - `MARKS` and a `{mark}` at the end of a line (the reader's, approved with the plan): `{scene: ...}` that exact scene
   for the whole line; `{intro: ...}` a clip in the video's mood, the name on screen; `{setup}` / `{punchline}` / 
   `{sarcasm}` his face stays (a small corner picture at most, never full screen over the punchline); `{sincere}` his

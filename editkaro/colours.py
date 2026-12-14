@@ -6,6 +6,7 @@
                                                    from your room (the recording's background), EditKaro's own
                                                    -> output/<project>/colours/choices.png (look at it)
     python run.py colours <project> --pick logo    keep one of them (logo / room / editkaro) for the video's brand
+    python run.py colours <project> --pick reference   2.0.0: the colours of your reference clip (refclip)
     python run.py colours <project> --accent "#FFD60A" [--background ...] [--text ...] [--accent2 ...]
                                                    your own colours (#RRGGBB) for the video's brand
     add --this-video to --pick or to your own colours: for this video only (project.json), not the brand
@@ -421,7 +422,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project', nargs='?')
     ap.add_argument('--suggest', action='store_true', help='three choices: from your logo, your room, EditKaro\'s own')
-    ap.add_argument('--pick', choices=('logo', 'room', 'editkaro'), help='keep one of the suggested choices')
+    ap.add_argument('--pick', choices=('logo', 'room', 'editkaro', 'reference'),
+                    help='keep one of the suggested choices (2.0.0: reference, from your reference clip)')
     for r in ROLES:
         ap.add_argument(f'--{r}', help=f'your {r} colour, #RRGGBB')
     ap.add_argument('--this-video', action='store_true', help='keep them for this video only, not the brand')
@@ -453,7 +455,14 @@ def main():
               f'{b["name"] if b else "(none: this video only)"}; --this-video for this video only)')
         return
     if a.pick or own:
-        if a.pick:
+        if a.pick == 'reference':                         # 2.0.0: the colours of the moment you pointed at
+            from .refclip import palette as ref_palette
+            got, why = ref_palette(pdir)
+            if not got:
+                raise SystemExit(f'{why}: python run.py refclip {pdir.name} <link> --from ... --to ... first')
+            print(f'from {why}')
+            own = {**got, **own}
+        elif a.pick:
             sug = load_json(pdir / 'colours' / 'choices.json') or suggestions(pdir, b)
             if not sug.get(a.pick):
                 raise SystemExit(f'there is no "{a.pick}" choice for this video: python run.py colours '

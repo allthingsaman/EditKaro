@@ -359,6 +359,9 @@ def plan_input(pdir, quiet=False):
         head.insert(-1, marks_line())
     for row in instruction_lines(spoken_instructions(pdir, timeline, words, lines), SHOW_TYPES):
         head.insert(-1, row)
+    from .refclip import lines as reference_lines       # 2.0.0: a moment he pointed at: its pace and layout
+    for row in reference_lines(pdir, 'broll'):
+        head.insert(-1, row)
     ordered = your_files(pdir)['ordered']
     if ordered:
         from .common import probe

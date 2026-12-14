@@ -115,6 +115,26 @@ guide (`docs/ideas-from-ai-editor-guide-2.md`) and the 9.5 score, built before d
   script run by Resolve's own Lua against a stand-in Resolve). Checked on doom-team's own Resolve files: nothing changed gives no change at all (112
   clips, the cold open, the blurred copies and the moved passage), and a 1 s cut, 3 deleted sounds and every title
   0.3 s earlier are found exactly.
+- **A reference clip with notes** (`python run.py refclip <project> <link> --from 0:45 --to 1:20 --notes "copy its
+  motion graphics"`): one moment of another video you point at. Only that stretch is downloaded (up to 720p); code
+  measures it (how often the picture changes, the shortest shot, zooms and moves, its colours and a readable set of
+  four, how loud it is, the music and the sound effects with their seconds) and draws a sheet of its pictures; Gemini
+  watches the stretch (the small file, deleted from Google's side after; up to 4 pictures a second so quick graphics are
+  seen) and writes what to copy, your notes first: the graphics in EditKaro's kinds, the colours, the look of the
+  words, the sounds and when they fall, the music, the pace, the layout, the transitions, what can't be made. The plan
+  says in one line what it copies (brief.json `"reference"`, needed when there is a reference); the B-roll planner and
+  polish read REFERENCE lines before the style card's amounts; `colours <project> --pick reference` takes its colours,
+  only on your word. Never your own videos: a file on this computer, a link from your channel (new setting
+  `"my_channels"`) or `--mine` is measured by code and looked at by Claude, never sent; the same with Gemini off or busy.
+  Why a file and not the YouTube link with a stretch: such a link no longer has its sound cut (a reported bug), and code
+  needs the file anyway (`docs/research.md` section 29). `gemini.py`: the patient asking and the keys in turn are one
+  function now (`with_keys`), and a question can ask for more pictures a second (`fps`). New file: `editkaro/refclip.py`.
+  Tried for real on 35 s of a public editing tutorial (a channel card, a thumbnail, words popping in, red light flashes):
+  Gemini's seconds matched the pictures within a second, and its colour codes come without the # (mended now). Code
+  heard none of the soft pops or the quiet music under the voice, so the notes say what code can't hear.
+- Tests: `tests/test_refclip.py` (7: a file measured and drawn, never sent; Gemini watching the stretch's file at 4
+  pictures a second and deleting it; his own channel, `--mine`, Gemini off, refused; the answer tidied; the plan's
+  reference line; the colours from it).
 
 ## 1.6.1 (2026-12-13): the examples made neutral before the big test
 The owner's go: "yes, commit it and swap the old examples". Phase 5 edits the test video (doom-team) again in a fresh

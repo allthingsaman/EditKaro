@@ -116,6 +116,12 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   word) and, when a sound fits, a sound anchored on the **first word after** the punchline (a sound starts on its
   word, at most 0.1 s early: ClipKaro's timing; `"align": "peak"` only for a whoosh or a riser that builds into its
   word); a `{list_item}` its number as text; the plan's `effects` where it says. The playbook's rules 29-35.
+- **REFERENCE lines** (2.0.0, when he pointed at a moment of another video to copy: `refclip`): his pick for this
+  video, after THE PLAN and before the style card's amounts. Copy what its `copy` points say, in EditKaro's own
+  means: its graphics as the nearest kind (each `graphic ... (kind)`), its sounds where they fall against the words or
+  the graphic ("a whoosh as each title enters"), its pace (cuts, zooms) as far as his recording allows, the look of its
+  words in the pop-ups' text. Its colours only when he said "use its colours" (`colours --pick reference`); what it
+  says EditKaro can't make is left out, never faked. "Only measured": look at its sheet (`refclip/R1/sheet-1.jpg`).
 - **INSTRUCTIONS** (a block in the input, when the owner told the editor something while recording: "yahan zoom
   karo", "screen pe likh dena 50 crore", "add a sound here"): do each one at that place (anchor on the line after it,
   or before it when it points back), even beyond the card's rate; the text exactly as asked. Skip one only when it is

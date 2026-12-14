@@ -1362,3 +1362,48 @@ Sources: [Resolve API: TimelineItem](https://wheheohu.github.io/bmd_doc/ResolveA
 [a Resolve MCP server's notes on external scripting](https://github.com/samuelgursky/davinci-resolve-mcp),
 [forum: what OTIO and FCPXML carry](https://forum.blackmagicdesign.com/viewtopic.php?p=1151748) (search summaries and
 pages read, 13 Dec 2026).
+
+## 29. A reference clip with notes (2.0.0, 14 Dec 2026)
+
+The owner's ask (the AI-editing guide's idea, `docs/ideas-from-ai-editor-guide-2.md`): "this video, 0:45-1:20: copy its
+motion graphics". The style card measures whole channels; this is one moment, and what to copy from it.
+
+**Gemini's video docs, read again (14 Dec 2026).** Clipping and the pictures a second work in the default ("static")
+processing only: in the Interactions API a `processing` object on the video part, `{"type": "static", "start_offset":
+"45s", "end_offset": "80s", "fps": 4}` (offsets as strings ending in "s"; fps from just above 0 up to 24, Google's
+default 1); in generateContent the same as `videoMetadata` (`startOffset`, `endOffset`, `fps`). Clipping is shown on a
+YouTube link and on an uploaded file. Low detail is 66 tokens a picture, the default 258; sound 32 tokens a second.
+
+**Why the stretch is downloaded and sent as a file, not the YouTube link with a stretch:** a bug report on Google's forum
+(19 Aug 2026, closed in November without an answer) says a YouTube link with a stretch still has its pictures cut but no
+longer its sound: the whole video's sound is billed and heard. For a reference, the sounds and their timing are half
+of what to copy, so a clipped link can't be trusted. The stretch is downloaded anyway for code to measure (yt-dlp
+`--download-sections`, as `assets.piece` does), and the Files API clips nothing by itself: the file *is* the stretch.
+It is deleted from Google's side right after, and costs none of the free YouTube hours.
+
+**Pictures a second:** quick graphics (a title that slides in within 0.3 s, a pop) fall between Google's default one
+picture a second. EditKaro asks for up to 4 a second on a short stretch, at most 160 pictures (about 41,000 tokens at the
+default detail, free on the free tier): 35 s -> 4, 60 s -> 2.7, 3 minutes -> 0.9, never under 0.5.
+
+**What code measures, Gemini doesn't have to guess:** the cuts and the shortest shot (PySceneDetect, as the style card),
+zooms and moves per shot (the style card's `motion`), the colours (k-means in Lab, as `colours`, with a readable set of
+four drawn the same way as the room's), how loud it is (ffmpeg's EBU R128), the music and the sound effects with their
+seconds (YAMNet on the mix: an effect under a voice can be missed, so it is said so). Gemini's answer is a JSON schema:
+what to copy (his notes first), every graphic with its second, kind (EditKaro's twelve kinds or "other"), colours, how
+it moves and its sound; the look of the words; four colours for a pop-up; the sounds; the music; the pace; the layout;
+the transitions; what can't be copied. The answer is tidied (unknown keys out, colour codes checked, a kind EditKaro
+lacks -> other).
+
+**Never his own videos** (as 1.5.0): a file on this computer is never sent (it may be his), nor a link from his channel
+(settings `"my_channels"`) or one he calls his (`--mine`); then, and when Gemini is off or busy, code measures it and
+Claude looks at its picture sheet and writes the same notes (`claude.json`).
+
+**Where the notes go:** the plan he approves says in one line what it copies (brief.json `"reference"`, required when
+he gave a reference); the B-roll planner (pace, layout) and polish (graphics, words, sounds, zooms) get REFERENCE lines
+after the plan and before the style card's amounts; the colours only on his word (`colours --pick reference`).
+
+Sources: [Gemini video understanding](https://aistudio.google.com/docs/video-understanding) (the Interactions and the
+generateContent pages), [forum: clipping YouTube links no longer clips the sound](https://discuss.ai.google.dev/t/videometadata-clipping-on-youtube-urls-no-longer-clips-audio-frames-still-clipped-20x-token-inflation-on-long-videos/178970),
+[forum: the Interactions API, static processing and fps](https://discuss.ai.google.dev/t/http-400-with-gemini-3-8-flash-interactions-api-inline-video-static-processing-and-fps-4/190982),
+[Google Cloud: video understanding](https://docs.cloud.google.com/gemini/platform/models/capabilities/video-understanding)
+(search summaries and pages read, 14 Dec 2026).

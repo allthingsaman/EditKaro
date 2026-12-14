@@ -29,7 +29,8 @@ MAX_QUESTIONS = 2
 MAX_UNSURE = 3
 MAX_HOW = 5
 # he reads the plan in about a minute (about 15 lines): the first test plan was 4,600 letters on 29 lines
-LIMITS = {'understood': 260, 'direction': 170, 'opening': 130, 'how': 160, 'effect': 100, 'where': 120, 'question': 150}
+LIMITS = {'understood': 260, 'direction': 170, 'opening': 130, 'how': 160, 'effect': 100, 'where': 120, 'question': 150,
+          'reference': 200}
 MAX_EFFECTS = 4
 SHOWN_SOURCES = 6                 # more are kept for the planners, and named in one line
 MAX_MESSAGE = 2200
@@ -125,7 +126,7 @@ def check(pdir, brief=None, quiet=False):
             problems.append(f"marks {m.get('line')}: mark must be one of {', '.join(MARKS)} or none")
     text = ' '.join(str(x) for x in [brief.get('understood'), d.get('name'), d.get('what'), *how,
                                      *(u.get('question') for u in unsure), *(q.get('q') for q in qs),
-                                     *(e.get('what') for e in brief.get('effects') or [])]).lower()
+                                     *(e.get('what') for e in brief.get('effects') or []), brief.get('reference')]).lower()
     for j in JARGON:
         if j in text:
             problems.append(f'"{j}": an editor\'s word; say it in plain words (the owner is a creator, not an editor)')
@@ -146,6 +147,11 @@ def check(pdir, brief=None, quiet=False):
         short(x.get('where'), LIMITS['where'], f"where to look for {x.get('who')}")
     for u in unsure:
         short(u.get('question'), LIMITS['question'], f"the question at {u.get('line')}")
+    from .refclip import refs                            # 2.0.0: he pointed at a moment to copy: the plan says what
+    if refs(pdir) and not str(brief.get('reference') or '').strip():
+        problems.append('"reference" is missing: he gave a reference clip (python run.py refclip '
+                        f'{Path(pdir).name}): say in a sentence what this edit copies from it')
+    short(brief.get('reference'), LIMITS['reference'], '"reference"')
     if not problems and len(message(brief, words, info)) > MAX_MESSAGE:
         problems.append(f'the plan is {len(message(brief, words, info))} letters: at most {MAX_MESSAGE} (about 15 lines), '
                         'please: fewer, shorter points')
@@ -204,6 +210,8 @@ def message(brief, words, info):
     if brief.get('face_share'):
         L.append(f"- Your face on screen about {round(brief['face_share'] * 100):.0f} % of the time.")
     L += [f'- {h}' for h in brief.get('how') or []]
+    if str(brief.get('reference') or '').strip():
+        L.append(f"- From your reference clip: {brief['reference'].strip()}")
     fx = brief.get('effects') or []
     if fx:
         L.append('- Effects: ' + '; '.join(f"{e['what']} at {_at(info, e['line'])}" + (f" ({e['why']})" if e.get('why') else '')
@@ -251,6 +259,8 @@ def plan_lines(pdir):
            f"playbook's defaults): {b['understood'].strip()} Mood: {b.get('mood')}."
            + (f" His face on screen about {round(b['face_share'] * 100):.0f} % of the time." if b.get('face_share') else '')]
     out += [f'  - {h}' for h in b.get('how') or []]
+    if b.get('reference'):
+        out.append(f"  - from his reference clip (REFERENCE below): {b['reference']}")
     for e in b.get('effects') or []:
         out.append(f"  - effect: {e.get('what')} at {e.get('line')}" + (f" ({e['why']})" if e.get('why') else ''))
     for s in b.get('sources') or []:

@@ -113,7 +113,12 @@ it" brings it back, about 2 hours). Built in this order, each part tested and in
    test video** (the owner, 13 Dec): his changes to the earlier doom-team edit are not a reference to learn from.
    EditKaro learns from his later edits instead (what he asks for while an edit is made, and his own changes in
    Resolve), first from the test's new edit, where only real patterns count and small changes are left alone.
-8. **A reference clip with notes** (5 above), through Gemini.
+8. **A reference clip with notes** (5 above), through Gemini. **Built**: `refclip` (`docs/usage.md`, "refclip"; why
+   this way: `docs/research.md` section 29): only the stretch downloaded, measured by code, watched by Gemini as a small
+   file (up to 4 pictures a second), never his own videos; the plan says what it copies, polish and the B-roll planner
+   follow it, `colours --pick reference` on his word. Off: no reference, nothing changes; "no Gemini": code and
+   Claude's look. Tried on a public tutorial's 35 s opening: Gemini's seconds for its cards, its words and its light
+   flashes matched the pictures within a second.
 9. Tests and docs; then the big test in a fresh window; then version 2.0.0 (the owner, 13 Dec: the next stable
    version is 2.0, after every phase and the test).
 
