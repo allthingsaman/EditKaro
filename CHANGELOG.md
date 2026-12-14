@@ -44,7 +44,9 @@ and the pile").
   patterns or his "always", each with his yes; a default for everyone only on his word.
 - A pile's style now reaches the placed clips too (`broll --place` copied only the straight wall's).
 - The storyboards draw a ring's or a pile's photos as the edit shows them: every photo landed so far stays on screen
-  (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands.
+  (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands. The
+  cold open's beat shows the hook's own look (`"ring_style_cold_open"`: photos at the edges, his face seen), as the
+  edit plays it (found by the owner on the first sample: "in this scene my face is important too").
 - Tests: `tests/test_first_storyboard.py` (the sketch, the beats and every line, the cold open and the TV beep, the
   name, the page server's safety and his saved answers).
 

@@ -195,6 +195,28 @@ class FirstStoryboard(unittest.TestCase):
         him = (abs(px[:, :, 0] - 32) < 25) & (abs(px[:, :, 1] - 96) < 25) & (abs(px[:, :, 2] - 192) < 25)
         self.assertLess(him.mean(), 0.02)                                    # the whole screen is photos by then
 
+    def test_the_hook_shows_its_own_ring_with_his_face_seen(self):
+        import numpy as np
+        from PIL import Image
+        plan = json.loads((self.pdir / 'plan.json').read_text())
+        for it in plan['items']:
+            if it.get('layout') == 'ring':
+                it['ring_style_cold_open'] = 'edge'                   # "in the hook my face is important too"
+        (self.pdir / 'plan.json').write_text(json.dumps(plan))
+        tl = self.sketched()
+        self.assertTrue(all(v.get('box_cold_open') and not v['box_cold_open'].get('pile')
+                            for v in tl['tracks']['V2'] if v.get('ring')))
+        tl['cold_open'] = {'lines': ['L10', 'L11'], 't0': 45.0, 't1': 55.0, 'say': 'Line number 10 says'}
+        (self.pdir / 'timeline.json').write_text(json.dumps(tl))
+        bs = self.build()
+        self.assertGreater(bs[0]['still_t'], 45.6)                        # when the ring's last photo is on
+
+        def him(n):
+            px = np.asarray(Image.open(self.pdir / 'storyboard' / 'first' / f'B{n:03d}.jpg').convert('RGB')).astype(int)
+            return ((abs(px[:, :, 0] - 32) < 25) & (abs(px[:, :, 1] - 96) < 25) & (abs(px[:, :, 2] - 192) < 25)).mean()
+        self.assertGreater(him(1), 0.3)                                    # the hook: photos at the edges, him seen
+        self.assertLess(him(next(b['n'] for b in bs if 'P10' in b['ids'])), 0.02)   # in its place: the pile
+
     def test_the_cold_open_and_the_tv_beep_are_beats_of_their_own(self):
         from PIL import Image
         tl = self.sketched()

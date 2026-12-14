@@ -391,6 +391,11 @@ def beats(pdir, timeline):
         out.append({'t': round(t, 3), 'what': [text], 'ids': [i for i in ids if i]})
         if 'cold_open' in ids:                          # its still and words: the cold open's own moment
             out[-1]['still_t'] = round(float(co['t0']) + min(0.6, (co['t1'] - co['t0']) / 2), 3)
+            fps = rate(timeline['fps'])                 # 2.1.0: a ring in the hook: when its last photo is on
+            lands = [float(Fraction(v['rec_f']) / fps) + 0.15 for v in timeline['tracks'].get('V2') or []
+                     if v.get('ring') and co['t0'] <= float(Fraction(v['rec_f']) / fps) < co['t1']]
+            if lands:
+                out[-1]['still_t'] = round(min(max(lands), float(co['t1']) - 0.05), 3)
     for k, b in enumerate(out):
         b['n'] = k + 1
         b['end'] = round(out[k + 1]['t'] if k + 1 < len(out) else total, 3)
@@ -437,10 +442,11 @@ def _fit(img, W, H, blur_bg=True):
     return bg
 
 
-def still(pdir, timeline, t, cache=None, base_only=False):
+def still(pdir, timeline, t, cache=None, base_only=False, front=False):
     """The planned picture at clean second t: the raw frame (zoomed if a punch-in covers it), the B-roll over it (full
     or in its box), a purple card where a picture is still missing, the text pop-ups and the logo. base_only: the
-    (zoomed) frame of you alone (1.4.0: the critic finds your face under a pop-up)."""
+    (zoomed) frame of you alone (1.4.0: the critic finds your face under a pop-up). front: the cold open's copy in front
+    (2.1.0: a ring there in its own look, "ring_style_cold_open")."""
     from PIL import Image, ImageDraw
     fps = rate(timeline['fps'])
     W0, H0 = int(timeline['width']), int(timeline['height'])
@@ -496,6 +502,8 @@ def still(pdir, timeline, t, cache=None, base_only=False):
         if pic is None:
             continue
         box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
+        if front and it.get('box_cold_open'):
+            box = it['box_cold_open']
         if box and box.get('band'):                     # a vertical video's band (0.9.0)
             bh = max(2, int(H * box['h']))
             img.paste(_fit(pic, W, bh), (0, int(H * box['cy'] - bh / 2)))
@@ -850,7 +858,7 @@ def build(pdir, quiet=False, first=False):
             t = max(t, max(ring_of[i] for i in b['ids'] if i in ring_of))
         if t >= float(timeline['duration']):
             t = max(0.0, float(timeline['duration']) - 0.1)
-        img = still(pdir, timeline, t, cache)
+        img = still(pdir, timeline, t, cache, front='cold_open' in b['ids'])
         if 'tv_break' in b['ids']:
             img = tv_still(timeline, img.width, img.height)
         img.save(sd / f"B{b['n']:03d}.jpg", quality=82)

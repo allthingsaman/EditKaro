@@ -134,6 +134,8 @@ def sketch(pdir, quiet=False):
             v['ring'] = str(it.get('ring') or 'R1')
             if it.get('ring_style') in ('cover', 'pile'):
                 v['ring_style'] = it['ring_style']
+            if it.get('ring_style_cold_open'):          # the hook keeps its own look, as broll.place does
+                v['ring_style_cold_open'] = it['ring_style_cold_open']
         timeline['tracks']['V2'].append(v)
     rings = {}
     for v in timeline['tracks']['V2']:
@@ -141,6 +143,10 @@ def sketch(pdir, quiet=False):
             rings.setdefault(v['ring'], []).append(v)
     for group in rings.values():
         style = next((s for s in ('pile', 'cover') if any(v.get('ring_style') == s for v in group)), 'edge')
+        front = next((v['ring_style_cold_open'] for v in group if v.get('ring_style_cold_open')), None)
+        if front and front != style:
+            for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], front)):
+                v['box_cold_open'] = box
         for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], style)):
             v['box'] = box
             if box.get('w', box.get('scale', 1)) * timeline['width'] > box.get('h', box.get('scale', 1)) * timeline['height']:
