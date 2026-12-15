@@ -89,7 +89,7 @@ KINDS = {
                 'what': 'a band sweeps across the lower part with a new part\'s name'},
     'behind': {'dur': 3.0, 'range': (2.0, 6.0), 'place': 'behind', 'lead': 0.3, 'matte': True,
                'data': {'text': 'RAVAN', 'size': 320, 'maxw': 0.9}, 'words': {'text': 16}, 'need': ('text',),
-               'opts': (), 'sounds': ((0.25, 'whoosh'),),
+               'opts': ('stack',), 'sounds': ((0.25, 'whoosh'),),
                'what': 'big words behind his head (he stays in front): a part\'s or the video\'s big word'},
 }
 AREA = {'bottom_centre': 'bottom', 'bottom_side': 'bottom', 'band': 'bottom', 'side_middle': 'side',
@@ -453,6 +453,10 @@ def check(plan, total=None, covered=None):
             problems.append(f'{name}: only a topic tag stays "until" a place (others: "dur")')
         if it.get('side') is not None and it['side'] not in ('left', 'right'):
             problems.append(f'{name}: "side" must be "left" or "right"')
+        if it.get('stack') is not None and not isinstance(it['stack'], bool):     # 2.1.0: one word a line
+            problems.append(f'{name}: "stack" must be true or false (true: each word on its own line, touching)')
+        elif it.get('stack') and 'stack' not in K['opts']:
+            problems.append(f'{name}: only words behind his head can "stack"')
         if kind == 'mark':
             w = it.get('where')
             if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1

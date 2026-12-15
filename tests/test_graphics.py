@@ -426,6 +426,19 @@ class WordsBehindHisHead(unittest.TestCase):
                                                     'at': {'t': 2.0}}]}, 60.0, lambda a, b: 1.0)
         self.assertTrue(problems and 'B-roll covers him' in problems[0])
 
+    def test_two_words_stacked_one_a_line(self):
+        """2.1.0 (the owner: one word a line, "attached", RAM above LAKSHMAN): "stack" puts each word of
+        the words behind his head on its own line, the lines touching; only that kind, and only true or false."""
+        _, problems, _ = checked([g('G01', 'behind', 'L1', 'w2', words={'text': 'RAM LAKSHMAN'}, stack=True)])
+        self.assertEqual(problems, [])
+        _, problems, _ = checked([g('G01', 'behind', 'L1', 'w2', words={'text': 'RAM LAKSHMAN'}, stack='yes')])
+        self.assertTrue(problems and 'true or false' in problems[0])
+        _, problems, _ = checked([g('G02', 'title', 'L1', 'w2', words={'title': 'RAM LAKSHMAN'}, stack=True)])
+        self.assertTrue(any('only words behind his head' in p for p in problems))
+        self.assertIn('stack', graphics.KINDS['behind']['opts'])          # it reaches the page's data (D.stack)
+        page = (Path(graphics.__file__).parent.parent / 'assets' / 'graphics' / 'behind.html').read_text(encoding='utf-8')
+        self.assertIn('D.stack', page)
+
     def test_built_onto_v6_with_its_colour(self):
         import numpy as np
         with tempfile.TemporaryDirectory() as d, \

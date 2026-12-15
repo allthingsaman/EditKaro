@@ -26,11 +26,33 @@ const D = {{DATA}};
 const U = EK.U;
 const word = document.getElementById("word");
 word.style.color = D.fill || "{{TEXT}}";
-const letters = EK.split(word, D.text);
+// 2.1.0 (the owner: one word a line, "attached"): D.stack puts each word on its own line, the lines touching
+const stacked = !!D.stack && /\s/.test(String(D.text).trim());
+let letters = [];
+if (stacked) {
+  word.textContent = "";
+  word.style.textAlign = "center";
+  word.style.lineHeight = "0.78";
+  String(D.text).trim().split(/\s+/).forEach(function (w) {
+    const line = document.createElement("div");
+    word.appendChild(line);
+    EK.split(line, w).forEach(function (s) { letters.push(s); });
+  });
+} else {
+  letters = EK.split(word, D.text);
+}
 
 function build() {
-  EK.fit(word, D.maxw, D.size, 90);
+  let s = EK.fit(word, D.maxw, D.size, 90);
+  while (stacked && word.getBoundingClientRect().height > 0.42 * EK.H && s > 90) {   // the block at most 42 % high
+    s -= 4;
+    word.style.fontSize = s * U + "px";
+  }
   const at = EK.place(word, D);
+  if (stacked) {                    // the lowest word where one line would sit (across the top of his head)
+    const lines = word.children.length;
+    at.top = Math.max(60 * U, at.top - at.height * (lines - 1) / (2 * lines));
+  }
   gsap.set(word, { x: at.left, y: at.top });
   const each = Math.min(0.05, 0.45 / Math.max(1, letters.length));
   const tl = gsap.timeline({ paused: true });

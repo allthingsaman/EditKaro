@@ -42,6 +42,10 @@ and the pile").
   asks for in the chat (the plan, either storyboard, after Resolve) goes with the line it was about into the project's
   corrections (never on GitHub), read by the learning round with his studio and Resolve changes; rules only from
   patterns or his "always", each with his yes; a default for everyone only on his word.
+- **Words behind his head on two lines** (`"stack": true` on a `behind` graphic; the owner, 15 Dec: one word a line,
+  "attached", RAM above LAKSHMAN): each word on its own line, centred, the lines touching, the lowest word where one line would
+  sit (across the top of his head), the block at most 42 % of the picture high. Only that kind; not true or false: a
+  PROBLEM. Without it, one line as before.
 - A pile's style now reaches the placed clips too (`broll --place` copied only the straight wall's).
 - The storyboards draw a ring's or a pile's photos as the edit shows them: every photo landed so far stays on screen
   (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands. The
