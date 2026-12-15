@@ -457,6 +457,8 @@ def check(plan, total=None, covered=None):
             problems.append(f'{name}: "stack" must be true or false (true: each word on its own line, touching)')
         elif it.get('stack') and 'stack' not in K['opts']:
             problems.append(f'{name}: only words behind his head can "stack"')
+        if it.get('hook') is not None and not isinstance(it['hook'], bool):      # 2.1.0: kept out of the cold open
+            problems.append(f'{name}: "hook" must be true or false (false: not shown in the cold open at the start)')
         if kind == 'mark':
             w = it.get('where')
             if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1
@@ -705,6 +707,8 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
                 **place(kind, item, face, W, H, logo_corner, any(a < f1 and f0 < b for a, b in low))}
         out = root / gid
         used.add(gid)
+        # 2.1.0 (the owner: "remove the #4 ... because this is hook"): "hook": false keeps it out of the cold open
+        no_hook = {'hook': False} if g.get('hook') is False else {}
         own = g.get('colour')                           # 2.1.0 (the owner: big words in a costume's colour): one graphic
         g_colours = colours                             # in its own colour: the words behind his head, else its accent
         if own:
@@ -738,7 +742,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             add_media(mid, got['still'], 'still')
             timeline['tracks']['V6'].append({'media': mid, 'src_in': 0.0, 'src_out': round(hold_f / f, 6),
                                              'rec_f': still_f, 'len_f': hold_f, 'kind': 'graphic', 'id': gid,
-                                             'graphic': kind, 'label': f'{gid} {kind} (held)'})
+                                             'graphic': kind, 'label': f'{gid} {kind} (held)', **no_hook})
             runs.append(('out', got['out'], still_f + hold_f))
             cached = got.get('cached')
         else:
@@ -753,7 +757,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
                       frames_first=run['first'], frames_last=run['last'])
             timeline['tracks']['V6'].append({'media': mid, 'src_in': 0.0, 'src_out': round(run['frames'] / f, 6),
                                              'rec_f': at_f, 'len_f': run['frames'], 'kind': 'graphic', 'id': gid,
-                                             'graphic': kind,
+                                             'graphic': kind, **no_hook,
                                              'label': f'{gid} {kind}' + (f' ({part})' if part else '')})
         for j, (off, mood) in enumerate(K['sounds'], 1):
             if off < t1 - t0 - 0.3:

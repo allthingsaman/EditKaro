@@ -46,6 +46,9 @@ and the pile").
   "attached", RAM above LAKSHMAN): each word on its own line, centred, the lines touching, the lowest word where one line would
   sit (across the top of his head), the block at most 42 % of the picture high. Only that kind; not true or false: a
   PROBLEM. Without it, one line as before.
+- **A graphic kept out of the hook** (`"hook": false` on a graphic; the owner, 15 Dec: "remove the #4 ... because this
+  is hook"): the cold open at the start leaves that graphic and its sounds out; later it plays as before. Not true or
+  false: a PROBLEM. Without it, the cold open replays everything in its stretch, as before.
 - A pile's style now reaches the placed clips too (`broll --place` copied only the straight wall's).
 - The storyboards draw a ring's or a pile's photos as the edit shows them: every photo landed so far stays on screen
   (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands. The

@@ -529,7 +529,7 @@ def with_cold_open(timeline):
         for it in items:
             a, b = it['rec_f'], it['rec_f'] + it['len_f']
             x, y = max(a, f0), min(b, f1)
-            if y > x:
+            if y > x and it.get('hook') is not False:   # 2.1.0: a graphic marked "hook": false stays out of it
                 new = copy.deepcopy(it)
                 new.update(rec_f=x - f0, len_f=y - x, rec_in=round(sec(x - f0), 6), cold_open=True)
                 if is_still(it):

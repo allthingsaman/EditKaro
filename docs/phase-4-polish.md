@@ -613,6 +613,10 @@ the engine and why it was chosen: `docs/research.md`, section 25).
 - **Two lines** (2.1.0, the owner: one word a line, "attached"): `"stack": true` on words behind his head puts
   each word on its own line, centred, the lines touching ("RAM" above "LAKSHMAN"); the lowest word sits where one line
   would, the block is at most 42 % of the picture high. The way back: take the line out (one line).
+- **Not in the hook** (2.1.0, the owner: a "#4" badge showed in the cold open, where he isn't naming his pick yet):
+  `"hook": false` on a graphic keeps it, and its sounds, out of the cold open at the start; it still plays where it
+  belongs later. A cold open replays everything on screen in its stretch, so a graphic that starts just before the
+  hook's first line runs into it. Not true or false: a PROBLEM. The way back: take the line out.
 - **One graphic in its own colour** (2.1.0, the owner: big words in the colour of a character's costume): `"colour":
   "#2E5E3A"` on a graphic, only when he asks for a colour. Words behind his head are drawn in it (the wall isn't
   looked at); any other kind uses it as its accent (the badge, the bar, the button), its other colours stay the

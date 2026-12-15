@@ -354,6 +354,23 @@ class SixthLook(unittest.TestCase):
         self.assertEqual(out['voice_levels'][0]['f0'], 375)                     # the voice turned down: moved too
         self.assertEqual(out['frames'], 425)
 
+    def test_a_graphic_marked_hook_false_stays_out_of_the_cold_open(self):
+        from editkaro import graphics, timeline as tlm
+        t = tl(3)
+        t['cold_open'] = {'f0': 100, 'f1': 200, 'len_f': 100, 't0': 4.0, 't1': 8.0}
+        t['tracks']['V6'] = [{'media': 'g1', 'src_in': 0.0, 'src_out': 3.4, 'rec_f': 80, 'len_f': 85, 'id': 'G04',
+                              'kind': 'graphic', 'hook': False},                   # a pick's badge running into the hook
+                             {'media': 'g2', 'src_in': 0.0, 'src_out': 2.0, 'rec_f': 150, 'len_f': 50, 'id': 'G05',
+                              'kind': 'graphic'}]
+        t['tracks']['A3'] = [{'media': 's1', 'src_in': 0.0, 'src_out': 0.5, 'rec_f': 120, 'len_f': 12, 'id': 'G04-s1',
+                              'hook': False}]
+        out = tlm.with_cold_open(t)
+        self.assertEqual([x['id'] for x in out['tracks']['V6']], ['G05', 'G04', 'G05'])   # G04 only later, as it was
+        self.assertEqual(out['tracks']['V6'][1]['rec_f'], 180)
+        self.assertEqual(len(out['tracks']['A3']), 1)                                # its sound too
+        plan = {'graphics': [{'id': 'G04', 'kind': 'rank', 'words': {'number': '#4', 'name': 'Sita'}, 'hook': 'no'}]}
+        self.assertTrue(any('"hook" must be true or false' in p for p in graphics.check(plan)[0]))
+
     def test_a_tail_elsewhere_in_the_recording_is_its_own_clip(self):
         from editkaro import timeline as tlm
         t = tl(3)

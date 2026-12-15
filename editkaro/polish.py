@@ -1515,6 +1515,7 @@ def build(pdir, quiet=False):
     speech = speech_spans(words, timeline)
     low = [(Fraction(v['f0']) / fps, Fraction(v['f1']) / fps) for v in levels if v['db'] <= VOICE_DUCK_FREE]
     speech = [(a, b) for a, b in speech if not any(x <= (a + b) / 2 <= y for x, y in low)]   # 1.1.3: voice turned down
+    no_hook = {str(g.get('id')) for g in plan.get('graphics') or [] if g.get('hook') is False}  # 2.1.0: its sounds too
     for k, cue in enumerate(placed, 1):
         wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav", speech)
         mid = f"sfx-{cue['id']}"
@@ -1525,7 +1526,8 @@ def build(pdir, quiet=False):
                                          'label': f"{cue['id']} {cue['mood']}" + (', drop' if cue.get('drop') else ''),
                                          'source': Path(cue['path']).name,
                                          **({'drop': cue['drop']} if cue.get('drop') else {}),
-                                         **({'vary': cue['vary']} if cue.get('vary') else {})})
+                                         **({'vary': cue['vary']} if cue.get('vary') else {}),
+                                         **({'hook': False} if str(cue['id']).rsplit('-s', 1)[0] in no_hook else {})})
     skipped = n_cues - len(placed) - len(thinned) - len(in_gap) - len(over)
     varied = sum(1 for q in placed if q.get('vary'))
     report.append(f"sound effects: {len(placed)} on A3" + (f' ({skipped} skipped: no sound of that mood, or too close)' if skipped else '')
