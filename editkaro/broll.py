@@ -13,7 +13,7 @@ fitting covers it; jokes get GIF slots; nothing is ever guessed.
        (Claude: editkaro-asset-judge helpers -> broll/judge-NN.json, joined into picks.json)
     python run.py broll <project> --place     fetch the chosen pieces at full quality, lay them on V2, markers,
                                               todo.md, credits.md; then render and export as usual
-    python run.py broll --library [--clean]   the asset library: size, items; remove expired / over the limit
+    python run.py broll --library [--clean]   the asset library (python run.py library); remove expired / over the limit
 
 Items are tied to words (a line and the words said), not seconds, so after a change to the clean cut
 (`keep`, `remove`, `cut`) `broll <project> --place` puts everything back in place with no new search.
@@ -1065,6 +1065,7 @@ def search_all(pdir, quiet=False, again=None):
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
+    backup_library()                                     # 010: a copy before the search changes the library
     film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
@@ -1353,11 +1354,10 @@ WTW, WTH = 160, 90         # ... one frame
 def whole_tiles(c, max_s=None):
     """[(start, end)] of every shot of a candidate's whole source (a long shot in steps), or None when the source is
     longer than max_s (WHOLE_MAX_S) or its shots aren't known."""
-    from . import assets
+    from . import assets, library
     max_s = WHOLE_MAX_S if max_s is None else max_s
-    a = assets.index()['assets'].get(c.get('asset')) or {}
-    fr = load_json(assets.library() / a['folder'] / 'frames.json') if a.get('folder') else None
-    shots = (fr or {}).get('shots') or []
+    a = assets.asset(c.get('asset'))
+    shots = library.shots(c['asset']) if a.get('folder') else []      # 010: kept in the library's database
     if not shots or shots[-1][1] > max_s:
         return None
     out = []
@@ -1995,6 +1995,7 @@ def place(pdir, quiet=False):
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
+    backup_library()                                     # 010: a copy before --place adds its uses
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     picks = merge_picks(pdir)
     timeline = load_json(pdir / 'timeline.json')
@@ -2365,16 +2366,24 @@ def write_candidates(pdir, items, guess):
 
 
 def library_report(clean_it=False):
-    from . import assets
-    ix = assets.index()
+    """broll --library [--clean]: 010: what the library holds is `python run.py library` (this is the same)."""
+    from . import assets, library
     if clean_it:
         gone = assets.clean()
-        print(f'-> removed {len(gone)} item(s)')
-    by = {}
-    for a in ix['assets'].values():
-        by[a.get('source', '?')] = by.get(a.get('source', '?'), 0) + 1
-    print(f"asset library: {assets.library()}  {assets.size_gb():.2f} GB, "
-          + ', '.join(f'{v} {k}' for k, v in sorted(by.items())))
+        print(f'-> removed the files of {len(gone)} item(s) (what was learned about them stays in the library)')
+    library.report()
+
+
+def backup_library():
+    """010: a copy of the library's database before a `broll` step changes it (the search, --place; the last 5
+    kept). A copy that can't be made (a full disk) is said, never a stop."""
+    from . import library
+    try:
+        library.backup()
+    except library.NotInTests:
+        raise
+    except Exception as e:                       # (a full disk, sqlite3.Error)
+        print(f'   ! no copy of the B-roll library this time ({e}); the edit goes on', flush=True)
 
 
 def research_inputs(pdir, again=False):
@@ -2407,7 +2416,7 @@ def main():
                     help='1.5.0: the researchers\' inputs (with --check: check their answers; with --again: new inputs)')
     ap.add_argument('--check', action='store_true', help='check plan.json')
     ap.add_argument('--place', action='store_true', help='lay the chosen B-roll on V2, markers, todo.md, credits.md')
-    ap.add_argument('--library', action='store_true', help='the asset library: size and items')
+    ap.add_argument('--library', action='store_true', help='the asset library (python run.py library)')
     ap.add_argument('--clean', action='store_true', help='--library: remove expired and over-the-limit items')
     ap.add_argument('--again', nargs='?', const='all', metavar='P6,P8',
                     help='search these items again (all without a list); the judges then look again')

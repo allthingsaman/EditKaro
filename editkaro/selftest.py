@@ -22,6 +22,7 @@ def main():
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
     os.environ.setdefault('EDITKARO_PREFERENCES', 'off')        # 2.1.0: nor your CLAUDE.local.md (no such file = no block)
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
+    os.environ.setdefault('EDITKARO_LIBRARY', 'off')            # 010: ... nor your B-roll library (a test opening it fails)
     if a.full:
         os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader
@@ -51,6 +52,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_critic.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_critic_hears.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_research.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_library.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gestures.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_colours.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_graphics.py', top_level_dir=str(ROOT)))

@@ -128,6 +128,7 @@ a cloud folder) into the same places, if you have them:
 | which channels your style card measured (needed only to update the card) | `styles/movie-review/sources.json` |
 | your music, sound effects, logo and outro | `music/`, `sounds/`, `brand/` in the EditKaro folder, or the same folders in ClipKaro's folder (clone ClipKaro next to EditKaro first) |
 | your YouTube login file | `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder (or export it again: [user-guide.md](user-guide.md), "YouTube asks you to sign in") |
+| the B-roll library's memory (010): what EditKaro learned about every clip and picture it found, and where each video used it | `library.db` in EditKaro's cache folder (`~/.cache/editkaro`; a few MB). Copy it while EditKaro isn't running. The downloads beside it (`assets/`, GB) may stay behind: a clip is downloaded again when a new search finds it |
 
 Finished projects in `output/` don't need to move. Start an unfinished one again from its raw video on the new
 computer (its notes point at the old computer's files).
@@ -251,7 +252,7 @@ python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model 
 |---|---|---|
 | EditKaro's private parts | `.venv` inside EditKaro | about 1 GB, about 3 GB with an NVIDIA card |
 | Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 0.6-3 GB |
-| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it) | 16 MB and up |
+| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/` | 16 MB and up |
 | Your projects | `output/` inside EditKaro | a few hundred MB per video (on Linux plus the edit copies: tens of GB per hour of video) |
 
 ## Updating

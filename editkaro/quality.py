@@ -110,8 +110,7 @@ def measure(video):
 def of(asset_id, video, height=None):
     """The quality of a source, measured once and kept in the asset index (with its height when given)."""
     from . import assets
-    ix = assets.index()
-    a = ix['assets'].get(asset_id) or {}
+    a = assets.asset(asset_id)
     if 'quality' in a and (height is None or a.get('height')):
         return {**a['quality'], 'height': a.get('height')}
     q = measure(video) if video and Path(video).exists() else {}

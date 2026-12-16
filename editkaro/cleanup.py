@@ -9,7 +9,8 @@
   * saved videos (clean.mp4, preview.mp4, the studio's and A/B tests' videos), the check sound, listening tests,
     left-over work folders;
   * your export from Resolve, once the upload video is made from it (final/<project>-final.mov);
-  * the B-roll downloads only this video uses (shared ones stay; the asset library forgets the deleted ones).
+  * the B-roll downloads only this video uses (shared ones stay; 010: the library keeps what it learned about the
+    deleted ones: where they came from, their moments, where they were used).
   It keeps the plan files (a few MB: transcript, decisions, timeline, B-roll and polish plans, the Resolve files, the
   cleaned voice), so the edit can be built again later: `export --make-copies` makes the copies again; B-roll is
   downloaded again if it is still online.
@@ -250,7 +251,6 @@ def run(pdir, how, quiet=False):
     lib = assets.library().resolve()
     finals = [real(p) for what, p in keep if what == 'your final video']
     freed, left = 0, []
-    ix = assets.index()
     for what, p, s, aid in gone:
         p = Path(p)
         inside = p.parent.resolve() / p.name if is_link(p) else p.resolve()
@@ -258,12 +258,9 @@ def run(pdir, how, quiet=False):
             continue                                       # (never anything outside the project and the library)
         if any(f == inside or within(f, inside) for f in finals):
             continue                                       # 1.0.0: never the final video, nor a folder holding it
-        got, stays = remove(p)
-        freed += got
+        got, stays = remove(p)                             # 010: a B-roll download's record, map and uses stay in
+        freed += got                                       # the library (a later video fetches it again)
         left += stays
-        if aid and aid in ix.get('assets', {}) and not stays:
-            del ix['assets'][aid]                          # the library forgets it (a new search downloads it again)
-    assets.save_index(ix)
     project = load_json(pdir / 'project.json', {}) or {}
     project.setdefault('cleaned', []).append({'how': how, 'at': datetime.now().isoformat(timespec='seconds'),
                                               'freed': freed, **({'left': len(left)} if left else {})})

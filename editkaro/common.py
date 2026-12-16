@@ -53,6 +53,8 @@ DEFAULT_SETTINGS = {
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop
     'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
+    'library_db': '',            # 010: the B-roll library's database ('' = ~/.cache/editkaro/library.db, next to the
+                                 # downloads folder; what was learned about every clip, kept when its files go)
     'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the
                                  # EditKaro folder, else in ClipKaro's); used only when YouTube asks
     # Phase 4 (polish)

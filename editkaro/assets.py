@@ -4,10 +4,11 @@ Where things come from (docs/assets-and-copyright.md): YouTube (official trailer
 films you name), Wikimedia Commons (public-domain and openly licensed pictures), TMDB (posters and film stills,
 with your free key), Pexels and Pixabay (stock video, with your free keys), and your own meme folder.
 
-The library (`~/.cache/editkaro/assets`, or settings.json "asset_library"): index.json with every asset's
-source, title, licence and where it was used; one folder per source (yt/<id>/, wikimedia/, tmdb/<id>/, pexels/,
-pixabay/, mine/). Search copies are small (360p) and deleted once their frames are fingerprinted; the pieces used
-on the timeline are fetched at full quality with 2 s handles. Never committed, never uploaded.
+The downloads (`~/.cache/editkaro/assets`, or settings.json "asset_library"): one folder per source (yt/<id>/,
+wikimedia/, tmdb/<id>/, pexels/, pixabay/, mine/). Search copies are small (360p); the pieces used on the timeline
+are fetched at full quality with 2 s handles. Never committed, never uploaded. 010: every asset's record (source,
+title, licence, where it was used), its map and its shots live in the library's database next to it
+(`~/.cache/editkaro/library.db`, library.py); index() / remember() / save_index() read and write it there.
 
 API keys live in a private file outside git: ~/.cache/editkaro/keys.json ({"tmdb": "...", "pexels": "...",
 "pixabay": "..."}); a source without its key is simply skipped. 1.5.0: a service may have several keys (free keys
@@ -50,21 +51,28 @@ def library():
 
 
 def index():
-    return load_json(library() / 'index.json', {}) or {'version': 1, 'assets': {}}
+    """{'version': 1, 'assets': {id: record with its 'used' list}}, as index.json had it. 010: from the library's
+    database (library.py); a fresh copy each time: change it, then give it to save_index()."""
+    from . import library as libdb
+    return libdb.index()
 
 
 def save_index(ix):
-    save_json(library() / 'index.json', ix)
+    """Changed and new records kept, new uses added. 010: a record left out is never deleted (library.forget())."""
+    from . import library as libdb
+    libdb.save_all(ix)
 
 
 def remember(asset_id, **info):
-    ix = index()
-    a = ix['assets'].setdefault(asset_id, {})
-    a.update({k: v for k, v in info.items() if v is not None})
-    a.setdefault('fetched', datetime.date.today().isoformat())
-    a.setdefault('used', [])
-    save_index(ix)
-    return a
+    """A source's record with these fields added or changed (None leaves one as it is) -> the record."""
+    from . import library as libdb
+    return libdb.remember(asset_id, info)
+
+
+def asset(asset_id):
+    """One record ({} when the library doesn't know it): a quick look, without the whole index."""
+    from . import library as libdb
+    return libdb.get(asset_id) or {}
 
 
 def keys():
@@ -767,8 +775,11 @@ def size_gb():
 
 
 def clean(limit_gb=None, now=None):
-    """Remove expired items, then the oldest unused ones while the library is over its size limit (never one
-    used by a project). -> [removed asset ids]."""
+    """Remove expired items (a site's terms: TMDB's 6 months, Pixabay's day: the file and its record), then the
+    files of the oldest unused ones while the library is over its size limit (never one used by a project). 010:
+    what was learned about those stays in the library (a later video fetches them again). -> [asset ids whose files
+    were removed]."""
+    from . import library as libdb
     limit = float(limit_gb if limit_gb is not None else settings().get('asset_cache_gb', 30))
     ix = index()
     gone = []
@@ -777,17 +788,17 @@ def clean(limit_gb=None, now=None):
         if a.get('expires') and a['expires'] < today and not a.get('in_use'):
             _remove(a)
             gone.append(aid)
+            libdb.forget(aid)                       # the one way a record goes: the site's terms
             del ix['assets'][aid]
     if size_gb() > limit:
         for aid, a in sorted(ix['assets'].items(), key=lambda kv: kv[1].get('fetched', '')):
-            if a.get('in_use') or a.get('used'):
+            if a.get('in_use') or a.get('used') or not (a.get('folder') or a.get('file')) \
+                    or not libdb.on_disk(library(), a):
                 continue
             _remove(a)
             gone.append(aid)
-            del ix['assets'][aid]
             if size_gb() <= limit:
                 break
-    save_index(ix)
     return gone
 
 

@@ -340,7 +340,13 @@ waits in `resolve/candidates.otio` (the judge's own choice and trim), with a pur
 why the judge wasn't sure. A new search (`--again`) renumbers the candidates, so it removes the old answers and the
 judges look again; a search that finds nothing new keeps them.
 
-### 2.9 The asset library index (`~/.cache/editkaro/assets/index.json`)
+### 2.9 The asset library's records (010: in `~/.cache/editkaro/library.db`)
+
+Until 2.1.0 these records were `~/.cache/editkaro/assets/index.json`. Since task 010 they live in the library's
+database (`editkaro/library.py`, SQLite): one row per source with its whole record as below (`sources.data`), its
+shots, its map's stretches as `moments`, and its uses as `uses` (the same place used again the same day is one use).
+`assets.index()` still gives this shape, so every step reads it as before. `python run.py library --to-json` writes
+`index.json` (and each source's `map.json`) from the database again.
 
 ```json
 {
@@ -636,8 +642,9 @@ already knows of it. One `editkaro-broll-researcher` helper per file (with web s
 `broll --research --check` names any problem (a search page instead of a video, a place of another subject, too many
 links). The search then builds each subject's **pool** (sources mapped for an earlier video, the researcher's links,
 its YouTube searches; at most 6 new sources for `variety`, 3 for `exact`, 2 for `brief`) and searches it for every
-place of the subject, next to the official videos. Every pool source gets a **map** (`<source folder>/map.json` in
-the asset library: `{"by", "made", "stretches": [{"a", "b", "who", "what", "mood", "shot", "bad"}]}`): Gemini makes
+place of the subject, next to the official videos. Every pool source gets a **map** (in the asset library: `{"by",
+"made", "stretches": [{"a", "b", "who", "what", "mood", "shot", "bad"}]}`; until 2.1.0 `<source folder>/map.json`,
+since 010 the source's `moments` in `library.db`, kept when the source's files are deleted): Gemini makes
 it when keys.json has `"gemini"` (`gemini.py`: a YouTube video by its link, another internet clip as a file; never
 the owner's recordings; times moved to the nearest shot cut), else the judges write it from the source's whole sheet.
 A place gets up to 2 stretches from the maps among its candidates (by the words of what it shows; a light mood under a
@@ -790,19 +797,26 @@ results are fingerprinted and scored; the sheet shows the best 8.
 
 ### 3.9 The asset cache (the asset library)
 
-- **Where:** `~/.cache/editkaro/assets` (Windows: `%LOCALAPPDATA%\editkaro\assets`), or the folder in
+- **Where:** `~/.cache/editkaro/assets` (Windows: `C:\Users\<you>\.cache\editkaro\assets`), or the folder in
   `settings.json` → `"asset_library"`. Shared by all your projects.
-- **Layout:** `index.json` (section 2.9), then one folder per source: `yt/<id>/`, `tmdb/<movie id>/`,
-  `wikimedia/`, `pexels/`, `pixabay/`, `mine/` (fingerprints of your own files only).
+- **Layout:** one folder per source: `yt/<id>/`, `tmdb/<movie id>/`, `wikimedia/`, `pexels/`, `pixabay/`, `mine/`
+  (fingerprints of your own files only).
+- **The records (010):** `~/.cache/editkaro/library.db` (settings `library_db`), next to the downloads folder, never
+  inside it: every source's record (section 2.9), its map, its shots and its uses. Deleting downloads never deletes
+  them; only a site's terms do (the expiry below). `python run.py library` shows what it holds. A copy is made before
+  every B-roll search and `--place` (`library-backups/`, the last 5). The first time, `index.json`, every `map.json` and
+  the shots in `frames.json` move in by themselves; everything is compared before it is kept, and `index.json` stays
+  as it was (also as `index-before-library.json`). Why a database: [research.md](research.md), section 30.
 - **What is kept:** shots, fingerprints and subtitles of every source searched (small); the
   full-quality pieces used. The 360p search copies are deleted once fingerprinted (they can be
   downloaded again if a new piece is needed).
 - **Reuse:** a film already in the library is searched there first, with no download. Your next video
   about the same film costs much less time.
-- **Size limit:** `settings.json` → `"asset_cache_gb"` (default 30). Over the limit, the oldest unused
-  items go first; items used by a project that isn't finished are never removed.
+- **Size limit:** `settings.json` → `"asset_cache_gb"` (default 30). Over the limit, the files of the oldest unused
+  items go first (010: their records stay); items used by a project are never removed.
 - **Expiry:** TMDB items expire 6 months after download (TMDB's terms); Pixabay searches are cached for
-  24 hours (Pixabay's API rules).
+  24 hours (Pixabay's API rules). An expired item goes whole, its file and its record: the one way a record leaves
+  the library.
 - **Privacy:** never committed to git, never uploaded.
 
 ### 3.10 Export: Resolve and the MP4 preview

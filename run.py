@@ -13,6 +13,7 @@
     python run.py refclip <project> <link> --from 0:45 --to 1:20 --notes "..."   a moment to copy from (2.0.0)
     python run.py style <niche> --add <channel>   the style card: how your favourite channels edit (Phase 2)
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
+    python run.py library                      the B-roll library: what it holds, the space, what is missing (010; --to-json)
     python run.py polish <project>             zooms, text, sounds, music, moving graphics (Phase 4; the polish skill)
     python run.py critic <project>             a full edit: a fresh critic checks pictures of the edit before you (1.4.0)
     python run.py storyboard <project> --check   a still of every beat, to approve before Resolve (0.7.0)
@@ -74,6 +75,7 @@ COMMANDS = {
     'gpu': 'editkaro.gpu',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
+    'library': 'editkaro.library',  # 010
     'polish': 'editkaro.polish',
     'studio': 'editkaro.studio',
     'storyboard': 'editkaro.storyboard',

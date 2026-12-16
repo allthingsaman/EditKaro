@@ -70,8 +70,10 @@ its products (that is only public internet footage); every request asks Google n
 
 EditKaro keeps every asset it downloads in its **asset library** (by default `~/.cache/editkaro/assets`,
 or the folder named in `settings.json`), with its source URL, title, licence and where it was used, so
-the same trailer is not downloaded twice. 1.5.0: next to a source, its map (`map.json`: what happens when), so the next
-video about the same person starts with it. The library is never committed to git or uploaded anywhere.
+the same trailer is not downloaded twice. 1.5.0: a source's map (what happens when), so the next video about the same
+person starts with it. 010: these records live in `~/.cache/editkaro/library.db`, next to the downloads; deleting a
+download keeps its record (where it came from, its licence, its map), so a later video can find it again. The library
+is never committed to git or uploaded anywhere.
 
 API keys are stored in a private file on your computer (never in git, never in the docs). EditKaro asks
 for each key the first time it needs it.
@@ -119,7 +121,8 @@ https://developer.themoviedb.org/docs/faq
   and in the ready-to-paste description block (section 7).
 - **Cache limit:** the terms say you may not cache TMDB information "for longer than 6 months".
   EditKaro's asset library gives every TMDB item an expiry date six months after download and deletes
-  it after that (the next use downloads it again).
+  it after that, its file and its record: the one exception to "the library keeps what it learned" (010). The next
+  use downloads it again.
 
 ### 3.3 Wikimedia Commons
 

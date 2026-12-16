@@ -89,7 +89,7 @@ def allowed(aid):
     """(True, '') when this asset may be sent: it came from the internet (YouTube, X, a web link) and its file sits in
     the asset library; else (False, why)."""
     from . import assets
-    a = assets.index()['assets'].get(aid) or {}
+    a = assets.asset(aid)
     if a.get('source') not in INTERNET:
         return False, 'not an internet source (only B-roll from YouTube, X or a web link is ever sent)'
     if a.get('own'):
@@ -109,7 +109,7 @@ def allowed(aid):
 def video_file(aid):
     """The library copy of an internet clip (x/web: video.mp4; YouTube: the 360p search copy), or None."""
     from . import assets
-    a = assets.index()['assets'].get(aid) or {}
+    a = assets.asset(aid)
     if not a.get('folder'):
         return None
     folder = assets.library() / a['folder']
@@ -386,7 +386,7 @@ def map_source(aid, names=(), moods=(), shots=(), dur=None, info=None):
     ok, why = allowed(aid)
     if not ok:
         raise GeminiError(f'not sent: {why}')
-    a = assets.index()['assets'].get(aid) or {}
+    a = assets.asset(aid)
     prompt, schema = map_prompt(a.get('title') or aid, names, moods, shots), map_schema(moods, shots)
     yt = a.get('source') == 'youtube'
     if yt:

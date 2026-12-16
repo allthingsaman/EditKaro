@@ -1416,3 +1416,38 @@ recommended upload range for H.264 SDR (support.google.com/youtube/answer/172217
 better upload quality, bigger files), kept in his private `settings.local.json`. Not checked here: whether his
 Resolve takes `VideoQuality` as a number and whether it makes it constant or variable; the button logs what Resolve
 says and he checks the Deliver page (`docs/test.md`, "Windows and Resolve fixes").
+
+## 30. The B-roll library's memory: SQLite (010, 16 Dec 2026)
+**The problem.** Everything the B-roll search learned lived in JSON files: `index.json` (771 sources, 652 KB, read
+whole and written whole on every change), a `map.json` next to each mapped source, the shots in `frames.json`. A
+deleted folder took its map with it, a clean-up deleted the records too, and two downloads at once could lose a change.
+
+**The choice: SQLite, with the videos and pictures staying files.** One database file, `~/.cache/editkaro/library.db`,
+next to the downloads folder (never inside it, so deleting the downloads never touches it).
+- SQLite's own guide recommends a database file as an application's file format: one file, safe writes, several
+  programs reading and writing at once (sqlite.org/appfileformat.html, sqlite.org/aff_short.html). WAL mode lets
+  readers go on while one step writes; one transaction per change (`BEGIN IMMEDIATE`: a second writer waits).
+- A December 2026 benchmark (one author's) rewrote a JSON file on every write: 5,000 writes took about 47 s, against
+  well under a second for SQLite in WAL mode (blog.brightcoding.dev, "SQLite vs JSON files: 1 million writes").
+  It is the same pattern as `index.json`.
+- **Nothing to install:** SQLite comes with Python (3.50.4 in EditKaro's `.venv` on the owner's computer, with FTS5
+  for the word search of phase 3). Backups use SQLite's own backup API (safe while the file is used).
+- **No vector database:** at our size (2,666 moments now, perhaps 30,000 after 50 videos) a plain scan with numpy is
+  milliseconds; sqlite-vec would be one more package for nothing (phase 5, only with his yes).
+- **Kept readable:** each record stays whole as JSON in its row (every field, also ones added later), with its main
+  fields copied into columns for searching. `python run.py library --to-json` writes `index.json` and the maps again.
+- **The database stays closed between steps** (opened for each look or change, then closed): on Windows a file held
+  open can't be deleted or copied, and a test's temporary folder must be removable.
+
+**Checked on a copy of his library's JSON files (no videos), 16 Dec 2026:** the move brought in 771 sources, 168 uses
+(the 2,075 use records were 168 places, each repeated by every `--place` run), 50 maps with 2,666 moments and 327 shot
+lists, compared field by field before it was kept. The old code (JSON) and the new (database) gave the same answers
+for every record, map, shot list, the whole-source sheets, `library_for` for 58 names and 28 subjects of the test
+video's plan, and the researchers' "already in the library" lines. Faster too: a map 3 ms (was 8), finding a person's
+mapped sources 0.2 s (was 2.8), the whole index the same (9 ms).
+
+Sources: [SQLite as an application file format](https://sqlite.org/appfileformat.html),
+[the short version](https://sqlite.org/aff_short.html), [WAL](https://sqlite.org/wal.html),
+[SQLite vs JSON files benchmark](https://www.blog.brightcoding.dev/2026/12/11/sqlite-vs-json-files-1-million-writes-benchmark),
+[hybrid search with SQLite](https://simonwillison.net/2024/Oct/4/hybrid-full-text-search-and-vector-search-with-sqlite/)
+(read 16 Dec 2026, for the spec of task 010).

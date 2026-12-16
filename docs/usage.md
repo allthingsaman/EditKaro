@@ -334,8 +334,21 @@ python run.py broll <project> --place    # the chosen pieces at full quality on 
                                          #   (1.2.0: NOTE face first: a minute over 60 % clips, 10 s of clips in a row)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
-python run.py broll --library [--clean]  # the asset library: size; remove expired / over-the-limit items
+python run.py broll --library [--clean]  # the asset library (as `library`); remove expired / over-the-limit items
+python run.py library                    # 010: what the B-roll library holds: sources, moments, people and films,
+                                         #   where they were used, the space, files missing from disk
+python run.py library --to-json          # 010: index.json and the maps written from the library (an older EditKaro
+                                         #   reads them: the way back)
+python run.py library --move --dry       # 010: what the move from index.json and the maps brings in (writes nothing)
 ```
+**010, the B-roll library remembers.** Everything EditKaro learns about a clip, a GIF or a picture it found (where it
+came from, its title and licence, the moments in it, its shots, which video used it where) is kept in one file,
+`~/.cache/editkaro/library.db` (settings `library_db`), next to the downloads folder, not inside it. The videos and
+pictures stay in the downloads folder. Deleting downloads (`cleanup`, `broll --library --clean`, or by hand) deletes
+the files only: what was learned about them stays for every later video. Only a site's own terms remove a record
+(TMDB's pictures after 6 months). The first time it runs, EditKaro moves the old `index.json` and the maps into it by
+itself, compares everything, and keeps `index.json` as it was (and a copy, `index-before-library.json`). A copy of the
+library is made before every B-roll search and `--place` (`library-backups/`, the last 5).
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
 (Wikimedia Commons), a place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIPHY
@@ -722,6 +735,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |
 | `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
+| `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |
 | `brand_folder` | (EditKaro's `brand/`, else ClipKaro's) | Phase 4: `logo.png`, `outro.mp4`, and your fonts in `fonts/` (a `.ttf` or `.otf`; a Bold one is used first) for the text pop-ups, or (1.0.0) one folder per brand with the same inside. Hindi text keeps Poppins when your font has no Hindi letters |
@@ -770,7 +784,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |
 | `logo`, `logo_corner`, `outro` | `true`, `bottom-right`, `true` | Phase 4: your logo (70 % visible) and your outro, when the files exist |
-| `asset_cache_gb` | `30` | the asset library's size limit; over it, the oldest unused items go (`broll --library --clean`) |
+| `asset_cache_gb` | `30` | the asset library's size limit; over it, the files of the oldest unused items go (`broll --library --clean`; 010: what was learned about them stays) |
 | `cookies_file` | `""` | 1.0.0: your YouTube login, for when YouTube asks "confirm you're not a bot" (`""` = a `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder, else in ClipKaro's). Sent only when YouTube asks: [user-guide.md](user-guide.md), "YouTube asks you to sign in" |
 | `brand` | `""` | 1.0.0: your usual brand when the brand folder has several (a folder's name; best in `settings.local.json`). "Brand: name" for one video wins |
 | `logo_shape` | `"circle"` | 1.0.0: a logo whose background fills its square is made round; `"square"` leaves every logo as it is |

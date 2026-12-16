@@ -147,16 +147,13 @@ def subjects(pdir):
 
 
 # ---------------------------------------------------------------- maps (kept in the asset library)
-
-def map_file(aid):
-    from . import assets
-    a = assets.index()['assets'].get(aid) or {}
-    return assets.library() / a['folder'] / 'map.json' if a.get('folder') else None
-
+# 010: a map lives in the library's database (library.py: a source's moments), no longer in map.json next to the
+# source, so it stays when the source's files are deleted. `library --to-json` writes the map.json files again.
 
 def load_map(aid):
-    f = map_file(aid)
-    m = load_json(f) if f and f.exists() else None
+    """{'version', 'by', 'made', 'stretches': [{a, b, who, what, mood, shot, bad}]}, or None."""
+    from . import library
+    m = library.load_map(aid)
     return m if m and m.get('stretches') else None
 
 
@@ -177,10 +174,9 @@ def _secs(v):
 
 
 def _shots(aid):
-    from . import assets
-    a = assets.index()['assets'].get(aid) or {}
-    fr = load_json(assets.library() / a['folder'] / 'frames.json') if a.get('folder') else None
-    return (fr or {}).get('shots') or []
+    """A source's shots (010: kept in the library, also when its frames.json is gone)."""
+    from . import assets, library
+    return library.shots(aid) if assets.asset(aid).get('folder') else []
 
 
 def _snap(t, cuts):
@@ -217,12 +213,13 @@ def clean_stretches(aid, stretches, snap=False):
 
 
 def save_map(aid, stretches, by, snap=False):
-    """Keeps a source's map next to it in the asset library -> the number of stretches kept (0: nothing saved)."""
-    f = map_file(aid)
+    """Keeps a source's map in the library (010: its database; a newer map keeps the old one, not as the latest)
+    -> the number of stretches kept (0: nothing saved)."""
+    from . import assets, library
     st = clean_stretches(aid, stretches, snap=snap)
-    if not f or not st:
+    if not assets.asset(aid).get('folder') or not st:
         return 0
-    save_json(f, {'version': 1, 'by': by, 'made': datetime.date.today().isoformat(), 'stretches': st})
+    library.save_map(aid, st, by, made=datetime.date.today().isoformat())
     return len(st)
 
 
@@ -237,11 +234,14 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
     maps fit this video's places best first (items: the subject's places; the focused test, 13 Dec 2026: ranked by
     how often they name the person, long compilations pushed out the one scene that had every moment), then the ones
     naming the subject most."""
-    from . import assets
+    from . import assets, library
     got = []
-    for aid, a in assets.index()['assets'].items():
+    lib = assets.library()
+    for aid, a in library.mapped():
         if not a.get('folder') or aid.startswith(('giphy:', 'wikimedia:', 'tmdb:')):
             continue
+        if not (lib / a['folder']).is_dir():       # 010 phase 1: as before (its map was in that folder); fetching a
+            continue                               # deleted source again comes with phase 2
         m = load_map(aid)
         if not m:
             continue
@@ -462,7 +462,7 @@ def library_source(aid):
     the owner's link, even when he gave it for an earlier video: his link counts for the video he gave it for (the
     focused test, 13 Dec 2026: a link of one video came back labelled as his in the next)."""
     from . import assets, gemini, moments
-    a = assets.index()['assets'].get(aid) or {}
+    a = assets.asset(aid)
     video = gemini.video_file(aid)
     if not video or not a.get('folder'):
         return None

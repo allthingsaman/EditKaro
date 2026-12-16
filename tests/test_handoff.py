@@ -221,8 +221,10 @@ class CleanUp(unittest.TestCase):
         self.assertTrue((self.pdir / 'timeline.json').exists() and (self.pdir / 'broll' / 'finds.json').exists())
         self.assertFalse((self.lib / 'yt' / 'AAA').exists())
         self.assertTrue((self.lib / 'yt' / 'SHARED').exists())                 # another project uses it
-        ix = json.loads((self.lib / 'index.json').read_text(encoding='utf-8'))
-        self.assertEqual(list(ix['assets']), ['yt:SHARED'])
+        from editkaro import assets                                             # 010: the files go, the record
+        ix = assets.index()                                                     # (where it came from, its uses) stays
+        self.assertEqual(sorted(ix['assets']), ['yt:AAA', 'yt:SHARED'])
+        self.assertEqual(ix['assets']['yt:AAA']['used'], [{'project': 'demo'}])
         tl = json.loads((self.pdir / 'timeline.json').read_text(encoding='utf-8'))
         self.assertIsNone(tl['media']['m1']['edit_copy'])                       # export makes the copies again
         self.assertEqual(json.loads((self.pdir / 'project.json').read_text())['cleaned'][0]['how'], 'keep_edit')
