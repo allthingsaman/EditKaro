@@ -94,3 +94,13 @@ short:
 - **The speed ideas of task 009** (separate, each with its own yes).
 
 ## Result
+- **Phase 1, the database (16 Dec 2026, commit 2193aaa and the docs after it):** `~/.cache/editkaro/library.db`
+  holds every source's record, its map, its shots and its uses; `python run.py library` shows it. Your library moved
+  in by itself and was compared before it was kept: **771 sources, 2,666 moments in 50 maps, 327 shot lists, 168
+  uses** (your 2,075 use records were 168 places, each `--place` had added them again); `index.json` is as it was
+  (also `index-before-library.json`). On a copy of your JSON files the old code and the new gave **the same answers**
+  everywhere (every record, map, shot list, the whole-source sheets, 58 names and 28 subjects of the test video's
+  plan); a person's mapped sources are found in 0.2 s instead of 2.8. A clean-up now deletes files only. Different
+  from the plan: spec.md, "Changes while building", phase 1 (one incident there: the tests of another window moved
+  your library early; undone, then done on purpose). `python run.py test --full` passes. Next: phase 2 (files that
+  come and go).

@@ -110,6 +110,20 @@ class TheMove(Base):
         self.assertFalse((self.lib / library.DB_NAME).exists())
         self.assertFalse((self.lib / 'index-before-library.json').exists())
 
+    def test_a_damaged_map_is_left_out_never_a_stop(self):
+        self.make_json_library()
+        (self.lib / 'yt/ravanlaugh/map.json').write_text('{"stretches": [{"a": 1.0', encoding='utf-8')   # cut short
+        broken = {**MAP, 'stretches': MAP['stretches'] + [{'who': 'Hanuman', 'what': 'no seconds'}]}
+        (self.lib / 'yt/hanumanleap/map.json').write_text(json.dumps(broken), encoding='utf-8')
+        n, problems, files = library.dry_run()
+        self.assertEqual((problems, files['maps that cannot be read']), ([], 1))
+        with mock.patch('builtins.print'):
+            self.assertEqual(len(assets.index()['assets']), 5)
+        self.assertEqual(research.load_map('yt:hanumanleap'), MAP)
+        self.assertIsNone(research.load_map('yt:ravanlaugh'))
+        assets.remember('yt:ravanlaugh', film={'title': 'Ramayan', 'year': 1987}, title=['odd', 'title'])
+        self.assertEqual(assets.asset('yt:ravanlaugh')['title'], ['odd', 'title'])   # kept whole, whatever its kind
+
     def test_a_difference_stops_the_move_and_keeps_nothing(self):
         self.make_json_library()
         with mock.patch.object(library, 'verify', return_value=['yt:hanumanleap: its map differs']):

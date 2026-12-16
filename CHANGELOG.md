@@ -112,6 +112,20 @@ and the pile").
   start, the same idea said twice or a stumble (the groups `takes` finds), and the joins `qa --listen` flagged. Places
   Claude called on purpose, or was unsure of, are left out. A fumble the critic agrees with takes points off "the cut"
   like any other problem. Settings `"critic_hears_cut": false` is the way back. Tests: `tests/test_critic_hears.py`.
+- **The B-roll library remembers, phase 1: one database (vision 010).** Everything learned about a clip, a GIF or a
+  picture found online (its record, its map's moments, its shots, where each video used it) now lives in
+  `~/.cache/editkaro/library.db` (SQLite, Python's own; settings `"library_db"`), next to the downloads folder, never
+  inside it. Deleting downloads (`cleanup`, `broll --library --clean`, by hand) deletes files only: the records, maps
+  and shots stay (before, a clean-up forgot them). Only a site's terms remove a record (TMDB's 6 months, Pixabay's
+  day). The first time, `index.json`, every `map.json` and the shots in `frames.json` move in by themselves and are
+  compared before they are kept; `index.json` stays as it was (and as `index-before-library.json`). His library moved
+  on 16 Dec: 771 sources, 2,666 moments in 50 maps, 327 shot lists, 168 uses (the 2,075 use records were 168 places,
+  repeated by each `--place`). On a copy of his JSON files the old and the new code gave the same answers for every
+  record, map, shot list, the whole-source sheets, the researchers' library lines; finding a person's mapped sources
+  takes 0.2 s (was 2.8). New: `python run.py library` (what it holds: sources, moments, people and films, uses, the
+  space, what is missing from disk), `library --to-json` (the way back: `index.json` and the maps written again),
+  `library --move --dry`. A copy before every search and `--place` (`library-backups/`, the last 5). The tests never
+  open his library (`EDITKARO_LIBRARY=off`, like his keys). Tests: `tests/test_library.py`.
 - **Fixes found during the test edit (14-15 Dec):**
   - One graphic can have its own colour, for example big words in a costume's colour.
   - One Gemini map waits 5 minutes at most.

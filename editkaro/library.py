@@ -235,16 +235,21 @@ def _num(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def _sql(v):
+    """A column's value: text, a number or nothing (anything else as its JSON text: the record itself stays whole)."""
+    return v if v is None or isinstance(v, (str, int, float)) else _dump(v)
+
+
 def _cols(aid, rec):
     plat, _, pid = str(aid).partition(':')
     off = rec.get('official')
-    return {'platform': rec.get('source') or plat, 'platform_id': pid or None, 'url': rec.get('url'),
+    cols = {'platform': rec.get('source') or plat, 'platform_id': pid or None, 'url': rec.get('url'),
             'title': rec.get('title'), 'creator': rec.get('channel') or rec.get('author'),
             'official': None if off is None else int(bool(off)), 'folder': rec.get('folder'), 'file': rec.get('file'),
             'duration': _num(rec.get('duration')), 'best_height': rec.get('height') if isinstance(rec.get('height'), int)
             and not isinstance(rec.get('height'), bool) else None, 'licence': rec.get('licence'),
-            'credit_line': rec.get('credit_line'), 'expires': rec.get('expires'), 'discovered': rec.get('fetched'),
-            'data': _dump(rec)}
+            'credit_line': rec.get('credit_line'), 'expires': rec.get('expires'), 'discovered': rec.get('fetched')}
+    return {**{k: _sql(v) for k, v in cols.items()}, 'data': _dump(rec)}
 
 
 def _put(con, aid, rec):
@@ -356,7 +361,7 @@ def load_map(aid):
 
 def _replace_map(con, aid, stretches, by, made):
     """-> the stretches kept (0: none, or the same map as before). The old ones stay, marked not latest."""
-    st = [s for s in stretches or [] if isinstance(s, dict)]
+    st = _good(stretches)
     if not st:
         return 0
     old = _stretches(con, aid)
@@ -377,7 +382,7 @@ def save_map(aid, stretches, by, made=None):
         if _record(con, aid) is None:
             return 0
         _replace_map(con, aid, stretches, by, made or datetime.date.today().isoformat())
-    return len([s for s in stretches or [] if isinstance(s, dict)])
+    return len(_good(stretches))
 
 
 def mapped():
@@ -434,8 +439,20 @@ def shots(aid):
 
 # ---------------------------------------------------------------- the move from the JSON files
 
-def _map_file(lib, rec):
-    return lib / rec['folder'] / 'map.json' if rec.get('folder') else None
+def _good(stretches):
+    """A map's stretches that have their seconds (a damaged one is left out, never a stop)."""
+    return [s for s in stretches or [] if isinstance(s, dict) and all(
+        isinstance(s.get(k), (int, float)) and not isinstance(s.get(k), bool) for k in ('a', 'b'))]
+
+
+def _file_map(lib, rec):
+    """A source's map.json as the JSON era kept it (None when there is none, or it can't be read)."""
+    mf = lib / rec['folder'] / 'map.json' if rec.get('folder') else None
+    try:
+        m = load_json(mf, None) if mf and mf.exists() else None
+    except (ValueError, OSError):
+        return None
+    return m if isinstance(m, dict) and _good(m.get('stretches')) else None
 
 
 def _bring_in(con, lib, quiet=None, force=False):
@@ -485,12 +502,11 @@ def _import(con, lib):
         n['sources'] += 1
         for u in a.get('used') or []:
             n['uses'] += _add_use(con, aid, u)
-        mf = _map_file(lib, merged)
-        m = load_json(mf, None) if mf and mf.exists() else None
-        if isinstance(m, dict) and m.get('stretches'):
+        m = _file_map(lib, merged)
+        if m:
             _replace_map(con, aid, m['stretches'], m.get('by'), m.get('made'))
             n['maps'] += 1
-            n['moments'] += len([s for s in m['stretches'] if isinstance(s, dict)])
+            n['moments'] += len(_good(m['stretches']))
         n['shots'] += _take_shots(con, aid, merged)    # frames.json, when there, is the truth about the shots
     return n
 
@@ -514,11 +530,10 @@ def verify(con, lib):
         have = {r[0] for r in con.execute('SELECT data FROM uses WHERE source = ?', (aid,))}
         if want - have:
             out.append(f'{aid}: {len(want - have)} use(s) missing')
-        mf = _map_file(lib, rec)
-        m = load_json(mf, None) if mf and mf.exists() else None
-        if isinstance(m, dict) and m.get('stretches'):
+        m = _file_map(lib, rec)
+        if m:
             got = [dict(zip(STRETCH_KEYS, r[:7])) for r in _stretches(con, aid)]
-            if got != [{k: s.get(k) for k in STRETCH_KEYS} for s in m['stretches'] if isinstance(s, dict)]:
+            if got != [{k: s.get(k) for k in STRETCH_KEYS} for s in _good(m['stretches'])]:
                 out.append(f'{aid}: its map differs')
         d = frames_folder(rec)
         fr = load_json(d / 'frames.json', None) if d and (d / 'frames.json').exists() else None
@@ -550,7 +565,10 @@ def dry_run(lib=None):
     folders = {a.get('folder') for a in recs.values() if a.get('folder')}
     for m in lib.rglob('map.json'):
         files['maps'] += 1
-        files['stretches'] += len((load_json(m, {}) or {}).get('stretches') or [])
+        try:
+            files['stretches'] += len((load_json(m, {}) or {}).get('stretches') or [])
+        except (ValueError, OSError, AttributeError):
+            files['maps that cannot be read'] = files.get('maps that cannot be read', 0) + 1
         if m.parent.relative_to(lib).as_posix() not in folders:
             files['maps without a record'] += 1
     files['frames.json'] = sum(1 for _ in lib.rglob('frames.json'))

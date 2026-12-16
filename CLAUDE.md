@@ -60,7 +60,9 @@ from (`refclip`: Gemini watches only the stretch, never his own videos); **2.1.0
 sees the edit before it is made (the storyboard before B-roll, before any search: the whole plan with purple cards,
 `broll --sketch` and `storyboard --first`; both storyboards answered on the page, a box per beat and one Submit,
 `--open`; named after the video; the final one names what came out different), a pile of photos (`"ring_style": "pile"`), a change against his own words said plainly,
-his asks kept for learning (`learn --asked`). Next: the test (doom-team edited again from
+his asks kept for learning (`learn --asked`), the B-roll library's memory in one database (vision 010 phase 1:
+`~/.cache/editkaro/library.db`, `python run.py library`; deleting downloads never forgets what was learned; the tests
+never open it). Next: the test (doom-team edited again from
 scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
 alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.

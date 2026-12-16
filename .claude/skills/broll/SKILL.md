@@ -102,7 +102,9 @@ missed. Tell the owner how many items and roughly how long (a few minutes per ne
 **With the research (1.5.0):** each subject gets a pool first: sources mapped for an earlier video (the asset
 library), then the researcher's links (YouTube, X posts, GIPHY GIFs, other video pages), then its YouTube searches
 (at most 6 new sources for "variety", 3 for "exact", 2 for "brief"). Every pool source gets a **map** (each stretch:
-seconds, who, what, the mood, close or wide), kept next to it for every later video: **Gemini** makes it when
+seconds, who, what, the mood, close or wide), kept for every later video (010: in the library's database,
+`~/.cache/editkaro/library.db`, with every source's record and uses; `python run.py library` shows it; never read or
+edit `index.json` or `map.json` by hand, they are the old files): **Gemini** makes it when
 keys.json has a `"gemini"` key and it isn't switched off (YouTube by link, other internet clips as a file; never his
 recordings); otherwise the judges write it while they look through the source whole. Each place of the subject then
 gets the map's best stretches among its candidates, and the pool's sources as `W1`, `W2` ...

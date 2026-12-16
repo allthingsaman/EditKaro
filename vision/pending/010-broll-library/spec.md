@@ -300,3 +300,32 @@ suggests an order for building both tasks.
   on.
 
 ## Changes while building
+
+### Phase 1 (16 Dec 2026)
+- **Each record is kept whole** in its row (`sources.data`, as index.json had it), with its main fields copied into
+  columns for searching. Why: a lossless move (every field, also ones added later), so `assets.index()` gives exactly
+  what it gave before and `--to-json` writes it back.
+- **Uses: the same place used again the same day is one use.** His 2,075 use records were 168 places: every
+  `broll --place` appended the same `{project, item, date}` again. The other fields of the spec's `uses` come with
+  phase 4 (the schema has a version number; later phases add their tables and columns then: `files`, `subjects`,
+  `research`, `projects`, `use_events`, the words index).
+- **A newer map keeps the old one** (`moments.latest = 0`), so a map made again never loses the first.
+- **The clean-up already keeps the records in phase 1** (the spec listed it in phase 2): `save_index()` never deletes,
+  one rule for every caller. `library_for` still skips a source whose folder is gone, as before (its map was in that
+  folder), until phase 2 can fetch it again.
+- **Pixabay's 24 hours remove the record too**, as before (a site's terms, like TMDB's 6 months).
+- **The shots are kept, not the fingerprints** (`frames.npy`, 156 MB on his computer): phase 2 decides which frames the
+  same-video check needs.
+- **An older EditKaro's `index.json` is brought in again by itself** when it changes (merged: its values over the
+  database's, nothing deleted), so going back and forward between versions loses nothing. `library --to-json` marks
+  the file it writes, so it isn't brought in again.
+- **Where the database is in the tests:** a downloads folder other than the one the settings name (a test's own
+  folder) keeps its database inside it, so a test never touches his. And, like his keys, `run.py test` sets
+  `EDITKARO_LIBRARY=off`: a test that opens his library fails. Why: while building, another window ran the tests on
+  this half-built code. One old test patched `assets.index` to an empty library, but `channel_of` had been switched to
+  a new single-record read that went around the patch, so the run moved his real library at 22:26 (a faithful copy,
+  checked inside the move; `index.json` untouched), and a test calling `broll`'s main made copies of it. Fixed:
+  `channel_of` and `best_height` read `index()` as before, the guard added, his cache put back as it was. After the
+  check on the copy below, his library was moved on purpose.
+- **The copy is made before every search and `--place`** (the steps that change the library), not at the start of
+  every `broll` run: `--plan`, `--check` and `--sketch` never change it.
