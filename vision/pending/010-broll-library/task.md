@@ -8,7 +8,11 @@
 - **Spec:** [spec.md](spec.md)
 
 ## What you want
-"I want EditKaro to develop a long-term memory of the visual research it performs." In short:
+"I want EditKaro to develop a long-term memory of the visual research it performs." And, to be clear (16 Dec): "I am
+not saying to keep every video on local, but I am saying that you should keep everything about that video on local,
+which we have used in previous video and we will use ... the video and the vibe and everything about that", so that a
+new video first looks in this record. The videos themselves may be deleted; what was learned about them stays. In
+short:
 - **Kept for every later video.** Everything the research finds is kept on this computer: a source video, a GIF or a
   picture, and every good moment inside it (start, end, who, what happens, the mood, why it was useful).
 - **The library first.** Before searching the internet, EditKaro asks: "Have I already researched this person, film or

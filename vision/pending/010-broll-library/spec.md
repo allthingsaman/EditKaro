@@ -107,6 +107,10 @@ sources         one row per thing found online: a video, a GIF, a picture
   id            'yt:<id>', 'x:<post>', 'web:<hash>', 'giphy:<id>', 'wikimedia:<file>', 'tmdb:<id>-<n>', 'pexels:<id>' ...
   platform, platform_id, url, title, creator, official, fan, kind (trailer, song, scene, fan edit, scene pack, gif, picture ...)
   duration, best_height (the best quality the site offers), licence, credit_line, expires (TMDB's 6 months)
+  about         the whole video in a few lines: what it is, its vibe (playful, glamorous, dark ...), who is in it, its
+                quality (sharp, a logo, text burnt in), written by whoever looked at it (Gemini, a judge, a researcher)
+  looked        what was seen but not picked, and why ("the wrong person", "a studio logo", "too dark"): so a later
+                video skips it, or picks it when that is what it needs
   discovered, downloaded, checked (dates)
   status        'ok' | 'gone' (gone_why: the site's own words) | 'replaced' (replaced_by: another source)
 subjects        a character, a person, a film, a show, a franchise or a topic
@@ -217,7 +221,7 @@ For every place in a new plan, its candidates from the library:
 | Creative Planner | `editkaro-broll-planner` | One line per person: "in your library: 3 sources, 41 moments (playful 12, action 9), used in 2 videos". It still plans from your words, never from what is on disk. |
 | B-roll Researcher | `editkaro-broll-researcher` | Its input starts with "ALREADY IN YOUR LIBRARY": the earlier research on that person (films, best sources, links, searches, with dates), the sources with their moments by mood, the ones gone. It searches the web only for what is missing. A person whose places all have a good fit gets no web research (`"library_first": true`). Its answer is saved to `research`, for every later video. |
 | Video Understanding | `editkaro-video-reader` (your recording); the source maps (Gemini or a judge) | The reader is unchanged. The names it finds, with the spellings you correct after `captions --names` (task 002), become `subjects` and their other spellings. The maps become `moments`, as now, but in the database. |
-| B-roll Selection | `editkaro-asset-judge` | It gets library moments as candidates with their history ("used in ..., you replaced it"). It decides by the pictures, as always. Its reason goes to `uses.why`. Its maps of whole sources become moments. |
+| B-roll Selection | `editkaro-asset-judge` | It gets library moments as candidates with their history ("used in ..., you replaced it"). It decides by the pictures, as always. Its reason goes to `uses.why`. Its maps of whole sources become moments. What it saw in a source it looked at (the vibe, who, the quality), and why it passed over a candidate, are kept too (`about`, `looked`): everything known about a video stays, used or not. |
 | Editing | `broll --place`, `polish --build`, the Resolve build | Points at the library's files, never a copy. Writes `uses` (where, which line, layout, why). |
 | Critique Agent | `editkaro-critic` | A finding on a picture (the wrong person, the wrong mood, too short) becomes a `use_event`. A moment flagged "the wrong person" by two critics is marked bad in the library. |
 | You | the storyboard answers, `learn --asked`, `learn` after export | approved, replaced or removed (your words), and what stayed in your final edit, as `use_events`. Patterns ("you replaced 3 grim Ravan clips with playful ones") are shown to the planner and the judge as a hint for a similar video. A rule only with your yes, as today. |
