@@ -292,6 +292,13 @@ for you. `captions <project> --write` writes the `.srt` files again (`export` an
 **Hinglish spelling (1.0.0):** when the Hinglish speech model wrote your words down, the captions spell its common
 words the way creators type them: "nahi" not "nahin", "accha" not "achchha", "kyunki" not "kyonki". The transcript
 itself is not changed. Settings `"captions_respell": false` keeps the model's spelling.
+**The names check, early (2.1.0).** `python run.py captions <project> --names` needs no cut: it lists, from your words,
+every name (a capital letter in the middle of a sentence, or a person or film the video is about) and every number
+(digits, "do hazaar"), grouped with the times they are said ("Ravan x7: 0:12, 1:40 ..."), and the `fixword` line to
+fix one. Claude shows it right after `takes` and asks once, "Any of these written wrong?", so a wrong name or capital is
+fixed before the B-roll and polish plans are made. The check at the end stays; it then finds nothing new. Settings
+`"names_check": "end"` moves it back to the end. `broll --check` also says, one line a name, when a person or character
+you talk about has no picture planned (`NOTE Sita (said at 3:12, 5:40): no picture planned`): a hint, never a stop.
 
 ### style: the style card (Phase 2)
 ```
@@ -750,6 +757,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |
 | `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
 | `export_kbps` | `"auto"` | 2.1.0: the quality of the MP4 the EditKaro button sets on the Deliver page, in Kb/s (`80000` = 80 Mb/s). `"auto"` = YouTube's recommended upload rate for your size and frame rate (1080p30 8,000; 1080p60 12,000; 1440p 16,000 / 24,000; 4K30 45,000; 4K60 68,000). `0` = leave it to Resolve, as before. `resolve` tells you the size that gives ("about 6.0 GB at 80 Mb/s for 10 min") |
+| `names_check` | `"start"` | 2.1.0: when the names and numbers of your video are checked: `"start"` = right after `takes` (`captions <project> --names` lists every name and number with its time; you fix a wrong one with `fixword` before the plans are made, so nothing built later points at a word that changes); `"end"` = only at the end, with the caption check, as before |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |

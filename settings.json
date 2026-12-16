@@ -14,5 +14,6 @@
   "edit_copy_codec": "dnxhr_sq",
   "edit_copy_used_only": false,
   "encoder": "auto",
-  "export_kbps": "auto"
+  "export_kbps": "auto",
+  "names_check": "start"
 }

@@ -70,6 +70,14 @@ the pauses, nothing is transcribed again and `takes` runs again, so the old and 
 retakes. Line numbers change: read `takes.txt` again. Decide line by line as a critic: the owner's rule is that the
 last take wins, but an old line said only there stays (never lose what he said).
 
+**The names, right after `takes` (2.1.0; settings `"names_check": "start"`, the default; `"end"` = only the check in
+step 4).** Run `python3 run.py captions <project> --names` (no cut needed): every name and number with its times,
+grouped. Read it like a viewer; if something is written wrong (a name's spelling or capital, a number as digits), ask
+him once, in one line with the list: "Any of these written wrong?", then fix each with `python3 run.py fixword <project>
+"wrong" "right" --at <second>` before the plans exist, so nothing built later points at a word that changes. Nothing
+wrong or unsure of a name: leave it and say so; ask nothing if the list is clean. Step 4's check stays (it then finds
+little). `broll --check` also NOTEs a person or character with no picture planned.
+
 ## 3. Decide: write cut.json
 Read `references/deciding-takes.md` first (the rules, with examples), the "Clean cut" section of `rules.md` (the
 owner's learned rules, if the file exists: they come first; name the rule in the reason, "rule R1"), and the playbook's

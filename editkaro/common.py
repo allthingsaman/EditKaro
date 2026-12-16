@@ -43,6 +43,7 @@ DEFAULT_SETTINGS = {
                                     # removed take can't be brought back in Resolve without the full copy
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
     'export_kbps': 'auto',       # 2.1.0: the MP4's quality on Resolve's Deliver page, Kb/s: auto (YouTube's rate) | a number | 0 (Resolve decides)
+    'names_check': 'start',      # 2.1.0: the names-and-numbers list comes right after `takes` (start) | at the end with the caption check (end)
     'style': 'movie-review',     # the style card later phases follow (styles/<name>/style.json)
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop

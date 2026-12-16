@@ -2,6 +2,8 @@
 
     python run.py captions <project>          1.0.0: the caption check: every caption line as viewers will read it,
                                               for Claude to read like a viewer and fix with fixword --at
+    python run.py captions <project> --names  2.1.0: the names and numbers with their times, right after `takes`,
+                                              to fix with fixword before the plans (no timeline needed)
     python run.py captions <project> --write  write the .srt files again (after fixes; export and render do it too)
 
     clean.srt                 next to clean.mp4 (the plain cut's times)
@@ -20,6 +22,7 @@ table (clipper/romanize.py, ROMAN_RESPELL, counted on 11,800 words of its output
 that model wrote down (in a large-v3-turbo transcript, words in English letters are English words). The transcript
 itself is never changed. Way back: settings "captions_respell": false.
 """
+import re
 import unicodedata
 from pathlib import Path
 
@@ -268,14 +271,122 @@ def check_lines(pdir, timeline=None):
     return [(r, a, t) for a, b, t, r in cues(timeline, words, table=spelling(pdir), src=True)]
 
 
+# ---------------------------------------------------------------- the names check (2.1.0, before anything is built)
+
+BIG_NUMBERS = {'hazaar', 'hajaar', 'lakh', 'crore', 'thousand', 'million', 'billion', 'hundred', 'percent'}
+JOINERS = {'of', 'the', 'to', 'in', 'and', 'a', 'an', 'vs', 'versus', 'for', 'on', 'at', 'with', 'from', 'ke', 'ki', 'ka'}
+NOT_NAMES = {'iske', 'isko', 'uske', 'usko', 'yah', 'yeh', 'ye', 'wo', 'vo', 'ek', 'agar', 'lekin', 'aur', 'phir', 'ab', 'kya', 'toh', 'to', 'mein', 'main', 'hai', 'tha', 'se', 'i', "i'm", "i'll", "i've", "i'd", 'ok', 'okay'}
+SHOWN_TIMES = 6           # a name lists this many times, then "+N more"
+
+
+def _core(t):
+    """A word without the punctuation around it."""
+    s = str(t).strip()
+    i, j = 0, len(s)
+    while i < j and unicodedata.category(s[i])[0] not in 'LMN':
+        i += 1
+    while j > i and unicodedata.category(s[j - 1])[0] not in 'LMN':
+        j -= 1
+    return s[i:j]
+
+
+def known_names(pdir):
+    """The names the video is about, as single words: the reader's subjects, project.json "references" "for", the
+    title is left out (it is a sentence)."""
+    pdir = Path(pdir)
+    names = []
+    for s in (load_json(pdir / 'read' / 'reader.json', {}) or {}).get('subjects') or []:
+        names += [s.get('name'), s.get('actor')]
+    for r in (load_json(pdir / 'project.json', {}) or {}).get('references') or []:
+        if isinstance(r, dict) and str(r.get('for') or '').strip().lower() not in ('', 'general'):
+            names += [x.strip() for x in re.split(r'[()]', str(r['for']))]
+    out = {}
+    for n in names:
+        for tok in str(n or '').split():
+            c = _core(tok)
+            if len(c) > 1 and c.lower() not in NOT_NAMES and c.lower() not in JOINERS and c[:1].isupper():
+                out[c.lower()] = c
+    return out
+
+
+def names_list(pdir, words=None):
+    """The names and numbers a viewer will read, from the transcript alone (no timeline): ([(name, [recording
+    seconds])], [(number, [seconds])]). A name is a known name (reader subject, reference) or a capitalised word that
+    does not start a sentence; same names are grouped. A number is a word with a digit, or a big number word with the
+    word before it ("do hazaar")."""
+    words = words if words is not None else (load_json(Path(pdir) / 'transcript' / 'words.json') or [])
+    known = known_names(pdir)
+    plain = {_core(w.get('w', '')) for w in words if _core(w.get('w', '')).islower()}   # words also said lowercase
+    names, nums, mid, starting = {}, {}, set(), []
+    for i, w in enumerate(words):
+        t = str(w.get('w', '')).strip()
+        c = _core(t)
+        if not c:
+            continue
+        at = round(float(w.get('s', 0.0)), 1)
+        if any(ch.isdigit() for ch in c):
+            nums.setdefault(c, []).append(at)
+        elif c.lower() in BIG_NUMBERS and i:
+            prev = _core(words[i - 1].get('w', ''))
+            if prev:
+                nums.setdefault(f'{prev} {c}', []).append(round(float(words[i - 1].get('s', at)), 1))
+        if has_devanagari(c) or c.lower() in NOT_NAMES or len(c) < 2:
+            continue
+        starts = i == 0 or str(words[i - 1].get('w', '')).strip()[-1:] in END_PUNCT
+        if c.lower() in known or (c[:1].isupper() and not starts and c.lower() not in plain):
+            names.setdefault(c, []).append(at)   # as heard: a name without its capital shows
+            if c[:1].isupper():
+                mid.add(c.lower())
+        elif c[:1].isupper() and c.lower() not in plain:
+            starting.append((c, at))             # a capital at a sentence start: a name only if said capital elsewhere
+    for c, at in starting:
+        if c.lower() in mid:
+            names[c].append(at)
+    for ts in names.values():
+        ts.sort()
+    order = lambda d: sorted(d.items(), key=lambda kv: (-len(kv[1]), kv[1][0]))
+    return order(names), order(nums)
+
+
+def _times(ts):
+    shown = ', '.join(fmt_ts(t) for t in ts[:SHOWN_TIMES])
+    return shown + (f' (+{len(ts) - SHOWN_TIMES} more)' if len(ts) > SHOWN_TIMES else '')
+
+
+def names_report(pdir):
+    """The names-and-numbers list, as lines to print (compact: one line a name)."""
+    pdir = Path(pdir)
+    names, nums = names_list(pdir)
+    table = spelling(pdir)
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    respelt = sum(1 for w in words if table and table.get(_core(w.get('w', '')).lower()))
+    out = [f'NAMES AND NUMBERS as viewers will read them (recording times): {len(names)} names, {len(nums)} numbers']
+    out += [f'  {n} x{len(ts)}: {_times(ts)}' for n, ts in names if len(ts) > 1]
+    once = [f'{n} {fmt_ts(ts[0])}' for n, ts in names if len(ts) == 1]
+    if once:
+        out.append('  said once: ' + ', '.join(once))
+    if nums:
+        out.append('Numbers (amounts, years, ratings as digits?):')
+        out += [f'  {n} x{len(ts)}: {_times(ts)}' if len(ts) > 1 else f'  {n}: {_times(ts)}' for n, ts in nums]
+    if respelt:
+        out.append(f'{respelt} Hindi words are spelled the house way in the captions by themselves (nothing to fix).')
+    out.append(f'Written wrong? python run.py fixword {pdir.name} "wrong" "right" --at <second>  (before the plans; '
+               'a name you are not sure of stays, say so).')
+    return out
+
+
 def main():
     import argparse
     from .common import project_dir
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
     ap.add_argument('--write', action='store_true', help='write the .srt files again')
+    ap.add_argument('--names', action='store_true', help='2.1.0: only the names and numbers, with their times (no timeline needed)')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    if a.names:
+        print('\n'.join(names_report(pdir)))
+        return
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:
         raise SystemExit(f'no timeline yet: python run.py cut {pdir.name} first')

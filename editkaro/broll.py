@@ -426,6 +426,63 @@ def merge_parts(pdir):
     return plan
 
 
+def names_without_picture(pdir, plan, timeline=None, words=None):
+    """2.1.0: [(name, [clean seconds said])] of every person or character the video names that no plan item shows:
+    the reader's people and characters and the owner's references; without a reader, names said 2+ times. A name is
+    "shown" when a live item names it as whole words (what, look_for, subject, sources, mine)."""
+    from .captions import _core, names_list
+    pdir = Path(pdir)
+    words = words if words is not None else (load_json(pdir / 'transcript' / 'words.json') or [])
+    reader = load_json(pdir / 'read' / 'reader.json', {}) or {}
+    project = load_json(pdir / 'project.json', {}) or {}
+    wanted = []                                    # (name, words to look for in the plan)
+    bare = lambda t: re.sub(r'\s*\([^)]*\)', '', str(t or '')).strip()      # "Reed (the other one)" -> "Reed"
+    for s in reader.get('subjects') or []:
+        if s.get('name') and (s.get('kind') or 'character') in ('character', 'person'):
+            wanted.append((bare(s['name']), [bare(s['name'])] + re.findall(r'\(([^)]*)\)', str(s['name']))
+                           + ([bare(s['actor'])] if s.get('actor') else [])))
+    for r in project.get('references') or []:
+        who = str(r.get('for') or '').strip() if isinstance(r, dict) else ''
+        if who and who.lower() != 'general' and not any(w[:1].islower() for w in bare(who).split()):
+            wanted.append((bare(who), [bare(who)] + re.findall(r'\(([^)]*)\)', who)))
+    wanted += [(n, [n]) for n, ts in names_list(pdir, words)[0] if len(ts) >= 2 and n[:1].isupper() and not n.isupper()]
+    hay = ''
+    for it in plan.get('items') or []:
+        if it.get('dropped') or it.get('type') in ('keep_face', 'gif_slot'):
+            continue
+        subj = it.get('subject') or {}
+        hay += ' ' + ' '.join([str(it.get('what') or ''), str(it.get('mine') or ''), str(subj.get('who') or ''),
+                               str(subj.get('title') or '')] + [str(t) for t in it.get('look_for') or []]
+                              + [str(t) for t in it.get('sources') or []])
+    hay = ' ' + re.sub(r'[^\w]+', ' ', hay.lower()) + ' '
+    out, seen = [], set()
+    for name, tokens in wanted:
+        key = name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        if any(' ' + re.sub(r'[^\w]+', ' ', t.lower()).strip() + ' ' in hay for t in tokens if t.strip()):
+            continue
+        first = _core(name.split()[0]).lower() if name.split() else ''
+        ts = []
+        for w in words:
+            if _core(w.get('w', '')).lower() == first:
+                a = word_span(timeline, w)[0] if timeline else float(w.get('s', 0.0))
+                if a is not None:
+                    ts.append(round(a, 1))
+        if ts:
+            out.append((name, ts))
+    merged = []                                    # "Aunt" then "May" a moment later: one name
+    for name, ts in out:
+        for m in merged:
+            if len(ts) == len(m[1]) and all(0 < b - a < 1.5 for a, b in zip(m[1], ts)):
+                m[0] += ' ' + name
+                break
+        else:
+            merged.append([name, ts])
+    return [(n, ts) for n, ts in merged]
+
+
 def check_plan(pdir, quiet=False):
     """Checks plan.json and resolves every anchor to words and a clean time. -> (plan, problems)."""
     plan = merge_parts(pdir) or load_json(pdir / 'plan.json')
@@ -502,6 +559,12 @@ def check_plan(pdir, quiet=False):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
     save_json(pdir / 'plan.json', plan)
+    try:                                    # 2.1.0: a person or character said in the video that no place shows
+        for name, ts in names_without_picture(pdir, plan, timeline, words):
+            notes.append(f"{name} (said at {', '.join(fmt_ts(t) for t in ts[:3])}{' ...' if len(ts) > 3 else ''}): "
+                         'no picture planned')
+    except Exception:
+        pass
     try:                                    # 2.1.0: what a link of his would change in the next search
         project = load_json(pdir / 'project.json', {}) or {}
         finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}

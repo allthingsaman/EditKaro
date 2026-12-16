@@ -80,6 +80,13 @@ and the pile").
   decisions also removed (2 false alarms).
 - A removal can no longer take its first (or last) two words with it when nothing kept within 20 s says them: `cut
   --check` names them (`"edge_ok": "<why>"` answers it; `said_once_ok` does not). Tests: `tests/test_fumbles.py`.
+- Names checked early (vision 002): `captions <project> --names` lists every name and number the video says, grouped
+  with their times ("Ravan x7: 0:12, 1:40 ..."; a name missing its capital shows as heard), needing no cut. Claude shows
+  it right after `takes` and asks once; wrong words are fixed with `fixword` before the plans, so nothing built later
+  points at a word that changes. Settings `"names_check": "end"` keeps the old place (the check at the end stays).
+- `broll --check` says, one line a name, when a person or character that is said in the video has no picture planned
+  (`NOTE Sita (said at 3:12, 5:40): no picture planned`): the reader's people, his references, names said twice. A hint,
+  never a stop. Tests: `tests/test_names_early.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on
