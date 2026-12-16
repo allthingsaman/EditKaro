@@ -30,7 +30,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, replace_file, save_json, settings
+from .common import OUTPUT, die, fmt_size, fmt_ts, load_json, project_dir, replace_file, save_json, settings, update_project
 
 VIDEO_EXT = {'.mp4', '.mov', '.mxf', '.mkv', '.m4v'}
 MP4_VIDEO = {'h264', 'hevc'}
@@ -316,11 +316,11 @@ def finish(pdir, file=None, quiet=False):
     length = _length(upload)
     dips = [d['t'] for d in (load_json(pdir / 'timeline.json', {}) or {}).get('transitions') or []]
     odd = [(a, b) for a, b in black if not any(abs(a - t) < 1.0 for t in dips)]   # (a planned dip to black is fine)
-    r = project.setdefault('resolve', {})
+    r = dict((load_json(pdir / 'project.json', {}) or {}).get('resolve') or {})     # 2.1.0: fresh: the checks above are slow
     r['finished'] = {'export': str(export), 'upload': str(upload), 'at': datetime.now().isoformat(timespec='seconds'),
                      'seconds': round(length or 0, 3), 'lufs': lufs, 'peak': tp,
                      'black': [[round(a, 2), round(b, 2)] for a, b in odd]}
-    save_json(pdir / 'project.json', project)
+    project = update_project(pdir, {'resolve': r})
     if not quiet:
         print(f'-> the video to upload: {upload}')
         print(f'   {fmt_ts(length or 0)}, {fmt_size(upload.stat().st_size)}, {lufs if lufs is None else round(lufs, 1)} LUFS, '

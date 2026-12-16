@@ -134,7 +134,7 @@ picture at it. Your voice doesn't change. How strong: settings `"background_blur
 0.5) or `--strength 0.7`, then `blur` again. After `keep` brings a clip back, `blur` again makes only the new
 stretch; stopped halfway, `blur` again goes on where it stopped. On Windows the model runs on your graphics card (an
 add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of card); elsewhere, or with
-settings `"background_blur_gpu": false`, on the processor (about twice as long).
+settings `"background_blur_gpu": false`, on the processor (about twice as long). 2.1.0: `blur` again with nothing changed (same recordings, stretches and strength) says "nothing changed" in a second; if Resolve is holding the blurred copy it says "close Resolve, then run blur again" and leaves nothing half-made.
 
 **On by default (1.2.0, your rule: "if the background is not purely plain, apply the blur by default").** `--check`
 looks at 8 moments of your talking clips and measures how much of the room around you is edges (posters, shelves,
@@ -194,7 +194,7 @@ python run.py learn <project> --asked "<your words>" --at "Beat 4" --stage "firs
 ```
 First, in Resolve, with your finished timeline open: **Workspace > Scripts > EditKaro save my edit** (it comes with the
 EditKaro button; it changes nothing in Resolve). It saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro -
-don't touch") in a small file in EditKaro's cache folder (`resolve-snapshots`). `learn` then compares them, through your
+don't touch") in a small file in EditKaro's cache folder (`resolve-snapshots`). (2.1.0: it tries three ways of writing it, reads it back, and the Console and `save.log` there say which worked, or why none did.) `learn` then compares them, through your
 recording's own words: the stretches you put back (and which kind of removal they were: a retake, a silence ...) or cut
 more (words, pauses, edges), the zooms on your face you took out, added or changed, every other clip (deleted,
 swapped for one of yours, moved, shorter or longer, another moment of it, full screen or smaller, turned off, louder or
@@ -748,6 +748,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `resolve_clean_voice` | `true` | 0.14.0: when Resolve reads your original files (Windows, Mac, `--originals`), the voice track (A1) plays a noisy recording's cleaned voice (`resolve/media/voice-part-NN.wav`, linked to its picture); `false`: the recording's own sound there (as before). On Linux the edit copies carry the cleaned voice either way |
 | `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |
 | `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
+| `export_kbps` | `"auto"` | 2.1.0: the quality of the MP4 the EditKaro button sets on the Deliver page, in Kb/s (`80000` = 80 Mb/s). `"auto"` = YouTube's recommended upload rate for your size and frame rate (1080p30 8,000; 1080p60 12,000; 1440p 16,000 / 24,000; 4K30 45,000; 4K60 68,000). `0` = leave it to Resolve, as before. `resolve` tells you the size that gives ("about 6.0 GB at 80 Mb/s for 10 min") |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
 | `max_zoom` | `0` (by the footage) | Phase 4: the strongest punch-in; 0 = 120 % for 1080p, 150 % for 4K |
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |

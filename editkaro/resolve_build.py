@@ -130,6 +130,13 @@ def set_deliver(project, d):
         for key, cname, cdesc in have.get(want['ext'], []):
             if any(n in key for n in want['codec']) and project.SetCurrentRenderFormatAndCodec(want['ext'], cname):
                 project.SetRenderSettings({'SelectAllFrames': True, 'TargetDir': d['dir'], 'CustomName': d['name']})
+                if (d.get('kbps') or 0) > 0 and not want.get('then_mp4'):      # 2.1.0: the MP4's quality
+                    try:
+                        ok = project.SetRenderSettings({'VideoQuality': int(d['kbps'])})
+                        say('Deliver page quality asked for: %s Kb/s%s' % (d['kbps'], '' if ok is not False else
+                                                                          ' (this Resolve did not accept it)'))
+                    except Exception as e:
+                        say('! could not set the quality (%s): set it on the Deliver page yourself' % e)
                 say('Deliver page set: %s (%s, %s), saved as %s in %s' % (want['label'], cdesc, want.get('size', ''),
                                                                           d['name'], d['dir']))
                 if want.get('then_mp4'):

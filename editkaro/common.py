@@ -41,6 +41,7 @@ DEFAULT_SETTINGS = {
     'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
                                     # removed take can't be brought back in Resolve without the full copy
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
+    'export_kbps': 'auto',       # 2.1.0: the MP4's quality on Resolve's Deliver page, Kb/s: auto (YouTube's rate) | a number | 0 (Resolve decides)
     'style': 'movie-review',     # the style card later phases follow (styles/<name>/style.json)
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop
@@ -387,6 +388,21 @@ def save_json(path, data):
     tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
     replace_file(tmp, path)             # never a half-written file, even if the step is stopped
+
+
+def update_project(pdir, changes):
+    """2.1.0: change some keys of project.json NOW: read the file fresh, change, write. A long step must never save the
+    copy it read at its start (a change made meanwhile, like the video's name, would be lost). A value None removes
+    the key. -> the saved project."""
+    path = Path(pdir) / 'project.json'
+    project = load_json(path, {}) or {}
+    for k, v in changes.items():
+        if v is None:
+            project.pop(k, None)
+        else:
+            project[k] = v
+    save_json(path, project)
+    return project
 
 
 def replace_file(src, dst, tries=6, wait=0.25):

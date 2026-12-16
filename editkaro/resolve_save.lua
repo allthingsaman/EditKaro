@@ -14,10 +14,71 @@ local WORK = [==[{{WORK}}]==]
 local SEP = string.find(OUT_DIR, "\\", 1, true) and "\\" or "/"
 local said = {}
 
+-- 2.1.0: three ways to write the file, each checked by reading it back: plain Lua (io.open; some Resolve builds have no
+-- io at all), Fusion's bmd.writefile with the path as it is, and with forward slashes (Windows). The first that really
+-- leaves a file wins; every try is said in the Console, so a failure names its reason
+local function write_text(path, text)
+  if not io or not io.open then return false, "this Resolve has no io.open" end
+  local f, err = io.open(path, "wb")
+  if not f then return false, tostring(err) end
+  local ok, werr = pcall(function() f:write(text) end)
+  pcall(function() f:close() end)
+  if not ok then return false, tostring(werr) end
+  return true
+end
+
+local function there(path)                                 -- is a real, non-empty file at this path?
+  if io and io.open then
+    local f = io.open(path, "rb")
+    if f then
+      local t = f:read("*a")
+      f:close()
+      return t ~= nil and #t >= 10
+    end
+  end
+  if bmd and bmd.readfile then
+    local ok, t = pcall(bmd.readfile, path)
+    return ok and type(t) == "table"
+  end
+  return false
+end
+
 local function say(msg)
   print("[EditKaro] " .. msg)
   said[#said + 1] = msg
-  if bmd and bmd.writefile then pcall(bmd.writefile, OUT_DIR .. SEP .. "save.log", {said = said}) end
+  local ok = pcall(write_text, OUT_DIR .. SEP .. "save.log", table.concat(said, "\n") .. "\n")
+  if not (ok and io and io.open) and bmd and bmd.writefile then pcall(bmd.writefile, OUT_DIR .. SEP .. "save.log", {said = said}) end
+end
+
+-- a Lua table as text EditKaro reads back (python run.py learn): strings escaped, numbers always finite
+local function lua_str(s)
+  return '"' .. string.gsub(s, '[%c\\"]', function(c) return string.format("\\%03d", string.byte(c)) end) .. '"'
+end
+
+local function serialize(v, depth)
+  depth = depth or 0
+  local t = type(v)
+  if t == "number" then
+    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    return string.format("%.14g", v)
+  elseif t == "boolean" then
+    return v and "true" or "false"
+  elseif t == "string" then
+    return lua_str(v)
+  elseif t == "table" and depth < 40 then
+    local parts, n = {}, #v
+    for i = 1, n do
+      if v[i] ~= nil then parts[#parts + 1] = serialize(v[i], depth + 1) end
+    end
+    for k, x in pairs(v) do
+      if not (type(k) == "number" and k >= 1 and k <= n and k == math.floor(k)) and (type(k) == "string" or type(k) == "number") then
+        local sx = serialize(x, depth + 1)
+        if sx ~= "nil" then parts[#parts + 1] = "[" .. serialize(k, depth + 1) .. "] = " .. sx end
+      end
+    end
+    return "{" .. table.concat(parts, ",\n") .. "}"
+  end
+  return "nil"
 end
 
 -- only the objects in a list Resolve gives back (the owner's Resolve 21 on Windows puts a plain number among them)
@@ -145,6 +206,8 @@ local function safe(name)
 end
 
 local function main()
+  say("started: your edit goes to " .. OUT_DIR .. " (io.open " .. ((io and io.open) and "is" or "is not") ..
+      " there, bmd.writefile " .. ((bmd and bmd.writefile) and "is" or "is not") .. ")")
   local res = get_resolve()
   if not res then
     say("run this from inside DaVinci Resolve: Workspace > Scripts > EditKaro save my edit")
@@ -194,13 +257,30 @@ local function main()
     snap.timelines[#snap.timelines + 1] = theirs
   end
   local file = OUT_DIR .. SEP .. safe(snap.project) .. ".setting"
-  local ok, err = false, "no way to write files in this Resolve"
-  if bmd and bmd.writefile then
-    local done, res2 = pcall(bmd.writefile, file, snap)
-    ok, err = done and res2 ~= false, done and ("Resolve could not write " .. file) or res2
+  local text = serialize(snap) .. "\n"
+  local slashes = string.gsub(file, "\\", "/")
+  local function bmd_write(path)
+    if not (bmd and bmd.writefile) then return false, "not available in this Resolve" end
+    return bmd.writefile(path, snap) ~= false
+  end
+  local tries = {
+    {"plain Lua io.open", function() return write_text(file, text) end},
+    {"bmd.writefile", function() return bmd_write(file) end},
+    {"bmd.writefile with / slashes", function() return bmd_write(slashes) end},
+  }
+  local ok, why = false, {}
+  for _, try in ipairs(tries) do
+    local done, r1, r2 = pcall(try[2])
+    if done and r1 and there(file) then
+      ok = true
+      say("wrote it with " .. try[1])
+      break
+    end
+    why[#why + 1] = try[1] .. ": " .. (done and (r1 and "no file appeared at " .. file or tostring(r2 or "refused")) or tostring(r1))
   end
   if not ok then
-    say("could not save (" .. tostring(err) .. ")")
+    say("could not save your edit to " .. file .. ". Tried - " .. table.concat(why, "; ") .. ". Does the folder exist? " ..
+        "Run  python run.py resolve <project>  once (it makes it), then click this again")
     return
   end
   say(string.format('saved your edit "%s" (%d clips)%s for EditKaro: %s', tostring(yname), n1,

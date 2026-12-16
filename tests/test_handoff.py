@@ -385,5 +385,132 @@ class Posting(unittest.TestCase):
         self.assertIn('final', problems[0])
 
 
+class WindowsResolveFixes(unittest.TestCase):
+    """2.1.0 (vision 007): the MP4's size and quality, `blur` skipping unchanged work and cleaning up after a lock,
+    project.json kept fresh, and the save script's way of writing."""
+
+    def test_kbps_and_the_size_line(self):
+        cfg = {}
+        self.assertEqual(handoff.export_kbps(1920, 1080, 30, cfg), 8000)            # YouTube's top for 1080p30
+        self.assertEqual(handoff.export_kbps(1920, 1080, 60, cfg), 12000)
+        self.assertEqual(handoff.export_kbps(3840, 2160, 60, cfg), 68000)
+        self.assertEqual(handoff.export_kbps(2560, 1440, 25, cfg), 16000)
+        self.assertEqual(handoff.export_kbps(1080, 1920, 30, cfg), 8000)            # a vertical video: by its short side
+        self.assertEqual(handoff.export_kbps(1920, 1080, 30, {'export_kbps': 80000}), 80000)
+        self.assertEqual(handoff.export_kbps(1920, 1080, 30, {'export_kbps': 0}), 0)    # Resolve chooses
+        self.assertEqual(handoff.export_kbps(1920, 1080, 30, {'export_kbps': 'rubbish'}), 0)
+        self.assertEqual(handoff.mp4_size_line(80000, 600), 'about 6.0 GB at 80 Mb/s for 10 min')
+        self.assertEqual(handoff.mp4_size_line(0, 600), '')
+
+    def test_windows_gets_the_size_not_the_linux_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            for plat, warned in (('win32', False), ('darwin', False), ('linux', True)):
+                with mock.patch.object(handoff.sys, 'platform', plat), \
+                        mock.patch.object(handoff, 'settings', return_value={'export_kbps': 80000}):
+                    dv = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=5 * 10 ** 9)
+                self.assertEqual(bool(dv['warning']), warned, plat)
+                self.assertEqual(dv['kbps'], 80000)
+                self.assertIn('Mb/s', dv['mp4_size'])
+
+    def test_the_button_asks_for_the_quality(self):
+        text = (ROOT / 'editkaro' / 'resolve_build.lua').read_text(encoding='utf-8')
+        self.assertIn('VideoQuality = kbps', text)
+        self.assertIn('set_quality(project, d, want)', text)
+
+    def test_the_save_script_tries_three_ways_and_reads_back(self):
+        from editkaro import export
+        text = export.save_script()
+        for needle in ('io.open', 'bmd.writefile with / slashes', 'there(file)', 'local function serialize'):
+            self.assertIn(needle, text)
+        self.assertNotIn('{{', text)
+
+    def _blur_setup(self, d):
+        from editkaro import bgblur
+        pdir = Path(d) / 'p'
+        (pdir / 'resolve' / 'media').mkdir(parents=True)
+        src = Path(d) / 'rec.mp4'
+        src.write_bytes(b'x' * 100)
+        tl = {'fps': '25/1', 'width': 1920, 'height': 1080,
+              'media': {'m1': {'path': str(src), 'kind': 'raw', 'fps': '25/1', 'duration': 30.0, 'width': 1920, 'height': 1080}},
+              'tracks': {'V1': [{'media': 'm1', 'src_in': 1.0, 'src_out': 3.0}]}}
+        (pdir / 'timeline.json').write_text(json.dumps(tl), encoding='utf-8')
+        (pdir / 'project.json').write_text(json.dumps({'title': 'x'}), encoding='utf-8')
+        return bgblur, pdir, src
+
+    def test_blur_twice_the_second_says_nothing_changed(self):
+        with tempfile.TemporaryDirectory() as d:
+            bgblur, pdir, src = self._blur_setup(d)
+            made = []
+
+            def fake_blur(sess, src_, sound, a, n, fps, tmp, size, enc, sigma, plate, progress):
+                Path(tmp).write_bytes(b'part')
+                made.append(1)
+
+            def fake_join(cmd, **kw):
+                Path(cmd[-1]).write_bytes(b'joined')
+                return mock.Mock(returncode=0, stderr='')
+
+            with mock.patch.object(bgblur, 'session', return_value=mock.Mock(on_gpu=False)), \
+                    mock.patch.object(bgblur, 'encoder', return_value=None), \
+                    mock.patch('editkaro.export.copies_wanted', return_value=(False, '')), \
+                    mock.patch.object(bgblur, 'plate_for', return_value=None), \
+                    mock.patch.object(bgblur, 'stretch_has_person', return_value=True), \
+                    mock.patch.object(bgblur, 'blur_stretch', side_effect=fake_blur), \
+                    mock.patch.object(bgblur.subprocess, 'run', side_effect=fake_join) as run:
+                bgblur.make(pdir, 0.5, quiet=True)
+                self.assertEqual((len(made), run.call_count), (1, 1))
+            with mock.patch.object(bgblur, 'session', side_effect=AssertionError('the model must not load')), \
+                    mock.patch('editkaro.export.copies_wanted', return_value=(False, '')), \
+                    mock.patch.object(bgblur.subprocess, 'run', side_effect=AssertionError('no ffmpeg')) as run:
+                state = bgblur.make(pdir, 0.5, quiet=True)                  # the same inputs: nothing to do
+                self.assertTrue(state['on'])
+            src.write_bytes(b'x' * 200)                                      # the recording changed: works again
+            self.assertFalse(bgblur.unchanged(pdir, state, bgblur.talking_spans(
+                json.loads((pdir / 'timeline.json').read_text())), bgblur.sig(0.5), 0.5,
+                json.loads((pdir / 'timeline.json').read_text()), lambda m: m['path']))
+
+    def test_blur_with_the_copy_locked_leaves_no_tmp_and_keeps_both_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            bgblur, pdir, src = self._blur_setup(d)
+
+            def fake_blur(sess, src_, sound, a, n, fps, tmp, size, enc, sigma, plate, progress):
+                Path(tmp).write_bytes(b'part')
+                proj = json.loads((pdir / 'project.json').read_text())      # changed while blur runs (the video's name)
+                proj['video_name'] = 'Ram and Sita'
+                (pdir / 'project.json').write_text(json.dumps(proj), encoding='utf-8')
+
+            def fake_join(cmd, **kw):
+                Path(cmd[-1]).write_bytes(b'joined')
+                return mock.Mock(returncode=0, stderr='')
+
+            def locked(a, b):
+                bgblur_locked.append(1)
+                sys.exit(1)
+
+            bgblur_locked = []
+            with mock.patch.object(bgblur, 'session', return_value=mock.Mock(on_gpu=False)), \
+                    mock.patch.object(bgblur, 'encoder', return_value=None), \
+                    mock.patch('editkaro.export.copies_wanted', return_value=(False, '')), \
+                    mock.patch.object(bgblur, 'plate_for', return_value=None), \
+                    mock.patch.object(bgblur, 'stretch_has_person', return_value=True), \
+                    mock.patch.object(bgblur, 'blur_stretch', side_effect=fake_blur), \
+                    mock.patch.object(bgblur.subprocess, 'run', side_effect=fake_join):
+                with mock.patch.object(bgblur, 'replace_file', side_effect=locked), \
+                        self.assertRaises(SystemExit):
+                    bgblur.make(pdir, 0.5, quiet=True)
+                self.assertTrue(bgblur_locked)
+                self.assertEqual(list((pdir / 'resolve' / 'media').glob('*.tmp.mov')), [])   # nothing half-made
+                bgblur.make(pdir, 0.5, quiet=True)                           # then it goes through
+            proj = json.loads((pdir / 'project.json').read_text())
+            self.assertEqual((proj.get('video_name'), proj.get('background_blur')), ('Ram and Sita', True))
+
+    def test_update_project_reads_fresh(self):
+        from editkaro import common
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'project.json').write_text(json.dumps({'a': 1, 'b': 2}), encoding='utf-8')
+            common.update_project(d, {'c': 3, 'a': None})
+            self.assertEqual(json.loads((Path(d) / 'project.json').read_text()), {'b': 2, 'c': 3})
+
+
 if __name__ == '__main__':
     unittest.main()

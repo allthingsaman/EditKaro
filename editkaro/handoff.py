@@ -220,6 +220,37 @@ def export_size(bpp, width, height, fps, seconds):
     return int(bpp * width * height * fps * seconds / 8)
 
 
+# 2.1.0: YouTube's recommended upload bit rates for H.264 (SDR), in Kb/s: (tallest side up to, 24-30 fps, 48-60 fps)
+# (support.google.com/youtube/answer/1722171). The top of each range, the best picture YouTube asks for.
+YOUTUBE_KBPS = [(720, 5000, 7500), (1080, 8000, 12000), (1440, 16000, 24000), (2160, 45000, 68000), (4320, 160000, 240000)]
+
+
+def export_kbps(width, height, fps, cfg=None):
+    """2.1.0: the MP4's bit rate in Kb/s the button asks the Deliver page for: settings "export_kbps" (a number, his
+    choice; 0 = leave it to Resolve; "auto" = YouTube's recommended rate for the size and frame rate). -> int (0 = off)."""
+    v = (settings() if cfg is None else cfg).get('export_kbps', 'auto')
+    if isinstance(v, str) and v.strip().lower() in ('auto', ''):
+        short = min(int(width), int(height))
+        for top, slow, fast in YOUTUBE_KBPS:
+            if short <= top:
+                return slow if float(fps) < 40 else fast
+        return YOUTUBE_KBPS[-1][2]
+    try:
+        return max(0, int(float(v)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def mp4_size_line(kbps, seconds):
+    """2.1.0: "about 6.0 GB at 80 Mb/s for 10 min" (what the MP4 you export will weigh); '' when Resolve chooses."""
+    if kbps <= 0:
+        return ''
+    size = int(kbps * 1000 * seconds / 8)
+    mins = seconds / 60
+    return (f'about {fmt_size(size)} at {kbps / 1000:g} Mb/s for '
+            + (f'{mins:.0f} min' if mins >= 1 else f'{seconds:.0f} s'))
+
+
 def deliver(pdir, width, height, fps, seconds, free=None):
     """The Deliver page the button sets up: where, what name, and the formats to try in order. A big format is
     offered only when it, the MP4 `final` makes from it and SPARE fit on the disk; when none does, the smallest is
@@ -244,8 +275,11 @@ def deliver(pdir, width, height, fps, seconds, free=None):
         fits = [{'ext': ext, 'codec': names, 'label': label, 'size': f'about {fmt_size(size)}', 'then_mp4': True}]
         warning = (f'your disk is nearly full ({fmt_size(free)} free): an export from the free Resolve on Linux needs '
                    f'about {fmt_size(size + upload + SPARE)} ({label}, then the MP4). Free up space before you export.')
+    kbps = export_kbps(width, height, fps)
+    if not sys.platform.startswith('linux'):            # 2.1.0: the "free Resolve on Linux" warning is for Linux only
+        warning = None
     return {'dir': str(folder), 'name': f'{Path(pdir).name}-final', 'prefer': prefer + fits,
-            'free': f'{fmt_size(free)} free', 'warning': warning}
+            'free': f'{fmt_size(free)} free', 'warning': warning, 'kbps': kbps, 'mp4_size': mp4_size_line(kbps, seconds)}
 
 
 # ---------------------------------------------------------------- what is left for you
@@ -348,6 +382,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
           '(edit v1; duplicate it before a big change), and sets the Deliver page to save in')
     print(f'   {d["dir"]} as {d["name"]}: an MP4 where your Resolve makes one, else {first_big["label"]} '
           f'({first_big["size"]}; {d["free"]}), which  python run.py final {pdir.name}  turns into the MP4.')
+    if d.get('mp4_size'):
+        print(f'   The MP4 you export: {d["mp4_size"]} (the button sets that quality; settings "export_kbps").')
     if d.get('warning'):
         print(f'   ! {d["warning"]}')
     if running and script:

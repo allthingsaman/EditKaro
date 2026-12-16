@@ -1018,7 +1018,8 @@ class OneClickScript(unittest.TestCase):
             self.assertIsNone(dv['warning'])
             roomy = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=200 * 10 ** 9)
             self.assertEqual([p['label'] for p in roomy['prefer']][3], 'ProRes 422 LT')
-            full = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=5 * 10 ** 9)
+            with mock.patch.object(handoff.sys, 'platform', 'linux'):      # 2.1.0: the warning is for Linux only
+                full = handoff.deliver(Path(d), 3840, 2160, 60.0, 284.0, free=5 * 10 ** 9)
             self.assertEqual([p['label'] for p in full['prefer']][3:], ['ProRes 422 Proxy'])
             self.assertIn('nearly full', full['warning'])
             self.assertTrue((Path(d) / 'final').is_dir())

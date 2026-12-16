@@ -12,5 +12,6 @@
   "resolve_copies": "auto",
   "edit_copy_codec": "dnxhr_sq",
   "edit_copy_used_only": false,
-  "encoder": "auto"
+  "encoder": "auto",
+  "export_kbps": "auto"
 }

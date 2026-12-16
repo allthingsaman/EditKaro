@@ -1407,3 +1407,12 @@ generateContent pages), [forum: clipping YouTube links no longer clips the sound
 [forum: the Interactions API, static processing and fps](https://discuss.ai.google.dev/t/http-400-with-gemini-3-8-flash-interactions-api-inline-video-static-processing-and-fps-4/190982),
 [Google Cloud: video understanding](https://docs.cloud.google.com/gemini/platform/models/capabilities/video-understanding)
 (search summaries and pages read, 14 Dec 2026).
+
+## The MP4's bit rate (2.1.0, 16 Dec 2026)
+**The choice.** The button asks Resolve's Deliver page for a bit rate (`SetRenderSettings({VideoQuality = <Kb/s>})`;
+`0` is automatic, a number is the rate) from settings `"export_kbps"`. The default `"auto"` is the top of YouTube's
+recommended upload range for H.264 SDR (support.google.com/youtube/answer/1722171, read 15 Dec 2026): 1080p 8 Mb/s
+(24-30 fps) or 12 Mb/s (48-60), 1440p 16 / 24, 4K 35-45 / 53-68. The owner chose 80 Mb/s (above YouTube's advice:
+better upload quality, bigger files), kept in his private `settings.local.json`. Not checked here: whether his
+Resolve takes `VideoQuality` as a number and whether it makes it constant or variable; the button logs what Resolve
+says and he checks the Deliver page (`docs/test.md`, "Windows and Resolve fixes").

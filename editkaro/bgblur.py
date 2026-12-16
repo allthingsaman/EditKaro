@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import CACHE, die, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, save_json, settings
+from .common import CACHE, die, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, save_json, settings, update_project
 
 MODEL = 'rvm_resnet50_fp32'
 MODEL_URL = 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx'
@@ -553,6 +553,35 @@ def copy_file(pdir, src):
     return pdir / 'resolve' / 'media' / f'{Path(src).stem}.blur.mov'
 
 
+def stat_of(path):
+    """[size, modified time] of a file, to see later whether it changed (None when it is not there)."""
+    try:
+        st = Path(path).stat()
+    except OSError:
+        return None
+    return [st.st_size, int(st.st_mtime)]
+
+
+def unchanged(pdir, state, spans_by, want, strength, timeline, sound_for):
+    """2.1.0: True when the blurred copies are already made for exactly these stretches: same strength and settings,
+    the same recordings (size and date), the same stretches, the same sound, the copies still there."""
+    if not state.get('on') or abs(float(state.get('strength') or 0) - float(strength)) > 1e-9:
+        return False
+    files = state.get('files') or {}
+    if set(files) != set(spans_by):
+        return False
+    for src, spans in spans_by.items():
+        f = files[src]
+        m = next((x for x in timeline['media'].values() if x.get('path') == src), None)
+        if m is None or f.get('sig') != want or f.get('sound') != str(sound_for(m)):
+            return False
+        if f.get('src') != stat_of(src) or f.get('spans') != [list(s) for s in spans]:
+            return False
+        if f.get('copy') and not Path(f['copy']).exists():
+            return False
+    return True
+
+
 def made_before(work, want, sound):
     """The stretches already made in work/ (an interrupted run goes on where it stopped): kept when they were made
     the same way (made-with.json), else deleted. -> the stretches found with no one in front of the camera."""
@@ -580,7 +609,6 @@ def make(pdir, strength=None, quiet=False):
     project = load_json(pdir / 'project.json', {}) or {}
     fps = rate(timeline['fps'])
     need, _ = copies_wanted(project, cfg)
-    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)
     state = load_json(state_file(pdir), {}) or {}
     want = sig(strength)
     files = {}
@@ -589,6 +617,13 @@ def make(pdir, strength=None, quiet=False):
     if not quiet:
         print(f'-> background blur: {len(spans_by)} recording(s), {fmt_ts(total_fr / float(fps))} of your talking clips '
               f'(strength {strength:.2f})', flush=True)
+    from .voice import sound_of as _sound_of
+    if unchanged(pdir, state, spans_by, want, strength, timeline, lambda m: _sound_of(pdir, m)):
+        if not quiet:
+            print('-> nothing changed: the blurred copies are already made for this edit (the same recordings, '
+                  'stretches and strength)', flush=True)
+        return state
+    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)   # (it asks ffmpeg: after the check)
     sess = session()
     if not quiet:
         print('   the model runs on the ' + ('graphics card' if getattr(sess, 'on_gpu', False) else 'processor'), flush=True)
@@ -652,20 +687,26 @@ def make(pdir, strength=None, quiet=False):
             r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(work / 'list.txt'),
                                 '-c', 'copy', str(tmp)], capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode != 0:
+                tmp.unlink(missing_ok=True)
                 die('joining the blurred stretches failed:\n' + r.stderr.strip()[-600:])
-            replace_file(tmp, dst)
+            try:
+                replace_file(tmp, dst)
+            except SystemExit:                  # 2.1.0: the copy is open in Resolve: leave nothing half-made behind
+                tmp.unlink(missing_ok=True)
+                die(f'Resolve is using the blur copy ({dst.name}): close Resolve, then run blur again '
+                    f'(the blurred stretches are kept, so it goes fast)')
         cmap, at = [], 0
         for fa, fb in kept:
             cmap.append([round(fa / float(fps), 6), round(fb / float(fps), 6), round(at / float(fps), 6)])
             at += fb - fa
         files[src] = {'copy': str(dst) if kept else None, 'map': cmap, 'skipped': skipped, 'sig': want,
-                      'sound': str(sound), 'made': time.strftime('%Y-%m-%d %H:%M')}
+                      'sound': str(sound), 'made': time.strftime('%Y-%m-%d %H:%M'), 'src': stat_of(src),
+                      'spans': [list(s) for s in spans]}
         if not quiet and kept:
             print(f'   {dst.name}: {fmt_size(dst.stat().st_size)}', flush=True)
     state = {'on': True, 'strength': strength, 'files': files, 'room': state.get('room')}
     save_json(state_file(pdir), state)
-    project['background_blur'] = True
-    save_json(pdir / 'project.json', project)
+    update_project(pdir, {'background_blur': True})     # 2.1.0: fresh, so what changed meanwhile (the name) stays
     if not quiet:
         print(f'-> done in {fmt_ts(time.time() - t_start)}: the talking clips (V1) point at the blurred copies in the '
               f'next export (python run.py export {pdir.name}); `blur {pdir.name} --off` turns it off', flush=True)

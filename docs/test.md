@@ -681,3 +681,19 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   cookies file as [user-guide.md](user-guide.md) says, put it in the EditKaro folder, and say "try again".
 - [ ] 👀 **Your private settings:** anything only yours (your usual brand, where Resolve is) in `settings.local.json`;
   it stays when you update EditKaro.
+
+## Windows and Resolve fixes (2.1.0, two clicks)
+- [ ] 🧪 **Save my edit.** In Resolve, with your finished timeline open: Workspace > Scripts > EditKaro save my edit,
+  then Workspace > Console. You should see lines starting `[EditKaro]`, ending with "saved your edit ...". Then in
+  Claude: "learn from my edit" (or `python run.py learn <project> --look`): does it list the edit?
+  - Nothing at all in the Console: the script is not in the menu yet. Close Resolve, run `python run.py resolve
+    <project>` and open Resolve again.
+  - "could not save ...": copy the lines after "Tried -" to Claude; they say which of the three ways failed and why.
+  - The same lines are in the file `save.log` in `%USERPROFILE%\.cache\editkaro\resolve-snapshots`.
+- [ ] 🧪 **The quality on the Deliver page.** Run `python run.py resolve <project>`: it prints "The MP4 you export:
+  about ... GB at 80 Mb/s for ... min". Click Workspace > Scripts > EditKaro, go to the Deliver page: does it say H.264
+  MP4, and does Quality show 80000 Kb/s (the Console also says what Resolve answered)? If Quality shows Automatic, set
+  it by hand as before and tell Claude: this Resolve ignores the number.
+- [ ] 🧪 **blur twice** (with a short test project): the second `python run.py blur <project>` says "nothing changed"
+  in a second. With Resolve holding the blurred copy, it says "close Resolve, then run blur again" and leaves no
+  `.tmp.mov` in `resolve\media`.

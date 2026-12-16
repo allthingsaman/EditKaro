@@ -27,7 +27,7 @@ import time
 from . import gpu
 from .models import is_network_error, model_path, network_help
 from .common import (die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
-                     save_json, settings)
+                     save_json, settings, update_project)
 
 HINGLISH = 'hinglish'
 HINDI_LIKE = ('hi', 'ur')      # Whisper often labels spoken Hindi as Urdu; both are decoded as Hindi
@@ -963,8 +963,8 @@ def run(pdir, lang=None, model=None, device=None, again=False, verbatim=None, be
         if not words:
             die('no speech found in this recording')
         words = with_parts(words, project.get('sources') or [{'offset': 0.0, 'duration': 1e9}])
-        project.update({'language': lang_used, 'asr_model': model_name, 'asr_device': dev, 'verbatim': verbatim})
-        save_json(pdir / 'project.json', project)
+        project = update_project(pdir, {'language': lang_used, 'asr_model': model_name, 'asr_device': dev,
+                                        'verbatim': verbatim})      # 2.1.0: fresh: the run above took long
         tx, n = write_transcript(pdir, words, project)
         print(f'-> {len(words)} words, {n} lines in {time.time() - t0:.0f}s: {tx}')
         import gc

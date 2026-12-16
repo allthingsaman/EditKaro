@@ -56,6 +56,15 @@ and the pile").
   edit plays it (found by the owner on the first sample: "in this scene my face is important too").
 - Tests: `tests/test_first_storyboard.py` (the sketch, the beats and every line, the cold open and the TV beep, the
   name, the page server's safety and his saved answers).
+- Windows and Resolve fixes (vision 007, the owner's review of the benchmark re-edit): **EditKaro save my edit** now
+  writes its file three ways (plain Lua, Resolve's own writer, with slashes), reads it back, says which way worked and
+  why the others failed, and logs to `save.log`; `blur` run twice says "nothing changed" in a second (it checks the
+  recordings, stretches and strength before loading anything), leaves no `.tmp.mov` when Resolve holds the copy and says
+  "close Resolve, then run blur again"; `blur` (and `transcribe`, `final`, `post`) no longer save an old copy of
+  `project.json` over a change made meanwhile (`update_project`, the video's name stays); on Windows and Mac `resolve`
+  tells the MP4's size instead of the Linux disk warning, and the button asks the Deliver page for a quality
+  (`"export_kbps"`: `"auto"` = YouTube's rate for the size, his own `80000`, `0` = Resolve decides; if Resolve refuses
+  it is logged and the button carries on). Tests: `tests/test_handoff.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

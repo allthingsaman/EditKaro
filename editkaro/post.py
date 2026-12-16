@@ -30,7 +30,7 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-from .common import die, fmt_ts, load_json, project_dir, rate, save_json
+from .common import die, fmt_ts, load_json, project_dir, rate, save_json, update_project
 
 TITLE_MAX = 100              # YouTube's limit
 DESC_MAX = 5000              # YouTube's limit (characters)
@@ -238,8 +238,7 @@ def kit(pdir, teaser=None):
                       'file': str(teaser), 'duration': _probe_len(teaser), 'title': f"Teaser: {yt['title']}"[:100],
                       'caption': cap, 'text': {'instagram': {'caption': cap}}})
         r['teaser'] = str(teaser)
-        project['resolve'] = r
-        save_json(pdir / 'project.json', project)
+        update_project(pdir, {'resolve': {**((load_json(pdir / 'project.json', {}) or {}).get('resolve') or {}), **r}})
     out = pdir / 'final' / 'post.json'
     save_json(out, {'postkit': 1, 'made_by': f'EditKaro {version()}'.strip(), 'project': pdir.name,
                     'title': project.get('title') or pdir.name, 'source': {}, 'clips': clips})

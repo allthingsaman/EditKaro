@@ -157,6 +157,24 @@ local function folder_named(root, name)
   return nil
 end
 
+-- 2.1.0: the MP4's quality (Kb/s) on the Deliver page, from settings "export_kbps" (0 = leave it to Resolve). Resolve's
+-- scripting asks for a number in "VideoQuality" (0 = automatic); a version that refuses is logged, never a stop
+local function set_quality(project, d, want)
+  local kbps = tonumber(d.kbps) or 0
+  if kbps <= 0 or want.then_mp4 then return end
+  local ok, res = pcall(function() return project:SetRenderSettings({VideoQuality = kbps}) end)
+  if not ok then
+    say("! could not set the quality (" .. tostring(res) .. "): set it on the Deliver page yourself")
+  elseif res == false then
+    say("! this Resolve did not accept a quality of " .. kbps .. " Kb/s: set it on the Deliver page yourself")
+  else
+    say("Deliver page quality asked for: " .. kbps .. " Kb/s " .. (d.mp4_size and ("(" .. d.mp4_size .. ")") or "") ..
+        " - check the Quality box on the Deliver page")
+  end
+  local ok2, got = pcall(function() return project:GetRenderSettings() end)
+  if ok2 and type(got) == "table" and got.VideoQuality ~= nil then say("Resolve now says: quality " .. tostring(got.VideoQuality)) end
+end
+
 -- 0.11.0: the Deliver page saves where EditKaro looks for your export (python run.py final), in the best format this
 -- Resolve can make (an MP4 where it can; the free Resolve on Linux can't, so a format that fits on your disk)
 local function set_deliver(project, d)
@@ -186,6 +204,7 @@ local function set_deliver(project, d)
       for _, needle in ipairs(want.codec or {}) do
         if string.find(c.key, needle, 1, true) and project:SetCurrentRenderFormatAndCodec(want.ext, c.name) then
           project:SetRenderSettings({SelectAllFrames = true, TargetDir = d.dir, CustomName = d.name})
+          set_quality(project, d, want)
           say(string.format("Deliver page set: %s (%s, %s), saved as %s in %s", want.label, c.desc, want.size or "",
                             d.name, d.dir))
           if want.then_mp4 then
