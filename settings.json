@@ -15,5 +15,7 @@
   "edit_copy_used_only": false,
   "encoder": "auto",
   "export_kbps": "auto",
-  "names_check": "start"
+  "names_check": "start",
+  "graphics_in_hook": false,
+  "stack_words": true
 }

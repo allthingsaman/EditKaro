@@ -97,6 +97,8 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
 ```
 - **Plain words**, as he talks (Hinglish where he used it). Never an editor's word ("density", "visual language",
   "narrative", "coverage": `--check` refuses them).
+- **A hook ends on a clean line** (`brief --check` WARNs on a filler or a broken-off end and names a better line). "Keep the
+  fumble" at a hook's end means the mumble right after its last words: the cut's opening `"tail": [from, to]` (up to 1.5 s).
 - **He reads it in a minute** (about 15 lines): `understood` 1-2 sentences; each point one short line (`--check` counts
   the letters). The details (every person, every scene) belong to the planners, not to the message: name the main
   people; more than 6 sources are kept for the planners and named in one line.

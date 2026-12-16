@@ -160,7 +160,45 @@ def check(pdir, brief=None, quiet=False):
             print(f'PROBLEM {p}')
         for n in effect_notes(pdir, brief, info):
             print(f'NOTE {n}')
+        for n in hook_end_warnings(brief, words, info):
+            print(f'WARN {n}')
     return brief, problems, words, info
+
+
+def _bad_end(words, info, n):
+    """2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), a joining word
+    that cannot end a sentence ("toh", "ke"), or the sentence goes on into the next line with no end."""
+    from .common import FILLERS, is_sentence_end, norm_token
+    from .takes import load_joining, loose
+    w = words[info[n][1]]['w']
+    shown = w.strip().strip('.,?!।')
+    if norm_token(w) in FILLERS or w.strip().rstrip('.,?!।') in FILLERS:
+        return f'a filler ("{shown}")'
+    if loose(w) in load_joining() and not (is_sentence_end(w) and load_joining()[loose(w)]):
+        return f'a word a sentence does not end on ("{shown}")'
+    after = [m for m in sorted(info) if m > n]
+    if not is_sentence_end(w) and after and info[after[0]][2] - info[n][3] < 0.6:
+        return f'a sentence that is not finished ("{shown}")'
+    return ''
+
+
+def hook_end_warnings(brief, words, info):
+    """2.1.0 (his lesson g): a cold open that ends on a filler or a sentence broken off feels like a mistake, not a
+    teaser: a WARN (never a problem) naming the line and the nearest line before it that ends cleanly."""
+    o = brief.get('opening') or {}
+    if o.get('kind') != 'cold_open':
+        return []
+    a, b = _num(o.get('from')), _num(o.get('to', o.get('from')))
+    if a not in info or b not in info or b < a:
+        return []
+    why = _bad_end(words, info, b)
+    if not why:
+        return []
+    better = next((m for m in range(b - 1, a - 1, -1) if m in info and not _bad_end(words, info, m)), None)
+    tip = (f'; end on L{better} ("{" ".join(w["w"] for w in words[info[better][0]:info[better][1] + 1])[-60:]}") instead'
+           if better is not None else '; pick a line that ends a sentence')
+    return (f'the cold open ends on {why} at L{b}{tip}. If the mumble after it is on purpose ("keep the fumble"), '
+            'the cut\'s opening "tail" plays it at the end.',)
 
 
 def effect_notes(pdir, brief, info):

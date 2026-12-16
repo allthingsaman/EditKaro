@@ -1515,7 +1515,8 @@ def build(pdir, quiet=False):
     speech = speech_spans(words, timeline)
     low = [(Fraction(v['f0']) / fps, Fraction(v['f1']) / fps) for v in levels if v['db'] <= VOICE_DUCK_FREE]
     speech = [(a, b) for a, b in speech if not any(x <= (a + b) / 2 <= y for x, y in low)]   # 1.1.3: voice turned down
-    no_hook = {str(g.get('id')) for g in plan.get('graphics') or [] if g.get('hook') is False}  # 2.1.0: its sounds too
+    from .graphics import in_hook
+    no_hook = {str(g.get('id')) for g in plan.get('graphics') or [] if not in_hook(g)}  # 2.1.0: its sounds too
     for k, cue in enumerate(placed, 1):
         wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav", speech)
         mid = f"sfx-{cue['id']}"

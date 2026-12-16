@@ -112,6 +112,9 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   when he asks for a colour ("in the costume's green"): words behind his head drawn in it, any other kind's accent. The click sounds and entry whooshes
   come with them (don't add an sfx for them). Fewer is better: about 1-3 a minute at most, never two at the bottom at
   once (`--check` says so); none over a moment where only his face should speak (a sincere line).
+  2.1.0 defaults: a rank, divider, topic, like or subscribe graphic stays out of the hook (the cold open) unless it says
+  `"hook": true` (settings `"graphics_in_hook": true` for all); words behind his head of 3+ words are stacked one word a
+  line unless `"stack": false` (settings `"stack_words": false`).
 - **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups
   in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
 - **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is

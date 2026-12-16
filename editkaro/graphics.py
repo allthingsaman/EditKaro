@@ -411,6 +411,26 @@ def place(kind, item, face, W, H, logo_corner=None, text_low=False):
 
 # ---------------------------------------------------------------- polish.json: the check and the build
 
+NO_HOOK_KINDS = ('rank', 'divider', 'topic', 'like', 'subscribe')   # 2.1.0: list graphics belong to the real place
+
+
+def in_hook(item):
+    """2.1.0: may this graphic show in the cold open (the hook)? Its own "hook" says; else a rank, divider, topic tag,
+    like or subscribe button stays out (settings "graphics_in_hook": true turns that off), the rest shows."""
+    if isinstance(item.get('hook'), bool):
+        return item['hook']
+    return item.get('kind') not in NO_HOOK_KINDS or bool(settings().get('graphics_in_hook', False))
+
+
+def stacked(item):
+    """2.1.0: the words behind his head, one word a line, the lines touching: its own "stack" says; else when the text
+    is 3 words or more (settings "stack_words": false turns that off); 1-2 words stay on one line."""
+    if isinstance(item.get('stack'), bool):
+        return item['stack']
+    words = str((item.get('words') or {}).get('text') or '').split()
+    return item.get('kind') == 'behind' and len(words) >= 3 and settings().get('stack_words', True) is not False
+
+
 def span(item):
     """(start, end) in the clean video of a checked graphic (its anchor resolved by polish.check)."""
     K = KINDS[item['kind']]
@@ -704,11 +724,12 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             item['where_screen'] = on_screen(g['where'], (piece or {}).get('zoom'))
         data = {**{k: v for k, v in (g.get('words') or {}).items() if k in K['words']},
                 **{k: g[k] for k in K['opts'] if g.get(k) is not None},
+                **({'stack': True} if K.get('matte') and stacked(g) else {}),
                 **place(kind, item, face, W, H, logo_corner, any(a < f1 and f0 < b for a, b in low))}
         out = root / gid
         used.add(gid)
         # 2.1.0 (the owner: "remove the #4 ... because this is hook"): "hook": false keeps it out of the cold open
-        no_hook = {'hook': False} if g.get('hook') is False else {}
+        no_hook = {} if in_hook(g) else {'hook': False}   # 2.1.0: by default list graphics stay out of it
         own = g.get('colour')                           # 2.1.0 (the owner: big words in a costume's colour): one graphic
         g_colours = colours                             # in its own colour: the words behind his head, else its accent
         if own:
