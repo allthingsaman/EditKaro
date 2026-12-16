@@ -64,3 +64,13 @@ links went unused, and check their plan items' `sources`.
   prefer the item's `subject` when it is set.
 
 ## Changes while building
+- No hash in the search state and nothing written to plan.json: the references are added to each place's `sources`
+  in memory (`effective_sources`) when the search runs. The search already compared an item's `sources` with the ones
+  its last search used, so a new or changed link searches exactly the places of that person again (`links_news` says
+  "a new link for X: N places searched again"; `broll --check` says it first). The judges' answers about other places
+  stay (the `--again` path).
+- `given_first(cands, given_ids, mine)` runs last in `search_item`: one candidate per link in the first 4, at most 3
+  places for his links, one other find stays. The strong branch itself is unchanged.
+- Matching (`reference_links`): whole words; the place's subject (who, title) wins, its `what` and `look_for` only
+  when no subject is named; "Name (Actor)" matches by the full text, the name or the actor; "general" is skipped.
+- The "from": "references" mark is not stored: the sheet already marks every link of his as his own.

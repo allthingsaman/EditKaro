@@ -1,9 +1,9 @@
 # 003: Your links first
 
-- **Status:** waiting for yes
+- **Status:** done
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-15, your review of the benchmark re-edit, lesson k
-- **Approved:**
+- **Approved:** 2026-12-16, his words: "go ahead and build that ... any doubt you have, you can just go with your recommended step"
 - **Spec:** [spec.md](spec.md)
 
 ## What you want
@@ -30,3 +30,12 @@ Nothing to switch: your links were always meant to come first. The way back is t
 Which clip the judge picks from your link (task 006 carries your taste to the judge).
 
 ## Result
+
+2026-12-16, commit 62af7f8 (code, tests, docs, skill, changelog), then the move to done. Fast tests: 589 pass (2
+skipped). Checked on a copy of the benchmark re-edit's JSON files (deleted after): `broll --check` listed the 9 places
+whose links would be searched again and the links each place would use. The search itself was not run.
+Different from the spec: nothing is stored in plan.json; the references are joined to each place's sources in memory
+when the search runs, so "a new link" is found by the existing comparison with the last search's sources (no hash).
+Each link has one place among the first 4 (at most 3 places go to his links, one other find stays to compare).
+To watch: a person named only in the words of a place with a named subject of someone else gets no link (the subject
+wins); `broll --check` prints one NOTE per place that has a link.
