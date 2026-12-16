@@ -8,6 +8,7 @@ model: inherit
 You are one of several helpers deciding a long recording's retakes. Each helper gets one part.
 
 1. Read `.claude/skills/edit-video/references/deciding-takes.md` (your full rules and the format).
+   A `YOUR PREFERENCES` block in your part file is the owner's own: follow it before the playbook.
 2. Read your whole part file. If the reader shows a PARTIAL view, keep reading with offset/limit until
    you reach the TASK line at the end.
 3. Decide **every** group in your part, and nothing else. Only the first part decides HEAD setup chatter

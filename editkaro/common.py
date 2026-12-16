@@ -44,6 +44,7 @@ DEFAULT_SETTINGS = {
                                     # removed take can't be brought back in Resolve without the full copy
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
     'export_kbps': 'auto',       # 2.1.0: the MP4's quality on Resolve's Deliver page, Kb/s: auto (YouTube's rate) | a number | 0 (Resolve decides)
+    'preferences_to_helpers': True,  # 2.1.0: your CLAUDE.local.md bullets go into the planner's, the judge's and the take decider's input files (false: left out)
     'graphics_in_hook': False,   # 2.1.0: a rank, divider, topic tag, like or subscribe graphic may show in the cold open (false: kept out)
     'stack_words': True,         # 2.1.0: words behind his head, 3 words or more: one word a line, stacked (false: one line)
     'names_check': 'start',      # 2.1.0: the names-and-numbers list comes right after `takes` (start) | at the end with the caption check (end)
@@ -195,6 +196,36 @@ def settings():
         except (ValueError, OSError) as e:
             print(f'   ! {path.name} ignored ({e})')
     return s
+
+
+def preferences_block(cfg=None):
+    """2.1.0: [lines] with the owner's own preferences (the bullets of CLAUDE.local.md; its opening paragraph and
+    anything not a bullet are left out; a wrapped bullet becomes one line), under a title that says they come before
+    the playbook. [] when there is no such file, no bullet, or settings "preferences_to_helpers" is false. The
+    EDITKARO_PREFERENCES environment variable names another file (the tests)."""
+    if not (settings() if cfg is None else cfg).get('preferences_to_helpers', True):
+        return []
+    env = os.environ.get('EDITKARO_PREFERENCES')
+    path = Path(env) if env else ROOT / 'CLAUDE.local.md'
+    try:
+        raw = path.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return []
+    bullets = []
+    for ln in raw:
+        if ln.startswith(('- ', '* ')):
+            bullets.append(ln[2:].strip())
+        elif bullets and ln.startswith('  ') and ln.strip():
+            bullets[-1] += ' ' + ln.strip()
+        elif not ln.strip() or not ln.startswith(' '):
+            if not ln.strip():
+                continue
+            bullets.append(None)               # a paragraph or heading ends the bullet before it
+    bullets = [b for b in bullets if b]
+    if not bullets:
+        return []
+    return ["YOUR PREFERENCES (the owner's own; they come before EditKaro's defaults and the playbook; follow them):"] \
+        + [f'- {b}' for b in bullets]
 
 
 PLAYBOOK = DATA / 'editing-playbook.md'

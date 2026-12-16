@@ -22,6 +22,7 @@ video: you choose where to look.
    his own links (searched anyway: never give them again) and what the library already has (sources mapped for an
    earlier video: often enough already).
 2. His `CLAUDE.local.md` (in the EditKaro folder) if it exists: his wishes about clips come first.
+   (A person introduced in a fun list: follow his preference on what the first clip is, if he has one.)
 
 ## For each subject
 1. **Who and what.** The character and the actor (or the film, or the person), and each place: an **exact scene**

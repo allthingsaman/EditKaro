@@ -101,6 +101,12 @@ and the pile").
   ends the video or comes after the goodbye (the first move of a pause; the rest of the silence is still trimmed); one
   in the middle of the talk is kept only with `keep_pauses`. Settings `"keep_action": false` is the way back;
   `"trim_actions": ["A1"]` in cut.json trims one. Tests: `tests/test_actions.py`.
+- **Your preferences reach every helper (task 006):** the B-roll planner, the clip judge and the take decider never read
+  `CLAUDE.local.md`; now code writes its bullet lines into their input files, once, near the top ("YOUR PREFERENCES"),
+  and each helper's file says to follow them before the playbook. Settings `"preferences_to_helpers": false` is the
+  way back (it costs about 1,000 Claude tokens a helper). Two new lines in your preferences: B-roll full screen
+  (a small picture beside you only on a joke or where your hands matter) and an introduced person's first clip in a
+  fun list. The planner's file now says full screen is the default layout. Tests: `tests/test_preferences.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

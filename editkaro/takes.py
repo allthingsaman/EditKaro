@@ -29,7 +29,7 @@ import re
 from pathlib import Path
 
 from .common import (DATA, FILLERS, ROOT, die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
-                     save_json, settings, sound_key)
+                     preferences_block, save_json, settings, sound_key)
 from . import timeline as tl
 
 TAKES_V = 1
@@ -1060,6 +1060,7 @@ def write(pdir, project, data):
             head = header(project, data, extra)
             if k > 0:                            # HEAD / TAIL belong to the first / last part only
                 head = [h for h in head if not (h.startswith(('[HEAD]', '  L', '  ->', '[TAIL]')) or re.match(r'\[A\d', h))]
+            head[1:1] = preferences_block()      # 2.1.0: his preferences, once per part, near the top
             txt = '\n'.join(head + ['\n\n'.join(group_text(g) for g in chunk), '',
                                     f'TASK: decide groups {chunk[0]["id"]}-{chunk[-1]["id"]}; write {where}/takes-parts/{name}.json '
                                     f'in the cut.json format (decisions for these groups only'

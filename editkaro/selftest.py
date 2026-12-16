@@ -20,6 +20,7 @@ def main():
     ap.add_argument('-k', default=None, help='only tests whose name contains this')
     a = ap.parse_args()
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
+    os.environ.setdefault('EDITKARO_PREFERENCES', 'off')        # 2.1.0: nor your CLAUDE.local.md (no such file = no block)
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     if a.full:
         os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
@@ -61,6 +62,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_actions.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_names_early.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_hook_graphics.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_docs.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))

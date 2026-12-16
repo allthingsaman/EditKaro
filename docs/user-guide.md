@@ -245,6 +245,9 @@ Video work is heavy. These habits avoid a full disk and crashes:
   Upload file.
 - **Your preferences:** "add to my preferences: ..." and Claude follows it every time (`CLAUDE.local.md`: yours,
   on this computer only; EditKaro's own defaults are in CLAUDE.md, "My preferences").
+  2.1.0: your preferences are also written into the B-roll planner's, the clip judge's and the take decider's files by
+  code, so none of them can miss one (about 1,000 Claude tokens a helper; settings `"preferences_to_helpers": false`
+  leaves them out).
 
 ## If something goes wrong
 | What you see | What to do |

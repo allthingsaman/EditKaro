@@ -9,6 +9,10 @@ All commands run from the repo root: `python run.py broll <project> ...`. The fu
 where assets come from and their terms: `docs/assets-and-copyright.md`. Claude never watches video: it reads one line
 per sentence (the planner) and contact sheets (the judge).
 
+- **His preferences (2.1.0):** code puts the bullets of `CLAUDE.local.md` into the planner's input, every judge file
+  (and the take decider's parts) as a `YOUR PREFERENCES` block; the helpers follow it before the playbook. Settings
+  `"preferences_to_helpers": false` leaves it out.
+
 ## 0. Before you start
 - **The kind of video** (project.json `"genre"`; `data/editing-playbook.md`): the planner follows the playbook's
   B-roll rules and that kind's section; the movie-review style card applies only to reviews and talking heads.
