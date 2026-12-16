@@ -1,10 +1,10 @@
 # 011: EditKaro learns from every video, and searches like a person who knows what they want
 
-- **Status:** waiting for yes
+- **Status:** approved (all five phases)
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message "Part 11: Persistent learning system, mistake tracking & intelligent search
   strategy" (sections 1-10)
-- **Approved:**
+- **Approved:** 2026-12-16, "yes, approve 011 all five phases" (the order with 010 as in the spec).
 - **Spec:** [spec.md](spec.md)
 - **Builds on:** [010, the B-roll library](../010-broll-library/task.md) (the same database)
 
