@@ -102,3 +102,15 @@ under "Changes while building").
 - **Risk:** `VideoQuality` behaving differently in his Resolve version. It is logged, never fatal.
 
 ## Changes while building
+- **p:** the old test ran the script with no `io` at all (as Resolve may), so the fix does not rely on `io.open`: it
+  tries `io.open`, `bmd.writefile`, and `bmd.writefile` with `/` slashes, each checked by reading the file back
+  (`io` or `bmd.readfile`). A small Lua serializer (the one to read back with `learn`) is used for the `io.open` try.
+  No separate check script: the first Console line says what this Resolve has. The folder is made by Python
+  (`resolve` and `export` already do it).
+- **q:** the check runs before the model and the encoder probe load (the encoder asks ffmpeg), so "nothing changed"
+  really takes a second. The state is stored per recording in `blur/blur.json` (`src` size and date, `spans`).
+- **r:** `"export_kbps"` is `"auto"` by default (a number or `0` also work); the size line is printed by `resolve`;
+  `VideoQuality` is set only for MP4 (not for the big Linux formats). The Python copy of the button
+  (`resolve_build.py`) got the same.
+- **s:** `update_project` also replaces the old-copy saves in `transcribe`, `final` and `post`.
+

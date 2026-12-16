@@ -58,7 +58,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 004 | [The hook and the graphics in it](pending/004-hook-and-graphics/task.md) | default | waiting for yes |
 | 005 | [An action without words stays](pending/005-action-without-words/task.md) | default | waiting for yes |
 | 006 | [Your preferences reach every helper](pending/006-preferences-reach-helpers/task.md) | preference | waiting for yes |
-| 007 | [Windows and Resolve fixes](pending/007-windows-resolve-fixes/task.md) | bug fix | waiting for yes |
+| 007 | [Windows and Resolve fixes](done/007-windows-resolve-fixes/task.md) | bug fix | done |
 | 008 | [The critic hears the cut](pending/008-critic-hears-the-cut/task.md) | proposed by Claude | waiting for yes |
 | 009 | [A faster full edit](pending/009-faster-full-edit/task.md) | proposed by Claude | waiting for yes |
 
