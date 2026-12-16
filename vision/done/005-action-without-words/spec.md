@@ -68,3 +68,19 @@ follow it, to see which of the two cases in the task it is.
   report the count of ACTION entries.
 
 ## Changes while building
+- **Pictures, not face data.** The face and hands track (`read`) runs after the cut and only covers the kept stretches,
+  so it cannot see a silence that is about to be trimmed. `takes` looks at the pauses itself: ffmpeg, 2 tiny grey
+  pictures a second, only in pauses of 2 s or more (1.5 s was mostly nods) and after the last word. No `scdet`, no
+  model: the share of the picture that changed a lot since the pause began.
+- **The line is a third of the picture.** 4 % found 35 of the 37 long pauses (he moves while he thinks). The real
+  actions scored 55-80 %, the loudest other pause 24 %. A closer or wider framing may need another number
+  (`CHANGED` in `editkaro/actions.py`).
+- **Only the action stays, not the silence.** A silence is a stretch with movements in it. The action lasts while the
+  picture moves (a stillness of 1.5 s ends it); two moves in one silence are two ACTIONs, and only the first is kept by
+  itself (what follows in a long silence is often the camera). The rest of the pause is still shortened, before and
+  after the action (`pause_cuts(..., around=)`); `keep_pauses` still keeps a whole pause, as before.
+- **Kept by default in `cut`, not in cut.json.** `cut` adds the kept actions of takes.json by itself; the decider need
+  not write anything. `"trim_actions": ["A1"]` (or `true`) in cut.json undoes one. The tail dead air also stops at a kept
+  action (`head_tail(keep=)`).
+- **In takes.txt** an ACTION is one header line with the picture strip's path, not a group (the decider ignores it).
+
