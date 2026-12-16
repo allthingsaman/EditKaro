@@ -250,6 +250,10 @@ So the library never stops a search that is needed. It only skips the searches w
 
 **Total:** about 5-6 hours of building, one phase per window, phases 1-4 in order, 5 only after your yes.
 
+**Task 011** (learning and smarter searches, 16 Dec) adds tables to this database. Phase 4's `use_events` are 011's
+`findings` (one table). Read [011's spec](../011-learning-and-smart-search/spec.md) before building phase 4. 011 also
+suggests an order for building both tasks.
+
 - **Each phase can be used when it is done:**
   - phase 1 changes nothing you see, except the `library` command;
   - phase 2 protects the research;

@@ -1,0 +1,317 @@
+# Spec 011: EditKaro learns from every video, and searches like a person who knows what they want
+
+Read [task.md](task.md) first. This spec is a plan, not a contract: a better way found while building wins (write it
+under "Changes while building"). It uses the database of [010](../010-broll-library/spec.md) (`library.db`), so 010's
+phase 1 comes first. It is built in **five phases, one fresh window each**. The order with 010 is at the end.
+
+## What we know
+
+### Research (16 Dec 2026)
+- **Lessons as a short list that is voted on, not a pile of notes.** ExpeL (Zhao et al., AAAI 2024,
+  https://arxiv.org/abs/2308.10144) turns an agent's successes and failures into general insights written in plain
+  language, recalled at the next task, with no model training.
+  - The list is kept small and current with four moves: add, edit, vote up, vote down. A rule that keeps failing
+    goes.
+  - Its prompt asks for general rules, not one-off ones, and allows only a few changes at a time.
+  - That is our design, with one difference: **his yes** replaces the automatic add.
+- **Search words that learn from how earlier searches did.** A multi-agent video search paper (Dec 2025,
+  https://arxiv.org/html/2602.19040v1) rewrites a query using a memory of how past queries performed. When few
+  results match, it calls a query too broad and adds context.
+  - Another paper (https://arxiv.org/html/2407.12341v2) shows that video search results swing on small wording
+    changes, which is why rewording must be judged by results, not tried at random.
+  - The classic loop (an old patent on related-item search): too many results, add a word; too few, drop one.
+- **What we take from it:**
+  - code measures "too broad" and "too narrow" from the result titles (does a title name every person who must be
+    seen, and the film?);
+  - one detail is added or dropped at a time;
+  - a near-repeat is never run;
+  - how every search did is kept for the next video.
+
+### The code today
+- **Learning:**
+  - `editkaro/learn.py`: his Resolve changes against EditKaro's. The same change made several times becomes a rule to
+    offer; a change made once is only listed. "Also in:" notes a rule that came back in another video. `--add` writes
+    to `rules.md`, and `--asked` keeps his chat changes.
+  - `editkaro/studio.py`:
+    - `rules.md` (~42, ~697) has numbered rules in sections, with where each came from, and retired ones;
+    - `corrections.jsonl` (~488) is per project;
+    - the rules a planner gets come from the project's own `rules.md` first, else EditKaro's (~715);
+    - the learning round is `studio <project> --corrections`.
+  - The critic (`.claude/agents/editkaro-critic.md`): findings from a fixed list of kinds (`mood_mismatch`,
+    `wrong_subject`, `logo_or_other_film`, `random_zoom` ..., plus 2.1.0's `fumble_left`, `join_heard`), each must,
+    should or could, fixed or skipped (`critic/r*/`).
+  - **What is missing:**
+    - all of it is per project;
+    - nothing counts a kind of mistake across videos;
+    - a rule has no reach (every video, a kind of video, a person);
+    - nothing records whether a rule held.
+- **The pattern to copy:** task 006's `preferences_block()` (common.py) writes his preferences into each helper's
+  input. LESSONS works the same way, but chosen per video and capped.
+- **Searching:**
+  - Each place's own searches come from the planner (`search`). `broll._queries` (~637) adds "<title> <year> official
+    trailer/teaser".
+  - `_video_sources` (~601) runs YouTube searches, keeps results whose titles name the subject (`assets.names_it`),
+    drops other creators' reviews and reactions (`NOT_OTHERS`), and logs `{query, results, naming_it}` in the
+    project's `finds.json`.
+  - The researcher (`editkaro-broll-researcher`) writes `need` (exact, variety, brief), link kinds, and at most 4
+    YouTube searches a subject.
+  - The planner marks places `{scene}` / `{intro}` / `{punchline}` (the reader's marks; playbook: an exact scene for a
+    described event, mood footage for an introduction).
+  - **What is missing:**
+    - a place's need is spread over several fields;
+    - a search is never judged too broad or too narrow;
+    - nothing stops the same search in other words;
+    - nothing remembers, across videos, which searches found the clip that was used.
+
+### The evidence (local, never on GitHub)
+- `output/fresh-test/`:
+  - `critic/r*/` (findings);
+  - `studio/corrections.jsonl` (his asks);
+  - `storyboard/*replies*.json`;
+  - `learn/` (his final edit);
+  - `broll/finds.json` (every search and its counts);
+  - `broll/research/` (the researchers' searches).
+
+  Its lessons a-s (tasks 001-008) are the hand-made version of what this task does by itself.
+- Never learn from his old edit of the test video (only the re-edit `fresh-test`). The other folders in `output/` are
+  tests: leave them out.
+
+## The plan
+
+### Data: five tables added to `library.db` (010)
+```
+findings     every mistake or good choice, from anyone
+  id, project, stage (cut, plan, research, search, judge, polish, critic, final edit), by (check, critic, judge, you, final edit)
+  kind          one fixed list for everyone: the critic's kinds + more (too_much_broll, face_hidden_long, search_too_broad,
+                search_too_narrow, search_wrong_site, clip_late, clip_too_short, caption_wrong, audio_cut, pacing_slow ...),
+                and 'good' (worked well) and 'other' (free words; Claude groups them in the learning round)
+  about         the video's kind (genre), subjects (010's subjects), item, beat, line, source, query
+  what          what happened, in a line
+  fix           what fixed it (your words when it was you)
+  why           the cause, when known ("the search had no film name", "the planner missed the mood")
+  status        open, fixed, skipped, on purpose
+  rule          the rule it led to, or it went against
+rules        the rules' facts (the words stay in rules.md, each with its number, so you can read and change them)
+  id (R12), reach (every video | kind:<review/list/gaming...> | subject:<id> | project:<name>), stage (which helpers get it)
+  made (date, your words), evidence (findings), held, broke (videos where it was given and its mistake didn't / did come back)
+  status        active, changed (replaced_by), retired (why)
+rule_uses    (rule, project, helper, result: held, broke, unknown)
+queries      every search, linked to the library
+  project, item, subjects, need (exact, intro, mood), site (youtube, x, giphy, wikimedia, web), text, step (1, 2 ...)
+  why           first, too broad, too narrow, other name, other words, other kind of source, worked before
+  results, naming_all (titles naming every must-see person), naming_film, kept, downloaded
+  picked        a candidate from it was chosen by the judge; used (in the edit); in_final (still there in your export)
+progress     one row per video: the critic's first score, must-fixes, your corrections (per 10 minutes of video),
+             places, places filled by the library or the first search, searches per place filled, downloads per clip used,
+             B-roll time, rules given and how many held
+```
+010's `use_events` (approved, replaced, removed, flagged, in the final) are findings about a B-roll use, in this one
+table. 010's phase 4 builder should read this spec first.
+
+### 1. How findings are caught (your question 1)
+Code collects them from what each step already writes, at the end of that step. Nothing new is asked of you or the
+helpers:
+
+| From | When | Becomes |
+|---|---|---|
+| `cut --check`, `brief --check`, `qa --listen`, `broll --check` | their warnings, only those the critic or you confirmed | kind, stage, the line |
+| the judge | a candidate turned down, and why (010's `looked`) | `wrong_subject`, `mood_mismatch`, `logo_or_other_film` ... at the source |
+| the search | a place left with nothing, or a step "too broad" / "too narrow" | `search_*`, at the query |
+| the critic | every finding, and whether it was fixed or skipped | its kind, at the beat and clip |
+| you | storyboard answers, `learn --asked`, studio corrections | the kind (Claude picks it from the list when it records your words; 'other' if none fits), your words as `fix` |
+| your final edit | `learn` after export: what you changed in Resolve | its kinds (already counted there) |
+| good choices | a clip, zoom or search you approved, or kept in your export | `good`, at what it was |
+
+### 2. When a finding becomes a rule (question 2)
+- **Code counts; Claude writes; you decide.** After a video (the learning round, as today:
+  `studio <project> --corrections`), code groups open findings by kind and reach:
+  - the same kind in **2 or more videos**, or 3 times in one, and not marked on purpose, is a **rule to offer**;
+  - a kind that keeps appearing for one person or film (wrong_subject at Hanuman, twice) is a person-level offer
+    ("Hanuman: the 1987 serial's clips show Lakshman with him; check who is in front");
+  - your "always" or "every time" makes an offer at once;
+  - one correction alone is kept as a finding and never offered.
+- **Each offer says:** the rule in a line, its reach (every video, this kind of video, this person, this video), the
+  evidence (which videos, which beats), and what it would change. Only your yes writes it into `rules.md` (as `learn
+  --add` does today).
+- **The reach is the narrowest that fits the evidence.** Two list videos give "list videos", not "every video". The
+  same mistake in a review and a gaming video gives "every video".
+
+### 3. How rules are kept, given and changed (question 3)
+- **Words in `rules.md`, facts in the database,** joined by the rule's number. You can read and change the words, and
+  `studio --rules` shows both.
+- **The order when rules disagree** (first wins):
+  1. what you said for this video;
+  2. your preferences (`CLAUDE.local.md`);
+  3. this project's rules;
+  4. rules for a person or film;
+  5. rules for this kind of video;
+  6. rules for every video;
+  7. the playbook.
+
+  The newer rule wins within the same reach.
+- **A rule going stale.** A new finding that goes against a rule (you undo what the rule did) is a vote against it.
+  Two votes against, and the learning round offers to change it, narrow its reach ("only in playful videos") or
+  retire it, with your yes. Retired rules stay listed, with why: nothing is deleted.
+- **Rules held, rules broken.** When a rule was given to a helper and its kind of mistake didn't come back in that
+  video, it held; when it came back, it broke. `learn --rules` shows each rule's record. A rule that broke 2 times
+  out of 3 is a rule that doesn't work as written: offer to rewrite it.
+
+### 4. Only the lessons that matter (question 4)
+Each helper's input gets a **LESSONS** part (like 006's preferences), chosen by code. It is capped at about **8 lines /
+400 tokens**:
+- only active rules and person notes whose reach matches **this video** (its kind, from the reader; its people, from
+  the names check);
+- and **this helper's step** (the planner gets plan rules, the researcher gets person notes and searches, the critic
+  gets CHECK AGAIN);
+- ranked by exact reach first, then how often the mistake happened, then how recent.
+
+**CHECK AGAIN** (the critic): the 3-5 kinds of mistakes made most in his last videos of this kind ("too much B-roll in
+list sections: 3 of the last 4 lists"). The critic looks at those first. It is never told what was fixed, so it stays
+blind.
+
+The researcher gets, per person: earlier research and sources (010), **searches that worked** (picked, used), and
+**searches that failed** (nothing naming the person), at most 4 lines a person.
+
+The whole history is never loaded. `learn --findings` is for you and for the learning round.
+
+### 5. A place's need before any search (questions 5 and 9)
+The planner (one more field per place) writes the **need**; the researcher may sharpen it:
+```json
+"need": {"kind": "exact",                         // exact (an event or scene) | intro (the person, any fitting footage) | mood (an expression, a reaction)
+         "must": ["Ram", "Ravan"],                // must be seen
+         "doing": "the war, facing each other",   // what happens; empty for an intro
+         "in": "Ramayan (1987)",                  // where it most likely is: a film, show, ad, interview
+         "mood": "epic",                          // the video's and the line's mood
+         "nice": ["close-up"],                    // helps, never required
+         "free": "any moment of their battle"}    // how far it may stray: what still counts
+```
+- **exact:** footage of that event first, never footage of one of them alone.
+- **intro:** any footage of the person in the video's mood (his rule: playful video, playful clips; an actress in a
+  fun list, her most glamorous moment first).
+- **mood:** expressions, reactions, interviews, fan edits that carry the mood.
+
+The reader's marks already give most of this (`{scene}`, `{intro}`, `{punchline}`). The planner fills the rest.
+
+### 6. The search steps (questions 5 and 6)
+Code builds the steps from the need and the researcher's words. It runs them one at a time, and stops when a step
+gives enough good results:
+
+| Step | Example (exact: Ram and Ravan's war) | When |
+|---|---|---|
+| 1. Worked before | the search that found the used clip last time (from `queries`) | if the library (010) didn't already fill the place |
+| 2. Specific | `Ram Ravan yudh scene Ramayan 1987` | always |
+| 3a. Too broad: add one detail | `Ram Ravan yudh last scene Ramayan 1987` | many results, few naming both |
+| 3b. Too narrow: drop one detail | `Ram Ravan yudh` | 0-1 results naming both |
+| 4. Other names | `Rama Ravana battle`, `राम रावण युद्ध`, the actors' names | still too few |
+| 5. Fan words | `Ram vs Ravan fan edit`, `Ram Ravan status`, `best scenes`, `scene pack` | still too few, or the mood is wrong |
+| 6. Other kind of source | official channel, behind the scenes, interview, GIF | still nothing |
+
+- **Too broad / too narrow is measured from the titles** (`names_it`, already used): how many results name every
+  must-see person and the film. "Enough" means at least 2 results that name them all and pass the title filters.
+- **No near-repeats.** A search whose words are 80 % or more the same as one already tried is skipped.
+- **At most 6 searches a place** (settings `"search_steps_max"`).
+- **Site styles.** YouTube uses uploaders' words: "scene", "fan edit", "status", "4K", "scene pack". GIPHY uses the
+  feeling plus the name. X uses short names and the film. A small file, `data/search_words.txt`, holds them (Hindi and
+  Hinglish too: "yudh", "pyaar", "funny scene").
+
+### 7. Looking at results before downloading (question 6)
+Each result gets a score from what the search already returns (title, channel, length), before any download:
+- names every must-see person;
+- names the film;
+- the right kind (official, fan edit, compilation, behind the scenes, interview; another creator's review is left out
+  as today);
+- the length fits (an exact scene: short; variety: a compilation);
+- the mood words in the title ("funny", "cute", "emotional").
+
+Only the top few are downloaded (today's numbers). A place that ends with nothing gets a **diagnosis line** from its
+steps, on the purple card and the to-do list:
+- "too broad: 9 results, none naming both";
+- "too narrow: nothing for the exact action; the war in general found 3";
+- "no film named";
+- "probably not on YouTube: a GIF or your link".
+
+### 8. Searches and the library (question 7)
+Every search is a `queries` row linked to what it found: the source (010's `sources`), the moment picked, the use, and
+your verdict. For a later place with the same people and the same kind of need:
+1. the library first (010);
+2. then the searches that worked, first;
+3. then the steps above.
+
+Searches that failed for that person are skipped, and listed to the researcher as "don't".
+
+### 9. Measuring (question 8)
+`learn --progress`, one row per video:
+
+| Measure | What it shows |
+|---|---|
+| the critic's first score | the edit before any fix is getting better |
+| must-fixes; your corrections per 10 minutes of video | fewer mistakes reach you |
+| places filled by the library or the first search | the search knows what it wants |
+| searches per place filled; downloads per clip used | less wasted searching |
+| B-roll time | the time saved |
+| rules given, held, broke | the rules work |
+| mistakes repeated | a finding whose kind matches an active rule given that video: the number that should fall to 0 |
+
+### 10. Who does what (question 9)
+| Who | Does |
+|---|---|
+| The reader (`editkaro-video-reader`) | the video's kind and mood, the marks, the names: the keys that choose the lessons. Unchanged |
+| The planner (`editkaro-broll-planner`) | writes each place's `need`; gets plan LESSONS (face share, B-roll in lists, mood) |
+| The researcher (`editkaro-broll-researcher`) | gets person notes, earlier research (010), searches that worked and failed; writes the words for steps 2-5 (other names, fan words, the film), at most 4 web searches a person, only where the library and the searches that worked don't cover it |
+| Code (the search) | the steps, too broad / too narrow, no near-repeats, the score before download, the diagnosis, every `queries` row |
+| The judge (`editkaro-asset-judge`) | picks and turns down with reasons (`looked`): the result of each search |
+| The editor (`broll --place`, `polish`, Resolve) | applies its step's LESSONS (pacing, zooms, sounds); writes the uses |
+| The critic (`editkaro-critic`) | CHECK AGAIN first; its findings become findings |
+| You and Claude (the learning round) | code lists the patterns, the rules that broke, the stale ones; Claude writes them in a line each; you decide |
+
+## Phases
+| Phase | What | Build time | Difficulty | Needs | Risk | Tests |
+|---|---|---|---|---|---|---|
+| 1. Findings and measures | the `findings` and `progress` tables; collecting from the checks, the judge, the critic, your answers and corrections, `learn` after export, the search log; `learn --findings`, `learn --progress`; fresh-test's files read in once (on a copy, marked as the test video) | about 1 h | medium | 010 phase 1 | the wrong kind given to your words (Claude picks; 'other' when unsure) | made-up findings from every source; the counts on a copy of fresh-test |
+| 2. Rules with a reach | rule facts in the database, joined to `rules.md` by number; patterns counted; offers with evidence and reach; votes against; held and broke; the order when rules disagree; `learn --rules` | about 1.5 h | medium-high | phase 1 | too many offers (only patterns, at most 5 offers a round, narrowest reach) | made-up videos: one correction gives no offer, two videos give one; a vote against; held and broke counted |
+| 3. Lessons at every step | LESSONS in the planner's, researcher's, judge's, take decider's and polish inputs; CHECK AGAIN for the critic; the cap; `"lessons_to_helpers"` | about 1 h | medium | phase 2 | a wrong lesson spreads (only rules you said yes to, and person notes from the library) | the block chosen by kind, person and step; under the cap; nothing from another kind of video |
+| 4. The search steps | `need` per place (planner, researcher, `broll --check`), the steps, too broad / too narrow from titles, no near-repeats, `data/search_words.txt`, the score before download, the diagnosis line, `"search_steps"` | about 2 h | high | none (better with 010 phase 3) | more searches than today on easy places (it stops at the first good step); YouTube's limits (searches are cheap, no downloads) | made-up needs and fake search results; on a copy of fresh-test's plan, the steps listed without downloading (`broll --search --dry`), and then real YouTube searches (titles only, no downloads) for 10 places: results naming everyone, before and after |
+| 5. Searches remembered | `queries` rows linked to 010's sources, moments and uses; worked and failed searches per person; worked-before as step 1; "don't" to the researcher | about 1 h | medium | phase 4, 010 phase 3 | a search that worked once taken as always good (it is step 1, not the only step) | made-up history: worked first, failed skipped |
+
+**Total:** about 6.5 hours of building.
+
+**The suggested order with 010.** Each phase is usable when done:
+1. 010 phase 1 (the database);
+2. 011 phase 1 (findings and measures: everything after is measured);
+3. 010 phase 2 (files);
+4. 011 phase 4 (the search steps: the biggest time win, needs no library);
+5. 010 phase 3 (the library first);
+6. 011 phase 5 (searches remembered);
+7. 010 phase 4 with 011 phase 2 (the history and the rules);
+8. 011 phase 3 (lessons at every step).
+
+## Tests
+- **Unit tests:** `tests/test_learning.py`, `tests/test_search_steps.py`. Made-up Ramayan videos, findings and
+  searches. Search results are a stand-in (no internet in the tests).
+- **The check on real files:** on copies in `output/fresh-test-011/` (deleted afterwards); never change
+  `output/fresh-test`. Phase 4's real YouTube searches are titles only, with no downloads.
+- Report the wrong kinds, the wrong offers and the searches that got worse. Don't tune the numbers to one video.
+
+## Docs to update
+- `docs/usage.md` (`learn --findings`, `--rules`, `--progress`; the settings `lessons_to_helpers`, `search_steps`,
+  `search_steps_max`);
+- `docs/phase-3-broll.md` (the need, the steps, the diagnosis);
+- `docs/phase-5-review-studio.md` (the learning round: offers with reach and evidence);
+- `docs/research.md` (ExpeL-style voting, the broaden/narrow loop, why no automatic rules);
+- the full-edit, broll and studio skills; the planner's, researcher's, judge's and critic's helper files;
+- CHANGELOG.md;
+- CLAUDE.md (the status line).
+
+## Cost and risk
+- **Claude usage.**
+  - Each helper's input grows by at most about 400 tokens (LESSONS).
+  - The learning round already exists; it gets a short list, not his whole history.
+  - The search steps are code: they cost no Claude tokens, and fewer researcher web searches are needed as the
+    searches that worked accumulate.
+- **Heavy jobs:** none. YouTube searches return titles only.
+- **Rules nobody asked for:** impossible by design. Only patterns are offered, and only his yes makes a rule.
+- **Lessons that go stale:** votes against, held and broke counts, and offers to change or retire.
+- **More searches on easy places:** the steps stop at the first good one, and the cap is 6.
+- **Privacy:** findings hold his words and his lines. They stay in `library.db` (`~/.cache`), never on GitHub.
+
+## Changes while building
