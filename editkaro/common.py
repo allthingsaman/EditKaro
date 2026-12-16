@@ -31,6 +31,7 @@ DEFAULT_SETTINGS = {
     'pad': 0.25,                 # seconds of quiet kept around the words where a pause is shortened
     'cut_fillers': True,         # "um" / "uh" sounds inside a shortened pause go too (never real words)
     'retake_window': 180,        # a line said again within this many seconds counts as a possible retake
+    'takes_other_words': True,   # 2.1.0: `takes` also finds a sentence broken off and said in new words, the same idea said again, a phrase said twice, a stray word (false: only what 2.0.0 found)
     'jump_zoom': True,           # a subtle zoom-in on every other piece hides the jumps (on: the
                                  # owner's choice, 2026-11-17)
     'jump_zoom_resolve': True,   # 0.12.1: the jump zoom in the Resolve timeline too (Inspector zoom; false: plain cuts)

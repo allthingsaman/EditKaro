@@ -46,6 +46,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_effects.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_researcher.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_reader.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_fumbles.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_critic.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_research.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gestures.py', top_level_dir=str(ROOT)))

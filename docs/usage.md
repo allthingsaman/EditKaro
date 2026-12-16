@@ -698,6 +698,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
 | `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words) |
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
+| `takes_other_words` | `true` | 2.1.0: the takes list also finds a sentence you broke off and started again in new words (it stops on a joining word like "se", "ke", "and"), the same idea said again in nearly the same words within a minute, a phrase of 3-4 words said twice in a row, and a stray word said alone before a line that has it again. The last one stays. `false`: only what 2.0.0 found (the check on a removal's first words stays on) |
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |
 | `jump_zoom_resolve` | `true` | 0.12.1: the jump zoom in the Resolve timeline too (an Inspector zoom you can change); `false`: plain cuts there (as before) |
 | `jump_zoom_scale` | `1.08` | how far that zoom goes in |

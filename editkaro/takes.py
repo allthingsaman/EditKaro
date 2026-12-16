@@ -49,6 +49,19 @@ RESTART_K = (6, 5, 4, 3, 2)   # a restart repeats the first 2-6 words of the sto
 RESTART_REACH = 12       # ... within 12 words after them ...
 RESTART_MAX_S = 12.0     # ... and 12 seconds
 RESTART_PAUSE_2 = 0.30   # a 2-word restart needs a pause of this much (or a cue) before the new start
+# 2.1.0 (task 001): fumbles found without a repeated sentence (settings "takes_other_words")
+BROKEN_PAUSE = 0.5       # a stop on a joining word ("se", "ke", "and") needs a pause of this much after it ...
+BROKEN_REACH = 10.0      # ... and a new start within this many seconds
+BROKEN_LINK = 3          # the new start repeats one of its first 3 content words from the stopped piece
+BROKEN_BACK = 25         # the stopped piece is searched at most this many words back
+TRAIL_P = 0.5            # a mumble after a joining word ("member se tum yah."): its last word this unsure
+SAID_AGAIN_REACH = 60.0  # two lines within a minute ...
+SAID_AGAIN_RUN = 3       # ... that share a run of 3+ content words in order: the same idea said again
+SAID_AGAIN_TOPIC = 3     # a run found in more lines than this is what the video is about, not a repeat
+SAID_AGAIN_WHOLE = 25    # a line this short (in words) is taken whole; a longer one from the shared run's clause
+PHRASE_MAX = 4           # a phrase of 2-4 words said twice in a row is a stutter
+STRAY_PAUSE = 0.5        # a stray word: alone, a pause of this much, then the same word within 4 words
+STRAY_REACH = 4
 SENTENCE_MAX_WORDS = 30  # the end of the take that is kept is found within this many words
 UNCLEAR_P = 0.45         # mean confidence under this ...
 UNCLEAR_MIN_WORDS = 3    # ... over 3+ words ...
@@ -461,6 +474,148 @@ def find_restarts(words, keys, cues):
     return out
 
 
+# ---------------------------------------------------------------- 2.1.0: broken off, said again
+
+def load_joining(path=None):
+    """The joining words (data/joining_words.txt) in their light spelling-free form (`loose`, which keeps the vowels:
+    "tha" is not "the")."""
+    path = Path(path or DATA / 'joining_words.txt')
+    out = set()
+    if path.exists():
+        for ln in path.read_text(encoding='utf-8').splitlines():
+            for t in ln.split('#', 1)[0].split():
+                k = loose(t)
+                if k:
+                    out.add(k)
+    return out
+
+
+def is_content(words, keys, i):
+    """A word that carries meaning: not a filler, not a small word, not a one-letter sound."""
+    return bool(keys[i]) and len(keys[i]) >= 2 and not chatty(words[i])
+
+
+def sentence_start_before(words, j, limit=BROKEN_BACK):
+    """The first word of the stretch word j is in: after a sentence end or a pause of 0.6 s, at most `limit` words back."""
+    x = j
+    while x > 0 and j - x < limit and not is_sentence_end(words[x - 1]['w']) \
+            and words[x]['s'] - words[x - 1]['e'] < 0.6:
+        x -= 1
+    return x
+
+
+def find_broken(words, keys, joining):
+    """A sentence broken off and started again in new words ("... Ravan ne Sita ko uthane ke | Ravan ne
+    kaha ..."): the stopped piece ends on a joining word with a pause after it (or a mumble after it) and a
+    new start comes within BROKEN_REACH seconds. -> [{'A': [i0, i1], 'B': [j0, j1], 'stop': word, 'link': ...}]"""
+    n = len(words)
+    out, j = [], 0
+    while j < n:
+        if not keys[j] or loose(words[j]['w']) not in joining:
+            j += 1
+            continue
+        e = None
+        if j + 1 >= n or words[j + 1]['s'] - words[j]['e'] >= BROKEN_PAUSE:
+            e = j
+        else:
+            # a mumble after the joining word: "pahle member se tum yah."
+            for m in (j + 1, j + 2):
+                if m < n and all(words[x + 1]['s'] - words[x]['e'] < 0.3 for x in range(j, m)) \
+                        and words[m].get('p', 1.0) < TRAIL_P \
+                        and (m + 1 >= n or words[m + 1]['s'] - words[m]['e'] >= BROKEN_PAUSE):
+                    e = m
+                    break
+        if e is None:
+            j += 1
+            continue
+        b0 = e + 1
+        while b0 < n and not keys[b0]:
+            b0 += 1
+        if b0 >= n or words[b0]['s'] - words[e]['e'] > BROKEN_REACH:
+            j = e + 1
+            continue
+        b1 = sentence_end_after(words, b0)
+        ss = sentence_start_before(words, j)
+        # does the new start repeat a word of the stopped piece? then the stopped piece starts there
+        bc = [x for x in range(b0, min(b1, b0 + 8) + 1) if is_content(words, keys, x)][:BROKEN_LINK]
+        link, a0 = None, ss
+        for t, x in enumerate(bc):
+            occ = [y for y in range(ss, j + 1) if keys[y] == keys[x] and is_content(words, keys, y)]
+            if occ:
+                link = words[x]['w']
+                a0 = occ[-1] if t == 0 else ss
+                break
+        if link is None and not any(is_content(words, keys, x) for x in range(a0, e + 1)):
+            j = e + 1                      # "To," alone: a hesitation, not a sentence
+            continue
+        out.append({'A': [a0, e], 'B': [b0, b1], 'stop': words[j]['w'], 'link': link,
+                    'mumble': e > j})
+        j = e + 1
+    return out
+
+
+def find_said_again(words, lines, keys):
+    """The same idea said again: two lines within a minute that share a run of 3+ content words in order
+    (a run most of the video repeats is its subject, not a repeat). Lines linked in a chain are one group.
+    -> [{'takes': [[i0, i1], ...] (time order), 'run': text}]"""
+    cont = [[i for i in range(ln['i0'], ln['i1'] + 1) if is_content(words, keys, i)] for ln in lines]
+    seqs = [[keys[i] for i in c] for c in cont]
+
+    def has_run(seq, run):
+        k = len(run)
+        return any(tuple(seq[x:x + k]) == run for x in range(len(seq) - k + 1))
+
+    pairs = []
+    for a in range(len(lines)):
+        if len(seqs[a]) < SAID_AGAIN_RUN:
+            continue
+        for b in range(a + 1, len(lines)):
+            if lines[b]['s'] - lines[a]['e'] > SAID_AGAIN_REACH:
+                break
+            if len(seqs[b]) < SAID_AGAIN_RUN:
+                continue
+            m = difflib.SequenceMatcher(None, seqs[a], seqs[b], autojunk=False).find_longest_match(
+                0, len(seqs[a]), 0, len(seqs[b]))
+            if m.size < SAID_AGAIN_RUN:
+                continue
+            run = tuple(seqs[a][m.a:m.a + m.size])
+            if sum(1 for q in seqs if has_run(q, run)) > SAID_AGAIN_TOPIC:
+                continue
+            pairs.append((a, b, cont[a][m.a], cont[b][m.b], cont[b][m.b + m.size - 1]))
+    groups = []
+    for a, b, sa, sb, eb in pairs:
+        hit = [g for g in groups if a in g['at'] or b in g['at']]
+        g = {'at': {}, 'run': text_of(words, sb, eb, 60)}
+        for h in hit:
+            g['at'].update({k: min(v, g['at'].get(k, v)) for k, v in h['at'].items()})
+            g['run'] = h['run']
+            groups.remove(h)
+        for ln, st in ((a, sa), (b, sb)):
+            g['at'][ln] = min(st, g['at'].get(ln, st))
+        groups.append(g)
+    out = []
+    for g in groups:
+        takes = []
+        for ln in sorted(g['at']):
+            l = lines[ln]
+            i0 = l['i0']
+            if l['i1'] - l['i0'] + 1 > SAID_AGAIN_WHOLE:
+                i0 = clause_start(words, g['at'][ln], l['i0'])
+            takes.append([i0, l['i1']])
+        out.append({'takes': takes, 'run': g['run']})
+    return out
+
+
+def clause_start(words, x, lo, back=6):
+    """Where the clause of word x starts: up to `back` words earlier, no further than a sentence end or a pause of
+    0.3 s, never before `lo`."""
+    k = 0
+    while x > lo and k < back and not is_sentence_end(words[x - 1]['w']) and words[x]['s'] - words[x - 1]['e'] < 0.3:
+        x -= 1
+        k += 1
+    return x
+
+
 def cue_hits(keys, cues, i0, i1):
     """[(first word, last word, cue)] of cue phrases inside words i0..i1."""
     pos = [i for i in range(i0, i1 + 1) if keys[i]]
@@ -493,15 +648,37 @@ def find_cues(words, keys, cues, lines):
     return out
 
 
-def find_fumbles(words, keys):
+def find_fumbles(words, keys, other=False):
     """Stutters ("ki ki ki", "is movie is movie") and a word cut off and said again ("Lan- Lanka").
-    -> [{'span': [i0, i1], 'X': [x0, x1] (the words to drop), 'what': ...}]"""
+    2.1.0 (`other`): a phrase of 3-4 words said twice in a row, and a stray word (alone, a pause, then said again).
+    -> [{'span': [i0, i1], 'X': [x0, x1] (the words to drop), 'what': ..., 'own': True when it stays a group of
+    its own inside a take that is kept}]"""
     out, i = [], 0
     while i < len(words):
         k = keys[i]
         if not k:
             i += 1
             continue
+        if other:
+            # a phrase said twice in a row: "Ravan ne Sita ko Ravan ne Sita ko"
+            hit = next((m for m in range(PHRASE_MAX, 2, -1)
+                        if i + 2 * m <= len(words) and all(keys[i:i + 2 * m])
+                        and keys[i:i + m] == keys[i + m:i + 2 * m]
+                        and words[i + m]['s'] - words[i + m - 1]['e'] < STUTTER_GAP
+                        and any(is_content(words, keys, x) for x in range(i, i + m))), None)
+            if hit:
+                out.append({'span': [i, i + 2 * hit - 1], 'X': [i, i + hit - 1], 'own': True,
+                            'what': f'phrase said twice "{text_of(words, i, i + hit - 1)}"'})
+                i += 2 * hit
+                continue
+            # a stray word: "hai. ab, | Aur kyonki ab ..." (alone, a pause, then the same word within 4 words)
+            if is_content(words, keys, i) and i + 1 < len(words) \
+                    and words[i + 1]['s'] - words[i]['e'] >= STRAY_PAUSE \
+                    and k in keys[i + 1:i + 1 + STRAY_REACH]:
+                out.append({'span': [i, i + 1], 'X': [i, i], 'own': True,
+                            'what': f'stray word "{words[i]["w"].strip(" ,.")}" said alone, then again'})
+                i += 1
+                continue
         # a run of the same word
         j = i
         while j + 1 < len(words) and keys[j + 1] == k and words[j + 1]['s'] - words[j]['e'] < STUTTER_GAP:
@@ -595,7 +772,20 @@ def take_notes(words, keys, span, nxt_word, cues, sounds):
 
 # ---------------------------------------------------------------- building the groups
 
-PRIORITY = {'RETAKE': 0, 'RESTART': 1, 'CUE': 2, 'FUMBLE': 3, 'UNCLEAR': 4, 'INSTRUCTION': 5}
+PRIORITY = {'RETAKE': 0, 'RESTART': 1, 'BROKEN': 2, 'SAID_AGAIN': 3, 'CUE': 4, 'FUMBLE': 5, 'UNCLEAR': 6, 'INSTRUCTION': 7}
+TAKE_KINDS = ('RETAKE', 'RESTART', 'BROKEN', 'SAID_AGAIN')      # groups of takes A, B, C ...: the last one stays
+
+
+def going(g):
+    """The take spans of a group that will most likely go: every take but the last."""
+    takes = g['payload'].get('takes') if g['kind'] in TAKE_KINDS else None
+    return [list(t) for t in takes[:-1]] if takes else []
+
+
+def inside_share(span, spans):
+    """The share of the words span[0]..span[1] that lie inside one of the spans."""
+    n = span[1] - span[0] + 1
+    return sum(1 for x in range(span[0], span[1] + 1) if any(a <= x <= b for a, b in spans)) / max(1, n)
 
 
 def build(pdir, project, words, lines, sounds, cfg, audio=None):
@@ -611,7 +801,14 @@ def build(pdir, project, words, lines, sounds, cfg, audio=None):
         raw.append(('RESTART', [r['A'][0], r['B'][1]], {'takes': [r['A'], r['B']], 'k': r['k']}))
     for c in find_cues(words, keys, cues, lines):
         raw.append(('CUE', c['span'], c))
-    for f in find_fumbles(words, keys):
+    other = bool(cfg.get('takes_other_words', True))       # 2.1.0: broken off, said again, phrase twice, stray word
+    if other:
+        for r in find_broken(words, keys, load_joining()):
+            raw.append(('BROKEN', [r['A'][0], r['B'][1]], {'takes': [r['A'], r['B']], 'stop': r['stop'], 'link': r['link'],
+                                                           'mumble': r['mumble']}))
+        for r in find_said_again(words, lines, keys):
+            raw.append(('SAID_AGAIN', [r['takes'][0][0], r['takes'][-1][1]], r))
+    for f in find_fumbles(words, keys, other):
         raw.append(('FUMBLE', f['span'], f))
     for u in find_unclear(words):
         raw.append(('UNCLEAR', u, {}))
@@ -627,8 +824,25 @@ def build(pdir, project, words, lines, sounds, cfg, audio=None):
     raw.sort(key=lambda r: (PRIORITY[r[0]], r[1][0]))
     kept = []
     for kind, span, payload in raw:
-        host = next((h for h in kept if span[0] <= h['span'][1] and h['span'][0] <= span[1]
+        if kind in ('BROKEN', 'SAID_AGAIN'):
+            # a take that an earlier group already removes is no new finding
+            gone = [x for h in kept for x in going(h)]
+            broken_a = [h['payload']['takes'][0] for h in kept if h['kind'] == 'BROKEN']
+            if all(inside_share(t, gone) >= 0.5 or any(inside_share(a, [t]) >= 0.5 for a in broken_a)
+                   for t in payload['takes'][:-1]):
+                continue
+            note = (f'stops on "{payload["stop"].strip(" ,.")}"' + (' and a mumble' if payload['mumble'] else '')
+                    + (f', the new start says "{payload["link"].strip(" ,.")}" again' if payload['link'] else '')
+                    if kind == 'BROKEN' else f'the same words in each: "{payload["run"]}"')
+            kept.append({'kind': kind, 'span': span, 'payload': payload, 'notes': [note],
+                         'cover': [list(t) for t in payload['takes']]})
+            continue
+        host = next((h for h in kept if any(span[0] <= c[1] and c[0] <= span[1] for c in h.get('cover') or [h['span']])
                      and PRIORITY[h['kind']] <= PRIORITY[kind]), None)
+        # 2.1.0: a stumble found by the new finders stays a group of its own inside a take that is kept
+        if host and kind == 'FUMBLE' and payload.get('own') and host['kind'] in TAKE_KINDS \
+                and inside_share(span, going(host)) < 0.5:
+            host = None
         if host:
             if kind == 'RESTART' and host['kind'] == 'RETAKE':
                 if not any(payload['takes'][0][0] >= t[0] and payload['takes'][0][1] <= t[1]
@@ -657,7 +871,7 @@ def describe(words, keys, lines, g, gid, cues, sounds, audio):
     """One group as stored in takes.json (times in recording seconds)."""
     kind, span, payload = g['kind'], g['span'], g['payload']
     out = {'id': gid, 'kind': kind, 'takes': {}, 'options': {}, 'notes': list(g['notes'])}
-    if kind in ('RETAKE', 'RESTART'):
+    if kind in TAKE_KINDS:
         takes = with_chatter(words, keys, payload['takes'])
         loud = []
         for k, (i0, i1) in enumerate(takes):
@@ -675,8 +889,14 @@ def describe(words, keys, lines, g, gid, cues, sounds, audio):
         if kind == 'RETAKE' and payload.get('lines', 1) > 1:
             out['notes'].insert(0, f"a passage of {payload['lines']} lines said again")
         complete = [lb for lb, t in out['takes'].items() if 'complete' in t['notes']]
+        last = list(out['takes'])[-1]
         out['hint'] = (f'keep {complete[-1]} (the last complete take)' if complete
-                       else f"keep {list(out['takes'])[-1]} (the last take)")
+                       else f"keep {last} (the last take)")
+        if kind == 'BROKEN':
+            out['hint'] = f'keep {last} (the new start); the first stopped half-way. Unsure: keep both, "sure": false'
+        elif kind == 'SAID_AGAIN':
+            out['hint'] = (f'keep {last} (the last one), unless an earlier one says more; if so, or if it is a list or '
+                           'a joke said twice on purpose, keep all. Unsure: keep all, "sure": false')
         if kind == 'RETAKE' and len(complete) == len(out['takes']) and not any(
                 'cue' in n or 'pause' in n for t in out['takes'].values() for n in t['notes']):
             out['hint'] += '; every take is complete and nothing says "retake": maybe said twice on purpose?'
@@ -755,7 +975,7 @@ def ctx(text):
 def group_text(g):
     """One group in the compact form Claude reads."""
     a, b = g['range']
-    if g['kind'] in ('RETAKE', 'RESTART'):
+    if g['kind'] in TAKE_KINDS:
         title = f"[{g['id']}] {g['kind']}, {len(g['takes'])} takes"
     else:
         title = f"[{g['id']}] {g['kind']}: {g.get('what', '')}"

@@ -7,6 +7,9 @@
 What the check looks at:
   * every group in takes.json is decided; every take label and range exists and makes sense;
   * nothing kept is also removed (a decision that keeps B must not remove B);
+  * 2.1.0 "SAID ONCE" at the edges: even when most of a removal is said again, two words in a row among its first (or
+    last) 3 that nothing kept within 20 seconds says are named and the removal stops (move its edge past them, or
+    "edge_ok": "<why>"; "said_once_ok" does not silence this one);
   * "SAID ONCE" protection: a removal may not take out words that are not said again (nearly the same)
     somewhere that stays, within the retake window. When that is on purpose (you talking to yourself,
     setup chatter), the decision must say why: "said_once_ok": "<why>" (extra_removals: their reason).
@@ -28,7 +31,7 @@ import sys
 from datetime import datetime
 from fractions import Fraction
 
-from .common import (FILLERS, die, fmt_ts, load_json, norm_token, project_dir, rate, rate_str, save_json, settings,
+from .common import (FILLERS, die, fmt_ts, is_sentence_end, load_json, norm_token, project_dir, rate, rate_str, save_json, settings,
                      sound_key)
 from . import timeline as tl
 
@@ -36,6 +39,10 @@ TIMELINE_V = 1
 SAID_ONCE_COVER = 0.60    # share of a removal's words (by sound, in order) that must be found again in
                           # what stays nearby, for it to count as "said again"
 SAID_ONCE_SMALL = 2       # a removal of at most this many real words (a stutter) needs no check
+EDGE_WORDS = 3            # 2.1.0: of a removal's first (and last) 3 real words, two in a row that nothing says again ...
+EDGE_NEAR_S = 20.0        # ... within this many seconds of the removal are named and stop it ...
+EDGE_SKIP = ('cue', 'instruction', 'manual', 'opening', 'dead air', 'unclear', 'lone word')   # ... except these removals
+EDGE_HEAD_S = 20.0        # ... and the setup chatter in the first and last 20 seconds of the recording
 LONG_REMOVAL_S = 60.0     # a single removal longer than this gets a warning (check it)
 SAMPLE_RATE = 48000
 COLORS = {'removal': 'red', 'unsure': 'yellow', 'gif': 'blue', 'broll': 'purple'}   # the meaning of each colour
@@ -122,6 +129,7 @@ def removals_of(cut, takes, total):
                                   'remove only the takes that go')
             out.append({'range': [float(r[0]), float(r[1])], 'kind': g['kind'].lower(), 'group': gid, 'label': lb,
                         'reason': d.get('reason', ''), 'sure': bool(d.get('sure', True)),
+                        'edge_ok': d.get('edge_ok'),
                         'said_once_ok': d.get('said_once_ok') or ('an instruction to the editor'
                                                                    if g['kind'] == 'INSTRUCTION' and lb == 'X' else None)})
         if not items and d.get('sure') is False:
@@ -139,7 +147,8 @@ def removals_of(cut, takes, total):
         if not (x.get('reason') or '').strip():
             errors.append(f'extra_removals[{k}] {fmt_ts(r[0])}: give a reason (why it goes)')
         out.append({'range': list(r), 'kind': 'extra', 'group': None, 'label': None, 'reason': x.get('reason', ''),
-                    'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None})
+                    'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None,
+                    'edge_ok': x.get('edge_ok')})
     op = cut.get('opening') or {}
     if op.get('kind') == 'start_at':                   # you chose to open on a later line: the warm-up before it goes
         at = float(op.get('at') or 0)
@@ -233,6 +242,41 @@ def said_once(words, removals, window, cues):
     return out
 
 
+def edge_lost(words, removals, cues, total):
+    """2.1.0: a removal that is mostly said again can still start (or end) with words said nowhere close by ("Mujhe
+    chaahie kyonki ..." before a take that goes on "Kyonki ..."): two real words in a row among its first 3 (or last 3,
+    when it ends a sentence the speech model was sure of) that nothing kept within EDGE_NEAR_S seconds says, not even
+    one of them. -> {index: (first word, second word, 'start' | 'end')}"""
+    gone = tl.removed_mask(words, [r['range'] for r in removals if not r.get('keep_only')])
+    keys = [sound_key(norm_token(w['w'])) for w in words]
+    starts = [w['s'] for w in words]
+    out = {}
+    for k, r in enumerate(removals):
+        if r.get('keep_only') or r['kind'] in EDGE_SKIP or (r.get('edge_ok') or '').strip():
+            continue
+        a, b = r['range']
+        if b < words[0]['s'] + EDGE_HEAD_S or a > total - EDGE_HEAD_S:
+            continue
+        lo, hi = tl.word_range(words, a, b, starts)
+        real = [i for i in range(lo, hi) if gone[i] and
+                tl.overlap(words[i]['s'], words[i]['e'], a, b) >= 0.5 * max(1e-3, words[i]['e'] - words[i]['s'])
+                and must_cover(words, [i], cues)]
+        if len(real) < 2:
+            continue
+        lo, hi = tl.word_range(words, a - EDGE_NEAR_S, b + EDGE_NEAR_S, starts)
+        near = {keys[i] for i in range(lo, hi) if not gone[i] and keys[i]}
+        last = words[real[-1]]
+        ends_well = is_sentence_end(last['w']) and last.get('p', 1.0) >= 0.6
+        for side, group in (('start', real[:EDGE_WORDS]), ('end', real[-EDGE_WORDS:] if ends_well else [])):
+            for p, q in zip(group, group[1:]):
+                if keys[p] not in near and keys[q] not in near:
+                    out[k] = (p, q, side)
+                    break
+            if k in out:
+                break
+    return out
+
+
 def check(pdir, project, words, takes, cut, cfg):
     """-> (removals, errors, warnings) for cut.json."""
     total = project.get('duration') or words[-1]['e']
@@ -241,6 +285,7 @@ def check(pdir, project, words, takes, cut, cfg):
     active = [r for r in removals if not is_restored(r, restored)]
     cues = cue_keys()
     cov = said_once(words, active, float(cfg.get('retake_window', 180)), cues)
+    edges = edge_lost(words, active, cues, total)
     for k, r in enumerate(active):
         if r.get('keep_only'):
             continue
@@ -253,6 +298,13 @@ def check(pdir, project, words, takes, cut, cfg):
             errors.append(f'SAID ONCE: {where} {fmt_ts(a)}-{fmt_ts(b)} removes words not said again nearby '
                           f'(only {share:.0%} found again): "{text[:160]}". Keep them, or add '
                           '"said_once_ok": "<why>" to the decision if they are truly not for the viewer.')
+        if k in edges and share >= SAID_ONCE_COVER:
+            p, q, side = edges[k]
+            where = f"{r['group']} {r['label'] or ''}".strip() if r['group'] else r['kind']
+            errors.append(f'SAID ONCE ({side}): {where} {fmt_ts(a)}-{fmt_ts(b)} removes "{words[p]["w"]} {words[q]["w"]}" '
+                          f'(at {fmt_ts(words[p]["s"])}), words nothing kept within {EDGE_NEAR_S:.0f} s says, though the '
+                          f'rest of it is said again. Keep them (move the removal\'s {side} past them), or add '
+                          f'"edge_ok": "<why>" to the decision if they are not for the viewer.')
         if b - a > LONG_REMOVAL_S:
             warns.append(f"a long removal: {fmt_ts(a)}-{fmt_ts(b)} ({b - a:.0f} s, {r['group'] or r['kind']}): check it")
     spans = sorted((r['range'][0], r['range'][1], r['group'] or r['kind']) for r in active if not r.get('keep_only'))

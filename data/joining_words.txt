@@ -1,0 +1,34 @@
+# Joining words: small words a sentence cannot end on. When a stretch of speech stops on one of them, with a pause
+# after it, and a new start comes soon after, EditKaro lists the stopped piece as a BROKEN group (the new start
+# stays; see docs/phase-1-clean-cut.md). One word a line, Hinglish or English, any spelling (compared by sound).
+# Add your own, or take one away if it makes false alarms. `#` starts a comment.
+
+# ---- Hindi / Hinglish
+se
+ke
+ka
+ki
+ko
+mein
+me
+par
+aur
+ya
+toh
+to
+jo
+bhi
+lekin
+kyunki
+kyonki
+yaar
+# ---- English
+and
+the
+of
+a
+with
+for
+but
+because
+that
