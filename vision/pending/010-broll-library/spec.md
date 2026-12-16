@@ -215,6 +215,19 @@ For every place in a new plan, its candidates from the library:
    pictures and decides.** The library only suggests.
 6. **Phase 5:** meaning, from the model's vectors, joined to the word ranking by Reciprocal Rank Fusion.
 
+**The order for every place (his words, 16 Dec: the library is a shortcut, never a replacement for the search):**
+1. **The library.** A place with a good library fit (step 3 above passes) goes to the judge with its library
+   moments. When the judge takes one, that place gets no internet search.
+2. **The internet, as today.** A place with no good fit in the library, or whose library moments the judge turned
+   down, goes to the normal search: the researchers, his links first, official videos, fan edits, scene packs, then
+   GIFs. A turned-down place is searched right away, in the judges' existing look-again round, not left for a later edit. The judge's reason is kept in
+   `looked`.
+3. **Him.** A place the internet can't fill either gets the purple "still needed" card and a line on the to-do list,
+   as today. The links or files he gives are searched first (task 003) and kept in the library as sources. They
+   count as "his link" only for the video he gave them for, as today.
+
+So the library never stops a search that is needed. It only skips the searches whose answer it already knows.
+
 ### E. Who uses the library (your names -> EditKaro's helpers)
 | Your name | In EditKaro | What changes |
 |---|---|---|

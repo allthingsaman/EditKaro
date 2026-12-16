@@ -18,6 +18,14 @@ short:
   picture, and every good moment inside it (start, end, who, what happens, the mood, why it was useful).
 - **The library first.** Before searching the internet, EditKaro asks: "Have I already researched this person, film or
   kind of footage?" It reuses what fits, and searches only for what is missing.
+- **A shortcut, not a replacement** (16 Dec): "I am developing this B-roll library ... not to replace the B-roll search
+  we do on YouTube ... so we don't have to search the whole thing again. We exactly know which video to download if
+  the same situation occurs again." For every place, in this order:
+  1. the library: when the judge finds the best fit there, no internet search for that place;
+  2. the internet search, as today: when the library has nothing good (or the judge turns its moments down);
+  3. you: when the internet has nothing good either, EditKaro tells you (the purple "still needed" card and the
+     to-do list, as today), and you give the links or the files. What you give is kept in the library too, so the
+     next video knows it.
 - **It must fit, not just show the right person.** A moment is reused only when it fits the new line and the video's
   mood. A sad Sita scene is not used where you joke about her. The library suggests; the planner and the judge still
   decide.
