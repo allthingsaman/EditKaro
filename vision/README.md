@@ -59,7 +59,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 005 | [An action without words stays](done/005-action-without-words/task.md) | default | done |
 | 006 | [Your preferences reach every helper](done/006-preferences-reach-helpers/task.md) | preference | done |
 | 007 | [Windows and Resolve fixes](done/007-windows-resolve-fixes/task.md) | bug fix | done |
-| 008 | [The critic hears the cut](pending/008-critic-hears-the-cut/task.md) | proposed by Claude | waiting for yes |
+| 008 | [The critic hears the cut](done/008-critic-hears-the-cut/task.md) | proposed by Claude | done |
 | 009 | [A faster full edit](pending/009-faster-full-edit/task.md) | proposed by Claude | waiting for yes |
 
 Tasks 001-007 come from your review of the benchmark re-edit (15 Dec 2026, project `fresh-test`: lessons a-s). The

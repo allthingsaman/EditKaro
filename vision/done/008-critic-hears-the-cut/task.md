@@ -1,9 +1,9 @@
 # 008: The critic hears the cut
 
-- **Status:** waiting for yes
+- **Status:** done
 - **Kind:** proposed by Claude
 - **Asked:** 2026-12-15 (Claude's idea, after your review of the benchmark re-edit)
-- **Approved:**
+- **Approved:** 2026-12-16 ("go ahead and build that ... any doubt you have, you can just go with your recommended step, and at the end ... say me that I have take this decision on your behalf")
 - **Spec:** [spec.md](spec.md)
 
 ## What it would do
@@ -28,3 +28,9 @@ settings `"critic_hears_cut": false`.
 Finding the fumbles (task 001: build that first).
 
 ## Result
+2026-12-16, commit 06b1093. The critic's input now carries one-line facts (edit time, picture number) for every BROKEN,
+SAID_AGAIN or FUMBLE group where the cut kept more than one take (or kept the stumble), and for the joins `qa --listen`
+flagged. A fact the critic agrees with costs the cut points (a "should", area "the cut"); "fine here" goes to his list.
+Checked on a copy of fresh-test (JSON files only, no video; `takes` run first): 4 facts, two broken sentences kept
+with their new start, one same-idea-twice, one doubled word; they are places his finished edit kept. The copy is gone.
+Fast tests pass (655). Different from the spec: see "Changes while building" in spec.md.

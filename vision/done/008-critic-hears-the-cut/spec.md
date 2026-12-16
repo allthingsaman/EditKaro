@@ -48,3 +48,13 @@ under "Changes while building"). Build after task 001.
 - **Risk:** the critic repeating the decider's choices without thinking. Its answer must say why.
 
 ## Changes while building
+- **Two new kinds, both "should" in the cut area:** `fumble_left` (a kept fumble) and `join_heard` (a flagged join).
+  Code measures them, so the critic agrees by default and answers "fine here, why" otherwise. No new scoring rule.
+- **"Kept" is read from the edit itself** (a take counts when half its words are in the timeline), not from cut.json,
+  so a decider's choice never hides a fumble. cut.json is used only to leave out a group called on purpose
+  (words like "on purpose", "for emphasis" in its reason) or marked `"sure": false`.
+- **At most 10 fumble facts and 5 join facts** (the first in time) to keep the critic's input short; a line says how
+  many more there are.
+- **The qa-listen findings count only while the heard file is unchanged** (the same check `qa` uses).
+- **The switch also works per video** (project.json `"critic_hears_cut"`).
+- **Tests:** `tests/test_critic_hears.py`, registered in `editkaro/selftest.py`.
