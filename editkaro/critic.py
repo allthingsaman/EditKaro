@@ -104,6 +104,9 @@ KINDS = {
     'too_many_sounds': ('should', 'too many sounds in one minute'),
     'music_too_loud': ('should', 'the music not lower under his voice'),
     'nothing_new': ('should', 'a long stretch with nothing new on screen'),
+    # 2.1.0: measured by code only (the cut's own check: a fumble the cut kept, a join heard wrong)
+    'fumble_left': ('should', 'a fumble the cut kept: a broken sentence, the same idea twice, a stumble'),
+    'join_heard': ('should', 'a join where a listening pass heard a word cut off or one that is not in the words'),
 }
 SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two critics naming either agree
 
@@ -111,7 +114,7 @@ SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two cri
 # belongs to one of six areas; code adds up what is still open (the critic gives kinds, never a number: an AI judge's
 # 1-10 is poorly calibrated, a fixed list with weights added up by code can be traced: docs/research.md, section 27).
 AREAS = {
-    'cut': ('the cut', ('retake_left', 'cut_in_word')),
+    'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
     'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
                          'repeat', 'watermark')),
@@ -684,7 +687,90 @@ def measure(pdir, timeline, tiles, quiet=False):
             add('nothing_new', a, b, f'{b - a:.0f} s with nothing new on screen ({fmt_ts(a)}-{fmt_ts(b)}): no clip, '
                 'pop-up, punch-in or graphic (jump cuts don\'t count)', 'a punch-in on its strongest line, a pop-up or '
                 'a topic tag; fine when only his face should speak there', [])
+    for kind, t0, t1, what, fix, ids in hears_cut(pdir, timeline, quiet):          # 2.1.0
+        add(kind, t0, t1, what, fix, ids)
     return facts
+
+
+# ---------------------------------------------------------------- 2.1.0: the critic hears the cut
+HEARS_MAX = 10                  # fumble facts a critic gets (the first in time): its input stays short
+JOINS_MAX = 5                   # joins a listening pass flagged, listed
+KEPT_SHARE = 0.5                # a take (or a stumble) counts as kept when this share of its words is in the edit
+INTENDED = ('intentional', 'on purpose', 'for emphasis', 'for effect', 'deliberate')
+
+
+def _short(text, n=34):
+    text = ' '.join(str(text or '').split())
+    return text if len(text) <= n else text[:n].rstrip() + '...'
+
+
+def _kept_span(timeline, words, i0, i1):
+    """(clean start, clean end, share kept) of words i0..i1: the kept ones' times."""
+    from .broll import word_span
+    spans = [word_span(timeline, words[k]) for k in range(i0, min(i1, len(words) - 1) + 1)]
+    spans = [s for s in spans if s[0] is not None]
+    n = i1 - i0 + 1
+    if not spans or n <= 0:
+        return None, None, 0.0
+    return spans[0][0], spans[-1][1], len(spans) / n
+
+
+def hears_cut(pdir, timeline, quiet=False):
+    """[(kind, t0, t1, what, fix, ids)]: where the cut kept something that looks like a fumble (takes.json's groups
+    BROKEN, SAID_AGAIN and FUMBLE: more than one take kept, or the stumble itself), and the joins a listening pass
+    (qa --listen) flagged. Facts only, never why the decider chose: groups it called intentional or was unsure of are
+    left out (they are yours to judge). Settings (or project.json) "critic_hears_cut": false leaves all this out."""
+    from .common import settings
+    own = load_json(Path(pdir) / 'project.json', {}) or {}
+    if not {**settings(), **{k: own[k] for k in ('critic_hears_cut',) if k in own}}.get('critic_hears_cut', True):
+        return []
+    out = []
+    takes = load_json(Path(pdir) / 'takes.json', {}) or {}
+    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    decided = {d.get('group'): d for d in (load_json(Path(pdir) / 'cut.json', {}) or {}).get('decisions') or []}
+    found = []
+    for g in takes.get('groups') or []:
+        if g.get('kind') not in ('BROKEN', 'SAID_AGAIN', 'FUMBLE'):
+            continue
+        d = decided.get(g['id']) or {}
+        said = ' '.join(str(d.get(k) or '') for k in ('reason', 'said_once_ok', 'edge_ok')).lower()
+        if d.get('sure') is False or any(w in said for w in INTENDED):
+            continue
+        if g['kind'] == 'FUMBLE':
+            x = (g.get('options') or {}).get('X') or {}
+            if not x.get('words'):
+                continue
+            a, b, share = _kept_span(timeline, words, *x['words'])
+            if share >= KEPT_SHARE:
+                found.append((a, ('fumble_left', a, b, f"{g.get('what') or 'a stumble'} stays in ({_short(x.get('text'))})",
+                                  f'remove {fmt_ts(a)}-{fmt_ts(b)} if it is clearly heard', [g['id']])))
+            continue
+        kept = []
+        for label, t in (g.get('takes') or {}).items():
+            a, b, share = _kept_span(timeline, words, *t['words'])
+            if share >= KEPT_SHARE:
+                kept.append((label, a, b, t))
+        if len(kept) < 2:
+            continue
+        what = ('a sentence that stopped half-way and its new start are both in' if g['kind'] == 'BROKEN'
+                else 'the same idea is said twice') + ': ' + ' / '.join(
+                    f"{fmt_ts(a)} \"{_short(t.get('text'))}\"" for _, a, _, t in kept[:3])
+        gone = ' and '.join(f'{fmt_ts(a)}-{fmt_ts(b)}' for _, a, b, _ in kept[:-1])
+        found.append((kept[0][1], ('fumble_left', kept[0][1], kept[-1][2], what,
+                                   f'remove {gone} unless he says it twice on purpose', [g['id']])))
+    found.sort(key=lambda x: x[0])
+    out += [f for _, f in found[:HEARS_MAX]]
+    if len(found) > HEARS_MAX and not quiet:
+        print(f'   critic: {len(found) - HEARS_MAX} more kept fumble(s) not listed (takes.json)')
+    res = load_json(Path(pdir) / 'qa-listen.json', None) or {}
+    f = Path(pdir) / ('clean.mp4' if res.get('heard_file', 'clean.mp4') == 'clean.mp4' else Path('check') / res['heard_file'])
+    if res.get('flagged') and f.exists() and abs(res.get('clean_mtime', 0) - f.stat().st_mtime) <= 1e-3:
+        for j in res['flagged'][:JOINS_MAX]:
+            bits = ([f"\"{' '.join(j['missing'])}\" not heard"] if j.get('missing') else []) + \
+                   ([f"\"{' '.join(j['stray'])}\" heard but not in the words"] if j.get('stray') else [])
+            out.append(('join_heard', float(j['t']), float(j['t']), f"the join at {fmt_ts(j['t'])}: {'; '.join(bits)}",
+                        'listen there; cut at the pause before or after the word if it is clipped', []))
+    return out
 
 
 def face_per_minute(timeline):

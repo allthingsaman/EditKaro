@@ -565,7 +565,10 @@ minute and runs of clips over 10 s, a joke line under a full-screen clip, a desc
 the same stretch of a source twice, a film's title without its clip, text over your face (the face found under the
 text) or cut off at the edge, clips that start, end or sit on a black or empty frame, purple cards left; 2.0.0: a
 cut inside a word, a minute with more than 5 sounds, music less than 6 dB under your voice, 45 s with nothing new on
-screen.
+screen; 2.1.0: where the cut kept a fumble (a sentence that stopped half-way next to its new start, the same idea
+said twice, a stumble; from `takes.json`, left out when Claude called it on purpose or was unsure) and the joins
+`qa --listen` flagged, each one line with its time and picture number. The critic answers each (a real fumble costs
+the cut points; "fine here, because ..." goes to your list). Switch: `"critic_hears_cut": false`.
 The **critic** helper (`editkaro-critic`, always fresh) looks at every sheet and checks a fixed list: **must fix**
 (the wrong character or film, black or empty, a purple card, text over your face or cut off, your face covered on a
 punchline, a logo or another film inside a clip, an opening that gives the ending away), **should fix** (a clip's mood
@@ -758,6 +761,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `resolve_app` | `""` | 0.14.0: where DaVinci Resolve is, when it isn't in the usual place (Windows: `"D:\\Resolve\\Resolve.exe"`) |
 | `final_folder` | `""` | 0.11.0: where the EditKaro button tells Resolve's Deliver page to save your export (`""` = `output/<project>/final`; a folder of yours gets one subfolder per video) |
 | `export_kbps` | `"auto"` | 2.1.0: the quality of the MP4 the EditKaro button sets on the Deliver page, in Kb/s (`80000` = 80 Mb/s). `"auto"` = YouTube's recommended upload rate for your size and frame rate (1080p30 8,000; 1080p60 12,000; 1440p 16,000 / 24,000; 4K30 45,000; 4K60 68,000). `0` = leave it to Resolve, as before. `resolve` tells you the size that gives ("about 6.0 GB at 80 Mb/s for 10 min") |
+| `critic_hears_cut` | `true` | 2.1.0: the critic is told, as plain facts, every place where the cut kept something that looks like a fumble (a sentence that stopped half-way and its new start, the same idea said twice, a stumble) and every join the listening pass (`qa --listen`) flagged, each with its time and picture number. It answers each: a real fumble costs the cut points, "fine here" goes to your list. Places the decider called on purpose, or was unsure of, are left out. It costs a line or two of Claude tokens a fact. `false` = leave it out (also per video: project.json) |
 | `preferences_to_helpers` | `true` | 2.1.0: your preferences (the bullet lines of `CLAUDE.local.md`) are written, once, at the top of the B-roll planner's, the clip judge's and the take decider's files, so they follow them before the playbook. It costs about 1,000 Claude tokens a helper. `false` = leave them out (the helpers then follow only what they read themselves) |
 | `names_check` | `"start"` | 2.1.0: when the names and numbers of your video are checked: `"start"` = right after `takes` (`captions <project> --names` lists every name and number with its time; you fix a wrong one with `fixword` before the plans are made, so nothing built later points at a word that changes); `"end"` = only at the end, with the caption check, as before |
 | `graphics_in_hook` | `false` | 2.1.0: a rank (#4), a divider, a topic tag and the like and subscribe buttons stay out of the hook (the cold open at the start); they belong to the video's real place, not to the teaser. `true` = they may show there. One graphic can say `"hook": true` (or `false`) in `polish.json` |

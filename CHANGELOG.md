@@ -107,6 +107,11 @@ and the pile").
   way back (it costs about 1,000 Claude tokens a helper). Two new lines in your preferences: B-roll full screen
   (a small picture beside you only on a joke or where your hands matter) and an introduced person's first clip in a
   fun list. The planner's file now says full screen is the default layout. Tests: `tests/test_preferences.py`.
+- **The critic hears the cut (vision 008).** It gave a cut 10 out of 10 while fumbles were left in. Now code tells it, as
+  one-line facts with the edit time and the picture number, every place where the cut kept a half sentence with its new
+  start, the same idea said twice or a stumble (the groups `takes` finds), and the joins `qa --listen` flagged. Places
+  Claude called on purpose, or was unsure of, are left out. A fumble the critic agrees with takes points off "the cut"
+  like any other problem. Settings `"critic_hears_cut": false` is the way back. Tests: `tests/test_critic_hears.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on
