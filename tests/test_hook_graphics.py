@@ -47,6 +47,15 @@ class HookEnd(unittest.TestCase):
     def test_a_clean_end_is_quiet(self):
         self.assertEqual(warns(['Ram ji ne Ravan ko haraya', 'Hanuman ji ne Lanka jalayi'], 1, 2), [])
 
+    def test_a_finished_sentence_ending_on_a_small_word_is_fine(self):
+        self.assertEqual(warns(['Ram ji ne Ravan ko haraya', 'Yeh sab Ram ji ke bina nahi hota mere se'], 1, 2), [])
+
+    def test_a_line_running_straight_into_the_next_warns(self):
+        words, info = lines_of('Ram ji ne Ravan ko haraya', 'Hanuman ji ne Lanka jalayi~', 'Phir sab khush hue')
+        info[3] = (info[3][0], info[3][1], info[2][3] + 0.2, info[3][3])        # the next line starts at once
+        o = {'opening': {'kind': 'cold_open', 'from': 'L1', 'to': 'L2'}}
+        self.assertIn('not finished', brief.hook_end_warnings(o, words, info)[0])
+
     def test_no_clean_line_to_suggest_says_so(self):
         w = warns(['Ram ji ne Ravan ko haraya toh~'], 1, 1)
         self.assertIn('pick a line that ends a sentence', w[0])

@@ -166,18 +166,20 @@ def check(pdir, brief=None, quiet=False):
 
 
 def _bad_end(words, info, n):
-    """2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), a joining word
-    that cannot end a sentence ("toh", "ke"), or the sentence goes on into the next line with no end."""
+    """2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), or, with no
+    sentence end after it, a joining word ("toh", "ke") or a sentence that goes on into the next line."""
     from .common import FILLERS, is_sentence_end, norm_token
     from .takes import load_joining, loose
     w = words[info[n][1]]['w']
     shown = w.strip().strip('.,?!।')
     if norm_token(w) in FILLERS or w.strip().rstrip('.,?!।') in FILLERS:
         return f'a filler ("{shown}")'
-    if loose(w) in load_joining() and not (is_sentence_end(w) and load_joining()[loose(w)]):
+    if is_sentence_end(w):                                  # a full stop, a ? or a danda: his sentence is finished
+        return ''
+    if loose(w) in load_joining():
         return f'a word a sentence does not end on ("{shown}")'
     after = [m for m in sorted(info) if m > n]
-    if not is_sentence_end(w) and after and info[after[0]][2] - info[n][3] < 0.6:
+    if after and info[after[0]][2] - info[n][3] < 0.6:
         return f'a sentence that is not finished ("{shown}")'
     return ''
 
