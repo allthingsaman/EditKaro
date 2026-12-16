@@ -62,3 +62,11 @@ under "Changes while building").
   If that is too much later, send each helper only the lines that touch its job (tag lines by keyword).
 
 ## Changes while building
+- Built as planned, with these differences: the block (`preferences_block()` in common.py) joins a wrapped bullet into
+  one line; the judge's text is made by `judge_body()`; "look again" judge files get the block too; the three helpers
+  that read the file themselves are left as they are (decided: a second way costs nothing, and a researcher or critic
+  working from a block would lose nothing but gain nothing); the researcher's file got the neutral line about a person
+  introduced in a fun list. The block is about 800 tokens, not 1,000. Decisions he did not make: the wording of m and n
+  (as drafted), the setting name `"preferences_to_helpers"` (default true), full screen as default only through the
+  planner's file and his preference, no code rule.
+
