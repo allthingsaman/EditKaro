@@ -59,7 +59,7 @@ class TheDocs(unittest.TestCase):
     def test_the_test_video_stays_a_fair_test(self):
         """A fresh window edits the test video again and is compared with the owner's own edit (docs/test.md): what it
         reads to do the edit must not hold that video's answers (1.6.1 made the examples neutral)."""
-        places = [ROOT / '.claude', ROOT / 'data', ROOT / 'editkaro', ROOT / 'assets' / 'graphics']
+        places = [ROOT / '.claude', ROOT / 'data', ROOT / 'editkaro', ROOT / 'assets' / 'graphics', ROOT / 'vision']
         found = []
         for base in places:
             for f in base.rglob('*'):
@@ -67,6 +67,17 @@ class TheDocs(unittest.TestCase):
                     if re.search(r'doom', f.read_text(encoding='utf-8', errors='replace'), re.I):
                         found.append(str(f.relative_to(ROOT)))
         self.assertEqual(found, [])
+
+    def test_every_task_has_its_spec_and_its_line(self):
+        """vision/ (2026-12-16): every task folder holds task.md and spec.md and is on vision/README.md's list, by the
+        folder it is in now (pending/ or done/)."""
+        index = (ROOT / 'vision' / 'README.md').read_text(encoding='utf-8')
+        for state in ('pending', 'done'):
+            for d in sorted(p for p in (ROOT / 'vision' / state).iterdir() if p.is_dir()):
+                self.assertRegex(d.name, r'^\d{3}-[a-z0-9-]+$', f'{d}: name it NNN-short-name')
+                for f in ('task.md', 'spec.md'):
+                    self.assertTrue((d / f).is_file(), f'{d.name}: no {f}')
+                self.assertIn(f'({state}/{d.name}/task.md)', index, f'{d.name}: not on the list in vision/README.md')
 
 
 if __name__ == '__main__':
