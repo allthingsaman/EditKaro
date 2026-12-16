@@ -121,3 +121,36 @@ One commit per step, on `develop`.
 - **No heavy jobs.** `takes` takes seconds.
 
 ## Changes while building
+- **The two missing rows.** C1 (a half sentence with no pause) and C9 (the same idea in other words) are not found. A
+  rule for C1 (a repeated word after a joining word, no pause needed) fired 56 times on the benchmark; for C9 the lines
+  share only the video's subject. Both stay for a meaning model (separate yes, spec's own advice: words first).
+- **SAID_AGAIN is a run of 3 content words, not 2** (the spec's own fallback). 2 words were the same as the video's
+  subject or a name in dozens of lines. A run that 4 or more lines have is the subject and is skipped. The decision "same
+  name" (reader subjects, capital letters) was dropped: names in a talk about people repeat all the time. Lines already
+  taken out by another group, and a second group on the same stretch (BROKEN wins), are left out.
+- **BROKEN.** The stopped piece starts where the new start's first word was said before (so the last clause, not
+  the whole line); otherwise it starts at the sentence start (at most 25 words back). A mumble after the joining word (a joining
+  word, then two more words, the last one unsure) counts as the stop. Needs a pause of 0.5 s after the joining word, or the mumble.
+  Joining words are compared with `loose` (it keeps vowels): the sound key made Hindi "tha" the same as English "the".
+  "the" is not in the list (Hindi "the" ends sentences all the time). Words marked `?` in the file ("ka?", "ko?",
+  "to?", "toh?", "bhi?", "yaar?") can end a real sentence, so they count only when the new start repeats one of the
+  piece's words. A piece with no meaning word ("To,") is a hesitation, not a broken sentence. No `RESTART_PAUSE_1`
+  (the one-word restart): the new BROKEN rule covers it ("vah ... | Vah ...").
+- **Stray word.** The spec said "a line that starts with that same word"; in the benchmark the word comes back as the
+  third word of the next line ("word, | pause | two words and the word again"), so: a content word, a pause of 0.5 s, then the same word within 4
+  words. No sentence end needed before it (the transcript had "hai" glued to it).
+- **Phrase twice** is 3-4 words (2 words and 1 word were found before). **A stumble inside a kept take stays its own
+  group** (it was folded into the retake group as a note, where the decider did not see it); inside a take that goes,
+  it is still a note.
+- **l, the check (`cut.py`).** Counting words nowhere in 180 s found nothing: the two words are said 22 s earlier, and
+  the other 51 removals of the benchmark all had unlike words at an edge (a false start always differs from its retake),
+  so a bigram or a 180 s rule flagged 65 problems. What works: two words in a row among the first (or last) 3 real words,
+  neither said by anything kept within 20 s (not even alone), and the rest of the removal said again (>= 60 %). The end
+  is checked only when it ends a sentence the speech model was sure of (a cut-off ending is normal). Not checked: cues,
+  instructions, removals by hand, the opening, dead air, and the first/last 20 s (setup chatter). **The override is
+  `"edge_ok": "<why>"`, not `"said_once_ok"`**: every decision already carries a said-once reason, so it would have
+  silenced the check (the benchmark's removal had one). Result on the benchmark: 1 stop of 52, the right one.
+- **`takes_other_words`** (default true) turns BROKEN, SAID_AGAIN, the phrase and the stray word off. The edge check has
+  no switch, as the task said. The studio's own said-once look when he swaps a take is unchanged (share only).
+- **Cost.** takes.txt on the benchmark went from about 2,900 to about 6,500 tokens (40 groups instead of 19); the
+  decider text got 2 lines, the skill 3.

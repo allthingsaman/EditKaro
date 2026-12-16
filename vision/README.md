@@ -52,7 +52,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 
 | # | Task | Kind | Status |
 |---|---|---|---|
-| 001 | [The cut catches every fumble](pending/001-cut-catches-fumbles/task.md) | default | waiting for yes |
+| 001 | [The cut catches every fumble](done/001-cut-catches-fumbles/task.md) | default | done |
 | 002 | [Names checked early, every name gets a picture](pending/002-names-early/task.md) | default | waiting for yes |
 | 003 | [Your links first](done/003-your-links-first/task.md) | default | done |
 | 004 | [The hook and the graphics in it](pending/004-hook-and-graphics/task.md) | default | waiting for yes |

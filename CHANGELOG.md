@@ -76,8 +76,8 @@ and the pile").
   broken off on a joining word and started again in new words (BROKEN; `data/joining_words.txt`, his to edit), the same
   idea said again within a minute (SAID_AGAIN: 3+ content words in a row), a phrase of 3-4 words said twice, and a stray
   word said alone before a line that has it again. The new one stays; settings `"takes_other_words": false` turns it
-  off. On the benchmark re-edit it finds 6 of the 8 fumbles he had to remove by hand, and 15 more that his own
-  decisions also removed.
+  off. On the benchmark re-edit it finds 6 of the 8 fumbles he had to remove by hand, and 13 more that his own
+  decisions also removed (2 false alarms).
 - A removal can no longer take its first (or last) two words with it when nothing kept within 20 s says them: `cut
   --check` names them (`"edge_ok": "<why>"` answers it; `said_once_ok` does not). Tests: `tests/test_fumbles.py`.
 
