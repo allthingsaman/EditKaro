@@ -1,0 +1,281 @@
+# Spec 010: A B-roll library that remembers
+
+Read [task.md](task.md) first. This spec is a plan, not a contract: a better way found while building wins (write it
+under "Changes while building"). It is built in **five phases, one fresh window each, in order** ("Build
+vision/pending/010-broll-library, phase 1"). Each phase ends with its tests, a commit, and a line in "Result".
+
+## What we know
+
+### Research (16 Dec 2026)
+- **SQLite, not JSON, for records that change often.**
+  - SQLite's own guide recommends a database file as an application's file format: one file, safe writes, several
+    programs reading and writing without harm (https://sqlite.org/appfileformat.html, https://sqlite.org/aff_short.html).
+  - A benchmark from December 2026 rewrote a JSON file on every write. 5,000 writes took about 47 s, against well
+    under a second for SQLite in WAL mode
+    (https://www.blog.brightcoding.dev/2026/12/11/sqlite-vs-json-files-1-million-writes-benchmark). It is one author's
+    test, but it is the same pattern as our `index.json` today.
+  - **Nothing to install.** SQLite comes with Python. EditKaro's `.venv` has SQLite 3.50.4, with **FTS5** (full-text
+    search with BM25 ranking), checked on his computer.
+- **Words and meaning together.**
+  - The usual local way: FTS5 for words, a vector search for meaning, and the two lists joined by **Reciprocal Rank
+    Fusion** (https://simonwillison.net/2024/Oct/4/hybrid-full-text-search-and-vector-search-with-sqlite/,
+    https://dev.to/soytuber/building-a-hybrid-rag-in-200-lines-sqlite-fts5-sqlite-vec-rrf-38h1).
+  - **No vector database is needed at our size.** A plain exact scan is enough up to many thousands of rows
+    (https://pypi.org/project/litesearch/0.0.32/). We have 2,666 moments now, and perhaps 30,000 after 50 videos.
+    numpy (already installed) compares 30,000 vectors in milliseconds.
+  - sqlite-vec would be an extra package, for no gain at this size.
+- **A meaning model for Hinglish.**
+  - **indic-e5-small** (https://huggingface.co/cidcodes/indic-e5-small) is 47 M parameters, distilled from
+    multilingual-e5-small. It is trained so that romanised and mixed Hinglish lands near the same words in Hindi
+    letters, and it comes as an ONNX file.
+  - **EmbeddingGemma** (308 M, https://huggingface.co/blog/embeddinggemma) is stronger in general, but bigger, with no
+    Hinglish numbers.
+  - **Nothing new to install either way:** onnxruntime and tokenizers are already in `.venv`.
+  - It covers other Indian languages too, so downloading it needs his yes (rule 7), as task 001 noted. One model would
+    serve both (001's C9 and this library).
+- **yt-dlp** names every video by its site and its id (`%(extractor_key)s` + `%(id)s`). That is the reliable way to
+  tell that two links are the same video, whatever the file name. Its error words ("Private video", "Video
+  unavailable", "This video has been removed") tell a gone video apart from a network failure.
+
+### The code today
+- **`editkaro/assets.py`, the library (since 0.3):**
+  - `library()` (~46) is `~/.cache/editkaro/assets` (settings `asset_library`).
+  - `index()` / `save_index()` (~52) load and rewrite the whole `index.json` on every `remember()` (~60).
+  - Folders: `yt/<id>/`, `x/<post>/`, `web/<hash>/`, `wikimedia/`, `tmdb/<id>/`, `giphy/`, `stock/`, `mine/`.
+  - In a YouTube folder:
+    - `search.mp4` is a 360p copy to look through (`search_copy` ~242);
+    - `piece-<a>-<b>.mp4` are the pieces used, at full quality, with 2 s of room on each side (`piece` ~273);
+    - `frames.json` / `frames.npy` are the fingerprint and the shots (`moments.fingerprint`);
+    - `map.json` holds the described stretches.
+- **`editkaro/research.py`, the maps (1.5.0):**
+  - `save_map` / `load_map` (~151-226): stretches with a, b, who, what, mood, shot and bad, by Gemini or a judge.
+  - `library_for(names)` (~235) finds mapped sources by `who`, and up to 4 join a subject's pool.
+  - **Gap:** `library_source` (~460) needs the video file (`gemini.video_file`). A deleted `search.mp4` means the map
+    is never used again.
+- **The researchers' answers stay in the project:** `output/<project>/broll/research/research-NN.json` (`rdir` ~50),
+  and `pools.json`. A later video never sees them.
+- **Uses:** `broll.py` ~2118 appends `{project, item, date}` to an asset's `used`, and sets `in_use`. It keeps no line,
+  no why, no layout, no outcome.
+- **Forgetting:**
+  - `assets.clean()` (~769) removes expired and over-limit assets *and their records* (`del ix['assets'][aid]`).
+  - `cleanup.py` (~265) does the same for a project's own downloads ("the library forgets it").
+  - Both lose the research. The 6-month expiry of TMDB data (`TMDB_DAYS`, their terms) must stay.
+- **Pieces are referenced in place.** The timeline and the Resolve build point at the library's files, so a deleted
+  piece shows offline in an old Resolve project.
+- **His other signals, all per project:**
+  - `learn --asked` and `studio/corrections.jsonl` (his changes);
+  - the storyboard answers (`storyboard/first-replies.json`, `replies.json`);
+  - the critic's findings (`critic/r*/`);
+  - `learn` after export (what stayed in his final edit).
+
+### The evidence (local, never on GitHub)
+- The library on his computer, 16 Dec 2026:
+  - 771 sources: 316 YouTube, 276 TMDB, 146 Wikimedia, 31 GIPHY, 2 X;
+  - 3.52 GB on disk;
+  - 50 maps with 2,666 stretches;
+  - 316 search copies and 143 pieces;
+  - 2,075 use records from 4 projects;
+  - `index.json` 652 KB.
+- `output/fresh-test/broll/` (plan.json, research/, pools.json, picks.json) is the test for phase 3. Use a copy;
+  never change `output/fresh-test`.
+
+## The plan
+
+### A. The database: SQLite plus the files on disk
+| | JSON files (today) | SQLite | **SQLite + files (chosen)** |
+|---|---|---|---|
+| Records that change often | the whole file rewritten each time | a row at a time | a row at a time |
+| Two downloads at once | can lose a change | safe (WAL) | safe |
+| Search by words, filters | read it all | FTS5 and indexes | FTS5 and indexes |
+| Videos and pictures | files | (blobs: no) | files, as today |
+| Nothing new to install | yes | yes (Python's own) | yes |
+| A person can read it | yes | with a tool | `library --to-json` writes a readable copy |
+
+- **Where it lives:** `~/.cache/editkaro/library.db` (settings `"library_db"`). It sits **next to** the downloads folder,
+  not inside it. Deleting the downloads folder (or pointing `asset_library` at another drive) never touches the
+  research.
+- **Safe and kept:** WAL mode, one transaction per change. A backup is made with SQLite's backup API at the start of
+  every `broll` run, keeping the last 5 (`library-backups/`). It takes seconds.
+- **Size:** about 1-2 KB a moment with its search words. After 50 videos, about 30-60 MB.
+- **Moving to a new computer:** copy `library.db` too (docs/installation.md, section 5).
+- **No mass move of files:** the folders stay as they are. Paths are stored relative to the downloads folder, so the
+  folder can move.
+
+### B. What is kept, and how the records join
+```
+sources         one row per thing found online: a video, a GIF, a picture
+  id            'yt:<id>', 'x:<post>', 'web:<hash>', 'giphy:<id>', 'wikimedia:<file>', 'tmdb:<id>-<n>', 'pexels:<id>' ...
+  platform, platform_id, url, title, creator, official, fan, kind (trailer, song, scene, fan edit, scene pack, gif, picture ...)
+  duration, best_height (the best quality the site offers), licence, credit_line, expires (TMDB's 6 months)
+  discovered, downloaded, checked (dates)
+  status        'ok' | 'gone' (gone_why: the site's own words) | 'replaced' (replaced_by: another source)
+subjects        a character, a person, a film, a show, a franchise or a topic
+  id, kind, name, aliases (other spellings, Hindi letters), note
+subject_links   (a, how, b): a character played_by a person; a character in a film; a film part_of a franchise
+source_subjects (source, subject)       what a source is about (the search, the researcher, its map)
+moments         a stretch worth using (today's map stretches): the "extracted clips" of your message
+  id, source, start, end, who (seen), what (the scene), action, details (faces, expressions, colours, text on screen)
+  mood, shot (close or wide), quality (1-5) and bad (a logo, burnt-in text, blurry), by (gemini, judge, researcher), made
+moment_subjects (moment, subject)
+files           the copies on this computer (their own life: deleting one never deletes a record)
+  id, source, kind ('search' 360p, 'piece' full quality, 'video', 'gif', 'picture', 'frames', 'sheet', 'thumb')
+  path (inside the downloads folder), start and end in the source (pieces), height, bytes, checksum (BLAKE2b, Python's own)
+  present, verified, made
+research        what a researcher found about a subject, for any later video
+  subject, project, date, need, films (where the best footage is), links (url, kind, why), searches, notes
+projects        name, video name, genre, mood, made, exported
+uses            one row per place a project used a moment or a source
+  project, item (P12), source, moment, source_in, source_out, edit_from, edit_to
+  line (L34 and its words), layout (full, beside, corner, ring, pile), why (the judge's reason)
+  status        'placed' | 'approved' | 'replaced' | 'removed' | 'in_final'
+use_events      what happened to a use: you approved it, replaced it or removed it (your words); the critic flagged it
+                (its kind); it stayed in your final edit
+words (FTS5)    a moment's what, who, action, details, mood, tags, its subjects' names and other spellings, the source's title
+vectors         (phase 5) moment, model, vector
+```
+- One source has many moments. One moment can be used by many projects (`uses`). Its file is never copied for a
+  project.
+- A **source's** details are kept once. Its moments refer to it.
+
+### C. Files: missing, gone, double, and space
+**Names and doubles.**
+- A source's id is the site's own id, never the file name. Every link is turned into one id before downloading:
+  - youtu.be, `/shorts/`, `/embed/` and `/live/` all become `yt:<id>` (`YT_LINK`, as today);
+  - X posts become `x:<post>`;
+  - other sites use yt-dlp's `extractor:id`.
+- If the id is already in `sources`, the download is skipped, even when it was found in another project.
+- A picture found at two addresses is caught by its checksum.
+- **The same video uploaded again by someone else** (another id, the same pictures) is spotted by the frame
+  fingerprint we already make (`frames.npy`): phase 3, as a hint to the judge ("looks like a copy of yt:..."), never
+  a block.
+
+**Whole videos are never kept at full quality (as today).** EditKaro keeps:
+- a small 360p copy, to look through;
+- the full-quality **pieces** it used, with 2 s of room.
+
+A whole 10-minute video at 1080p is 200-500 MB, so it is not kept. Your cases A-E, in EditKaro's terms:
+
+| | On disk | What EditKaro does |
+|---|---|---|
+| A | the piece is there | uses it; no download |
+| B | the piece is missing; a full-quality file covers it (an X or web `video.mp4`, a bigger piece) | cuts it from that file with ffmpeg; no download |
+| B' | the piece is missing; only the 360p copy is there | fetches **only those seconds** again at full quality (`--download-sections`, as `piece()` does today). The 360p copy can't give a full-quality clip |
+| C | the piece is there; the 360p copy is missing | uses the piece. The 360p copy is fetched again only if a judge must look through the whole video again. The fingerprint and the map's times stay valid |
+| D | nothing is on disk | fetches again from the saved link, then checks it is the same video: the same id, the duration within 1 s, a few frames matching the saved fingerprint. If the frames differ (re-edited upload), its moments are marked "times may be off" and a judge looks again. Then the pieces are cut again and `files` is updated |
+| E | the site says it is gone (private, removed, blocked in India, sign-in needed) | status `gone`, with the site's words and a date. **Nothing is deleted.** A piece still on disk can still be used (C). A place that needs it gets a normal search for another source; `replaced_by` records which. Checked again after 30 days (some come back). A network error or a time-out **never** marks a video gone |
+
+**Checking files.**
+- Every use does a quick check: the file exists, and its size is unchanged.
+- `library --check` also reads each file's duration with ffprobe, and finds files nobody knows about.
+- `library --check --deep` also checks every checksum.
+- Missing files are marked, never forgotten.
+
+**Space** (always asked first, like `cleanup`):
+- `library --space`: the space by kind (360p copies, pieces, pictures, GIFs, fingerprints, sheets), and the 20 biggest
+  sources.
+- `library --clean` suggests, in this order, and deletes only after your yes:
+  1. 360p copies of sources unused for 60 days (they come back in a minute when needed);
+  2. sheets and thumbnails;
+  3. pieces of projects already cleaned up.
+- **Never deleted:**
+  - a file a project in `output/` still points at (Resolve would show it offline);
+  - a moment kept in a final edit, or used in 2 or more videos (your favourites);
+  - anything you marked with `library --keep <source>`;
+  - any record.
+- `asset_cache_gb` (30) stays: past it, `broll` says so in one line and suggests `library --clean`.
+- `cleanup <project>` after export deletes that video's own files, but **no longer forgets them** (today
+  `cleanup.py` ~265 deletes the record).
+- **TMDB's terms** still apply: their data is removed after 6 months, record and file. That is the one exception,
+  written in `docs/assets-and-copyright.md`.
+
+### D. Finding what was researched before
+For every place in a new plan, its candidates from the library:
+1. **The subject.** The place's person or film, its other spellings, and what is linked to it: a character finds its
+   actor's footage and its film's, a film finds its characters. Name matching reuses `assets.names_it` and
+   `research.mentions` (whole words, Hindi letters by sound).
+2. **Words.** FTS5 with BM25 over the moment's words, from the place's `what` and `look_for`. A small list
+   `data/library_words.txt` adds related words, Hinglish included:
+   - pyaar = love = romantic;
+   - takat = power = magic;
+   - cute = sweet = smiling;
+   - ladai = fight = battle.
+3. **Fit.** The existing `_fit()`:
+   - the mood against the video's (a playful video never gets crying or grim scenes);
+   - close or wide;
+   - long enough for the line (your rule: the clip lasts as long as its explanation);
+   - not marked bad.
+4. **Used before.** Shown, never hidden: "used in <project> (date); you kept it" / "you replaced it: <your words>".
+   - A moment used in your last 3 videos, or replaced by you, moves down a little: viewers notice repeats.
+   - It is never blocked.
+5. **The best 2-3 go to the judge**, among the fresh candidates, as `MAP_SHOWN` does today. **The judge looks at the
+   pictures and decides.** The library only suggests.
+6. **Phase 5:** meaning, from the model's vectors, joined to the word ranking by Reciprocal Rank Fusion.
+
+### E. Who uses the library (your names -> EditKaro's helpers)
+| Your name | In EditKaro | What changes |
+|---|---|---|
+| Creative Planner | `editkaro-broll-planner` | One line per person: "in your library: 3 sources, 41 moments (playful 12, action 9), used in 2 videos". It still plans from your words, never from what is on disk. |
+| B-roll Researcher | `editkaro-broll-researcher` | Its input starts with "ALREADY IN YOUR LIBRARY": the earlier research on that person (films, best sources, links, searches, with dates), the sources with their moments by mood, the ones gone. It searches the web only for what is missing. A person whose places all have a good fit gets no web research (`"library_first": true`). Its answer is saved to `research`, for every later video. |
+| Video Understanding | `editkaro-video-reader` (your recording); the source maps (Gemini or a judge) | The reader is unchanged. The names it finds, with the spellings you correct after `captions --names` (task 002), become `subjects` and their other spellings. The maps become `moments`, as now, but in the database. |
+| B-roll Selection | `editkaro-asset-judge` | It gets library moments as candidates with their history ("used in ..., you replaced it"). It decides by the pictures, as always. Its reason goes to `uses.why`. Its maps of whole sources become moments. |
+| Editing | `broll --place`, `polish --build`, the Resolve build | Points at the library's files, never a copy. Writes `uses` (where, which line, layout, why). |
+| Critique Agent | `editkaro-critic` | A finding on a picture (the wrong person, the wrong mood, too short) becomes a `use_event`. A moment flagged "the wrong person" by two critics is marked bad in the library. |
+| You | the storyboard answers, `learn --asked`, `learn` after export | approved, replaced or removed (your words), and what stayed in your final edit, as `use_events`. Patterns ("you replaced 3 grim Ravan clips with playful ones") are shown to the planner and the judge as a hint for a similar video. A rule only with your yes, as today. |
+
+### F. The phases
+| Phase | What | Reuses | Build time (a fresh window) | Difficulty | Needs | Risk | Tests |
+|---|---|---|---|---|---|---|---|
+| 1. The database | `editkaro/library.py`: the tables, WAL, backups. Moves `index.json`, every `map.json` and the shots from `frames.json` into it (a dry run first, then the counts compared). `assets.index()`, `remember()` and `save_index()` keep their names but use the database, so the 30-odd callers work unchanged. Cleaning deletes files, never records. `library` and `library --to-json`. | assets.py, research.py's maps | about 1.5 h | high: the heart of the B-roll search | none | a mistake breaks a full edit. Guards: the same answers as before, checked on a copy of his library's JSON files; the old `index.json` kept; `test --full` | the move on a made-up library and on a copy of his JSON files (not the 3.5 GB of videos); the counts are equal; every existing B-roll test passes unchanged |
+| 2. Files that come and go | the `files` table, checksums, `library --check [--deep]`, cases A-E with the same-video check, `gone` from the site's words only, `--space`, `--clean` (asked first), `--keep`, `cleanup` keeps records | `piece()`, `search_copy()`, `moments.fingerprint`, `youtube.run` | about 1 h | medium | phase 1 | a video wrongly marked gone (only the site's own words count; checked again after 30 days) | cases A-E with tiny made-up videos and a fake download (no internet in the tests); one real public clip fetched again by hand |
+| 3. The library first | `subjects` and their links, the researchers' answers kept, FTS5 with `data/library_words.txt`, the ranking in D, "ALREADY IN YOUR LIBRARY" in the researcher's input, people fully covered skip the web, `broll --research --dry` (what it would search) | `library_for`, `map_candidates`, `_fit`, `names_it`, `mentions` | about 1.5 h | high | phases 1-2 | the same clips in every video (moved down when used recently); a name taken for another ("Ram" the name, "RAM" the word): whole words only, the kind of subject checked | on a copy of fresh-test's plan: places with a library candidate, people skipped, web searches before and after, all written in Result. The judge's picks are not run (that would be Claude's time); the before and after lists are compared by hand |
+| 4. Each video's story | `uses` with where, which line, why and layout; `use_events` from the storyboard answers, `learn --asked`, the critic and `learn` after export; `library --history <name>`; the patterns as hints | broll.py ~2118, learn.py, critic.py, storyboard.py | about 1 h | medium | phases 1-3 | a hint read as a rule (it is shown as "you did this before", never followed blindly) | made-up project histories; a pattern needs 3 or more of the same change |
+| 5. Search by meaning (**your separate yes**) | indic-e5-small (ONNX, about 50-200 MB once), vectors for every moment, Reciprocal Rank Fusion with the words | onnxruntime, tokenizers, numpy (installed) | about 1 h | medium | phases 1-3; the download | it finds no more than the words do: measure first. It is kept only if 30 made-up requests find more right moments than words alone | the 30 requests' results, words alone against words and meaning |
+
+**Total:** about 5-6 hours of building, one phase per window, phases 1-4 in order, 5 only after your yes.
+
+- **Each phase can be used when it is done:**
+  - phase 1 changes nothing you see, except the `library` command;
+  - phase 2 protects the research;
+  - phase 3 is the speed-up;
+  - phase 4 is the history.
+- **It works with task 009**, if you approve it:
+  - 009's 3 downloads at a time are safe only on a database (phase 1);
+  - 009's plain YouTube search first runs after the library has had its say.
+
+## Tests
+- **Unit tests:** `tests/test_library.py`, one section per phase, with a made-up library in a temporary folder
+  (Ramayan sources: Hanuman's leap, Sita in the Ashok Vatika, Ravan's laugh) and tiny ffmpeg test videos. No real
+  download in the tests: the download is a stand-in function.
+- **The check on real files:** on a copy of his library's JSON files (`index.json`, the maps, the frames lists, a few
+  MB) and a copy of `output/fresh-test/broll/`, in `output/fresh-test-010/`. Deleted afterwards. Never change
+  `output/fresh-test` or the library itself until phase 1's move is checked on the copy.
+- Count and report the wrong hits (a moment of the wrong person, a wrong mood). Don't tune the numbers to one video.
+
+## Docs to update
+- `docs/phase-3-broll.md` (the library first, in simple words);
+- `docs/usage.md` (the `library` command, the settings `library_db`, `library_first`, and later `library_meaning`);
+- `docs/assets-and-copyright.md` (fetching again, gone videos, TMDB's 6 months);
+- `docs/installation.md` (section 5: copy `library.db`);
+- `docs/research.md` (why SQLite, why no vector database, the model);
+- the broll and full-edit skills, and the researcher's and the judge's helper files;
+- CHANGELOG.md;
+- CLAUDE.md (the status line).
+
+## Cost and risk
+- **Claude usage.** Each build window is medium sized. Running it adds about 300-600 tokens a researcher input (the
+  library summary). It saves web searches, downloads, and the judges' time on sources mapped before. The more videos,
+  the bigger the saving.
+- **Heavy jobs.** The move takes seconds. Fetching again happens only when a place needs it (one at a time). The
+  meaning vectors for 3,000 moments take about a minute on the processor (phase 5).
+- **Copyright and site rules:** as today (`docs/assets-and-copyright.md`):
+  - only what is needed is downloaded;
+  - a gone video is never fetched from a copy uploaded by someone else without the judge seeing it as a new source;
+  - credits keep their source;
+  - warn, never block.
+- **Privacy.** `library.db` holds your project names and the lines B-roll covered. It stays in `~/.cache`, never on
+  GitHub, never sent anywhere.
+- **The biggest risk is phase 1** (it replaces how every B-roll step remembers). That is why it changes nothing you
+  see, keeps the old file, and must give the same answers as today on a copy of your library before it is switched
+  on.
+
+## Changes while building
