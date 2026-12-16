@@ -1,9 +1,9 @@
 # 002: Names checked early, every name gets a picture
 
-- **Status:** waiting for yes
+- **Status:** done
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-15, your review of the benchmark re-edit, lessons e and f
-- **Approved:**
+- **Approved:** 2026-12-16 ("go ahead and build that ... any doubt you have, you can just go with your recommended step")
 - **Spec:** [spec.md](spec.md)
 
 ## What you want
@@ -35,3 +35,11 @@
 Making the B-roll search find that picture: task 003 and the planner's own rules.
 
 ## Result
+2026-12-16, commit 21697b2. `captions <project> --names` lists names and numbers with times (no cut needed); setting
+`"names_check"` (`"start"` default, `"end"` keeps the old place); the edit-video and full-edit skills run it after
+`takes`. `broll --check` NOTEs a person or character with no picture planned. On a copy of the benchmark re-edit: the
+list shows the wrong capitals of row W1 side by side (a name written both with and without its capital) and the
+misheard names; with row B2's items removed, `broll --check` names that character in one line. Fast tests pass.
+Different from the spec: no separate "start/end" code path (the setting is read by the skills); a capitalised word at a
+sentence start counts only if the same word is also capitalised mid-sentence; words also said in lowercase are not
+names (cuts noise); the NOTE also lists names said twice when a reader exists, not only without one.

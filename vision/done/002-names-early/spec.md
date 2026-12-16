@@ -66,3 +66,10 @@ at those words had to be rewritten by a script.
   there is something to check.
 
 ## Changes while building
+- The names list is `captions --names` (no new step in `takes`): the skills run it after `takes`, the setting
+  `"names_check"` tells them where.
+- Numbers: any word with a digit, and a big number word ("hazaar", "lakh", "crore", "percent") with the word before it.
+- Names: known names (reader, references) and capitals mid-sentence; words also said in lowercase are skipped.
+- The NOTE: parentheses in a subject's name are cleaned; "Aunt" and "May" said together merge; all-capital words
+  (acronyms) and generic reference groups are skipped.
+- Checked on a copy of the benchmark (small files only, deleted after).
