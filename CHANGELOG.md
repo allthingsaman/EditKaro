@@ -112,6 +112,17 @@ and the pile").
   start, the same idea said twice or a stumble (the groups `takes` finds), and the joins `qa --listen` flagged. Places
   Claude called on purpose, or was unsure of, are left out. A fumble the critic agrees with takes points off "the cut"
   like any other problem. Settings `"critic_hears_cut": false` is the way back. Tests: `tests/test_critic_hears.py`.
+- **Fixes found during the test edit (14-15 Dec):**
+  - One graphic can have its own colour, for example big words in a costume's colour.
+  - One Gemini map waits 5 minutes at most.
+  - When Wikimedia Commons says "too busy", EditKaro asks again instead of taking it as "no pictures".
+  - A clip in a pile of photos is one frame on the storyboard, as it is in the edit.
+  - The critic's list reaches him at once. His own pictures and "not found" places are never scored.
+  - The hook's beat on the storyboard lists only the lines heard in it.
+  - When one place is searched again, the judges' last answers about the other places are kept.
+  - A beat that holds a clip shows the clip in its still, not his face just before it.
+  - Only one sound plays at a time on the sound track. A routine whoosh that would start over another sound is left out,
+    and an overlapping sound no longer pushes every later sound late.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on
