@@ -61,7 +61,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 007 | [Windows and Resolve fixes](done/007-windows-resolve-fixes/task.md) | bug fix | done |
 | 008 | [The critic hears the cut](done/008-critic-hears-the-cut/task.md) | proposed by Claude | done |
 | 009 | [A faster full edit](pending/009-faster-full-edit/task.md) | proposed by Claude | waiting for yes |
-| 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | waiting for yes |
+| 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | approved (phases 1-4) |
 
 Tasks 001-007 come from your review of the benchmark re-edit (15 Dec 2026, project `fresh-test`: lessons a-s). The
 suggested order: 007, 003, 001, 002, 004, 005, 006 (the fixes first, then the biggest gain). 008 and 009 are

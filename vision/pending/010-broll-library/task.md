@@ -1,10 +1,11 @@
 # 010: A B-roll library that remembers
 
-- **Status:** waiting for yes
+- **Status:** approved (phases 1-4; phase 5 waits for its own yes)
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message "Persistent B-roll library, research history & intelligent footage reuse"
   (parts 18-30, and "Part 11: required technical design and planning")
-- **Approved:**
+- **Approved:** 2026-12-16, "yes, approve 010 phases 1 to 4". Phase 5 (the meaning model, a download) is not
+  approved yet: ask him before building it.
 - **Spec:** [spec.md](spec.md)
 
 ## What you want
