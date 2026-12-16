@@ -55,7 +55,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 001 | [The cut catches every fumble](done/001-cut-catches-fumbles/task.md) | default | done |
 | 002 | [Names checked early, every name gets a picture](done/002-names-early/task.md) | default | done |
 | 003 | [Your links first](done/003-your-links-first/task.md) | default | done |
-| 004 | [The hook and the graphics in it](pending/004-hook-and-graphics/task.md) | default | waiting for yes |
+| 004 | [The hook and the graphics in it](done/004-hook-and-graphics/task.md) | default | done |
 | 005 | [An action without words stays](pending/005-action-without-words/task.md) | default | waiting for yes |
 | 006 | [Your preferences reach every helper](pending/006-preferences-reach-helpers/task.md) | preference | waiting for yes |
 | 007 | [Windows and Resolve fixes](done/007-windows-resolve-fixes/task.md) | bug fix | done |

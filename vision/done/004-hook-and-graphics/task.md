@@ -1,9 +1,9 @@
 # 004: The hook and the graphics in it
 
-- **Status:** waiting for yes
+- **Status:** done
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-15, your review of the benchmark re-edit, lessons g, h and i
-- **Approved:**
+- **Approved:** 2026-12-16, his words: "go ahead and build that ... any doubt you have, you can just go with your recommended step, and at the end ... say me that I have take this decision on your behalf"
 - **Spec:** [spec.md](spec.md)
 
 ## What you want
@@ -38,3 +38,19 @@
 Choosing which line opens the video (the reader and the plan already do that).
 
 ## Result
+
+Built 2026-12-16 (commits 2f32838, 2062498).
+- g: `brief --check` prints a WARN when the cold open ends on a filler, on a joining word with no sentence end, or on a line
+  that runs straight into the next one; it names the line and the nearest earlier line that ends cleanly. A line with a
+  full stop, a ? or a danda counts as finished (only a filler fails it). The joining words are `data/joining_words.txt`
+  (task 001's loader), not a second list.
+- h: `graphics.in_hook()` (one helper; polish's sounds use it too): rank, divider, topic, like, subscribe stay out of the hook
+  unless `"hook": true`; settings `"graphics_in_hook": true` turns the default off.
+- i: `graphics.stacked()`: words behind his head, 3 words or more, stacked (one word a line) unless `"stack": false`;
+  settings `"stack_words": false` turns it off.
+- Tests: `tests/test_hook_graphics.py` (13), registered in `selftest.py`. No existing test had to change. Fast suite: OK.
+- Check on a copy of the re-edit (small JSON files only, copy deleted): a hook ending on a broken-off line warned and
+  suggested the nearest clean earlier line; the clean ending was quiet. The copy's graphics with no "hook" key: every rank,
+  like and divider out of the hook, both behind-words in. (`polish --check` itself doesn't show hook membership.)
+- Suggestion, not added (needs his separate yes): a playbook rule "a hook ends on its strongest word, a finished sentence".
+
