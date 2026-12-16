@@ -510,10 +510,10 @@ def check_plan(pdir, quiet=False):
         note = links_news(live, finds)
         if note:
             notes.append(note + ' (python run.py broll ' + pdir.name + ')')
-        for it in live:
-            if it['sources'] and reference_links(it, project):
-                notes.append(f"{it['id']}: your link(s) for this person are searched first: "
-                             + ', '.join(reference_links(it, project)))
+        linked = [it['id'] for it in live if it['sources'] and reference_links(it, project)]
+        if linked:                          # one line, not one per place (a long plan stays readable)
+            notes.append(f"your links are searched first at {len(linked)} place{'s' if len(linked) != 1 else ''}: "
+                         + ', '.join(linked))
     except Exception:
         pass
     if not quiet:
