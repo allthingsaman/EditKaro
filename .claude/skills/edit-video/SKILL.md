@@ -100,7 +100,7 @@ python3 run.py cut <project> --check
 ```
 "SAID ONCE" means a removal takes out words not said again nearby (also its first or last two words:
 "(start)" / "(end)", answered with `"edge_ok"`; `said_once_ok` does not silence those). `takes` also lists BROKEN and
-SAID_AGAIN groups (the new one stays; `"takes_other_words": false` turns them off). Usually that is your mistake: keep
+SAID_AGAIN groups (the new one stays; `"takes_other_words": false` turns them off). An `[A1] ACTION` line in the header of takes.txt is something that happens on screen with no words (a walk-out): the cut keeps it by itself when it ends the video or is after the goodbye; look at its picture (the path is on the line) and write `"trim_actions": ["A1"]` in cut.json if it is only him reaching for the camera, or `keep_pauses` to keep one in the middle of the talk (`"keep_action": false` turns it off). Usually that is your mistake: keep
 them. Only when they are truly not for the viewer (talking to himself or to someone in the room,
 setup chatter) add `"said_once_ok": "<why>"` to that decision.
 

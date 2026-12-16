@@ -1017,6 +1017,9 @@ def header(project, data, extra=''):
     if p['longest']:
         rows.append('[LONG PAUSES] ' + ', '.join(f"{g:.0f} s at {fmt_ts(t)}" for t, g in p['longest'])
                     + '  (shortened by itself; say in notes if something happens there)')
+    if data.get('actions'):
+        from . import actions
+        rows += [actions.text(a) for a in data['actions']]
     for f in data.get('far') or []:
         rows.append(f"[RECORDED AGAIN?] {far_text(project.get('name') or 'PROJECT', f)}")
     for f in data.get('after_goodbye') or []:
@@ -1056,7 +1059,7 @@ def write(pdir, project, data):
             extra = f"   PART {k + 1} of {n}: groups {chunk[0]['id']}-{chunk[-1]['id']} only"
             head = header(project, data, extra)
             if k > 0:                            # HEAD / TAIL belong to the first / last part only
-                head = [h for h in head if not h.startswith(('[HEAD]', '  L', '  ->', '[TAIL]'))]
+                head = [h for h in head if not (h.startswith(('[HEAD]', '  L', '  ->', '[TAIL]')) or re.match(r'\[A\d', h))]
             txt = '\n'.join(head + ['\n\n'.join(group_text(g) for g in chunk), '',
                                     f'TASK: decide groups {chunk[0]["id"]}-{chunk[-1]["id"]}; write {where}/takes-parts/{name}.json '
                                     f'in the cut.json format (decisions for these groups only'
@@ -1087,7 +1090,8 @@ def run(pdir, quiet=False):
     late = after_goodbye(lines, project.get('sources') or [], far)
     data = {'v': TAKES_V, 'groups': groups, 'counts': counts, 'lines': len(lines),
             'max_pause': cfg.get('max_pause', 0.6), 'pauses': pause_info(words, cfg, sounds),
-            'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late}
+            'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late,
+            'actions': find_actions(pdir, project, words, lines, cfg)}
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
     save_json(pdir / 'takes.json', data)
@@ -1102,7 +1106,20 @@ def run(pdir, quiet=False):
             print(f"   ! {far_text(pdir.name, f)}")
         for f in late:
             print(f"   ! {late_text(pdir.name, f)}")
+        if data['actions']:
+            print(f"   {len(data['actions'])} action(s) with no words, pictures in takes-actions/: "
+                  + ', '.join(f"{a['id']} {fmt_ts(a['range'][0])} ({a['where']})" for a in data['actions']))
     return data
+
+
+def find_actions(pdir, project, words, lines, cfg):
+    """2.1.0 (task 005): things that happen on screen while nothing is said (editkaro/actions.py). Never stops `takes`."""
+    try:
+        from . import actions
+        return actions.find(pdir, project, words, lines, cfg)
+    except Exception as e:                      # a video that can't be read: no actions, the list still comes
+        print(f'   (actions in the pauses not looked at: {e})')
+        return []
 
 
 def far_text(name, f):

@@ -94,6 +94,13 @@ and the pile").
 - `brief --check` warns (`WARN`, never a stop) when the cold open ends on a filler or a sentence broken off, names the
   line and suggests the nearest earlier line that ends cleanly; the full-edit skill says what "keep the fumble" at a
   hook's end means (the opening's `"tail"`). Tests: `tests/test_hook_graphics.py`.
+- An action with no words stays (task 005, his walk-out at the end of the re-edit was trimmed as silence): `takes` now
+  looks at the long pauses (2 s or more) and the stretch after the last word, 2 tiny pictures a second straight from the
+  video, no model, and lists a big change on screen (about a third of the picture: you walk out, hold something up) as
+  an `[A1] ACTION` line in takes.txt with a picture strip (`takes-actions/A1.jpg`). The cut keeps it by default when it
+  ends the video or comes after the goodbye (the first move of a pause; the rest of the silence is still trimmed); one
+  in the middle of the talk is kept only with `keep_pauses`. Settings `"keep_action": false` is the way back;
+  `"trim_actions": ["A1"]` in cut.json trims one. Tests: `tests/test_actions.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

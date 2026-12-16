@@ -327,6 +327,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     real = [r for r in removals if not r.get('keep_only')]
     active = [r for r in real if not r['restored']]
     keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
+    from .actions import kept as kept_actions
+    acts = kept_actions(takes, cut, cfg)             # 2.1.0: actions with no words stay (settings "keep_action")
     sounds = load_json(pdir / 'sounds.json', {}) or {}
     protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
     max_pause = float(cfg.get('max_pause', 0.6))
@@ -342,9 +344,9 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
     gone = tl.removed_mask(words, [r['range'] for r in active])
-    regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p, max_pause, protect)
+    regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p + acts, max_pause, protect)
     # the dead air at both ends: numbered removals too, so `keep` can bring them back
-    for a, b, which in tl.head_tail(words, gone, total):
+    for a, b, which in tl.head_tail(words, gone, total, acts):
         r = {'range': [a, b], 'kind': 'dead air', 'group': None, 'label': which,
              'reason': 'silence before the first word' if which == 'head' else 'silence after the last word',
              'sure': True}
@@ -353,7 +355,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
             regions.append([a, b, len(active) - 1])
-    pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p)
+    pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p, acts)
     final = tl.drop_slivers(tl.merge_cuts([[a, b, 'removal'] for a, b, _ in regions]) + pauses, total)
     pauses = [c for c in final if c[2] in ('pause', 'filler')]
     cuts = tl.merge_cuts(final)

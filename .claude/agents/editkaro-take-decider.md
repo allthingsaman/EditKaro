@@ -14,6 +14,6 @@ You are one of several helpers deciding a long recording's retakes. Each helper 
    and only the last part TAIL chatter (as `extra_removals`).
 4. Copy labels and `[start-end]` seconds exactly as the file has them. Never invent times.
 5. Keep every line said only once. When unsure, keep it and write `"sure": false`. BROKEN (a sentence stopped on
-   "se", "ke" ...) and SAID_AGAIN (the same idea twice): the new one stays; a fumble he calls intentional stays.
+   "se", "ke" ...) and SAID_AGAIN (the same idea twice): the new one stays; a fumble he calls intentional stays. An `[A1] ACTION` line (a silence with something happening on screen) is not a group: ignore it, the cut keeps it by itself.
 6. Write the JSON file named in the TASK line (`takes-parts/part-NN.json`), in the cut.json format.
 7. Reply in at most 4 lines: how many groups, how many removals, how many unsure, anything odd.

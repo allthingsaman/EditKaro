@@ -196,24 +196,31 @@ def _pause_around(words, gone, starts, start, end, max_pause, pad_out, pad_in, h
     return min(start, lo), max(end, hi)
 
 
-def head_tail(words, gone, total):
-    """Dead air before the first kept word and after the last: [[a, b, 'head'|'tail'], ...]."""
+def head_tail(words, gone, total, keep=()):
+    """Dead air before the first kept word and after the last: [[a, b, 'head'|'tail'], ...].
+    keep (2.1.0): [(a, b)] stretches kept on purpose (an action with no words): the tail starts after them."""
     kept = [w for w, g in zip(words, gone) if not g]
     if not kept:
         return []
     out = []
     if kept[0]['s'] - LEAD > 0.15:
         out.append([0.0, round(kept[0]['s'] - LEAD, 3), 'head'])
-    if total - (kept[-1]['e'] + TAIL) > 0.15:
-        out.append([round(kept[-1]['e'] + TAIL, 3), round(total, 3), 'tail'])
+    start = kept[-1]['e'] + TAIL
+    for x, y in keep:
+        if y > start and x < total:                    # a kept stretch inside the dead air: it starts after it
+            start = max(start, y)
+    if total - start > 0.15:
+        out.append([round(start, 3), round(total, 3), 'tail'])
     return out
 
 
 # ---------------------------------------------------------------- pauses
 
-def pause_cuts(words, gone, regions, cfg, protect=(), keep=()):
+def pause_cuts(words, gone, regions, cfg, protect=(), keep=(), around=()):
     """Long pauses (and "um"/"uh" sounds) between kept words, shortened: [[a, b, 'pause'|'filler'], ...].
-    protect: [(a, b)] stretches never cut into (laughter); keep: [(a, b)] pauses Claude keeps on purpose."""
+    protect: [(a, b)] stretches never cut into (laughter); keep: [(a, b)] pauses Claude keeps on purpose.
+    around (2.1.0): [(a, b)] actions with no words kept by default: only the action stays, the rest of its pause is
+    still shortened (before it and after it)."""
     pad_out, pad_in = pads(cfg)
     max_pause = float(cfg.get('max_pause', 0.6))
     cut_fillers = bool(cfg.get('cut_fillers', True))
@@ -245,7 +252,11 @@ def pause_cuts(words, gone, regions, cfg, protect=(), keep=()):
             continue
         if any(x < c1 and c0 < y for x, y in list(protect) + list(keep)):
             continue
-        out.append([round(c0, 3), round(c1, 3), kind])
+        parts = [(c0, c1)]
+        for x, y in around:                            # the action stays; what is left of the pause before and after it goes
+            parts = [q for p0, p1 in parts for q in (((p0, p1),) if not (x < p1 and p0 < y) else
+                                                    ((p0, min(p1, x)), (max(p0, y), p1)))]
+        out += [[round(p0, 3), round(p1, 3), kind] for p0, p1 in parts if p1 - p0 >= least]
     return out
 
 
