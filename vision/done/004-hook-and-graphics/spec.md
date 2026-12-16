@@ -76,6 +76,7 @@ under "Changes while building").
   the WARN and the full-edit skill point at it. The skill says up to 1.5 s as advice; the cut's own limit is 10 s.
 - A line with sentence-end punctuation counts as finished, even on a joining word ("... X-Men se."): without this a
   third of a real video's lines were flagged. Only a filler fails a punctuated line.
-- Stacking is one word a line (the page already did that), not "2-3 words a line": 3+ words stack by default, 1-2 words stay
-  on one line, `"stack": true` still stacks two. Grouping words into lines was not built.
+- Stacking is one word a line (the page already did that), not "2-3 words a line". The builder first stacked only 3+
+  words; Claude's review changed it to 2+ words by default, because the owner's own fix (15 Dec) stacked a two-word text.
+  Grouping words into lines was not built.
 - The warning lives in `brief.hook_end_warnings()`; the check also prints `NOTE`s the same way, as `WARN` lines.

@@ -46,7 +46,7 @@ Built 2026-12-16 (commits 2f32838, 2062498).
   (task 001's loader), not a second list.
 - h: `graphics.in_hook()` (one helper; polish's sounds use it too): rank, divider, topic, like, subscribe stay out of the hook
   unless `"hook": true`; settings `"graphics_in_hook": true` turns the default off.
-- i: `graphics.stacked()`: words behind his head, 3 words or more, stacked (one word a line) unless `"stack": false`;
+- i: `graphics.stacked()`: words behind his head, 2 words or more, stacked (one word a line) unless `"stack": false`;
   settings `"stack_words": false` turns it off.
 - Tests: `tests/test_hook_graphics.py` (13), registered in `selftest.py`. No existing test had to change. Fast suite: OK.
 - Check on a copy of the re-edit (small JSON files only, copy deleted): a hook ending on a broken-off line warned and

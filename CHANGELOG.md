@@ -89,7 +89,7 @@ and the pile").
   never a stop. Tests: `tests/test_names_early.py`.
 - The hook and its graphics, by default (his review of the re-edit): a rank (#4), a divider, a topic tag and the like and
   subscribe buttons stay out of the hook unless the graphic says `"hook": true` (settings `"graphics_in_hook": true` for
-  all); the words behind his head, 3 words or more, show one word a line, stacked, unless `"stack": false` (settings
+  all); the words behind his head, 2 words or more, show one word a line, stacked, unless `"stack": false` (settings
   `"stack_words": false`). A graphic's sounds follow the same rule.
 - `brief --check` warns (`WARN`, never a stop) when the cold open ends on a filler or a sentence broken off, names the
   line and suggests the nearest earlier line that ends cleanly; the full-edit skill says what "keep the fumble" at a

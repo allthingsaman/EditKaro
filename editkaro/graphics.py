@@ -424,11 +424,11 @@ def in_hook(item):
 
 def stacked(item):
     """2.1.0: the words behind his head, one word a line, the lines touching: its own "stack" says; else when the text
-    is 3 words or more (settings "stack_words": false turns that off); 1-2 words stay on one line."""
+    is 2 words or more (the owner's own fix stacked two; settings "stack_words": false turns that off)."""
     if isinstance(item.get('stack'), bool):
         return item['stack']
     words = str((item.get('words') or {}).get('text') or '').split()
-    return item.get('kind') == 'behind' and len(words) >= 3 and settings().get('stack_words', True) is not False
+    return item.get('kind') == 'behind' and len(words) >= 2 and settings().get('stack_words', True) is not False
 
 
 def span(item):

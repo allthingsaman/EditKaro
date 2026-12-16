@@ -1,5 +1,5 @@
 """2.1.0 (task 004): a hook that ends on a filler or a broken-off sentence is warned about; a rank, divider, topic tag,
-like or subscribe graphic stays out of the hook unless it says "hook": true; words behind his head of 3 words or more
+like or subscribe graphic stays out of the hook unless it says "hook": true; words behind his head of 2 words or more
 are stacked unless they say "stack": false. Made-up Ramayan lines (no real recording)."""
 import sys
 import unittest
@@ -90,12 +90,12 @@ class GraphicsInTheHook(unittest.TestCase):
 
 
 class StackedWords(unittest.TestCase):
-    def test_three_words_or_more_are_stacked_by_default(self):
+    def test_two_words_or_more_are_stacked_by_default(self):
         with mock.patch.object(graphics, 'settings', return_value={}):
             g = lambda t, **k: {'kind': 'behind', 'words': {'text': t}, **k}      # noqa: E731
             self.assertTrue(graphics.stacked(g('RAM SITA LAKSHMAN')))
             self.assertTrue(graphics.stacked(g('RAM VERSUS RAVAN KI KAHANI')))
-            self.assertFalse(graphics.stacked(g('RAM SITA')))                     # 1-2 words stay on one line
+            self.assertTrue(graphics.stacked(g('RAM SITA')))                      # two words: two lines
             self.assertFalse(graphics.stacked(g('RAVAN')))
             self.assertFalse(graphics.stacked(g('RAM SITA LAKSHMAN', stack=False)))
             self.assertTrue(graphics.stacked(g('RAM SITA', stack=True)))
