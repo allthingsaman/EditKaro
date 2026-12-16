@@ -25,6 +25,10 @@ per sentence (the planner) and contact sheets (the judge).
 - **The owner's own links (1.1.0):** links he gives (a fan edit, a scene pack, an ad, a post on X) go into
   project.json `"references"`: `[{"for": "Dara Singh", "url": "..."}]` (`"for"`: the person, film or item). The
   planner puts them on items as `"sources"`; the search looks inside them first, and the judge sees them marked.
+  2.1.0: a reference also reaches every place of that person by itself at search time (whole-word match on the item's
+  subject, else its words), also when added after the plan; each of his links is always in the judge's first 4; a new
+  or changed link makes `broll` search those places again (it says "a new link for X: N places searched again";
+  `broll --check` says it first). Don't copy references into plan.json by hand any more.
   For items already planned, add `"sources"` to them in plan.json yourself and search those items again
   (`--again P7,P8`). How he searches and judges quality: `docs/knowledge/broll-research.md`.
 - **Corner pictures (1.1.0):** where his face and hands tell the joke, the planner uses `"layout": "corner"`

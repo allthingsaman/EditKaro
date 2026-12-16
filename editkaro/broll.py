@@ -502,6 +502,20 @@ def check_plan(pdir, quiet=False):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
     save_json(pdir / 'plan.json', plan)
+    try:                                    # 2.1.0: what a link of his would change in the next search
+        project = load_json(pdir / 'project.json', {}) or {}
+        finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
+        live = [{**it, 'sources': effective_sources(it, project)} for it in plan['items']
+                if it.get('type') != 'keep_face' and not it.get('dropped')]
+        note = links_news(live, finds)
+        if note:
+            notes.append(note + ' (python run.py broll ' + pdir.name + ')')
+        for it in live:
+            if it['sources'] and reference_links(it, project):
+                notes.append(f"{it['id']}: your link(s) for this person are searched first: "
+                             + ', '.join(reference_links(it, project)))
+    except Exception:
+        pass
     if not quiet:
         kinds = {}
         for it in plan['items']:
@@ -664,7 +678,7 @@ def search_item(item, film, extra=None):
             for c in mapped:
                 c['q'] = c.get('q') or {}
             cands = (cands[:1] + mapped + cands[1:]) if status == 'strong' else \
-                _into_top(cands, mapped, given_ids, SHEET_SHOWN, keep_others=2)
+                _into_top(cands, mapped, given_ids, SHEET_SHOWN, keep_others=2)   # (2.1.0: given_first runs last)
             status = 'weak' if status == 'none' else status
         pool_gifs = [p for p in extra['pool'] if p.get('gif') and (not p.get('for') or item.get('id') in p['for'])]
         for g in pool_gifs[:GIF_SHOWN]:
@@ -694,6 +708,12 @@ def search_item(item, film, extra=None):
         cands = with_given_pictures(cands, pics[:n_given_pics], given_ids) + pics[n_given_pics:]
     else:
         cands = cands + pics
+    if given_ids:                               # 2.1.0: whatever happened above, each of his links is on the sheet
+        for c in mine:
+            src = next((x for x in sources if x['asset'] == c['asset']), None)
+            if src and not c.get('video'):
+                c['video'] = src['video']
+        cands = given_first(cands, given_ids, mine)
     cands = cands[:6]
     for k, c in enumerate(cands, 1):
         c['c'] = f'C{k}'
@@ -865,6 +885,70 @@ def with_given(cands, mine, given_ids, shown=SHEET_SHOWN, want=GIVEN_SHOWN):
     return _into_top(cands, extra[:max(0, want - n_mine)], given_ids, shown)
 
 
+def given_first(cands, given_ids, mine=(), shown=SHEET_SHOWN):
+    """2.1.0, "your links first": every one of the owner's links (its best find, or its best moment in `mine` when it
+    has none among the candidates) is among the first `shown`, so the judge always sees it (it may still say the link
+    doesn't show the moment). At most shown-1 places go to his links: one other find stays to compare with. A link
+    nothing was found in has nothing to show. Run last, so no step before it can push a link out."""
+    cands = list(cands)
+    best = {}                                            # each given link: its best candidate, in the order they came
+    for c in cands:
+        if c['asset'] in given_ids and c['asset'] not in best:
+            best[c['asset']] = c
+    for c in mine:
+        if c['asset'] in given_ids and c['asset'] not in best:
+            best[c['asset']] = c
+    want = list(best.values())[:max(1, shown - 1)]
+    keep = {id(c) for c in want}
+    top, rest = cands[:shown], cands[shown:]
+    for c in want:
+        if any(c is t for t in top):
+            continue
+        rest = [r for r in rest if r is not c]
+        if len(top) < shown:
+            top.append(c)
+            continue
+        slot = next((i for i in range(len(top) - 1, -1, -1) if id(top[i]) not in keep), None)
+        if slot is not None:
+            rest.insert(0, top[slot])
+            top[slot] = c
+    return top + rest
+
+
+def reference_links(item, project):
+    """2.1.0: the links in project.json "references" meant for this place: a reference's "for" (a person, a film, a
+    character; "Hanuman (Dara Singh)" also matches by "Hanuman" or "Dara Singh") must appear, as whole words, in the
+    item's subject (who, title); an item without a named subject is matched on its `what` and `look_for`. Whole words
+    only: "Ram" never matches "Ramayan"."""
+    subj = item.get('subject') or {}
+    named = [str(subj.get(k) or '') for k in ('who', 'title')]
+    texts = [t for t in named if t.strip()] or \
+        [str(item.get('what') or '')] + [str(t) for t in item.get('look_for') or []]
+    hay = ' ' + re.sub(r'[^\w]+', ' ', ' '.join(texts).lower()) + ' '
+    out = []
+    for r in (project or {}).get('references') or []:
+        r = r if isinstance(r, dict) else {'url': r}
+        url, who = r.get('url'), str(r.get('for') or '').strip()
+        if not url or not who or who.lower() == 'general':
+            continue
+        names = {who} | set(re.findall(r'[^()]+', who)) if '(' in who else {who}
+        for nm in names:
+            nm = ' ' + re.sub(r'[^\w]+', ' ', nm.lower()).strip() + ' '
+            if nm.strip() and nm in hay:
+                if url not in out:
+                    out.append(url)
+                break
+    return out
+
+
+def effective_sources(item, project):
+    """2.1.0: the item's own "sources" (the planner's) plus the references meant for it, the owner's links first."""
+    own = item.get('sources') or []
+    own = [own] if isinstance(own, str) else list(own)
+    ref = [u for u in reference_links(item, project) if u not in own]
+    return (own + ref) or None
+
+
 def with_given_pictures(cands, given_pics, given_ids, shown=SHEET_SHOWN):
     """1.1.0: the owner's pictures among the first `shown` too (never in the places of his own videos), keeping at least
     one other find there to compare with."""
@@ -920,6 +1004,14 @@ def search_all(pdir, quiet=False, again=None):
     film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
+    project = load_json(pdir / 'project.json', {}) or {}
+    for it in todo:                  # 2.1.0: his references reach every place of that person (not saved in plan.json)
+        it['sources'] = effective_sources(it, project) or it.get('sources')
+        if not it['sources']:
+            it.pop('sources', None)
+    new_links = links_news(todo, finds)
+    if new_links and not quiet:
+        print('-> ' + new_links)
     redo = {it['id'] for it in todo} if again == 'all' else set(again or [])
     by_id = your_files(pdir)['by_id']
     redo |= {i for i in by_id if i in finds and not (finds[i]['candidates'] and finds[i]['candidates'][0].get('yours'))}
@@ -991,6 +1083,24 @@ def search_all(pdir, quiet=False, again=None):
         return finds
     sheets(pdir, plan, finds, searched)
     return finds
+
+
+def links_news(items, finds):
+    """2.1.0: a line saying which places are searched again because a link of his is new or changed ("a new link for
+    Hanuman: 3 places searched again"), or ''. An item's links are compared with the ones its last search used."""
+    again = [it for it in items if it['id'] in finds and (finds[it['id']].get('sources') or None)
+             != (it.get('sources') or None)]
+    if not again:
+        return ''
+    who = []
+    for it in again:
+        s = it.get('subject') or {}
+        w = (re.sub(r'\s*\(.*', '', str(s.get('who') or '')).strip() or s.get('title') or it['id'])
+        if w not in who:
+            who.append(w)
+    n = len(again)
+    return (f"a new link for {', '.join(who)}: {n} place{'s' if n != 1 else ''} searched again "
+            f"({', '.join(it['id'] for it in again)})")
 
 
 def whole_sources(pdir, finds, pools, subs, answers):

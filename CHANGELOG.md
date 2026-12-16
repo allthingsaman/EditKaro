@@ -65,6 +65,13 @@ and the pile").
   tells the MP4's size instead of the Linux disk warning, and the button asks the Deliver page for a quality
   (`"export_kbps"`: `"auto"` = YouTube's rate for the size, his own `80000`, `0` = Resolve decides; if Resolve refuses
   it is logged and the button carries on). Tests: `tests/test_handoff.py`.
+- Your links first (vision 003, the owner's review of the benchmark re-edit): each link he gives is always among the
+  first 4 clips the judge sees for a place of that person, even when another clip matched strongly (`given_first`, run
+  last in the search). A link in project.json `"references"` now reaches every place of that person at search time
+  (the person's name as whole words: "Ram" never matches "Ramayan"; the place's own subject wins over its words), also
+  when it was added after the plan. `broll` says "a new link for Sita: 3 places searched again" and searches only
+  those places again; `broll --check` tells the same before the search. The judges' answers about other places stay.
+  Tests: `tests/test_links_first.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

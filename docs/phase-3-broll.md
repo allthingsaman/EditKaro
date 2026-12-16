@@ -598,7 +598,14 @@ search looks through each linked video whole, like a trailer (YouTube, other pag
 (its video, or its photos through X's public embed data, no login) and a picture's address, and adds what it finds to
 its own finds: up to 2 of the sheet's first 4 places go to your links. The sheet marks them "THE OWNER'S OWN LINK"
 and shows every clip's height (720p, 1080p); the judge prefers them when they show the moment, and a sharper clip
-over a blurry one, with any watermark off the main subject. A link that gives nothing is printed and skipped.
+over a blurry one, with any watermark off the main subject.
+2.1.0, your links first: each of your links is always among the first 4 clips the judge sees for a place of that
+person (the judge may still say it doesn't show the moment, then the next one). A reference reaches every place of
+that person by itself when the search runs (by the person's name as whole words in the place's subject, or in its
+words when it has no named subject; "Hanuman (Dara Singh)" matches "Hanuman" or "Dara Singh"), also a link you add
+after the plan. A new or changed link means those places are searched again, and `broll` says so ("a new link for
+Sita: 3 places searched again"); `broll --check` tells you before the search. The judges' answers about other places
+stay. A link that gives nothing is printed and skipped.
 A link to a video from an official channel (Marvel's own trailer, DC's own scene: `data/official_channels.txt`) counts
 as official, as if the search had found it: `credits.md` gives it the studio's copyright line, with no warning (1.1.2).
 A link is always shown on a judge's sheet, never only as a quick check.
