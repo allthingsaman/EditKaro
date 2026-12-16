@@ -72,6 +72,14 @@ and the pile").
   when it was added after the plan. `broll` says "a new link for Sita: 3 places searched again" and searches only
   those places again; `broll --check` tells the same before the search. The judges' answers about other places stay.
   Tests: `tests/test_links_first.py`.
+- The cut catches more fumbles (vision 001, the owner's review of the benchmark re-edit): `takes` also lists a sentence
+  broken off on a joining word and started again in new words (BROKEN; `data/joining_words.txt`, his to edit), the same
+  idea said again within a minute (SAID_AGAIN: 3+ content words in a row), a phrase of 3-4 words said twice, and a stray
+  word said alone before a line that has it again. The new one stays; settings `"takes_other_words": false` turns it
+  off. On the benchmark re-edit it finds 6 of the 8 fumbles he had to remove by hand, and 15 more that his own
+  decisions also removed.
+- A removal can no longer take its first (or last) two words with it when nothing kept within 20 s says them: `cut
+  --check` names them (`"edge_ok": "<why>"` answers it; `said_once_ok` does not). Tests: `tests/test_fumbles.py`.
 
 ## 2.0.0 (2026-12-14): equipped before the big test, the third stable version
 (Planned as 1.7.0. Built on the `develop` branch, with a commit after each piece of work, and merged into `main` on

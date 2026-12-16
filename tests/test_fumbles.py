@@ -50,6 +50,29 @@ class BrokenOff(unittest.TestCase):
         words += line('Ek Hanuman ji the jo bahut balvan the', after(words, 1.5))
         self.assertEqual(groups_of(words, 'BROKEN'), [])
 
+    def test_a_word_that_cannot_end_a_sentence_counts_without_a_repeated_word(self):
+        words = line('Namaste dosto aaj Ramayan ki baat hai', 0.0)
+        words += line('Ram ji ne Sita ko dhoondhne ke', 6.0, end='')
+        words += line('Phir Lanka ki taraf badhe', after(words, 1.2))
+        self.assertEqual(len(groups_of(words, 'BROKEN')), 1)
+
+    def test_a_word_that_can_end_a_sentence_needs_the_new_start_to_repeat_a_word(self):
+        # "... Lanka mein jaane ka." is a whole sentence; only a repeated word ("Hanuman") shows it was broken off
+        words = line('Namaste dosto aaj Ramayan ki baat hai', 0.0)
+        words += line('Hanuman ji ka Lanka mein jaane ka', 6.0)
+        words += line('Phir Ravan ki sabha lagi', after(words, 1.2))
+        self.assertEqual(groups_of(words, 'BROKEN'), [])
+        words = line('Namaste dosto aaj Ramayan ki baat hai', 0.0)
+        words += line('Hanuman ji ka Lanka mein jaane ka', 6.0)
+        words += line('Hanuman ji phir Ravan ki sabha mein gaye', after(words, 1.2))
+        self.assertEqual(len(groups_of(words, 'BROKEN')), 1)
+
+    def test_hindi_tha_is_not_the_english_the(self):
+        words = line('Namaste dosto aaj Ramayan ki baat hai', 0.0)
+        words += line('Ram ji vanvaas mein the', 6.0)
+        words += line('Ram ji ne Lanka par chadhai ki', after(words, 1.2))
+        self.assertEqual(groups_of(words, 'BROKEN'), [])
+
     def test_the_switch_turns_it_off(self):
         self.assertEqual(groups_of(self.words, 'BROKEN', OFF), [])
 

@@ -7,6 +7,8 @@ Every group gets exactly one decision. The code then checks it (`cut --check`) a
 1. **Keep every line said only once.** Never remove words that are not said again (nearly the same)
    in a take that stays. `cut --check` refuses such a removal unless the decision gives
    `"said_once_ok": "<why>"`, and you may give that only when the words are truly not for the viewer.
+   `cut --check` also stops at a removal whose first (or last) two words nothing kept within 20 s says ("SAID ONCE
+   (start)"), even if the rest is said again: start the removal after them, or `"edge_ok": "<why>"`.
 2. **When unsure, keep it and mark `"sure": false`.** Unsure items go first in the owner's review and
    get yellow markers in Resolve. A wrong removal is worse than a missed one.
 3. **Which take stays:** normally the **last complete take** of a repeated line (he says it again
@@ -41,6 +43,11 @@ together with the chatter between them (it is already inside the earlier take's 
   words if they add anything (then `"keep": ["B", "C"]`), else `"keep": ["B"]`.
 - You can always give exact ranges instead of labels: `"remove": [[192.4, 199.8]]`. Use the
   `[start-end]` seconds from takes.txt. Never invent times; copy them.
+
+**BROKEN** (A stops on a joining word, "se", "ke", "and", and B starts again) and **SAID_AGAIN** (the same words said
+again within a minute): like a RETAKE, the new one stays: `"keep": ["B"]`. Keep both (`"keep": "all"`, `"sure":
+false`) when A says something B does not, or it was said twice on purpose (a list, a joke, a fumble he called
+intentional). A stray word or a phrase said twice arrives as a FUMBLE: remove X.
 
 **FUMBLE** (a stutter "ki ki ki", "is movie is movie", a cut-off word "Lan- Lanka"): option X is the
 extra copy.

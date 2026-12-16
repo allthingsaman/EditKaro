@@ -477,16 +477,16 @@ def find_restarts(words, keys, cues):
 # ---------------------------------------------------------------- 2.1.0: broken off, said again
 
 def load_joining(path=None):
-    """The joining words (data/joining_words.txt) in their light spelling-free form (`loose`, which keeps the vowels:
-    "tha" is not "the")."""
+    """The joining words (data/joining_words.txt): {light spelling-free form (`loose`, which keeps the vowels: "tha"
+    is not "the"): True when it can also end a real sentence (written with a ? after it)}."""
     path = Path(path or DATA / 'joining_words.txt')
-    out = set()
+    out = {}
     if path.exists():
         for ln in path.read_text(encoding='utf-8').splitlines():
             for t in ln.split('#', 1)[0].split():
-                k = loose(t)
+                k = loose(t.rstrip('?'))
                 if k:
-                    out.add(k)
+                    out[k] = t.endswith('?')
     return out
 
 
@@ -547,6 +547,9 @@ def find_broken(words, keys, joining):
                 break
         if link is None and not any(is_content(words, keys, x) for x in range(a0, e + 1)):
             j = e + 1                      # "To," alone: a hesitation, not a sentence
+            continue
+        if link is None and e == j and joining[loose(words[j]['w'])]:
+            j = e + 1                      # "... lene ka." can end a sentence: a new start alone proves nothing
             continue
         out.append({'A': [a0, e], 'B': [b0, b1], 'stop': words[j]['w'], 'link': link,
                     'mumble': e > j})

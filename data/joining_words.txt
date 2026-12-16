@@ -1,30 +1,31 @@
 # Joining words: small words a sentence cannot end on. When a stretch of speech stops on one of them, with a pause
 # after it, and a new start comes soon after, EditKaro lists the stopped piece as a BROKEN group (the new start
-# stays; see docs/phase-1-clean-cut.md). One word a line, Hinglish or English, any spelling (compared by sound).
-# Add your own, or take one away if it makes false alarms. `#` starts a comment.
+# stays; see docs/phase-1-clean-cut.md). One word a line, Hinglish or English, either spelling.
+# A word with a ? after it (ka?) can end a real sentence ("... lene ka."), so it counts only when the new start
+# says one of its words again, or a mumble follows it. Add your own, or take one away if it makes false alarms.
+# `#` starts a comment.
 
 # ---- Hindi / Hinglish
 se
 ke
-ka
+ka?
 ki
-ko
+ko?
 mein
 me
 par
 aur
 ya
-toh
-to
+toh?
+to?
 jo
-bhi
+bhi?
 lekin
 kyunki
 kyonki
-yaar
+yaar?
 # ---- English
 and
-the
 of
 a
 with

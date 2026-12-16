@@ -90,7 +90,9 @@ Then check it, fix every PROBLEM it prints, and check again until it is clean:
 ```
 python3 run.py cut <project> --check
 ```
-"SAID ONCE" means a removal takes out words not said again nearby. Usually that is your mistake: keep
+"SAID ONCE" means a removal takes out words not said again nearby (also its first or last two words:
+"(start)" / "(end)", answered with `"edge_ok"`; `said_once_ok` does not silence those). `takes` also lists BROKEN and
+SAID_AGAIN groups (the new one stays; `"takes_other_words": false` turns them off). Usually that is your mistake: keep
 them. Only when they are truly not for the viewer (talking to himself or to someone in the room,
 setup chatter) add `"said_once_ok": "<why>"` to that decision.
 

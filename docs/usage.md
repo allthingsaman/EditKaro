@@ -773,6 +773,13 @@ never put on GitHub, and stays when you update EditKaro.
 "galat bola", "let me redo that" ...). Add your own, one per line, in Roman or Devanagari. A cue is
 only a hint: Claude still reads what was said around it.
 
+## Your joining words
+`data/joining_words.txt` holds the small words a sentence cannot end on ("se", "ke", "ki", "mein", "aur", "and", "of",
+"but" ...). When you stop on one, wait, and start again in other words, the takes list shows it as a BROKEN group and the
+new start stays. A word with a `?` after it ("ka?", "bhi?") can end a real sentence, so it counts only when the new start
+says one of its words again. Add your own words, or take one away if it makes false alarms. `"takes_other_words": false`
+turns the whole thing off.
+
 ## Your edit instructions
 `data/edit_cues.txt` holds the phrases you say to your editor while recording: "yahan zoom karo", "yahan website
 dikhana", "screen pe likh dena", "isko hata dena", "zoom in here", "put a text here" ... Each line is a type (zoom,
