@@ -315,3 +315,26 @@ Searches that failed for that person are skipped, and listed to the researcher a
 - **Privacy:** findings hold his words and his lines. They stay in `library.db` (`~/.cache`), never on GitHub.
 
 ## Changes while building
+
+### Phase 1 (17 Dec 2026)
+- **Where it lives:** `editkaro/findings.py` (new); two tables (`findings`, `progress`) added to 010's database, which
+  is now version 2 (an older file gets the tables by itself when opened). The column for "by" is `found_by` (`by` is an
+  SQL word). Each finding has a `key` (a fingerprint of video, who, kind and the thing it was about) so reading the
+  files again changes nothing; a status he set ("on purpose") is never overwritten.
+- **When it is collected:** at the end of the critic's `--check`, after `learn` and after `learn --asked`, and by hand
+  (`learn <project> --findings`). Not inside `broll`: search and judge findings are read when one of those runs or by
+  hand. Never stops a step (a locked or damaged file loses only its own findings); never in the tests.
+- **The checks:** only those the critic carries (its facts "by code": card left, cut in a word ...) are read, as the
+  spec says ("only those the critic or you confirmed"); the checks' own warnings (`cut --check`, `brief --check`,
+  `qa --listen`, `broll --check`) are not read again.
+- **The judge:** `judge-NN.json` has no `looked` list yet (010 phase 3), so only "the judge picked nothing here" is
+  read (`place_empty`); its turned-down candidates come when the judge writes them.
+- **The kind of his words** is a small word list in code (`full screen` -> `layout_wanted`, `zoom`, `sound`, `my link`
+  ...); `other` when none fits. Claude can name the kind: `learn --asked "..." --kind K` (new, small).
+- **Too broad / too narrow (until phase 4):** nothing or nothing naming the person, with few results = too narrow; 6 or
+  more results with at most 1 naming the person = too broad; a search that kept something = `good`.
+- **The test video:** a project named `fresh-test...`, one with `"test": true` in project.json, or one with a
+  `learn-parked` folder is marked `test = 1`: kept, shown as the test video, left out of patterns (phase 2 must skip
+  `test = 1` until he says so).
+- **Measures not written by any step yet** stay empty: downloads per clip, the B-roll's time, rules given / held / broke,
+  repeated mistakes (phase 2).

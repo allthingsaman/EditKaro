@@ -191,7 +191,25 @@ python run.py learn --parked                   # the rules kept aside
 python run.py learn --unpark all               # (after the test) the rules kept aside into rules.md
 python run.py learn <project> --snapshot "<file>"   # another saved timeline
 python run.py learn <project> --asked "<your words>" --at "Beat 4" --stage "first storyboard"   # 2.1.0: a change you asked for
+python run.py learn --findings                 # 2.1.0: what went wrong or right in every video, by kind, kept across videos
+python run.py learn <project> --findings       # the same, after reading this video's files in
+python run.py learn --findings --kind wrong_subject --person Hanuman    # only those
+python run.py learn --progress                 # the measures, video by video
 ```
+**Findings and measures (2.1.0).** Every video's files already say what went wrong or right: the critic's list (and the
+checks it carries), the searches that came back empty or too broad, a place the judge left empty, your answers on the
+storyboards, what you asked for in the chat or the studio, and what you changed in Resolve. EditKaro reads them (when
+the critic finishes a round, after `learn`, after `learn --asked`, or when you run `learn <project> --findings`), keeps
+one line for each in the B-roll library's database (`~/.cache/editkaro/library.db`, never on GitHub) and asks nothing of
+you. Reading the same files again adds nothing twice. Each finding has a kind from one fixed list (`wrong_subject`,
+`clip_swapped`, `search_too_broad`, `good` ...), who found it (a check, the critic, the judge, you, your final edit),
+the video's kind, the person or place, what happened and what fixed it, and whether it is open, fixed, skipped or "on
+purpose". Your own words get a kind from a few plain words; when none fits they are `other`, and Claude can name the kind
+when it records them (`--asked "..." --kind layout_wanted`). The test video's findings are kept but marked, and are
+left out of any pattern until you say so. `learn --progress` gives one row of numbers for each video: the critic's first
+score, the musts, your asks per 10 minutes of video, how many places were filled and with how few searches. A number no
+step writes yet (downloads per clip, the time the B-roll took, the rules that held) shows "-". **Nothing here makes a
+rule:** rules from patterns, with your yes, come next.
 First, in Resolve, with your finished timeline open: **Workspace > Scripts > EditKaro save my edit** (it comes with the
 EditKaro button; it changes nothing in Resolve). It saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro -
 don't touch") in a small file in EditKaro's cache folder (`resolve-snapshots`). (2.1.0: it tries three ways of writing it, reads it back, and the Console and `save.log` there say which worked, or why none did.) `learn` then compares them, through your

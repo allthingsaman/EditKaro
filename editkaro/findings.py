@@ -172,7 +172,7 @@ def from_critic(pdir):
                 if not old or rank.get(f['status'], 0) >= rank.get(old['status'], 0):
                     out[f['key']] = f
         for g in d.get('good') or []:
-            f = _f(pdir.name, 'critic', 'critic', 'good', g, str(g))
+            f = _f(pdir.name, 'critic', 'critic', 'good', g, str(g), status='fixed')
             out.setdefault(f['key'], f)
     if not docs:                                          # no merged file: the reviews as they came
         for p in sorted(c.glob('r*/review.json')):

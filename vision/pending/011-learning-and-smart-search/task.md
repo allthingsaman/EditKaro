@@ -111,3 +111,26 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
 - **The library itself** is task 010.
 
 ## Result
+
+- **Phase 1, findings and measures (17 Dec 2026, commits "vision 011 phase 1" and the docs after it):**
+  - **What it does.** Every video's mistakes and good choices are now kept across videos, in the same database as the
+    B-roll library (`~/.cache/editkaro/library.db`). EditKaro reads what each step already writes: the critic's list (and
+    the checks it carries), the searches that came back empty or with many results and few naming the person, the places
+    the judge left empty, your storyboard answers, your asks (chat and studio) and what you changed in Resolve. One line
+    for each, a kind from one fixed list, who found it, the video's kind, what fixed it. Reading again never doubles.
+    It happens by itself when the critic finishes a round, after `learn`, and after `learn --asked`; or by hand:
+    `python run.py learn <project> --findings`. `learn --findings [--kind K] [--person NAME]` lists them;
+    `learn --progress` shows each video's measures. Nothing makes a rule (that is phase 2).
+  - **On a copy of the test video's files** (in a temp database, never yours): 264 findings read in (250 kept: the same
+    search or the same critic line repeated across rounds is one), the second reading added 0. By kind: search too
+    narrow 25, "good" 121, layout wanted 19 ("use full screen"), places left weak 18, his own link wanted 5, wrong
+    subject 4, card left 7; by who: checks 164, you 49, critic 37. Measures: first score 7.8, last 9.5, 14 musts, 49
+    asks (87 per 10 minutes), 57 places, 39 filled, 183 searches (4.7 per place filled).
+  - **What came out different:** see spec.md, "Changes while building", phase 1. In short: the rows for the final
+    edit (`learn`) could not be tried on the test video (no `learn/` folder); 21 of your 49 asks stayed "other" (my
+    plain-word guess of the kind is small on purpose); downloads per clip and the B-roll's time are empty (no step
+    writes them).
+  - **What to watch:** the kind of your own words (`other` is where a wrong kind hides; say "kind: ..." or let Claude
+    pass `--kind`); the search rows count "too broad / too narrow" by a simple rule until phase 4 measures it from the
+    titles; the test video's findings are marked and will not count towards a pattern until you release them
+    (phase 2).

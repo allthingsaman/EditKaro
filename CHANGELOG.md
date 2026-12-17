@@ -112,6 +112,16 @@ and the pile").
   start, the same idea said twice or a stumble (the groups `takes` finds), and the joins `qa --listen` flagged. Places
   Claude called on purpose, or was unsure of, are left out. A fumble the critic agrees with takes points off "the cut"
   like any other problem. Settings `"critic_hears_cut": false` is the way back. Tests: `tests/test_critic_hears.py`.
+- **Findings and measures (vision 011, phase 1).** What went wrong or right in every video is kept across videos, in
+  the same database as the B-roll library: the critic's findings (and the checks it carries), the searches that came
+  back empty or too broad, the places the judge left empty, his storyboard answers, his asks (`learn --asked`, the
+  studio) and what he changed in Resolve (`learn`), each with a kind from one fixed list, who found it, the video's
+  kind and what fixed it; read from the files the steps already write, again and again without doubling, asking
+  nothing of him or a helper. `python run.py learn --findings [project] [--kind K] [--person NAME]` lists them;
+  `learn --progress` shows each video's measures (the critic's first score, musts, asks per 10 minutes, places
+  filled, searches per place filled; rules held and broke come with phase 2). `learn --asked ... --kind K` names the
+  kind. The test video's findings are marked and left out of patterns. The library database is now version 2 (two
+  tables added; an older file is upgraded by itself). Tests: `tests/test_learning.py`.
 - **The B-roll library remembers, phase 1: one database (vision 010).** Everything learned about a clip, a GIF or a
   picture found online (its record, its map's moments, its shots, where each video used it) now lives in
   `~/.cache/editkaro/library.db` (SQLite, Python's own; settings `"library_db"`), next to the downloads folder, never
