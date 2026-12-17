@@ -1,4 +1,6 @@
-<!-- The mascot goes here once it is made: docs/media/mascot.png, centred, about 220 px wide. -->
+<p align="center">
+  <img src="docs/media/mascot.png" alt="EditKaro mascot: a cheerful clapperboard in yellow sneakers, scissors in one hand, pulling a tangled film strip with red crosses out straight and clean to a green check mark, a play button, a picture card, a magnifying glass and a sparkle around it" width="260">
+</p>
 
 <h1 align="center">EditKaro ✂️</h1>
 
