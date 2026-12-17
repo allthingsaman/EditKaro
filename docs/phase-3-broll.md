@@ -767,7 +767,7 @@ researcher's over both, field by field. A badly made need (a wrong `kind`, `must
   Latin and Hindi letters, the words that change nothing). Add your own; a missing line falls back to the built-in one.
 - **The way back:** settings `"search_steps": false` gives the searches exactly as before 2.1.0 (the planner's searches
   and the trailers, 3 at most, then fan edits and GIFs). `"search_steps_max"` is the cap.
-- **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/pending/011-learning-and-smart-search
+- **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/done/011-learning-and-smart-search
   (task.md, "Result", phase 4).
 
 ### 3.4c Searches remembered (2.1.0, vision 011 phase 5)

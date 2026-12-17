@@ -1,12 +1,12 @@
 # 011: EditKaro learns from every video, and searches like a person who knows what they want
 
-- **Status:** approved (all five phases)
+- **Status:** done (all five phases built, 17 Dec 2026)
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message "Part 11: Persistent learning system, mistake tracking & intelligent search
   strategy" (sections 1-10)
 - **Approved:** 2026-12-16, "yes, approve 011 all five phases" (the order with 010 as in the spec).
 - **Spec:** [spec.md](spec.md)
-- **Builds on:** [010, the B-roll library](../010-broll-library/task.md) (the same database)
+- **Builds on:** [010, the B-roll library](../../pending/010-broll-library/task.md) (the same database)
 
 ## What you want
 "I want EditKaro to learn from its own experience, avoid repeating mistakes, and become increasingly effective at
@@ -111,6 +111,10 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
 - **The library itself** is task 010.
 
 ## Result
+
+**The whole task in one line:** every video's mistakes and choices are remembered (phase 1), repeated ones become rules only on
+your yes and are watched (phase 2), each helper gets only the lessons that fit its video and step (phase 3), the B-roll
+search goes step by step from what is needed (phase 4) and remembers which searches worked (phase 5).
 
 - **Phase 1, findings and measures (17 Dec 2026, commits "vision 011 phase 1" and the docs after it):**
   - **What it does.** Every video's mistakes and good choices are now kept across videos, in the same database as the
@@ -248,3 +252,41 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
     - rules written by hand have no kind of mistake until `learn --rules --link N --kind K`, so held and broke are not
       counted for them;
     - the helpers still get every active rule; choosing by reach and step is phase 3.
+
+- **Phase 3, lessons at every step (17 Dec 2026, commits "vision 011 phase 3": the code, the tests, the docs):**
+  - **What it does.** The rules you said yes to used to go whole to every helper that had a RULES line (planner, researcher,
+    polish, critic), and the clip judge and the take decider got none. Now each helper's file gets a short LESSONS part,
+    chosen by code for this video and for the helper's own step. Only active rules (`rules.md`, the ones you said yes to) count,
+    and only those whose reach fits: this video, a person said in it, this kind of video (the reader's kind), or every video.
+    The step is the kind of mistake the rule is about: cut rules go to the take decider, B-roll rules to the planner and the
+    clip judge (a wrong person or a wrong mood to both; a rule with no kind goes to the planner, the researcher and the
+    judge), search rules to the researcher, finishing rules to polish; the critic gets every rule that fits. They are ranked
+    by how exactly the reach fits, then how often that mistake was found in your videos, then how new the rule is, and
+    cut at 8 lines or about 400 tokens. The researcher also gets one line for each person in its file (3 at most) with the
+    note earlier research left in the library; the best works, links and searches of earlier research and the searches that
+    worked and failed are not repeated (they are in "ALREADY IN YOUR LIBRARY"). The critic gets CHECK AGAIN: the 3 to 5
+    kinds of mistake found in 2 or more of your last 5 videos of this kind ("too much B-roll over his face (3 of 3)"), only
+    the kind and the count, never what was fixed or in which video, so it stays blind. The history hints of 010 phase 4 still
+    go to the planner and the judge; LESSONS does not repeat them. Setting `"lessons_to_helpers": false` gives the files as
+    they were. A judge or a take decider with no rule that fits gets no LESSONS part at all.
+  - **Checked on a copy of the test video's small files** (a temporary cache with a SQLite backup copy of the library, made-up
+    rules and 3 made-up earlier videos of the same kind, the test video released in the copy only; the copy deleted):
+    8 made-up rules (a cut rule, one for every video, one for this kind, one for the test video's person, 2 for other kinds
+    of video, 1 for a person who is not in it, 1 for polish). Rules per helper: take decider 1 (33 tokens), planner 3
+    (58 tokens; the old RULES line was 85), researcher 1 (34), judge 2 (44), polish 1 (33; old 85), critic 5 (134; old 85,
+    plus CHECK AGAIN). **No rule of another kind of video, and none for a person not in the video, reached any helper.**
+    CHECK AGAIN named 2 kinds ("3 of 3", "2 of 3") and carried none of the words fixed or skipped or a video's name. The
+    real planner input came out 5,318 tokens with LESSONS and 5,344 with the old RULES line; the researcher files 1,719 to
+    2,322 tokens with it and 1,770 to 2,372 without (the old line was bigger here). The 7 researcher files held **0 person
+    notes**: the library's earlier research has no notes for these people yet (the line is checked by tests only).
+  - **Tests:** `tests/test_lessons_to_helpers.py` (14 new): a rule reaches only its step and kind and person, the order,
+    the cap with 30 long rules, a judge with nothing gets no part, off gives the old inputs, a project's own `rules.md`,
+    the critic's and polish's real inputs, person notes only for the people in the file and never from the test video, notes and
+    rules sharing the cap, CHECK AGAIN (commonest kinds, 2 videos needed, test video left out, at most 5, blind).
+  - **What came out different:** spec.md, "Changes while building", phase 3.
+  - **What to watch:**
+    - a rule you wrote by hand has no kind, so it goes to the planner, the researcher and the judge only (or to the cut or
+      polish by its section): `learn --rules --link N --kind K` gives it its step;
+    - a rule with a person's reach shows only when his name is said in the recording;
+    - the person notes will stay empty until researchers write `notes` for people across videos;
+    - CHECK AGAIN needs 2 earlier videos of the same kind in the library: the first videos of a kind get none.

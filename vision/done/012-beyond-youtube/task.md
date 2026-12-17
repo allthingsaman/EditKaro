@@ -6,7 +6,7 @@
 - **Approved:** 2026-12-16, "yes, approve 012 all three phases". Suggested: build it right after 011's phase 4
   (the search steps).
 - **Spec:** [spec.md](spec.md)
-- **Fits into:** [011](../../pending/011-learning-and-smart-search/task.md)'s search steps (step 6, "another kind of source") and
+- **Fits into:** [011](../011-learning-and-smart-search/task.md)'s search steps (step 6, "another kind of source") and
   [010](../../pending/010-broll-library/task.md)'s library
 
 ## What you want

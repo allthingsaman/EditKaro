@@ -1,7 +1,7 @@
 # Spec 011: EditKaro learns from every video, and searches like a person who knows what they want
 
 Read [task.md](task.md) first. This spec is a plan, not a contract: a better way found while building wins (write it
-under "Changes while building"). It uses the database of [010](../010-broll-library/spec.md) (`library.db`), so 010's
+under "Changes while building"). It uses the database of [010](../../pending/010-broll-library/spec.md) (`library.db`), so 010's
 phase 1 comes first. It is built in **five phases, one fresh window each**. The order with 010 is at the end.
 
 ## What we know
@@ -465,3 +465,28 @@ Searches that failed for that person are skipped, and listed to the researcher a
 - **Not built:** the LESSONS part and CHECK AGAIN (phase 3); critic findings carry no person, so a person's offer comes from
   the judge's and the research's findings only (and from his final edit when it names an item); the playbook is not in the
   list of rules to compare; no automatic check that an offer repeats something already in `CLAUDE.local.md`.
+
+### Phase 3 (17 Dec 2026)
+- **Where it lives:** `editkaro/lessons.py` (new, no tables), one setting `"lessons_to_helpers"` (default on). Wired in
+  `broll.plan_input` and the judge's files (`judge_body`, `judge-look`), `research.write_inputs`, `polish.make_input`,
+  `critic.head_lines`, and the take decider's parts (`takes.write`).
+- **LESSONS replaces the RULES line** where there was one (planner, researcher, polish, critic); the reader and the storyboard
+  keep theirs (the reader chooses the video's kind; the storyboard is for him). The judge and the take decider had no rules, so
+  they get a LESSONS part only when a rule fits.
+- **Which step a rule is for** (my choice; the spec said "this helper's step" without a table): the rule's stage from phase 2,
+  else its kind of mistake (`rulefacts.KIND_STEP`), a B-roll kind the code does not run goes to the planner and the judge;
+  `wrong_subject` and `mood_mismatch` also to both; with no kind, by section (Clean cut: the cut, Polish: polish, B-roll: the
+  planner, the researcher and the judge). The critic gets every rule that is not only a search rule.
+- **A project's own `rules.md`** is read as before (all its rules, reach every video, by section): phase 2 writes reach into
+  the main file only.
+- **Ranking** is exact reach first (this video, person or film, kind, every video), then the number of times that kind of mistake
+  is in the findings (not the test video's until released), then the newer rule. A cap cuts the weakest first; a very long
+  rule is cut at 600 letters.
+- **Person notes** (my reading of "person notes from the library"): nothing stores a note per person (`subjects.note` is never
+  written), so the notes are the `notes` the researchers wrote in earlier research (`research.data`), newest first, one line
+  a person, 220 letters, never from the test video until released.
+- **CHECK AGAIN:** last 5 earlier videos of the same kind (by their newest finding), kinds the critic can see (its fixed list and
+  the kinds code measures), in 2 or more of them, "on purpose" left out, fixed ones counted (the mistake was made, the critic
+  caught it), at most 5, kind and "N of M" only. Nothing is told about status, fix or video.
+- **Not built:** `rule_uses` still says helper "all" (which helper got a rule is not recorded; a rule counts as given when its
+  reach fits); `learn --progress` has no "lessons given" column; the reader gets no LESSONS (it makes the keys that choose them).
