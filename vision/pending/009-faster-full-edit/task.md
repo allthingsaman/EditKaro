@@ -1,9 +1,11 @@
 # 009: A faster full edit
 
-- **Status:** waiting for yes (each idea separately). Plan updated 17 Dec 2026 for what 010, 011 and 012 built.
+- **Status:** approved (ideas 1, 2, 3, 4, 6), to be built; idea 5 dropped. Plan updated 17 Dec 2026 for what 010, 011
+  and 012 built.
 - **Kind:** proposed by Claude
 - **Asked:** 2026-12-15, your question "why is it taking so much time?"
-- **Approved:**
+- **Approved:** 2026-12-17, "yes, approve 009 all ideas except the plain search first": ideas 1, 2, 3, 4 and 6.
+  Idea 5 (a plain search first) is dropped.
 - **Spec:** [spec.md](spec.md)
 
 ## What it would do
@@ -32,8 +34,8 @@ good one, and a search that failed before is skipped. What is left, idea by idea
    what it learned, so no later video asks again.
 5. **One plain YouTube search first, the researchers only where it finds nothing** (mostly done another way). The
    library first (010) and the search steps (011) already skip most of the extra searching. What's left would also
-   skip the researchers for new people, and they are the ones who found your fan edits and best scenes. **I suggest
-   dropping this idea.**
+   skip the researchers for new people, and they are the ones who found your fan edits and best scenes. **Dropped**
+   (17 Dec, your answer).
 6. **Download 3 clips at a time** instead of one: the small copies for searching, the clips for the edit, and the
    other sites (GIFs, Dailymotion, the Internet Archive). When YouTube says "too many requests" or asks to sign in, it
    goes back to one at a time and waits.

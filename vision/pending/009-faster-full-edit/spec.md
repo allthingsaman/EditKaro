@@ -104,10 +104,9 @@ history.
 - `settings "rebuild_all": true`: everything rebuilt, as today.
 - If the three together take under 2 minutes on their second run: no code; "dropped" with the times in "Result".
 
-### 5. A plain search first: not built
-Suggested to drop (task.md). If he approves it anyway: researchers only for subjects with a place the library and the
-plain search's titles leave empty; `"research": "when_needed"`; measured on the test video's plan with `--research
---dry` counts before and after, as 010 phase 3 did.
+### 5. A plain search first: dropped (17 Dec, his answer)
+Not built. If it comes back later, as a new task: researchers only for subjects with a place the library and the plain
+search's titles leave empty; `"research": "when_needed"`; measured with `--research --dry` counts before and after.
 
 ## Tests
 - 2, 3: `tests/test_docs.py`-style checks that the skills say it (the order export, qa, storyboard; `later.md`).
