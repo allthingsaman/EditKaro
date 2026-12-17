@@ -4,13 +4,17 @@ Sita in the Ashok Vatika, Ravan's laugh); no internet, no real download.
 Phase 1: the database (library.db): the move from index.json, the maps and frames.json; the same answers as before;
 nothing forgotten when files go; a site's terms the one way out; backups; the way back (--to-json).
 Phase 2: the files table and checksums, `library --check [--deep]`, the cases A-E (tiny ffmpeg videos and a stand-in
-download: no internet), a video gone only by the site's own words, `--space`, `--clean` (asked first), `--keep`."""
+download: no internet), a video gone only by the site's own words, `--space`, `--clean` (asked first), `--keep`.
+Phase 3: the library first: the subjects and their links, the researchers' answers kept, the words (FTS5, related words),
+the ranking (the fit, used before, looked at before), the places and people the library covers, the dry run, a library
+moment turned down by the judge, a gone source never offered."""
 import datetime
 import json
 import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -18,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from editkaro import assets, cleanup, library, library_files as lf, research
+from editkaro import assets, broll, cleanup, library, library_files as lf, libraryfirst as lfirst, research
 
 SHOTS = [[0.0, 3.5], [3.5, 8.0], [8.0, 12.25], [12.25, 20.0]]
 MAP = {'version': 1, 'by': 'gemini gemini-test', 'made': '2026-12-10', 'stretches': [
@@ -681,6 +685,486 @@ class FilesCome(Base):
         self.assertIn('kept', cols)
         self.assertIn('gone_checked', cols)
         con.close()
+
+
+# ================================================================ phase 3: the library first
+
+def _item(iid, at, kind='vibe', who='Hanuman (Dara Singh)', what='Hanuman smiling', dur=3.0, film=('Ramayan', 1987), **kw):
+    subj = {'type': 'referenced_film', 'title': film[0], 'year': film[1], 'who': who}
+    return {'id': iid, 'type': 'broll', 'kind': 'movie_clip', 'at': at, 'dur': dur, 'clip_kind': kind, 'subject': subj,
+            'what': what, 'anchor': {'line': 'L1', 'say': 'Hanuman ji'}, **kw}
+
+
+PLAN3 = {'items': [
+    _item('P1', 10.0, 'vibe', what='Hanuman smiling warmly at Ram'),
+    _item('P2', 20.0, 'scene', what='Hanuman leaps over the ocean'),
+    _item('P3', 30.0, 'vibe', who='Ravan (Arvind Trivedi)', what='Ravan laughing on his throne'),
+    _item('P4', 40.0, 'scene', who='Hanuman (Dara Singh)', what='Hanuman burning Lanka with his tail')]}
+
+
+class LibraryFirstBase(unittest.TestCase):
+    """A made-up library: Hanuman's leap (a scene pack), a Ravan clip, a source that went from the internet."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.lib, self.pdir = self.root / 'lib', self.root / 'proj'
+        (self.pdir / 'broll').mkdir(parents=True)
+        self.lib.mkdir()
+        (self.pdir / 'plan.json').write_text(json.dumps(PLAN3), encoding='utf-8')
+        (self.pdir / 'project.json').write_text(json.dumps({'genre': 'review'}), encoding='utf-8')
+        self.cfg = {}
+        self.patches = [mock.patch.object(assets, 'library', lambda: self.lib), mock.patch.object(assets, 'CACHE', self.root),
+                        mock.patch.object(assets, 'keys', lambda: {}), mock.patch.object(library, 'settings', lambda: {}),
+                        mock.patch.object(lfirst, 'settings', lambda: self.cfg),
+                        mock.patch.object(research, 'settings', lambda: self.cfg)]
+        for p in self.patches:
+            p.start()
+        self.source('yt:leap', 'Ramayan 1987: Hanuman leap and more', [
+            (0.0, 4.0, 'Hanuman', 'Hanuman leaps over the ocean', 'action', 'wide'),
+            (4.0, 9.0, 'Hanuman, Ram', 'Hanuman smiling warmly at Ram', 'charming', 'close'),
+            (9.0, 14.0, 'Hanuman', 'Hanuman crying alone', 'sad', 'close'),
+            (14.0, 16.0, 'Hanuman', 'Hanuman smiling', 'cute', 'close')])
+        self.source('yt:laugh', 'Ramayan 1987: Ravan laughs in his court', [
+            (0.0, 5.0, 'Ravan', 'Ravan laughing on his throne', 'funny', 'close'),
+            (5.0, 8.0, '', 'someone installs more RAM in a computer', 'other', 'wide')])
+        self.source('yt:old', 'Ramayan 1987: Hanuman and the mountain', [
+            (0.0, 5.0, 'Hanuman', 'Hanuman burning Lanka with his tail', 'action', 'wide')])
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def source(self, aid, title, stretches, official=False, files=True, used=()):
+        folder = aid.replace(':', '/')
+        if files:
+            (self.lib / folder).mkdir(parents=True, exist_ok=True)
+            (self.lib / folder / 'search.mp4').write_bytes(b'v' * 50)
+        library.remember(aid, {'source': 'youtube', 'title': title, 'folder': folder, 'official': official,
+                               'used': list(used)})
+        library.save_map(aid, [dict(zip(('a', 'b', 'who', 'what', 'mood', 'shot'), s), bad='') for s in stretches], 'claude')
+
+    def snap(self, project='new-video'):
+        return lfirst.Snapshot(project)
+
+    def say(self, fn, *a, **k):
+        lines = []
+        with mock.patch('builtins.print', side_effect=lambda *x, **kw: lines.append(' '.join(map(str, x)))):
+            res = fn(*a, **k)
+        return res, '\n'.join(lines)
+
+
+class TheSubjects(LibraryFirstBase):
+    def test_people_characters_and_films_are_kept_with_their_links_and_spellings(self):
+        n = lfirst.record_subjects(self.pdir)
+        self.assertGreaterEqual(n, 4)
+        with library.connect() as con:
+            subs = {r[0]: r[1:] for r in con.execute('SELECT id, kind, name, aliases FROM subjects')}
+            links = set(con.execute('SELECT a, how, b FROM subject_links'))
+        self.assertEqual(subs['character:hanuman'][0], 'character')
+        self.assertEqual(subs['person:dara-singh'][0], 'person')
+        self.assertEqual(subs['film:ramayan-1987'][0], 'film')
+        self.assertIn('hanumaan', json.loads(subs['character:hanuman'][2]))              # [aliases] of data/search_words.txt
+        self.assertIn(('character:hanuman', 'played_by', 'person:dara-singh'), links)
+        self.assertIn(('character:hanuman', 'in', 'film:ramayan-1987'), links)
+        self.assertEqual(lfirst.record_subjects(self.pdir), n)                            # again: nothing twice
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM subject_links').fetchone()[0], len(links))
+
+    def test_a_franchise_is_linked_when_the_plan_names_it(self):
+        plan = json.loads(json.dumps(PLAN3))
+        plan['items'][0]['subject']['franchise'] = 'Ramayan stories'
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        lfirst.record_subjects(self.pdir)
+        with library.connect() as con:
+            self.assertIn(('film:ramayan-1987', 'part_of', 'franchise:ramayan-stories'),
+                          set(con.execute('SELECT a, how, b FROM subject_links')))
+
+    def test_a_linked_actor_and_film_widen_the_names(self):
+        lfirst.record_subjects(self.pdir)
+        names, films = self.snap().names_for({'key': 'x', 'names': ['Hanuman'], 'films': []})
+        self.assertIn('Dara Singh', names)                    # a character finds its actor's footage
+        self.assertIn('hanumaan', names)
+        self.assertIn('Ramayan', films)                       # and its film
+        names, _ = self.snap().names_for({'key': 'y', 'names': ['Dara Singh'], 'films': []})
+        self.assertIn('Hanuman', names)                       # a person finds the characters they played
+
+    def test_a_researchers_answers_are_kept_for_every_later_video(self):
+        research.write_inputs(self.pdir)
+        d = research.rdir(self.pdir)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'research-01.json').write_text(json.dumps({'subjects': [
+            {'key': 'dara-singh', 'need': 'variety', 'works': [{'title': 'Ramayan', 'year': 1987, 'why': 'his Hanuman'}],
+             'links': [{'url': 'https://www.youtube.com/watch?v=AAAAAAAAAAA', 'kind': 'compilation', 'what': 'x', 'for': []}],
+             'searches': ['Ramayan 1987 Hanuman best scenes'], 'not_found': 'the bridge scene'}]}), encoding='utf-8')
+        self.assertEqual(lfirst.keep_answers(self.pdir), 1)
+        self.assertEqual(lfirst.keep_answers(self.pdir), 1)                               # the same video: one row
+        got = lfirst.earlier_research(['Hanuman'], skip_project='another-video')
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0]['data']['searches'], ['Ramayan 1987 Hanuman best scenes'])
+        self.assertEqual(got[0]['need'], 'variety')
+        self.assertEqual(lfirst.earlier_research(['Hanuman'], skip_project='proj'), [])    # not this video's own
+        self.assertEqual(lfirst.earlier_research(['Sholay']), [])
+
+    def test_the_database_is_version_4_and_an_older_one_gets_the_tables(self):
+        con = sqlite3.connect(':memory:')
+        con.executescript(library.TABLES.split('-- 010 phase 3')[0].replace("gone_checked TEXT,", "").replace(
+            "kept INTEGER NOT NULL DEFAULT 0,", ""))
+        library._schema(con)
+        names = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+        for want in ('subjects', 'subject_links', 'source_subjects', 'research', 'words'):
+            self.assertIn(want, names)
+        self.assertIn('about', {r[1] for r in con.execute('PRAGMA table_info(sources)')})
+        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 4)
+        con.close()
+
+
+class TheRanking(LibraryFirstBase):
+    def rank(self, item, names=('Hanuman', 'Dara Singh'), snap=None, taken=None, project='new-video'):
+        snap = snap or self.snap(project)
+        return snap.rank(item, list(names), ['Ramayan'], True, taken)
+
+    def test_a_scene_and_a_mood_find_their_moments(self):
+        top, gone = self.rank(PLAN3['items'][1])
+        self.assertEqual((top[0]['asset'], top[0]['a']), ('yt:leap', 0.0))
+        self.assertTrue(lfirst.good(PLAN3['items'][1], top[0]))
+        top, _ = self.rank(PLAN3['items'][0])
+        self.assertEqual(top[0]['a'], 4.0)                                  # the charming close-up, not the crying one
+        self.assertNotIn(9.0, [c['a'] for c in top])                         # never crying under a playful video
+        self.assertEqual(self.rank(PLAN3['items'][3], ('Sholay',))[0], [])   # another film: nothing
+
+    def test_names_are_whole_words_and_the_kind_of_subject_is_checked(self):
+        ram = _item('P9', 5.0, 'vibe', who='Ram', what='Ram smiling')
+        self.source('yt:ram', 'Ramayan 1987: Ram and the bow', [
+            (0.0, 5.0, 'Ram', 'Ram smiling gently', 'charming', 'close'),
+            (5.0, 10.0, 'the Ramayan crowd', 'a crowd smiling', 'cute', 'wide'),
+            (10.0, 15.0, '', 'smiling while he adds RAM to the computer', 'cute', 'close')])
+        top, _ = self.rank(ram, ('Ram',))
+        self.assertEqual(sorted(c['a'] for c in top), [0.0, 4.0])    # "Ram" the person (4.0: "Hanuman, Ram"), not
+        self.assertNotIn(5.0, [c['a'] for c in top])                  # "the Ramayan crowd", not "RAM" the memory
+        self.assertNotIn(10.0, [c['a'] for c in top])
+
+    def test_a_moment_used_in_the_last_videos_moves_down_and_says_so_never_blocked(self):
+        self.source('yt:twin', 'Ramayan 1987: Hanuman again', [(0.0, 6.0, 'Hanuman', 'Hanuman smiling warmly at Ram', 'charming', 'close')])
+        item = PLAN3['items'][0]
+        before = self.rank(item)[0]
+        first = before[0]['asset']
+        other = 'yt:twin' if first == 'yt:leap' else 'yt:leap'
+        library.remember(first, {'used': [{'project': 'last-video', 'item': 'P2', 'date': '2026-12-15'}]})
+        after = self.rank(item)[0]
+        self.assertEqual(after[0]['asset'], other)                           # moved down a little ...
+        used = next(c for c in after if c['asset'] == first)
+        self.assertIn('used in last-video (2026-12-15)', used['note'])       # ... and says so ...
+        self.assertLess(used['total'], before[0]['total'])
+        self.assertTrue(used['total'] > 0)                                   # ... never blocked
+        self.assertEqual(self.rank(item, project='last-video')[0][0]['asset'], first)   # (its own video's use: not counted)
+
+    def test_only_the_last_three_videos_count(self):
+        for k, name in enumerate(('v1', 'v2', 'v3', 'v4')):
+            library.remember('yt:laugh', {'used': [{'project': name, 'item': 'P3', 'date': f'2026-12-0{k + 1}'}]})
+        snap = self.snap()
+        self.assertEqual(snap.recent, ['v4', 'v3', 'v2'])
+        self.assertEqual(snap.history('yt:laugh')[1], True)
+        library.remember('yt:old', {'used': [{'project': 'v1', 'item': 'P1', 'date': '2026-12-01'}]})
+        note, down = self.snap().history('yt:old')
+        self.assertFalse(down)                                               # v1 is older: shown, not pushed down
+        self.assertIn('used in v1', note)
+
+    def test_the_words_find_related_words_hinglish_too(self):
+        self.source('yt:war', 'Ramayan 1987: the war', [(0.0, 5.0, 'Hanuman', 'Hanuman in the battle, fighting', 'action', 'wide'),
+                                                         (5.0, 10.0, 'Hanuman', 'Hanuman bowing to Ram', 'calm', 'close')])
+        item = _item('P7', 5.0, 'scene', what='Hanuman', look_for=['ladai'])
+        snap = self.snap()
+        ranks = snap.ranks(item, ['Hanuman'])
+        self.assertTrue(snap.fts)
+        with library.connect() as con:
+            fight = con.execute("SELECT id FROM moments WHERE what LIKE '%battle%'").fetchone()[0]
+            bow = con.execute("SELECT id FROM moments WHERE what LIKE '%bowing%'").fetchone()[0]
+        self.assertIn(fight, ranks)                                          # "ladai" = fight = battle (data/library_words.txt)
+        self.assertLess(ranks[fight], ranks.get(bow, 99))                    # (the title's "war" lifts both; fighting more)
+        rel = lfirst.related_words()
+        self.assertIn('love', rel['pyaar'])
+        self.assertIn('romantic', rel['pyaar'])
+        self.assertIn('"fight"', lfirst.fts_query(['ladai'], rel))
+
+    def test_a_moment_too_short_for_the_line_is_not_offered(self):
+        self.source('yt:short', 'Ramayan 1987: a flash', [(0.0, 1.0, 'Hanuman', 'Hanuman smiling warmly at Ram', 'charming', 'close')])
+        top = self.rank(_item('P8', 5.0, 'vibe', what='Hanuman smiling warmly at Ram', dur=5.0))[0]
+        self.assertNotIn('yt:short', [c['asset'] for c in top])
+
+    def test_a_source_a_judge_passed_over_is_shown_with_why_and_moves_down(self):
+        item = PLAN3['items'][1]
+        first = self.rank(item)[0][0]['total']
+        self.assertTrue(lfirst.note_looked('yt:leap', 'the wrong person: it is Lakshman', 'earlier-video', 'P5'))
+        self.assertFalse(lfirst.note_looked('yt:leap', 'the wrong person: it is Lakshman', 'earlier-video', 'P5'))   # not twice
+        top = self.rank(item)[0][0]
+        self.assertLess(top['total'], first)
+        self.assertIn('passed over: "the wrong person: it is Lakshman" (earlier-video)', top['note'])
+        self.assertEqual(top['asset'], 'yt:leap')                           # shown, never hidden
+        lfirst.note_about('yt:leap', 'a scene pack, playful, sharp, a channel logo top-right', 'judge', 'earlier-video')
+        self.assertIn('about the video: a scene pack, playful', self.rank(item)[0][0]['note'])
+        self.assertEqual(lfirst.notes_of('yt:leap')['looked'][0]['project'], 'earlier-video')
+        self.assertEqual(lfirst.notes_of('yt:leap')['about'][0]['by'], 'judge')
+
+    def test_a_gone_source_with_nothing_left_is_never_offered_a_piece_on_disk_still_counts(self):
+        item = PLAN3['items'][3]
+        self.assertEqual(self.rank(item)[0][0]['asset'], 'yt:old')
+        lf.mark_gone('yt:old', 'Private video')
+        (self.lib / 'yt/old/search.mp4').unlink()
+        top, gone = self.rank(item)
+        self.assertEqual(top, [])                                           # its place gets the normal search
+        self.assertEqual(gone, ['yt:old'])
+        (self.lib / 'yt/old/piece-0.0-5.0.mp4').write_bytes(b'p' * 40)       # a piece of it is still here
+        top, gone = self.rank(item)
+        self.assertEqual((top[0]['asset'], gone), ('yt:old', []))
+
+    def test_a_moment_offered_to_another_place_goes_down(self):
+        taken = set()
+        top, _ = self.rank(PLAN3['items'][0], taken=taken)
+        taken.add((top[0]['asset'], top[0]['a']))
+        again, _ = self.rank(PLAN3['items'][0], taken=taken)
+        self.assertLess(next(c for c in again if c['a'] == 4.0)['total'], top[0]['total'])
+
+
+class TheCover(LibraryFirstBase):
+    def test_places_with_a_good_moment_and_people_fully_covered(self):
+        cov = lfirst.cover(self.pdir, self.snap())
+        self.assertEqual({k: v['covered'] for k, v in cov.items()}, {'dara-singh': True, 'arvind-trivedi': True})
+        self.assertEqual(cov['arvind-trivedi']['places']['P3']['best']['asset'], 'yt:laugh')
+
+    def test_a_place_with_nothing_good_keeps_its_person_on_the_researchers_list(self):
+        plan = json.loads(json.dumps(PLAN3))
+        plan['items'].append(_item('P5', 50.0, 'scene', what='Hanuman carrying the mountain to Lakshman'))
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        cov = lfirst.cover(self.pdir, self.snap())
+        self.assertFalse(cov['dara-singh']['covered'])
+        self.assertEqual([i for i, p in cov['dara-singh']['places'].items() if not p['good']], ['P5'])
+
+    def test_one_moment_cannot_cover_two_places(self):
+        plan = {'items': [_item('P1', 10.0, 'vibe', what='Hanuman smiling warmly at Ram'),
+                          _item('P5', 50.0, 'vibe', what='Hanuman smiling warmly at Ram')]}
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        places = lfirst.cover(self.pdir, self.snap())['dara-singh']['places']
+        got = [(p['best'] or {}).get('a') for p in places.values()]
+        self.assertNotEqual(got[0], got[1])
+
+    def test_the_inputs_skip_a_covered_person_and_tell_the_others_what_is_in_the_library(self):
+        plan = json.loads(json.dumps(PLAN3))
+        plan['items'].append(_item('P5', 50.0, 'scene', what='Hanuman carrying the mountain to Lakshman'))
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        paths = research.write_inputs(self.pdir)
+        self.assertEqual([p.name for p in paths], ['research-01.txt'])
+        text = paths[0].read_text(encoding='utf-8')
+        self.assertIn('SUBJECT dara-singh', text)
+        self.assertNotIn('SUBJECT arvind-trivedi', text)                    # the library covers every place of Ravan
+        self.assertIn('ALREADY IN YOUR LIBRARY', text)
+        self.assertIn('Ramayan 1987: Hanuman leap and more', text)
+        self.assertIn('already covered by the library: P1, P2, P4', text)
+        self.assertIn('NOT covered, search the web only for these: P5', text)
+        cover = json.loads((research.rdir(self.pdir) / lfirst.COVER_FILE).read_text(encoding='utf-8'))
+        self.assertEqual([s['key'] for s in cover['subjects']], ['arvind-trivedi'])
+        self.assertEqual(cover['library_only'], ['P1', 'P2', 'P3', 'P4'])
+        self.assertEqual(research.load(self.pdir)['arvind-trivedi']['links'], [])        # its answer, with no web work
+        d = research.rdir(self.pdir)
+        (d / 'research-01.json').write_text(json.dumps({'subjects': [{'key': 'dara-singh', 'need': 'variety', 'links': [],
+                                                                       'searches': []}]}), encoding='utf-8')
+        self.assertEqual(research.check(self.pdir, quiet=True)[0], [])                   # no "arvind-trivedi has no answer"
+
+    def test_earlier_research_is_in_the_researchers_input(self):
+        plan = json.loads(json.dumps(PLAN3))
+        plan['items'].append(_item('P5', 50.0, 'scene', what='Hanuman carrying the mountain to Lakshman'))
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        with library.connect(write=True) as con:
+            con.execute('INSERT INTO research (subject, project, date, need, names, data) VALUES (?, ?, ?, ?, ?, ?)',
+                        ('dara-singh', 'earlier-video', '2026-12-10', 'variety', 'hanuman|dara singh', json.dumps(
+                            {'works': [{'title': 'Ramayan', 'year': 1987}], 'links': [{'url': 'x'}],
+                             'searches': ['Ramayan 1987 Hanuman best scenes'], 'not_found': 'the bridge scene'})))
+        text = research.write_inputs(self.pdir)[0].read_text(encoding='utf-8')
+        self.assertIn('earlier research (2026-12-10, earlier-video): best works: Ramayan (1987)', text)
+        self.assertIn('"Ramayan 1987 Hanuman best scenes"', text)
+        self.assertIn('not found then: the bridge scene', text)
+
+    def test_library_first_off_is_the_research_as_before(self):
+        self.cfg['library_first'] = False
+        paths = research.write_inputs(self.pdir)
+        text = paths[0].read_text(encoding='utf-8')
+        self.assertIn('SUBJECT dara-singh', text)
+        self.assertIn('SUBJECT arvind-trivedi', text)                       # everyone is researched
+        self.assertIn('ALREADY IN THE LIBRARY: "Ramayan 1987: Hanuman leap and more"', text)   # the old line
+        self.assertNotIn('YOUR LIBRARY', text)
+        self.assertFalse((research.rdir(self.pdir) / lfirst.COVER_FILE).exists())
+        self.assertEqual(lfirst.library_only_ids(self.pdir), set())
+        self.assertEqual(lfirst.skipped(self.pdir), {})
+
+    def test_the_cover_file_of_an_earlier_run_is_ignored_when_the_setting_goes_off(self):
+        research.write_inputs(self.pdir)
+        self.assertIn('arvind-trivedi', research.load(self.pdir))
+        self.cfg['library_first'] = False
+        self.assertNotIn('arvind-trivedi', research.load(self.pdir))
+        research.write_inputs(self.pdir)
+        self.assertFalse((research.rdir(self.pdir) / lfirst.COVER_FILE).exists())
+
+    def test_the_dry_run_lists_what_it_would_search_and_writes_nothing(self):
+        nums, text = self.say(lfirst.dry_run, self.pdir)
+        self.assertIn('Ravan (Arvind Trivedi): 1 of 1 place(s) covered; skips the web research', text)
+        self.assertIn('P4 Hanuman burning Lanka with his tail: library', text)
+        self.assertEqual((nums['places'], nums['covered'], nums['skipped']), (4, 4, 2))
+        self.assertEqual(nums['helpers_after'], 0)
+        self.assertLess(nums['searches_after'], nums['searches_before'])
+        self.assertFalse(research.rdir(self.pdir).exists())                                # a dry run writes no file
+        lf.mark_gone('yt:old', 'Private video')
+        (self.lib / 'yt/old/search.mp4').unlink()
+        nums, text = self.say(lfirst.dry_run, self.pdir)
+        self.assertIn("no good library moment (the library's yt:old is gone from the internet)", text)
+        self.assertEqual(nums['covered'], 3)
+
+    def test_the_dry_run_with_the_setting_off_covers_nothing(self):
+        self.cfg['library_first'] = False
+        nums, text = self.say(lfirst.dry_run, self.pdir)
+        self.assertIn('"library_first" is false', text)
+        self.assertEqual((nums['covered'], nums['skipped']), (0, 0))
+        self.assertEqual(nums['searches_before'], nums['searches_after'])
+
+
+class TheSearchOfALibraryPlace(LibraryFirstBase):
+    def pool_of(self, *aids):
+        out = []
+        for aid in aids:
+            out.append({'asset': aid, 'title': assets.asset(aid)['title'], 'official': False, 'fp': {'shots': []},
+                        'video': str(self.lib / aid.replace(':', '/') / 'search.mp4'), 'found': True, 'library': True})
+        return out
+
+    def extra(self, item, key='dara-singh', only=True):
+        snap = self.snap()
+        g = next(x for x in research.subjects(self.pdir) if x['key'] == key)
+        names, films = snap.names_for(g)
+        return {'pool': self.pool_of('yt:leap', 'yt:laugh', 'yt:old'), 'names': names, 'lib_names': names, 'films': films,
+                'playful': True, 'taken': set(), 'snapshot': snap, 'adjust': lfirst.adjuster(snap, names, films),
+                'library_only': only}
+
+    def test_a_library_place_goes_to_the_judge_with_library_moments_and_no_internet_search(self):
+        def never(*a, **k):
+            raise AssertionError('the internet was searched')
+        with mock.patch.object(broll, '_video_sources', never), mock.patch.object(broll, '_step_sources', never), \
+                mock.patch.object(assets, 'youtube_search', never), mock.patch.object(assets, 'wikimedia', never):
+            f = broll.search_item(PLAN3['items'][1], {}, self.extra(PLAN3['items'][1]))
+        self.assertTrue(f['library_only'])
+        self.assertEqual(f['status'], 'weak')                                # always the judge's decision
+        self.assertEqual(f['tried'][0]['source'], 'library')
+        c = f['candidates'][0]
+        self.assertEqual((c['c'], c['asset'], c['in']), ('C1', 'yt:leap', 0.0))
+        self.assertTrue(c['library'])
+        self.assertIn('from your library', c['mapped'])
+        self.assertLessEqual(len(f['candidates']), 3)
+
+    def test_the_candidates_carry_what_happened_before(self):
+        library.remember('yt:leap', {'used': [{'project': 'last-video', 'item': 'P2', 'date': '2026-12-15'}]})
+        lfirst.note_looked('yt:leap', 'a studio logo at the start', 'older-video', 'P9')
+        f = broll.search_item(PLAN3['items'][1], {}, self.extra(PLAN3['items'][1]))
+        text = f['candidates'][0]['mapped']
+        self.assertIn('used in last-video (2026-12-15)', text)
+        self.assertIn('a studio logo at the start', text)
+
+    def test_a_place_the_library_cannot_show_is_searched_as_usual(self):
+        ex = self.extra(PLAN3['items'][3])
+        ex['pool'] = []
+        ran = []
+        with mock.patch.object(broll, '_step_sources', lambda *a, **k: (ran.append(1) or [], {'steps': [], 'hits': [], 'enough': False})), \
+                mock.patch.object(broll, '_video_sources', lambda *a, **k: ran.append(1) or []), \
+                mock.patch.object(assets, 'wikimedia', lambda *a, **k: []), mock.patch.object(broll, 'other_kind_of_source', lambda *a, **k: []):
+            f = broll.search_item(PLAN3['items'][3], {}, ex)
+        self.assertTrue(ran)
+        self.assertNotIn('library_only', f)
+
+    def test_an_ordinary_place_gets_library_history_on_its_library_moments_too(self):
+        library.remember('yt:leap', {'used': [{'project': 'last-video', 'item': 'P2', 'date': '2026-12-15'}]})
+        ex = self.extra(PLAN3['items'][1], only=False)
+        got = research.map_candidates(PLAN3['items'][1], ex['pool'], ex['names'], True, set(), adjust=ex['adjust'])
+        self.assertIn('last-video', got[0]['mapped'])
+        self.assertTrue(got[0]['library'])
+        plain = research.map_candidates(PLAN3['items'][1], ex['pool'], ex['names'], True, set())
+        self.assertNotIn('from your library', plain[0]['mapped'])           # without the library's ranking: as before
+
+    def test_search_all_sends_covered_places_to_the_judge_and_a_turned_down_place_to_the_internet(self):
+        research.write_inputs(self.pdir)
+        seen = {}
+        real = broll.search_item
+
+        def spy(item, film, extra=None):
+            seen[item['id']] = bool((extra or {}).get('library_only'))
+            return real(item, film, extra)
+        nothing = {'steps': [], 'hits': [], 'enough': False}
+        with mock.patch.object(broll, 'check_plan', lambda pdir, quiet=True: (PLAN3, [])), \
+                mock.patch.object(broll, 'sheets', lambda *a, **k: 0), \
+                mock.patch.object(research, 'map_pool', lambda *a, **k: {}), \
+                mock.patch.object(research, 'library_source', lambda aid: self.pool_of(aid)[0]), \
+                mock.patch.object(broll, 'search_item', spy), \
+                mock.patch('editkaro.moments.candidates', lambda *a, **k: ([], 'none')), \
+                mock.patch.object(broll, '_step_sources', lambda *a, **k: ([], nothing)), \
+                mock.patch.object(broll, '_video_sources', lambda *a, **k: []), \
+                mock.patch.object(assets, 'wikimedia', lambda *a, **k: []), \
+                mock.patch.object(broll, 'other_kind_of_source', lambda *a, **k: []):
+            finds = broll.search_all(self.pdir, quiet=True)
+            self.assertEqual(seen, {'P1': True, 'P2': True, 'P3': True, 'P4': True})
+            self.assertTrue(finds['P2']['library_only'])
+            self.assertEqual(finds['P3']['candidates'][0]['asset'], 'yt:laugh')
+            (self.pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [      # the judge turns P2 down
+                {'item': 'P2', 'pick': None, 'why': 'it is Lakshman, not Hanuman'},
+                {'item': 'P1', 'pick': 'C1', 'sure': True, 'why': 'warm'}]}), encoding='utf-8')
+            self.assertEqual(lfirst.turned_down(self.pdir), ['P2'])
+            self.assertEqual(lfirst.notes_of('yt:leap')['looked'][0]['why'], 'it is Lakshman, not Hanuman')
+            lfirst.mark_turned_down(self.pdir, ['P2'])
+            seen.clear()
+            finds = broll.search_all(self.pdir, quiet=True, again=['P2'])
+            self.assertEqual(seen, {'P2': False})                           # the internet, right away
+            self.assertTrue(finds['P2']['library_turned_down'])
+            seen.clear()
+            broll.search_all(self.pdir, quiet=True, again=['P1'])
+            self.assertEqual(seen['P1'], False)                             # --again always means the full search
+
+    def test_the_judges_notes_reach_the_library(self):
+        finds = {'P2': {'candidates': [{'c': 'C1', 'asset': 'yt:leap', 'library': True},
+                                       {'c': 'W1', 'asset': 'yt:laugh', 'whole': True}]},
+                 'P3': {'candidates': [{'c': 'C1', 'asset': 'yt:old', 'library': True}]}}
+        judged = [{'picks': [{'item': 'P2', 'pick': None, 'why': 'a studio logo across the picture'}],
+                   'looked': [{'item': 'P3', 'c': 'C1', 'why': 'the wrong film'}],
+                   'about': [{'c': 'W1', 'text': 'a court scene pack, sharp, no logo'}]}]
+        self.assertEqual(lfirst.keep_judge_notes(self.pdir, judged, finds), 3)    # P3's own reason; P2's none; the about
+        self.assertEqual([n['why'] for n in lfirst.notes_of('yt:old')['looked']], ['the wrong film'])
+        self.assertEqual([n['why'] for n in lfirst.notes_of('yt:leap')['looked']], ['a studio logo across the picture'])
+        self.assertEqual(lfirst.notes_of('yt:laugh')['about'][0]['text'], 'a court scene pack, sharp, no logo')
+        self.assertEqual(lfirst.keep_judge_notes(self.pdir, judged, finds), 0)    # again: nothing twice
+
+
+class TheGoneSourceReplacement(LibraryFirstBase):
+    def test_the_source_that_replaces_a_gone_one_is_recorded(self):
+        lf.mark_gone('yt:old', 'Private video')
+        finds = {'P4': {'library_gone': ['yt:old'], 'candidates': [{'c': 'C1', 'asset': 'yt:new', 'official': False}]}}
+        (self.pdir / 'broll' / 'finds.json').write_text(json.dumps(finds), encoding='utf-8')
+        (self.pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
+            {'item': 'P4', 'pick': 'C1', 'sure': True, 'why': 'the burning of Lanka'}]}), encoding='utf-8')
+        self.assertEqual(lfirst.replaced(self.pdir), 1)
+        with library.connect() as con:
+            self.assertEqual(con.execute("SELECT status, replaced_by FROM sources WHERE id = 'yt:old'").fetchone(),
+                             ('replaced', 'yt:new'))
+
+    def test_nothing_is_recorded_when_the_place_got_nothing(self):
+        lf.mark_gone('yt:old', 'Private video')
+        finds = {'P4': {'library_gone': ['yt:old'], 'candidates': [{'c': 'C1', 'asset': 'yt:new'}]}}
+        (self.pdir / 'broll' / 'finds.json').write_text(json.dumps(finds), encoding='utf-8')
+        (self.pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
+            {'item': 'P4', 'pick': None, 'why': 'wrong scene'}]}), encoding='utf-8')
+        self.assertEqual(lfirst.replaced(self.pdir), 0)
+        with library.connect() as con:
+            self.assertEqual(con.execute("SELECT status FROM sources WHERE id = 'yt:old'").fetchone()[0], 'gone')
+
+    def test_the_command_line_lists_the_dry_run(self):
+        with mock.patch.object(broll, 'project_dir', lambda name: self.pdir), \
+                mock.patch.object(sys, 'argv', ['broll', 'proj', '--research', '--dry']):
+            _, text = self.say(broll.main)
+        self.assertIn('place(s) have a library moment', text)
+        self.assertIn('researcher helpers:', text)
 
 
 if __name__ == '__main__':

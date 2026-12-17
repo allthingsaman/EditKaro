@@ -45,7 +45,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 3
+SCHEMA = 4
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -182,6 +182,39 @@ CREATE TABLE IF NOT EXISTS progress (
     repeated INTEGER,
     made TEXT
 );
+-- 010 phase 3, the library first: the people, characters, films and franchises that were looked for, their links
+-- (a character played_by a person; a character in a film; a film part_of a franchise), what each source is about, and
+-- what the researchers found for a person (kept for every later video). The words index (FTS5) is `words`, made in
+-- _schema() (a computer without FTS5 simply has no word ranking).
+CREATE TABLE IF NOT EXISTS subjects (
+    id TEXT PRIMARY KEY,                 -- 'character:hanuman', 'person:dara-singh', 'film:ramayan-1987', 'franchise:...'
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    aliases TEXT,                        -- a JSON list: other spellings, Hindi letters
+    note TEXT,
+    made TEXT
+);
+CREATE TABLE IF NOT EXISTS subject_links (
+    a TEXT NOT NULL,
+    how TEXT NOT NULL,                   -- played_by | in | part_of
+    b TEXT NOT NULL,
+    PRIMARY KEY (a, how, b)
+);
+CREATE TABLE IF NOT EXISTS source_subjects (
+    source TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL,
+    PRIMARY KEY (source, subject)
+);
+CREATE TABLE IF NOT EXISTS research (
+    id INTEGER PRIMARY KEY,
+    subject TEXT NOT NULL,               -- the subject's key in that video's plan
+    project TEXT NOT NULL,
+    date TEXT,
+    need TEXT,                           -- variety | exact | brief
+    names TEXT,                          -- the names it was about, normalised, joined with |
+    data TEXT NOT NULL DEFAULT '{}',     -- works, links, searches, items, not_found, notes, site
+    UNIQUE (subject, project)
+);
 """
 
 
@@ -237,10 +270,28 @@ def db_path(lib=None):
 def _schema(con):
     con.executescript(TABLES)
     have = {r[1] for r in con.execute('PRAGMA table_info(sources)')}      # a database of phase 1 (schema 2) gets the new
-    for name, ddl in (('gone_checked', 'TEXT'), ('kept', 'INTEGER NOT NULL DEFAULT 0')):    # columns of phase 2
+    for name, ddl in (('gone_checked', 'TEXT'), ('kept', 'INTEGER NOT NULL DEFAULT 0'),       # columns of phase 2 and
+                      ('about', 'TEXT'), ('looked', 'TEXT')):                                  # of phase 3 (about, looked)
         if name not in have:
             con.execute(f'ALTER TABLE sources ADD COLUMN {name} {ddl}')
+    for ddl in ("CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED, "
+                "tokenize = \"unicode61 remove_diacritics 0 categories 'L* N* Co Mn Mc'\")",
+                'CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED)'):
+        try:                                       # the word search of phase 3 (SQLite's FTS5; Hindi letters kept whole)
+            con.execute(ddl)
+            break
+        except sqlite3.Error:
+            continue
     con.execute(f'PRAGMA user_version = {SCHEMA}')
+
+
+def has_words(con):
+    """The words index exists in this database."""
+    return con.execute("SELECT 1 FROM sqlite_master WHERE name = 'words'").fetchone() is not None
+
+
+def has_fts():
+    return True if sqlite3.sqlite_version_info >= (3, 9) else False
 
 
 def _open(path):

@@ -786,6 +786,11 @@ def search_item(item, film, extra=None):
     searched with the official videos, its maps give candidates, the researcher's searches steer the ladder."""
     from . import assets, moments
     extra = extra or {}
+    if extra.get('library_only'):        # 2.1.0 (010 phase 3): the library first: the judge sees its moments alone; the
+        from . import libraryfirst       # internet is searched only if the library has nothing to show after all
+        found = libraryfirst.find_for(item, extra)
+        if found:
+            return found
     if extra.get('fan_search') or extra.get('gif_search'):
         item = {**item, **({'fan_search': extra['fan_search']} if extra.get('fan_search') else {}),
                 **({'gif_search': extra['gif_search']} if extra.get('gif_search') else {})}
@@ -899,7 +904,7 @@ def search_item(item, film, extra=None):
     if extra.get('pool'):                                     # 1.5.0: the stretches the maps say fit this place
         from .research import map_candidates
         mapped = map_candidates({**item, 'look_for': texts}, extra['pool'], extra.get('names') or [],
-                                extra.get('playful', True), extra.get('taken'))
+                                extra.get('playful', True), extra.get('taken'), adjust=extra.get('adjust'))
         if mapped:
             for c in mapped:
                 c['q'] = c.get('q') or {}
@@ -1350,13 +1355,20 @@ def search_all(pdir, quiet=False, again=None):
     ext = research.extras(pdir) if answers else {}
     subs = {g['key']: g for g in research.subjects(pdir)} if answers else {}
     pools, taken, light = {}, {}, research.playful(pdir)
+    from . import libraryfirst
+    snap, only, expanded = None, set(), {}
+    if answers and libraryfirst.on():            # 2.1.0 (010 phase 3): the library first
+        libraryfirst.record_subjects(pdir)
+        libraryfirst.keep_answers(pdir)
+        snap = libraryfirst.Snapshot(pdir.name)
+        only = libraryfirst.library_only_ids(pdir)
 
     def pool_of(key):
         if key not in pools:
             notes = []
             if not quiet:
                 print(f'-> the pool of {subs[key]["show"]}', flush=True)
-            videos, pictures = research.gather(pdir, subs[key], answers[key], film, notes, quiet)
+            videos, pictures = research.gather(pdir, subs[key], answers[key], film, notes, quiet, snap=snap)
             research.map_pool(pdir, subs[key], videos, quiet)
             pools[key] = {'videos': videos, 'pictures': pictures, 'tried': notes}
         return pools[key]
@@ -1385,7 +1397,18 @@ def search_all(pdir, quiet=False, again=None):
                          'gif_search': x['gif_search'], 'look_for': x['look_for'], 'need': x.get('need'),
                          'names': subs[x['subject']]['names'], 'site': x.get('site'),
                          'playful': light, 'taken': taken.setdefault(x['subject'], set())}
+                if snap:
+                    names_x, films_x = expanded.setdefault(x['subject'], snap.names_for(subs[x['subject']]))
+                    extra.update(snapshot=snap, lib_names=names_x, films=films_x,
+                                 adjust=libraryfirst.adjuster(snap, names_x, films_x))
+                    if (it['id'] in only and it['id'] not in redo
+                            and not (finds.get(it['id']) or {}).get('library_turned_down')):
+                        extra.update(library_only=True, names=names_x)
             f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
+            if extra and snap:                  # a place's library source that is gone from the internet: never offered;
+                gone = snap.rank(it, extra['lib_names'], extra['films'], light, set(), n=1)[1]   # its place is searched, and
+                if gone:                        # the source that replaces it is recorded (--place)
+                    f['library_gone'] = gone
             if extra:
                 f['research'], f['subject'] = x['stamp'], x['subject']
                 f['tried'] = [{'source': 'the researcher\'s pool', 'query': subs[x['subject']]['show'],
@@ -1393,6 +1416,8 @@ def search_all(pdir, quiet=False, again=None):
         f['what'], f['mine'] = it.get('what'), it.get('mine')
         if it.get('sources'):
             f['sources'] = it['sources']
+        if (finds.get(it['id']) or {}).get('library_turned_down'):    # the judges turned its library moments down: it stays
+            f['library_turned_down'] = True                           # a place for the internet
         finds[it['id']] = f
         save_json(pdir / 'broll' / 'finds.json', finds)
         if not quiet:
@@ -1446,6 +1471,7 @@ def whole_sources(pdir, finds, pools, subs, answers):
             videos = pools[key]['videos']
         else:
             videos = [v for v in (research.library_source(a) for a in (saved.get(key) or {}).get('videos') or []) if v]
+        lib_ids = {v['asset'] for v in videos if v.get('library')}
         out[key] = {'videos': [v['asset'] for v in videos],
                     'pictures': [p['id'] for p in (pools.get(key) or {}).get('pictures') or []]
                     or (saved.get(key) or {}).get('pictures') or []}
@@ -1463,8 +1489,9 @@ def whole_sources(pdir, finds, pools, subs, answers):
             if not f or (f.get('candidates') and f['candidates'][0].get('yours')):
                 continue
             f['subject'] = key
+            mine = [w for w in ws if not f.get('library_only') or w['asset'] in lib_ids]   # (library first: its sources only)
             f['candidates'] = [c for c in f.get('candidates') or [] if not c.get('whole')] + \
-                [{**w, 'out': round(min(float(it.get('dur', 3.0)), w['shot'][1]), 3)} for w in ws]
+                [{**w, 'out': round(min(float(it.get('dur', 3.0)), w['shot'][1]), 3)} for w in mine]
     save_json(path, out)
     return out
 
@@ -1868,6 +1895,12 @@ def merge_picks(pdir):
     else:
         out = {'picks': [], 'quick_check': {'ok': [], 'reject': []}, 'notes': ''}
         judged = [load_json(j) or {} for j in judges]
+        try:                                                # 2.1.0 (010 phase 3): what the judges saw and why they passed
+            from . import libraryfirst                      # a candidate over (`about`, `looked`)
+            libraryfirst.keep_judge_notes(pdir, judged, load_json(pdir / 'broll' / 'finds.json', {}) or {})
+        except Exception as e:
+            if e.__class__.__name__ == 'NotInTests':
+                raise
         if any(x.get('maps') for x in judged):              # 1.5.0: the maps the judges wrote, kept in the library
             from .research import save_judge_maps
             save_judge_maps(pdir, load_json(pdir / 'broll' / 'finds.json', {}) or {}, judged)
@@ -2260,6 +2293,11 @@ def place(pdir, quiet=False):
     backup_library()                                     # 010: a copy before --place adds its uses
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     picks = merge_picks(pdir)
+    down = [i for i, f in finds.items() if f.get('library_only') and i in {x['id'] for x in plan['items']}
+            and verdict(next(x for x in plan['items'] if x['id'] == i), f, picks)['state'] == 'rejected']
+    if down and not quiet:                              # 2.1.0 (010 phase 3): the library had its say; the internet is next
+        print(f'-> the judges turned the library moments down for {", ".join(down)}: '
+              f'python run.py broll {pdir.name} --turned-down searches them on the internet now')
     timeline = load_json(pdir / 'timeline.json')
     project = load_json(pdir / 'project.json', {}) or {}
     words = load_json(pdir / 'transcript' / 'words.json') or []
@@ -2385,6 +2423,12 @@ def place(pdir, quiet=False):
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
     assets.save_index(ix)
+    try:                                                # 2.1.0 (010 phase 3): a source that stands in for a gone one
+        from . import libraryfirst
+        libraryfirst.replaced(pdir, picks)
+    except Exception as e:
+        if e.__class__.__name__ == 'NotInTests':
+            raise
     rings = {}                                          # 1.1.1: each ring's photos, in the order they appear
     for v in timeline['tracks']['V2']:
         if v.get('ring'):
@@ -2690,11 +2734,16 @@ def research_inputs(pdir, again=False):
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
     paths = research.write_inputs(pdir, again=again)
+    from . import libraryfirst
+    skipped = sorted(libraryfirst.skipped_keys(pdir)) if libraryfirst.on() else []
+    if skipped:
+        print(f'-> the library covers every place of {len(skipped)} subject(s) ({", ".join(skipped)}): no web research for '
+              'them (settings "library_first": false = research everyone)')
     if not paths:
-        print('-> no place shows a film, a show or a person: no researchers needed. '
-              f'Next: python run.py broll {pdir.name}')
+        print('-> no researchers needed' + (' (the library has it all)' if skipped else ': no place shows a film, a show or a person')
+              + f'. Next: python run.py broll {pdir.name}')
         return []
-    n = len(research.subjects(pdir))
+    n = len(research.subjects(pdir)) - len(skipped)
     print(f'-> {n} subject(s), {len(paths)} researcher input(s): '
           + ', '.join(str(x.relative_to(pdir)) for x in paths)
           + '\nnext: one editkaro-broll-researcher helper per file (all at once), then  python run.py broll '
@@ -2751,6 +2800,12 @@ def main():
     ap.add_argument('--hunt', action='store_true',
                     help='2.1.0: the GIF hunt for places still empty: the helpers\' inputs (with --check: check their '
                          'answers; with answers there: fetch the pages and add the GIFs)')
+    ap.add_argument('--dry', action='store_true',
+                    help='2.1.0: with --research: no helpers, no downloads: what the library already covers and what would '
+                         'still be searched')
+    ap.add_argument('--turned-down', action='store_true', dest='turned_down',
+                    help='2.1.0: the places whose library moments the judges turned down are searched on the internet '
+                         'now (then the judges look at the new sheets)')
     ap.add_argument('--anyway', action='store_true',
                     help='2.1.0: search (or research) before the storyboard before B-roll got his yes')
     a = ap.parse_args()
@@ -2760,16 +2815,24 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    searching = not (a.plan or a.check or a.place or a.look or a.sketch or a.steps or a.hunt) or (a.research and not a.check)
+    searching = (not (a.plan or a.check or a.place or a.look or a.sketch or a.steps or a.hunt)
+                 or (a.research and not a.check and not a.dry))
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
         why = gate(pdir)
         if why:
             die(why)
     if a.research:
-        from . import research
-        if a.check:
-            research.check(pdir)
+        from . import libraryfirst, research
+        if a.dry:
+            libraryfirst.dry_run(pdir)
+        elif a.check:
+            problems, _ = research.check(pdir)
+            if not problems and libraryfirst.on():
+                libraryfirst.record_subjects(pdir)         # 2.1.0 (010 phase 3): the answers kept for every later video
+                kept = libraryfirst.keep_answers(pdir)
+                if kept:
+                    print(f'-> {kept} answer(s) kept in the B-roll library for later videos')
         else:
             research_inputs(pdir, again=a.again is not None)
     elif a.hunt:
@@ -2788,6 +2851,15 @@ def main():
         sketch(pdir)
     elif a.look:
         look_again(pdir, [x.strip().upper() for x in a.look.split(',') if x.strip()])
+    elif a.turned_down:
+        from . import libraryfirst
+        ids = libraryfirst.turned_down(pdir)
+        if not ids:
+            print('-> no place had its library moments turned down by the judges (nothing to search again)')
+        else:
+            print(f'-> the judges turned the library moments down for {", ".join(ids)}: searching them on the internet now')
+            libraryfirst.mark_turned_down(pdir, ids)
+            search_all(pdir, again=ids)
     else:
         again = a.again if a.again in (None, 'all') else [x.strip().upper() for x in a.again.split(',') if x.strip()]
         search_all(pdir, again=again)

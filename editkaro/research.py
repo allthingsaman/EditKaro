@@ -28,6 +28,7 @@ PER_HELPER = 3                 # subjects in one researcher's input
 LINKS_MAX = 8                  # links a researcher may give for one subject
 SEARCHES_MAX = 4               # YouTube searches it may give for one subject
 POOL_MAX = {'variety': 6, 'exact': 3, 'brief': 2}   # new sources fetched for one subject (the library's are extra)
+LIBRARY_POOL_MAX = 8           # 2.1.0: sources the library first puts in a subject's pool (its best moments for the places)
 LIBRARY_MAX = 4                # sources from the library (mapped for an earlier video) joining a subject's pool
 POOL_WHOLE_MAX_S = 600.0       # a pool source this long or shorter, not mapped yet, is shown whole to the judges
 MAP_SHOWN = 2                  # stretches from the maps among an item's candidates
@@ -293,7 +294,7 @@ def _tools_line(pdir):
             ') | links to YouTube, X posts, GIF and picture pages, other video pages: fetched by code')
 
 
-def subject_block(g):
+def subject_block(g, pdir=None, cov=None, snap=None):
     out = [f"SUBJECT {g['key']}: {' / '.join(g['whos'])}",
            f"  NEEDS (code's guess; change it if you know better): {g['need']}: {len(g['items'])} place(s), "
            f"{sum(float(i.get('dur', 0) or 0) for i in g['items']):.0f} s, "
@@ -306,7 +307,9 @@ def subject_block(g):
     if links:
         out.append("  HIS OWN LINKS (searched anyway; don't give these again): "
                    + ' | '.join(f'{i}: {u}' for i, u in links))
-    from . import assets
+    from . import assets, libraryfirst
+    if cov is not None and libraryfirst.on():         # 2.1.0 (010 phase 3): the library first: what it already has
+        return out + libraryfirst.library_lines(pdir, g, cov, snap)
     ix = assets.index()['assets']
     for aid in library_for(g['names']):
         a, m = ix.get(aid) or {}, load_map(aid)
@@ -318,16 +321,26 @@ def subject_block(g):
 def write_inputs(pdir, again=False):
     """broll/research/research-NN.txt, PER_HELPER subjects each -> [paths]. An input whose subjects haven't changed
     keeps its answer (again: every answer goes)."""
+    from . import libraryfirst
     d = rdir(pdir)
     d.mkdir(parents=True, exist_ok=True)
     subs = subjects(pdir)
+    snap, cov = None, None
+    if libraryfirst.on():                      # 2.1.0 (010 phase 3): the library first
+        libraryfirst.record_subjects(pdir)
+        snap = libraryfirst.Snapshot(Path(pdir).name)
+        cov = libraryfirst.cover(pdir, snap)
+        libraryfirst.write_cover(pdir, snap, cov)
+        subs = [g for g in subs if not cov[g['key']]['covered']]        # a person the library covers: no researcher
+    else:
+        libraryfirst.write_cover(pdir)         # (removes an old file)
     head = _video_lines(pdir) + [_tools_line(pdir)]
     groups = [subs[k:k + PER_HELPER] for k in range(0, len(subs), PER_HELPER)]
     paths = []
     for n, grp in enumerate(groups, 1):
         body = [f'EDITKARO RESEARCH {n} of {len(groups)}: {Path(pdir).name}'] + head + ['']
         for g in grp:
-            body += subject_block(g) + ['']
+            body += subject_block(g, pdir, cov.get(g['key']) if cov else None, snap) + ['']
         body.append(f'WRITE: broll/research/research-{n:02d}.json')
         text = '\n'.join(body) + '\n'
         p, ans = d / f'research-{n:02d}.txt', d / f'research-{n:02d}.json'
@@ -345,8 +358,11 @@ def write_inputs(pdir, again=False):
 
 def load(pdir):
     """{subject key: its answer} from every research-NN.json."""
+    from . import libraryfirst
     out = {}
     for f in sorted(rdir(pdir).glob('research-*.json')):
+        if f.name == libraryfirst.COVER_FILE and not libraryfirst.on():     # 2.1.0: "library_first": false = as before
+            continue
         for s in (load_json(f, {}) or {}).get('subjects') or []:
             if isinstance(s, dict) and s.get('key'):
                 out[s['key']] = s
@@ -446,6 +462,8 @@ def check(pdir, quiet=False):
                 if re.search(r'\b' + re.escape(j) + r'\b', text):
                     notes.append(f'{key}: "{j}" is an editor\'s word; the owner reads "not_found" in his to-do list')
                     break
+    from . import libraryfirst
+    seen |= libraryfirst.skipped_keys(pdir) if libraryfirst.on() else set()   # (no researcher: the library covers it)
     for key in subs:
         if key not in seen and files:
             problems.append(f'subject {key} has no answer (its input names it; its helper must write it)')
@@ -499,14 +517,28 @@ def library_source(aid):
             'video': str(video), 'found': True, 'library': True}
 
 
-def gather(pdir, g, ans, film, notes, quiet=False):
+def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     """The pool of one subject -> (videos, pictures): the library's mapped sources first, then the researcher's links,
     then its YouTube searches (fan edits, scene packs, compilations), at most POOL_MAX new ones."""
     from . import assets, broll
     videos, pictures, seen = [], [], set()
     places = [{**it, 'look_for': list(it.get('look_for') or []) +
                (_str_list(((ans.get('items') or {}).get(it['id']) or {}).get('look_for')) or [])} for it in g['items']]
-    for aid in library_for(g['names'], items=places, playful=playful(pdir)):
+    from . import libraryfirst
+    ids = []
+    if libraryfirst.on():                       # 2.1.0 (010 phase 3): the library's best moments for these places first
+        snap = snap or libraryfirst.Snapshot(Path(pdir).name)
+        names, films = snap.names_for(g)
+        taken, light = set(), playful(pdir)
+        for it in sorted(places, key=lambda x: float(x.get('at', 0) or 0)):
+            top, _gone = snap.rank(it, names, films, light, taken)
+            ids += [c['asset'] for c in top if c['asset'] not in ids]
+            if top and libraryfirst.good(it, top[0]):
+                taken.add((top[0]['asset'], top[0]['a']))
+        ids = ids[:LIBRARY_POOL_MAX]
+    if not ans.get('library_first'):
+        ids += [a for a in library_for(g['names'], items=places, playful=playful(pdir)) if a not in ids]
+    for aid in ids:
         src = library_source(aid)
         if src:
             videos.append(src)
@@ -538,6 +570,8 @@ def gather(pdir, g, ans, film, notes, quiet=False):
                 videos.append({**v, 'found': True, 'for': []})
                 seen.add(v['asset'])
                 new += 1
+    if libraryfirst.on():
+        libraryfirst.tag_sources(g, [v['asset'] for v in videos])
     if not quiet:
         print(f"   {g['key']}: {len(videos)} source(s) in its pool ({len(videos) - new} from the library), "
               f'{len(pictures)} picture(s)', flush=True)
@@ -640,13 +674,15 @@ def _fit(item, title, s, names, playful):
     return sc - (0 if named else 0.5)
 
 
-def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN):
+def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adjust=None):
     """Stretches from the pool's maps that show this subject and fit this place: [candidate] (their note in 'mapped'),
     best first; a stretch already offered to another place of the subject (taken) comes after the fresh ones. An exact
-    scene may also get a stretch that doesn't name them, when two or more of its words match."""
+    scene may also get a stretch that doesn't name them, when two or more of its words match. 2.1.0 (library first):
+    adjust(asset, stretch, item) -> (points, note) or (None, why): the library's own ranking (words, used before,
+    looked at before, gone) laid over the fit; the note goes to the judge."""
     dur = float(item.get('dur', 3.0) or 3.0)
     taken = taken if taken is not None else set()
-    found = []
+    found, notes = [], {}
     for src in pool:
         m = load_map(src['asset'])
         for s in (m or {}).get('stretches') or []:
@@ -654,6 +690,11 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN):
             if sc is None:
                 continue
             key = (src['asset'], s['a'])
+            if adjust and src.get('library'):
+                pts, note = adjust(src['asset'], s, item)
+                if pts is None:
+                    continue
+                sc, notes[key] = sc + pts, note
             found.append((sc - (1.0 if key in taken else 0.0), src, s, key))
     found.sort(key=lambda x: -x[0])
     out = []
@@ -664,8 +705,9 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN):
         out.append({'asset': src['asset'], 'title': src.get('title'), 'official': bool(src.get('official')),
                     'video': src['video'], 'in': round(a, 3), 'out': round(b, 3), 'shot': [s['a'], s['b']], 'at': a,
                     'score': round(sc, 2), 'z': 0.0, 'found': True,
-                    'mapped': f"{s['what']} ({s['mood']}{', ' + s['shot'] if s.get('shot') else ''}; who: {s['who']})",
-                    **({'given': True} if src.get('given') else {})})
+                    'mapped': f"{s['what']} ({s['mood']}{', ' + s['shot'] if s.get('shot') else ''}; who: {s['who']})"
+                              + (f"; from your library: {notes[key]}" if notes.get(key) else ''),
+                    **({'given': True} if src.get('given') else {}), **({'library': True} if src.get('library') else {})})
     return out
 
 

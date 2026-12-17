@@ -1,0 +1,21 @@
+# Related words for the B-roll library's search (EditKaro 2.1.0, the library first). One line is one group: the words
+# in it mean about the same, so a moment described with one is found by a place that asks with another. Hindi and
+# Hinglish are fine. The examples are made up (Ramayan). Add your own; lines starting with # are notes. Single words.
+#
+# A person's name never goes here (names are matched by who is on screen, as whole words, with their other spellings
+# kept in the library). These are for what happens and how it feels.
+pyaar = love = romantic = romance = ishq
+takat = power = strength = powerful = shakti = magic
+ladai = fight = battle = war = yudh = combat = clash
+cute = sweet = smiling = adorable = pyaara = charming
+hasna = laugh = laughing = funny = hasi = comedy
+rona = cry = crying = sad = emotional = tears
+gussa = angry = anger = rage = furious = krodh
+naach = dance = dancing = song = gaana = music
+jungle = forest = van = woods
+samundar = ocean = sea = water = sagar
+pahad = mountain = hill = parvat
+ud = fly = flying = leap = jump = leaps = jumps
+mahal = palace = court = darbar = throne
+aag = fire = burning = flames = blaze
+namaste = greeting = folded = bowing = pranam
