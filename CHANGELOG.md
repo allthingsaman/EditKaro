@@ -22,7 +22,8 @@
   error, a 401/403 or anything unclear never drops one. An hour or more, or long for its kind (a "scene" of 20
   minutes, a fan edit of 30, a GIF of 5), is named as a big download (warn, never block). A link the library already
   knows is not asked again. One look at a page now waits 60 s at most (was 300 s inside the search). Settings
-  `"check_links": false` = as before. Tests: `tests/test_faster_edit.py`.
+  `"check_links": false` = as before. Measured on 22 public links: 82 s one at a time, 24 s. Tests:
+  `tests/test_faster_edit.py`.
 - **3 B-roll downloads at a time** (vision 009, idea 6, `editkaro/downloads.py`). The search, the judges and `--place`
   still ask for each file one by one; just before each such loop the same files are fetched together with the very
   same functions (so the library's cases A-E, the same-video check and "gone" all stay), and each result is kept for
@@ -36,7 +37,8 @@
   a time for the rest of the run, nothing is fetched for 60 s (then 2, then 5 minutes; after that no more waiting), and
   that download is tried once more (`youtube.asks_to_slow_down`, per thread). Each worker opens the library's database
   for itself (WAL, as built for 010). Settings `"downloads_at_once": 3`; `1` = one at a time, exactly as before (the
-  tests run that way unless a test turns it on: `EDITKARO_DOWNLOADS=one`). Tests: `tests/test_faster_edit.py`.
+  tests run that way unless a test turns it on: `EDITKARO_DOWNLOADS=one`). Measured on 20 short public clips (146 MB
+  of small copies): 185 s one at a time, 36 s. Tests: `tests/test_faster_edit.py`.
 - **During an edit, only that video's files** (vision 009, idea 3): his rules already waited for the wrap-up; now fixes
   to EditKaro itself wait too. A bug or a missing feature met while editing is a line in `output/<project>/later.md`
   and one line to him; Claude goes around it with the video's own files. The wrap-up (the studio skill's learning

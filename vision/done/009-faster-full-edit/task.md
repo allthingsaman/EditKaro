@@ -1,7 +1,6 @@
 # 009: A faster full edit
 
-- **Status:** approved (ideas 1, 2, 3, 4, 6), to be built; idea 5 dropped. Plan updated 17 Dec 2026 for what 010, 011
-  and 012 built.
+- **Status:** done (17 Dec 2026; ideas 1, 2, 3, 4 and 6; idea 5 dropped)
 - **Kind:** proposed by Claude
 - **Asked:** 2026-12-15, your question "why is it taking so much time?"
 - **Approved:** 2026-12-17, "yes, approve 009 all ideas except the plain search first": ideas 1, 2, 3, 4 and 6.
@@ -100,7 +99,18 @@ Built 17 Dec 2026 on `develop`, one commit per idea: idea 2 `d1220cd`, idea 3 `b
 - **What came out different from the plan:** the slow part of the build was the effects, not the music bed the plan
   guessed; the storyboard was under a minute, so it was left as it is. The caption check moved before the storyboard
   too. Details: spec.md, "Changes while building".
-- **Waiting:** the download timing for 4 and 6 (about 20 public clips, a few hundred MB, before and after) is done
-  only with your go-ahead.
+- **The download timing of 4 and 6 (17 Dec, your go-ahead):** 20 short public clips (Blender Studio, NASA Goddard,
+  ESA; 1-4 minutes each, 50 minutes in all), each run into its own empty temporary library (yours was not touched;
+  all deleted after). About 300 MB downloaded in all.
+
+  | What | Before | After |
+  |---|---|---|
+  | 6: the 20 small copies (146 MB) | 185 s (one at a time) | 36 s (3 at a time) |
+  | 4: looking at 22 links (the 20 and 2 made-up ones) | 82 s (one at a time) | 24 s (4 at a time) |
+
+  All 20 copies came in both times, and YouTube never asked to slow down. The 2 made-up links were dropped as "This
+  video is unavailable" both times. The copies came in 5 times faster, more than 3 at a time alone explains: part of it
+  may be the internet being quicker during the second run (it ran right after the first), so count on about 3 times
+  faster.
 - Tests: `tests/test_faster_edit.py` (30 tests) and the end-to-end test (a polish build twice). `python run.py test
   --full`: 965 tests OK (17 Dec).
