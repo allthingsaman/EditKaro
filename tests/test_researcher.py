@@ -72,7 +72,8 @@ class Ladder(unittest.TestCase):
             out.sort(key=lambda c: -c['z'])
             return out, moments.strength(out)
 
-        with mock.patch.object(broll, '_video_sources', sources), mock.patch.object(moments, 'candidates', cands), \
+        with mock.patch.object(broll, 'steps_on', lambda: False), \
+                mock.patch.object(broll, '_video_sources', sources), mock.patch.object(moments, 'candidates', cands), \
                 mock.patch.object(assets, 'tmdb_images', lambda *a, **k: []), \
                 mock.patch.object(broll, 'by_quality', lambda c, reorder=True: c), \
                 mock.patch.object(broll, 'gif_candidates', lambda *a, **k: [dict(g) for g in gifs]):

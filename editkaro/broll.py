@@ -484,6 +484,42 @@ def names_without_picture(pdir, plan, timeline=None, words=None):
     return [(n, ts) for n, ts in merged]
 
 
+def need_notes(pdir, plan, problems):
+    """2.1.0 (vision 011 phase 4): writes `need` on every place that wants footage (the planner's own where it wrote
+    one and it is well formed, else made by code from the reader's mark, clip_kind, subject.who and what). A badly
+    formed need of the planner's is a problem. -> [notes]."""
+    from . import searchsteps as ss
+    marks = {}
+    try:
+        from .reader import line_marks
+        marks = line_marks(pdir)
+    except Exception:
+        pass
+    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    made = 0
+    for it in plan.get('items', []):
+        if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('mine'):
+            continue
+        if not (wants_footage(it) or (it.get('subject') or {}).get('type') in ('reviewed_film', 'referenced_film')):
+            continue
+        nd = it.get('need')
+        bad = ss.check_need(nd) if nd is not None and not (isinstance(nd, dict) and nd.get('by') == 'code') else []
+        for b in bad:
+            problems.append(f"{it.get('id', '?')}: {b}")
+        if bad:
+            continue
+        try:
+            n = int(str((it.get('anchor') or {}).get('line', '')).lstrip('Ll'))
+        except ValueError:
+            n = None
+        mark = (marks.get(n) or (None,))[0]
+        need = ss.derive_need(it, film, mark=mark)
+        it['need'] = need
+        made += need['by'] == 'code'
+    return [f'{made} place{"s" if made != 1 else ""} got their need from code (who, doing what, where); the planner\'s '
+            'own wins where it wrote one: python run.py broll ' + pdir.name + ' --steps lists them'] if made else []
+
+
 def check_plan(pdir, quiet=False):
     """Checks plan.json and resolves every anchor to words and a clean time. -> (plan, problems)."""
     plan = merge_parts(pdir) or load_json(pdir / 'plan.json')
@@ -550,9 +586,10 @@ def check_plan(pdir, quiet=False):
             for f in ('emotion', 'describe', 'dur'):
                 if not it.get(f):
                     problems.append(f'{iid}: "{f}" is missing (GIF slot)')
+    notes_need = need_notes(pdir, plan, problems)       # 2.1.0: every place that wants footage has its need
     # two must-have items on top of each other
     ones = sorted((it for it in plan['items'] if it.get('priority') == 1 and 'at' in it), key=lambda x: x['at'])
-    notes = []                                   # (not problems: placing resolves them, the report lists them)
+    notes = list(notes_need)                     # (not problems: placing resolves them, the report lists them)
     for a, b in zip(ones, ones[1:]):
         if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
             notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: the second may not fit")
@@ -604,7 +641,7 @@ def _video_sources(queries, film, notes, per_query=2, name=None, year=None, name
     an official trailer of another film is never a candidate. names (1.2.0): [(name, year)], any of them will do (a
     fan edit names the character or the actor). fan (1.2.0, the ladder's second step): the first hits, official or
     not (fan edits, scene packs; never other creators' reviews or reactions: the search leaves those out)."""
-    from . import assets, moments
+    from . import assets
     out, seen = [], set() if seen is None else seen
     want = names or ([(name, year)] if name else [])
     for q in queries:
@@ -615,23 +652,65 @@ def _video_sources(queries, film, notes, per_query=2, name=None, year=None, name
         hits = named
         kept = hits[:per_query] if fan else [h for h in hits if h['official']][:per_query] or hits[:1]
         for h in kept:
-            if h['id'] in seen:
-                continue
-            seen.add(h['id'])
-            aid = f"yt:{h['id']}"
-            copy = assets.search_copy(h['id'])
-            if not copy:
-                continue
-            fp = moments.fingerprint(copy, assets.library() / 'yt' / h['id'])
-            if fp is None:
-                continue
-            assets.remember(aid, source='youtube', url=f"https://www.youtube.com/watch?v={h['id']}", title=h['title'],
-                            channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"yt/{h['id']}",
-                            licence='studio copyright; used as short review clips' if h['official'] else
-                            'unofficial upload: copyright unclear', film=film)
-            out.append({'asset': aid, 'title': h['title'], 'official': h['official'], 'fp': fp, 'video': str(copy)})
+            src = _fetch_source(h, film, seen)
+            if src:
+                out.append(src)
         notes[-1]['kept'] = len(kept)
     return out
+
+
+def _fetch_source(h, film, seen):
+    """One YouTube result as a source ({'asset', 'title', 'official', 'fp', 'video'}): its small copy fetched and
+    fingerprinted, its record kept. None when it was taken already or the copy could not be made."""
+    from . import assets, moments
+    if h['id'] in seen:
+        return None
+    seen.add(h['id'])
+    aid = f"yt:{h['id']}"
+    copy = assets.search_copy(h['id'])
+    if not copy:
+        return None
+    fp = moments.fingerprint(copy, assets.library() / 'yt' / h['id'])
+    if fp is None:
+        return None
+    assets.remember(aid, source='youtube', url=f"https://www.youtube.com/watch?v={h['id']}", title=h['title'],
+                    channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"yt/{h['id']}",
+                    licence='studio copyright; used as short review clips' if h['official'] else
+                    'unofficial upload: copyright unclear', film=film)
+    return {'asset': aid, 'title': h['title'], 'official': h['official'], 'fp': fp, 'video': str(copy)}
+
+
+def steps_on():
+    """2.1.0 (vision 011): the search goes step by step from the place's need (settings "search_steps")."""
+    return bool(settings().get('search_steps', True))
+
+
+def _step_sources(item, film, notes, need, own, names=(), seen=None):
+    """2.1.0, the search steps (searchsteps.py): YouTube sources for one place. Each step is one search, judged by its
+    titles (how many name everyone who must be seen); it stops at the first step with enough; the results are scored
+    by their titles before anything is downloaded, and only the best few are fetched. -> (sources, run) where run has
+    the steps taken."""
+    from . import assets, searchsteps as ss
+    seen = set() if seen is None else seen
+    before = [t['query'] for t in notes if str(t.get('source')).startswith('youtube')]
+    run = ss.run(need, assets.youtube_search, own=own, names=names, tried_before=before)
+    kept = ss.choose(run['hits'], need)
+    by_q = {}
+    for h in kept:
+        by_q[h['query']] = by_q.get(h['query'], 0) + 1
+    for st in run['steps']:
+        notes.append({'source': 'youtube', 'query': st['query'], 'results': st['results'], 'naming_it': st['naming_all'],
+                      'naming_all': st['naming_all'], 'naming_film': st['naming_film'], 'step': st['step'],
+                      'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
+                      'kept': by_q.get(st['query'], 0)})
+    out = []
+    for h in kept:
+        src = _fetch_source(h, film, seen)
+        if src:
+            src['score'] = h['score']
+            src['why_score'] = ', '.join(h['why'])
+            out.append(src)
+    return out, run
 
 
 def _queries(item, film):
@@ -660,7 +739,18 @@ def search_item(item, film, extra=None):
     subj = item.get('subject') or {}
     name = subj.get('title') or ((film or {}).get('title') if st == 'reviewed_film' else None)
     year = subj.get('year') or ((film or {}).get('year') if st == 'reviewed_film' else None)
-    if st in ('reviewed_film', 'referenced_film'):
+    run = None
+    need = None
+    if steps_on() and (st in ('reviewed_film', 'referenced_film') or (st == 'person' and name
+                                                                      and item.get('kind') in VIDEO_KINDS)):
+        from . import searchsteps as ss
+        need = ss.derive_need(item, film, extra=extra, fresh=False)
+        if not (need.get('must') or ss.film_of(need)[0]):
+            need = None                 # nothing to measure the titles by: the searches as before
+    if need and st in ('reviewed_film', 'referenced_film'):
+        order = own + trailers if st == 'referenced_film' else trailers + own
+        sources, run = _step_sources(item, film, tried, need, order, names=extra.get('names') or ())
+    elif st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources = _video_sources(order[:3], film, tried, name=name, year=year)
     elif st in ('art', 'person'):
@@ -674,7 +764,11 @@ def search_item(item, film, extra=None):
             sources = _video_sources([f"{film.get('title', '')} {film.get('year', '')} official trailer"], film, tried,
                                      name=film.get('title'), year=film.get('year'))
         if st == 'person' and name and item.get('kind') in VIDEO_KINDS:   # footage of the person (an interview ...)
-            sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
+            if need:
+                more, run = _step_sources(item, film, tried, need, own, names=extra.get('names') or ())
+                sources = sources + more
+            else:
+                sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
     elif st in ('place', 'thing'):
         for q in (item.get('search') or [item.get('what', '')])[:1]:
             vids = assets.stock_videos(q)
@@ -721,6 +815,11 @@ def search_item(item, film, extra=None):
     # packs of the character or the actor; still nothing clear -> GIFs; then pictures, then a purple card.
     if status != 'strong' and wants_footage(item) and settings().get('broll_fan_material', True):
         fan_q = fan_queries(item)
+        if run is not None:             # 2.1.0: never the same search again, and the place's cap counts these too
+            from . import searchsteps as ss
+            asked = [t['query'] for t in tried if str(t.get('source')).startswith('youtube')]
+            room = max(0, int(settings().get('search_steps_max', 6) or 6) - len(asked))
+            fan_q = [q for q in fan_q if not ss.near_repeat(q, asked)][:room]
         more = _video_sources(fan_q, film, tried, per_query=FAN_PER_QUERY, names=fan_names(item, film), fan=True,
                               seen={s['asset'] for s in sources}) if fan_q else []
         if more:
@@ -752,7 +851,7 @@ def search_item(item, film, extra=None):
                           'score': 0.0, 'z': 0.0, 'gif': True, 'found': True})
             status = 'weak' if status == 'none' else status
     if status != 'strong' and wants_footage(item):
-        gifs = gif_candidates(item, texts, dur, tried)
+        gifs = other_kind_of_source(item, texts, dur, tried, need)
         if gifs:
             cands = _into_top(cands, gifs[:GIF_SHOWN], given_ids, SHEET_SHOWN, keep_others=2)
             status = 'weak' if status == 'none' else status      # a GIF always goes to the judge: it decides
@@ -783,8 +882,13 @@ def search_item(item, film, extra=None):
         c['c'] = f'C{k}'
         if c['asset'] in given_ids:
             c['given'] = True
-    return {'status': status, 'tried': tried, 'candidates': cands, 'suggest': cands[0]['c'] if cands else None,
-            'loose': loose}
+    out = {'status': status, 'tried': tried, 'candidates': cands, 'suggest': cands[0]['c'] if cands else None,
+           'loose': loose}
+    if run is not None:                         # 2.1.0: the need, the steps taken, and why a place may stay empty
+        from . import searchsteps as ss
+        out['need'], out['steps'] = need, run['steps']
+        out['diagnosis'] = ss.diagnosis(run['steps'], need)
+    return out
 
 
 RANK = {'none': 0, 'weak': 1, 'strong': 2}
@@ -882,6 +986,14 @@ def gif_candidates(item, texts, dur, tried):
                     'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
                     'score': sc, 'z': z, 'gif': True, 'q': {'height': im.get('height')}})
     return out
+
+
+def other_kind_of_source(item, texts, dur, tried, need=None):
+    """The search steps' last step: another kind of source, for a place the videos did not fill (the owner: "if you
+    can't find a video on YouTube, search a high quality GIF"). GIPHY's GIFs today; vision 012 plugs the other GIF
+    sources and the other video sites in here (one list of sources, each stopping early when the judge's sheet has
+    enough good candidates). -> candidates."""
+    return gif_candidates(item, texts, dur, tried)
 
 
 def _length(path):
@@ -1122,7 +1234,8 @@ def search_all(pdir, quiet=False, again=None):
             if x and it['type'] != 'gif_slot':
                 pl = pool_of(x['subject'])
                 extra = {'pool': pl['videos'], 'pictures': pl['pictures'], 'fan_search': x['fan_search'],
-                         'gif_search': x['gif_search'], 'look_for': x['look_for'], 'names': subs[x['subject']]['names'],
+                         'gif_search': x['gif_search'], 'look_for': x['look_for'], 'need': x.get('need'),
+                         'names': subs[x['subject']]['names'],
                          'playful': light, 'taken': taken.setdefault(x['subject'], set())}
             f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
             if extra:
@@ -2177,6 +2290,10 @@ def place(pdir, quiet=False):
         if iid not in reasons and items[iid]['type'] != 'gif_slot':
             tried = ', '.join(sorted({t['source'] for t in (finds.get(iid) or {}).get('tried', [])})) or 'nothing'
             reasons[iid] = f'Nothing found (tried: {tried})'
+    for iid in todo_missing:                    # 2.1.0: what the search steps found out, in plain words
+        why = (finds.get(iid) or {}).get('diagnosis')
+        if why and items[iid]['type'] != 'gif_slot':
+            reasons[iid] = (reasons.get(iid) or 'Nothing found') + f'. Why: {why}'
     # markers for what still needs a picture or a GIF
     for iid in sorted(set(todo_missing + todo_weak), key=lambda i: items[i]['at']):
         it = items[iid]
@@ -2423,6 +2540,32 @@ def research_inputs(pdir, again=False):
     return paths
 
 
+def list_steps(pdir):
+    """2.1.0: `broll <project> --steps`: no search, no download: every place's need and the steps its search would take
+    (the later steps depend on how the first ones do: too broad / too narrow)."""
+    from . import searchsteps as ss
+    plan, problems = check_plan(pdir, quiet=True)
+    for p in problems:
+        print('   PROBLEM ' + p)
+    if not steps_on():
+        print('-> settings "search_steps" is false: the searches are as before 2.1.0 (this list is what they would be)')
+    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    n = 0
+    for it in plan['items']:
+        need = it.get('need')
+        if it.get('dropped') or not isinstance(need, dict) or ss.check_need(need):
+            continue
+        own, trailers = _queries(it, film)
+        st = (it.get('subject') or {}).get('type')
+        order = own + trailers if st != 'reviewed_film' else trailers + own
+        n += 1
+        print(f"{it['id']} {it.get('what') or ''}"[:150])
+        for ln in ss.preview_lines(it, need, own=order):
+            print(ln)
+    print(f'-> {n} place(s) with a need. The search runs at most {int(settings().get("search_steps_max", 6) or 6)} '
+          'steps a place, and stops at the first with enough (2 results naming everyone).')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project', nargs='?')
@@ -2441,6 +2584,8 @@ def main():
     ap.add_argument('--sketch', action='store_true',
                     help='2.1.0: no search: every planned picture as a purple card in its place on V2, for the '
                          'storyboard before B-roll')
+    ap.add_argument('--steps', action='store_true',
+                    help='2.1.0: no search: every place\'s need (who, doing what, where) and the search steps it would take')
     ap.add_argument('--anyway', action='store_true',
                     help='2.1.0: search (or research) before the storyboard before B-roll got his yes')
     a = ap.parse_args()
@@ -2450,7 +2595,7 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    searching = not (a.plan or a.check or a.place or a.look or a.sketch) or (a.research and not a.check)
+    searching = not (a.plan or a.check or a.place or a.look or a.sketch or a.steps) or (a.research and not a.check)
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
         why = gate(pdir)
@@ -2468,6 +2613,8 @@ def main():
         check_plan(pdir)
     elif a.place:
         place(pdir)
+    elif a.steps:
+        list_steps(pdir)
     elif a.sketch:
         from .firstboard import sketch
         sketch(pdir)

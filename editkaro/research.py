@@ -98,12 +98,20 @@ def subject_of(item, film):
     return slug(f'{title} {year or ""}'), f'{title} ({year})' if year else title, [title]
 
 
+def _need_text(it):
+    """2.1.0: the place's need as a line ('exact: Ram + Ravan, the war, in Ramayan (1987)'), '' when it has none yet."""
+    from . import searchsteps
+    nd = it.get('need')
+    return searchsteps.need_line(nd) if isinstance(nd, dict) and not searchsteps.check_need(nd) else ''
+
+
 def _item_line(it):
     kind = {'scene': 'an exact scene', 'vibe': 'a mood'}.get(it.get('clip_kind'), 'a clip')
     say = (it.get('anchor') or {}).get('say', '')
     until = (it.get('until') or {}).get('say')
     out = (f"{it['id']} at {fmt_ts(it.get('at', 0))}, {float(it.get('dur', 0)):.1f} s, {kind}: \"{it.get('what') or ''}\""
            + (f" | also ok: {it['also_ok']}" if it.get('also_ok') else '')
+           + (f" | NEED: {_need_text(it)}" if _need_text(it) else '')
            + (f' | he says: "{say}"' + (f' ... "{until}"' if until else '') if say else ''))
     return out
 
@@ -411,6 +419,13 @@ def check(pdir, quiet=False):
                     problems.append(f'{key} {iid}: "fan_search" is 1-2 phrases of at most {LIMITS["search"]} letters')
                 if x.get('gif_search') and len(str(x['gif_search'])) > LIMITS['gif_search']:
                     problems.append(f'{key} {iid}: "gif_search" is at most {LIMITS["gif_search"]} letters')
+                if x.get('need') is not None:           # 2.1.0: the place's need, sharpened (who, doing what, where)
+                    from .searchsteps import KINDS
+                    nd = x['need']
+                    if not isinstance(nd, dict) or (nd.get('kind') not in (None, *KINDS)) or \
+                            not isinstance(nd.get('must', []), list) or len(nd.get('must') or []) > 4:
+                        problems.append(f'{key} {iid}: "need" is {{"kind": exact|intro|mood, "must": [up to 4 names], '
+                                        '"doing", "in", "nice", "free"}')
                 lf = _str_list(x.get('look_for') or [])
                 if lf is None or len(lf) > 3 or any(len(str(q)) > LIMITS['look_for'] for q in lf):
                     problems.append(f'{key} {iid}: "look_for" is 1-3 descriptions of at most {LIMITS["look_for"]} letters')
@@ -454,7 +469,8 @@ def extras(pdir):
             out[it['id']] = {'subject': g['key'], 'stamp': st,
                              'fan_search': _str_list(x.get('fan_search')) or None,
                              'gif_search': x.get('gif_search') or None,
-                             'look_for': _str_list(x.get('look_for')) or []}
+                             'look_for': _str_list(x.get('look_for')) or [],
+                             'need': x.get('need') if isinstance(x.get('need'), dict) else None}
     return out
 
 

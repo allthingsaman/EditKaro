@@ -75,6 +75,10 @@ DEFAULT_SETTINGS = {
     # 0.7.0
     'storyboard': True,          # an edit with B-roll or finishing touches renders only after you approve its
                                  # storyboard (python run.py storyboard <project>); false = render straight away
+    'search_steps': True,        # 2.1.0 (vision 011): B-roll: every place knows its need (who, doing what, where) and the
+                                 # search goes step by step (specific, one detail more or less, other names, fan words),
+                                 # judged by the titles; false = the searches as before 2.1.0
+    'search_steps_max': 6,       # ... the most YouTube searches one place gets
     # 1.3.0
     'first_storyboard': True,    # 2.1.0: a full edit shows you its main places (where each picture goes, a still of
                                  # you at each) after the plan and before any search (storyboard --first); false = no

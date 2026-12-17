@@ -1,0 +1,49 @@
+# Search words (EditKaro 2.1.0, the search steps). One list per [section]; "key = a | b | c" lines.
+# The examples are made up (Ramayan). Add your own; lines starting with # are notes. A missing line falls back to
+# the built-in words, so nothing breaks if you delete one. Hindi and Hinglish words are fine.
+
+# The word that names what the search is for. First one is used first.
+[scene]
+words = scene | clip | full scene
+
+# How uploaders title footage of a person: fan edits, scene packs, statuses. One is tried per step.
+[fan]
+words = fan edit | scene pack 4k | edit 4k | status | best scenes
+
+# Added when a search brings many results and few name the people (one at a time).
+[broaden]
+words = full scene | official clip | best scene | hd
+
+# Words that make a title fit a kind of need. exact: one event or scene; intro: just the person; mood: a feeling.
+[fit.exact]
+words = scene | clip | fight | war | battle | yudh | scene pack
+[fit.intro]
+words = interview | behind the scenes | bts | making | best scenes | moments | compilation
+[fit.mood]
+words = funny | cute | comedy | romantic | emotional | aesthetic | edit | status
+
+# A mood, and the words titles use for it (also the words a mood search adds).
+[mood]
+funny = funny | comedy | hasya | funny scene
+cute = cute | adorable | sweet moments
+epic = epic | powerful | mass | war
+romantic = romantic | pyaar | love scene
+emotional = emotional | sad | touching
+
+# Other spellings of a name, tried when the first spelling finds too little ("other names"). Hindi too.
+[aliases]
+ram = rama | raam | राम
+ravan = ravana | raavan | रावण
+hanuman = hanumaan | bajrang bali | हनुमान
+sita = seeta | सीता
+lakshman = laxman | लक्ष्मण
+
+# Words that do not change a search (adding or taking them away is not a new search).
+[filler]
+words = video | videos | clip | clips | scene | scenes | hd | full | movie | film | the | of | and | in | 4k
+
+# Words for other sites (the next phase of the B-roll work plugs them in).
+[site.giphy]
+words = reaction | funny | gif
+[site.x]
+words = status | edit

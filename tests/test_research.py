@@ -759,7 +759,8 @@ class ThePoolInTheSearch(Base):
                  'look_for': ['a smiling man in a monkey costume'], 'names': ['Hanuman', 'Dara Singh'], 'playful': True,
                  'taken': set()}
         fan = []
-        with mock.patch.object(broll, '_video_sources', lambda q, *a, **k: fan.append(list(q)) or []), \
+        with mock.patch.object(broll, 'steps_on', lambda: False), \
+                mock.patch.object(broll, '_video_sources', lambda q, *a, **k: fan.append(list(q)) or []), \
                 mock.patch.object(moments, 'candidates', cands), mock.patch.object(assets, 'tmdb_images', lambda *a, **k: []), \
                 mock.patch.object(broll, 'by_quality', lambda c, reorder=True: c), \
                 mock.patch.object(broll, 'gif_candidates', lambda *a, **k: []):

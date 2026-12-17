@@ -264,7 +264,17 @@ def from_search(pdir):
             site = str(t.get('source')).split(' ')[0]
             if not isinstance(res, int):
                 continue
-            if res == 0 or (isinstance(named, int) and named == 0 and res < BROAD):
+            verdict = t.get('verdict')           # 2.1.0 (phase 4): the search steps measured it from the titles
+            if verdict in ('broad', 'narrow', 'enough'):
+                if verdict == 'narrow':
+                    kind, what = 'search_too_narrow', f'{res} results, {t.get("naming_all", named) or 0} naming everyone'
+                elif verdict == 'broad':
+                    kind, what = 'search_too_broad', f'{res} results, {t.get("naming_all", named) or 0} naming everyone'
+                elif kept:
+                    kind, what = 'good', f'{res} results, {t.get("naming_all", named) or 0} naming everyone, {kept} kept'
+                else:
+                    continue
+            elif res == 0 or (isinstance(named, int) and named == 0 and res < BROAD):
                 kind, what = 'search_too_narrow', f'{res} results, {named or 0} naming it'
             elif isinstance(named, int) and named <= 1 and res >= BROAD:
                 kind, what = 'search_too_broad', f'{res} results, {named} naming it'
