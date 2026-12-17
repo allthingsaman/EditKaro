@@ -132,6 +132,8 @@ DEFAULT_SETTINGS = {
     'vertical_broll': 'band',    # a vertical video: a landscape B-roll clip as a band away from the face | "full"
     # 0.9.2 / 0.9.3
     'broll_fan_material': True,  # B-roll: fan art / fan edits when nothing official shows it (the owner's rule)
+    'gif_alongside': True,       # 2.1.0 (vision 012): a short place (5 s or less) or a mood / reaction place gets GIFs
+                                 # beside the YouTube clips in the judge's sheet; false: GIFs only after the videos
     'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed
     # 0.10.0
     'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off

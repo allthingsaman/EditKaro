@@ -25,6 +25,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
 from pathlib import Path
 
 from .common import CACHE, DATA, load_json, save_json, settings
@@ -365,6 +366,10 @@ def piece(vid, a, b, height=1080):
 YT_LINK = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([\w-]{11})')
 X_LINK = re.compile(r'(?:^|//)(?:www\.|mobile\.)?(?:x|twitter)\.com/[^/?#]+/status/(\d+)')
 PICTURE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
+# 2.1.0 (vision 012): sites whose pages show a GIF or a short clip and that no video downloader knows: the page reader
+# opens them first (any other page link goes to the downloader first, then to the page reader)
+GIF_PAGE_SITES = ('tenor.com', 'tumblr.com', 'imgur.com', 'pinterest.com', 'pin.it', 'gfycat.com', 'klipy.com',
+                  'imgflip.com', 'reactiongifs.com', 'gifer.com', 'makeagif.com')
 
 
 def giphy_id(url):
@@ -385,7 +390,8 @@ def giphy_id(url):
 
 
 def link_kind(url):
-    """('youtube', id) | ('x', post id) | ('giphy', id) | ('picture', url) | ('video', url) for a link (the
+    """('youtube', id) | ('x', post id) | ('giphy', id) | ('picture', url) | ('gif', url) | ('page', url) (a page that
+    shows a GIF or a clip: read by the page reader) | ('video', url) for a link (the
     owner's, or 1.5.0 one a researcher found)."""
     url = str(url or '').strip()
     m = YT_LINK.search(url)
@@ -396,8 +402,14 @@ def link_kind(url):
         return 'x', m.group(1)
     if giphy_id(url):
         return 'giphy', giphy_id(url)
-    if urllib.parse.urlparse(url).path.lower().endswith(PICTURE_EXTS):
+    path = urllib.parse.urlparse(url).path.lower()
+    if path.endswith(PICTURE_EXTS):
         return 'picture', url
+    if path.endswith('.gif'):
+        return 'gif', url                       # 2.1.0: a GIF's own file, from any site
+    host = (urllib.parse.urlparse(url).netloc or '').lower()
+    if any(host == h or host.endswith('.' + h) for h in GIF_PAGE_SITES):
+        return 'page', url
     return 'video', url
 
 
@@ -535,6 +547,11 @@ def given_sources(links, notes, found=False):
                          folder=f'x/{key}', licence=f"{whose} (a post on X): copyright unclear", **mark)
                 pictures.append({'id': pid, 'file': str(out), 'title': title, 'licence': 'post on X', **mark})
                 got_p += 1
+        elif kind in ('gif', 'page'):
+            v = web_gif(url, whose, mark)
+            if v:
+                videos.append(v)
+                got_v = 1
         else:
             h = hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]
             folder = library() / 'web' / h
@@ -558,11 +575,245 @@ def given_sources(links, notes, found=False):
                     videos.append({'asset': f'web:{h}', 'title': url, 'official': False, 'fp': fp, 'video': str(path),
                                    **mark})
                     got_v = 1
+                else:                       # 2.1.0: a page the downloader doesn't know: the page reader, like a browser
+                    v = web_gif(url, whose, mark)
+                    if v:
+                        videos.append(v)
+                        got_v = 1
         notes.append({'source': 'a researcher\'s link' if found else 'your link', 'query': url, 'results': got_v + got_p})
         if not got_v + got_p:
             print(f"  {'a researcher' + chr(39) + 's' if found else 'your'} link gave nothing (gone, private, or not a "
                   f'video or a picture), skipped: {url}', flush=True)
     return videos, pictures
+
+
+
+# ---------------------------------------------------------------- 2.1.0 the page reader, GIFs as MP4s (vision 012)
+# One page, opened once, like the share preview of a chat app: it takes the GIF or clip the page itself declares for
+# sharing (og:video, twitter:player:stream, a <video>, a GIF in og:image / twitter:image / <img>). No crawling, no
+# sign-in walls. Built in (urllib and html.parser): nothing to install.
+
+PAGE_UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36')
+PAGE_SECONDS = 20            # a page is read in this long, at most
+PAGE_BYTES = 2_000_000       # ... and only this much of it
+MEDIA_BYTES = 60_000_000     # a GIF or clip bigger than this is left
+GIF_PLAYS = 3                # a short GIF is played up to this many times in its MP4 (the place gets shorter, else)
+SIGN_IN_WORDS = ('login', 'signin', 'sign-in', 'sign_in', 'accounts', 'auth')
+
+
+class _Page(HTMLParser):
+    """What a page says about its pictures: meta tags, <video>/<source>, <img> (with the size it declares)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta, self.videos, self.imgs, self.title = {}, [], [], ''
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        a = {k.lower(): v for k, v in attrs if v is not None}
+        if tag == 'meta':
+            key = (a.get('property') or a.get('name') or '').lower()
+            if key and a.get('content'):
+                self.meta.setdefault(key, []).append(a['content'].strip())
+        elif tag in ('video', 'source') and a.get('src'):
+            if tag == 'video' or 'video' in (a.get('type') or 'video'):
+                self.videos.append(a['src'].strip())
+        elif tag == 'img':
+            src = a.get('data-src') or a.get('src') or ''
+            if not src and a.get('srcset'):
+                src = a['srcset'].split(',')[-1].strip().split(' ')[0]
+            if src:
+                try:
+                    size = int(float(a.get('width') or 0)) * int(float(a.get('height') or 0))
+                except ValueError:
+                    size = 0
+                self.imgs.append((src.strip(), size))
+        elif tag == 'title':
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == 'title':
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title and len(self.title) < 200:
+            self.title += data
+
+
+def _is_clip(u):
+    p = urllib.parse.urlparse(u).path.lower()
+    return p.endswith(('.mp4', '.webm', '.m4v', '.mov'))
+
+
+def parse_page(html, base_url=''):
+    """What a page (its HTML, as text) offers: {'video': url | None, 'gif': url | None, 'title': str, 'site': str}.
+    A clip is the page's own sharing video (og:video, twitter:player:stream) or a <video>; a GIF is a .gif the page
+    shares or shows (the biggest by its declared size). An embed player page (HTML, Flash) is not a clip."""
+    p = _Page()
+    try:
+        p.feed(html or '')
+    except Exception:
+        pass
+    m = p.meta
+
+    def absu(u):
+        u = (u or '').replace('&amp;', '&')
+        return urllib.parse.urljoin(base_url, u) if u else None
+    video = None
+    kinds = ' '.join(m.get('og:video:type', []) + m.get('twitter:player:stream:content_type', [])).lower()
+    htmlish = 'html' in kinds or 'flash' in kinds
+    for key in ('og:video:secure_url', 'og:video:url', 'og:video', 'twitter:player:stream'):
+        for u in m.get(key, []):
+            u = absu(u)
+            if u and _is_clip(u):
+                video = u
+                break
+            if u and not htmlish and key == 'twitter:player:stream' and '/embed' not in u:
+                video = u
+                break
+        if video:
+            break
+    if not video:
+        for u in p.videos:
+            u = absu(u)
+            if u and _is_clip(u):
+                video = u
+                break
+    gif = None
+    for key in ('og:image:secure_url', 'og:image:url', 'og:image', 'twitter:image', 'twitter:image:src'):
+        for u in m.get(key, []):
+            u = absu(u)
+            if u and urllib.parse.urlparse(u).path.lower().endswith('.gif'):
+                gif = u
+                break
+        if gif:
+            break
+    if not gif:
+        gifs = [(absu(u), z) for u, z in p.imgs if urllib.parse.urlparse(u.split('?')[0]).path.lower().endswith('.gif')]
+        gifs = [g for g in gifs if g[0]]
+        if gifs:
+            gif = max(gifs, key=lambda g: g[1])[0]
+    title = ((m.get('og:title') or m.get('twitter:title') or [''])[0] or p.title).strip()
+    site = ((m.get('og:site_name') or [''])[0] or urllib.parse.urlparse(base_url).netloc.replace('www.', '')).strip()
+    return {'video': video, 'gif': gif, 'title': ' '.join(title.split())[:120], 'site': site[:60]}
+
+
+def _page_html(url):
+    """(html text, final address) of one page, read like a browser does (one address, PAGE_SECONDS at most)."""
+    req = urllib.request.Request(url, headers={'User-Agent': PAGE_UA, 'Accept': 'text/html,application/xhtml+xml',
+                                               'Accept-Language': 'en'})
+    with urllib.request.urlopen(req, timeout=PAGE_SECONDS) as r:
+        raw = r.read(PAGE_BYTES)
+        final = r.geturl()
+        charset = r.headers.get_content_charset() or 'utf-8'
+    return raw.decode(charset, errors='replace'), final
+
+
+def page_media(url):
+    """The GIF or clip one page shows: {'url', 'kind': 'video' | 'gif', 'title', 'site', 'page'}, else None (a page
+    that needs a sign-in, shows only a still picture, or can't be read: skipped, with a line saying why in `why`
+    of the last call: `page_media.why`). A clip comes first, then the GIF."""
+    page_media.why = ''
+    try:
+        html, final = _page_html(url)
+    except urllib.error.HTTPError as e:
+        page_media.why = 'it asks for a sign-in' if e.code in (401, 403) else f'the page answered {e.code}'
+        return None
+    except Exception:
+        page_media.why = 'the page could not be read'
+        return None
+    parts = [x for x in urllib.parse.urlparse(final).path.lower().split('/') if x]
+    if any(w in parts[:1] for w in SIGN_IN_WORDS) and final.split('?')[0] != url.split('?')[0]:
+        page_media.why = 'it asks for a sign-in'
+        return None
+    got = parse_page(html, final)
+    pick = ('video', got['video']) if got['video'] else ('gif', got['gif']) if got['gif'] else None
+    if not pick:
+        page_media.why = 'the page shows no GIF or clip (only pictures, or it is built by scripts)'
+        return None
+    return {'url': pick[1], 'kind': pick[0], 'title': got['title'], 'site': got['site'], 'page': url}
+
+
+page_media.why = ''
+
+
+def _media_bytes(url):
+    req = urllib.request.Request(url, headers={'User-Agent': PAGE_UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read(MEDIA_BYTES + 1)
+    if len(data) > MEDIA_BYTES:
+        raise ValueError('too big')
+    return data
+
+
+def gif_to_mp4(src, out, loop_s=12.0, plays=GIF_PLAYS):
+    """Any GIF (or short clip) as an H.264 MP4 Resolve and the judge's sheets can read: the size kept (even sides),
+    no sound, played again up to `plays` times in all until it lasts `loop_s` seconds (a long clip is not repeated).
+    The original stays next to it. -> out, or None."""
+    import math
+    r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(src)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try:
+        once = float((r.stdout or '').strip().splitlines()[0])
+    except (ValueError, IndexError):
+        once = 0.0
+    loops = max(0, min(plays, math.ceil(loop_s / once)) - 1) if once > 0 else 0
+    out = Path(out)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', str(loops), '-i', str(src), '-an',
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
+                    '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', str(out)], check=False)
+    return out if out.exists() and out.stat().st_size > 0 else None
+
+
+def web_gif(url, whose="the owner's link", mark=None):
+    """A GIF (or short clip) from a link, as a video source for given_sources: a direct .gif link as it is, any
+    other link through the page reader. Kept in the library as web/<checksum>/ (gif.mp4, original.*): the same GIF
+    from two sites is one source. -> {'asset', 'title', 'official', 'fp', 'video', 'gif', 'site', ...} or None."""
+    import hashlib
+    from . import moments
+    mark = mark or {}
+    kind, _ = link_kind(url)
+    if kind == 'gif':
+        media = {'url': url, 'kind': 'gif', 'title': '', 'site': urllib.parse.urlparse(url).netloc.replace('www.', ''),
+                 'page': url}
+    else:
+        media = page_media(url)
+        if not media:
+            if page_media.why:
+                print(f'  {url}: {page_media.why}', flush=True)
+            return None
+    try:
+        data = _media_bytes(media['url'])
+    except Exception:
+        return None
+    h = hashlib.sha1(data).hexdigest()[:12]
+    aid, folder = f'web:{h}', library() / 'web' / h
+    mp4 = folder / 'gif.mp4'
+    if not mp4.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        ext = '.gif' if media['kind'] == 'gif' else Path(urllib.parse.urlparse(media['url']).path).suffix or '.mp4'
+        orig = folder / f'original{ext}'
+        orig.write_bytes(data)
+        if not gif_to_mp4(orig, mp4):
+            return None
+    fp = moments.fingerprint(mp4, folder)
+    if fp is None:
+        return None
+    site = media['site'] or 'the web'
+    ix = index()['assets'].get(aid) or {}
+    title = ix.get('title') or f"GIF on {site}: {media['title'] or url}"
+    remember(aid, source='web', url=media['page'] or url, title=title, official=False, folder=f'web/{h}',
+             file=str(mp4.relative_to(library())), height=height_of(mp4),
+             licence=f'{whose} (a GIF or clip on {site}): copyright with its owner, unclear',
+             **({} if ix.get('given') else mark))
+    try:
+        from . import library_files as lf
+        lf.register(mp4, aid, 'gif')
+    except Exception as e:
+        if e.__class__.__name__ == 'NotInTests':
+            raise
+    return {'asset': aid, 'title': title, 'official': False, 'fp': fp, 'video': str(mp4), 'gif': True, 'site': site,
+            **mark}
 
 
 # ---------------------------------------------------------------- pictures

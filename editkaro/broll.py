@@ -832,6 +832,8 @@ def search_item(item, film, extra=None):
     for c in cands:
         src = next(s for s in sources if s['asset'] == c['asset'])
         c['video'] = src['video']
+        if src.get('gif'):                      # 2.1.0: a GIF from a page (the owner's link, a researcher's)
+            c['gif'], c['site'] = True, src.get('site')
     cands = by_quality(cands, reorder=status != 'strong')     # a clear match stays first
     if extra.get('pool'):                                     # 1.5.0: the stretches the maps say fit this place
         from .research import map_candidates
@@ -850,11 +852,13 @@ def search_item(item, film, extra=None):
                           'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
                           'score': 0.0, 'z': 0.0, 'gif': True, 'found': True})
             status = 'weak' if status == 'none' else status
-    if status != 'strong' and wants_footage(item):
+    alongside = gifs_alongside(item, dur, need)
+    if (status != 'strong' or alongside) and wants_footage(item):
         gifs = other_kind_of_source(item, texts, dur, tried, need)
         if gifs:
             cands = _into_top(cands, gifs[:GIF_SHOWN], given_ids, SHEET_SHOWN, keep_others=2)
-            status = 'weak' if status == 'none' else status      # a GIF always goes to the judge: it decides
+            # a GIF always goes to the judge: it decides (2.1.0: also beside a clear clip, for a short or mood place)
+            status = 'weak' if status in ('none', 'strong') else status
     pics, n_given_pics = [], 0
     if stills:
         ranked = moments.still_scores(stills, texts or [item.get('what', '')])
@@ -986,6 +990,22 @@ def gif_candidates(item, texts, dur, tried):
                     'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
                     'score': sc, 'z': z, 'gif': True, 'q': {'height': im.get('height')}})
     return out
+
+
+SHORT_PLACE_S = 5.0        # 2.1.0: a place this short or shorter tries GIFs beside the videos
+
+
+def gifs_alongside(item, dur, need=None):
+    """2.1.0 (vision 012, the owner: "a GIF gives you a feel of video while it contains the size of a photo"): a place
+    of SHORT_PLACE_S or less, or one that asks for a mood or a reaction, gets GIF candidates in the judge's sheet
+    beside the videos, not only after them. An exact scene or event still tries videos first. Settings
+    "gif_alongside": false: only after the videos, as before."""
+    if not settings().get('gif_alongside', True):
+        return False
+    kind = (need or {}).get('kind')
+    if kind == 'exact' or (not kind and item.get('clip_kind') == 'scene'):
+        return False
+    return kind == 'mood' or (not kind and item.get('clip_kind') == 'vibe') or dur <= SHORT_PLACE_S
 
 
 def other_kind_of_source(item, texts, dur, tried, need=None):
@@ -2434,7 +2454,8 @@ def credit_kind(c, a_ix):
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
     if c.get('gif') or str(c.get('asset', '')).startswith('giphy:'):
-        kind = f'a GIF on GIPHY, {"from an official account" if c.get("official") else "NOT official"}'
+        site = c.get('site') or 'GIPHY'
+        kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official"}'
     if c.get('given'):
         return f"THE OWNER'S OWN LINK ({kind})"
     return f'found by the researcher ({kind})' if c.get('found') else kind
