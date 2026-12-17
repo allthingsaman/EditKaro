@@ -101,8 +101,11 @@ class Ladder(unittest.TestCase):
         self.assertEqual(f['status'], 'weak')                     # a GIF always goes to the judge
         self.assertIn('giphy:abc', [c['asset'] for c in f['candidates'][:broll.SHEET_SHOWN]])
         self.assertIn('a GIF on GIPHY', broll._source_kind(f['candidates'][[c['asset'] for c in f['candidates']].index('giphy:abc')]))
-        f, _ = self._search(first_z=4.0, gifs=[gif])              # a clear clip: no GIF asked for
+        with mock.patch.object(broll, 'gifs_alongside', lambda *a, **k: False):
+            f, _ = self._search(first_z=4.0, gifs=[gif])          # a clear clip for a long scene: no GIF asked for
         self.assertNotIn('giphy:abc', [c['asset'] for c in f['candidates']])
+        f, _ = self._search(first_z=4.0, gifs=[gif])              # 2.1.0: a short place: a GIF beside the clear clip
+        self.assertIn('giphy:abc', [c['asset'] for c in f['candidates']])
 
 
 class Giphy(unittest.TestCase):

@@ -47,8 +47,10 @@ Lanka's court, not Ravan falling in the war. **A trim starts and ends on the sub
    candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, how
    strongly it matched (z: 3 or more stands out clearly) and its quality ("1080p, sharp, a mark top-right": soft
    means an old or blown-up picture; a mark is a channel's logo in that corner). Sources come in this order of
-   preference: the owner's own links, official videos, fan edits and scene packs, then **GIFs** ("a GIF on GIPHY":
-   a short loop; fine for a reaction or a well-known moment when no video shows it).
+   preference: the owner's own links, official videos, fan edits and scene packs, then **GIFs** ("a GIF on GIPHY" or on
+   another site, 2.1.0: a short loop; fine for a reaction or a well-known moment; for a short or mood place a GIF may
+   stand next to the videos on the sheet: pick the one that shows the moment better, never one with burnt-in
+   captions or a watermark).
 2. Look at each sheet the file names. Each candidate shows two pictures: the start and the end of its trim. A clip
    that must last longer than its matched moment (the ITEM line says "the clip lasts until these words") shows
    **four pictures across the whole stretch it would play** instead (their source seconds above each one).

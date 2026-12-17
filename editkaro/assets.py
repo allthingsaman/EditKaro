@@ -717,7 +717,7 @@ def page_media(url):
     try:
         html, final = _page_html(url)
     except urllib.error.HTTPError as e:
-        page_media.why = 'it asks for a sign-in' if e.code in (401, 403) else f'the page answered {e.code}'
+        page_media.why = 'the site shows it only with a sign-in, or refuses programs (the answer was %d)' % e.code if e.code in (401, 403) else f'the page answered {e.code}'
         return None
     except Exception:
         page_media.why = 'the page could not be read'

@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **B-roll beyond YouTube, phase 1: the page reader and GIFs as real sources** (vision 012). A link to a page that shows
+  a GIF or a short clip (Tenor, Imgur, a blog) or a `.gif` file gives EditKaro that GIF as an MP4 (`assets.page_media`
+  reads the page's sharing tags and `<video>` / `<img>` tags, one page like a browser; the original stays; the same GIF
+  from two sites is one source), for his links and the researcher's. A place of 5 s or less, or a mood / reaction place,
+  gets GIFs on the judge's sheet beside the YouTube clips, not only after them (exact scenes still videos first).
+  Settings `"gif_alongside": false` = as before. Tests: `tests/test_more_sources.py`.
 The owner's way of working (14 Dec 2026): editing is a matter of taste, so EditKaro asks what it's unsure of in simple
 words, shows where everything goes before anything is searched, and the real pictures before Resolve, and changes
 them by number until he says yes. Built on `develop` before the big test, at his ask ("yes, build the first storyboard

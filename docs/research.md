@@ -1484,3 +1484,26 @@ name alone ("Ram", "Ravan"). Nothing judged a search, so nothing said whether to
 
 **Checked on real YouTube, titles only, no downloads (17 Dec 2026, 10 places of the test video's plan):** see
 vision/pending/011-learning-and-smart-search/task.md, "Result", phase 4.
+
+## 32. GIFs beyond GIPHY: what a program may still use (012 phase 1, 17 Dec 2026)
+
+What is open and closed for finding GIFs and pictures by program (checked 16 Dec 2026, from the spec of task 012):
+
+| Source | Status | Use |
+|---|---|---|
+| GIPHY API | free beta keys, 100 calls an hour each | yes (today) |
+| Tenor API | closed 30 June 2026; its website and media.tenor.com addresses still work | pages, through the page reader |
+| KLIPY | Tenor's successor, free key at partner.klipy.com; whether it stays free is disputed | phase 2, if keyed |
+| Tumblr API | free key, `/tagged` by tag, about 1,000 calls an hour; fans post film scenes as GIF sets | phase 2 |
+| Google Custom Search (images) | closed to new users, ends 1 Jan 2027 | no |
+| Bing Image Search | retired 2025 | no |
+| Brave Search API | image search, needs a card on file | only if wanted later |
+| Reddit API | new keys need approval | no |
+| X API | paid (his X links still work) | no |
+
+**The page reader (phase 1).** Instead of scraping an image search (against its rules, and blocked), one page is
+opened like a share preview: the standard sharing tags (`og:video`, `twitter:player:stream`, `og:image`) and the
+`<video>` and `<img>` tags. Built with `urllib` and `html.parser`, nothing to install. Real check, 17 Dec 2026, five
+pages one at a time: two Tenor pages worked (MP4s of 0.3 and 2 MB), a GIPHY page worked; two Tumblr post pages
+answered 403 (the site refuses programs), so Tumblr stays for the API in phase 2. Imgur was not tried (it could not be
+looked up from here). Animated WebP is not read (ffmpeg's WebP decoder does not play animations).

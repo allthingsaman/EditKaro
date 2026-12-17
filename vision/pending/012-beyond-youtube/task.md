@@ -65,3 +65,21 @@
   says how it would fit.
 
 ## Result
+
+- **Phase 1, the page reader and GIFs as real sources (17 Dec 2026, commits "vision 012 phase 1" and the docs after it):**
+  - **What it does.** A link to a page that shows a GIF or a short clip (a Tenor page, an Imgur page, a blog) or to a
+    `.gif` file now gives EditKaro that GIF, turned into an MP4 Resolve can use (the original is kept beside it). It
+    works for your links and for the researcher's. EditKaro opens that one page like a browser would, reads what the
+    page itself offers for sharing, and downloads one file: no crawling. The same GIF from two sites is one source in
+    the library. A place of 5 seconds or less, or one that asks for a mood or a reaction, now gets GIFs on the judge's
+    sheet next to the YouTube clips, not only after them; an exact scene still tries videos first. Settings
+    `"gif_alongside": false` gives the old order.
+  - **Checked on real pages, one at a time, into a temporary library (yours was not touched; about 6 MB, deleted):**
+    two Tenor pages worked (a 2 MB and a 0.3 MB MP4), a GIPHY page worked; two Tumblr post pages answered 403 (Tumblr
+    refuses programs: the phase 2 API is the way for Tumblr); Imgur could not be looked up from here, so it was not
+    tried (its pages share an `og:video` like Tenor's, so it should work, but this is not proven).
+  - **What came out different:** see spec.md, "Changes while building", phase 1.
+  - **What to watch:** whether a GIF on the sheet beside a clear YouTube clip is chosen when it should be (this makes the
+    judge look at more short places: a little more Claude usage); a page that works in a browser but not here (sign-in
+    or script-built pages are skipped with a line saying why); not done yet: Tumblr, KLIPY, the GIF hunt, other
+    video sites (phases 2-3).

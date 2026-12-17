@@ -212,6 +212,13 @@ Checked 2026-11-17: https://pixabay.com/service/license-summary/ and https://pix
 
 ---
 
+**Update (2.1.0): the page reader.** GIPHY's free keys work now (section 2), and a GIF on any page can be used:
+EditKaro opens **one page, once, like a browser** (or the share preview in a chat app), reads the GIF or clip the page
+itself offers for sharing, and downloads that one file. It never crawls, never signs in, and skips a page that asks for
+a sign-in or refuses programs (Tumblr's post pages do, for now). A GIF of a film is studio material, like a clip: used
+as a short, credited review clip, copyright with its owner, you decide (warn, never block). `credits.md` names the
+site and the page.
+
 ## 5. Content ID and fair use, in plain words
 
 **Content ID** is YouTube's robot. Rights owners (studios, music labels) give YouTube their films, trailers

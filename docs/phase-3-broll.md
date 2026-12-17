@@ -552,6 +552,18 @@ sheet), each kept as an MP4 looped to 12 s; then pictures; then a purple marker.
 account counts as official (`data/official_channels.txt`); the others are "a GIF on GIPHY, not official" in
 `credits.md`, whose description text then says "GIFs via GIPHY". Free key: `keys.json` `"giphy"`.
 
+**GIFs are real sources (2.1.0, vision 012, phase 1).** A short moment rarely needs a video: a GIF has the feel of
+video in the size of a photo. So:
+- **A GIF from any page works.** Give EditKaro a link to a Tenor page, an Imgur page, a blog, or the GIF file itself
+  (`...hanuman.gif`), and it takes the GIF (or the clip the page shows), turns it into an MP4 Resolve can use, and keeps
+  the original next to it. A short GIF is played again up to 3 times in its MP4 (the clip gets shorter, never stretched).
+  The same GIF from two sites is one source. The researcher's GIF links are read the same way.
+- **Short and mood places try GIFs next to the videos.** A place of 5 seconds or less, or one that asks for a mood or
+  a reaction, gets GIFs (GIPHY today) on the judge's sheet beside the YouTube clips, and the judge picks the better
+  one. An exact scene or event still tries videos first. Settings `"gif_alongside": false` = GIFs only after the
+  videos, as before.
+- More GIF sources (Tumblr, KLIPY, a web hunt) and other video sites are the next phases of the same task.
+
 **Quality on the judge's sheet (1.2.0, `editkaro/quality.py`).** Each found video is measured once, on its 360p search
 copy: its best height (YouTube's list of formats), sharp or soft (fine detail against itself at half size; under 0.16:
 an old or blown-up picture), and a channel's logo in a corner (edges that stay put while the picture changes). The line

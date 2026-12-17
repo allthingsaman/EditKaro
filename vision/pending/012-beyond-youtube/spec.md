@@ -155,3 +155,22 @@ That is what the share preview of WhatsApp or X does: one page, not crawling.
 - **Heavy jobs:** none. GIFs are small; Dailymotion and Archive downloads are like YouTube's.
 
 ## Changes while building
+
+### Phase 1 (17 Dec 2026)
+- **Where it lives:** `assets.py` (`page_media`, `parse_page`, `gif_to_mp4`, `web_gif`, link kinds `gif` and `page`),
+  `broll.py` (`gifs_alongside`, the call to `other_kind_of_source`, a GIF's site on the judge's sheet),
+  `library_files.py` (a web GIF is kind `gif`). `other_kind_of_source` is still the place phase 2 plugs the GIF source list
+  into.
+- **Only the sharing tags and the biggest GIF:** a page's clip (`og:video`, `twitter:player:stream`, `<video>`) comes
+  first, then a `.gif` (in `og:image`, `twitter:image` or the biggest `<img>`). An embed player page (HTML) is not a
+  clip. Animated WebP is left out: ffmpeg cannot play animated WebP, so "GIF, WebP or MP4" became "GIF or MP4".
+- **Looping:** the MP4 plays the GIF up to 3 times in all, until 12 s (my reading of "at most twice"); a clip that is
+  long enough is not repeated; the place gets shorter when the GIF is shorter (as GIPHY's already did).
+- **The library id** is `web:<checksum of the downloaded file>` (folder `web/<hash>/`, `gif.mp4` and `original.*`), so
+  the same file from two sites is one source. A page that yt-dlp can read keeps the old id (hash of the link).
+- **Which links go where:** a known GIF site (Tenor, Tumblr, Imgur, Pinterest, Gfycat, KLIPY and a few more) goes to the
+  page reader first; any other page goes to yt-dlp first and to the page reader when yt-dlp gives nothing.
+- **"Alongside":** `need.kind` exact = videos first (even for 5 s places; my reading of "exact events still try videos
+  first"); otherwise 5 s or less, or `need.kind` mood (or, with no need, a `vibe` clip). With a GIF on the sheet a clear
+  clip's status becomes `weak`, so the quick check does not skip the judge. New setting `gif_alongside`.
+- **A 403 is told plainly:** "the site shows it only with a sign-in, or refuses programs" (Tumblr's post pages answer 403).

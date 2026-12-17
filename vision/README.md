@@ -63,7 +63,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 009 | [A faster full edit](pending/009-faster-full-edit/task.md) | proposed by Claude | waiting for yes |
 | 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | building: phases 1-2 done (17 Dec); phases 3-4 approved |
 | 011 | [Learning from every video, and smarter searches](pending/011-learning-and-smart-search/task.md) | default | building: phases 1 and 4 done (17 Dec); phases 2, 3, 5 approved |
-| 012 | [B-roll beyond YouTube: GIFs from anywhere, other video sites](pending/012-beyond-youtube/task.md) | default | approved (all phases) |
+| 012 | [B-roll beyond YouTube: GIFs from anywhere, other video sites](pending/012-beyond-youtube/task.md) | default | building: phase 1 of 3 done (17 Dec) |
 
 Tasks 001-007 come from your review of the benchmark re-edit (15 Dec 2026, project `fresh-test`: lessons a-s). The
 suggested order: 007, 003, 001, 002, 004, 005, 006 (the fixes first, then the biggest gain). 008 and 009 are
