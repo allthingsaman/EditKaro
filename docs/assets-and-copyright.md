@@ -219,6 +219,17 @@ a sign-in or refuses programs (Tumblr's post pages do, for now). A GIF of a film
 as a short, credited review clip, copyright with its owner, you decide (warn, never block). `credits.md` names the
 site and the page.
 
+**Update (2.1.0, phase 2): Tumblr and KLIPY.**
+- **Tumblr** (your free key; its own interface, `/v2/tagged`): fans post film and TV scenes as GIFs there. The GIFs
+  belong to the film's owner and the fan made them: EditKaro marks them fan-made, credits the blog and links the post in
+  `credits.md`, and warns as for any fan edit (you decide). Only public posts found by a tag; nothing is posted or
+  followed.
+- **KLIPY** (your free key): GIFs from its library. `credits.md` says "GIFs via KLIPY". Whether KLIPY stays free is
+  not certain: if it refuses, the key rests a day and the other sources go on.
+- **Not kept for ever:** both services' rules say results are not to be stored beyond use, so the library forgets
+  their GIFs and records after 30 days (a later video fetches them again).
+- **The GIF hunt's pages** are read by the page reader, as above.
+
 ## 5. Content ID and fair use, in plain words
 
 **Content ID** is YouTube's robot. Rights owners (studios, music labels) give YouTube their films, trailers

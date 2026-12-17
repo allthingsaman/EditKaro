@@ -237,6 +237,9 @@ TUMBLR_ANSWER = {'meta': {'status': 200}, 'response': [
     {'type': 'text', 'blog_name': 'ram-fan', 'post_url': 'https://ram-fan.tumblr.test/post/2', 'summary': 'ram bow',
      'body': '<figure data-npf="{&quot;type&quot;:&quot;video&quot;,&quot;provider&quot;:&quot;tumblr&quot;,'
              '&quot;url&quot;:&quot;https://64.media.tumblr.test/v/ram.mp4&quot;}"></figure>'},
+    {'type': 'text', 'blog_name': 'reblog-fan', 'post_url': 'https://r.tumblr.test/post/5', 'body': '<p>x</p>',
+     'trail': [{'content_raw': '<figure data-npf=\'{"type":"video","provider":"tumblr","url":"https://v.tumblr.test/o.mov",'
+                               '"media":{"type":"video/mp4","url":"https://v.tumblr.test/s720/o.mp4"}}\'></figure>'}]},
     {'type': 'text', 'blog_name': 'plain', 'post_url': 'https://plain.tumblr.test/post/3', 'body': '<p>only words</p>'},
     {'type': 'photo', 'blog_name': 'old-style', 'post_url': 'https://old.tumblr.test/post/4', 'summary': 'lanka',
      'photos': [{'original_size': {'url': 'https://64.media.tumblr.test/old/lanka.gif'}}]}]}
@@ -276,8 +279,9 @@ class TumblrAndKlipy(Keyed, unittest.TestCase):
         got = [assets.tumblr_media(p) for p in TUMBLR_ANSWER['response']]
         self.assertEqual(got[0], [('https://64.media.tumblr.test/a/s500x282/sita.gif', 'gif')])   # the avatar is no GIF
         self.assertEqual(got[1], [('https://64.media.tumblr.test/v/ram.mp4', 'video')])
-        self.assertEqual(got[2], [])
-        self.assertEqual(got[3], [('https://64.media.tumblr.test/old/lanka.gif', 'gif')])
+        self.assertEqual(got[2], [('https://v.tumblr.test/s720/o.mp4', 'video')])    # a reblog, single-quoted data-npf
+        self.assertEqual(got[3], [])
+        self.assertEqual(got[4], [('https://64.media.tumblr.test/old/lanka.gif', 'gif')])
 
     def test_tumblr_gives_fan_gifs_credited_to_the_blog_and_forgotten_after_a_while(self):
         import json
@@ -291,7 +295,7 @@ class TumblrAndKlipy(Keyed, unittest.TestCase):
         self.assertEqual(asked[0][0], assets.TUMBLR_API)
         self.assertEqual((asked[0][1]['tag'], asked[0][1]['api_key']), ('ramayan', 'T-KEY'))
         self.assertEqual(len(got), 3)                                # the post with no media is left out
-        self.assertEqual([g['author'] for g in got], ['sita-fan', 'ram-fan', 'old-style'])
+        self.assertEqual([g['author'] for g in got], ['sita-fan', 'ram-fan', 'reblog-fan'])
         g = got[0]
         self.assertTrue(g['fan'] and not g['official'])
         self.assertEqual(g['site'], 'Tumblr')
@@ -302,6 +306,16 @@ class TumblrAndKlipy(Keyed, unittest.TestCase):
         self.assertEqual(rec['url'], 'https://sita-fan.tumblr.test/post/1')
         days = (__import__('datetime').date.fromisoformat(rec['expires']) - __import__('datetime').date.today()).days
         self.assertEqual(days, assets.GIF_DAYS)
+
+    def test_a_long_fan_clip_is_cut_to_its_first_seconds(self):
+        long = self.root / 'long.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=64x48:rate=10:duration=3',
+                        '-pix_fmt', 'yuv420p', str(long)], check=True)
+        out = assets.gif_to_mp4(long, self.root / 'cut.mp4', loop_s=1.0, max_s=1)
+        n = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
+                                  str(out)], capture_output=True, text=True).stdout)
+        self.assertLess(n, 1.5)
+        self.assertEqual(assets.GIF_MAX_S, 30)
 
     def test_tumblr_without_a_key_or_with_a_refused_key(self):
         import urllib.error

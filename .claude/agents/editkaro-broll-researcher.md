@@ -16,6 +16,26 @@ Code does the rest after you: it fetches your links and runs your searches, cuts
 happens in each stretch (who, what, the mood, close or wide), and the judges pick the stretches. You never watch
 video: you choose where to look.
 
+## The GIF hunt (a different input: its first line says "EDITKARO GIF HUNT")
+When your input starts with `EDITKARO GIF HUNT`, you are not researching a subject: you do by web search what the owner
+does by hand, for places where code found nothing (no YouTube clip, no GIF on GIPHY, Tumblr or KLIPY): Google, "<the
+moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF WORDS, what was ALREADY TRIED, and
+**WEB SEARCHES FOR THIS PLACE: n: never more than n** (the video has 10 in all; each costs the owner's Claude usage).
+- Search for pages that show one GIF (or a very short clip) of the moment: `<character> <film> <the moment> gif`,
+  `<actor> <character> gif tenor`, `... gif tumblr`, `... gif imgur`. Use the search results' titles and addresses;
+  do not open pages (code opens them). Fewer searches when the first result is good.
+- Give up to 3 page addresses a place, best first: the page of **one GIF** (tenor.com/view/..., a Tumblr post, an Imgur
+  page, giphy.com/gifs/..., a blog post), never a search page, a tag page or a channel page. Addresses you saw in search
+  results only; none you guess. Never code already tried: YouTube videos, results of the searches in ALREADY TRIED.
+- The same "Never" rules as below (no reviews or reactions, adults only, no logins).
+- Write the file the WRITE line names, one entry for every place of your input:
+```json
+{"places": {"P7": {"searches": 2, "links": [{"url": "https://tenor.com/view/hanuman-bows-AAAA", "what": "Hanuman bowing to Ram, 3 s"}]},
+            "P9": {"searches": 1, "links": []}}}
+```
+  `searches` is the number of web searches you really made (at most the place's number); `links` is `[]` when nothing fits.
+  Reply in at most 2 lines: how many places got links.
+
 ## Read first
 1. Your input file, in full: the kind of video, his rules, the video's mood (the reader), the plan he approved, the
    tools code has, then each SUBJECT with its places (`P7 at 1:02, 4.0 s, an exact scene: "..." | he says: "..."`),

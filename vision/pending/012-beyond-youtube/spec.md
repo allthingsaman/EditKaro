@@ -174,3 +174,29 @@ That is what the share preview of WhatsApp or X does: one page, not crawling.
   first"); otherwise 5 s or less, or `need.kind` mood (or, with no need, a `vibe` clip). With a GIF on the sheet a clear
   clip's status becomes `weak`, so the quick check does not skip the judge. New setting `gif_alongside`.
 - **A 403 is told plainly:** "the site shows it only with a sign-in, or refuses programs" (Tumblr's post pages answer 403).
+
+### Phase 2 (17 Dec 2026)
+- **Where it lives:** `assets.py` (`tumblr`, `klipy`, `tumblr_media`, `_keep_gif`, `_api_json`; `gif_to_mp4(max_s=)`),
+  `broll.py` (`gif_candidates(source=)`, `gif_sources`, `other_kind_of_source`, `tumblr_tags`, `_gif_score`),
+  `gifhunt.py` (new: inputs, check, fetch), `common.py` (three settings), the researcher's helper file (a "GIF hunt"
+  part) and the broll and full-edit skills (step 2b).
+- **Tumblr gives few real GIFs.** The tagged search returns newest posts in the new block format; the media sits in the
+  post's HTML (`<img>` for a GIF, a `data-npf` figure for a Tumblr-hosted video, often in the reblogged part). What is
+  found in practice is mostly short fan videos, not GIF files. They are kept as clips, cut to the first 30 s (a new
+  `max_s` of `gif_to_mp4`), and still marked "GIF on Tumblr" and fan. Up to 3 tags a place (the long words, the
+  character, the actor or film), since a tag is one exact phrase.
+- **KLIPY:** the customer id is the fixed word `editkaro` (its API asks for one); the MP4 copy of the biggest size is
+  used; an entry that is not a gif, clip or meme (an ad) is skipped.
+- **Expiry 30 days** for both (the spec said "as TMDB's"; their exact terms were not found, so a short, safe time).
+- **"Enough good candidates (4)"** = 4 GIFs whose match is above average (z over 0) among those found so far; the next
+  source is then not asked.
+- **The hunt is its own step, not inside the search** (it needs helpers): `broll --hunt`, after the search and before the
+  judges. In the order list `"hunt"` marks where it comes (last; leaving it out switches it off, like `"gif_hunt":
+  false`). An empty place = wants footage and has no clip or GIF (pictures alone count as empty). Exact scenes first,
+  then the shortest, up to 5 places a helper file; the budget (2 each, 10 a video) is fixed by code in the input and
+  checked in the answer (a place's searches over its number, or more than the video's total, is a PROBLEM). No new
+  setting for "2 a place" (a constant).
+- **A page the hunt finds that is not a GIF or clip (a YouTube video) is left out:** code searched YouTube already. Its
+  GIFs replace the place's empty candidates but its pictures stay beside them.
+- **Not built:** Dailymotion and the Archive (phase 3); no real hunt run (the owner's Claude usage); the fresh-test
+  comparison with `output/fresh-test-012/` (the evidence step) was not run: it needs the hunt's helpers.

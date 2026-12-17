@@ -7,6 +7,17 @@
   from two sites is one source), for his links and the researcher's. A place of 5 s or less, or a mood / reaction place,
   gets GIFs on the judge's sheet beside the YouTube clips, not only after them (exact scenes still videos first).
   Settings `"gif_alongside": false` = as before. Tests: `tests/test_more_sources.py`.
+- **B-roll beyond YouTube, phase 2: Tumblr, KLIPY and the GIF hunt** (vision 012). Two more GIF sources with the
+  owner's free keys (keys.json `"tumblr"`, `"klipy"`): Tumblr's fan GIFs and short fan clips by tag as fans write them
+  (`assets.tumblr`, credited to the blog, marked fan, cut to 30 s; its post pages refuse programs, so it goes through its
+  interface) and KLIPY's GIFs (`assets.klipy`); both kept 30 days by their terms. The order is a setting,
+  `"broll_gif_sources"` (default GIPHY, Tumblr, KLIPY, hunt; `["giphy"]` = as before); each source is skipped with its
+  key missing (one line saying how to get it) or when the judge already has 4 good GIFs. The GIF hunt
+  (`python run.py broll <project> --hunt`, `editkaro/gifhunt.py`): for places still empty after every other source, the
+  researcher helpers search the web for "<the moment> gif" pages (at most 2 searches a place, `"gif_hunt_max"` 10 a
+  video; `"gif_hunt": false` = none), code checks their answers (`--hunt --check`), opens each page with the page
+  reader and adds the GIFs to their place with new judge sheets for those places only. Credits name Tumblr blogs and
+  KLIPY. Tests: `tests/test_more_sources.py`.
 The owner's way of working (14 Dec 2026): editing is a matter of taste, so EditKaro asks what it's unsure of in simple
 words, shows where everything goes before anything is searched, and the real pictures before Resolve, and changes
 them by number until he says yes. Built on `develop` before the big test, at his ask ("yes, build the first storyboard

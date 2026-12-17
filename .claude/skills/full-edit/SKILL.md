@@ -207,6 +207,11 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place
    left empty says why on its card and in `todo.md`.
+   **The GIF hunt (2.1.0, vision 012 phase 2):** after the search, before the judges (the broll skill, step 2b):
+   `broll <project> --hunt`; when it writes `broll/hunt/hunt-NN.txt` (places still empty), one
+   `editkaro-broll-researcher` helper per file (all at once: at most 2 web searches a place, 10 a video), `--hunt
+   --check`, `--hunt` again (it fetches the pages and makes new judge sheets). Skipped on "no GIF hunt" (settings
+   `"gif_hunt": false`) and on "quick B-roll".
 2. **Polish:** after 3b the finishing plan exists: only `polish <project> --build` again (it fits the real clips;
    change polish.json only where a clip changed what he sees). Without 3b: the `polish` skill (THE PLAN and the marks
    are in its input too: zooms on punchlines, the plan's

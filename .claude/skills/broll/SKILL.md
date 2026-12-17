@@ -142,6 +142,26 @@ films and shows (the owner, 2026-12-12: "any previous shows or movies of these a
 Adipurush has nothing yet); the pop-up still names the character he talks about. Never a role where the actor plays a
 child, under a glamour line.
 
+## 2b. The GIF hunt (2.1.0, vision 012 phase 2; skip when settings `"gif_hunt": false`, or "hunt" is not in `"broll_gif_sources"`)
+The search (step 2) already tried GIPHY, Tumblr's fan GIFs and KLIPY (each with its key in keys.json; a source without
+its key is skipped with one line: docs/installation.md) in the order of `"broll_gif_sources"`. A place still empty
+after all of that (no clip and no GIF) is the hunt's:
+```
+python run.py broll <project> --hunt
+```
+It says "no place is empty" (nothing more to do), or writes `broll/hunt/hunt-NN.txt` (up to 5 places each: what each needs,
+its GIF words, what was already tried, and **its number of web searches: 2 a place, 10 in all**). Start one
+**`editkaro-broll-researcher`** helper per file, all at once (prompt: "You are the EditKaro B-roll researcher doing a
+GIF hunt. Read .claude/agents/editkaro-broll-researcher.md, the part 'The GIF hunt'. Your input: <path>."). Each writes
+`hunt-NN.json`. Then:
+```
+python run.py broll <project> --hunt --check     # fix the JSON until it prints no PROBLEM
+python run.py broll <project> --hunt             # opens each page like a browser, keeps the GIFs, new judge sheets
+```
+The last command adds each GIF it found to its place and makes new `broll/judge-NN.txt` for those places only (the other
+answers stay): start judges only for the new files. A place the hunt found nothing for keeps its purple card. Never run
+more web searches than the numbers allow: they are the owner's Claude usage.
+
 ## 3. Judge
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.

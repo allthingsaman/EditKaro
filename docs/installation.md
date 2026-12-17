@@ -241,6 +241,18 @@ Setup complete. Open this folder in Claude Code (or another AI coding agent, see
     edit this video: "C:\Users\you\Videos\my video.mp4"
 ```
 
+## Free keys for GIFs (optional)
+EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/keys.json` yourself (Windows:
+`C:\Users\<you>\.cache\editkaro\keys.json`), never into a chat:
+```json
+{"giphy": "...", "tumblr": "...", "klipy": "..."}
+```
+- **Tumblr:** sign in at tumblr.com, open tumblr.com/oauth/apps, "Register application" (any name and a website such as
+  `http://localhost`), and copy the **OAuth consumer key** (the long one) as `"tumblr"`.
+- **KLIPY:** make a partner account at partner.klipy.com, create an app, and copy its API key as `"klipy"`.
+- Without a key that source is skipped, with one line saying so. The order and the web hunt are in `settings.json`
+  (`broll_gif_sources`, `gif_hunt`).
+
 ## Check that it works
 ```bash
 python run.py test --full          # EditKaro's own tests: a tiny drawn video, start to end (about a minute)

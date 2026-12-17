@@ -746,9 +746,10 @@ def _media_bytes(url):
     return data
 
 
-def gif_to_mp4(src, out, loop_s=12.0, plays=GIF_PLAYS):
+def gif_to_mp4(src, out, loop_s=12.0, plays=GIF_PLAYS, max_s=None):
     """Any GIF (or short clip) as an H.264 MP4 Resolve and the judge's sheets can read: the size kept (even sides),
-    no sound, played again up to `plays` times in all until it lasts `loop_s` seconds (a long clip is not repeated).
+    no sound, played again up to `plays` times in all until it lasts `loop_s` seconds (a long clip is not repeated;
+    max_s: a longer one is cut to its first max_s seconds).
     The original stays next to it. -> out, or None."""
     import math
     r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(src)],
@@ -760,6 +761,7 @@ def gif_to_mp4(src, out, loop_s=12.0, plays=GIF_PLAYS):
     loops = max(0, min(plays, math.ceil(loop_s / once)) - 1) if once > 0 else 0
     out = Path(out)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', str(loops), '-i', str(src), '-an',
+                    *(['-t', str(max_s)] if max_s else []),
                     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
                     '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', str(out)], check=False)
     return out if out.exists() and out.stat().st_size > 0 else None
@@ -1050,6 +1052,7 @@ def giphy(query, n=4):
 # files come as MP4. Both: a key that is refused rests like the others. Their terms: credited, and not kept for ever
 # (the library forgets them after GIF_DAYS, as TMDB's are).
 
+GIF_MAX_S = 30               # Tumblr's "GIFs" are often whole fan clips: only the first 30 s are kept
 GIF_DAYS = 30                # Tumblr's and KLIPY's terms: a result is not kept beyond use; the library forgets it after this
 TUMBLR_REST_S = 3600         # a key that is over its hourly limit rests this long (a refused key: a day)
 KLIPY_REST_S = 3600
@@ -1092,15 +1095,16 @@ def tumblr_media(post):
                     break
         for m in re.finditer(r'<(?:video|source)\b[^>]*?src="([^"]+)"', h, re.I):
             u = htmlmod.unescape(m.group(1))
-            if u.lower().split('?')[0].endswith('.mp4'):
+            if u.lower().split('?')[0].endswith(('.mp4', '.mov')):
                 add(u, 'video')
-        for m in re.finditer(r'data-npf="([^"]+)"', h):
+        for m in re.finditer(r'data-npf=(["\'])(.*?)\1', h):          # (either quote: "content" and "content_raw" differ)
             try:
-                d = json.loads(htmlmod.unescape(m.group(1)))
+                d = json.loads(htmlmod.unescape(m.group(2)))
             except ValueError:
                 continue
-            if d.get('type') == 'video' and d.get('provider') == 'tumblr' and d.get('url'):
-                add(d['url'], 'video')
+            if d.get('type') == 'video' and d.get('provider') == 'tumblr':
+                u = (d.get('media') or {}).get('url') or d.get('url')       # its MP4 copy, else the original file
+                add(u, 'video')
     return out
 
 
@@ -1113,7 +1117,7 @@ def _keep_gif(folder, name, src, kind='gif'):
     raw = folder / f'{name}.raw.{"gif" if kind == "gif" else "mp4"}'
     try:
         raw.write_bytes(_media_bytes(src))
-        gif_to_mp4(raw, f, loop_s=GIPHY_LOOP_S)
+        gif_to_mp4(raw, f, loop_s=GIPHY_LOOP_S, max_s=GIF_MAX_S)
     except Exception:
         pass
     raw.unlink(missing_ok=True)

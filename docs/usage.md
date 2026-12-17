@@ -417,7 +417,7 @@ sent.** On Google's free tier, Google may use what it is sent to improve its pro
 footage. Without the key (or `"gemini": false`), the judges write the maps while they look through each source whole.
 The judges choose all the places of one subject together: never the same stretch twice, and varied moments.
 Free keys (optional) go in `~/.cache/editkaro/keys.json`: `{"tmdb": "...", "pexels": "...", "pixabay": "...",
-"giphy": "...", "gemini": "..."}`. Several free keys for one service (1.5.0; from your other accounts): a list in the
+"giphy": "...", "gemini": "...", "tumblr": "...", "klipy": "..."}`. Several free keys for one service (1.5.0; from your other accounts): a list in the
 order to use them, `"gemini": ["...", "...", "..."]`; when one's free limit is used up, it rests (Gemini: until
 Google's new free day; GIPHY: an hour) and the next one is used. The Gemini key (1.5.0): aistudio.google.com, sign in,
 "Get API key" (free); paste it into keys.json yourself, never into the chat (or tell Claude which file on your computer

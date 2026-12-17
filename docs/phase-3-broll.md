@@ -562,7 +562,31 @@ video in the size of a photo. So:
   a reaction, gets GIFs (GIPHY today) on the judge's sheet beside the YouTube clips, and the judge picks the better
   one. An exact scene or event still tries videos first. Settings `"gif_alongside": false` = GIFs only after the
   videos, as before.
-- More GIF sources (Tumblr, KLIPY, a web hunt) and other video sites are the next phases of the same task.
+- Other video sites are the next phase of the same task.
+
+**More GIF sources and the GIF hunt (2.1.0, vision 012, phase 2).** A place the videos did not fill tries these, in the
+order of the setting `"broll_gif_sources"` (default `["giphy", "tumblr", "klipy", "hunt"]`; `["giphy"]` = as before):
+1. **GIPHY**, as before.
+2. **Tumblr's fan GIFs** (`assets.tumblr`, your free Tumblr key in keys.json as `"tumblr"`). EditKaro asks Tumblr's own
+   interface for public posts under a tag, the way fans write it ("hanuman ramayan", "hanuman", the actor, the film:
+   up to 3 tags a place), and keeps the GIFs and short clips in those posts, cut to their first 30 seconds. They are
+   fan-made: marked fan, credited to the blog in `credits.md` ("GIFs from Tumblr blogs: ..."). Tumblr's post pages
+   refuse programs, which is why this goes through its interface and not the page reader.
+3. **KLIPY** (`assets.klipy`, your free KLIPY key as `"klipy"`): the GIF service that took over from Tenor. Its MP4s,
+   credited "GIFs via KLIPY".
+4. **The hunt** (`python run.py broll <project> --hunt`), the last step and the only one that uses Claude: the
+   researcher helpers do by web search what you do by hand ("<the moment> gif", then look through the pages). It is only
+   for a place still empty after everything above (no clip and no GIF; a picture alone counts as empty), at most 2 web
+   searches a place and `"gif_hunt_max"` (10) a video, exact scenes first, then the shortest places. `--hunt` writes
+   `broll/hunt/hunt-NN.txt` (the places, what each needs, what was already tried, its searches); a helper writes
+   `hunt-NN.json` (page addresses, at most 3 a place, no search pages); `--hunt --check` checks the numbers; `--hunt`
+   again opens each page like a browser (the page reader), keeps the GIFs as MP4s, adds them to their place as
+   candidates and makes new judge sheets for those places only. `"gif_hunt": false` (or no `"hunt"` in the order) = no
+   web search.
+
+Each source is skipped when the judge's sheet already has 4 good GIFs (a match above average), and a source without its
+key is skipped with one line saying how to get the key (docs/installation.md). Tumblr's and KLIPY's results are kept
+30 days, then the library forgets them (their terms: not kept for ever), like TMDB's six months.
 
 **Quality on the judge's sheet (1.2.0, `editkaro/quality.py`).** Each found video is measured once, on its 360p search
 copy: its best height (YouTube's list of formats), sharp or soft (fine detail against itself at half size; under 0.16:

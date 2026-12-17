@@ -1507,3 +1507,18 @@ opened like a share preview: the standard sharing tags (`og:video`, `twitter:pla
 pages one at a time: two Tenor pages worked (MP4s of 0.3 and 2 MB), a GIPHY page worked; two Tumblr post pages
 answered 403 (the site refuses programs), so Tumblr stays for the API in phase 2. Imgur was not tried (it could not be
 looked up from here). Animated WebP is not read (ffmpeg's WebP decoder does not play animations).
+
+### Phase 2 (17 Dec 2026): Tumblr, KLIPY and the hunt
+Real check with the owner's free keys, into a temporary library (not his): about 11 calls in all.
+- **KLIPY works on a free key.** `GET api.klipy.com/api/v1/<key>/gifs/search?q=...&per_page=..&customer_id=..` answers
+  `data.data[]` with `file.{hd,md,sm,xs}.{gif,webp,mp4,webm}` (url, width, height, size) and `type` (an ad has another
+  type: skipped). "hanuman" gave 3 good MP4s of 0.3-0.7 MB (Hanuman with Ram, Hanuman meditating), 3-15 s long.
+- **Tumblr's `/v2/tagged` works on the consumer key** (`api_key=`), 20 posts a call, newest first. A tag is one exact
+  phrase: "ramayan gif" and "hanuman gif" gave 0 posts, "ramayan 1987" 2; "hanuman" and "ramayana" gave 20. These
+  posts come as new-style blocks: the media is in the post's HTML (`<img>` for a GIF; for a video a `<figure data-npf>`
+  with the file's address, usually in `trail[]`, the reblogged part). In about 100 posts there was no loose `.gif`
+  (the `.gif` addresses seen were blog header pictures, not part of a post), but 4 of 20 posts under "hanuman" held a
+  Tumblr-hosted fan video (10-40 s, 0.5-17 MB): kept as clips, cut to 30 s. Fan GIF sets are rarer than expected under
+  one broad tag; the character, actor and film tags together (up to 3 a place) are tried.
+- **Not run by me:** the hunt's web searches (the helpers' job, Claude usage); its input and answer files are tested
+  with made-up data.

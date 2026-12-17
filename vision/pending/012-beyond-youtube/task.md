@@ -83,3 +83,28 @@
     judge look at more short places: a little more Claude usage); a page that works in a browser but not here (sign-in
     or script-built pages are skipped with a line saying why); not done yet: Tumblr, KLIPY, the GIF hunt, other
     video sites (phases 2-3).
+
+- **Phase 2, more GIF sources and the GIF hunt (17 Dec 2026, commits "vision 012 phase 2"):**
+  - **What it does.** For a place the videos did not fill, EditKaro now looks for GIFs in this order (you can change it
+    in settings, `"broll_gif_sources"`): GIPHY, then Tumblr's fan GIFs and fan clips (your free Tumblr key), then KLIPY
+    (your free KLIPY key). A source whose key is missing is skipped with one line saying how to get it; a source is
+    skipped when the judge already has 4 good GIFs. Tumblr's are marked fan-made and credited to the blog; KLIPY's say
+    "GIFs via KLIPY". Both are forgotten by the library after 30 days (their rules: not kept for ever).
+  - **The GIF hunt** (`python run.py broll <project> --hunt`), the last step, only for places still empty: it writes a
+    short list (each empty place, what it needs, what was already tried); the researcher helpers search the web for
+    "<the moment> gif" pages (at most 2 searches a place and 10 a video, so little Claude usage), EditKaro checks their
+    answers, opens each page like a browser, keeps the GIFs and makes new judge sheets only for those places.
+    `"gif_hunt": false` = no web search.
+  - **Real check (your free keys, a temporary library, not yours; about 11 calls, 34 MB deleted):** KLIPY works on your
+    free key: "hanuman" gave 3 good GIFs (0.3-0.7 MB MP4s, 3-15 s, 336-498 px high), all of Hanuman with Ram or
+    meditating: usable. Tumblr works on your key but is poorer than hoped: "ramayan gif" and "hanuman gif" give 0 posts
+    (a tag is one exact phrase); "ramayana" and "hanuman" give 20 posts each but no loose GIF files in them (the .gif
+    addresses were blog header pictures); 4 of 20 "hanuman" posts held a fan video hosted on Tumblr (10-40 s,
+    0.5-17 MB). Those are kept as clips cut to 30 s: 3 usable results for "hanuman" (a monster-army fight scene twice,
+    a devotional edit), 0 for "ramayana" before I learnt to read the reblogged part of a post. The hunt's web searches
+    were not run (the helpers' job, Claude usage); its files are tested with made-up data. Over my "about 10 calls":
+    11 (the first Tumblr look needed three tries to learn the answer's shape).
+  - **What came out different:** see spec.md, "Changes while building", phase 2.
+  - **What to watch:** whether Tumblr's fan clips are worth their space (they are often longer than a GIF); the first
+    real hunt (how many pages the helpers find and how many the page reader can open: Tumblr post pages still refuse
+    programs, Tenor and Imgur worked in phase 1); not done: Dailymotion and the Internet Archive (phase 3).
