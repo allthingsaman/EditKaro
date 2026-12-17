@@ -64,7 +64,8 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | phases 1-4 done (17 Dec); phase 5 (search by meaning) waits for your yes |
 | 011 | [Learning from every video, and smarter searches](done/011-learning-and-smart-search/task.md) | default | done (17 Dec 2026, all five phases) |
 | 012 | [B-roll beyond YouTube: GIFs from anywhere, other video sites](done/012-beyond-youtube/task.md) | default | done (17 Dec) |
+| 013 | [A README you can see](pending/013-visual-readme/task.md) | docs | waiting for yes (4 decisions in its spec) |
 
 Tasks 001-007 come from your review of the benchmark re-edit (15 Dec 2026, project `fresh-test`: lessons a-s). The
 suggested order: 007, 003, 001, 002, 004, 005, 006 (the fixes first, then the biggest gain). 008 and 009 are
-Claude's ideas, each waiting for your yes. 010, 011 and 012 are your ideas of 16 Dec 2026 (in phases, one window each).
+Claude's ideas, each waiting for your yes. 010, 011 and 012 are your ideas of 16 Dec 2026 (in phases, one window each). 013 is your idea of 17 Dec 2026, before the next release.
