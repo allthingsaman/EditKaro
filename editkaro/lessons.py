@@ -64,19 +64,22 @@ def tokens(text):
 def steps_of(rule):
     """The steps a rule is for: its stage, else the step of its kind of mistake, else its section."""
     from . import rulefacts
-    if rule.get('stage') in STEPS and rule['stage'] != 'critic':
-        return {rule['stage']}
     kind = rule.get('kind')
-    if kind in rulefacts.KIND_STEP:
-        return {rulefacts.KIND_STEP[kind]}
-    if kind:                                           # a B-roll kind the code does not run (wrong person, mood ...)
-        return {'plan', 'judge'}
-    sec = rule.get('section')
-    if sec == 'Clean cut':
-        return {'cut'}
-    if sec == 'Polish':
-        return {'polish'}
-    return {'plan', 'research', 'judge'}
+    if rule.get('stage') in STEPS and rule['stage'] != 'critic':
+        got = {rule['stage']}
+    elif kind in rulefacts.KIND_STEP:
+        got = {rulefacts.KIND_STEP[kind]}
+    elif kind:                                         # a B-roll kind the code does not run (wrong person, mood ...)
+        got = {'plan', 'judge'}
+    elif rule.get('section') == 'Clean cut':
+        got = {'cut'}
+    elif rule.get('section') == 'Polish':
+        got = {'polish'}
+    else:
+        got = {'plan', 'research', 'judge'}
+    if kind in ('wrong_subject', 'mood_mismatch'):     # the planner chooses, the judge picks: both
+        got |= {'plan', 'judge'}
+    return got
 
 
 def _project_rules(path):
