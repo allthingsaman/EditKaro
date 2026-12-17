@@ -38,7 +38,11 @@ MAX_OFFERS = 5                      # a learning round
 MIN_VIDEOS, MIN_IN_ONE, MIN_PERSON = 2, 3, 2
 VOTES_TO_REVIEW = 2
 BROKE_TO_REVIEW = 2                 # and at least 2 of 3 of the videos it was given to
-SKIP_KINDS = ('good', 'other', 'note_in_resolve')
+COUNTED = ('open', 'skipped')        # a mistake the critic fixed never reached him; one he skipped or left did
+# Not offered: not a mistake (good, other, a note), or a search / place kind: the search steps are run by code, and what
+# worked and failed for a person is kept by the search memory (phase 5) and the library, not by a rule in rules.md.
+SKIP_KINDS = ('good', 'other', 'note_in_resolve', 'search_too_broad', 'search_too_narrow', 'search_wrong_site', 'place_weak',
+              'place_empty')
 ALWAYS = re.compile(r"\b(always|every time|everytime|each time|never|hamesha|har baar|kabhi nahi)\b", re.I)
 
 # What a rule's kind of mistake looks like the other way round: a finding of the second kind, from him, in a video the
@@ -234,7 +238,7 @@ def _offer(kind, reach, fs, type_, subject=None, said=None):
 def patterns(rows):
     """From findings rows (not the test video's until released, nothing marked on purpose): the rules to offer, before
     the filters of what is already a rule or was said no to."""
-    rows = [f for f in rows if f['kind'] not in SKIP_KINDS and f['status'] != 'on purpose']
+    rows = [f for f in rows if f['kind'] not in SKIP_KINDS and f['status'] in COUNTED]      # not fixed, not on purpose
     out, general = [], set()
     by_kind = {}
     for f in rows:

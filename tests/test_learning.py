@@ -298,6 +298,18 @@ class Rules(unittest.TestCase):
         self.find('b', 'good')
         self.assertEqual(self.offered(), [])
 
+    def test_a_mistake_the_critic_fixed_and_the_searches_never_count(self):
+        self.find('a', 'repeat', status='fixed')
+        self.find('b', 'repeat', status='fixed')
+        self.find('a', 'search_too_narrow')
+        self.find('b', 'search_too_narrow')
+        self.find('a', 'place_weak', subjects='["Sita"]')
+        self.find('b', 'place_weak', subjects='["Sita"]')
+        self.assertEqual(self.offered(), [])
+        self.find('a', 'repeat', status='skipped')                 # one he was left with counts
+        self.find('b', 'repeat', status='open')
+        self.assertEqual(len(self.offered()), 1)
+
     def test_a_person_twice_gives_a_person_offer(self):
         self.find('v', 'wrong_subject', subjects='["Hanuman"]', beat=2)
         self.find('v', 'wrong_subject', subjects='["Hanuman"]', beat=7)
@@ -476,6 +488,25 @@ class Rules(unittest.TestCase):
         self.assertEqual([r['num'] for r in got], [3, 2, 1])      # gaming is not this video's; person, kind, every
         self.assertEqual(rulefacts.ORDER[0], 'what you said for this video')
         self.assertIn('the first wins', rulefacts.report())
+
+    def test_the_command_line(self):
+        import io
+        import sys
+        from contextlib import redirect_stdout
+
+        def run(*args):
+            out = io.StringIO()
+            with mock.patch.object(sys, 'argv', ['learn', *args]), redirect_stdout(out):
+                learn.main()
+            return out.getvalue()
+        self.find('a', 'repeat')
+        self.find('b', 'repeat')
+        self.assertIn('1 rule(s) to offer', run('--rules'))
+        self.assertIn('R1 added', run('--rules', '--yes', '1', '--as', 'Never show the same shot twice.'))
+        self.assertIn('Never show the same shot twice.', run('--rules'))
+        self.assertIn('now count', run('--release-test'))
+        self.assertIn('retired', run('--rules', '--retire', '1', '--why', 'it no longer fits'))
+        self.assertIn('it no longer fits', run('--rules'))
 
     def test_a_reach_is_checked(self):
         with self.assertRaises(rulefacts.RuleError):
