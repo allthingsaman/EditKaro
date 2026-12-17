@@ -581,7 +581,7 @@ def _answer(data):
     seen = []
 
     def get(url, params=None, headers=None, timeout=30):
-        seen.append((url, params))
+        seen.append((url, params, headers))
         return json.dumps(data).encode('utf-8')
     get.assert_called = lambda: None        # (the marker the tests use: the stand-in answer is in place)
     get.seen = seen
@@ -596,6 +596,7 @@ class OtherSites(unittest.TestCase):
             got = assets.dailymotion_search('hanuman ram')
         self.assertEqual(get.seen[0][0], 'https://api.dailymotion.com/videos')
         self.assertEqual(get.seen[0][1]['search'], 'hanuman ram')
+        self.assertIn('Chrome', get.seen[0][2]['User-Agent'])        # its API drops many calls from a program's name
         self.assertEqual([g['id'] for g in got], ['x6', 'x1', 'x4'])        # official first; review, 8 s, no length: out
         self.assertTrue(got[0]['official'] and not got[1]['official'])
         self.assertTrue(got[2]['fan'] and not got[1]['fan'])                # "fan edit" in the title
@@ -612,7 +613,7 @@ class OtherSites(unittest.TestCase):
         get = _answer(IA_ANSWER)
         with mock.patch.object(assets, '_get', get):
             got = assets.archive_search('Ramayan Ram')
-        url, params = get.seen[0]
+        url, params, _ = get.seen[0]
         self.assertEqual(url, 'https://archive.org/advancedsearch.php')
         self.assertIn(('q', 'Ramayan AND Ram AND mediatype:movies'), params)
         self.assertIn(('output', 'json'), params)
@@ -624,6 +625,20 @@ class OtherSites(unittest.TestCase):
         self.assertIn('unclear', got[1]['licence'])                          # no licence stated: said so
         self.assertEqual(got[1]['title'], 'Ramayan a small upload')
         self.assertIsNone(got[1]['duration'])
+
+    def test_archive_search_drops_the_year_and_scene_words_then_the_short_words(self):
+        asked = []
+
+        def get(url, params=None, headers=None, timeout=30):
+            q = dict(params)['q']
+            asked.append(q)
+            return json.dumps(IA_ANSWER if len(asked) == 2 else {'response': {'docs': []}}).encode()
+        get.assert_called = lambda: None
+        with mock.patch.object(assets, '_get', get):
+            got = assets.archive_search('Ram Ravan battle scene Ramayan 1987')
+        self.assertEqual(asked, ['Ram AND Ravan AND battle AND Ramayan AND mediatype:movies',
+                                 'Ramayan AND battle AND mediatype:movies'])    # nothing: the two longest words
+        self.assertTrue(got)
 
     def test_an_empty_question_asks_nothing(self):
         get = _answer(IA_ANSWER)
@@ -801,6 +816,7 @@ class TheirFiles(Keyed, unittest.TestCase):
     def test_the_archive_takes_the_first_file_of_an_item(self):
         copy, (piece, off), calls = self.fetch_with('ia', 'ramayan.ep.01')
         self.assertEqual(copy, self.lib / 'ia' / 'ramayan.ep.01' / 'search.mp4')
+        self.assertEqual(calls[0][calls[0].index('-f') + 1], 'b[ext=mp4]/w')        # few copies, none sorted by height
         self.assertEqual(calls[0][calls[0].index('--playlist-items') + 1], '1')
         self.assertEqual(calls[0][-1], 'https://archive.org/details/ramayan.ep.01')
         from editkaro import library_files as lf

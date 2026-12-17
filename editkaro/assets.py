@@ -246,6 +246,8 @@ SITES = {'yt': ('youtube', 'https://www.youtube.com/watch?v={}'),
 SITE_NAMES = {'youtube': 'yt', 'dailymotion': 'dm', 'archive': 'ia'}
 ARCHIVE_MAX_S = 2400           # an Archive item longer than this (or of unknown length and big) is not fetched whole
 ARCHIVE_UNKNOWN_BYTES = 300_000_000
+ARCHIVE_NOISE = {'scene', 'scenes', 'clip', 'clips', 'hd', 'full', 'official', 'trailer', 'video', 'videos', 'movie',
+                 'film', 'best', 'moments', 'song', 'songs'}
 
 
 def site_of(aid):
@@ -287,9 +289,16 @@ def dailymotion_search(query, n=8, max_len=900):
     same filters as YouTube's: other creators' commentary left out unless official; official first."""
     if _no_net_in_tests():
         return []
-    data = json.loads(_get('https://api.dailymotion.com/videos',
-                           {'search': query, 'fields': 'id,title,duration,owner.screenname,url', 'limit': n,
-                            'sort': 'relevance', 'family_filter': 'true'}, timeout=30).decode('utf-8', 'replace'))
+    params = {'search': query, 'fields': 'id,title,duration,owner.screenname,url', 'limit': n, 'sort': 'relevance',
+              'family_filter': 'true'}
+    for attempt in (1, 2, 3, 4):                         # (a browser's name: its API drops 1 in 4 calls from ours)
+        try:
+            data = json.loads(_get('https://api.dailymotion.com/videos', params, {'User-Agent': PAGE_UA}, timeout=30).decode('utf-8', 'replace'))
+            break
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt == 4:
+                raise
+            time.sleep(1.5 * attempt)
     out = []
     for v in data.get('list') or []:
         try:
@@ -318,14 +327,29 @@ def archive_search(query, n=8, max_len=ARCHIVE_MAX_S):
     if _no_net_in_tests():
         return []
     words = [w for w in re.split(r'\s+', re.sub(r'["():\\]', ' ', query or '')) if w and w.upper() not in ('AND', 'OR', 'NOT')]
+    # every word must be in the item, so a long search finds nothing: the year and the words that only describe a scene
+    # go first, and with no answer the two longest words are tried
     if not words:
         return []
-    q = ' AND '.join(words) + ' AND mediatype:movies'
+    plain = [w for w in words if not w.isdigit() and w.lower() not in ARCHIVE_NOISE] or words
+    tries = [plain] + ([sorted(plain, key=len, reverse=True)[:2]] if len(plain) > 2 else [])
+    for ws in tries:
+        docs = _archive_docs(' AND '.join(ws) + ' AND mediatype:movies', n)
+        if docs:
+            break
+    return _archive_hits(docs, max_len)
+
+
+def _archive_docs(q, n):
     fl = ['identifier', 'title', 'creator', 'licenseurl', 'runtime', 'item_size']
     params = [('q', q)] + [('fl[]', f) for f in fl] + [('rows', n), ('output', 'json'), ('sort[]', 'downloads desc')]
     data = json.loads(_get('https://archive.org/advancedsearch.php', params, timeout=30).decode('utf-8', 'replace'))
+    return (data.get('response') or {}).get('docs') or []
+
+
+def _archive_hits(docs, max_len):
     out = []
-    for d in (data.get('response') or {}).get('docs') or []:
+    for d in docs:
         ident = d.get('identifier')
         title = d.get('title') or ''
         if isinstance(title, list):
@@ -388,8 +412,11 @@ def search_copy(vid, site='yt'):
         return None
     folder.mkdir(parents=True, exist_ok=True)
     path.unlink(missing_ok=True)                        # (empty or changed: made again)
-    r = ytdlp('-f', f'bv*[height<={SEARCH_HEIGHT}][vcodec^=avc1]/b[height<={SEARCH_HEIGHT}][vcodec^=avc1]/'
-                    f'bv*[height<={SEARCH_HEIGHT}]/b[height<={SEARCH_HEIGHT}]',
+    fmt = (f'bv*[height<={SEARCH_HEIGHT}][vcodec^=avc1]/b[height<={SEARCH_HEIGHT}][vcodec^=avc1]/'
+           f'bv*[height<={SEARCH_HEIGHT}]/b[height<={SEARCH_HEIGHT}]')
+    if site == 'ia':          # the Archive's copies are few and not sorted by height: its MP4 one, else the smallest
+        fmt = 'b[ext=mp4]/w'
+    r = ytdlp('-f', fmt,
               *(['--playlist-items', '1'] if site == 'ia' else []),
               '-o', str(folder / 'search.%(ext)s'), source_url(site, vid), timeout=900)
     got = sorted(folder.glob('search.*'))

@@ -18,6 +18,18 @@
   video; `"gif_hunt": false` = none), code checks their answers (`--hunt --check`), opens each page with the page
   reader and adds the GIFs to their place with new judge sheets for those places only. Credits name Tumblr blogs and
   KLIPY. Tests: `tests/test_more_sources.py`.
+- **B-roll beyond YouTube, phase 3: other video sites** (vision 012, the last phase). Dailymotion
+  (`assets.dailymotion_search`, its public interface) and the Internet Archive (`assets.archive_search`,
+  `advancedsearch.php`), no keys, searched like YouTube (the same title filters: the title must name the person or the
+  film, no other creators' reviews, official and fan marked) and downloaded with the same tool (a 360p copy to look
+  through, full quality for the used piece; library ids `dm:<id>` and `ia:<identifier>`, folders `dm/` and `ia/`, the
+  library's cases A-E work for them). The order is a setting, `"broll_video_sites"` (default YouTube, Dailymotion,
+  archive; `["youtube"]` = exactly the search before): Dailymotion when YouTube's steps give too few (up to 3 steps), the
+  Archive too for old material (a film or serial from the year 2000 or before, or one the researcher names), and the
+  researcher can say a subject lives on one of them (`"site"` in its answer) so it is asked first. A link of his or the
+  researcher's to either site is fetched too. Credits name the site, the uploader and an Archive item's licence. A
+  site that cannot be reached is skipped with one line. Dailymotion's interface is asked in a browser's name (it
+  drops many calls from a program's). Tests: `tests/test_more_sources.py`.
 The owner's way of working (14 Dec 2026): editing is a matter of taste, so EditKaro asks what it's unsure of in simple
 words, shows where everything goes before anything is searched, and the real pictures before Resolve, and changes
 them by number until he says yes. Built on `develop` before the big test, at his ask ("yes, build the first storyboard

@@ -230,6 +230,17 @@ site and the page.
   their GIFs and records after 30 days (a later video fetches them again).
 - **The GIF hunt's pages** are read by the page reader, as above.
 
+**Update (2.1.0, phase 3): Dailymotion and the Internet Archive.**
+- **Dailymotion** (no key): public videos found with its public interface and downloaded for short review clips, like a
+  YouTube upload. Most are uploads by fans or channels, not the rights owner: `credits.md` says "an upload on Dailymotion:
+  copyright unclear" and names the uploader; an official channel (the list in `data/official_channels.txt`) is official.
+- **The Internet Archive** (no key): old films, serials, public-domain and community uploads. When an item states a
+  licence (for example a Creative Commons one) `credits.md` gives it, with the creator; when it states none it says the
+  copyright is with its owner and unclear. A licence such as "NonCommercial" or "NoDerivatives" can matter for a
+  monetised video: you decide (warn, never block).
+- As for every clip: short pieces, credited, for review and commentary, and you decide. Nothing is posted anywhere and no
+  account is used.
+
 ## 5. Content ID and fair use, in plain words
 
 **Content ID** is YouTube's robot. Rights owners (studios, music labels) give YouTube their films, trailers

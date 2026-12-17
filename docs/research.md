@@ -1497,6 +1497,8 @@ What is open and closed for finding GIFs and pictures by program (checked 16 Dec
 | Tumblr API | free key, `/tagged` by tag, about 1,000 calls an hour; fans post film scenes as GIF sets | phase 2 |
 | Google Custom Search (images) | closed to new users, ends 1 Jan 2027 | no |
 | Bing Image Search | retired 2025 | no |
+| Dailymotion public API | no key; `api.dailymotion.com/videos?search=` answers id, title, length, owner | phase 3 |
+| Internet Archive `advancedsearch.php` | no key; movies by words, with runtime and licence | phase 3 |
 | Brave Search API | image search, needs a card on file | only if wanted later |
 | Reddit API | new keys need approval | no |
 | X API | paid (his X links still work) | no |
@@ -1522,3 +1524,20 @@ Real check with the owner's free keys, into a temporary library (not his): about
   one broad tag; the character, actor and film tags together (up to 3 a place) are tried.
 - **Not run by me:** the hunt's web searches (the helpers' job, Claude usage); its input and answer files are tested
   with made-up data.
+
+### Phase 3 (17 Dec 2026): Dailymotion and the Internet Archive
+Real check, one search at a time and one small download from each site into a temporary library (not his, about 10 MB, deleted).
+- **Dailymotion's public API works with no key** (`GET api.dailymotion.com/videos?search=&fields=id,title,duration,
+  owner.screenname,url&limit=&sort=relevance&family_filter=true`; answers `list[]`, field names with a dot). Three
+  Ramayan searches gave 8, 6 and 6 results, all titled with the serial or its characters ("Ramayan Dialogue Status ...",
+  "Ram Vs Ravan", "Ramanand Sagar Ramayan || ..."), mostly 30 s to 10 min clips. yt-dlp downloaded a 33 s clip (a 3.3 MB
+  360p copy and a 0.4 MB piece). **Its API drops about 1 call in 4 from a program's own name** (connection reset): with
+  a browser's name 8 of 8 worked, so that name is used, with up to 3 retries.
+- **The Internet Archive's `advancedsearch.php` works with no key** (`q=... AND mediatype:movies`, `fl[]=identifier,
+  title,creator,licenseurl,runtime,item_size`, `sort[]=downloads desc`, `output=json`). Every word must be in the item, so
+  "Ram Ravan battle Ramayan 1987" found 2 items: the year and scene words are dropped first and, with no answer, the two
+  longest words are tried. "Ramayan Ravan" gives 19 serial episodes (Ramanand Sagar's, Creative Commons licences stated).
+  `runtime` is missing on many items (then the size decides). yt-dlp reads an item's page (`archive.org/details/<id>`),
+  but its copies have no height in their list and are not small (an episode: 150-200 MB), so the copy is the MP4 one
+  (`b[ext=mp4]/w`) and an item over 40 minutes is left. A short item (a trailer, 83 s) gave a 6 MB copy and a piece
+  of 0.09 MB cut by seconds.

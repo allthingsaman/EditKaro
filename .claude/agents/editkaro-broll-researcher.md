@@ -70,7 +70,12 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
    a direct file address (ending .jpg, .png or .webp). Tie a link to the places it is for (`for`), or `[]` when it
    serves any place of the subject.
 6. **YouTube searches for code** (`searches`, at most 4 a subject): phrases as uploaders title their videos (code
-   keeps the first results that name the person, the character or the film).
+   keeps the first results that name the person, the character or the film). **Other video sites** (2.1.0): code also
+   searches Dailymotion and the Internet Archive (the TOOLS line says which; no keys) when YouTube gives too few. If you
+   learn that a subject's footage mostly lives on one of them (an old TV serial on Dailymotion, an old film or serial
+   on the Archive), say it in `"site"` (`dailymotion` or `archive`; leave it out for YouTube): code asks that site
+   first. You may also give links to a Dailymotion video (dailymotion.com/video/...) or an Archive item
+   (archive.org/details/...): code fetches them like YouTube links.
 7. **Each place** (`items`, only where it helps). Every place line of your input ends with its `NEED` (2.1.0: who must
    be seen, doing what, in which film, exact / intro / mood; the planner's own, or code's guess). The search steps are
    built from it: when it is wrong or thin, write the right one as `"need": {"must": ["Ram", "Ravan"], "in": "Ramayan
@@ -109,6 +114,7 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
 ```
 - `key`: exactly as the SUBJECT line gives it. One entry for every subject of your input.
 - `need`: `variety`, `exact` or `brief`.
+- `site` (optional): `dailymotion` or `archive`, where most of this subject's footage lives (see 6); omit for YouTube.
 - `kind` of a link: `official`, `scene`, `fan_edit`, `compilation`, `bts`, `interview`, `gif`, `picture`, `other`.
 - `what` of a link: what it shows and why it is good (at most 160 letters).
 

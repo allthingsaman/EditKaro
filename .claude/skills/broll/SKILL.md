@@ -108,7 +108,7 @@ For every item, **the ladder** (1.2.0, the owner: "the first option is YouTube o
 anything. Then GIF is an easy way out"): his links (`sources`), official trailers and scenes on YouTube; nothing clear
 yet: fan edits and scene packs of the character or actor (`subject.who`; other creators' reviews and reactions are
 always skipped); still nothing clear: GIFs from GIPHY (with the `giphy` key); then Wikimedia Commons pictures, TMDB
-stills, stock clips; a GIF slot: the owner's meme folder, else GIPHY. 2.1.0 (vision 012): a link to a GIF page (Tenor,
+stills, stock clips (2.1.0, vision 012 phase 3: when YouTube's steps give too few clips naming the person or the film, the search steps go on at Dailymotion, then, for old material (a film or serial from 2000 or before, or one the researcher names with `"site"`), at the Internet Archive; no keys; settings `"broll_video_sites"`, `["youtube"]` = as before; their clips are library sources `dm:<id>` and `ia:<identifier>`, credited with the site and the uploader); a GIF slot: the owner's meme folder, else GIPHY. 2.1.0 (vision 012): a link to a GIF page (Tenor,
 Imgur, a blog) or a `.gif` file is read by the page reader (`assets.page_media`) and kept as an MP4; a place of 5 s or
 less, or a mood / reaction place, gets GIFs on the judge's sheet beside the videos (`"gif_alongside": false` = after). Each source's frames are fingerprinted once (the
 asset library), the best moments found, and each found video's quality measured once (its height, sharp or soft, a

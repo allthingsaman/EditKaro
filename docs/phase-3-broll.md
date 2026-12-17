@@ -562,7 +562,7 @@ video in the size of a photo. So:
   a reaction, gets GIFs (GIPHY today) on the judge's sheet beside the YouTube clips, and the judge picks the better
   one. An exact scene or event still tries videos first. Settings `"gif_alongside": false` = GIFs only after the
   videos, as before.
-- Other video sites are the next phase of the same task.
+- Other video sites: see the part below (phase 3).
 
 **More GIF sources and the GIF hunt (2.1.0, vision 012, phase 2).** A place the videos did not fill tries these, in the
 order of the setting `"broll_gif_sources"` (default `["giphy", "tumblr", "klipy", "hunt"]`; `["giphy"]` = as before):
@@ -588,6 +588,31 @@ Each source is skipped when the judge's sheet already has 4 good GIFs (a match a
 key is skipped with one line saying how to get the key (docs/installation.md). Tumblr's and KLIPY's results are kept
 30 days, then the library forgets them (their terms: not kept for ever), like TMDB's six months.
 
+**Other video sites (2.1.0, vision 012, phase 3).** YouTube is not the only place with footage: old TV serials are often
+on Dailymotion, and the Internet Archive has old films, serials and public-domain or community uploads. Neither needs a
+key. They are searched in the order of the setting `"broll_video_sites"` (default `["youtube", "dailymotion",
+"archive"]`; `["youtube"]` = exactly the search before 2.1.0):
+1. **YouTube**, as before (the search steps of 011).
+2. **Dailymotion** (`assets.dailymotion_search`, its public interface): when YouTube's steps gave too few clips naming the
+   person or the film (the steps' own "enough" test), up to 3 more search steps there. For a TV serial the researcher
+   says lives there (the subject's `"site": "dailymotion"` in its answer), Dailymotion is asked first and YouTube only
+   when it gave too few.
+3. **The Internet Archive** (`assets.archive_search`, `advancedsearch.php`, movies): for old material, meaning a film or
+   serial from the year 2000 or before, or one the researcher names (`"site": "archive"`), and only when the sites before
+   it gave too few. Items longer than 40 minutes are left (their copies are big); an item of unknown length is left
+   when it is over 300 MB.
+
+Their results are filtered like YouTube's: the title must name the person or the film (and no other year), other
+creators' reviews and reactions are left out unless official, fan edits are marked fan. They are downloaded with the
+same tool as YouTube (yt-dlp): a small copy to look through, full quality only for the piece that is used. The library
+knows them as `dm:<id>` (folder `dm/<id>/`) and `ia:<identifier>` (folder `ia/<identifier>/`), and everything the
+library does for a YouTube source works for them (what was learned stays when the files are deleted, a deleted copy is
+fetched again, a video the site says is gone is not asked again for 30 days). A link of yours or the researcher's to
+a Dailymotion video or an Archive item is fetched the same way. `credits.md` names the site, the uploader (the
+Dailymotion owner, the Archive's creator) and, for an Archive item that states one, its licence; the description part says
+"Some clips from Dailymotion: ..." and "Some clips from the Internet Archive: ...". A site that cannot be reached is
+skipped with one line, and the search goes on. Notes: the Archive's copies come as they were uploaded (an episode is
+about 150-200 MB), so an old serial's first fetch is slower than a YouTube one.
 **Quality on the judge's sheet (1.2.0, `editkaro/quality.py`).** Each found video is measured once, on its 360p search
 copy: its best height (YouTube's list of formats), sharp or soft (fine detail against itself at half size; under 0.16:
 an old or blown-up picture), and a channel's logo in a corner (edges that stay put while the picture changes). The line
