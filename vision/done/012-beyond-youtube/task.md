@@ -1,13 +1,13 @@
 # 012: B-roll beyond YouTube: GIFs from anywhere, and other video sites
 
-- **Status:** approved (all three phases)
+- **Status:** done (17 Dec 2026, all three phases)
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message after approving 011
 - **Approved:** 2026-12-16, "yes, approve 012 all three phases". Suggested: build it right after 011's phase 4
   (the search steps).
 - **Spec:** [spec.md](spec.md)
-- **Fits into:** [011](../011-learning-and-smart-search/task.md)'s search steps (step 6, "another kind of source") and
-  [010](../010-broll-library/task.md)'s library
+- **Fits into:** [011](../../pending/011-learning-and-smart-search/task.md)'s search steps (step 6, "another kind of source") and
+  [010](../../pending/010-broll-library/task.md)'s library
 
 ## What you want
 "I want a broader search mind, not only search on YouTube."
@@ -108,3 +108,33 @@
   - **What to watch:** whether Tumblr's fan clips are worth their space (they are often longer than a GIF); the first
     real hunt (how many pages the helpers find and how many the page reader can open: Tumblr post pages still refuse
     programs, Tenor and Imgur worked in phase 1); not done: Dailymotion and the Internet Archive (phase 3).
+
+- **Phase 3, other video sites (17 Dec 2026, commits "vision 012 phase 3"):**
+  - **What it does.** EditKaro now also looks for clips on Dailymotion and the Internet Archive, with no key. YouTube is
+    still first. When YouTube's search steps give too few clips naming the person or the film, up to 3 more steps run
+    on Dailymotion; for an old film or serial (from the year 2000 or before, or one the researcher says lives there) the
+    Archive follows. The researcher can write `"site": "dailymotion"` or `"archive"` for a subject, and that site is
+    asked first (an old TV serial). The same title rules as YouTube (the title must name the person or the film, no
+    other creators' reviews, fan edits marked fan). A clip is downloaded the same way (a small 360p copy to look
+    through, full quality only for the piece used) and is a library source like any other (`dm:<id>`, `ia:<identifier>`:
+    what was learned stays when the files are deleted, a deleted copy is fetched again). A link of yours to a
+    Dailymotion video or an Archive item works too. `credits.md` names the site, the uploader and an Archive item's
+    licence when it states one. `"broll_video_sites": ["youtube"]` = exactly today's search.
+  - **Real check (temporary library, not yours; about 10 MB, deleted):**
+    - **Dailymotion:** 3 Ramayan searches gave 8, 6 and 6 results, every one titled with the serial or its characters
+      (clips of 30 s to 10 min, many from "TILAK" and "Bhakti Sagar Tv"). yt-dlp downloaded a 33 s clip (3.3 MB copy,
+      0.4 MB piece). Its interface drops about 1 call in 4 when asked in a program's name: with a browser's name 10 of
+      10 worked.
+    - **Internet Archive:** "Ramayan Ravan" gives 19 serial episodes (Ramanand Sagar's, Creative Commons licences
+      stated); the long search "Ram Ravan battle Ramayan 1987" gave 2 items (1 naming), "Ramayan 1987 Sagar" 1 (the
+      first episode, 34 min). A short item (an 83 s trailer) downloaded: 6 MB copy, 0.09 MB piece. A whole Ramayan
+      episode I did not fetch (the list shows a 204 MB MP4): its first fetch will be slow.
+  - **What came out different:** see spec.md, "Changes while building", phase 3.
+  - **What to watch:** how often Dailymotion's clips (fan uploads, many with a channel's logo) are chosen over
+    YouTube's; the Archive's episode copies are 150-200 MB each, so an old serial's first fetch takes minutes (they are
+    left when over 40 minutes); whether the real test video's serial scenes are found on Dailymotion when YouTube gives
+    too few. Not done (not in the task): Brave's image search, X and Reddit, the fresh-test comparison.
+
+**Task 012 in one line:** GIFs from any page (the page reader), GIPHY, Tumblr and KLIPY as ordered GIF sources, a GIF
+hunt by the researchers for places still empty, and Dailymotion and the Internet Archive as video sites, all with a way
+back in settings (`broll_gif_sources`, `gif_hunt`, `gif_alongside`, `broll_video_sites`).

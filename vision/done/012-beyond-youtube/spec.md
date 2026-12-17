@@ -200,3 +200,32 @@ That is what the share preview of WhatsApp or X does: one page, not crawling.
   GIFs replace the place's empty candidates but its pictures stay beside them.
 - **Not built:** Dailymotion and the Archive (phase 3); no real hunt run (the owner's Claude usage); the fresh-test
   comparison with `output/fresh-test-012/` (the evidence step) was not run: it needs the hunt's helpers.
+
+### Phase 3 (17 Dec 2026)
+- **Where it lives:** `assets.py` (`dailymotion_search`, `archive_search`, `SITES`, `site_of`, `source_url`; `search_copy`,
+  `piece` and the link reader take a `site`), `broll.py` (`video_sites`, `_site_search`, `_site_wanted`, `_step_sources`
+  runs the sites in order, `_fetch_source`, credits), `research.py` (the subject's `"site"`, the TOOLS line),
+  `library_files.py` (`web_length(url=)`, `check`, `keep`), `common.py` (the setting).
+- **Both public APIs were checked live first** (the spec had not confirmed them): Dailymotion
+  `api.dailymotion.com/videos` answers `list[]` with dotted field names (`owner.screenname`); the Archive's
+  `advancedsearch.php` answers `response.docs[]`; `runtime` is missing on many items and `licenseurl` is often there.
+- **Dailymotion has no "verified" field** I could read, so an official upload is only one from `official_channels.txt`.
+- **YouTube is always searched.** The spec's order is a list; if the owner's list leaves YouTube out it is put first
+  anyway (the search steps were built on it). The way back is `["youtube"]`.
+- **"Too few" = the steps' own "enough" verdict** (011's `ENOUGH` titles naming everyone who must be seen), over YouTube
+  and the sites before. A site after the first takes at most 3 steps (`OTHER_SITE_STEPS`), not 6.
+- **"Old material" for the Archive** = the film's year is 2000 or before, or the researcher wrote `"site": "archive"`.
+  A film with no year does not go to the Archive (my choice: it would only add noise).
+- **The Archive's search needs care:** every word must be in the item, so the year and scene words (battle, clip, hd)
+  are dropped from the question, and with no answer the two longest words are tried. Items over 40 minutes are left (a
+  copy is the item's own MP4, 150-200 MB, not a small one); an item with no runtime is left when over 300 MB. The format
+  is `b[ext=mp4]/w` (its copies have no height in yt-dlp's list) and only the item's first file is taken.
+- **Dailymotion is asked in a browser's name** with up to 4 tries: its interface dropped about 1 call in 4 from a
+  program's name. A site that cannot be reached is skipped with one line; YouTube's failing still stops, as before.
+- **The researcher's part is small:** the input's TOOLS line names the sites in use, and the answer may carry a subject's
+  `"site"`; its searches and links already reach the sites (a link to either site is fetched; its `searches` stay
+  YouTube phrases, since they are run through the YouTube search for the pool). No new helper.
+- **Tests never use the internet:** a site search answers nothing in the tests unless the test puts its own stand-in
+  answer in place of `_get`.
+- **Not built:** nothing beyond the task; the fresh-test comparison (the evidence step) was not run, as in phase 2.
+
