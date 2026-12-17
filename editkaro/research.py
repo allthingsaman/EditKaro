@@ -234,14 +234,17 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
     maps fit this video's places best first (items: the subject's places; the focused test, 13 Dec 2026: ranked by
     how often they name the person, long compilations pushed out the one scene that had every moment), then the ones
     naming the subject most."""
-    from . import assets, library
+    from . import assets, library, library_files as lf
     got = []
     lib = assets.library()
     for aid, a in library.mapped():
         if not a.get('folder') or aid.startswith(('giphy:', 'wikimedia:', 'tmdb:')):
             continue
-        if not (lib / a['folder']).is_dir():       # 010 phase 1: as before (its map was in that folder); fetching a
-            continue                               # deleted source again comes with phase 2
+        if not aid.startswith('yt:') and not (lib / a['folder']).is_dir():
+            continue                               # (a link's video: its files are all there is)
+        if aid.startswith('yt:') and not (lib / a['folder']).is_dir() and lf.skip_gone(aid):
+            continue                               # 010 phase 2: a deleted YouTube source is fetched again when a place
+                                                   # needs it (case D); not one the site said is gone
         m = load_map(aid)
         if not m:
             continue
@@ -464,6 +467,8 @@ def library_source(aid):
     from . import assets, gemini, moments
     a = assets.asset(aid)
     video = gemini.video_file(aid)
+    if not video and aid.startswith('yt:') and a.get('folder'):
+        video = assets.search_copy(aid[3:])      # 010 phase 2: the 360p copy was deleted: fetched again (cases C, D)
     if not video or not a.get('folder'):
         return None
     fp = moments.fingerprint(video, assets.library() / a['folder'])

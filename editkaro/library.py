@@ -6,6 +6,10 @@ online, kept in one database for every later video.
                                           reads them: the way back)
     python run.py library --move --dry    what the move from the JSON files brings in, compared (writes nothing)
     python run.py library --move          bring index.json and the maps in again (after an older EditKaro changed them)
+    python run.py library --check [--deep]   which files are missing, unknown or damaged (phase 2: library_files.py)
+    python run.py library --space         the space by kind, and the 20 biggest sources
+    python run.py library --clean [--yes] what could be deleted to free space (--yes: delete it; never a record)
+    python run.py library --keep <source> never delete this source's files (--unkeep undoes it)
 
 What is kept: each source's record (where it came from, its title, licence, height, quality ...), the moments mapped
 inside it (seconds, who, what happens, the mood, close or wide: its map), its shots, and where each project used it.
@@ -34,13 +38,14 @@ import os
 import re
 import shutil
 import sqlite3
+import sys
 from collections import Counter
 from pathlib import Path
 
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 2
+SCHEMA = 3
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -72,11 +77,31 @@ CREATE TABLE IF NOT EXISTS sources (
     status TEXT NOT NULL DEFAULT 'ok',   -- 'ok' | 'gone' | 'replaced' (phase 2)
     gone_why TEXT,
     replaced_by TEXT,
+    gone_checked TEXT,                   -- the day the site was last asked (a gone video is asked again after 30 days)
+    kept INTEGER NOT NULL DEFAULT 0,     -- `library --keep`: its files are never deleted by `library --clean`
     shots TEXT,                          -- [[start, end], ...] from frames.json: kept when the files go
     shots_fps REAL,
     data TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS sources_platform ON sources(platform);
+-- 010 phase 2: the copies on this computer. Their own life: a file that goes only gets present = 0, never a deleted
+-- record. checksum is BLAKE2b (Python's own); start_s / end_s are a piece's stretch of its source.
+CREATE TABLE IF NOT EXISTS files (
+    id INTEGER PRIMARY KEY,
+    source TEXT REFERENCES sources(id) ON DELETE CASCADE,   -- empty: a file nobody knows
+    kind TEXT NOT NULL,                  -- search (360p), piece, video, gif, picture, stock, frames, map, sheet, other
+    path TEXT NOT NULL UNIQUE,           -- inside the downloads folder, with / slashes
+    start_s REAL,
+    end_s REAL,
+    height INTEGER,
+    duration REAL,
+    bytes INTEGER,
+    checksum TEXT,
+    present INTEGER NOT NULL DEFAULT 1,
+    verified TEXT,                       -- the day it was last read and found whole
+    made TEXT
+);
+CREATE INDEX IF NOT EXISTS files_source ON files(source, kind);
 -- a stretch worth using inside a source (its map). A newer map of a source keeps the old stretches (latest = 0).
 CREATE TABLE IF NOT EXISTS moments (
     id INTEGER PRIMARY KEY,
@@ -211,6 +236,10 @@ def db_path(lib=None):
 
 def _schema(con):
     con.executescript(TABLES)
+    have = {r[1] for r in con.execute('PRAGMA table_info(sources)')}      # a database of phase 1 (schema 2) gets the new
+    for name, ddl in (('gone_checked', 'TEXT'), ('kept', 'INTEGER NOT NULL DEFAULT 0')):    # columns of phase 2
+        if name not in have:
+            con.execute(f'ALTER TABLE sources ADD COLUMN {name} {ddl}')
     con.execute(f'PRAGMA user_version = {SCHEMA}')
 
 
@@ -773,7 +802,18 @@ def main():
     ap.add_argument('--to-json', action='store_true', help='write index.json and the maps from the database')
     ap.add_argument('--move', action='store_true', help='bring index.json and the maps in (again)')
     ap.add_argument('--dry', action='store_true', help='with --move: only show what would come in, compared')
+    ap.add_argument('--check', action='store_true', help='which files are missing, unknown or damaged (phase 2)')
+    ap.add_argument('--deep', action='store_true', help='with --check: read every checksum again')
+    ap.add_argument('--space', action='store_true', help='the space by kind and the 20 biggest sources')
+    ap.add_argument('--clean', action='store_true', help='what could be deleted to free space (deletes nothing)')
+    ap.add_argument('--yes', action='store_true', help='with --clean: delete that list (the owner said yes)')
+    ap.add_argument('--keep', metavar='SOURCE', help='never delete this source\'s files')
+    ap.add_argument('--unkeep', metavar='SOURCE', help='undo --keep')
     a = ap.parse_args()
+    if a.check or a.space or a.clean or a.keep or a.unkeep:
+        from . import library_files
+        library_files.main(sys.argv[1:])
+        return
     if a.move and a.dry:
         n, problems, files = dry_run()
         print('-> the move, tried on a copy in memory (nothing written):')

@@ -248,18 +248,26 @@ def channel_of(vid):
 
 
 def search_copy(vid):
-    """A small (360p) copy of a YouTube video for searching inside it: its path, or None."""
+    """A small (360p) copy of a YouTube video for searching inside it: its path, or None. 010 phase 2: a copy that was
+    deleted is fetched again (case C/D); a video the site says is gone is not asked again for 30 days (case E); a copy
+    fetched again whose length is not the saved one marks the moments "times may be off"."""
+    from . import library_files as lf
     folder = library() / 'yt' / vid
     path = folder / 'search.mp4'
-    if path.exists():
+    if path.exists() and lf.quick_ok(path):
         return path
+    aid = f'yt:{vid}'
+    if lf.skip_gone(aid):
+        return None
     folder.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)                        # (empty or changed: made again)
     r = ytdlp('-f', f'bv*[height<={SEARCH_HEIGHT}][vcodec^=avc1]/b[height<={SEARCH_HEIGHT}][vcodec^=avc1]/'
                     f'bv*[height<={SEARCH_HEIGHT}]/b[height<={SEARCH_HEIGHT}]',
               '-o', str(folder / 'search.%(ext)s'), f'https://www.youtube.com/watch?v={vid}', timeout=900)
     got = sorted(folder.glob('search.*'))
     got = [g for g in got if g.suffix in ('.mp4', '.webm', '.mkv')]
     if r.returncode != 0 or not got:
+        lf.failed(aid, getattr(r, 'stderr', '') or '')
         return None
     if got[0].suffix != '.mp4' or _codec(got[0]) != 'h264':          # OpenCV can't read every codec (AV1)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(got[0]), '-an', '-c:v', 'libx264', '-preset', 'veryfast',
@@ -268,7 +276,29 @@ def search_copy(vid):
             got[0].unlink(missing_ok=True)
     elif got[0] != path:
         got[0].replace(path)
-    return path if path.exists() else None
+    if not path.exists():
+        return None
+    _after_fetch(aid, path, 'search', None, None)
+    return path
+
+
+def _after_fetch(aid, path, kind, lo, hi):
+    """A file fetched again: written in the files table, and the video checked against the one saved (a library that
+    can't be written to never stops the search)."""
+    from . import library as library_db, library_files as lf
+    try:
+        lf.mark_ok(aid)
+        lf.register(path, aid, kind)
+        if kind == 'search':
+            known = library_db.get(aid) or {}
+            now = lf.length_of(path)
+            saved = known.get('duration')
+            if known.get('title') and isinstance(saved, (int, float)) and now and abs(saved - now) > lf.SAME_LENGTH \
+                    and not known.get('times_may_be_off'):
+                lf.times_may_be_off(aid, f'its length is now {now:.1f} s, it was {saved:.1f} s')
+    except Exception as e:
+        if e.__class__.__name__ == 'NotInTests':
+            raise
 
 
 def _codec(path):
@@ -280,20 +310,50 @@ def _codec(path):
 
 def piece(vid, a, b, height=1080):
     """The used piece of a YouTube video at full quality (up to `height`), with HANDLE seconds on each side:
-    (path, offset = its start in the source). Fetched once; reused when it already covers [a, b]."""
+    (path, offset = its start in the source), or (None, None). 010 phase 2, the cases (library_files.py):
+    A the piece is there: used. B cut from a whole file of the video that is there. B' only the 360p copy is there:
+    only those seconds are fetched again. D nothing is there: fetched again, and checked that it is the same video.
+    E the site said it is gone: not asked again for 30 days (a piece on disk still works, case A)."""
+    from . import library_files as lf
+    aid = f'yt:{vid}'
     folder = library() / 'yt' / vid
     folder.mkdir(parents=True, exist_ok=True)
-    for p in folder.glob('piece-*.mp4'):
+    for p in sorted(folder.glob('piece-*.mp4')):
         m = re.match(r'piece-([0-9.]+)-([0-9.]+)\.mp4$', p.name)
-        if m and float(m.group(1)) <= a - 0.2 and float(m.group(2)) >= b + 0.2:
+        if m and float(m.group(1)) <= a - 0.2 and float(m.group(2)) >= b + 0.2 and lf.quick_ok(p):
             return p, float(m.group(1))
     lo, hi = max(0.0, a - HANDLE), b + HANDLE
     out = folder / f'piece-{lo:.1f}-{hi:.1f}.mp4'
+    whole = lf.whole_file(folder)
+    if whole:                                            # case B: no download
+        got = lf.cut_piece(whole, out, lo, hi)
+        if got:
+            _after_fetch(aid, got, 'piece', lo, hi)
+            return got, lo
+    if lf.skip_gone(aid):                                # case E
+        return None, None
+    fresh = lf.nothing_on_disk(folder)                   # case D (else B')
+    web_len = None
+    if fresh:
+        web_len, err = lf.web_length(vid, ytdlp)
+        if web_len is None and lf.failed(aid, err) == 'gone':
+            return None, None
+    out.unlink(missing_ok=True)
     r = ytdlp('-f', f'bv*[height<={height}][vcodec^=avc1]+ba[ext=m4a]/b[height<={height}]/bv*[height<={height}]+ba/b',
               '--download-sections', f'*{lo:.2f}-{hi:.2f}', '--force-keyframes-at-cuts',
               '--merge-output-format', 'mp4', '-o', str(out), f'https://www.youtube.com/watch?v={vid}', timeout=900)
     if r.returncode != 0 or not out.exists():
+        lf.failed(aid, getattr(r, 'stderr', '') or '')
         return None, None
+    _after_fetch(aid, out, 'piece', lo, hi)
+    if fresh:
+        try:
+            same, why = lf.same_video(aid, out, lo, hi, web_len)
+            if not same:
+                lf.times_may_be_off(aid, why)
+        except Exception as e:
+            if e.__class__.__name__ == 'NotInTests':
+                raise
     return out, lo
 
 

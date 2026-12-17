@@ -261,6 +261,12 @@ def run(pdir, how, quiet=False):
         got, stays = remove(p)                             # 010: a B-roll download's record, map and uses stay in
         freed += got                                       # the library (a later video fetches it again)
         left += stays
+    try:                                                   # 010 phase 2: the library's file list says what is gone now
+        from . import library_files
+        library_files.mark_missing()
+    except Exception as e:                                 # (never stops a clean-up; a test never opens his library)
+        if e.__class__.__name__ == 'NotInTests':
+            raise
     project = load_json(pdir / 'project.json', {}) or {}
     project.setdefault('cleaned', []).append({'how': how, 'at': datetime.now().isoformat(timespec='seconds'),
                                               'freed': freed, **({'left': len(left)} if left else {})})

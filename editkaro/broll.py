@@ -1066,6 +1066,7 @@ def search_all(pdir, quiet=False, again=None):
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
     backup_library()                                     # 010: a copy before the search changes the library
+    library_size_note()
     film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
@@ -2384,6 +2385,20 @@ def backup_library():
         raise
     except Exception as e:                       # (a full disk, sqlite3.Error)
         print(f'   ! no copy of the B-roll library this time ({e}); the edit goes on', flush=True)
+
+
+def library_size_note():
+    """010 phase 2: past settings "asset_cache_gb" the library says so in one line and suggests `library --clean` (which
+    lists first and asks). Nothing is deleted here."""
+    from . import assets
+    try:
+        limit = float(settings().get('asset_cache_gb', 30))
+        size = assets.size_gb()
+        if size > limit:
+            print(f'   ! the B-roll downloads take {size:.1f} GB (the limit is {limit:g} GB): '
+                  f'python run.py library --clean shows what could go (it asks first; what was learned stays)', flush=True)
+    except OSError:
+        pass
 
 
 def research_inputs(pdir, again=False):
