@@ -789,10 +789,10 @@ def face_per_minute(timeline):
 def head_lines(pdir, timeline, tiles, rnd):
     from .brief import marks_line, plan_lines
     from .common import direction_line, kind_line
-    from .studio import rules_line
+    from . import lessons
     project = load_json(Path(pdir) / 'project.json', {}) or {}
     out = [f'EDITKARO CRITIC: {Path(pdir).name}, round {rnd}' + (f' (only the pictures that changed since round '
-           f'{rnd - 1}, with their neighbours)' if rnd > 1 else ''), kind_line(pdir), f'RULES: {rules_line(pdir)}']
+           f'{rnd - 1}, with their neighbours)' if rnd > 1 else ''), kind_line(pdir), *lessons.lines(pdir, 'critic')]
     if project.get('wishes'):
         out.append('THE OWNER SAID (with his request; it comes first): ' + ' | '.join(f'"{w}"' for w in project['wishes']))
     pl = plan_lines(pdir)

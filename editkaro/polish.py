@@ -314,15 +314,15 @@ def make_input(pdir, quiet=False):
         t0 = float(Fraction(it['rec_f']) / fps)
         v2.append((t0, t0 + float(Fraction(it['len_f']) / fps), it.get('plan'), (items.get(it.get('plan')) or {}).get('what', '')))
     gifs = [(m['at'], m.get('id'), m.get('what') or '') for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] == 'blue']
-    from .studio import rules_line
-    rule_txt = rules_line(pdir)                         # your learned rules (rules.md), retired ones left out
+    from . import lessons
+    rule_rows = lessons.lines(pdir, 'polish')           # your learned rules that fit this video (LESSONS), or all (RULES)
     project = load_json(pdir / 'project.json', {}) or {}
     film = project.get('film') or {}
     words, rows = _lines(pdir, timeline)
     from .common import kind_line
     from .screentext import input_line as text_line
     total = float(Fraction(timeline['frames']) / fps) if timeline.get('frames') else 0.0
-    out = [kind_line(pdir), card_lines(c, niche), f'RULES: {rule_txt}', moods_line(), sounds_line(total),
+    out = [kind_line(pdir), card_lines(c, niche), *rule_rows, moods_line(), sounds_line(total),
            text_line(pdir),
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']

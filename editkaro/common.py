@@ -45,6 +45,7 @@ DEFAULT_SETTINGS = {
     'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
     'export_kbps': 'auto',       # 2.1.0: the MP4's quality on Resolve's Deliver page, Kb/s: auto (YouTube's rate) | a number | 0 (Resolve decides)
     'critic_hears_cut': True,    # 2.1.0: the critic gets, as facts, every fumble the cut kept (takes.json groups) and the joins a listening pass flagged (false: left out)
+    'lessons_to_helpers': True,  # 2.1.0 (011 phase 3): each helper gets a short LESSONS part (his rules that fit this video and its step, people notes, the critic's CHECK AGAIN) instead of every rule (false: the files as before)
     'preferences_to_helpers': True,  # 2.1.0: your CLAUDE.local.md bullets go into the planner's, the judge's and the take decider's input files (false: left out)
     'graphics_in_hook': False,   # 2.1.0: a rank, divider, topic tag, like or subscribe graphic may show in the cold open (false: kept out)
     'stack_words': True,         # 2.1.0: words behind his head, 3 words or more: one word a line, stacked (false: one line)

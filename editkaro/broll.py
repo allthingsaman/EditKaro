@@ -338,11 +338,11 @@ def plan_input(pdir, quiet=False):
     film = project.get('film') or {}
     from .common import genre_of, kind_line
     style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
-    from .studio import rules_line
-    rule_txt = rules_line(pdir)                         # your learned rules (rules.md), retired ones left out
+    from . import lessons
+    rule_rows = lessons.lines(pdir, 'plan')             # your learned rules that fit this video (LESSONS), or all of them (RULES)
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
-            f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, f'RULES: {rule_txt}',
+            f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -1746,8 +1746,8 @@ def look_again(pdir, ids):
     blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
     imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
     path = pdir / 'broll' / f'judge-look-{n:02d}.txt'
-    from . import usestory
-    path.write_text('\n'.join(preferences_block() + usestory.hint_lines(pdir, 'judge') + [f'SHEET broll/sheets/{name}'] + lines + ['', f'WRITE: broll/judge-look-{n:02d}.json']) + '\n',
+    from . import lessons, usestory
+    path.write_text('\n'.join(preferences_block() + usestory.hint_lines(pdir, 'judge') + lessons.lines(pdir, 'judge') + [f'SHEET broll/sheets/{name}'] + lines + ['', f'WRITE: broll/judge-look-{n:02d}.json']) + '\n',
                     encoding='utf-8')
     print(f'-> {path.relative_to(pdir)}: one editkaro-asset-judge helper for it, then  python run.py broll {pdir.name} --place')
     return path
@@ -1840,7 +1840,8 @@ def sheets(pdir, plan, finds, searched=None):
         else:
             batches.append((list(unit_texts), head))
     from . import usestory                                  # 2.1.0 (010 phase 4): what he did before, as a hint
-    earlier = usestory.hint_lines(pdir, 'judge')
+    from . import lessons
+    earlier = usestory.hint_lines(pdir, 'judge') + lessons.lines(pdir, 'judge')
     for n, (batch, head) in enumerate(batches, 1):
         (pdir / 'broll' / f'judge-{n:02d}.txt').write_text('\n'.join(judge_body(n, batch, head, earlier)) + '\n', encoding='utf-8')
     none = [i for i, f in finds.items() if not f['candidates']]

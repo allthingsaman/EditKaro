@@ -273,10 +273,10 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
 def _video_lines(pdir):
     from .brief import plan_lines
     from .common import kind_line
-    from .studio import rules_line
+    from . import lessons
     pdir = Path(pdir)
     pj = load_json(pdir / 'project.json', {}) or {}
-    out = [kind_line(pdir), f'RULES: {rules_line(pdir)}']
+    out = [kind_line(pdir)] + ([] if lessons.on() else lessons.lines(pdir, 'research'))
     v = (load_json(pdir / 'read' / 'reader.json', {}) or {}).get('video') or {}
     if v:
         out.append(f"THE VIDEO (the reader): {v.get('about', '')}. Mood: {v.get('mood', '')}. Tone: {v.get('tone', '')}.")
@@ -323,7 +323,7 @@ def subject_block(g, pdir=None, cov=None, snap=None):
 def write_inputs(pdir, again=False):
     """broll/research/research-NN.txt, PER_HELPER subjects each -> [paths]. An input whose subjects haven't changed
     keeps its answer (again: every answer goes)."""
-    from . import libraryfirst
+    from . import lessons, libraryfirst
     d = rdir(pdir)
     d.mkdir(parents=True, exist_ok=True)
     subs = subjects(pdir)
@@ -340,7 +340,7 @@ def write_inputs(pdir, again=False):
     groups = [subs[k:k + PER_HELPER] for k in range(0, len(subs), PER_HELPER)]
     paths = []
     for n, grp in enumerate(groups, 1):
-        body = [f'EDITKARO RESEARCH {n} of {len(groups)}: {Path(pdir).name}'] + head + ['']
+        body = [f'EDITKARO RESEARCH {n} of {len(groups)}: {Path(pdir).name}'] + head + (lessons.lines(pdir, 'research', grp) if lessons.on() else []) + ['']
         for g in grp:
             body += subject_block(g, pdir, cov.get(g['key']) if cov else None, snap) + ['']
         body.append(f'WRITE: broll/research/research-{n:02d}.json')

@@ -251,16 +251,16 @@ class Rules(unittest.TestCase):
                 studio.add_rule('x', 'Elsewhere', 'o', path)
 
     def test_planner_inputs_read_the_rules(self):
-        """The B-roll planner and the polish input put every active rule in their RULES line."""
+        """The polish input puts the active rules of its step in its LESSONS part (RULES line when lessons are off)."""
         from editkaro import polish
         with tempfile.TemporaryDirectory() as d:
             pdir = make_project(d)
-            (pdir / 'rules.md').write_text('# Rules\n## B-roll and GIFs\n- **R2** No memes during serious story parts. '
+            (pdir / 'rules.md').write_text('# Rules\n## Polish\n- **R2** No memes during serious story parts. '
                                            '(2026-12-20, proj)\n## Retired\n- ~~**R1** Always show the poster~~ (retired)\n')
             with mock.patch.object(polish, 'sound_catalog', return_value=[]), mock.patch.object(polish, 'music_tracks', return_value={}):
                 polish.make_input(pdir, quiet=True)
             txt = (pdir / 'polish' / 'polish-input.txt').read_text()
-            self.assertIn('RULES: R2 No memes during serious story parts.\n', txt)
+            self.assertIn('- R2 No memes during serious story parts.\n', txt)
             self.assertNotIn('poster', txt)                                     # a retired rule is not followed
 
 
