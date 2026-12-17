@@ -60,6 +60,11 @@ effects, the critic's score with your 9.5 rule, learning from your own changes i
 copy from. Then the test: a video edited again from scratch in a fresh window and compared with your own edit; your
 changes on it become rules.
 
+**2.1.0 (17 Dec 2026), the fourth stable version: you see the edit before it is made.** The test (15 Dec) and your
+review of it as eight tasks (001-008); the storyboard before B-roll; the B-roll library that remembers, is asked
+first and finds by meaning (010); learning from every video and smarter searches (011); GIFs and clips beyond YouTube
+(012); a faster full edit (009); a README you can see (013). Every task with its result: [vision](../vision/README.md).
+
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
 most valuable first, each as its own version with tests and docs:

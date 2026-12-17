@@ -156,6 +156,16 @@ section, never rewritten, so the history stays readable.
 - **2.0.0 released before the test (14 Dec):** "merge develop into main and tag 2.0.0". The big test comes next, on
   2.0.0; its rules go into the next version.
 
+## 2026-12-15 to 17: the test, the vision tasks, 2.1.0
+- **The test (15 Dec):** the test video edited again from scratch on 2.0.0, in a fresh window; your review of it
+  became eight tasks (001-008).
+- **New work starts in `vision/` (16 Dec):** a task and a spec for every feature or fix, your yes, one fresh window
+  each; README work needs no task (17 Dec).
+- **Your ideas of 16 Dec:** the B-roll library that remembers (010), learning from every video (011), B-roll beyond
+  YouTube (012). Claude's: a faster full edit (009; its idea 5, a plain search first, dropped by you).
+- **2.1.0 released (17 Dec):** "merge develop into main and make a new release", after every task was done; `develop`
+  goes to GitHub too, to show how the product is built.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.1.0 (being built): you see the edit before it is made
+## 2.1.0 (2026-12-17): you see the edit before it is made, the fourth stable version
+(Built on the `develop` branch after the test edit of 15 Dec, a commit after each piece of work: your review of the test
+as tasks 001-008, the faster edit (009), the B-roll library that remembers (010), learning from every video (011),
+B-roll beyond YouTube (012) and a README you can see (013), each with its task and result in `vision/done/`. Merged
+into `main` on 17 Dec at the owner's ask.)
 - **The B-roll library found by meaning too** (vision 010 phase 5, `editkaro/meaning.py`). A small model that knows Hindi,
   Hinglish and English (indic-e5-small v2, MIT, its int8 ONNX file, 53 MB, and its tokenizer, 5 MB, fixed to one revision,
   downloaded once into `~/.cache/editkaro/models/` the first time the library is searched; onnxruntime and tokenizers were

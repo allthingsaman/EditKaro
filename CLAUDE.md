@@ -56,7 +56,8 @@ piece, merged only when he asks; never push; `docs/ideas-from-ai-editor-guide-2.
 `"graphics": false` / "no motion graphics"), fewer and better sounds (about 3 a minute, drop then hit, a repeat varied), the
 critic's score and his 9.5 rule (`min_score`, `max_fix_rounds`), learning from his finished edit in Resolve (`learn`, the
 "EditKaro save my edit" script; rules only with his yes; never from his old doom-team edit), a reference clip to copy
-from (`refclip`: Gemini watches only the stretch, never his own videos); **2.1.0 (being built on `develop`)**: he
+from (`refclip`: Gemini watches only the stretch, never his own videos); **2.1.0 the fourth stable version** (2026-12-17, the owner's ask; merged into `main` and tagged; new work on
+`develop` again, a commit after every piece, merged only when he asks): he
 sees the edit before it is made (the storyboard before B-roll, before any search: the whole plan with purple cards,
 `broll --sketch` and `storyboard --first`; both storyboards answered on the page, a box per beat and one Submit,
 `--open`; named after the video; the final one names what came out different), a pile of photos (`"ring_style": "pile"`), a change against his own words said plainly,
@@ -67,9 +68,9 @@ checked, a gone video only by the site's own words; phase 3: the library first (
 `learn --progress`; vision 010 phase 4: each clip's story kept (line, layout, why, approved, replaced, removed, in the final edit), `library --history`, patterns of 3 shown as hints, never rules, `"history_hints"`; vision 010 phase 5: the library's moments found by meaning too (`meaning.py`, indic-e5-small, 58 MB once; only the order of moments that fit, and a scene in other words to the judge, never covering; `"library_meaning"`); vision 009, a faster full edit: `export`, `qa` and the
 caption check before the final storyboard, EditKaro's own fixes wait in `output/<project>/later.md` during an edit,
 3 B-roll downloads at a time with a back-off (`downloads.py`, `"downloads_at_once"`), the researchers' links checked
-at once (`"check_links"`), effects and the held last frame kept between polish builds (`"rebuild_all"`)). Next: the test (doom-team edited again from
-scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
-alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
+at once (`"check_links"`), effects and the held last frame kept between polish builds (`"rebuild_all"`)). The test was made on 2.0.0 (15 Dec, project `fresh-test`, a fresh window; his review became vision 001-008).
+Next: his next new video on 2.1.0 (the first with the library, the faster search and the meaning search); his changes
+in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,

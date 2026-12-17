@@ -226,8 +226,9 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
-- **2.1.0:** you see the edit before it is made; the B-roll library; searches and lessons that learn from every video;
-  GIFs and clips beyond YouTube.
+- **2.1.0** (17 Dec 2026): you see the edit before it is made; the B-roll library that remembers and finds by meaning;
+  searches and lessons that learn from every video; GIFs and clips beyond YouTube; a faster edit (3 downloads at a
+  time, the checks before your yes).
 - **2.0.0** (14 Dec 2026): brand colours, moving graphics, fewer and better sound effects, the critic's score and the
   9.5 rule, learning from your own changes in Resolve, a reference clip to copy.
 - **1.0.0-1.6.0** (Dec 2026): the clean cut, the style card, B-roll, polish, the review page, Windows, the reader,
