@@ -41,6 +41,14 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
    tools code has, then each SUBJECT with its places (`P7 at 1:02, 4.0 s, an exact scene: "..." | he says: "..."`),
    his own links (searched anyway: never give them again) and what the library already has (sources mapped for an
    earlier video: often enough already).
+   **2.1.0, `ALREADY IN YOUR LIBRARY` (vision 010 phase 3):** a subject's block may start with lines of that name: the
+   earlier research on this person (the best works, how many links, the searches that were run, what was not found, with
+   the date), the library's sources and moments of them by mood, which are gone from the internet, and **the places the
+   library already covers** (they go to the judge with library moments and need nothing from you) and the ones it does
+   **not** cover. Research only what is missing: give links, searches and `items` for the places listed as NOT covered,
+   repeat no search from the earlier research, and use fewer web searches when the library already has much. Your
+   answer is kept in the library for every later video, so write `works`, `notes` and `not_found` for a later reader too.
+   A person whose places the library covers entirely is not sent to you at all.
 2. His `CLAUDE.local.md` (in the EditKaro folder) if it exists: his wishes about clips come first.
    (A person introduced in a fun list: follow his preference on what the first clip is, if he has one.)
 

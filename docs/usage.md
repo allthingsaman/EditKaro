@@ -344,9 +344,13 @@ python run.py broll <project> --sketch   # 2.1.0: each planned picture as a purp
 python run.py broll <project> --steps    # 2.1.0: no search: every place's need (who, doing what, where) and its search steps
 python run.py broll <project> --research # 1.5.0: the researchers' inputs, 3 subjects a file (Claude researches:
                                          #   broll/research/research-NN.json); --research --check checks them
+python run.py broll <project> --research --dry   # 2.1.0: no helpers, no downloads: place by place what the library already
+                                         #   covers and what would still be searched on the internet
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
 python run.py broll <project> --again [P6,P8]   # search again (all items, or the ones named); judges look again
                                                 #   (1.1.0: only at the items searched again; the other answers stay)
+python run.py broll <project> --turned-down     # 2.1.0: places whose library moments the judges turned down are
+                                                #   searched on the internet now (the judges then look again)
 python run.py broll <project> --look P14        # 1.2.0: no new search; the judge looks through every shot of P14's
                                                 #   best official (or your linked) video: "it IS in that trailer"
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
@@ -392,6 +396,27 @@ lists what it would delete and deletes nothing until you add `--yes`: first the 
 It never deletes a file a project in `output/` still points at (Resolve would show it offline), a clip used in 2 or more
 videos or kept in a final edit, anything you marked with `library --keep`, or any record. Past `asset_cache_gb`, `broll`
 says so in one line and suggests `library --clean`.
+
+**The library first (010, phase 3).** Before the internet is searched, every place of a new plan is asked of the library:
+"have I already found a moment that fits this person (or film) and this mood?" For every place the order is: **1. the
+library**: a place with a good moment goes to the judge with its best 2 or 3 library moments, and gets no internet
+search; **2. the internet**, as before: a place with no good moment, or whose library moments the judge turned down
+(`broll <project> --turned-down` searches those right away, and the judges look at the new sheets); **3. you**: the
+purple card and the to-do list, as before. The library never stops a search that is needed; it only skips one whose
+answer it already knows. How the moments are chosen: the person and what is linked to them (a character's actor, a film,
+other spellings, Hindi letters), the words of what happens (with related words, Hinglish too: `data/library_words.txt`,
+for example `pyaar = love = romantic`), the fit (the video's mood, close or wide, long enough for the line, not marked
+bad; a scene of a named film must come from that film), and what happened before: a moment used in one of your last 3
+videos moves down a little and says so, one a judge passed over before says why, nothing is ever hidden because of it.
+Names are matched as whole words and by kind: a person is looked for in who is on screen, never in the words of what
+happens, a film only in a source's title, and a name with a colour or a title in it ("Mighty Thor", "Black Widow") must
+match whole. A source gone from the internet with nothing left on this computer is never offered (its place gets the
+normal search, and the source that stands in for it is noted in the library). A person whose places all have a good
+moment needs no researcher (`broll <project> --research` says so); the others' researchers are told "ALREADY IN YOUR
+LIBRARY: ..." (earlier research on that person, the sources and moments by mood, what is gone, the places already covered)
+and search the web only for what is missing. What the researchers find is kept in the library for every later video.
+`broll <project> --research --dry` shows all of it without running anything. Settings: `"library_first": false` =
+the research exactly as before (every person researched, the library only as a pool).
 
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
@@ -780,6 +805,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |
 | `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
+| `library_first` | `true` | 2.1.0 (010 phase 3): the B-roll library is asked first for every place: a place with a good moment there goes to the judge without an internet search, a person whose places are all covered needs no researcher. The judge decides; a place it turns down is searched on the internet right away (`broll <project> --turned-down`). `false`: the research exactly as before, the library never asked first |
 | `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |

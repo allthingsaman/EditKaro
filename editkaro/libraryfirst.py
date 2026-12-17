@@ -33,6 +33,7 @@ WORDS_FILE = DATA / 'library_words.txt'
 COVER_FILE = 'research-library.json'        # in broll/research/: the answers of the people the library covers
 GOOD_SCENE = 2.0         # a place that asks for an exact scene: two of its words in the moment's (research._score)
 GOOD_MOOD = 1.5          # a place that asks for a mood: the person, in the video's mood (a light moment under a light video)
+CROWD = 3                # a moment that names more people than this is a crowd: it still goes to the judge, but never counts as covering one person
 SHOWN = 3                # the best library moments that go to the judge for a place
 USED_LAST = 3            # a moment used in one of the last videos moves down ...
 USED_DOWN = 0.5          # ... by this much
@@ -45,6 +46,9 @@ STOP = {'the', 'and', 'with', 'from', 'that', 'this', 'into', 'over', 'his', 'he
         'moment', 'moments', 'being', 'some', 'where', 'there', 'here', 'also', 'like', 'just', 'its', 'has', 'have',
         'for', 'are', 'was', 'not', 'but', 'all', 'can', 'who', 'how', 'him', 'she', 'out', 'off', 'his'}
 NO_MOMENTS = ('giphy:', 'tumblr:', 'klipy:', 'wikimedia:', 'tmdb:')
+WEAK_NAME_WORDS = {'black', 'white', 'red', 'blue', 'green', 'dark', 'mighty', 'scarlet', 'captain', 'iron', 'little', 'big',
+                   'great', 'super', 'golden', 'silver', 'agent', 'doctor', 'lady', 'king', 'queen', 'prince', 'princess',
+                   'lord', 'young', 'old', 'miss', 'mister', 'professor'}   # a colour or a title is no name (a "black tank top")
 _words_cache = {}
 
 
@@ -60,6 +64,21 @@ def _norm(s):
 
 def _today():
     return datetime.date.today().isoformat()
+
+
+def names_moment(who, name):
+    """A moment's `who` names this person: the whole name, an alias, or one telling word of it (a surname or a first
+    name; not a colour or a title: "Black" in "a black tank top" names nobody)."""
+    from .assets import names_it
+    if not who or not name:
+        return False
+    if names_it(who, name):
+        return True
+    words = _norm(name).split()
+    if any(w in WEAK_NAME_WORDS for w in words):       # "Mighty Thor" is not "Thor", "Black Widow" is not a black top:
+        return False                                   # a name with a colour or a title in it must match whole
+    have = set(_norm(who).split())
+    return any(w in have for w in words if len(w) >= 4)
 
 
 def _slug(s):
@@ -133,44 +152,53 @@ def _link(con, a, how, b):
     con.execute('INSERT OR IGNORE INTO subject_links (a, how, b) VALUES (?, ?, ?)', (a, how, b))
 
 
+def plan_subjects(pdir):
+    """The people, characters and films of a plan, with their other spellings and links, read from the plan alone ->
+    ({id: (kind, name, [aliases])}, {(a, how, b)}). Nothing is written."""
+    from . import broll, searchsteps as ss
+    pdir = Path(pdir)
+    plan = load_json(pdir / 'plan.json', {}) or {}
+    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    subs, links = {}, set()
+    for it in plan.get('items') or []:
+        if it.get('dropped') or not broll.wants_footage(it):
+            continue
+        ch, actor = broll.who_of(it)
+        title, year = broll._film_of(it, film)
+        need = it.get('need') if isinstance(it.get('need'), dict) else {}
+        ids = {}
+        for kind, name in (('character', ch), ('person', actor)):
+            if name:
+                ids[kind] = f'{kind}:{_slug(name)}'
+                subs[ids[kind]] = (kind, name, list(dict.fromkeys(subs.get(ids[kind], (0, 0, []))[2] + ss.variants(name, need))))
+        if title:
+            ids['film'] = f'film:{_slug(f"{title} {year or ""}")}'
+            subs[ids['film']] = ('film', f'{title} ({year})' if year else title, [title])
+        if 'character' in ids and 'person' in ids:
+            links.add((ids['character'], 'played_by', ids['person']))
+        if 'character' in ids and 'film' in ids:
+            links.add((ids['character'], 'in', ids['film']))
+        fr = str((it.get('subject') or {}).get('franchise') or '').strip()
+        if fr and 'film' in ids:
+            fid = f'franchise:{_slug(fr)}'
+            subs[fid] = ('franchise', fr, [])
+            links.add((ids['film'], 'part_of', fid))
+    return subs, links
+
+
 def record_subjects(pdir):
     """The people, characters and films of this plan kept in the library with their other spellings and their links
     (a character played_by a person; a character in a film; a film part_of a franchise) -> how many subjects. Adds,
     never deletes; a plan with nothing to keep, or a library that can't be written, is no stop."""
-    from . import broll, library, research, searchsteps as ss
-    pdir = Path(pdir)
-    plan = load_json(pdir / 'plan.json', {}) or {}
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    from . import library
     try:
+        subs, links = plan_subjects(pdir)
         with library.connect(write=True) as con:
-            n = 0
-            for it in plan.get('items') or []:
-                if it.get('dropped') or not broll.wants_footage(it):
-                    continue
-                ch, actor = broll.who_of(it)
-                title, year = broll._film_of(it, film)
-                need = it.get('need') if isinstance(it.get('need'), dict) else {}
-                ids = {}
-                for kind, name in (('character', ch), ('person', actor)):
-                    if name:
-                        sid = f'{kind}:{_slug(name)}'
-                        _upsert_subject(con, sid, kind, name, ss.variants(name, need))
-                        ids[kind] = sid
-                        n += 1
-                if title:
-                    ids['film'] = f'film:{_slug(f"{title} {year or ""}")}'
-                    _upsert_subject(con, ids['film'], 'film', f'{title} ({year})' if year else title, [title])
-                    n += 1
-                if 'character' in ids and 'person' in ids:
-                    _link(con, ids['character'], 'played_by', ids['person'])
-                if 'character' in ids and 'film' in ids:
-                    _link(con, ids['character'], 'in', ids['film'])
-                fr = str((it.get('subject') or {}).get('franchise') or '').strip()
-                if fr and 'film' in ids:
-                    fid = f'franchise:{_slug(fr)}'
-                    _upsert_subject(con, fid, 'franchise', fr)
-                    _link(con, ids['film'], 'part_of', fid)
-            return n
+            for sid, (kind, name, aliases) in subs.items():
+                _upsert_subject(con, sid, kind, name, aliases)
+            for a, how, b in links:
+                _link(con, a, how, b)
+        return len(subs)
     except library.NotInTests:
         raise
     except Exception as e:
@@ -341,7 +369,7 @@ class Snapshot:
     """The library as the ranking reads it: moments of sources the video can use, who used what, the subjects and their
     links, the notes, and the full-text index (rebuilt when the moments change). Read once for a whole video."""
 
-    def __init__(self, project=None):
+    def __init__(self, project=None, pdir=None):
         from . import library
         self.project = project
         self.moments, self.sources, self.recent, self.used = [], {}, [], {}
@@ -366,7 +394,21 @@ class Snapshot:
             self.recent = [p for p, _ in order if p and p != project][:USED_LAST]
             for src, proj, item, date in con.execute('SELECT source, project, item, date FROM uses ORDER BY date DESC, id DESC'):
                 self.used.setdefault(src, []).append({'project': proj, 'item': item, 'date': date})
+        if pdir is not None:
+            self.add_plan(pdir)
         self._index_words()
+
+    def add_plan(self, pdir):
+        """The plan's own people, characters and films with their links, in memory (nothing is written): a dry run knows
+        that a character is played by this actor before anything was kept."""
+        subs, links = plan_subjects(pdir)
+        for sid, (kind, name, aliases) in subs.items():
+            cur = self.subjects.get(sid)
+            if cur:
+                cur['aliases'] = list(dict.fromkeys(cur['aliases'] + aliases))
+            else:
+                self.subjects[sid] = {'id': sid, 'kind': kind, 'name': name, 'aliases': aliases}
+        self.links = list(set(map(tuple, self.links)) | links)
 
     # ---- the full-text index
 
@@ -444,6 +486,7 @@ class Snapshot:
         from . import searchsteps as ss
         names = list(g.get('names') or [])
         films = [t for t, _ in g.get('films') or [] if t]
+        has_actor = any(self._find(nm, ('person',)) for nm in names)
         extra = []
         for nm in list(names):
             extra += ss.variants(nm, {})[1:]
@@ -452,14 +495,30 @@ class Snapshot:
                 continue
             extra += sub['aliases']
             for a, how, b in self.links:
-                if how == 'played_by' and a == sub['id'] and b in self.subjects:
-                    extra += [self.subjects[b]['name']] + self.subjects[b]['aliases']
-                elif how == 'played_by' and b == sub['id'] and a in self.subjects:
-                    extra += [self.subjects[a]['name']] + self.subjects[a]['aliases']
+                if how == 'played_by' and a == sub['id'] and b in self.subjects and not has_actor:
+                    extra += [self.subjects[b]['name']] + self.subjects[b]['aliases']      # (a character the plan gives no
+                elif how == 'played_by' and b == sub['id'] and a in self.subjects:         # actor for: every actor's footage;
+                    extra += [self.subjects[a]['name']] + self.subjects[a]['aliases']      # with an actor: his own only)
                 if how == 'in' and a == sub['id'] and b in self.subjects:
                     films.append(re.sub(r'\s*\(\d{4}\)$', '', self.subjects[b]['name']))
         names += [x for x in extra if x and _norm(x)]
         return list(dict.fromkeys(names)), list(dict.fromkeys(films))
+
+    def rivals(self, g):
+        """(the other actors who played this group's character, the actors of this group): a source titled with a rival
+        and not with the group's own actor is somebody else's Jean Grey."""
+        mine = [nm for nm in g.get('names') or [] if self._find(nm, ('person',))]
+        others = []
+        for nm in g.get('names') or []:
+            sub = self._find(nm, ('character',))
+            if not sub:
+                continue
+            for a, how, b in self.links:
+                if how == 'played_by' and a == sub['id'] and b in self.subjects:
+                    p = self.subjects[b]
+                    if _norm(p['name']) not in {_norm(x) for x in mine}:
+                        others += [p['name']] + p['aliases']
+        return others, mine
 
     # ---- a moment's place in the ranking
 
@@ -518,18 +577,23 @@ class Snapshot:
             notes.append(f'about the video: {about[0].get("text")}')
         return pts, '; '.join(notes)
 
-    def rank(self, item, names, films, playful, taken=None, n=SHOWN):
+    def rank(self, item, names, films, playful, taken=None, n=SHOWN, rivals=((), ())):
         """The best library moments for one place: [{'asset', 'title', 'a', 'b', 'fit', 'total', 'note', 's', 'mid'}],
         best first, and the gone sources whose moments would have fit ([aid]). A moment already offered to another place
         of the subject (taken) goes down by 1, as in the maps' own ranking."""
         from . import research
+        from .assets import names_it
         taken = taken if taken is not None else set()
         out, gone = [], []
+        other_actors, my_actors = rivals
+        film = str((item.get('subject') or {}).get('title') or '')
         for m in self.moments:
             aid, s = m['source'], m['s']
-            if not any(research.mentions(s['who'], x) for x in names):
+            if not any(names_moment(s['who'], x) for x in names):
                 continue
             title = self.sources[aid]['title']
+            if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
+                continue                                  # another actress's Jean Grey: not this place's
             fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, playful)
             if fit is None:
                 continue
@@ -540,28 +604,37 @@ class Snapshot:
                 continue
             total = fit + pts - (1.0 if (aid, s['a']) in taken else 0.0)
             out.append({'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
-                        'total': round(total, 2), 'note': note, 's': s, 'mid': m['id']})
+                        'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
+                        'film_ok': not film or bool(names_it(title, film))})
         out.sort(key=lambda x: -x['total'])
         return out[:n], gone
 
 
 def good(item, cand):
-    """A library moment that fits well enough to skip the internet for this place."""
-    return bool(cand) and cand['total'] >= (GOOD_SCENE if item.get('clip_kind') == 'scene' else GOOD_MOOD)
+    """A library moment that fits well enough to skip the internet for this place: a scene of a named film must come
+    from that film (the title names it); a mood only has to be the person, in the video's mood."""
+    if not cand:
+        return False
+    from .library import WHO_SPLIT
+    if len([x for x in WHO_SPLIT.split(cand['s'].get('who') or '') if x.strip()]) > CROWD:
+        return False                                   # a shot of a crowd is no moment of one person
+    if item.get('clip_kind') == 'scene':
+        return cand['total'] >= GOOD_SCENE and cand.get('film_ok', True)
+    return cand['total'] >= GOOD_MOOD
 
 
 def cover(pdir, snap=None):
     """What the library covers of a plan: {subject key: {'show', 'places': {id: {'best': a moment or None, 'good': bool,
     'gone': [source ids]}}, 'covered': every place has a good moment, a different one each}}."""
     from . import research
-    snap = snap or Snapshot(Path(pdir).name)
+    snap = snap or Snapshot(Path(pdir).name, pdir)
     light = research.playful(pdir)
     out = {}
     for g in research.subjects(pdir):
         names, films = snap.names_for(g)
         taken, places = set(), {}
         for it in sorted(g['items'], key=lambda x: float(x.get('at', 0) or 0)):
-            top, gone = snap.rank(it, names, films, light, taken, n=SHOWN * 2)
+            top, gone = snap.rank(it, names, films, light, taken, n=SHOWN * 2, rivals=snap.rivals(g))
             best = next((c for c in top if (c['asset'], c['a']) not in taken and good(it, c)), None)   # a different moment
             if best:                                                                                  # for each place
                 taken.add((best['asset'], best['a']))
@@ -644,7 +717,7 @@ def write_cover(pdir, snap=None, cov=None):
     if not on():
         path.unlink(missing_ok=True)
         return [], []
-    cov = cov or cover(pdir, snap or Snapshot(Path(pdir).name))
+    cov = cov or cover(pdir, snap or Snapshot(Path(pdir).name, pdir))
     subs = {g['key']: g for g in research.subjects(pdir)}
     answers, only = [], []
     for key, v in cov.items():
@@ -679,11 +752,21 @@ def skipped_keys(pdir):
 
 # ---------------------------------------------------------------- the search of a library-only place
 
-def adjuster(snap, item_names, films):
-    """The function research.map_candidates calls for each moment of a pool source: its extra points and note."""
+def adjuster(snap, item_names, films, rivals=((), ())):
+    """The function research.map_candidates calls for each moment of a pool source from the library: its extra points
+    and note, or None when the moment is never offered (the person is not named in it, another actress's film, a source
+    that is gone, too short)."""
+    from .assets import names_it
+    other_actors, my_actors = rivals
+
     def adjust(aid, s, item):
         if aid not in snap.sources:
             return 0.0, ''
+        if not any(names_moment(s.get('who'), x) for x in item_names):
+            return None, 'not named'
+        title = snap.sources[aid]['title']
+        if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
+            return None, 'another actor'
         return snap.moment_bonus(aid, s, item, item_names, None, films)
     return adjust
 
@@ -700,7 +783,8 @@ def find_for(item, extra):
     films = extra.get('films') or []
     texts = [t for t in (item.get('look_for') or []) + list(extra.get('look_for') or []) if t]
     cands = research.map_candidates({**item, 'look_for': texts}, pool, names, extra.get('playful', True),
-                                    extra.get('taken'), n=SHOWN, adjust=adjuster(snap, names, films))
+                                    extra.get('taken'), n=SHOWN,
+                                    adjust=adjuster(snap, names, films, extra.get('rivals') or ((), ())))
     if not cands:
         return None
     for k, c in enumerate(cands, 1):
@@ -804,7 +888,7 @@ def dry_run(pdir, say=None):
     pdir = Path(pdir)
     if not on():
         say('-> settings "library_first" is false: the research ignores the library (as before 2.1.0)')
-    snap = Snapshot(pdir.name)
+    snap = Snapshot(pdir.name, pdir)
     cov = cover(pdir, snap)
     subs = {g['key']: g for g in research.subjects(pdir)}
     all_items = [it for g in subs.values() for it in g['items']]

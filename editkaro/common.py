@@ -55,6 +55,8 @@ DEFAULT_SETTINGS = {
     'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
     'library_db': '',            # 010: the B-roll library's database ('' = ~/.cache/editkaro/library.db, next to the
                                  # downloads folder; what was learned about every clip, kept when its files go)
+    'library_first': True,       # 2.1.0 (vision 010 phase 3): the B-roll library is asked first; a person whose places it covers
+                                 # needs no web research; false = the research as before
     'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the
                                  # EditKaro folder, else in ClipKaro's); used only when YouTube asks
     # Phase 4 (polish)

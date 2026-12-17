@@ -807,6 +807,14 @@ class TheSubjects(LibraryFirstBase):
         self.assertEqual(lfirst.earlier_research(['Hanuman'], skip_project='proj'), [])    # not this video's own
         self.assertEqual(lfirst.earlier_research(['Sholay']), [])
 
+    def test_the_report_counts_what_is_kept_for_later_videos(self):
+        lfirst.record_subjects(self.pdir)
+        lfirst.note_about('yt:leap', 'a scene pack, playful', 'judge', 'proj')
+        lfirst.note_looked('yt:old', 'a studio logo', 'proj', 'P4')
+        _, text = self.say(library.report)
+        self.assertIn('kept for later videos: 5 people, characters and films, 0 researcher answer(s) about 0 subject(s); '
+                      '1 source(s) described as a whole, 1 with a reason it was passed over', text)
+
     def test_the_database_is_version_4_and_an_older_one_gets_the_tables(self):
         con = sqlite3.connect(':memory:')
         con.executescript(library.TABLES.split('-- 010 phase 3')[0].replace("gone_checked TEXT,", "").replace(
@@ -925,6 +933,51 @@ class TheRanking(LibraryFirstBase):
         taken.add((top[0]['asset'], top[0]['a']))
         again, _ = self.rank(PLAN3['items'][0], taken=taken)
         self.assertLess(next(c for c in again if c['a'] == 4.0)['total'], top[0]['total'])
+
+    def test_a_name_with_a_colour_or_a_title_must_match_whole(self):
+        self.assertTrue(lfirst.names_moment('Hanuman, Ram', 'Hanuman'))
+        self.assertTrue(lfirst.names_moment('Sita (Devi Sita)', 'Sita Devi'))              # one telling word will do
+        self.assertTrue(lfirst.names_moment('Maruti (Scarlet Witch)', 'Scarlet Witch'))     # the whole name
+        self.assertFalse(lfirst.names_moment('Thor, a woman', 'Mighty Thor'))               # not the other Thor
+        self.assertFalse(lfirst.names_moment('a woman in a black tank top', 'Black Widow'))
+        self.assertFalse(lfirst.names_moment('', 'Hanuman'))
+
+    def test_another_actors_version_of_the_same_character_is_not_this_places(self):
+        plan = {'items': [_item('P1', 10.0, 'vibe', who='Ravan (Arvind Trivedi)', what='Ravan laughing on his throne'),
+                          _item('P2', 20.0, 'vibe', who='Ravan (Other Actor)', what='Ravan laughing on his throne')]}
+        (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        self.source('yt:rival', 'Ravan laughs (Other Actor) 1990', [(0.0, 5.0, 'Ravan', 'Ravan laughing on his throne', 'funny', 'close')])
+        snap = lfirst.Snapshot('new-video', self.pdir)
+        mine = next(g for g in research.subjects(self.pdir) if g['key'] == 'arvind-trivedi')
+        theirs = next(g for g in research.subjects(self.pdir) if g['key'] == 'other-actor')
+        names, films = snap.names_for(mine)
+        self.assertNotIn('Other Actor', names)                                 # his Ravan: his own actor's footage only
+        got = {a['asset'] for a in snap.rank(PLAN3['items'][2], names, films, True, rivals=snap.rivals(mine))[0]}
+        self.assertEqual(got, {'yt:laugh'})                                    # not the source titled with the other actor
+        # (a source whose title names neither actor stays: the title can't tell, the judge's pictures do)
+        names, films = snap.names_for(theirs)
+        got = {a['asset'] for a in snap.rank(PLAN3['items'][2], names, films, True, rivals=snap.rivals(theirs))[0]}
+        self.assertEqual(got, {'yt:laugh', 'yt:rival'})
+
+    def test_a_crowd_or_another_film_never_counts_as_covering_a_place(self):
+        cand = {'total': 5.0, 'film_ok': True, 's': {'who': 'Ram, Sita, Lakshman, Hanuman'}}
+        self.assertFalse(lfirst.good(PLAN3['items'][0], cand))                     # four people: a crowd
+        self.assertTrue(lfirst.good(PLAN3['items'][0], {**cand, 's': {'who': 'Ram, Sita'}}))
+        scene = PLAN3['items'][1]
+        self.assertFalse(lfirst.good(scene, {'total': 5.0, 'film_ok': False, 's': {'who': 'Hanuman'}}))   # a scene of another film
+        self.assertTrue(lfirst.good(scene, {'total': 5.0, 'film_ok': True, 's': {'who': 'Hanuman'}}))
+        self.assertTrue(lfirst.good(PLAN3['items'][0], {'total': 5.0, 'film_ok': False, 's': {'who': 'Hanuman'}}))  # a mood: any film
+        self.assertFalse(lfirst.good(scene, {'total': 1.0, 'film_ok': True, 's': {'who': 'Hanuman'}}))     # too weak
+        self.assertFalse(lfirst.good(scene, None))
+
+    def test_a_scene_of_a_named_film_taken_from_another_film_is_shown_but_does_not_cover(self):
+        self.source('yt:other', 'Sholay 1975: the bridge', [(0.0, 5.0, 'Hanuman', 'Hanuman leaps over the ocean', 'action', 'wide')])
+        item = {**PLAN3['items'][1], 'subject': {**PLAN3['items'][1]['subject'], 'title': 'Hanuman Returns', 'year': 2005}}
+        top, _ = self.rank(item)
+        film_by_asset = {c['asset']: c['film_ok'] for c in top}
+        self.assertTrue(film_by_asset.get('yt:leap') is False and film_by_asset.get('yt:other') is False)
+        top, _ = self.rank(PLAN3['items'][1])
+        self.assertTrue(next(c for c in top if c['asset'] == 'yt:leap')['film_ok'])
 
 
 class TheCover(LibraryFirstBase):

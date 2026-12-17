@@ -531,7 +531,7 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         names, films = snap.names_for(g)
         taken, light = set(), playful(pdir)
         for it in sorted(places, key=lambda x: float(x.get('at', 0) or 0)):
-            top, _gone = snap.rank(it, names, films, light, taken)
+            top, _gone = snap.rank(it, names, films, light, taken, rivals=snap.rivals(g))
             ids += [c['asset'] for c in top if c['asset'] not in ids]
             if top and libraryfirst.good(it, top[0]):
                 taken.add((top[0]['asset'], top[0]['a']))

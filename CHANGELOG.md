@@ -1,6 +1,22 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **A B-roll library that remembers, phase 3: the library first** (vision 010). Before the internet is searched, every
+  place is asked of the library (`editkaro/libraryfirst.py`): a place with a good moment of that person goes to the judge
+  with its best 2 or 3 library moments and gets no internet search; a person whose places are all covered needs no
+  researcher; the others' researchers get "ALREADY IN YOUR LIBRARY" (earlier research on the person, sources and moments
+  by mood, what is gone, the places already covered) and search the web only for what is missing. What the researchers
+  find is kept in the library (`research`), with the people, characters and films and their links (`subjects`: a character
+  played by an actor, in a film, a film in a franchise). The ranking: the person and what is linked to them, SQLite's
+  full-text words with related words (`data/library_words.txt`, Hinglish too), the fit (mood, close or wide, long enough,
+  a scene from the film it names), a moment used in the last 3 videos or passed over by a judge before moves down a little
+  and says so, never hidden. Names are matched strictly (whole words, by the kind of subject; "Mighty Thor" is not "Thor",
+  a colour is no name, another actor's version of a character is left out, a crowd covers nobody). `about` and `looked`
+  keep everything known about a source (the judge may write both). A gone source with nothing left here is never offered,
+  its place is searched, and `replaced_by` records the one that stood in. When the judges turn a place's library moments
+  down, `broll <project> --turned-down` searches it on the internet at once. `broll <project> --research --dry` lists, with
+  no helper and no download, what the library covers and the searches that would still run. Settings `"library_first":
+  false` = the research as before. The database is version 4. Tests: `tests/test_library.py`.
 - **B-roll beyond YouTube, phase 1: the page reader and GIFs as real sources** (vision 012). A link to a page that shows
   a GIF or a short clip (Tenor, Imgur, a blog) or a `.gif` file gives EditKaro that GIF as an MP4 (`assets.page_media`
   reads the page's sharing tags and `<video>` / `<img>` tags, one page like a browser; the original stays; the same GIF

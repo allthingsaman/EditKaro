@@ -1399,14 +1399,15 @@ def search_all(pdir, quiet=False, again=None):
                          'playful': light, 'taken': taken.setdefault(x['subject'], set())}
                 if snap:
                     names_x, films_x = expanded.setdefault(x['subject'], snap.names_for(subs[x['subject']]))
-                    extra.update(snapshot=snap, lib_names=names_x, films=films_x,
-                                 adjust=libraryfirst.adjuster(snap, names_x, films_x))
+                    riv = snap.rivals(subs[x['subject']])
+                    extra.update(snapshot=snap, lib_names=names_x, films=films_x, rivals=riv,
+                                 adjust=libraryfirst.adjuster(snap, names_x, films_x, riv))
                     if (it['id'] in only and it['id'] not in redo
                             and not (finds.get(it['id']) or {}).get('library_turned_down')):
                         extra.update(library_only=True, names=names_x)
             f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
             if extra and snap:                  # a place's library source that is gone from the internet: never offered;
-                gone = snap.rank(it, extra['lib_names'], extra['films'], light, set(), n=1)[1]   # its place is searched, and
+                gone = snap.rank(it, extra['lib_names'], extra['films'], light, set(), n=1, rivals=extra['rivals'])[1]   # its place is searched, and
                 if gone:                        # the source that replaces it is recorded (--place)
                     f['library_gone'] = gone
             if extra:

@@ -92,6 +92,14 @@ Lanka's court, not Ravan falling in the war. **A trim starts and ends on the sub
      `"sure": false`. It never goes on the timeline; it waits in `candidates.otio` for the owner. An unofficial or
      fan-made source that clearly shows the right thing is `"sure": true` (the rule above).
 4. Quick-check items (one picture each, already strong and official): `ok`, or reject with a reason.
+**Library moments (2.1.0, vision 010 phase 3):** a candidate whose line says `from your library: ...` is a moment the
+   library already knew from an earlier video (its map's words, the seconds, the mood), offered **before any internet
+   search** for that place. Judge it by the pictures like any other. The line may add: `used in <video> (<date>)` (it was
+   used lately: prefer another equally good moment, but use it when it is the best), `looked at before and passed over:
+   "<why>"` (a judge turned it down for that reason: check that reason first, and say if it is not true here), and
+   `about the video: ...` (what the whole source is). Give a clear `why` when you pick **none** of them: the place then
+   goes to the internet search right away, and your reason is kept so a later video does not offer it for the same kind
+   of place again. Never pick a library moment only because it came first.
 5. Write `judge-NN.json` next to it (`judge-look-NN.txt` -> `judge-look-NN.json`: its answers replace the earlier
    ones about those items):
 
@@ -108,6 +116,12 @@ Lanka's court, not Ravan falling in the war. **A trim starts and ends on the sub
  "notes": ""}
 ```
 (`maps` only in a subject's batch with WHOLE sources.)
+
+Two optional notes for the library (2.1.0), kept for every later video: `"about": [{"c": "W3", "text": "a scene pack of
+the court scenes, warm and playful, sharp, no logo"}]` (what a whole source you looked through is: its vibe, who is in it,
+its quality) and `"looked": [{"item": "P12", "c": "C2", "why": "the wrong person: Lakshman, not Hanuman"}]` (why you
+passed over one candidate; with none, a `why` on a `pick: null` is kept on the library moments you saw). Short, plain,
+true; never a guess from a face.
 
 Reply in at most 3 lines: how many picked, how many none, how many sources mapped, anything odd (a wrong film among
 the results).

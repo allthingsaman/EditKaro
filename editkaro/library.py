@@ -818,6 +818,10 @@ def report():
         by_project = con.execute('SELECT project, COUNT(DISTINCT source) FROM uses GROUP BY project '
                                  'ORDER BY MAX(date) DESC').fetchall()
         moved = _meta(con, 'moved')
+        n_sub = con.execute('SELECT COUNT(*), COUNT(DISTINCT kind) FROM subjects').fetchone()
+        n_res = con.execute('SELECT COUNT(*), COUNT(DISTINCT subject) FROM research').fetchone()
+        n_notes = con.execute("SELECT COUNT(*) FROM sources WHERE about IS NOT NULL AND about != '[]'").fetchone()[0], \
+            con.execute("SELECT COUNT(*) FROM sources WHERE looked IS NOT NULL AND looked != '[]'").fetchone()[0]
     plats = Counter(PLATFORMS.get(p, p or '?') for _, p, _, _, _ in rows)
     gone = sum(1 for r in rows if r[3] == 'gone')
     missing = [r[0] for r in rows if not on_disk(lib, json.loads(r[4]))]
@@ -842,6 +846,9 @@ def report():
     print(f'  missing from disk: {len(missing)}' + (' (their records and moments stay; ' + ', '.join(missing[:5])
                                                      + (' ...' if len(missing) > 5 else '') + ')' if missing else ''))
     print(f'  gone from the internet: {gone}')
+    if n_sub[0] or n_res[0] or any(n_notes):
+        print(f'  kept for later videos: {n_sub[0]} people, characters and films, {n_res[0]} researcher answer(s) '
+              f'about {n_res[1]} subject(s); {n_notes[0]} source(s) described as a whole, {n_notes[1]} with a reason it was passed over')
     if moved:
         m = json.loads(moved)
         print(f"  moved from index.json and the maps on {m['at'][:10]} (the old file: "

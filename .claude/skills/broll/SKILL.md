@@ -85,6 +85,20 @@ python run.py broll <project> --research --check
 until it prints no PROBLEM (fix the JSON: a search page instead of a video, a place of another subject). `--research
 --again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself).
 
+**The library first (2.1.0, vision 010 phase 3; settings `"library_first": false` = as before).** `--research` asks the
+B-roll library first (`editkaro/libraryfirst.py`): a person whose places all have a good library moment gets no
+researcher (it says so; its answer is `broll/research/research-library.json`), and the other inputs say `ALREADY IN YOUR
+LIBRARY` (earlier research, sources by mood, gone ones, the places already covered). `python run.py broll <project>
+--research --dry` shows, with no helper and no download, what the library covers place by place, how many researcher
+helpers and internet searches that saves. `--research --check` also keeps the answers in the library for later videos.
+The search then sends a covered place to the judge with its best 2-3 library moments and no internet search
+(`finds.json`: `library_only`). **After the judges' answers:** `python run.py broll <project> --turned-down` searches,
+right away, every place whose library moments the judges turned down (their reasons are kept in the library), and writes
+new sheets for those places only: start judges for the new `judge-NN.txt`, then `--place`. Never skip this step when
+`--place` says the judges turned library moments down: a place the library could not fill must still get the normal
+search. A library source gone from the internet with nothing left here is never offered; `--place` notes which source
+replaced it.
+
 **The need of every place (2.1.0, vision 011 phase 4).** `--check` writes a `need` on every place that wants footage
 (`kind` exact / intro / mood, `must` who must be seen, `doing`, `in` the film, `mood`, `nice`, `free`): the planner's own
 where it wrote one, else made by code from the reader's mark, `clip_kind`, `subject.who`, `what` and `also_ok`.

@@ -770,6 +770,52 @@ researcher's over both, field by field. A badly made need (a wrong `kind`, `must
 - **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/pending/011-learning-and-smart-search
   (task.md, "Result", phase 4).
 
+### 3.4b The library first (2.1.0, vision 010 phase 3)
+
+**The idea.** Everything the research found for earlier videos is kept in the B-roll library (`library.db`). A new video
+asks it first: "have I already found a moment of this person that fits?" The library is a shortcut, never a replacement
+for the search: for every place the order is **the library, then the internet, then you**.
+
+1. **The library.** A place with a good moment goes to the judge with the best 2 or 3 library moments, nothing else, and
+   no internet search. A person whose places all have a good moment (a different moment for each) needs no researcher.
+2. **The internet, as before.** A place with no good moment, or whose library moments the judge turned down. Turned-down
+   places are searched right away: `python run.py broll <project> --turned-down` (it keeps the judge's reasons in the
+   library, searches only those places, and writes sheets for them; the judges look at those sheets only).
+3. **You.** The purple card and `todo.md`, as before.
+
+**What counts as "a good moment".** A moment whose `who` names the person (the whole name, another spelling, or the
+actor or character linked to them; a name with a colour or a title in it, like "Mighty Thor", must match whole), that
+passes the same fit as the maps always had (the video's mood: never crying under a playful video; close or wide; not
+marked bad), is at least 60 % as long as the line (shorter than the line goes down a little), and scores enough: for a
+mood the person in the video's mood (a light moment under a light video), for an exact scene two matching words of what
+happens, **and the source's title must name the film** when the place names one. A moment that names more than 3 people is
+a crowd: it is shown to the judge but never counts as covering one person. The words come from SQLite's full-text search
+(`words`, BM25) with the related words of `data/library_words.txt` (Hinglish too), and add up to one point.
+Another actor's version of the same character (a source titled with the other actress's name, not this one's) is left
+out. What happened before moves a moment down by half a point and says so on the judge's line: used in one of your last
+3 videos, or a judge passed it over before ("looked": the reason). Nothing is ever hidden because of it.
+
+**Everything known about a source is kept**, used or not (`about`: what it is, its vibe, who is in it, its quality;
+`looked`: what was seen and not picked, and why). The judge may write both in its answer (`"about"`, `"looked"`); when it
+picked nothing for a place its reason is kept on the library candidates it saw. A later video shows them to the judge on
+the candidate's line.
+
+**What the researchers get.** `ALREADY IN YOUR LIBRARY` in each subject's input: the earlier research on that person
+(the best works, the number of links, the searches, what was not found, with the date), the sources and moments by mood,
+which videos used them, which are gone, the places the library already covers and the ones it does not. They search the
+web only for what is missing, and their answers are kept (`research`) for every later video.
+
+**A source gone from the internet** with no piece or copy left on this computer is never offered; its place gets the
+normal search, and when another source is chosen for it, the library notes `replaced_by` on the gone one. A piece still on
+disk still works.
+
+**Files.** `data/library_words.txt` (related words), `broll/research/research-library.json` (the people the library
+covers and the places that go to the judge with library moments alone; made by `--research`, removed with
+`"library_first": false`). **Switch:** `"library_first": false` gives the research exactly as before 2.1.0.
+
+**Checked on a copy of the owner's library and a copy of the test video's plan, with no downloads and no judges:** see
+vision/pending/010-broll-library/task.md, "Result", phase 3.
+
 ### 3.5 Finding the moment inside a long source
 
 A trailer is 2-3 minutes of 100+ shots; your copy of a film is 2-3 hours. The moment finder narrows

@@ -1452,6 +1452,23 @@ Sources: [SQLite as an application file format](https://sqlite.org/appfileformat
 [hybrid search with SQLite](https://simonwillison.net/2024/Oct/4/hybrid-full-text-search-and-vector-search-with-sqlite/)
 (read 16 Dec 2026, for the spec of task 010).
 
+## 33. The library first: words, related words and strict names (010 phase 3, 17 Dec 2026)
+- **The words: SQLite's FTS5 with BM25, no vectors yet.** The library's moments are indexed by what they show, who is in
+  them, their mood, the source's title and the other spellings of the people named; a place asks with its own words
+  (names left out: every moment of the person has them). BM25 is FTS5's own ranking, nothing to install. The unicode61
+  tokenizer is set to keep Hindi vowel signs inside a word. Meaning-based search (phase 5) waits for the owner's yes.
+- **Related words in a plain file** (`data/library_words.txt`: `pyaar = love = romantic`), joined with OR at asking time,
+  so a moment written with one word is found by a place that uses another. A list the owner can read and add to, like
+  `data/search_words.txt`.
+- **Names are matched strictly.** The first check on a copy of his library (the test video's plan, 25 of 41 places
+  "covered") found 10 wrong hits by eye: a black tank top taken for "Black Widow", the other Thor taken for "Mighty Thor",
+  another actress's Jean Grey, a scene of a different film, a crowd shot taken for one person. The fixes are rules, not
+  numbers tuned to one video: a name with a colour or a title in it must match whole; a scene of a named film must come
+  from a source whose title names that film; a moment naming more than 3 people is a crowd; a source titled with
+  another actor of the same character is left out. After them: 17 of 41 places, 4 wrong by eye (see the task's Result).
+- **Used before moves a moment down half a point, never out.** Viewers notice a repeated clip; but the best clip for a
+  place may be the one used last week. A judge always sees it, with "used in <video> (<date>)".
+
 ## 31. The search steps: the broaden / narrow loop (011 phase 4, 17 Dec 2026)
 
 **The problem.** On the test video most of the B-roll day went into searches: the same search in other words, or a
