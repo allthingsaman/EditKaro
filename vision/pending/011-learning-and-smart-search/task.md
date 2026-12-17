@@ -209,3 +209,42 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
     - the first videos after this have an empty memory: nothing changes until a few videos have been made;
     - the library file `~/.cache/editkaro/library.db-shm` and `-wal` showed up next to the database during my check
       (about 12:01); they are SQLite's normal side files while the database is open in WAL mode; I did not delete them.
+
+- **Phase 2, rules with a reach (17 Dec 2026, commits "vision 011 phase 2" and the docs after it):**
+  - **What it does.** EditKaro now counts, across all your videos, which mistakes keep coming back, and offers a rule
+    only when a pattern is there: the same kind of mistake in 2 or more videos, or in 3 places of one video, or twice
+    at one person or film, or your own "always" / "every time" (at once). One correction alone is never offered. Each
+    offer says its **reach** (every video, this kind of video, this person or film, this video; always the narrowest that
+    fits what was seen), its evidence and what it would change, at most 5 a round. They show at the end of the learning
+    round (`studio <project> --corrections`) and in `python run.py learn --rules`. Claude puts an offer into plain
+    words; only your yes writes a rule (`learn --rules --yes N --as "..."`), and a no is remembered. Each rule's words
+    stay in `rules.md`; its reach and record are in the library's database, joined by its number. After that EditKaro
+    watches the rule: for each later video it counts whether the rule held (its mistake did not come back) or broke;
+    a change of yours that undoes what the rule did is a vote against it; after 2 votes, or when it broke 2 of 3 times,
+    the round offers to keep, change, narrow or retire it (retired rules stay listed, with why). The order when rules
+    disagree is written down (your words for this video first, then your preferences, ... the playbook last).
+    `learn --progress` has the new columns (rules, held, broke, repeat). The test video's findings do not count until
+    you run `learn --release-test`.
+  - **Checked on a copy of the test video's files** (a temporary copy of the files, a temporary database and a copy of
+    rules.md, nothing of yours touched; the copies deleted): 264 findings read in. **Before releasing the test video: 0
+    offers** (as it must be). After releasing it in the copy only: **2 offers**, both for "this video" (one video only, so
+    no wider reach can be said): "a clip wanted bigger or smaller" (16 places: your many "use full screen" asks, which is
+    already in your preferences, so this one looks redundant) and "a clip much shorter than its explanation" (6 places).
+    My first run, before two fixes, gave 10 offers; 3 were mistakes the critic had fixed (a purple card, a black frame) and 5
+    were search and weak-place kinds at persons (Elizabeth Olsen, Sophie Turner ...): none of them is a rule for Claude's
+    helpers, so they are no longer counted.
+  - **Tests:** `python run.py test --full` passes, 920 tests (the 27 new ones are in `tests/test_learning.py`: one
+    correction gives no offer, two videos give one, the reach, a person's, "always", the test video, the cap of 5, yes and
+    no, votes against and keep, held and broke, broke 2 of 3, change and retire, the order, the command line).
+  - **What came out different:** spec.md, "Changes while building", phase 2. In short: only mistakes that reached you
+    count (open or skipped, not fixed by the critic); search and weak-place kinds are not offered; "votes against" are
+    seen through a small table of opposites (put back words / cut more ...) or said by hand; a narrower reach is
+    in the rule's words until phase 3 chooses by reach; one video gives the reach "this video".
+  - **What to watch:**
+    - the offers when real patterns exist: the first real ones need 2 of your videos. Whether an offer looks like a
+      taste or a one-off is yours to say; a no is final;
+    - an offer that repeats something already in your preferences (nothing compares them yet);
+    - the table of opposites for votes is small and mine; tell me a pair that is wrong;
+    - rules written by hand have no kind of mistake until `learn --rules --link N --kind K`, so held and broke are not
+      counted for them;
+    - the helpers still get every active rule; choosing by reach and step is phase 3.

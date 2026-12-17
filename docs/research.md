@@ -1558,3 +1558,18 @@ Real check, one search at a time and one small download from each site into a te
   but its copies have no height in their list and are not small (an episode: 150-200 MB), so the copy is the MP4 one
   (`b[ext=mp4]/w`) and an item over 40 minutes is left. A short item (a trailer, 83 s) gave a 6 MB copy and a piece
   of 0.09 MB cut by seconds.
+
+## 34. Rules with a reach: voted, never automatic (011 phase 2, 17 Dec 2026)
+- **What we copy.** ExpeL (Zhao et al., AAAI 2024, https://arxiv.org/abs/2308.10144) keeps an agent's lessons as a short
+  list in plain words that is edited by four moves: add, edit, vote up, vote down; a lesson that keeps failing is removed.
+  Here a "vote up" is a video where a rule was in force and its kind of mistake did not come back (held), a "vote down" is
+  a video where it did (broke) or where a later change of his undid what the rule did (a vote against). The moves that
+  change the list (add, edit, remove) are offers; only his yes does them. That is the one difference from ExpeL, which
+  adds lessons by itself.
+- **Why no automatic rules.** A rule is read by every helper from then on, so a wrong one spreads. Patterns are cheap to
+  count in code; whether a pattern is a taste (a rule), a one-off or a bug is his to say. So code counts and offers,
+  Claude puts the offer in plain words, and a rule is written only after his yes (the project's rule since 2026-11).
+- **What counts as a pattern** (a plain number, not tuned on one video): 2 videos, or 3 places of one video; a person
+  twice. The reach is the narrowest that holds all the evidence: one genre seen means that genre, several means every
+  video, one video means that video. Mistakes the critic fixed never reached him, so they do not count (they are still
+  counted for "broke": the rule was in force and the mistake came back).

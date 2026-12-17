@@ -324,7 +324,8 @@ touches. (Reading a Resolve timeline back into EditKaro is a later idea, to rese
 3. **Claude proposes rules,** in plain words, each with its evidence: "You removed 4 of 5 memes in
    serious story parts. Rule: no memes during serious story parts?"
 4. **A rule needs a pattern or your word:** something seen at least 2-3 times, or a note where you say
-   "always" or "never". A one-off fix is not a rule.
+   "always" or "never". A one-off fix is not a rule. (2.1.0: code counts the patterns across videos,
+   `python run.py learn --rules`, and Claude puts each offer into words; see "Offers with a reach" below.)
 5. **You decide:** approve, edit or reject each proposal (in chat, or in the studio's Rules panel,
    which shows the proposals waiting in `for-claude.json`).
 6. **Approved rules go into `rules.md`,** with a number, the date, where they came from, and a scope
@@ -335,6 +336,23 @@ touches. (Reading a Resolve timeline back into EditKaro is a later idea, to rese
    rules disagree. A rule you no longer want is retired, not deleted, so it isn't proposed again.
 9. **Is it working?** The page's header shows your changes per 10 minutes of video, for this video and
    the last few. It should fall over time.
+
+**Offers with a reach (2.1.0, vision 011 phase 2).** The learning round (`studio <project> --corrections`, then
+`learn --rules`) now ends with a short list of **rules to offer**, counted by code from every video's findings, not guessed.
+- **When something is offered:** the same kind of mistake in 2 or more videos, or in 3 places of one video; the same kind
+  at one person or film twice ("Hanuman: check who is in front"); or your own "always" / "every time" at once. One
+  correction alone is kept and never offered. At most 5 offers a round; the rest wait.
+- **Each offer shows:** the rule in a line (Claude words it with you), its **reach** (every video, this kind of video,
+  this person or film, this video; always the narrowest that fits what was seen), the evidence (which videos and places) and
+  what it would change.
+- **Only your yes writes a rule** (`learn --rules --yes N --as "..."`); a no is remembered.
+- **A rule is checked afterwards.** Each rule keeps how many videos it was given to and in how many its kind of mistake did
+  not come back (held) or did (broke). When a later change of yours undoes what a rule did, that is a vote against it;
+  after 2 votes, or when it broke 2 of 3 times, the round offers to change, narrow or retire it. A retired rule stays
+  listed with why. `learn --rules` shows all of it.
+- When rules disagree, the first wins: what you said for this video, your preferences (`CLAUDE.local.md`), this video's
+  rules, rules for a person or film, rules for this kind of video, rules for every video, the playbook.
+- The test video's findings count only after `learn --release-test`.
 
 **What your answers do for each clip (2.1.0, vision 010 phase 4).** Each clip's story is kept in the B-roll library:
 what you answered about it on the storyboard (nothing = approved; "swap it" = replaced; "remove it" = removed; "make it full

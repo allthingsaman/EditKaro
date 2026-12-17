@@ -22,9 +22,20 @@ writes the changes and builds a 540p preview in the background (Undo is one clic
    their note; 2.1.0: also what he asked for in the chat, `asked <stage> <where> -> <his words>`, from `learn --asked`) and `python run.py studio --rules` (the rules so far).
 2. Look for **patterns**: the same kind of change at least 2-3 times, or a note that says "always" / "never". A one-off
    fix is not a rule.
+2a. 2.1.0 (vision 011 phase 2): code has already counted the patterns across all his videos: `python run.py learn --rules`
+   (the same list ends `studio <project> --corrections`). It shows every rule with its reach and record (given, held, broke,
+   votes against) and **at most 5 rules to offer**, each with its reach (every video, kind:<review...>, subject:<person or
+   film>, project:<video>), its evidence and what it would change. Put each offer into one plain line for the owner (the
+   wording in the offer is a first draft only), say the reach in words ("in review videos", "for Hanuman"; a rule for a
+   narrower reach than every video starts with it: "In review videos: ..."), and the evidence. Never invent a rule that
+   is not in that list; his own idea ("add to my rules: ...") is his yes already.
 3. Propose each rule to the owner in plain words **with its evidence** ("You removed 4 of 5 memes in serious story
    parts. Rule: no memes during serious story parts?"). Never add one without their yes.
-4. For each approved rule: `python run.py studio --rules --add "<the rule>" --section "<Clean cut | B-roll and GIFs |
+4. For each approved offer: `python run.py learn --rules --yes N --as "<the rule in his words>"` (it keeps the reach and
+   the record; `--no N` when he says no: never offered again). An offer to look at a rule again (2 votes against it, or it
+   broke 2 of 3 times): `--keep R`, `--change R --as "..." [--reach ...]` or `--retire R --why "..."`. The test
+   video's findings count only after he says so: `learn --release-test`. For a rule he words himself:
+   `python run.py studio --rules --add "<the rule>" --section "<Clean cut | B-roll and GIFs |
    Polish>" --origin "<project>; <evidence>"`. A rule they no longer want: `--rules --retire N --why "..."` (kept, never
    proposed again). Keep rules few (about 40 at most): merge similar ones; when two disagree, ask.
 5. The planners read `rules.md` (the RULES line of `broll --plan` and `polish` input; the `edit-video` skill for takes);

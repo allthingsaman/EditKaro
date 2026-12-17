@@ -195,6 +195,15 @@ python run.py learn --findings                 # 2.1.0: what went wrong or right
 python run.py learn <project> --findings       # the same, after reading this video's files in
 python run.py learn --findings --kind wrong_subject --person Hanuman    # only those
 python run.py learn --progress                 # the measures, video by video
+python run.py learn --rules                    # 2.1.0: every rule with its reach and record, and the rules to offer from patterns
+python run.py learn --rules --yes 2 --as "<the rule in your words>"   # your yes to offer 2 (only a yes writes a rule)
+python run.py learn --rules --no 2             # your no: never offered again
+python run.py learn --rules --keep 12          # keep rule 12 as it is (after an offer to change it)
+python run.py learn --rules --change 12 --as "<better rule>" [--reach kind:review]   # a better rule in its place
+python run.py learn --rules --retire 12 --why "<why>"       # a rule that no longer fits (it stays listed, with why)
+python run.py learn --rules --link 12 --kind too_much_broll [--reach every]   # give an older rule a record
+python run.py learn <project> --against 12 [--why "<why>"]   # this video went against rule 12
+python run.py learn --release-test             # the test video's findings may count towards patterns (--hold-test: back)
 ```
 **Findings and measures (2.1.0).** Every video's files already say what went wrong or right: the critic's list (and the
 checks it carries), the searches that came back empty or too broad, a place the judge left empty, your answers on the
@@ -209,7 +218,29 @@ when it records them (`--asked "..." --kind layout_wanted`). The test video's fi
 left out of any pattern until you say so. `learn --progress` gives one row of numbers for each video: the critic's first
 score, the musts, your asks per 10 minutes of video, how many places were filled and with how few searches. A number no
 step writes yet (downloads per clip, the time the B-roll took, the rules that held) shows "-". **Nothing here makes a
-rule:** rules from patterns, with your yes, come next.
+rule by itself.**
+
+**Rules with a reach (2.1.0, vision 011 phase 2).** The words of every rule stay in `rules.md`; their facts (the kind of
+mistake the rule is about, its reach, how often it held or broke) are in the library's database, joined by the rule's
+number. `learn --rules` lists each rule with its record, and the **rules to offer** (at most 5 a round; the same list
+is at the end of `studio <project> --corrections`). An offer comes from a pattern, never from one correction:
+the same kind of mistake (that reached you: open or skipped, not "on purpose", not fixed by the critic) in **2 or more
+videos**, or in **3 places of one video**; the same kind at one person or film **twice** (a rule for that person); or your
+own "always" / "every time" / "never" in your words (at once). Search and weak-place kinds are not offered (the search
+memory and the library keep those). Each offer says its **reach**, the narrowest that fits what was seen (**every video**,
+**kind:review** when every video seen was a review, **subject:hanuman**, **project:<name>** for one video), the evidence
+(which videos and places) and what it would change (which helper is told what). Claude puts an offer into plain words with
+you; only your yes writes it (`--yes N --as "..."`, into `rules.md` with its number and where it came from). A no is never
+offered again. The test video's findings do not count until you run `learn --release-test`.
+When two rules disagree, the first wins: what you said for this video, your preferences (`CLAUDE.local.md`), this video's
+rules, rules for a person or film, rules for this kind of video, rules for every video, the playbook; the newer rule wins
+within a reach. **Votes against:** your later change that undoes what a rule did (for example you cut more where a rule says
+keep) counts one vote against it (also by hand: `learn <project> --against 12`); after 2, the round offers to change, narrow
+(`--change 12 --as "..." --reach kind:review`) or retire it, or to keep it (`--keep 12`). A retired rule stays listed with
+why. **Held and broke:** a rule that was in force when a video began (and fits it) held if its kind of mistake did not come
+back in that video, and broke if it did; `learn --rules` shows both for each rule, `learn --progress` the numbers per
+video, and a rule that broke 2 of 3 times is offered for a rewrite. A rule written by hand has no kind of mistake until you
+say (`--link N --kind K`), so it is not counted. Which rules each helper is given is the next phase.
 First, in Resolve, with your finished timeline open: **Workspace > Scripts > EditKaro save my edit** (it comes with the
 EditKaro button; it changes nothing in Resolve). It saves your timeline ("v1 my edit") and EditKaro's ("v0 EditKaro -
 don't touch") in a small file in EditKaro's cache folder (`resolve-snapshots`). (2.1.0: it tries three ways of writing it, reads it back, and the Console and `save.log` there say which worked, or why none did.) `learn` then compares them, through your

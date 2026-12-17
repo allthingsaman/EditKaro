@@ -1,6 +1,20 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **Rules with a reach** (vision 011 phase 2, `editkaro/rulefacts.py`). The words of a rule stay in `rules.md`; its facts
+  (the kind of mistake it is about, its reach: every video, kind of video, person or film, this video; held and broke) are
+  in the library's database, joined by the rule's number (three tables `rules`, `rule_uses`, `rule_votes`; the database is
+  version 7). Code counts patterns from the findings: the same kind of mistake in 2 or more videos, or 3 places of one video,
+  or twice at one person or film, or his own "always" / "every time" (at once); a mistake the critic fixed, one marked "on
+  purpose", search and weak-place kinds, and the test video's findings (until `learn --release-test`) never count. At most
+  5 offers a round, each with its evidence, the narrowest reach that fits and what it would change, in `learn --rules` and
+  at the end of `studio <project> --corrections`; only his yes writes a rule (`learn --rules --yes N --as "..."`), a no is
+  remembered. A change of his that undoes what a rule did is a vote against it; after 2, or when a rule broke 2 of 3
+  videos, the round offers to change (`--change`), narrow (`--change --reach`), keep (`--keep`) or retire it (`--retire`;
+  retired rules stay listed with why). Each video's held / broke is counted when its findings are read and shows in
+  `learn --progress` (rules, held, broke, repeat). The order when rules disagree is written down (`rulefacts.ORDER`,
+  `rulefacts.active_rules()` returns the rules in that order for the next phase). `studio.read_rules`, `add_rule` and
+  `retire_rule` look their file up when called (a test can point `studio.RULES` elsewhere). Tests: `tests/test_learning.py`.
 - **Each video's story** (vision 010 phase 4, `editkaro/usestory.py`). `broll --place` now keeps, for every clip, a full
   row in the library's `uses`: where it is in the edit and in the source, under which line (L33 and its words), the layout,
   the judge's reason, the mood of the moment, and a status: placed, approved (he saw the storyboard and did not answer about

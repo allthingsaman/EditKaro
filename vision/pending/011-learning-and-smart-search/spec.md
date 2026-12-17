@@ -413,3 +413,55 @@ Searches that failed for that person are skipped, and listed to the researcher a
   suggestions are not stored as separate searches (only what the code ran).
 - **Tests** never open the owner's library: `queries.on()` is false when a test did not point the library at a folder
   of its own, so existing tests that search are unchanged.
+
+### Phase 2 (17 Dec 2026)
+- **Where it lives:** `editkaro/rulefacts.py` (new), three tables in `library.db` (now version 7: `rules`, `rule_uses`,
+  `rule_votes`), `findings.py` (settles held / broke after a video's findings are read; `learn --progress` has the new
+  columns), `learn.py` (`--rules` and its answers, `--against`, `--release-test`), `studio.py` (`--corrections` ends with the
+  offers, `--rules` shows each rule's record; `read_rules`, `add_rule`, `write_rules`, `retire_rule` now look up `RULES` when
+  called, not when the module loads: a test could not point them elsewhere, and my own first test wrote a `rules.md`
+  into the repo folder, which I deleted: it did not exist before).
+- **The facts table is keyed by the rule's number** in the main `rules.md`. A rule written by hand has no record until
+  `learn --rules --link N --kind K`; with no kind of mistake it is not counted (held / broke need a kind). A rule written
+  by `learn --add` gets a record with reach "every video" and no kind.
+- **What counts as a pattern:** findings that are `open` or `skipped` (the spec said "open"; a critic finding that was
+  fixed never reached him, so it does not count towards an offer; it does count for "broke", see below), not "on purpose",
+  not `good`, `other` or a note. **Also left out: the search and place kinds** (`search_too_broad`, `search_too_narrow`,
+  `search_wrong_site`, `place_weak`, `place_empty`): a rule in `rules.md` goes to Claude's helpers, and those steps are run
+  by code; what worked and failed for a person is the search memory's (phase 5). My first run on the test video offered
+  "elizabeth-olsen: place_weak" and "charlize-theron: search_too_narrow", which are exactly that.
+- **Counting:** a place is counted once (the same item or beat or time seen twice, e.g. in two rounds). 2 or more videos, or
+  3 places of one video. A person: 2 places, any number of videos; if the kind also has a general offer for more than one
+  video, the person's is not made; if the general one is only "this video", the person's replaces it. His "always" /
+  "every time" / "never" / "hamesha" / "har baar" / "kabhi nahi" in his own words (found by `you`) is an offer at once,
+  reach every video, or the kind of video if he names one.
+- **The reach:** one video = `project:<name>` (spec: "this video"); all evidence in one known kind of video = `kind:<genre>`;
+  anything else = every video. Not the spec's "one genre only qualifies": a mistake seen in 2 lists and once in a review is
+  "every video" here.
+- **Cap and order:** 5 a round. Offers to look at a rule again first, then his "always", then patterns (more videos, then
+  more places), then persons. The rest waits ("N more wait for the next round").
+- **Yes, no and the rest:** `learn --rules --yes N --as "..."` (N is the number in the list just shown; a short key also
+  works). Without `--as` the code's own first wording is used ("Watch for: ... in review videos."): meant as a draft only,
+  Claude words it. A no is a row of its own (status declined): that kind and reach are never offered again; so are the
+  kinds of retired and changed rules. The rule's section comes from the kind (cut kinds: Clean cut, polish kinds: Polish,
+  the rest B-roll and GIFs). `--change` writes a new rule (the next number), retires the old one in `rules.md` ("changed to
+  R20") and keeps the link (`replaced_by`).
+- **A narrower reach is in the rule's words, not in a filter yet:** `rules_line` still gives every active rule to every
+  planner (phase 3 chooses by reach and step). So the learning round tells Claude to begin a narrower rule with its reach
+  ("In review videos: ..."). `rulefacts.active_rules(pdir)` is the clean function for phase 3: the rules that fit this video,
+  in the order they win (this video, a person or film, this kind of video, every video; the newer first), each with its kind
+  and stage. A project's own `rules.md` (a project-level reach is written to the main one in phase 2) is not used.
+- **Held and broke:** a rule is "given" to a video when it was made before the video's `created` and its reach fits (a
+  person's rule: his name is in the transcript). It "broke" when a finding of its kind (not on purpose, fixed ones too: the
+  mistake came back and the critic caught it) is in that video; else it "held". Recomputed each time the video's findings
+  are read, so a video that held at the critic can break after his final edit. One row per rule and video (`helper` is
+  "all": phase 3 will record the helpers). The test video is not counted until released. `rules_given`, `rules_held`,
+  `rules_broke` and `repeated` of the video's progress row are written there.
+- **Votes against:** my choice, since the spec gave no way to see "undoes what a rule did": a small table of opposites
+  (`rulefacts.OPPOSITE`: put back words / cut more, clip too short / too long, too much B-roll / nothing new on screen,
+  and so on). A finding of the opposite kind from him (`you` or his final edit), in a video the rule was given to, is a vote.
+  Or by hand: `learn <project> --against R --why "..."`. 2 votes, or broke 2 times and in at least 2 of 3 of the videos it
+  was given to, makes an offer to keep, change, narrow or retire it. `--keep` ignores the votes so far; two more bring it back.
+- **Not built:** the LESSONS part and CHECK AGAIN (phase 3); critic findings carry no person, so a person's offer comes from
+  the judge's and the research's findings only (and from his final edit when it names an item); the playbook is not in the
+  list of rules to compare; no automatic check that an offer repeats something already in `CLAUDE.local.md`.
