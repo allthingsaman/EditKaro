@@ -204,6 +204,9 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
+   **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
+   the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place
+   left empty says why on its card and in `todo.md`.
 2. **Polish:** after 3b the finishing plan exists: only `polish <project> --build` again (it fits the real clips;
    change polish.json only where a clip changed what he sees). Without 3b: the `polish` skill (THE PLAN and the marks
    are in its input too: zooms on punchlines, the plan's

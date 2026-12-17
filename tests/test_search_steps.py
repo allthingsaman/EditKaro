@@ -207,7 +207,7 @@ class Steps(unittest.TestCase):
         broad, _ = self.run_steps([('Ram', [hit(i, f'Ramayan 1987 episode {i}') for i in range(1, 10)])])
         text = ss.diagnosis(broad['steps'], n)
         self.assertIn('too broad: 9 results, none naming Ram and Ravan', text)
-        nofilm, _ = self.run_steps([('Ram', [hit(i, f'Ram and Ravan fight number {i}') for i in range(1, 3)])], limit=1)
+        nofilm, _ = self.run_steps([('Ram', [hit(i, f'Ram fight number {i}') for i in range(1, 3)])], limit=1)
         self.assertNotIn('no film named', ss.diagnosis(nofilm['steps'], ss.derive_need({**WAR, 'subject': {
             'type': 'referenced_film', 'who': 'Ram (Arun Govil)'}}, {})))
         self.assertIn('no film named', ss.diagnosis(nofilm['steps'], n))

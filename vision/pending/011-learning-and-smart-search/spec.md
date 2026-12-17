@@ -338,3 +338,44 @@ Searches that failed for that person are skipped, and listed to the researcher a
   `test = 1` until he says so).
 - **Measures not written by any step yet** stay empty: downloads per clip, the B-roll's time, rules given / held / broke,
   repeated mistakes (phase 2).
+
+### Phase 4 (17 Dec 2026)
+- **Where it lives:** `editkaro/searchsteps.py` (new: the need, the ladder, the measure, the score, the diagnosis),
+  `data/search_words.txt` (new), `broll.py` (`_fetch_source` split out of `_video_sources`, `_step_sources`, `steps_on`,
+  `need_notes` in `check_plan`, `other_kind_of_source`, `list_steps` = `broll --steps`), `research.py` (the researcher's
+  per-place `need`), `findings.py` (a step's `verdict` makes the finding). A dry run is `broll <project> --steps`, not
+  `--search --dry`.
+- **`need` per place:** planner (new rule 24 in its file) > researcher's sharpening (`items.<id>.need`, only the fields it
+  changes) > code's guess, field by field. Code's guess: `kind` from `clip_kind` (scene = exact, vibe = intro; a joke
+  mark = mood), then the reader's mark; `must` = the character (or the person) first, then a second person from the
+  words of `what` ("X and Y", "X fighting Y", "X / Y" gives Y as another name for X); `doing` = `what` without the
+  film's title, brackets and a second idea; `free` = `also_ok`. A guess marks `"by": "code"` and is made again at each
+  `--check`; the planner's is never overwritten. `must` has at most 4 names (code: 3).
+- **The steps as built** (not the spec's table exactly): 1 worked before (empty until phase 5), 2 specific (people + film +
+  year + one scene word + one word of what happens), 3 one detail more (once; spec: repeated) or less (up to 2: year,
+  detail, scene word, film; never the names alone for an event), 4 the planner's own words (spec: not a step; it is
+  the old flow, kept as a fallback, the film's trailer searches included), 5 other names (the actor, another spelling,
+  Hindi letters, the researcher's names), 6 fan words (`[fan]` in the words file and the researcher's `fan_search`),
+  7 another kind of source = `broll.other_kind_of_source` (GIPHY today; 012 plugs in there). The old fan step and GIF
+  step stay after, with the near-repeat rule and the place's cap applied to the fan one.
+- **Why one detail only, once:** a real try on a two-person place (8 results every time, 0 or 1 naming both, because
+  YouTube always fills a page) said "too broad" again and again, and the words piled up (six words
+  more by the fifth search). Once is the spec's "add one detail"; then the names change.
+- **The measure** (`measure`): a title "names everyone" when each `must` person is named by the name, the actor
+  (`aka`), `also` or `[aliases]`; with no `must`, naming the film. `names_it` as before (another year = not the film).
+  Enough = 2, too broad = 6 or more results with at most 1 naming everyone (phase 1's number, `BROAD`).
+- **No near-repeats:** same set of words after stemming (plural), or the difference only filler words (`[filler]`), or
+  80 % the same for 10+ words. The planned add / drop steps skip the 80 % rule (they are one word away on purpose).
+- **Score before download:** 3 per share of people named, +1 for all, +2 the film, +1 a fit word (`[fit.*]`), +1 official
+  (+0.5 fan edit), -0.5 a trailer for an exact scene, length (exact: 300 s or less +1, over 600 s -1), +1 a mood word.
+  The best 4 that name a person who must be seen or the film are downloaded (before: up to 2 official per search, often
+  3-4 in all). The numbers are mine, not tuned on one video.
+- **The cap** counts the fan step of the old ladder too; the GIF step and the researcher's pool (its own searches) are
+  outside it.
+- **`search_steps: false`** runs `_video_sources` exactly as before (tested). A place with no `must` and no film (nothing
+  to measure titles by) also takes the old way.
+- **The dry run lists only what is known before searching:** the specific step, what "too broad" and "too narrow" would
+  do, then the fallback steps in order. Which one runs depends on the results.
+- **Not built (phase 5 / 012):** step 1's source (the `queries` table and "worked before"), per-person failed searches,
+  other GIF sources and video sites (the hook is `broll.other_kind_of_source`), the researcher getting "don't" lists.
+- **Existing tests** that fake `_video_sources` in `search_item` set `steps_on` to false (they test the old flow).

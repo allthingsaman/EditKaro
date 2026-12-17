@@ -341,6 +341,7 @@ in all) into `~/.cache/editkaro/models`.
 python run.py broll <project> --plan     # face check + the planner's input (Claude plans: plan.json)
 python run.py broll <project> --check    # the plan's words are found and kept; fields; clashes
 python run.py broll <project> --sketch   # 2.1.0: each planned picture as a purple card in its place (the storyboard before B-roll)
+python run.py broll <project> --steps    # 2.1.0: no search: every place's need (who, doing what, where) and its search steps
 python run.py broll <project> --research # 1.5.0: the researchers' inputs, 3 subjects a file (Claude researches:
                                          #   broll/research/research-NN.json); --research --check checks them
 python run.py broll <project>            # search, find the moments, contact sheets (Claude judges)
@@ -669,6 +670,7 @@ python run.py storyboard <project> --first --replies   # your answers from the p
 python run.py storyboard <project> --first --approve   # you said "go ahead": the clips may be searched
 python run.py storyboard <project> --name "Ramayana review"   # the video's name on its storyboards
 python run.py broll <project> --sketch           # 2.1.0: every planned picture as a purple card in its place (no search)
+python run.py broll <project> --steps            # 2.1.0: no search: the need and the search steps of every place (docs/phase-3-broll.md 3.4a)
 ```
 **Directions** are how the edit feels (for example tight and punchy, a calm conversation, a film essay): the pace,
 how many punch-ins, pop-ups and sounds, music or not, more or less B-roll. The B-roll and polish plans follow the one

@@ -51,7 +51,12 @@ video: you choose where to look.
    serves any place of the subject.
 6. **YouTube searches for code** (`searches`, at most 4 a subject): phrases as uploaders title their videos (code
    keeps the first results that name the person, the character or the film).
-7. **Each place** (`items`, only where it helps): `look_for`, 1-3 short descriptions of the picture itself for code's
+7. **Each place** (`items`, only where it helps). Every place line of your input ends with its `NEED` (2.1.0: who must
+   be seen, doing what, in which film, exact / intro / mood; the planner's own, or code's guess). The search steps are
+   built from it: when it is wrong or thin, write the right one as `"need": {"must": ["Ram", "Ravan"], "in": "Ramayan
+   (1987)", "doing": "the final war", "nice": ["close-up"], "free": "any moment of their battle"}` (only the fields you
+   change; `kind` too when it is wrong: `exact`, `intro` or `mood`; at most 4 names in `must`, as the titles of videos name
+   them; the other spelling or Hindi name of a person as `"also": {"Ram": ["Rama", "Raam"]}`). Then `look_for`, 1-3 short descriptions of the picture itself for code's
    picture matching (what is on screen: clothes, the setting, the action; **no names**: the matching doesn't know
    them: "a man in a monkey costume flying with a mountain on one hand"); `fan_search` (1-2 YouTube phrases for this
    place); `gif_search` (2-4 words as GIF sites name it).
@@ -76,7 +81,8 @@ video: you choose where to look.
              {"url": "https://www.youtube.com/watch?v=BBBBBBBBBBB", "kind": "compilation", "what": "Hanuman's best moments, 6 minutes, clean picture", "for": []},
              {"url": "https://giphy.com/gifs/ramayan-hanuman-CCCCCCCC", "kind": "gif", "what": "Hanuman bowing with folded hands", "for": ["P12"]}],
    "searches": ["Ramayan 1987 Hanuman best scenes", "Dara Singh Hanuman behind the scenes"],
-   "items": {"P7": {"look_for": ["a man in a monkey costume flying with a mountain on one hand"], "fan_search": ["Ramayan Hanuman Sanjeevani scene"]},
+   "items": {"P7": {"look_for": ["a man in a monkey costume flying with a mountain on one hand"], "fan_search": ["Ramayan Hanuman Sanjeevani scene"],
+                    "need": {"must": ["Hanuman", "Lakshman"], "in": "Ramayan (1987)", "doing": "carrying the mountain to Lakshman"}},
              "P12": {"gif_search": "Hanuman folded hands"}},
    "not_found": "",
    "notes": "The serial's own channel has every episode: a scene can be found inside an episode."}]}

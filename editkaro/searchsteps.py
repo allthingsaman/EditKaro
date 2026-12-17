@@ -37,7 +37,7 @@ STOP = {'and', 'the', 'for', 'his', 'her', 'him', 'she', 'are', 'was', 'has', 'a
         'with', 'their', 'there', 'from', 'that', 'this', 'both', 'each', 'other', 'into', 'over', 'then', 'them',
         'shot', 'shots', 'scene', 'facing', 'while', 'where', 'when', 'what', 'about', 'every', 'some', 'same',
         'between', 'after', 'before', 'around', 'without', 'logo', 'studio', 'film', 'movie', 'video', 'clip',
-        'moment', 'moments', 'looking', 'like', 'being', 'having', 'doing', 'making', 'going'}
+        'moment', 'moments', 'old', 'link', 'edit', 'face', 'faces', 'looking', 'like', 'being', 'having', 'doing', 'making', 'going'}
 
 _DEFAULT_WORDS = {
     'scene.words': ['scene', 'clip', 'full scene'],
@@ -115,6 +115,8 @@ def check_need(need):
 
 _PAIR = re.compile(r"\b([A-Z][\w'-]+(?: [A-Z][\w'-]+){0,2}) (?:and|vs\.?|versus|against|with) (?:the )?"
                    r"([A-Z][\w'-]+(?: [A-Z][\w'-]+){0,2})\b")
+_WITH = re.compile(r"\b(?:fighting|facing|battling|confronting|against|versus|vs\.?|and|with|kissing|hugging|meeting|"
+                   r"defeating|killing|overpowering|beating) (?:the )?([A-Z][\w-]+(?: [A-Z][\w-]+)?)(?:'s)?\b")
 _NOT_NAMES = {'Both', 'The', 'Marvel', 'Studios', 'Lucasfilm', 'Disney', 'Warner', 'Official', 'One', 'Two'}
 
 
@@ -129,11 +131,12 @@ def _subject_film(item, film):
 
 def _doing_of(item, title):
     what = _clean(item.get('what'))
-    if ':' in what:
-        head, tail = what.split(':', 1)
-        if title and title.lower() in head.lower() or re.search(r'\(\d{4}\)\s*$', head):
-            what = tail
-    what = re.sub(r'\s*\((?:no|without)[^)]*\)', '', what)
+    m = re.match(r'^.*?\(\d{4}\)\s*:\s*', what)          # "Title (1987): what happens"
+    if m:
+        what = what[m.end():]
+    elif ':' in what and title and what.split(':', 1)[0].strip().lower() == title.lower():
+        what = what.split(':', 1)[1]
+    what = re.sub(r'\s*\([^)]*\)', '', what).split(';')[0]        # the brackets (actors, "no logo") and a second idea
     what = re.sub(r',?\s*(?:both|each|all) (?:\w+ ){0,2}(?:in|on) the (?:shot|frame|picture)\b.*$', '', what).strip(' .,')
     return ' '.join(what.split()[:14])
 
@@ -192,21 +195,29 @@ def derive_need(item, film=None, mark=None, extra=None, fresh=True):
         must.append(subj['title'])
     doing = _doing_of(item, title) if kind != 'intro' else ''
     if kind == 'exact':
-        for m in _PAIR.finditer(doing or _clean(item.get('what'))):
-            for g in m.groups():
-                g = g.strip()
-                low = g.lower()
-                if g in _NOT_NAMES or g.split()[0] in _NOT_NAMES or (title and low in title.lower()) \
-                        or any(low == x.lower() for x in must):
-                    continue
-                if len(must) < 3:
-                    must.append(g)
+        text = doing or _clean(item.get('what'))
+        found = [g for m in _PAIR.finditer(text) for g in m.groups()] + _WITH.findall(text)
+        for g in found:
+            g = g.strip()
+            low = g.lower()
+            if g in _NOT_NAMES or g.split()[0] in _NOT_NAMES or (title and low == title.lower()) \
+                    or any(low == x.lower() for x in must):
+                continue
+            if len(must) < 3:
+                must.append(g)
+    also = {}
+    for a, b in re.findall(r"([A-Z][\w-]+(?: [A-Z][\w-]+)?) / ([A-Z][\w-]+(?: [A-Z][\w-]+)?)", _clean(item.get('what'))):
+        for m in must:
+            if m.lower() == a.lower():
+                also[m] = [b]
     nice = [w for w in NICE_WORDS if w in _clean(item.get('what')).lower()][:2]
     need = OrderedDict(kind=kind, must=must[:4], doing=doing,
                        **{'in': f'{title} ({year})' if title and year else (title or '')},
                        mood=_clean(extra.get('mood') or ''), nice=nice, free=_clean(item.get('also_ok') or ''))
     if aka:
         need['aka'] = aka
+    if also:
+        need['also'] = also
     need['by'] = 'code'
     need = _overlay(dict(need), planner, 'planner')
     return _overlay(need, extra.get('need'), 'researcher')
@@ -245,9 +256,11 @@ def _tokens(q):
     return out
 
 
-def near_repeat(q, tried, words=None):
+def near_repeat(q, tried, words=None, deliberate=False):
     """True when a search's words are the same as one already tried: the same words in another order, a plural, or
-    only a word that changes nothing ("clip", "HD") added or taken away; a long search that is 80 % the same."""
+    only a word that changes nothing ("clip", "HD") added or taken away; a long search that is 80 % the same
+    (deliberate: the ladder's own one-detail-more / one-detail-less steps skip that last rule: they are meant to be
+    one word away)."""
     words = words or load_words()
     filler = set(_tokens(' '.join(words.get('filler.words') or [])))
     a = set(_tokens(q))
@@ -257,7 +270,7 @@ def near_repeat(q, tried, words=None):
         b = set(_tokens(t))
         if a == b or ((a ^ b) and (a ^ b) <= filler):
             return True
-        if len(a | b) >= 10 and len(a & b) / len(a | b) >= 0.8:
+        if not deliberate and len(a | b) >= 10 and len(a & b) / len(a | b) >= 0.8:
             return True
     return False
 
@@ -342,7 +355,7 @@ def _content_words(text, skip):
     out = []
     for w in re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text or ''):
         lw = w.lower()
-        if lw in STOP or lw in skip or lw in out:
+        if lw in STOP or lw in skip or lw in out or lw.endswith("'s"):
             continue
         out.append(lw)
     return out
@@ -358,11 +371,15 @@ class Ladder:
         skip = {t for n in need.get('must') or [] for t in _tokens(n)} | set(_tokens(film or ''))
         names_ = [n for n in need.get('must') or []]
         kind_word = '' if need.get('kind') == 'mood' else (self.W.get('scene.words') or ['scene'])[0]
-        doing = _content_words(need.get('doing'), skip)[::-1][:3]     # the end of the phrase names the event
+        if need.get('kind') == 'intro' and not film:
+            kind_word = 'best moments'               # a person alone: not "scene" (no film to be a scene of)
+        doing = _content_words((need.get('doing') or '').split(',')[0], skip)[::-1][:3]   # the end of the first idea
+        mood = _clean(need.get('mood')).lower()
+        mood_word = ((self.W.get(f'mood.{mood}') or [mood])[0]) if mood and need.get('kind') != 'exact' else ''
         self.parts = {'names': names_, 'film': film or '', 'year': year or '', 'kind': kind_word,
-                      'extra': doing[:1] if need.get('kind') == 'exact' else []}
+                      'extra': doing[:1] if need.get('kind') == 'exact' else ([mood_word] if mood_word else [])}
         self.add = (doing[1:] + [w for w in need.get('nice') or []] + list(self.W.get('broaden.words') or []))
-        self.worked, self.drops, self.last_drop = list(worked), 0, None
+        self.worked, self.drops, self.adds = list(worked), 0, 0
         self.stages = self._stages(own, fan, names)
         self.started = False
 
@@ -440,11 +457,12 @@ class Ladder:
             if q and not near_repeat(q, tried, self.W):
                 return q, 'specific', 'first: the people, the film and the year, with the word for the scene'
         for _ in range(40):
-            if last == 'broad' and self.add:
+            if last == 'broad' and self.add and self.adds < 1:      # one detail, once: more words only narrow it
                 d = self.add.pop(0)
-                self.parts['extra'] = self.parts['extra'] + [d]
-                q = self.words_of()
-                if not near_repeat(q, tried, self.W):
+                q = self.words_of({**self.parts, 'extra': self.parts['extra'] + [d]})
+                if not near_repeat(q, tried, self.W, deliberate=True):
+                    self.parts['extra'] = self.parts['extra'] + [d]
+                    self.adds += 1
                     return q, 'one detail more', f'too broad: added "{d}"'
                 continue
             if last == 'narrow' and self.drops < 2:
@@ -453,7 +471,7 @@ class Ladder:
                     label, val, q = drop
                     self.parts, self.drops = q, self.drops + 1
                     text = self.words_of()
-                    if not near_repeat(text, tried, self.W):
+                    if not near_repeat(text, tried, self.W, deliberate=True):
                         return text, 'one detail less', f'too narrow: dropped the {label} "{val}"'
                     continue
             last = None
@@ -534,7 +552,7 @@ def choose(hits, need, keep=KEEP):
 
 def diagnosis(steps, need, kept=0):
     """A line in plain words for a place left with nothing: what the steps found out. '' when there is nothing to say."""
-    if not steps:
+    if not steps or steps[-1]['verdict'] == 'enough':
         return ''
     results = sum(s['results'] for s in steps)
     names = ' and '.join(need.get('must') or []) or (film_of(need)[0] or 'the film')

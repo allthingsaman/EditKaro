@@ -654,6 +654,61 @@ up to 10 minutes shown whole once, at most 8 such sheets), choose them together 
 write the maps (`"maps"` in judge-NN.json, kept in the library by `--place` or the next search). `"research":
 "quick"` (or "quick B-roll") skips all of it; `"gemini": false` (or "no Gemini") leaves Gemini out.
 
+### 3.4a The need and the search steps (2.1.0, vision 011 phase 4)
+
+**The idea.** Before any search, every place that wants footage knows what it needs. The search then goes step by step
+and looks at what comes back, like a person who knows what they want, instead of trying other words at random.
+
+**The need** (`need` on the place, in `plan.json`; `python run.py broll <project> --steps` lists them):
+
+| Field | Meaning | Example |
+|---|---|---|
+| `kind` | `exact` (an event or a scene), `intro` (the person, any fitting footage) or `mood` (a feeling, a reaction) | `exact` |
+| `must` | who must be seen (up to 4) | `["Ram", "Ravan"]` |
+| `doing` | what happens (empty for an introduction) | `the war, facing each other` |
+| `in` | where it most likely is: a film, a show, an ad, an interview | `Ramayan (1987)` |
+| `mood`, `nice`, `free` | the feeling; what helps but is never needed; how far it may stray | `epic`, `["close-up"]`, `any moment of their battle` |
+
+The planner writes it (the planner's file says how). Where it did not, `broll --check` makes it from what the plan
+already says: the reader's mark of the line (a scene, an introduction, a joke), `clip_kind`, `subject.who` (the
+character and the actor), `what` (the second person: "Ram and Ravan", "Batman fighting Superman") and `also_ok`. The
+researcher may sharpen it for a place (`items.<id>.need`). The planner's own need wins over code's guess; the
+researcher's over both, field by field. A badly made need (a wrong `kind`, `must` not a list) is a PROBLEM in the check.
+
+**The steps** (the search stops at the first that gives enough; at most `search_steps_max`, 6, YouTube searches a place):
+
+| Step | What | When |
+|---|---|---|
+| 1. Worked before | a search that found a used clip for this kind of place (the next phase fills it) | if there is one |
+| 2. Specific | the people, the film, the year and one word for the scene: `Ram Ravan Ramayan 1987 scene war` | always |
+| 3. One detail more or less | too broad: one more detail (once). Too narrow: the year first, then a detail, then the scene word, then the film (at most 2 steps); never the names alone for an event | after the specific search |
+| 4. The planner's own words | its `search` list and the film's trailer search (never a near-repeat of what was tried) | still not enough |
+| 5. Other names | the actor instead of the character, another spelling (`data/search_words.txt`, `[aliases]`), the name in Hindi letters, the researcher's names | still not enough |
+| 6. Fan words | the fan edit and scene pack words of `[fan]`, and the researcher's `fan_search` | still not enough |
+| 7. Another kind of source | GIFs today (`broll.other_kind_of_source`: the one place where other GIF sources and video sites plug in) | the videos left the place weak |
+
+- **Too broad and too narrow are measured from the titles.** A result "names everyone" when its title names every
+  person in `must` (or the film, when nobody is named), the actor or another spelling counting for the character, and a
+  title of another year does not name the film. 6 or more results with at most 1 naming everyone: too broad. Fewer, or
+  none naming everyone: too narrow. **Enough** is 2 results naming everyone.
+- **No near-repeats.** A search whose words are the same as one already tried (another order, a plural, only a word like
+  "clip" or "HD" added or taken away, or a long search 80 % the same) is never run. Planned "one detail more or less"
+  steps are meant to be one word away and are allowed.
+- **A score before any download.** Each result is scored from its title, channel and length: names everyone (most),
+  names the film, a word that fits the kind of need (`scene`, `fight` for an exact scene; `interview`, `behind the scenes`
+  for an introduction), official or a fan edit, short for an exact scene (a trailer cuts away, a whole hour is too
+  long), the mood in the title. Only the best 4 that name a person who must be seen, or the film, are downloaded.
+  `finds.json` keeps each step (`steps`: its words, why, how many results, how many named everyone, the verdict).
+- **A place left with nothing says why**, on the purple card, in `todo.md` and in `finds.json` (`diagnosis`): "too broad:
+  9 results, none naming Ram and Ravan", "too narrow: nothing at all came back for 6 searches", "no film named in any
+  title", "probably not on YouTube: a GIF or your link".
+- **`data/search_words.txt`** holds the words (the scene word, the fan words, the moods, the other spellings of names in
+  Latin and Hindi letters, the words that change nothing). Add your own; a missing line falls back to the built-in one.
+- **The way back:** settings `"search_steps": false` gives the searches exactly as before 2.1.0 (the planner's searches
+  and the trailers, 3 at most, then fan edits and GIFs). `"search_steps_max"` is the cap.
+- **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/pending/011-learning-and-smart-search
+  (task.md, "Result", phase 4).
+
 ### 3.5 Finding the moment inside a long source
 
 A trailer is 2-3 minutes of 100+ shots; your copy of a film is 2-3 hours. The moment finder narrows

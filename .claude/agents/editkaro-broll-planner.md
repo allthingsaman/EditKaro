@@ -167,4 +167,20 @@ The rules:
     ("Adipurush official trailer"): when the moment isn't found clearly, the judges look through every shot of
     it.
 
+24. **`need` on every item that wants footage** (2.1.0; the search steps are built from it; code fills it from your
+    other fields where you leave it out, but you know the line best). Before you search-word anything, say what the
+    place needs:
+    `"need": {"kind": "exact", "must": ["Ram", "Ravan"], "doing": "facing each other in the final war", "in": "Ramayan (1987)",
+    "mood": "epic", "nice": ["close-up"], "free": "any moment of their battle"}`
+    - `kind`: `exact` (a described event or scene: that footage, never one of them alone), `intro` (a person only
+      introduced: any footage of them in the video's mood) or `mood` (an expression, a reaction, a joke's picture);
+      it is your `clip_kind` (scene = exact, vibe = intro) unless the line is a joke (`mood`);
+    - `must`: every person or character who must be seen, at most 4, as the titles of videos name them ("Ram", not
+      "the king"); the character first, then the one he is with. Leave a person out when the clip may be of the
+      other alone;
+    - `doing`: what happens, a few words; empty for an introduction. `in`: the film or show with its year, where it
+      most likely is (an ad, an interview: say so). `mood`: the video's and the line's mood in a word. `nice`: what
+      helps and is never needed ("close-up", "4k"). `free`: how far it may stray and still count (your `also_ok`).
+    `broll --check` names a wrong `kind` or a `must` that is not a list. The researcher may sharpen it.
+
 Reply in at most 4 lines: how many items of each type, the films/people you identified, anything you couldn't tell.

@@ -134,3 +134,40 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
     pass `--kind`); the search rows count "too broad / too narrow" by a simple rule until phase 4 measures it from the
     titles; the test video's findings are marked and will not count towards a pattern until you release them
     (phase 2).
+
+- **Phase 4, the search steps (17 Dec 2026, commit "vision 011 phase 4" and the docs after it):**
+  - **What it does.** Every place that wants footage now knows what it needs before any search: who must be seen, doing
+    what, in which film, and whether it is an exact scene, an introduction or a mood. The planner writes it; where it
+    did not, `broll --check` makes it from the reader's marks and what the plan already says. The YouTube search then
+    goes step by step: one specific search ("Ram Ravan Ramayan 1987 scene war"), one more detail if the titles
+    are too broad (once), one less if too narrow, then the planner's words, other names (the actor, another spelling,
+    Hindi letters), fan words. "Too broad" and "too narrow" are measured from the titles: how many name everyone who
+    must be seen; two are enough and the search stops. A search almost the same as one already tried is never run
+    (at most 6 a place). Each result is scored from its title before anything is downloaded, and only the best 4 are.
+    A place left with nothing says why on its card and in the to-do list ("too broad: 9 results, none naming Ram and
+    Ravan", "probably not on YouTube: a GIF or your link"). `python run.py broll <project> --steps` lists every place's
+    need and its steps without searching. The words are in `data/search_words.txt`. Settings `"search_steps": false`
+    gives exactly today's search; `"search_steps_max"` is the cap (6).
+  - **Checked, real YouTube titles only (no downloads), 10 places of the test video's plan, copies of its small files
+    (deleted afterwards), before = the old searches (the planner's words and the trailer ones, 3 a place) and after =
+    the steps, measured the same way (a title naming everyone who must be seen):**
+    - searches: **30 before, 16 after** (9 places stopped at the first or second step; one place, a character the
+      film hides, took the full 6 and went from 0 to 3);
+    - results that would be downloaded and name everyone: **13 of 33 before, 32 of 40 after**; no place got fewer;
+      place by place before / after: 0/3, 1/4, 1/2, 3/4, 1/3, 3/4, 2/4, 1/3, 1/3, 0/2;
+    - the other way round it looks worse, on purpose: results naming everyone anywhere in the searches fell from 75 to
+      45 and all results from 178 to 101, because the steps stop early. The judge sees fewer sources per place.
+    - Not measured (a judge costs Claude usage and the clips themselves were not looked at): whether the chosen clips are
+      better. Names are measured, not pictures.
+  - **What came out different:** spec.md, "Changes while building", phase 4. In short: the need's second person comes
+    from the words of `what` ("X and Y", "X fighting Y"), a guess code makes; the search of the film's trailer is a
+    fallback step now, not the first; one detail is added once, not repeatedly; the old flow's 3 searches became up to
+    6 steps.
+  - **What to watch:**
+    - the `must` of each place (`broll <project> --steps`): a wrong or missing person makes the search look for the
+      wrong names (code finds a second person only in words like "X and Y" or "X fighting Y"; one named without a
+      joining word is missed: write `need` in the plan);
+    - a place where the first step says "enough" but the first results are all the same upload;
+    - places that took 6 steps and still left it weak: the diagnosis says why;
+    - the steps change which sources reach the judge: if a place that used to be found is now weak, say so and use
+      `"search_steps": false`, or `broll <project> --again P7`.

@@ -54,6 +54,20 @@ and the pile").
   (before, each beat showed only its newest photo), and a ring's beat shows the moment its last photo lands. The
   cold open's beat shows the hook's own look (`"ring_style_cold_open"`: photos at the edges, his face seen), as the
   edit plays it (found by the owner on the first sample: "in this scene my face is important too").
+- **The search steps** (vision 011 phase 4, `editkaro/searchsteps.py`): every place that wants footage has a `need`
+  (who must be seen, doing what, in which film, exact / intro / mood: the planner's own, else made by `broll --check`
+  from the reader's mark, `clip_kind`, `subject.who`, `what` and `also_ok`; the researcher may sharpen it). The YouTube
+  search then goes step by step: one specific search, one detail more when too broad (once) or less when too narrow
+  (measured from the titles: how many name everyone who must be seen; 2 are enough and stop the search), the planner's
+  own words, other names (the actor, another spelling, Hindi letters), fan words; never a search almost the same as one
+  already tried; at most 6 a place (`"search_steps_max"`); each result scored from its title before any download (the
+  best 4 are fetched); a place left empty says why (too broad, too narrow, no film named, probably not on YouTube) on
+  its card, in `todo.md` and in `finds.json`; `broll <project> --steps` lists the need and the steps without searching;
+  `data/search_words.txt` holds the words; `broll.other_kind_of_source` is the one place other GIF sources and video
+  sites plug into. Settings `"search_steps": false` = the searches as before. On 10 places of the test video's plan, real
+  YouTube titles only: 16 searches instead of 30, and 32 of 40 results kept for download naming everyone, against 13 of
+  33 (vision/pending/011..., Result). The critic's finding kinds "search too broad / too narrow" now come from this
+  measure. Tests: `tests/test_search_steps.py`.
 - Tests: `tests/test_first_storyboard.py` (the sketch, the beats and every line, the cold open and the TV beep, the
   name, the page server's safety and his saved answers).
 - Windows and Resolve fixes (vision 007, the owner's review of the benchmark re-edit): **EditKaro save my edit** now

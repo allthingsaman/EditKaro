@@ -85,10 +85,25 @@ python run.py broll <project> --research --check
 until it prints no PROBLEM (fix the JSON: a search page instead of a video, a place of another subject). `--research
 --again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself).
 
+**The need of every place (2.1.0, vision 011 phase 4).** `--check` writes a `need` on every place that wants footage
+(`kind` exact / intro / mood, `must` who must be seen, `doing`, `in` the film, `mood`, `nice`, `free`): the planner's own
+where it wrote one, else made by code from the reader's mark, `clip_kind`, `subject.who`, `what` and `also_ok`.
+`python run.py broll <project> --steps` lists each place's need and its search steps (no search): look at it when a
+place's `must` is wrong (a person missing from it makes the search look for the wrong names), and change `need` in
+`plan.json` (the planner's own wins over code's guess). A badly made need is a PROBLEM.
+
 ## 2. Search (long: in the background, one heavy job at a time)
 ```
 python run.py broll <project>
 ```
+**The search steps (2.1.0):** for a place that wants footage of a film, a character or a person, the YouTube part of
+the ladder runs **step by step from the need** (`editkaro/searchsteps.py`, docs/phase-3-broll.md 3.4a): one specific
+search (the people, the film, the year, one scene word), one detail more when too broad or less when too narrow
+(measured from the titles: how many name everyone who must be seen; 2 are enough and stop the search), then the
+planner's own words, other names (the actor, another spelling, Hindi letters), fan words; never a search almost the same
+as one tried; at most 6 a place (`"search_steps_max"`); each result scored from its title before any download. A place
+left with nothing gets a **diagnosis** on its card and in `todo.md`; `finds.json` keeps each step. `"search_steps":
+false` = the searches as before. Words: `data/search_words.txt`.
 For every item, **the ladder** (1.2.0, the owner: "the first option is YouTube official source or fan made edits or
 anything. Then GIF is an easy way out"): his links (`sources`), official trailers and scenes on YouTube; nothing clear
 yet: fan edits and scene packs of the character or actor (`subject.who`; other creators' reviews and reactions are

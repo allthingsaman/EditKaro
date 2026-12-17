@@ -1451,3 +1451,36 @@ Sources: [SQLite as an application file format](https://sqlite.org/appfileformat
 [SQLite vs JSON files benchmark](https://www.blog.brightcoding.dev/2026/12/11/sqlite-vs-json-files-1-million-writes-benchmark),
 [hybrid search with SQLite](https://simonwillison.net/2024/Oct/4/hybrid-full-text-search-and-vector-search-with-sqlite/)
 (read 16 Dec 2026, for the spec of task 010).
+
+## 31. The search steps: the broaden / narrow loop (011 phase 4, 17 Dec 2026)
+
+**The problem.** On the test video most of the B-roll day went into searches: the same search in other words, or a
+name alone ("Ram", "Ravan"). Nothing judged a search, so nothing said whether to add a word or take one away.
+
+**What was found (read 16 Dec 2026, for the spec):**
+- A multi-agent video-search paper (Dec 2025, arxiv.org/html/2602.19040v1) rewrites a query with a memory of how earlier
+  queries performed, and calls a query too broad when few results match, then adds context.
+- Another paper (arxiv.org/html/2407.12341v2) shows video search results swing on small wording changes: rewording must
+  be judged by what comes back, not tried at random.
+- The classic loop of related-item search: too many results, add a word; too few, drop one.
+
+**What EditKaro does with it (`editkaro/searchsteps.py`):**
+- **The measure is the title.** YouTube always fills its first page, so "how many results" alone cannot say broad or
+  narrow. A result counts when its title names every person who must be seen (the actor or another spelling counting
+  for the character; a title of another year not naming the film). Many results, few of them naming everyone: too
+  broad. Fewer, or none: too narrow. Two that name everyone are enough.
+- **One word at a time, once.** Real tries showed why: a place with two people whose titles seldom name both (8 results,
+  0-1 naming both) is "too broad" again and again, and each added word only made the next search odder. So one detail
+  is added once; after that the search changes names (the actor, another spelling, Hindi letters), then the fan
+  editors' words. Too narrow drops the year first, then a detail, the scene word, the film: at most 2 steps, never
+  the names alone for an event.
+- **Near-repeats are never run:** the same words in another order, a plural, only a "clip" or "HD" added, or a long
+  search 80 % the same. The planned one-word steps are exempt (they are meant to be one word away).
+- **The score before the download** keeps the downloads to the best 4 results that name a person who must be seen or the
+  film: names, fit word in the title, official or fan edit, length (a trailer cuts away; an hour is too long for a
+  scene), the mood.
+- **No rule is learned from this yet.** A search that worked is a finding (phase 1); remembering it as the first step
+  next time is the next phase.
+
+**Checked on real YouTube, titles only, no downloads (17 Dec 2026, 10 places of the test video's plan):** see
+vision/pending/011-learning-and-smart-search/task.md, "Result", phase 4.
