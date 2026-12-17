@@ -264,7 +264,7 @@ python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model 
 |---|---|---|
 | EditKaro's private parts | `.venv` inside EditKaro | about 1 GB, about 3 GB with an NVIDIA card |
 | Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 0.6-3 GB |
-| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/` | 16 MB and up |
+| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | 16 MB and up |
 | Your projects | `output/` inside EditKaro | a few hundred MB per video (on Linux plus the edit copies: tens of GB per hour of video) |
 
 ## Updating

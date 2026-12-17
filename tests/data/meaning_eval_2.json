@@ -1,0 +1,90 @@
+{
+ "about": "Vision 010 phase 5, the second set: written after the first set's result and before the changed way of joining meaning to the words was run, so the decision rests on requests the change never saw. Other made-up characters, other requests; the same rules as the first set.",
+ "sources": [
+  {"id": "yt:vibhishan", "title": "Ramayan 1987: Vibhishan", "film": "Ramayan", "moments": [
+   [0, 5, "Vibhishan", "Vibhishan kneels before Ram and asks for shelter", "calm", "medium"],
+   [5, 10, "Vibhishan", "Vibhishan argues with his brother in the court", "dark", "wide"],
+   [10, 15, "Vibhishan", "Vibhishan smiles and blesses the monkey soldiers", "charming", "close"],
+   [15, 20, "Vibhishan", "Vibhishan is crowned king of Lanka", "cool", "wide"]]},
+  {"id": "yt:kumbhkaran", "title": "Ramayan 1987: Kumbhkaran", "film": "Ramayan", "moments": [
+   [0, 5, "Kumbhkaran", "Kumbhkaran snores loudly while drums are beaten next to him", "funny", "wide"],
+   [5, 10, "Kumbhkaran", "Kumbhkaran wakes up and eats mountains of food", "funny", "medium"],
+   [10, 15, "Kumbhkaran", "Kumbhkaran stomps through the battlefield crushing soldiers", "fight", "wide"],
+   [15, 20, "Kumbhkaran", "Kumbhkaran yawns and stretches", "cute", "close"]]},
+  {"id": "yt:sugreev", "title": "Ramayan 1987: Sugreev and Bali", "film": "Ramayan", "moments": [
+   [0, 5, "Sugreev, Bali", "Sugreev and Bali wrestle on a rocky hill", "fight", "wide"],
+   [5, 10, "Sugreev", "Sugreev hides in a cave, afraid", "sad", "medium"],
+   [10, 15, "Sugreev, Ram", "Sugreev and Ram shake hands by a fire, becoming friends", "charming", "medium"],
+   [15, 20, "Bali", "Bali falls, struck by an arrow", "dark", "close"]]},
+  {"id": "yt:shurpanakha", "title": "Ramayan 1987: Shurpanakha", "film": "Ramayan", "moments": [
+   [0, 5, "Shurpanakha", "Shurpanakha flirts with Ram, batting her eyelashes", "funny", "close"],
+   [5, 10, "Shurpanakha", "Shurpanakha screams with her nose cut", "dark", "close"],
+   [10, 15, "Shurpanakha", "Shurpanakha runs to Ravan to complain", "funny", "wide"]]},
+  {"id": "yt:urmila", "title": "Ramayan 1987: Urmila", "film": "Ramayan", "moments": [
+   [0, 5, "Urmila", "Urmila waits at the palace window, missing her husband", "sad", "medium"],
+   [5, 10, "Urmila, Lakshman", "Urmila and Lakshman exchange shy glances at their wedding", "romantic", "close"],
+   [10, 15, "Urmila", "Urmila sleeps peacefully", "calm", "close"]]},
+  {"id": "yt:bharat", "title": "Ramayan 1987: Bharat", "film": "Ramayan", "moments": [
+   [0, 5, "Bharat", "Bharat places Ram's sandals on the throne", "calm", "medium"],
+   [5, 10, "Bharat, Ram", "Bharat runs to Ram in the forest and they embrace in tears", "sad", "wide"],
+   [10, 15, "Bharat", "Bharat rules from a simple hut outside the city", "calm", "wide"]]},
+  {"id": "yt:karna", "title": "Mahabharat 1988: Karna", "film": "Mahabharat", "moments": [
+   [0, 5, "Karna", "Karna gives away his golden armour to a beggar", "calm", "close"],
+   [5, 10, "Karna, Duryodhan", "Karna laughs with Duryodhan at a feast", "funny", "medium"],
+   [10, 15, "Karna", "Karna stands alone by the river at dawn", "aesthetic", "wide"],
+   [15, 20, "Karna", "Karna's chariot wheel sinks into the mud", "dark", "wide"],
+   [20, 25, "Karna, Kunti", "Kunti tells Karna she is his mother", "sad", "close"]]},
+  {"id": "yt:bhishma", "title": "Mahabharat 1988: Bhishma", "film": "Mahabharat", "moments": [
+   [0, 5, "Bhishma", "Bhishma takes a vow never to marry", "cool", "medium"],
+   [5, 10, "Bhishma", "Bhishma lies on a bed of arrows", "sad", "wide"],
+   [10, 15, "Bhishma", "Bhishma teaches the young princes archery", "calm", "wide"],
+   [15, 20, "Bhishma", "Bhishma chuckles at a joke in the court", "funny", "close"]]},
+  {"id": "yt:duryodhan", "title": "Mahabharat 1988: Duryodhan", "film": "Mahabharat", "moments": [
+   [0, 5, "Duryodhan", "Duryodhan slips and falls into a pool in the palace of illusions", "funny", "wide"],
+   [5, 10, "Duryodhan", "Duryodhan sneers and refuses to give even a needle's point of land", "dark", "close"],
+   [10, 15, "Duryodhan", "Duryodhan practises with his mace", "action", "medium"],
+   [15, 20, "Duryodhan", "Duryodhan dresses in fine silk and admires himself", "glamour", "close"]]},
+  {"id": "yt:kunti", "title": "Mahabharat 1988: Kunti", "film": "Mahabharat", "moments": [
+   [0, 5, "Kunti", "Kunti floats a baby basket down the river", "sad", "wide"],
+   [5, 10, "Kunti", "Kunti blesses her five sons", "charming", "medium"],
+   [10, 15, "Kunti", "Kunti prays with folded hands", "calm", "close"]]}
+ ],
+ "requests": [
+  {"n": 1, "group": "same words", "who": "Vibhishan", "film": "Ramayan", "kind": "scene", "what": "Vibhishan crowned king of Lanka", "right": [["yt:vibhishan", 15]]},
+  {"n": 2, "group": "same words", "who": "Kumbhkaran", "film": "Ramayan", "kind": "vibe", "what": "Kumbhkaran snoring loudly", "right": [["yt:kumbhkaran", 0]]},
+  {"n": 3, "group": "same words", "who": "Sugreev", "film": "Ramayan", "kind": "scene", "what": "Sugreev and Bali wrestle", "right": [["yt:sugreev", 0]]},
+  {"n": 4, "group": "same words", "who": "Shurpanakha", "film": "Ramayan", "kind": "vibe", "what": "Shurpanakha flirting with Ram", "right": [["yt:shurpanakha", 0]]},
+  {"n": 5, "group": "same words", "who": "Bharat", "film": "Ramayan", "kind": "scene", "what": "Bharat places Ram's sandals on the throne", "right": [["yt:bharat", 0]]},
+  {"n": 6, "group": "same words", "who": "Karna", "film": "Mahabharat", "kind": "scene", "what": "Karna gives away his armour", "right": [["yt:karna", 0]]},
+  {"n": 7, "group": "same words", "who": "Bhishma", "film": "Mahabharat", "kind": "scene", "what": "Bhishma on the bed of arrows", "playful": false, "right": [["yt:bhishma", 5]]},
+  {"n": 8, "group": "same words", "who": "Duryodhan", "film": "Mahabharat", "kind": "vibe", "what": "Duryodhan falls into the pool", "right": [["yt:duryodhan", 0]]},
+  {"n": 9, "group": "same words", "who": "Kunti", "film": "Mahabharat", "kind": "vibe", "what": "Kunti blesses her sons", "right": [["yt:kunti", 5]]},
+  {"n": 10, "group": "same words", "who": "Urmila", "film": "Ramayan", "kind": "vibe", "what": "Urmila and Lakshman at their wedding", "right": [["yt:urmila", 5]]},
+  {"n": 11, "group": "other words", "who": "Kumbhkaran", "film": "Ramayan", "kind": "vibe", "what": "Kumbhkaran being very lazy", "right": [["yt:kumbhkaran", 0], ["yt:kumbhkaran", 15]]},
+  {"n": 12, "group": "other words", "who": "Kumbhkaran", "film": "Ramayan", "kind": "vibe", "what": "Kumbhkaran's huge appetite", "right": [["yt:kumbhkaran", 5]]},
+  {"n": 13, "group": "other words", "who": "Vibhishan", "film": "Ramayan", "kind": "scene", "what": "Vibhishan switching sides to join Ram", "right": [["yt:vibhishan", 0]]},
+  {"n": 14, "group": "other words", "who": "Sugreev", "film": "Ramayan", "kind": "scene", "what": "the friendship between Ram and Sugreev begins", "right": [["yt:sugreev", 10]]},
+  {"n": 15, "group": "other words", "who": "Karna", "film": "Mahabharat", "kind": "scene", "what": "Karna learning the truth about his birth", "playful": false, "right": [["yt:karna", 20]]},
+  {"n": 16, "group": "other words", "who": "Karna", "film": "Mahabharat", "kind": "vibe", "what": "Karna having a good time with his best friend", "right": [["yt:karna", 5]]},
+  {"n": 17, "group": "other words", "who": "Bhishma", "film": "Mahabharat", "kind": "scene", "what": "Bhishma's oath of lifelong celibacy", "right": [["yt:bhishma", 0]]},
+  {"n": 18, "group": "other words", "who": "Duryodhan", "film": "Mahabharat", "kind": "vibe", "what": "Duryodhan being vain about his looks", "right": [["yt:duryodhan", 15]]},
+  {"n": 19, "group": "other words", "who": "Duryodhan", "film": "Mahabharat", "kind": "scene", "what": "Duryodhan refusing to share any land", "playful": false, "right": [["yt:duryodhan", 5]]},
+  {"n": 20, "group": "other words", "who": "Urmila", "film": "Ramayan", "kind": "vibe", "what": "Urmila lonely without Lakshman", "playful": false, "right": [["yt:urmila", 0]]},
+  {"n": 21, "group": "other words", "who": "Bharat", "film": "Ramayan", "kind": "scene", "what": "the brothers reunite emotionally in the jungle", "playful": false, "right": [["yt:bharat", 5]]},
+  {"n": 22, "group": "other words", "who": "Kunti", "film": "Mahabharat", "kind": "scene", "what": "Kunti abandoning her newborn in the water", "playful": false, "right": [["yt:kunti", 0]]},
+  {"n": 23, "group": "Hinglish", "who": "Kumbhkaran", "film": "Ramayan", "kind": "vibe", "what": "Kumbhkaran ki neend", "right": [["yt:kumbhkaran", 0], ["yt:kumbhkaran", 15]]},
+  {"n": 24, "group": "Hinglish", "who": "Sugreev", "film": "Ramayan", "kind": "scene", "what": "Sugreev aur Bali ki kushti", "right": [["yt:sugreev", 0]]},
+  {"n": 25, "group": "Hinglish", "who": "Karna", "film": "Mahabharat", "kind": "scene", "what": "Karna ka daan", "right": [["yt:karna", 0]]},
+  {"n": 26, "group": "Hinglish", "who": "Bhishma", "film": "Mahabharat", "kind": "scene", "what": "Bhishma ki pratigya", "right": [["yt:bhishma", 0]]},
+  {"n": 27, "group": "Hinglish", "who": "Shurpanakha", "film": "Ramayan", "kind": "scene", "what": "Shurpanakha ki naak kat gayi", "playful": false, "right": [["yt:shurpanakha", 5]]},
+  {"n": 28, "group": "Hinglish", "who": "Vibhishan", "film": "Ramayan", "kind": "scene", "what": "Vibhishan ka bhai se jhagda", "playful": false, "right": [["yt:vibhishan", 5]]},
+  {"n": 29, "group": "Hinglish", "who": "Kunti", "film": "Mahabharat", "kind": "vibe", "what": "Kunti bhagwan se prarthna karti hai", "right": [["yt:kunti", 10]]},
+  {"n": 30, "group": "Hinglish", "who": "Duryodhan", "film": "Mahabharat", "kind": "vibe", "what": "Duryodhan pani mein gir gaya", "right": [["yt:duryodhan", 0]]},
+  {"n": 31, "group": "not in the library", "who": "Vibhishan", "film": "Ramayan", "kind": "scene", "what": "Vibhishan riding an elephant into battle", "right": []},
+  {"n": 32, "group": "not in the library", "who": "Kumbhkaran", "film": "Ramayan", "kind": "scene", "what": "Kumbhkaran praying to Brahma for a boon", "right": []},
+  {"n": 33, "group": "not in the library", "who": "Karna", "film": "Mahabharat", "kind": "scene", "what": "Karna fighting Arjun in single combat", "right": []},
+  {"n": 34, "group": "not in the library", "who": "Bhishma", "film": "Mahabharat", "kind": "scene", "what": "Bhishma kidnapping three princesses", "right": []},
+  {"n": 35, "group": "not in the library", "who": "Duryodhan", "film": "Mahabharat", "kind": "scene", "what": "Duryodhan hiding in a lake", "right": []},
+  {"n": 36, "group": "not in the library", "who": "Bharat", "film": "Ramayan", "kind": "scene", "what": "Bharat fighting Hanuman", "right": []}
+ ]
+}

@@ -26,6 +26,7 @@ from .common import CACHE
 MODELS_DIR = CACHE / 'models'
 SIGLIP_REPO = 'https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/' \
               'ba1f3b0843f24bc5417d38e19c37b287d719b2f4/'          # a fixed version (checked 2026-11-24)
+MEANING_REPO = 'https://huggingface.co/cidcodes/indic-e5-small/resolve/ffd733c5a6bf7176ac423d683da51a1fae3462a8/'
 MODELS = {
     'yunet': ('https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx',
               'face_detection_yunet_2023mar.onnx', '0.2 MB'),
@@ -42,6 +43,10 @@ MODELS = {
              'handpose_estimation_mediapipe_2023feb.onnx', 'handpose_estimation_mediapipe_2023feb.onnx', '4 MB'),
     'expressions': ('https://raw.githubusercontent.com/sb-ai-lab/EmotiEffLib/af833487321c3efdcb1768a91a6c656a1986fdf6/'
                     'models/affectnet_emotions/onnx/enet_b0_8_best_vgaf.onnx', 'enet_b0_8_best_vgaf.onnx', '16 MB'),
+    # the B-roll library's search by meaning (2.1.0, vision 010 phase 5, meaning.py): indic-e5-small v2, its int8 ONNX
+    # file and its tokenizer; a fixed version (checked 2026-12-17)
+    'meaning': (MEANING_REPO + 'onnx/model_quantized.onnx', 'indic-e5-small-v2-int8.onnx', '53 MB'),
+    'meaning-tokenizer': (MEANING_REPO + 'tokenizer.json', 'indic-e5-small-v2-tokenizer.json', '5 MB'),
 }
 SAME_PERSON = 0.36            # SFace: two faces with a fingerprint likeness (cosine) at least this are one person
                               # (OpenCV's own threshold is 0.363)

@@ -454,7 +454,10 @@ moment needs no researcher (`broll <project> --research` says so); the others' r
 LIBRARY: ..." (earlier research on that person, the sources and moments by mood, what is gone, the places already covered)
 and search the web only for what is missing. What the researchers find is kept in the library for every later video.
 `broll <project> --research --dry` shows all of it without running anything. Settings: `"library_first": false` =
-the research exactly as before (every person researched, the library only as a pool).
+the research exactly as before (every person researched, the library only as a pool). The moments are also found by
+what they mean (2.1.0): a line in other words or in Hinglish ("Ram aur Sita ka pyaar") still finds "a romantic moment
+in the garden"; the closest in meaning comes first among the moments that fit, and the judge's line says `meaning 0.62`.
+`"library_meaning": false` = words alone.
 
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
@@ -846,6 +849,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
 | `library_first` | `true` | 2.1.0 (010 phase 3): the B-roll library is asked first for every place: a place with a good moment there goes to the judge without an internet search, a person whose places are all covered needs no researcher. The judge decides; a place it turns down is searched on the internet right away (`broll <project> --turned-down`). `false`: the research exactly as before, the library never asked first |
+| `library_meaning` | `true` | 2.1.0 (010 phase 5): the library's moments are also found by what they mean, not only by matching words: "Ram aur Sita ka pyaar" finds "a romantic moment in the garden". It only changes the order of the moments that already fit (the closest in meaning comes first), and brings one scene described in other words to the judge, which never stops the internet search on its own. A small model (about 58 MB) downloads once the first time; the first search works out every moment's meaning (about 20 seconds), later ones take no time. `false`: words alone, as before |
 | `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
 | `music_folder` | (EditKaro's `music/`, else ClipKaro's) | Phase 4: your music, one folder per mood (`chill/`, `suspense/` ...) |

@@ -46,7 +46,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 7
+SCHEMA = 8                        # 8: 010 phase 5, the moments' meanings
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -291,6 +291,13 @@ CREATE TABLE IF NOT EXISTS rule_votes (
     why TEXT,
     made TEXT,
     PRIMARY KEY (rule, key)
+);
+-- 010 phase 5, the search by meaning (editkaro/meaning.py): each moment's vector, made from its words by the meaning
+-- model; `sig` names the words and the model (another one: made again)
+CREATE TABLE IF NOT EXISTS meanings (
+    moment INTEGER PRIMARY KEY,
+    sig TEXT NOT NULL,
+    vec BLOB NOT NULL                    -- 384 numbers, float16
 );
 """
 
@@ -898,6 +905,8 @@ def report():
     with connect() as con:
         rows = con.execute('SELECT id, platform, official, status, data FROM sources').fetchall()
         n_mom = con.execute('SELECT COUNT(*), COUNT(DISTINCT source) FROM moments WHERE latest = 1').fetchone()
+        n_meaning = con.execute('SELECT COUNT(*) FROM meanings WHERE moment IN (SELECT id FROM moments WHERE latest = 1)'
+                                ).fetchone()[0]
         moods = Counter(dict(con.execute('SELECT mood, COUNT(*) FROM moments WHERE latest = 1 GROUP BY mood')))
         who = Counter()
         for (w,) in con.execute('SELECT who FROM moments WHERE latest = 1'):
@@ -926,6 +935,9 @@ def report():
           + f", {sum(1 for r in rows if r[2])} official")
     print(f'  moments: {n_mom[0]} in {n_mom[1]} mapped sources'
           + (' (' + ', '.join(f'{k or "?"} {v}' for k, v in moods.most_common(6)) + ')' if moods else ''))
+    from . import meaning
+    print(f'  search by meaning: ' + (f'{n_meaning} of the {n_mom[0]} moments have theirs (the others the next time the '
+                                       'library is searched)' if meaning.on() else 'off (settings "library_meaning")'))
     if who:
         print('  people seen most: ' + ', '.join(f'{k} ({v})' for k, v in who.most_common(10)))
     if films:

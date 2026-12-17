@@ -104,7 +104,10 @@ Lanka's court, not Ravan falling in the war. **A trim starts and ends on the sub
    search** for that place. Judge it by the pictures like any other. The line may add: `used in <video> (<date>)` (it was
    used lately: prefer another equally good moment, but use it when it is the best), `looked at before and passed over:
    "<why>"` (a judge turned it down for that reason: check that reason first, and say if it is not true here), and
-   `about the video: ...` (what the whole source is). Give a clear `why` when you pick **none** of them: the place then
+   `about the video: ...` (what the whole source is), `meaning 0.62` (how close the moment's description is in meaning
+   to what the place asks, 0 to 1: a hint for the order, never a reason to pick), and `(by meaning alone)` (an exact
+   scene whose description shares no word with the place: found by its meaning; check that the pictures really show
+   that scene). Give a clear `why` when you pick **none** of them: the place then
    goes to the internet search right away, and your reason is kept so a later video does not offer it for the same kind
    of place again. Never pick a library moment only because it came first.
 5. Write `judge-NN.json` next to it (`judge-look-NN.txt` -> `judge-look-NN.json`: its answers replace the earlier

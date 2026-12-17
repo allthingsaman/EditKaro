@@ -1456,7 +1456,7 @@ Sources: [SQLite as an application file format](https://sqlite.org/appfileformat
 - **The words: SQLite's FTS5 with BM25, no vectors yet.** The library's moments are indexed by what they show, who is in
   them, their mood, the source's title and the other spellings of the people named; a place asks with its own words
   (names left out: every moment of the person has them). BM25 is FTS5's own ranking, nothing to install. The unicode61
-  tokenizer is set to keep Hindi vowel signs inside a word. Meaning-based search (phase 5) waits for the owner's yes.
+  tokenizer is set to keep Hindi vowel signs inside a word. Meaning-based search came in phase 5 (section 35).
 - **Related words in a plain file** (`data/library_words.txt`: `pyaar = love = romantic`), joined with OR at asking time,
   so a moment written with one word is found by a place that uses another. A list the owner can read and add to, like
   `data/search_words.txt`.
@@ -1573,3 +1573,37 @@ Real check, one search at a time and one small download from each site into a te
   twice. The reach is the narrowest that holds all the evidence: one genre seen means that genre, several means every
   video, one video means that video. Mistakes the critic fixed never reached him, so they do not count (they are still
   counted for "broke": the rule was in force and the mistake came back).
+
+## 35. Search by meaning: indic-e5-small, joined to the words by rank (010 phase 5, 17 Dec 2026)
+- **The model: indic-e5-small v2** (https://huggingface.co/cidcodes/indic-e5-small, MIT licence, 47 M parameters,
+  distilled from multilingual-e5-small, 384 numbers per line). It is trained so that romanised and mixed Hinglish lands
+  near the same words in Hindi letters, which is how the owner speaks and how the library's moments are written (English,
+  Hinglish, Hindi). The model card's own example gave the same answer here: a Hinglish line scored 0.77 against its Hindi
+  meaning, 0.68 against its English one, 0.49 against Bengali. EmbeddingGemma (308 M) is stronger in general but six times
+  bigger, with no Hinglish numbers. The model covers other Indian languages too; the owner approved the download (rule 7).
+- **The int8 ONNX file** (`onnx/model_quantized.onnx`, 53 MB, plus `tokenizer.json`, 5 MB), fixed to one revision of the
+  page (`ffd733c5...`) so a changed upload never changes the answers quietly. onnxruntime and tokenizers were already in
+  `.venv`: nothing new to install. e5's way: "query: " before a place's words, "passage: " before a moment's, the average
+  of the last layer, made length 1, so closeness is a plain dot product. Lines are cut at 128 tokens (a moment is one line).
+- **No vector database.** 2,666 moments in his library; numpy compares them all in under a millisecond per place, and
+  30,000 (after about 50 videos) in a few. The vectors are kept in the library (`meanings`: a moment, a check of its words
+  and the model, 384 numbers as float16, about 1 KB each), so they are made once: 21 s for all 2,666 on a copy of his
+  library, 0.0 s after that; the database grew from 2.0 to 4.7 MB. sqlite-vec would be one more package for no gain.
+- **Joined by rank, not by adding scores** (Reciprocal Rank Fusion, k = 60, as in SQLite's hybrid search notes:
+  https://simonwillison.net/2024/Oct/4/hybrid-full-text-search-and-vector-search-with-sqlite/). Points and closeness are
+  on different scales; ranks are not. Each list (the points, the meaning) has an equal say; a tie goes to more points.
+- **The first try failed, and was dropped.** Version 1 added meaning to a moment's points (a small bonus) and let a scene in
+  other words in from 0.6. On the first 30 made-up requests it found nothing more than words alone (first 20 -> 20, among
+  the 3 shown 25 -> 25) and covered one place more with a wrong moment. Meaning alone was strong (24 of 30 first, 29 in its
+  top 3): the bonus drowned under the mood and close-shot points, and the "a scene needs a matching word" rule shut it out.
+- **Version 2, what is kept:** meaning only reorders the moments that already fit (the person, the mood, long enough, the
+  film), so "covered" is the same as with words alone; and the person's single closest moment by meaning (0.5 or more,
+  no word in common) goes to the judge for a scene, never covering it. On a practice set the right answers scored
+  0.50-0.67 and the best moment when nothing fitted still reached 0.56, so a closeness number alone can never decide.
+- **The test, as the spec asked: 30 made-up requests decide.** A second set was written after the first try and before
+  version 2 was run (10 new characters, 30 requests: same words, other words, Hinglish, plus 6 with no right moment in the
+  library). Words alone against words and meaning: the right moment first 18 -> 23 of 30, among the 3 shown 22 -> 26,
+  covered with the right moment 18 -> 19, covered with a wrong one 4 -> 3, no-right-moment places covered 0 -> 0, and no
+  request worse. The first set, for reference: 20 -> 21, 25 -> 27, nothing worse. Kept, on by default
+  (`"library_meaning"`); the sets are `tests/data/meaning_eval.json` and `meaning_eval_2.json`
+  (`python -m tests.test_meaning 2` prints the table).

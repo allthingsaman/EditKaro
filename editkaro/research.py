@@ -818,14 +818,20 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
     looked at before, gone) laid over the fit; the note goes to the judge."""
     dur = float(item.get('dur', 3.0) or 3.0)
     taken = taken if taken is not None else set()
-    found, notes = [], {}
+    found, notes, by_meaning = [], {}, set()
     for src in pool:
         m = load_map(src['asset'])
         for s in (m or {}).get('stretches') or []:
             sc = _fit(item, src.get('title') or '', s, names, playful)
+            alone = sc is None and bool(adjust) and src.get('library') and hasattr(adjust, 'alone') and \
+                adjust.alone(src['asset'], s, item)
+            if alone:
+                sc = 1.0                                  # 010 phase 5: an exact scene found by its meaning alone
             if sc is None:
                 continue
             key = (src['asset'], s['a'])
+            if alone:
+                by_meaning.add(key)
             if adjust and src.get('library'):
                 pts, note = adjust(src['asset'], s, item)
                 if pts is None:
@@ -833,6 +839,14 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
                 sc, notes[key] = sc + pts, note
             found.append((sc - (1.0 if key in taken else 0.0), src, s, key))
     found.sort(key=lambda x: -x[0])
+    if adjust and hasattr(adjust, 'meaning'):         # 010 phase 5: the library's moments also by their meaning
+        from .libraryfirst import join_meaning
+        cos = {f[3]: adjust.meaning(f[1]['asset'], f[2], item) if f[1].get('library') else None for f in found}
+        found = join_meaning(found, lambda f: cos[f[3]], lambda f: f[0])
+        for key, c in cos.items():
+            if c is not None:
+                notes[key] = '; '.join(x for x in (notes.get(key), f'meaning {c:.2f}' +
+                                                   (' (by meaning alone)' if key in by_meaning else '')) if x)
     out = []
     for sc, src, s, key in found[:n]:
         a = s['a']

@@ -40,6 +40,9 @@ USED_DOWN = 0.5          # ... by this much
 LOOKED_DOWN = 0.5        # a moment a judge passed over before: down by this much too
 LINKED_UP = 0.5          # the source's title names a film linked to the subject
 WORDS_UP = 1.0           # the best word match; each next one a little less
+RRF_K = 60               # 010 phase 5: a place's moments ordered by words and by meaning, joined by Reciprocal Rank Fusion
+MEANING_RESCUE = 0.5     # an exact scene in other words: the person's closest moment in meaning (cosine at least this) still
+                         # goes to the judge, never counted as covering the place (the internet search still runs)
 SHORT_ENOUGH = 0.6       # a moment shorter than this share of the line is never offered; shorter than the line: down a little
 STOP = {'the', 'and', 'with', 'from', 'that', 'this', 'into', 'over', 'his', 'her', 'their', 'them', 'they', 'when',
         'while', 'what', 'shot', 'clip', 'scene', 'film', 'show', 'video', 'any', 'one', 'two', 'about', 'only', 'very',
@@ -374,7 +377,7 @@ class Snapshot:
         self.project = project
         self.moments, self.sources, self.recent, self.used = [], {}, [], {}
         self.subjects, self.links, self.fts = {}, [], False
-        self._ranks = {}
+        self._ranks, self._mvec, self._sims = {}, {}, {}
         with library.connect() as con:
             for r in con.execute('SELECT id, kind, name, aliases FROM subjects'):
                 self.subjects[r[0]] = {'id': r[0], 'kind': r[1], 'name': r[2], 'aliases': json.loads(r[3] or '[]')}
@@ -397,6 +400,7 @@ class Snapshot:
         if pdir is not None:
             self.add_plan(pdir)
         self._index_words()
+        self._index_meaning()
 
     def add_plan(self, pdir):
         """The plan's own people, characters and films with their links, in memory (nothing is written): a dry run knows
@@ -446,6 +450,35 @@ class Snapshot:
                 for nm in [sub['name']] + sub['aliases']:
                     out[_norm(nm)] = text
         return out
+
+    def _index_meaning(self):
+        """010 phase 5: each moment's vector (meaning.py), kept in the database, made only for new or changed moments.
+        Nothing when settings "library_meaning" is false or the model can't be had: words alone, as before."""
+        from . import library, meaning
+        if not self.moments or not meaning.on():
+            return
+        rows = [(m['id'], meaning.moment_text(m['s'], self.sources[m['source']]['title'])) for m in self.moments]
+        try:
+            with library.connect() as con:
+                self._mvec = meaning.vectors(con, rows)
+        except library.NotInTests:
+            raise
+        except Exception as e:
+            print(f'   ! the search by meaning is left out ({type(e).__name__}: {str(e)[:120]}): words alone', flush=True)
+            self._mvec = {}
+
+    def meanings_for(self, item, names):
+        """010 phase 5: {moment id: cosine} of the moments that name these people, to this place's words; {} without
+        the search by meaning."""
+        key = (item.get('id'), item.get('what'))
+        if key in self._sims or not self._mvec:
+            return self._sims.get(key, {})
+        from . import meaning
+        named = [m['id'] for m in self.moments if m['id'] in self._mvec and any(names_moment(m['s']['who'], x) for x in names)]
+        text = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])).strip()
+        q = meaning.embed([text], 'query') if named and text else None
+        self._sims[key] = {mid: float(self._mvec[mid] @ q[0]) for mid in named} if q is not None else {}
+        return self._sims[key]
 
     def ranks(self, item, own=()):
         """{moment id: position} of the moments whose words match this place, best first (BM25)."""
@@ -580,13 +613,18 @@ class Snapshot:
     def rank(self, item, names, films, playful, taken=None, n=SHOWN, rivals=((), ())):
         """The best library moments for one place: [{'asset', 'title', 'a', 'b', 'fit', 'total', 'note', 's', 'mid'}],
         best first, and the gone sources whose moments would have fit ([aid]). A moment already offered to another place
-        of the subject (taken) goes down by 1, as in the maps' own ranking."""
+        of the subject (taken) goes down by 1, as in the maps' own ranking. 010 phase 5, with the search by meaning: the
+        moments that pass are ordered by their points (words, mood, used before ...) and by their meaning together
+        (Reciprocal Rank Fusion: each order has an equal say; 'meaning' in each); the points, and so whether a place
+        counts as covered, stay as before. An exact scene in other words: the person's closest moment in meaning
+        (MEANING_RESCUE) still goes to the judge ('meaning_only': never covering the place)."""
         from . import research
         from .assets import names_it
         taken = taken if taken is not None else set()
         out, gone = [], []
         other_actors, my_actors = rivals
         film = str((item.get('subject') or {}).get('title') or '')
+        sims = self.meanings_for(item, names)
         for m in self.moments:
             aid, s = m['source'], m['s']
             if not any(names_moment(s['who'], x) for x in names):
@@ -595,6 +633,9 @@ class Snapshot:
             if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
                 continue                                  # another actress's Jean Grey: not this place's
             fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, playful)
+            alone = fit is None and self.by_meaning_alone(item, names, aid, s, title)
+            if alone:
+                fit = 1.0                                 # 010 phase 5: that scene in other words
             if fit is None:
                 continue
             pts, note = self.moment_bonus(aid, s, item, names, m['id'], films)
@@ -603,18 +644,63 @@ class Snapshot:
                     gone.append(aid)
                 continue
             total = fit + pts - (1.0 if (aid, s['a']) in taken else 0.0)
+            if m['id'] in sims:
+                note = '; '.join(x for x in (note, f"meaning {sims[m['id']]:.2f}" + (' (by meaning alone)' if alone else ''))
+                                 if x)
             out.append({'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
                         'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
-                        'film_ok': not film or bool(names_it(title, film))})
+                        'film_ok': not film or bool(names_it(title, film)), 'meaning': sims.get(m['id']),
+                        'meaning_only': alone})
         out.sort(key=lambda x: -x['total'])
+        if sims:
+            out = join_meaning(out, lambda c: c['meaning'], lambda c: c['total'])
         return out[:n], gone
+
+    def mid_at(self, aid, a):
+        """The moment id of a source's stretch that starts at a (a map's stretch -> the library's moment)."""
+        if not hasattr(self, '_mid_index'):
+            self._mid_index = {(m['source'], round(float(m['s']['a']), 2)): m['id'] for m in self.moments}
+        return self._mid_index.get((aid, round(float(a), 2)))
+
+    def meaning_at(self, item, names, aid, a):
+        mid = self.mid_at(aid, a)
+        return self.meanings_for(item, names).get(mid) if mid is not None else None
+
+    def by_meaning_alone(self, item, names, aid, s, title=''):
+        """010 phase 5: this stretch is the person's closest moment in meaning to an exact scene whose words it doesn't
+        share (MEANING_RESCUE): it still goes to the judge, never covering the place."""
+        from . import research
+        sims = self.meanings_for(item, names)
+        if not sims or item.get('clip_kind') != 'scene' or s.get('bad'):
+            return False
+        mid = self.mid_at(aid, s['a'])
+        closest = max(sims, key=sims.get)
+        return mid == closest and sims[closest] >= MEANING_RESCUE and research.fits_source(item, title, s)
+
+
+def join_meaning(entries, meaning_of, points_of):
+    """010 phase 5: entries in their points order -> the same entries, those with a meaning (meaning_of(entry): a cosine,
+    or None) ordered again among their own places by their points and their meaning together (Reciprocal Rank Fusion,
+    an equal say each). A tie goes to more points, and with equal points (the words can't tell) to the closer meaning.
+    An entry with no meaning (a new source, never a library moment) keeps its place."""
+    slots = [k for k, e in enumerate(entries) if meaning_of(e) is not None]
+    if len(slots) < 2:
+        return list(entries)
+    score = {k: 1.0 / (RRF_K + r) for r, k in enumerate(slots)}
+    for r, k in enumerate(sorted(slots, key=lambda k: -meaning_of(entries[k]))):
+        score[k] += 1.0 / (RRF_K + r)
+    order = sorted(slots, key=lambda k: (-round(score[k], 9), -points_of(entries[k]), -meaning_of(entries[k])))
+    out = list(entries)
+    for slot, k in zip(slots, order):
+        out[slot] = entries[k]
+    return out
 
 
 def good(item, cand):
     """A library moment that fits well enough to skip the internet for this place: a scene of a named film must come
     from that film (the title names it); a mood only has to be the person, in the video's mood."""
-    if not cand:
-        return False
+    if not cand or cand.get('meaning_only'):            # (010 phase 5: found by its meaning alone: the judge sees it,
+        return False                                    # the internet search still runs)
     from .library import WHO_SPLIT
     if len([x for x in WHO_SPLIT.split(cand['s'].get('who') or '') if x.strip()]) > CROWD:
         return False                                   # a shot of a crowd is no moment of one person
@@ -774,6 +860,14 @@ def adjuster(snap, item_names, films, rivals=((), ())):
         if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
             return None, 'another actor'
         return snap.moment_bonus(aid, s, item, item_names, None, films)
+
+    def meaning(aid, s, item):                        # 010 phase 5: for research.map_candidates
+        return snap.meaning_at(item, item_names, aid, s['a']) if aid in snap.sources else None
+
+    def alone(aid, s, item):
+        return aid in snap.sources and any(names_moment(s.get('who'), x) for x in item_names) and \
+            snap.by_meaning_alone(item, item_names, aid, s, snap.sources[aid]['title'])
+    adjust.meaning, adjust.alone = meaning, alone
     return adjust
 
 

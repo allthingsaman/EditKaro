@@ -868,8 +868,29 @@ disk still works.
 covers and the places that go to the judge with library moments alone; made by `--research`, removed with
 `"library_first": false`). **Switch:** `"library_first": false` gives the research exactly as before 2.1.0.
 
+**By meaning too (2.1.0, vision 010 phase 5).** Words miss a moment written in other words: "Ram aur Sita ka pyaar" and
+"a romantic moment in the garden" share no word. A small model that knows Hindi, Hinglish and English (indic-e5-small,
+about 58 MB, downloaded once into EditKaro's models folder the first time the library is searched) gives every moment
+and every place a meaning, as 384 numbers; two lines that mean the same thing get close numbers, whatever their words.
+It is used in two small ways, and nothing else changes:
+
+1. **The order.** Among the moments that already fit (the person, the mood, long enough, the film), the order is half the
+   points as before and half the closeness in meaning (Reciprocal Rank Fusion). The judge's line says `meaning 0.62`: a
+   hint for the order, never a reason to pick. A moment that only meaning likes is never made "good".
+2. **One scene in other words.** An exact scene used to need a matching word. Now the person's one closest moment by
+   meaning (0.5 or more), with no word in common, goes to the judge too, marked `(by meaning alone)`; the judge checks
+   that the pictures show that scene. It never covers a place alone, so the internet search still runs for it.
+
+What counts as "a good moment" is unchanged, so a place is covered exactly when it was covered before. The first search
+of the library works out every moment's meaning (about 20 seconds for 2,700 moments) and keeps it in the library
+(`meanings`); later searches take no time, and a moment whose words change gets a new meaning. `python run.py library`
+says how many moments have theirs. **Checked on 60 made-up requests** (Ramayan and Mahabharat, in other words and in
+Hinglish; the 30 that decided were written before the final version was run): the right moment first 18 -> 23 of 30,
+among the 3 shown 22 -> 26, no request worse, no place covered that should not be (vision/done/010-broll-library/task.md,
+"Result", phase 5). **Switch:** `"library_meaning": false` gives words alone, as before.
+
 **Checked on a copy of the owner's library and a copy of the test video's plan, with no downloads and no judges:** see
-vision/pending/010-broll-library/task.md, "Result", phase 3.
+vision/done/010-broll-library/task.md, "Result", phase 3.
 
 ### 3.5 Finding the moment inside a long source
 

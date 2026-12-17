@@ -1,6 +1,26 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **The B-roll library found by meaning too** (vision 010 phase 5, `editkaro/meaning.py`). A small model that knows Hindi,
+  Hinglish and English (indic-e5-small v2, MIT, its int8 ONNX file, 53 MB, and its tokenizer, 5 MB, fixed to one revision,
+  downloaded once into `~/.cache/editkaro/models/` the first time the library is searched; onnxruntime and tokenizers were
+  already installed) gives every library moment and every place a meaning (384 numbers). Two small uses, nothing else
+  changed: (1) among the moments that already fit (the person, the mood, long enough, the film), the order is the points
+  and the closeness in meaning with an equal say (Reciprocal Rank Fusion, k = 60; a tie goes to more points), in the
+  library-first ranking and in the judge's candidate list alike (`libraryfirst.join_meaning`); (2) for an exact scene, the
+  person's one closest moment by meaning (0.5 or more) with no word in common goes to the judge, marked
+  `(by meaning alone)`, and never covers a place, so its internet search still runs. "A good moment" is unchanged, so a
+  place is covered exactly when it was before. The judge's line says `meaning 0.62` (its helper file: a hint for the
+  order, never a reason to pick). The meanings are kept in the library (version 8, table `meanings`, float16; a moment
+  whose words change gets a new one): on a copy of the owner's library 2,666 moments took 21 s the first time and 0.0 s
+  after, the database 2.0 -> 4.7 MB. `python run.py library` says how many moments have theirs. **Kept because it found
+  more:** a first version (meaning as a small bonus on the points) found nothing more on 30 made-up requests and was
+  dropped; the final one, on a second set of 30 written before it was run (Ramayan and Mahabharat characters, same
+  words, other words, Hinglish, plus 6 with no right moment): the right moment first 18 -> 23, among the 3 shown 22 -> 26,
+  covered with a wrong moment 4 -> 3, no-right-moment places covered 0 -> 0, no request worse (the first set: 20 -> 21,
+  25 -> 27). Settings `"library_meaning": false` = words alone, as before; the tests never load the model
+  (`EDITKARO_MEANING=off`) except the evaluation with `--full` when the model is on disk. Tests: `tests/test_meaning.py`,
+  `tests/data/meaning_eval.json`, `meaning_eval_2.json`.
 - **A small change costs seconds in `polish --build`** (vision 009, idea 1). Measured first on a copy of the test
   video's files (a copy of the library's database, the internet blocked; deleted after): the second run of `broll
   --place`, `polish --build` and `storyboard` took 3.3 s, 107.7 s and 48.7 s. 98 s of the build were the hand effects

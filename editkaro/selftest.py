@@ -24,6 +24,7 @@ def main():
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     os.environ.setdefault('EDITKARO_LIBRARY', 'off')            # 010: ... nor your B-roll library (a test opening it fails)
     os.environ.setdefault('EDITKARO_DOWNLOADS', 'one')          # 009: downloads one at a time (a test stubs the loop's call)
+    os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     if a.full:
         os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader
@@ -74,6 +75,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_more_sources.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_faster_edit.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_meaning.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_docs.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))

@@ -117,6 +117,10 @@ new sheets for those places only: start judges for the new `judge-NN.txt`, then 
 `--place` says the judges turned library moments down: a place the library could not fill must still get the normal
 search. A library source gone from the internet with nothing left here is never offered; `--place` notes which source
 replaced it.
+**By meaning too (2.1.0, vision 010 phase 5; `"library_meaning": false` = words alone).** The library moments that fit
+are ordered half by points, half by closeness in meaning (`editkaro/meaning.py`, a 58 MB model fetched once); a scene
+described in other words can reach the judge `(by meaning alone)` but never covers a place, so its internet search runs.
+Nothing to do: the judge reads `meaning 0.62` as a hint for the order only.
 
 **The need of every place (2.1.0, vision 011 phase 4).** `--check` writes a `need` on every place that wants footage
 (`kind` exact / intro / mood, `must` who must be seen, `doing`, `in` the film, `mood`, `nice`, `free`): the planner's own
