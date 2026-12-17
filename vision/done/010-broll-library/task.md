@@ -1,6 +1,6 @@
 # 010: A B-roll library that remembers
 
-- **Status:** phases 1-4 done; phase 5 (search by meaning) approved 17 Dec 2026, to be built
+- **Status:** done (17 Dec 2026): all five phases; phase 5 (search by meaning) kept, on by default
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message "Persistent B-roll library, research history & intelligent footage reuse"
   (parts 18-30, and "Part 11: required technical design and planning")
@@ -87,7 +87,7 @@ short:
   current one.
 
 ## Not in this task
-- **Search by meaning with a downloaded model** is phase 5, with its own yes: about 50-200 MB once, the same model
+- **Search by meaning with a downloaded model** is phase 5, with its own yes (given and built 17 Dec): about 50-200 MB once, the same model
   that would catch fumble C9 in task 001. Words, other spellings and a list of related words come first.
 - **Your own recordings** never go in the library (as today). Your own files in `mine/` stay with their project.
 - **Sharing the library** between computers or creators, or keeping it in the cloud.
@@ -205,3 +205,43 @@ short:
     stay `placed`; (2) a hint appears only after 3 of the same change in videos of one kind, so for a while there will be none;
     (3) the moods are the library maps' words, so a clip never mapped has no mood and counts for its person only;
     (4) the first run opens your real library and adds the new columns by itself (version 6).
+- **Phase 5, search by meaning (17 Dec 2026, commit 5977348):**
+  - **What it does.** A small model that knows Hindi, Hinglish and English (indic-e5-small v2, MIT licence: its int8 file,
+    53 MB, and its word list, 5 MB, downloaded once into `~/.cache/editkaro/models/` the first time the library is
+    searched) gives every library moment and every place a meaning, as 384 numbers; lines that mean the same thing get
+    close numbers whatever their words ("Ram aur Sita ka pyaar" and "a romantic moment in the garden"). Two small uses:
+    (1) among the moments that already fit (the person, the mood, long enough, the film), the order is half the points
+    and half the closeness in meaning, in the library-first ranking and in the judge's list alike; the judge's line says
+    `meaning 0.62`, a hint for the order only; (2) for an exact scene, the person's single closest moment by meaning (0.5
+    or more) with no word in common goes to the judge too, marked `(by meaning alone)`, and never covers the place, so
+    its internet search still runs. What counts as "a good moment" did not change, so a place is covered exactly when it
+    was covered before. The meanings are kept in the library (version 8, `meanings`); `python run.py library` says how
+    many moments have theirs. `"library_meaning": false` = words alone, as before.
+  - **The rule: kept only if 30 made-up requests find more right moments than words alone.** Two sets of made-up
+    Ramayan and Mahabharat moments and requests (`tests/data/meaning_eval.json` and `meaning_eval_2.json`: 10 people,
+    about 50 moments, 30 requests in the same words, in other words and in Hinglish, plus 6 with no right moment). The
+    first try (meaning as a small bonus on the points) found nothing more on set 1 and covered one place more with a
+    wrong moment, so it was dropped. Set 2 was written after that and before the final version was run; it decides:
+
+    | | Set 2 (decides): words alone | Set 2: with meaning | Set 1: words alone | Set 1: with meaning |
+    |---|---|---|---|---|
+    | the right moment first | 18 of 30 | **23 of 30** | 20 of 30 | 21 of 30 |
+    | the right moment among the 3 shown | 22 of 30 | **26 of 30** | 25 of 30 | 27 of 30 |
+    | covered with the right moment | 18 | 19 | 19 | 19 |
+    | covered with a wrong moment | 4 | 3 | 6 | 6 |
+    | no right moment, but covered | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 6 |
+
+    No request got worse in either set (better: set 2's 12, 15, 17, 22, 28; set 1's 21, 27). **Kept, on by default.**
+  - **Checked.** `tests/test_meaning.py`: the meanings kept and made again only when a moment's words change; the order
+    when the points cannot tell; points and coverage unchanged; off = exactly as before, no model touched; a scene in
+    other words reaches the judge and never covers; a grim moment stays out of a playful video; the judge's list gets the
+    same order; a candidate with no meaning keeps its place; a tie goes to more points; no model = words alone; and the
+    evaluation itself (run by `test --full` when the model is on this computer). The tests never load the model
+    otherwise. `python run.py test --full` passes.
+  - **Real size**, on a copy of your library (yours untouched, the copy deleted): 2,666 moments' meanings in 21 s the first
+    time, 0.0 s after; the database 2.0 MB -> 4.7 MB.
+  - **What came out different:** spec.md, "Changes while building", phase 5 (no bonus on the points; the order of the
+    moments that fit and one rescue for a scene instead; the meanings in a table of the library; the int8 file).
+  - **What to watch:** (1) the first search of the library after this downloads 58 MB and adds about 20 seconds, once;
+    (2) a `(by meaning alone)` moment is a guess from words: the judge must see the scene in its pictures; (3) a meaning
+    is only as good as the moment's words, so a moment mapped with few words is found no better than before.

@@ -1,7 +1,7 @@
 # Spec 011: EditKaro learns from every video, and searches like a person who knows what they want
 
 Read [task.md](task.md) first. This spec is a plan, not a contract: a better way found while building wins (write it
-under "Changes while building"). It uses the database of [010](../../pending/010-broll-library/spec.md) (`library.db`), so 010's
+under "Changes while building"). It uses the database of [010](../../done/010-broll-library/spec.md) (`library.db`), so 010's
 phase 1 comes first. It is built in **five phases, one fresh window each**. The order with 010 is at the end.
 
 ## What we know

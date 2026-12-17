@@ -761,3 +761,31 @@ suggests an order for building both tasks.
 - **Never in the tests:** the story is written only when the library is a test's own folder (or the owner's, in a real
   run); `usestory.on()` is the same guard as the search memory's.
 
+### Phase 5 (17 Dec 2026)
+- **Where it lives:** `editkaro/meaning.py` (new: the model, the meanings, kept in the library), `library.py` (version 8:
+  the `meanings` table; the report line), `libraryfirst.py` (`join_meaning`, the rescue, `meanings_for`), `research.py`
+  (`map_candidates` uses the same join through the adjuster), `vision.py` (the two model files), settings
+  `"library_meaning"`, the judge's helper file. The spec's table was `vectors (moment, model, vector)`; built as
+  `meanings (moment, sig, vec)`, where `sig` is a check of the model's name and the moment's words, so a changed moment or
+  a new model gets a new meaning by itself.
+- **The model file:** indic-e5-small's int8 ONNX (`onnx/model_quantized.onnx`, 53 MB) at a fixed revision, not the full
+  one: the same answers on the card's example, a quarter of the size. The vectors are kept as float16 (1 KB a moment).
+- **Version 1 failed and was dropped** (the spec's own guard: measure first). Meaning was joined by rank into a small
+  bonus on a moment's points, with a floor of 0.5 for a mood and 0.6 for a scene in other words. On set 1: no gain
+  (first 20 -> 20, among the 3 shown 25 -> 25) and one more place covered with a wrong moment. The bonus drowned under the
+  mood and close-shot points, and "an exact scene needs a matching word" shut meaning out of the scenes, where it helps
+  most. Meaning alone was strong (24 of 30 first), so the join moved, rather than the numbers being tuned to the set.
+- **Version 2, built:** (1) the points decide which moments fit and whether a place is covered, exactly as before; among
+  the moments that fit, the order is Reciprocal Rank Fusion (k = 60) of the points order and the meaning order, an equal
+  say each; a tie (always the case with two) goes to more points, then to the closer meaning; a candidate with no meaning
+  (not from the library) keeps its slot. One function, `join_meaning`, does it for `rank()` and for the judge's list
+  (`map_candidates`), so the judge sees the order the ranking used. (2) The rescue: for an exact scene, the person's one
+  closest moment by meaning (0.5 or more), with no word in common, gets a fit of 1.0 and `meaning_only`; it goes to the
+  judge marked `(by meaning alone)`, and `good()` is always false for it, so it never covers a place.
+- **A second set decided** (`tests/data/meaning_eval_2.json`): set 1 had been looked at while version 1 was diagnosed, so
+  a new set of 30 (10 other characters) was written before version 2 was run. Numbers in task.md, "Result", phase 5.
+- **Not built:** fumble C9 of task 001 (the same model could serve it; that is 001's to ask); a vector index (numpy scans
+  all moments in milliseconds); meanings for the internet's candidates (only library moments have them; theirs keep their
+  places in the order).
+- **Never in the tests:** `EDITKARO_MEANING=off` (selftest), so no test loads the model, except the evaluation, which runs
+  with `--full` only when the model is already on this computer.

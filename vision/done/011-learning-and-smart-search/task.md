@@ -6,7 +6,7 @@
   strategy" (sections 1-10)
 - **Approved:** 2026-12-16, "yes, approve 011 all five phases" (the order with 010 as in the spec).
 - **Spec:** [spec.md](spec.md)
-- **Builds on:** [010, the B-roll library](../../pending/010-broll-library/task.md) (the same database)
+- **Builds on:** [010, the B-roll library](../../done/010-broll-library/task.md) (the same database)
 
 ## What you want
 "I want EditKaro to learn from its own experience, avoid repeating mistakes, and become increasingly effective at

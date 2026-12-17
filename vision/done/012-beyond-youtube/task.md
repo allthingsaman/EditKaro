@@ -7,7 +7,7 @@
   (the search steps).
 - **Spec:** [spec.md](spec.md)
 - **Fits into:** [011](../011-learning-and-smart-search/task.md)'s search steps (step 6, "another kind of source") and
-  [010](../../pending/010-broll-library/task.md)'s library
+  [010](../../done/010-broll-library/task.md)'s library
 
 ## What you want
 "I want a broader search mind, not only search on YouTube."
