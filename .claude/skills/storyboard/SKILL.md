@@ -102,8 +102,14 @@ of working").
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.
 
+**Only this video's files (2.1.0, vision 009):** his answers change `output/<project>/` only. When one needs something
+EditKaro can't do or does wrong, don't fix EditKaro now: a line in `output/<project>/later.md` and one line to him
+("Noted for after this edit: ..."); the nearest this video's files can do now. Only an edit that can't go on asks him
+"fix it now (about N minutes) or go around it?" (the full-edit skill, "During an edit").
+
 ## Never
 - Hand a full edit to Resolve or render it before "approved" unless the owner said "just open it" / "just render it"
   (or settings `"storyboard": false`).
 - Offer a cold open that doesn't keep the title's promise, or one that spoils the ending the video builds to.
 - Read the whole transcript for the choices: the choices input is enough.
+- Change EditKaro's code, skills or playbook for an answer during the edit: a line in `later.md` instead.

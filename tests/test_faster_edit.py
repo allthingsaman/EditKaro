@@ -45,5 +45,24 @@ class ExportAndQaBeforeTheFinalStoryboard(unittest.TestCase):
         self.assertIn('run before the final storyboard', skill('edit-video'))
 
 
+class OnlyThisVideosFilesDuringAnEdit(unittest.TestCase):
+    """Idea 3: EditKaro's own fixes wait for the wrap-up (later.md), unless the edit can't go on."""
+
+    def test_the_full_edit_and_storyboard_skills_send_fixes_to_later_md(self):
+        full = skill('full-edit')
+        self.assertIn('output/<project>/later.md', full)
+        self.assertIn('fix it now (about N minutes) or go around', full)
+        self.assertRegex(full.split('## Never')[1], r'during an edit: a line in `later\.md`')
+        board = skill('storyboard')
+        self.assertIn('output/<project>/later.md', board)
+        self.assertRegex(board.split('## Never')[1], r'`later\.md`')
+
+    def test_the_wrap_up_offers_later_md_as_vision_tasks(self):
+        studio = skill('studio')
+        self.assertIn('output/<project>/later.md', studio)
+        self.assertIn('a new vision task', studio)
+        self.assertIn('later.md', skill('edit-video').split('## 7.')[1].split('## 8.')[0])
+
+
 if __name__ == '__main__':
     unittest.main()

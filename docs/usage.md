@@ -260,6 +260,10 @@ watched the edit in Resolve) is kept too, with the line it was about (`learn --a
 on GitHub). When you wrap up a video, Claude looks at those and your other changes together and offers a rule only for
 what you did again and again, or said "always"; your yes puts it in `rules.md`, which stays on your computer. Only
 what you say should be EditKaro's default for everyone goes into EditKaro itself.
+**Fixes to EditKaro wait too (2.1.0):** while a video is being edited, Claude changes only that video's files. A bug
+or something EditKaro can't do yet is written in the project's `later.md` and named to you in one line; Claude goes
+around it for now. When you wrap up, each line is offered as a new task (`vision/`), built after your yes. Only when
+the edit can't go on without a fix does Claude ask: "fix it now (about N minutes) or go around it?"
 
 ### cleanup: free the disk after your export (0.12.0)
 ```

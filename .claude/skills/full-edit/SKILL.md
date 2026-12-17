@@ -25,6 +25,15 @@ resolve): kept in the project (never on GitHub) for the learning round when he w
 when he says a change should be EditKaro's default for everyone does it go into the code or the playbook (ask first:
 rule 2).
 
+**During an edit, only this video's files (2.1.0, vision 009):** his rules already wait for the wrap-up; so do fixes to
+EditKaro itself. While a video is being edited, change only `output/<project>/` (and the library, through EditKaro's
+own commands). A bug or a missing feature in EditKaro (its code, skills, helpers, the playbook): don't fix it now.
+Add a line to `output/<project>/later.md` (`- <what>; where: <command or file>; his words: "<...>"` when he said
+something), tell him in one line ("Noted for after this edit: ..."), and go around it with this video's own files. After
+the wrap-up its lines become vision tasks (the studio skill's learning round). **The exception:** the edit can't go on
+(a crash with no way around): ask him in one line, "EditKaro has a bug here: fix it now (about N minutes) or go around
+it?", and do what he says (a fix now gets its own test and commit, and a line in `later.md` saying it was fixed).
+
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
 `output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:
@@ -284,6 +293,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 - Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
   each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.
+- Change EditKaro's code, skills, helpers or playbook during an edit: a line in `later.md` instead (unless the edit
+  can't go on and he says "fix it now").
 - Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; start a critic round `--check` didn't
   ask for (after 9.5, or after the last round); `--skip` a fix only to raise the score (only what goes against the
   approved plan, his words or a clip he praised).

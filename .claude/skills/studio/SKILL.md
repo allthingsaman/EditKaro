@@ -42,6 +42,12 @@ writes the changes and builds a 540p preview in the background (Undo is one clic
    decisions name the rule they followed ("rule R2").
 6. 2.0.0: rules also come from his finished timeline in Resolve (`python run.py learn <project>`, the edit-video skill,
    step 7): the same round, with `learn <project> --add N` instead of `--rules --add` (the reason goes in by itself).
+7. 2.1.0 (vision 009): **EditKaro's own fixes noted during the edit.** Read `output/<project>/later.md` (bugs and missing
+   features met while editing; during an edit only the video's files change, the full-edit skill, "During an edit"). Offer
+   its open lines to the owner, one plain line each ("While editing, the clip search skipped your Tumblr link. Make it a
+   task?"), lines marked fixed only as news. Each yes: a new vision task (CLAUDE.md, "New work starts in `vision/`": its
+   task.md and spec.md, then wait for his yes before building); write "-> vision NNN" (or "no: <his words>") after the
+   line in `later.md`.
 
 ## 3. B-roll wishes (studio/for-claude.json)
 A wish the owner made ("show something here") is already a plan item `W<n>` (a purple marker). Do it like Phase 3 for
@@ -67,3 +73,4 @@ The two tools share only files and commands.
 ## Never
 - Add, change or retire a rule without the owner's yes; turn a single correction into a rule.
 - Edit the decision files while the owner has the studio open with changes waiting (Apply would refuse: "reload").
+- Build a `later.md` line straight away: it becomes a vision task first, built after his yes.

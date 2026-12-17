@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **During an edit, only that video's files** (vision 009, idea 3): his rules already waited for the wrap-up; now fixes
+  to EditKaro itself wait too. A bug or a missing feature met while editing is a line in `output/<project>/later.md`
+  and one line to him; Claude goes around it with the video's own files. The wrap-up (the studio skill's learning
+  round, step 7; the edit-video skill's step 7) offers each line as a vision task. Only an edit that can't go on asks
+  "fix it now (about N minutes) or go around it?". Skill text only (full-edit, storyboard, studio, edit-video;
+  `docs/usage.md`). Tests: `tests/test_faster_edit.py`.
 - **`export` and `qa` before the final storyboard** (vision 009, idea 2): in a full edit the automatic checks (`export`,
   `qa`, `qa --listen` once, the caption check) run after the critic and before the storyboard page, so a FAIL is fixed
   before his yes, and qa's "check" lines are named when the page is sent. After his yes `qa` runs again only when his
