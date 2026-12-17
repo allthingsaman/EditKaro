@@ -11,7 +11,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 |---|---|
 | "edit this video: C:\Videos\ramayana raw.mp4" | 1.3.0: Claude starts writing down your words and asks once: "Just take the mistakes out, or the full edit?" |
 | "just remove the mistakes: (path)" / "clean cut: (path)" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
-| "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the storyboard, and after your "approved" Resolve opens with the edit |
+| "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the checks, the storyboard, and after your "approved" Resolve opens with the edit |
 | "edit the whole video: https://youtu.be/..." | a link instead of a file: downloaded first, then the same (your own video is never sent to any outside service) |
 | "it's a funny parody" · "keep my face most of the time" · "cute and behind-the-scenes clips" · "fast and punchy" · "cold open" · "no music" (with the request) | 1.3.0: kept word for word (project.json `"wishes"`) and followed in the plan |
 | "yes" / "yes, start" / "theek hai, start karo" | 1.3.0: your yes to the plan: the edit goes on (`brief --approve`) |
@@ -748,7 +748,9 @@ video at the bottom, then press **Send my changes** or **Looks good, go ahead**.
 file in the project: `storyboard/replies.json`). What you type is kept as you type, so a closed tab loses nothing. The
 page runs only on your computer, behind a key, and stops when you press a button (or after 12 hours). You can also
 answer in the chat by beat number ("Beat 7: no zoom"), or "approved". Any change after the approval asks for a new
-storyboard.
+storyboard. In a full edit (2.1.0) the automatic checks (`export`, `qa`, the captions) run before this page, so a
+problem they find is fixed before your yes, not after it; after your yes Resolve opens at once (the checks run again
+only when your answers changed something).
 **The storyboard before B-roll (2.1.0, a full edit):** editing is a matter of taste, so you see the edit twice before
 it is made. After you said yes to the short plan, Claude plans where each picture goes (`broll --sketch` puts a purple
 card there, saying what it will show) and the finishing touches on top, and `storyboard <project> --first` shows the

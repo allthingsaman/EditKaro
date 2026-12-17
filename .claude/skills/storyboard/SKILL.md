@@ -57,6 +57,8 @@ when he presses a button; `--first --replies` lists his answers; `--first --appr
 then may the researchers and the search start (`broll` stops before it; `--anyway`).
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
+2.1.0 (vision 009): in a full edit, `export` and `qa` (and the caption check) run just before this page (the full-edit
+skill, step 4.4), so a FAIL is fixed before his yes; name qa's "check" lines in the message that sends the page.
 ```
 python run.py storyboard <project>
 ```
@@ -88,7 +90,7 @@ of working").
 
 | The owner says | You do |
 |---|---|
-| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then `export`, `qa`, `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again) |
+| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
 | "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |

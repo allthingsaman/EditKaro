@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **`export` and `qa` before the final storyboard** (vision 009, idea 2): in a full edit the automatic checks (`export`,
+  `qa`, `qa --listen` once, the caption check) run after the critic and before the storyboard page, so a FAIL is fixed
+  before his yes, and qa's "check" lines are named when the page is sent. After his yes `qa` runs again only when his
+  answers changed the edit (`resolve` makes the Resolve files again by itself); "looks good" goes straight to
+  `resolve`. Skill text only (full-edit, storyboard, edit-video; `docs/usage.md`). Tests: `tests/test_faster_edit.py`.
 - **A README you can see** (vision 013, the owner's ask before the release): a before/after GIF at the top, then one
   section per feature, each with real output from the test video (his raw recording on the left, his finished video on
   the right, in step): the clean cut, B-roll, words behind his head, the blur, effects on his hands, a pile of photos,

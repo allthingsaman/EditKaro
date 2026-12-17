@@ -162,7 +162,9 @@ video instead. The button (Workspace > Scripts > EditKaro) makes a project named
 `output/<project>/final/`, name `<project>-final`). If the menu doesn't show EditKaro: restart Resolve once.
 
 **A full edit** (the owner asked for the whole edit, B-roll or polish): the `full-edit` skill (1.3.0: the plan he
-approves before the B-roll search, then B-roll, polish and the storyboard before it goes to Resolve).
+approves before the B-roll search, then B-roll, polish and the storyboard before it goes to Resolve). 2.1.0 (vision
+009): there `export`, `qa` (and `qa --listen`) and the caption check run before the final storyboard, so a FAIL is
+fixed before his yes; after it, `qa` again only when his answers changed the edit, then `resolve`.
 
 ## 5. Report to the owner (short, plain words)
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;

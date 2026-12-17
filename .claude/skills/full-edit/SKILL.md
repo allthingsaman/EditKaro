@@ -7,7 +7,8 @@ description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Cla
 
 The same path every time, like an editing team: **clean cut → read → the plan, his yes → the whole plan as a storyboard
 before B-roll (purple cards where pictures go, the finishing touches on top), his yes → research and B-roll → the
-finishing touches again on the real clips → the critic and its fixes → the final storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the three checkpoints. All commands run from the
+finishing touches again on the real clips → the critic and its fixes → `export` and `qa` (2.1.0: a problem is fixed
+before his yes, not after) → the final storyboard, his yes → Resolve.** Each step has its own skill; this one keeps the order and the three checkpoints. All commands run from the
 repo root (`python run.py ...`; `python3` on macOS/Linux).
 
 **His way of working (the owner, 2026-12-14):** editing is a matter of taste, so he sees the edit before it is made,
@@ -191,7 +192,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
    the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
 
-## 4. B-roll, polish, the critic, the storyboard, Resolve
+## 4. B-roll, polish, the critic, export and qa, the storyboard, Resolve
 1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
    the clip found (or a purple "still needed" card).
    **His list, at once (2.1.0, the owner):** no third search for a place still needed. Right after `--place`, while
@@ -258,12 +259,23 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      "enough, show me": `critic <project> --stop`.
    - Nothing to tell him yet: the storyboard page shows the score and his list at the top ("I'm not sure about
      these", by beat).
-4. **The final storyboard:** the `storyboard` skill, sections 2-3 (`storyboard <project>`, then `storyboard
+4. **Export and qa, before he sees it (2.1.0, vision 009):** after the critic's last round (or after polish, with no
+   critic), the edit-video skill's step 4 checks, on the edit he is about to see: `python run.py export <project>`
+   (the Resolve files; never the edit copies here: on Linux they wait for his yes after the storyboard), `python run.py
+   qa <project>`, `qa <project> --listen` once (a heavy job: alone), and the caption check (`captions <project>`,
+   `fixword`, then `export` again). A FAIL is fixed before the storyboard (it says how; then `broll --place` /
+   `polish --build` if B-roll or polish changed, and `qa` again), so his yes is for an edit that already passed. qa's
+   "check" lines and anything still unsure go in the message that sends the page (one line each, with the edit's time).
+5. **The final storyboard:** the `storyboard` skill, sections 2-3 (`storyboard <project>`, then `storyboard
    <project> --open` in the background, as in 3b; "approved", "Beat 7: no zoom", "just open it"). In your message,
    name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so plainly and
-   what needs him; and what came out different from the storyboard before B-roll (the page lists it at the top: a
-   picture with no good clip found yet, one left out, one new), so he sees only what's new to him.
-5. **Resolve:** the edit-video skill, steps 4-5 (`export`, `qa`, the caption check, `resolve`, the report).
+   what needs him; qa's "check" lines (step 4); and what came out different from the storyboard before B-roll (the
+   page lists it at the top: a picture with no good clip found yet, one left out, one new), so he sees only what's new
+   to him.
+6. **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
+   cut: `resolve` makes the Resolve files again by itself when the timeline changed since `export`; `qa --listen`
+   again only when the cut changed), then `resolve <project>` and the report (the edit-video skill, steps 4-5). He said
+   "looks good" and nothing changed: straight to `resolve`.
 
 ## Never
 - Start the B-roll search, downloads or polish before his yes to the plan (unless "no plan, just edit"); start the
