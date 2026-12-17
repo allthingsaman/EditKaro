@@ -375,7 +375,8 @@ def plan_input(pdir, quiet=False):
                         '"mine": "<file name>" on the item): ' + '; '.join(desc))
     if references_line(project):                        # 1.1.0: links the owner found (fan edits, ads, posts on X)
         head.insert(-1, references_line(project))
-    head[1:1] = preferences_block()                     # 2.1.0: his preferences, once, near the top
+    from . import usestory                              # 2.1.0 (010 phase 4): what he did in earlier videos of this kind
+    head[1:1] = preferences_block() + usestory.hint_lines(pdir, 'planner')   # his preferences, once, near the top
     rows = []
     for ln in lines:
         ws = [k for k in range(ln['i0'], ln['i1'] + 1) if word_kept(timeline, words[k])]
@@ -1745,15 +1746,17 @@ def look_again(pdir, ids):
     blocks = [np.hstack([b, np.zeros((b.shape[0], width - b.shape[1], 3), np.uint8)]) for b in blocks]
     imwrite(d / name, np.vstack(blocks), [cv2.IMWRITE_JPEG_QUALITY, 82])
     path = pdir / 'broll' / f'judge-look-{n:02d}.txt'
-    path.write_text('\n'.join(preferences_block() + [f'SHEET broll/sheets/{name}'] + lines + ['', f'WRITE: broll/judge-look-{n:02d}.json']) + '\n',
+    from . import usestory
+    path.write_text('\n'.join(preferences_block() + usestory.hint_lines(pdir, 'judge') + [f'SHEET broll/sheets/{name}'] + lines + ['', f'WRITE: broll/judge-look-{n:02d}.json']) + '\n',
                     encoding='utf-8')
     print(f'-> {path.relative_to(pdir)}: one editkaro-asset-judge helper for it, then  python run.py broll {pdir.name} --place')
     return path
 
 
-def judge_body(n, batch, head):
-    """2.1.0: the lines of broll/judge-NN.txt: his preferences first (once), the batch's head, then each sheet."""
-    prefs = preferences_block()
+def judge_body(n, batch, head, hints=()):
+    """2.1.0: the lines of broll/judge-NN.txt: his preferences first (once), what he did in earlier videos of this kind
+    (a hint, 010 phase 4), the batch's head, then each sheet."""
+    prefs = preferences_block() + list(hints)
     body = (prefs + [''] if prefs else []) + head + ([''] if head else [])
     for name, lines in batch:
         body += [f'SHEET broll/sheets/{name}'] + lines + ['']
@@ -1836,8 +1839,10 @@ def sheets(pdir, plan, finds, searched=None):
             last[0].extend(unit_texts)
         else:
             batches.append((list(unit_texts), head))
+    from . import usestory                                  # 2.1.0 (010 phase 4): what he did before, as a hint
+    earlier = usestory.hint_lines(pdir, 'judge')
     for n, (batch, head) in enumerate(batches, 1):
-        (pdir / 'broll' / f'judge-{n:02d}.txt').write_text('\n'.join(judge_body(n, batch, head)) + '\n', encoding='utf-8')
+        (pdir / 'broll' / f'judge-{n:02d}.txt').write_text('\n'.join(judge_body(n, batch, head, earlier)) + '\n', encoding='utf-8')
     none = [i for i, f in finds.items() if not f['candidates']]
     print(f'-> {len(choose)} item(s) to choose, {len(quick)} quick check(s), {len(none)} with nothing found '
           f'(purple markers); {len(batches)} judge batch(es): broll/judge-NN.txt'
@@ -2436,6 +2441,8 @@ def place(pdir, quiet=False):
     assets.save_index(ix)
     from . import queries                               # 2.1.0 (011 phase 5): which search found each clip, picked and used
     queries.settle_safe(pdir, picks)
+    from . import usestory                              # 2.1.0 (010 phase 4): where each clip went, under which line, why
+    usestory.record_safe(pdir, timeline, plan, picks, tl_fps)
     try:                                                # 2.1.0 (010 phase 3): a source that stands in for a gone one
         from . import libraryfirst
         libraryfirst.replaced(pdir, picks)

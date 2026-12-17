@@ -815,7 +815,7 @@ class TheSubjects(LibraryFirstBase):
         self.assertIn('kept for later videos: 5 people, characters and films, 0 researcher answer(s) about 0 subject(s); '
                       '1 source(s) described as a whole, 1 with a reason it was passed over', text)
 
-    def test_the_database_is_version_5_and_an_older_one_gets_the_tables(self):
+    def test_the_database_is_version_6_and_an_older_one_gets_the_tables(self):
         con = sqlite3.connect(':memory:')
         con.executescript(library.TABLES.split('-- 010 phase 3')[0].replace("gone_checked TEXT,", "").replace(
             "kept INTEGER NOT NULL DEFAULT 0,", ""))
@@ -824,7 +824,7 @@ class TheSubjects(LibraryFirstBase):
         for want in ('subjects', 'subject_links', 'source_subjects', 'research', 'words'):
             self.assertIn(want, names)
         self.assertIn('about', {r[1] for r in con.execute('PRAGMA table_info(sources)')})
-        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 5)
+        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 6)
         con.close()
 
 

@@ -46,7 +46,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 5
+SCHEMA = 6
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -119,7 +119,8 @@ CREATE TABLE IF NOT EXISTS moments (
     latest INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS moments_source ON moments(source, latest, start_s);
--- where a project used a source (phase 4 adds the line, the why and what happened to it)
+-- where a project used a source. 010 phase 4 adds the columns below it (see _schema): where in the edit and in the
+-- source, which line, the layout, the judge's reason and its status
 CREATE TABLE IF NOT EXISTS uses (
     id INTEGER PRIMARY KEY,
     source TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
@@ -306,6 +307,15 @@ def db_path(lib=None):
 
 # ---------------------------------------------------------------- the connection
 
+USES_COLUMNS = (
+    ('uses', (('test', 'INTEGER NOT NULL DEFAULT 0'), ('genre', 'TEXT'), ('subjects', 'TEXT'), ('moment', 'INTEGER'),
+              ('mood', 'TEXT'), ('edit_from', 'REAL'), ('edit_to', 'REAL'), ('source_in', 'REAL'), ('source_out', 'REAL'),
+              ('line', 'TEXT'), ('line_text', 'TEXT'), ('layout', 'TEXT'), ('why', 'TEXT'), ('status', 'TEXT'),
+              ('replaced_by', 'TEXT'), ('note', 'TEXT'), ('updated', 'TEXT'))),
+    ('findings', (('use', 'INTEGER'), ('event', 'TEXT'))),                 # the use it is about; approved, replaced ...
+)
+
+
 def _schema(con):
     con.executescript(TABLES)
     have = {r[1] for r in con.execute('PRAGMA table_info(sources)')}      # a database of phase 1 (schema 2) gets the new
@@ -313,6 +323,11 @@ def _schema(con):
                       ('about', 'TEXT'), ('looked', 'TEXT')):                                  # of phase 3 (about, looked)
         if name not in have:
             con.execute(f'ALTER TABLE sources ADD COLUMN {name} {ddl}')
+    for table, cols in USES_COLUMNS:                                      # 010 phase 4: a use's story, and a finding's link
+        have = {r[1] for r in con.execute(f'PRAGMA table_info({table})')}
+        for name, ddl in cols:
+            if name not in have:
+                con.execute(f'ALTER TABLE {table} ADD COLUMN {name} {ddl}')
     for ddl in ("CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED, "
                 "tokenize = \"unicode61 remove_diacritics 0 categories 'L* N* Co Mn Mc'\")",
                 'CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED)'):
@@ -908,7 +923,12 @@ def main():
     ap.add_argument('--unkeep', metavar='SOURCE', help='undo --keep')
     ap.add_argument('--searches', action='store_true', help='011 phase 5: the searches that worked and failed, by person')
     ap.add_argument('--person', metavar='NAME', help='with --searches: only this person')
+    ap.add_argument('--history', metavar='NAME', help='010 phase 4: the story of a video, or of a person\'s clips, use by use')
     a = ap.parse_args()
+    if a.history:
+        from . import usestory
+        print(usestory.history(a.history))
+        return
     if a.searches:
         from . import queries
         print(queries.report(a.person))

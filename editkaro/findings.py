@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 from pathlib import Path
 
 from . import library
@@ -306,9 +307,9 @@ def from_final_edit(pdir):
     name = Path(pdir).name
     out = []
 
-    def add(kind, what, key, at=None, fix=''):
+    def add(kind, what, key, at=None, fix='', item=''):
         out.append(_f(name, 'final edit', 'final edit', kind, what, key, at_s=at, fix=_clip(fix, 200),
-                      status='open', made=doc.get('made')))
+                      status='open', made=doc.get('made'), item=item))
 
     for s in (doc.get('cut') or {}).get('back') or []:
         if s.get('kind') != 'room':
@@ -325,7 +326,8 @@ def from_final_edit(pdir):
     for c in doc.get('clips') or []:
         if c.get('change'):
             add(CLIP_CHANGES.get(c['change'], 'other'), f'{c.get("cat")}: {c["change"]}: {c.get("label") or ""}',
-                ('clip', c.get('at'), c.get('change'), c.get('label')), c.get('at'), str(c.get('with') or ''))
+                ('clip', c.get('at'), c.get('change'), c.get('label')), c.get('at'), str(c.get('with') or ''),
+                item=(re.match(r'[A-Z]{1,2}\d+\b', str(c.get('label') or '')) or [''])[0])   # 010 phase 4: the clip it is about
     for y in doc.get('yours') or []:
         add('added_by_you', f'{y.get("cat")}: {y.get("what")}', ('yours', y.get('at'), y.get('what')), y.get('at'))
     for m in doc.get('markers') or []:
@@ -430,6 +432,11 @@ def collect(pdir):
                 'excluded.status END, fix = COALESCE(excluded.fix, findings.fix), what = excluded.what, '
                 'how_bad = COALESCE(excluded.how_bad, findings.how_bad), genre = COALESCE(excluded.genre, '
                 'findings.genre), test = excluded.test', tuple(row.values()))
+        try:                                           # 010 phase 4: each clip's story (events linked to its use)
+            from . import usestory
+            usestory.settle(con, pdir)
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            pass
         m = measures(pdir, found)
         con.execute(f'INSERT OR REPLACE INTO progress ({", ".join(MCOLS)}, made) VALUES ({", ".join("?" * (len(MCOLS) + 1))})',
                     tuple(m[k] for k in MCOLS) + (now,))
