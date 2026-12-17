@@ -57,7 +57,9 @@ piece, merged only when he asks; never push; `docs/ideas-from-ai-editor-guide-2.
 critic's score and his 9.5 rule (`min_score`, `max_fix_rounds`), learning from his finished edit in Resolve (`learn`, the
 "EditKaro save my edit" script; rules only with his yes; never from his old doom-team edit), a reference clip to copy
 from (`refclip`: Gemini watches only the stretch, never his own videos); **2.1.0 the fourth stable version** (2026-12-17, the owner's ask; merged into `main` and tagged; new work on
-`develop` again, a commit after every piece, merged only when he asks): he
+`develop` again, a commit after every piece, merged only when he asks; 2.1.1 the same day: his material moved to
+`D:\EditKaro` behind junctions, and one file under two spellings counted as one in `library --clean` and `learn`,
+vision 014): he
 sees the edit before it is made (the storyboard before B-roll, before any search: the whole plan with purple cards,
 `broll --sketch` and `storyboard --first`; both storyboards answered on the page, a box per beat and one Submit,
 `--open`; named after the video; the final one names what came out different), a pile of photos (`"ring_style": "pile"`), a change against his own words said plainly,

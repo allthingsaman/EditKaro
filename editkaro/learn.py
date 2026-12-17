@@ -30,6 +30,7 @@ back in a later video says so ("also in: ...").
 import argparse
 import bisect
 import datetime
+import functools
 import math
 import os
 import re
@@ -316,7 +317,14 @@ def fresh(pdir):
 # ---------------------------------------------------------------- the clips
 
 def norm(p):
-    return os.path.normcase(os.path.normpath(str(p))) if p else None
+    """One spelling per file (2.1.1: where it really is: a folder moved to another drive with a link left behind, a
+    short Windows name, both name the same file)."""
+    return _real(str(p)) if p else None
+
+
+@functools.lru_cache(maxsize=4096)
+def _real(p):
+    return os.path.normcase(os.path.realpath(os.path.normpath(p)))
 
 
 def snapshot_items(tl):

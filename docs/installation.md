@@ -267,6 +267,20 @@ python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model 
 | EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | 16 MB and up |
 | Your projects | `output/` inside EditKaro | a few hundred MB per video (on Linux plus the edit copies: tens of GB per hour of video) |
 
+### Short of space? Another drive
+Ask Claude Code: **"move EditKaro's material to D:"**. It moves the B-roll library (`~/.cache/editkaro`), your projects
+(`output/`) and your recordings into one folder there (for example `D:\EditKaro`), checks that every file arrived
+before deleting anything, and leaves a link at each old place (a Windows "junction"). Your edits, DaVinci Resolve and
+EditKaro go on as before, and new downloads land on the other drive by themselves; nothing in the library's memory
+changes (it names its files from its own folder). Your exports follow too: Resolve's Deliver page is set to the
+project's `final` folder inside `output/`.
+- Instead of links: the environment variables `EDITKARO_CACHE` and `EDITKARO_OUTPUT` point EditKaro at other folders.
+  Projects made before still name the old place, so move them with links anyway.
+- DaVinci Resolve's own cache (render cache, optimized media): Resolve > Preferences > System > Media Storage, with a
+  folder on the other drive at the top; for a project already made, File > Project Settings > Master Settings >
+  Working Folders.
+- The speech models (`~/.cache/huggingface`) are shared with ClipKaro: move them only with ClipKaro in mind.
+
 ## Updating
 Ask Claude Code inside the EditKaro folder: **update EditKaro**. Or by hand: `git pull`, then `python install.py`.
 

@@ -643,6 +643,29 @@ class FilesCome(Base):
         self.say(lf.keep, 'yt:hanumanleap', False)
         self.assertEqual({p[1] for p in lf.clean_plan(later)[0]}, {'yt/hanumanleap/search.mp4'})
 
+    def test_a_project_names_the_library_through_a_link(self):
+        """2.1.1: the library moved to another drive with a link left at the old place (or a short Windows name):
+        a project that names a file through the link, or by where it really is, still keeps that file."""
+        link = self.root / 'old-place'
+        if sys.platform == 'win32':
+            subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(self.lib)], check=True, capture_output=True)
+        else:
+            os.symlink(self.lib, link)
+        try:
+            (self.out / 'via-link').mkdir()
+            (self.out / 'via-link' / 'timeline.json').write_text(json.dumps(
+                {'media': {'a1': {'path': str(link / 'yt/hanumanleap/piece-0.0-6.0.mp4')}}}), encoding='utf-8')
+            (self.out / 'real-place').mkdir()
+            (self.out / 'real-place' / 'timeline.json').write_text(json.dumps(
+                {'media': {'a1': {'path': str(self.lib.resolve() / 'yt/ravanlaugh/search.mp4')}}}), encoding='utf-8')
+            self.assertEqual(lf.project_refs(link), {'yt/hanumanleap/piece-0.0-6.0.mp4', 'yt/ravanlaugh/search.mp4'})
+            self.assertEqual(lf.project_refs(self.lib), {'yt/ravanlaugh/search.mp4'})   # the link isn't known from here
+        finally:
+            if sys.platform == 'win32':
+                subprocess.run(['cmd', '/c', 'rmdir', str(link)], check=True, capture_output=True)
+            else:
+                link.unlink()
+
     def test_a_final_edit_keeps_its_source(self):
         later = datetime.datetime.now() + datetime.timedelta(days=90)
         assets.remember('yt:ravanlaugh', used=[{'project': 'a-video', 'item': 'P1', 'date': '2026-12-01', 'status': 'in_final'}])

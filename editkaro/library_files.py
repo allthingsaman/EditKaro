@@ -574,8 +574,10 @@ def project_refs(lib=None):
     """{rel} of the library files the projects in output/ still point at (their timeline, B-roll and Resolve files name
     them by path): those are never deleted, Resolve would show them offline."""
     lib = Path(lib or _lib())
-    prefix = str(lib.resolve()).replace('\\', '/').rstrip('/').lower() + '/'
-    pat = re.compile(re.escape(prefix) + r'[^"\'\s,<>|*?]+')
+    # 2.1.1: the library under every name it has: as given, and where it really is (a folder moved to another drive
+    # with a link left behind, a short Windows name): projects name it the way it was given when they were made
+    prefixes = {str(p).replace('\\', '/').rstrip('/').lower() + '/' for p in (lib, lib.absolute(), lib.resolve())}
+    pat = re.compile('(?:' + '|'.join(re.escape(x) for x in sorted(prefixes, key=len, reverse=True)) + r')([^"\'\s,<>|*?]+)')
     refs = set()
     out = _output()
     if not out.is_dir():
@@ -599,7 +601,7 @@ def project_refs(lib=None):
                     continue
                 text = text.replace('\\\\', '/').replace('\\', '/').lower()
                 for m in pat.findall(text):
-                    refs.add(m[len(prefix):].rstrip('./'))
+                    refs.add(m.rstrip('./'))
     return refs
 
 

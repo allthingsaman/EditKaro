@@ -9,7 +9,7 @@ Record one long take, mistakes and all. EditKaro cuts the retakes, finds the B-r
 and sounds, and hands you the edit in DaVinci Resolve.</p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.0-orange.svg" alt="Version 2.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.1-orange.svg" alt="Version 2.1.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/python-3.10--3.13-blue.svg" alt="Python 3.10 to 3.13"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="Windows, macOS and Linux"></a>
@@ -226,7 +226,7 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
-- **2.1.0** (17 Dec 2026): you see the edit before it is made; the B-roll library that remembers and finds by meaning;
+- **2.1.0-2.1.1** (17 Dec 2026): you see the edit before it is made; the B-roll library that remembers and finds by meaning;
   searches and lessons that learn from every video; GIFs and clips beyond YouTube; a faster edit (3 downloads at a
   time, the checks before your yes).
 - **2.0.0** (14 Dec 2026): brand colours, moving graphics, fewer and better sound effects, the critic's score and the

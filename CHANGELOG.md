@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.1 (2026-12-17): EditKaro's material on another drive
+- **Moved to D:, with links left behind** (vision 014). The owner's C drive had 19 GB free: the B-roll library
+  (`~/.cache/editkaro`), the projects (`output/`) and the recordings now live in `D:\EditKaro`, with a Windows junction
+  at each old place, so every edit, Resolve project and the library's memory work as before. How: `docs/installation.md`,
+  "Short of space? Another drive".
+- **One file, two spellings, counted as one.** `library --clean` knows the library's folder by every name (as given,
+  and where it really is): after the move it saw none of the files the projects use (405 now). `learn` compares files by
+  where they really are: through a link it took his own clips for clips he added and missed his cuts. Both failed
+  GitHub's Windows check too (its temporary folder has a short name): 7 tests, now passing, and a new test with a real
+  folder link. `vision/pending/` is kept on GitHub when empty (`.gitkeep`), which the docs test needs.
+
 ## 2.1.0 (2026-12-17): you see the edit before it is made, the fourth stable version
 (Built on the `develop` branch after the test edit of 15 Dec, a commit after each piece of work: your review of the test
 as tasks 001-008, the faster edit (009), the B-roll library that remembers (010), learning from every video (011),
