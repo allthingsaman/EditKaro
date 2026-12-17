@@ -561,7 +561,9 @@ class FilesCome(Base):
         self.assertEqual(self.record('yt:hanumanleap')[0], 'ok')
         self.assertEqual(lf.classify('ERROR: [youtube] x: This video has been removed by the uploader')[0], 'gone')
         self.assertEqual(lf.classify("ERROR: [youtube] x: The uploader has not made this video available in your country")[0],
-                         'other')
+                         'gone')                                                 # blocked in India: the site's own words
+        self.assertNotEqual(lf.classify("ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate")[0],
+                            'gone')                                                # it plays with a login: not gone
 
     def test_a_gone_source_with_no_files_is_not_offered_to_the_researchers(self):
         shutil.rmtree(self.lib / 'yt/hanumanleap')

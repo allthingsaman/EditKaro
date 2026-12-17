@@ -61,7 +61,7 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 007 | [Windows and Resolve fixes](done/007-windows-resolve-fixes/task.md) | bug fix | done |
 | 008 | [The critic hears the cut](done/008-critic-hears-the-cut/task.md) | proposed by Claude | done |
 | 009 | [A faster full edit](pending/009-faster-full-edit/task.md) | proposed by Claude | waiting for yes |
-| 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | building: phase 1 done (16 Dec); phases 2-4 approved |
+| 010 | [A B-roll library that remembers](pending/010-broll-library/task.md) | default | building: phases 1-2 done (17 Dec); phases 3-4 approved |
 | 011 | [Learning from every video, and smarter searches](pending/011-learning-and-smart-search/task.md) | default | building: phase 1 done (17 Dec); phases 2-5 approved |
 | 012 | [B-roll beyond YouTube: GIFs from anywhere, other video sites](pending/012-beyond-youtube/task.md) | default | approved (all phases) |
 

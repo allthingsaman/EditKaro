@@ -128,7 +128,7 @@ a cloud folder) into the same places, if you have them:
 | which channels your style card measured (needed only to update the card) | `styles/movie-review/sources.json` |
 | your music, sound effects, logo and outro | `music/`, `sounds/`, `brand/` in the EditKaro folder, or the same folders in ClipKaro's folder (clone ClipKaro next to EditKaro first) |
 | your YouTube login file | `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder (or export it again: [user-guide.md](user-guide.md), "YouTube asks you to sign in") |
-| the B-roll library's memory (010): what EditKaro learned about every clip and picture it found, and where each video used it | `library.db` in EditKaro's cache folder (`~/.cache/editkaro`; a few MB). Copy it while EditKaro isn't running. The downloads beside it (`assets/`, GB) may stay behind: a clip is downloaded again when a new search finds it |
+| the B-roll library's memory (010): what EditKaro learned about every clip and picture it found, and where each video used it | `library.db` in EditKaro's cache folder (`~/.cache/editkaro`; a few MB). Copy it while EditKaro isn't running. The downloads beside it (`assets/`, GB) may stay behind: a clip is downloaded again, only the seconds needed, when a video needs it (010, phase 2: `python run.py library --check` lists what is missing there) |
 
 Finished projects in `output/` don't need to move. Start an unfinished one again from its raw video on the new
 computer (its notes point at the old computer's files).

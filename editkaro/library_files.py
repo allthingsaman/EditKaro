@@ -56,7 +56,7 @@ VIDEO_KINDS = ('search', 'piece', 'video', 'gif', 'stock')
 GONE_WORDS = ('private video', 'video unavailable', 'this video is unavailable', 'this video has been removed',
               'video has been removed', 'has been terminated', 'removed by the uploader', 'account associated with this video',
               'no longer available', 'is not available in your country', 'blocked it in your country',
-              'blocked it on copyright', 'who has blocked it', 'this video is not available',
+              'blocked it on copyright', 'who has blocked it', 'made this video available in your country', 'this video is not available',
               "sign in if you've been granted access", 'members-only content', 'this live event has ended',
               'violating youtube', 'does not exist')
 NETWORK_WORDS = ('timed out', 'time out', 'timeout', 'connection', 'network', 'temporary failure', 'name resolution',
@@ -500,7 +500,7 @@ def check(deep=False):
         piece_there = any(k.get('piece', []))
         copy_there = any(k.get('search', []))
         copy_missing = bool(k.get('search')) and not copy_there
-        if folder and not piece_there and not copy_there and (k.get('piece') or k.get('search')):
+        if folder and not piece_there and not copy_there and not (lib / folder).exists():
             cases['D'].append((aid, title))
         elif piece_missing and not piece_there and copy_there:
             cases['B'].append((aid, title))

@@ -62,7 +62,8 @@ sees the edit before it is made (the storyboard before B-roll, before any search
 `--open`; named after the video; the final one names what came out different), a pile of photos (`"ring_style": "pile"`), a change against his own words said plainly,
 his asks kept for learning (`learn --asked`), the B-roll library's memory in one database (vision 010 phase 1:
 `~/.cache/editkaro/library.db`, `python run.py library`; deleting downloads never forgets what was learned; the tests
-never open it; vision 011 phase 1: every video's mistakes and good choices kept across videos there, `learn --findings`,
+never open it; phase 2: the files list, `library --check/--space/--clean/--keep`, a deleted clip fetched again and
+checked, a gone video only by the site's own words; vision 011 phase 1: every video's mistakes and good choices kept across videos there, `learn --findings`,
 `learn --progress`). Next: the test (doom-team edited again from
 scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
 alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`

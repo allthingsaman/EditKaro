@@ -122,6 +122,21 @@ and the pile").
   filled, searches per place filled; rules held and broke come with phase 2). `learn --asked ... --kind K` names the
   kind. The test video's findings are marked and left out of patterns. The library database is now version 2 (two
   tables added; an older file is upgraded by itself). Tests: `tests/test_learning.py`.
+- **The B-roll library remembers, phase 2: files that come and go (vision 010).** A list of every file in the
+  downloads (`files` in the same database: size, length, a BLAKE2b checksum); the database is now version 3 (two columns
+  added to `sources`: `kept`, `gone_checked`; an older file is upgraded by itself). `python run.py library --check
+  [--deep]` lists missing, changed, damaged and unknown files and the sources that need fetching again; `--space` shows
+  the space by kind and the 20 biggest sources; `--clean` lists what could be deleted (360p copies of sources unused
+  for 60 days, sheets, pieces of cleaned-up projects) and deletes only with `--yes`, never a file a project in `output/`
+  points at, a source used in 2 or more videos or kept in a final edit, a source marked with `--keep`, or any record;
+  `--keep <source>` / `--unkeep`. The five cases now work inside `assets.piece()` and `assets.search_copy()`: A the piece
+  is there; B cut from a whole file; B' only those seconds fetched again; C the piece is used, the 360p copy fetched
+  again only when looked at again (the researchers' pool); D nothing on disk: fetched again and checked (the length
+  within a second, the cuts where they were), else the moments are marked "times may be off"; E gone only by the
+  site's own words (a network error, a time-out, YouTube's bot check, a wrong login never count), asked again after 30
+  days, a piece on disk still used. `cleanup` and `--clean` mark files gone from disk and keep every record. Past
+  `asset_cache_gb`, `broll` says so in one line. Tests: `tests/test_library.py` (tiny ffmpeg videos and a stand-in
+  download; no internet).
 - **The B-roll library remembers, phase 1: one database (vision 010).** Everything learned about a clip, a GIF or a
   picture found online (its record, its map's moments, its shots, where each video used it) now lives in
   `~/.cache/editkaro/library.db` (SQLite, Python's own; settings `"library_db"`), next to the downloads folder, never

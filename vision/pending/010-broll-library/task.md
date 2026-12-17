@@ -104,3 +104,26 @@ short:
   from the plan: spec.md, "Changes while building", phase 1 (one incident there: the tests of another window moved
   your library early; undone, then done on purpose). `python run.py test --full` passes. Next: phase 2 (files that
   come and go).
+
+- **Phase 2, files that come and go (17 Dec 2026, commits "vision 010 phase 2" and the docs after it):**
+  - **What it does.** The library now keeps a list of every file in the downloads (size, length, a checksum), in the
+    same database. `python run.py library --check` shows what is missing, changed, unknown or damaged (`--deep` reads
+    every file again); `--space` shows where the room goes (by kind, and the 20 biggest sources); `--clean` lists what
+    could be deleted and deletes nothing until you add `--yes` (first the 360p copies of videos unused for 60 days,
+    then sheets, then the pieces of videos you already cleaned up; never a file a project in `output/` points at, a
+    clip used in 2 or more videos or kept in a final edit, anything you marked with `library --keep`, or any record).
+    A deleted file never loses its record. When a clip is needed again: the piece is used if it is there (A); cut from a
+    whole file of the video if there is one (B); only those seconds fetched again if the 360p copy is there (B'); the
+    piece is used and the 360p copy fetched again only when a judge must look again (C); with nothing on disk the video
+    is fetched again and checked that it is the same one (D); a video is marked gone only when the site itself says so,
+    and asked again after 30 days (E). A network error never marks a video gone.
+  - **Checked.** The cases A-E with tiny made-up videos and a stand-in download (no internet): 31 new tests. On a copy
+    of your database (771 sources) with an empty downloads folder and 3 small real files: `--check` in 0.1 s, 316 YouTube
+    sources listed as "nothing on disk" (case D), 453 file records, nothing lost. One real public clip (19 s, 322 KB
+    piece) fetched again by hand into that temp copy: case D worked, the same-video check passed; a made-up id was
+    marked gone with YouTube's own words ("This video is unavailable"). Your real library and files were not touched.
+  - **What came out different:** spec.md, "Changes while building", phase 2.
+  - **What to watch:** the first `library --check` on your real library reads every file once (checksums of 3.5 GB,
+    ffprobe on about 460 videos): a minute or two. A place whose source is gone gets "its piece could not be downloaded"
+    on `--place`; EditKaro searching a replacement by itself for that place is not wired in (see spec.md): say if you
+    want it.

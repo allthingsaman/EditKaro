@@ -358,6 +358,13 @@ python run.py library                    # 010: what the B-roll library holds: s
 python run.py library --to-json          # 010: index.json and the maps written from the library (an older EditKaro
                                          #   reads them: the way back)
 python run.py library --move --dry       # 010: what the move from index.json and the maps brings in (writes nothing)
+python run.py library --check [--deep]   # 010 phase 2: which files are missing, unknown or damaged (--deep reads every
+                                         #   checksum again; nothing is deleted, no record is forgotten)
+python run.py library --space            # 010 phase 2: the space by kind (360p copies, pieces, pictures, GIFs ...) and the
+                                         #   20 biggest sources
+python run.py library --clean [--yes]    # 010 phase 2: lists what could be deleted to free space; --yes deletes exactly
+                                         #   that list (only after you said yes; never a record)
+python run.py library --keep <source>    # 010 phase 2: never delete this source's files (--unkeep: as before)
 ```
 **010, the B-roll library remembers.** Everything EditKaro learns about a clip, a GIF or a picture it found (where it
 came from, its title and licence, the moments in it, its shots, which video used it where) is kept in one file,
@@ -367,6 +374,24 @@ the files only: what was learned about them stays for every later video. Only a 
 (TMDB's pictures after 6 months). The first time it runs, EditKaro moves the old `index.json` and the maps into it by
 itself, compares everything, and keeps `index.json` as it was (and a copy, `index-before-library.json`). A copy of the
 library is made before every B-roll search and `--place` (`library-backups/`, the last 5).
+
+**Files that come and go (010, phase 2).** The library keeps a list of the files on this computer (size, length, a
+checksum). `library --check` shows what is missing, what nobody knows and what is damaged. `--deep` also reads every
+file again to check it is whole (a few minutes on a big library). A missing file never loses its record. When a clip is
+needed again: if its full-quality piece is there it is used; if only a whole video file is there, the piece is cut from
+it; if only the small 360p copy is there, just those seconds are fetched again at full quality; if nothing is there, the
+video is fetched again from its saved link and checked that it is the same video (the same length, the cuts where they
+were), and when it is not (someone uploaded it again, changed), its moments are marked "times may be off" and a judge
+looks at it again. A video is marked **gone** only when the site itself says so (private, removed, not available): never
+after a network error, a time-out, YouTube's "confirm you're not a bot" check or a wrong login. A gone video keeps its
+record and moments, a piece still on disk still works, a place that needs it is searched again for another source, and
+the site is asked again after 30 days (some come back). `library --space` shows where the room goes. `library --clean`
+lists what it would delete and deletes nothing until you add `--yes`: first the 360p copies of videos unused for 60 days
+(they come back in a minute when needed), then sheets and thumbnails, then the pieces of videos you already cleaned up.
+It never deletes a file a project in `output/` still points at (Resolve would show it offline), a clip used in 2 or more
+videos or kept in a final edit, anything you marked with `library --keep`, or any record. Past `asset_cache_gb`, `broll`
+says so in one line and suggests `library --clean`.
+
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
 (Wikimedia Commons), a place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIPHY

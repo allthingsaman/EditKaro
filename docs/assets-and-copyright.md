@@ -75,6 +75,13 @@ person starts with it. 010: these records live in `~/.cache/editkaro/library.db`
 download keeps its record (where it came from, its licence, its map), so a later video can find it again. The library
 is never committed to git or uploaded anywhere.
 
+010, phase 2: when a file is deleted (by you, `cleanup` or `library --clean`) and a later video needs that clip, EditKaro
+downloads it again from its saved link, only the seconds needed, and checks it is the same video. A video the site says is
+gone (private, removed, not available) is marked gone with the site's own words and is not asked again for 30 days;
+EditKaro looks for another source for that place and never copies a gone video from someone else's upload without a judge
+looking at it as a new source. A network error never marks a video gone. Only a site's own terms delete a record (TMDB's
+6 months below).
+
 API keys are stored in a private file on your computer (never in git, never in the docs). EditKaro asks
 for each key the first time it needs it.
 

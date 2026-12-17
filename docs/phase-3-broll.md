@@ -812,8 +812,18 @@ results are fingerprinted and scored; the sheet shows the best 8.
   downloaded again if a new piece is needed).
 - **Reuse:** a film already in the library is searched there first, with no download. Your next video
   about the same film costs much less time.
-- **Size limit:** `settings.json` → `"asset_cache_gb"` (default 30). Over the limit, the files of the oldest unused
-  items go first (010: their records stay); items used by a project are never removed.
+- **Files that come and go (010, phase 2):** the library lists its files (size, length, checksum): `python run.py
+  library --check [--deep]`. A clip whose file is gone is fetched again when a place needs it: the piece is used if it
+  is there (A); cut from a whole file of the video if one is there (B); only those seconds are fetched again if the 360p
+  copy is there (B'); the 360p copy is fetched again only when a judge must look again (C); with nothing on disk, the
+  video is fetched again and checked it is the same one (D: the same length and cuts, else "times may be off" and a
+  judge looks again). A video the site itself says is gone (private, removed) is marked gone, kept as a record, and
+  asked again after 30 days (E). Code: `editkaro/library_files.py`.
+- **Size limit:** `settings.json` → `"asset_cache_gb"` (default 30). Over the limit, `broll` says so in one line and
+  suggests `python run.py library --clean`, which lists what could go and deletes only with `--yes`: 360p copies of
+  videos unused for 60 days, sheets, pieces of cleaned-up videos (never what a project points at, a favourite used in
+  2 or more videos, or what `library --keep` marked; never a record). `broll --library --clean` still removes
+  expired items and the oldest unused files over the limit, as before.
 - **Expiry:** TMDB items expire 6 months after download (TMDB's terms); Pixabay searches are cached for
   24 hours (Pixabay's API rules). An expired item goes whole, its file and its record: the one way a record leaves
   the library.
