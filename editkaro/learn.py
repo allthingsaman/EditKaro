@@ -11,6 +11,10 @@
     python run.py learn <project> --add 2 --as "<your words>"    one rule, in your own words
     python run.py learn --parked                  the rules kept aside
     python run.py learn --unpark 3|all            parked rules into rules.md (after the test)
+    python run.py learn --rules                   2.1.0: every rule with its reach and record (held, broke, votes against),
+                                                  and the rules to offer from patterns (your yes: --rules --yes 2 --as
+                                                  "..."; more in editkaro/rulefacts.py); --release-test lets the test
+                                                  video's findings count
     python run.py learn <project> --asked "<his words>" --at "Beat 4"     2.1.0: a change he asked for in the chat (at
                                                   a storyboard, or after Resolve), kept with the line it was about in
                                                   the project's corrections (private, never on GitHub), for the
@@ -32,7 +36,7 @@ import re
 import statistics
 from pathlib import Path
 
-from . import common, findings
+from . import common, findings, rulefacts
 from .common import die, fmt_ts, load_json, project_dir, rate, save_json
 
 MIN_STRETCH = 0.12          # s: a stretch of the recording shorter than this is frame rounding, not a change
@@ -1185,6 +1189,11 @@ def add(pdir, which, words=None, park=False):
                   + (f"; offered as: {p['text']}" if words else ''))
         num_ = studio.add_rule(words or p['text'], p['section'], origin, path=path, head=PARKED_HEAD if parked else None)
         out.append(num_)
+        if not parked:
+            try:                                          # 011 phase 2: the rule's record (reach: every video until said)
+                rulefacts.note_new(num_, evidence=origin)
+            except Exception:                             # noqa: BLE001 (the rule is written; its record can wait)
+                pass
         print(f"-> R{num_} [{p['section']}] {words or p['text']}" + ('  (kept aside until after the test)' if parked else ''))
     print(f'   in {path}')
     return out
@@ -1283,7 +1292,62 @@ def main():
     ap.add_argument('--kind', help='with --findings: only this kind; with --asked: the kind of finding it is (the list: '
                                    'editkaro/findings.py)')
     ap.add_argument('--person', help='with --findings: only findings that name this person or film')
+    ap.add_argument('--rules', action='store_true',
+                    help='2.1.0: the rules with their reach and record, and the rules to offer from patterns')
+    ap.add_argument('--yes', metavar='N', help='with --rules: your yes to offer N (with --as: in your words)')
+    ap.add_argument('--no', metavar='N', help='with --rules: your no to offer N (never offered again)')
+    ap.add_argument('--keep', type=int, metavar='R', help='with --rules: keep rule R as it is (after an offer to change it)')
+    ap.add_argument('--change', type=int, metavar='R', help='with --rules: a better rule in rule R\'s place (--as, --reach)')
+    ap.add_argument('--retire', type=int, metavar='R', help='with --rules: retire rule R (--why); it stays listed')
+    ap.add_argument('--link', type=int, metavar='R', help='with --rules: give an older rule a record (--kind, --reach)')
+    ap.add_argument('--reach', help='with --change or --link: every video, kind:review, subject:Hanuman, project:name')
+    ap.add_argument('--why', default='', help='with --retire, --against: why')
+    ap.add_argument('--against', type=int, metavar='R', help='with a project: this video went against rule R')
+    ap.add_argument('--section', help='with --yes: Clean cut, B-roll and GIFs or Polish')
+    ap.add_argument('--release-test', action='store_true', help="the test video's findings may count towards patterns")
+    ap.add_argument('--hold-test', action='store_true', help="the test video's findings do not count (the default)")
     a = ap.parse_args()
+    if a.release_test or a.hold_test:
+        rulefacts.set_released(a.release_test)
+        print("-> the test video's findings " + ('now count towards patterns' if a.release_test else 'are left out of patterns'))
+        return
+    if a.rules:
+        try:
+            if a.yes:
+                n = rulefacts.accept(a.yes, a.words, a.section)
+                print(f'-> R{n} added to rules.md (and its record kept)')
+            elif a.no:
+                rulefacts.decline(a.no)
+                print('-> left out; it will not be offered again')
+            elif a.keep:
+                rulefacts.keep(a.keep)
+                print(f'-> R{a.keep} stays as it is')
+            elif a.change:
+                if not a.words:
+                    die('--change R needs the better rule: --as "..."')
+                n = rulefacts.change(a.change, a.words, a.reach, a.why or 'changed')
+                print(f'-> R{n} written; R{a.change} retired (changed to R{n})')
+            elif a.retire:
+                rulefacts.retire(a.retire, a.why or 'you changed your mind')
+                print(f'-> R{a.retire} retired (kept in rules.md, listed with why)')
+            elif a.link:
+                if not a.kind:
+                    die('--link R needs --kind <the kind of mistake it is about>')
+                rulefacts.link(a.link, a.kind, a.reach or rulefacts.EVERY)
+                print(f'-> R{a.link} has a record now')
+        except rulefacts.RuleError as e:
+            die(str(e))
+        print(rulefacts.report())
+        return
+    if a.against:
+        if not a.project:
+            ap.error('which project? python run.py learn <project> --against R')
+        try:
+            rulefacts.vote(project_dir(a.project).name, a.against, a.why)
+        except rulefacts.RuleError as e:
+            die(str(e))
+        print(f'-> noted: {a.project} went against R{a.against}')
+        return
     if a.progress:
         print(findings.progress_text())
         return

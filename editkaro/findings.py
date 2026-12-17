@@ -440,6 +440,11 @@ def collect(pdir):
         m = measures(pdir, found)
         con.execute(f'INSERT OR REPLACE INTO progress ({", ".join(MCOLS)}, made) VALUES ({", ".join("?" * (len(MCOLS) + 1))})',
                     tuple(m[k] for k in MCOLS) + (now,))
+        try:                                           # 011 phase 2: the rules given to this video: held or broke, votes
+            from . import rulefacts
+            rulefacts.settle(con, pdir)
+        except (sqlite3.Error, ValueError, KeyError, TypeError, OSError):
+            pass
     return len(found), new
 
 
@@ -512,7 +517,8 @@ def report(kind=None, person=None, project=None, by=None, limit=25):
 PROGRESS_HEAD = (('project', 'video', 14), ('critic_first', '1st score', 9), ('critic_last', 'last', 5),
                  ('must_fixes', 'musts', 5), ('corrections', 'asks', 5), ('per_10_min', '/10min', 6),
                  ('places', 'places', 6), ('places_filled', 'filled', 6), ('filled_first_try', '1st try', 7),
-                 ('searches', 'searches', 8), ('searches_per_filled', 's/filled', 8))
+                 ('searches', 'searches', 8), ('searches_per_filled', 's/filled', 8), ('rules_given', 'rules', 5),
+                 ('rules_held', 'held', 4), ('rules_broke', 'broke', 5), ('repeated', 'repeat', 6))
 
 
 def progress_text():
@@ -534,6 +540,7 @@ def progress_text():
             cells.append(f'{s[:w]:<{w}}')
         out.append('   ' + '  '.join(cells))
     out.append('   the critic\'s first score: the edit before any fix; asks: what you asked for or changed, per 10 minutes '
-               'of video; 1st try: places filled with at most one search. Rules given, held and broke come with rules '
-               '(phase 2).')
+               'of video; 1st try: places filled with at most one search; rules: how many of your rules were given to that '
+               'video, how many held and how many broke; repeat: mistakes of a rule\'s kind that came back (it should fall '
+               'to 0).')
     return '\n'.join(out)

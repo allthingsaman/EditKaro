@@ -824,7 +824,7 @@ class TheSubjects(LibraryFirstBase):
         for want in ('subjects', 'subject_links', 'source_subjects', 'research', 'words'):
             self.assertIn(want, names)
         self.assertIn('about', {r[1] for r in con.execute('PRAGMA table_info(sources)')})
-        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 6)
+        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], library.SCHEMA)
         con.close()
 
 

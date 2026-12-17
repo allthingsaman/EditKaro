@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from editkaro import assets, findings, library, learn
+from editkaro import assets, findings, library, learn, rulefacts, studio
 
 
 def put(path, doc):
@@ -218,6 +218,277 @@ class Reports(Base):
         findings.collect(self.p)                                    # opens it again: the tables come back
         with library.connect() as con:
             self.assertGreater(con.execute('SELECT COUNT(*) FROM findings').fetchone()[0], 0)
+
+
+class Rules(unittest.TestCase):
+    """011 phase 2: patterns, offers, votes, held and broke. Made-up Ramayan videos; the rules file and the database are
+    the test's own."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.rules_md = self.root / 'rules.md'
+        self.patches = [mock.patch.object(assets, 'library', lambda: self.root / 'lib'),
+                        mock.patch.object(assets, 'CACHE', self.root),
+                        mock.patch.object(library, 'settings', lambda: {}),
+                        mock.patch.object(studio, 'RULES', self.rules_md)]
+        for p in self.patches:
+            p.start()
+        self.n = 0
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def video(self, name, genre='review', created='2026-12-01T10:00:00', test=False):
+        put(self.root / name / 'project.json', {'name': name, 'genre': genre, 'created': created, **({'test': True} if test else {})})
+        return self.root / name
+
+    def find(self, project, kind, genre='review', by='critic', status='open', beat=None, item='', subjects=None,
+             what='something', fix='', test=0):
+        self.n += 1
+        row = {'key': f'k{self.n}', 'project': project, 'test': test, 'found_by': by, 'stage': 'critic', 'kind': kind,
+               'genre': genre, 'status': status, 'beat': beat or self.n, 'item': item, 'what': what, 'fix': fix,
+               'subjects': subjects, 'made': '2026-12-05T10:00:00'}
+        with library.connect(write=True) as con:
+            con.execute(f'INSERT INTO findings ({", ".join(row)}) VALUES ({", ".join("?" * len(row))})', tuple(row.values()))
+
+    def offered(self, **kw):
+        return rulefacts.offers(**kw)[0]
+
+    def reviews(self):
+        return [o for o in self.offered() if o['type'] == 'review']
+
+    def test_one_correction_gives_no_offer(self):
+        self.find('ramayan-review', 'too_much_broll')
+        self.assertEqual(self.offered(), [])
+        self.assertIn('no rule to offer', rulefacts.offers_text())
+
+    def test_two_videos_give_one_offer_with_the_narrowest_reach(self):
+        self.find('list-one', 'too_much_broll', genre='list'.replace('list', 'review'))
+        self.find('list-two', 'too_much_broll', genre='review')
+        got = self.offered()
+        self.assertEqual(len(got), 1)
+        self.assertEqual((got[0]['kind'], got[0]['reach']), ('too_much_broll', 'kind:review'))
+        self.assertEqual(got[0]['videos'], ['list-one', 'list-two'])
+        self.assertIn('planner', got[0]['would_change'])
+
+    def test_other_kinds_of_video_give_every_video(self):
+        self.find('a', 'mood_mismatch', genre='review')
+        self.find('b', 'mood_mismatch', genre='gaming')
+        self.assertEqual(self.offered()[0]['reach'], 'every video')
+
+    def test_three_places_in_one_video_give_this_video(self):
+        for beat in (3, 8, 12):
+            self.find('ramayan-review', 'face_hidden_long', beat=beat)
+        got = self.offered()
+        self.assertEqual((got[0]['reach'], got[0]['count']), ('project:ramayan-review', 3))
+
+    def test_two_places_in_one_video_and_the_same_place_twice_give_nothing(self):
+        self.find('v', 'repeat', beat=4)
+        self.find('v', 'repeat', beat=4)                           # the same place, counted once
+        self.find('v', 'repeat', beat=9)
+        self.assertEqual(self.offered(), [])
+
+    def test_on_purpose_and_the_good_never_count(self):
+        self.find('a', 'repeat', status='on purpose')
+        self.find('b', 'repeat')
+        self.find('a', 'good')
+        self.find('b', 'good')
+        self.assertEqual(self.offered(), [])
+
+    def test_a_person_twice_gives_a_person_offer(self):
+        self.find('v', 'wrong_subject', subjects='["Hanuman"]', beat=2)
+        self.find('v', 'wrong_subject', subjects='["Hanuman"]', beat=7)
+        self.find('v', 'wrong_subject', subjects='["Sita"]', beat=9)
+        got = [o for o in self.offered() if o['type'] == 'person']
+        self.assertEqual([(o['type'], o['reach']) for o in got], [('person', 'subject:hanuman')])
+
+    def test_his_always_is_an_offer_at_once(self):
+        self.find('v', 'layout_wanted', by='you', fix='use full screen for b-roll, every time')
+        got = self.offered()
+        self.assertEqual((got[0]['type'], got[0]['reach']), ('always', 'every video'))
+        self.assertIn('every time', got[0]['text'])
+
+    def test_the_test_video_counts_only_when_released(self):
+        self.find('fresh-test-x', 'repeat', test=1)
+        self.find('fresh-test-x', 'repeat', test=1)
+        self.find('fresh-test-x', 'repeat', test=1)
+        self.find('other', 'repeat')
+        self.assertEqual(self.offered(), [])
+        self.find('fresh-test-x', 'wrong_subject', by='you', fix='always check who is in front', test=1)
+        self.assertEqual(self.offered(), [])                       # not even his always
+        rulefacts.set_released(True)
+        self.assertEqual({o['kind'] for o in self.offered()}, {'repeat', 'wrong_subject'})
+        rulefacts.set_released(False)
+        self.assertEqual(self.offered(), [])
+
+    def test_at_most_five_offers_a_round(self):
+        for k in ('repeat', 'random_zoom', 'watermark', 'slow_start', 'hook_spoils', 'face_gone', 'text_cut_off'):
+            self.find('a', k)
+            self.find('b', k)
+        got, waiting = rulefacts.offers()
+        self.assertEqual((len(got), waiting), (5, 2))
+
+    def test_a_yes_writes_the_rule_with_its_record_and_is_not_offered_again(self):
+        self.find('a', 'too_much_broll')
+        self.find('b', 'too_much_broll')
+        before = self.rules_md.exists()
+        num = rulefacts.accept(1, 'In review videos, keep his face on screen most of the time.')
+        self.assertFalse(before)
+        self.assertEqual(num, 1)
+        rule = studio.read_rules(self.rules_md)[0]
+        self.assertIn('keep his face', rule['text'])
+        self.assertIn('from patterns', rule['origin'])
+        with library.connect() as con:
+            r = con.execute('SELECT kind, reach, stage, status FROM rules WHERE num = 1').fetchone()
+            self.assertEqual(tuple(r), ('too_much_broll', 'kind:review', 'plan', 'active'))
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM findings WHERE rule = 'R1'").fetchone()[0], 2)
+        self.assertEqual(self.offered(), [])
+        self.find('c', 'too_much_broll')                           # a third video: the rule exists; no second offer
+        self.assertEqual(self.offered(), [])
+
+    def test_a_no_is_remembered(self):
+        self.find('a', 'repeat')
+        self.find('b', 'repeat')
+        rulefacts.decline(1)
+        self.assertEqual(self.offered(), [])
+        self.assertFalse(self.rules_md.exists())
+
+    def test_nothing_writes_a_rule_by_itself(self):
+        self.find('a', 'repeat')
+        self.find('b', 'repeat')
+        self.offered()
+        rulefacts.report()
+        self.assertFalse(self.rules_md.exists())
+
+    def make_rule(self, kind='cut_too_much', reach='every video'):
+        studio.add_rule('Keep what he said twice.', 'Clean cut', 'test')
+        rulefacts.note_new(1, reach, kind, 'by hand')
+        with library.connect(write=True) as con:
+            con.execute("UPDATE rules SET made = '2026-11-01T00:00:00' WHERE num = 1")
+
+    def test_held_and_broke_are_counted_per_video(self):
+        self.make_rule()
+        v1, v2 = self.video('one'), self.video('two', created='2026-12-02T10:00:00')
+        findings.collect(v1)                                       # nothing came back: held
+        self.find('two', 'cut_too_much')
+        findings.collect(v2)                                       # the same kind of mistake again: broke
+        with library.connect() as con:
+            got = {r[0]: r[1] for r in con.execute("SELECT project, result FROM rule_uses WHERE rule = 1")}
+            self.assertEqual(got, {'one': 'held', 'two': 'broke'})
+            self.assertEqual(tuple(con.execute("SELECT rules_given, rules_held, rules_broke, repeated FROM progress "
+                                               "WHERE project = 'two'").fetchone()), (1, 0, 1, 1))
+        text = rulefacts.report()
+        self.assertIn('held 1, broke 1', text)
+        self.assertIn('Keep what he said twice.', text)
+        self.assertIn('rules', findings.progress_text())
+
+    def test_a_video_older_than_the_rule_is_not_counted(self):
+        self.make_rule()
+        findings.collect(self.video('old', created='2026-10-01T10:00:00'))
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM rule_uses').fetchone()[0], 0)
+
+    def test_a_rule_for_a_kind_of_video_is_given_to_that_kind_only(self):
+        self.make_rule(reach='kind:gaming')
+        findings.collect(self.video('rev', genre='review'))
+        findings.collect(self.video('game', genre='gaming'))
+        with library.connect() as con:
+            self.assertEqual([r[0] for r in con.execute('SELECT project FROM rule_uses')], ['game'])
+
+    def test_the_test_video_is_not_given_rules_until_released(self):
+        self.make_rule()
+        findings.collect(self.video('fresh-test-y', test=True))
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM rule_uses').fetchone()[0], 0)
+
+    def test_two_votes_against_offer_to_change_it_and_keep_stops_that(self):
+        self.make_rule('cut_too_much')                             # a rule: do not cut what he says twice
+        for name, day in (('one', '02'), ('two', '03')):
+            self.find(name, 'cut_too_little', by='final edit', fix='you cut more')
+            findings.collect(self.video(name, created=f'2026-12-{day}T10:00:00'))
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM rule_votes WHERE rule = 1').fetchone()[0], 2)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM findings WHERE rule = 'against R1'").fetchone()[0], 2)
+        got = self.reviews()
+        self.assertEqual([(o['type'], o['why'], o['rule']) for o in got], [('review', 'votes', 1)])
+        with self.assertRaises(rulefacts.RuleError):
+            rulefacts.accept(1)                                    # a review is answered with keep, change or retire
+        rulefacts.keep(1)
+        self.assertEqual(self.reviews(), [])
+
+    def test_one_vote_is_not_enough_and_a_vote_by_hand_counts(self):
+        self.make_rule('cut_too_much')
+        self.find('one', 'cut_too_little', by='final edit')
+        findings.collect(self.video('one', created='2026-12-02T10:00:00'))
+        self.assertEqual(self.reviews(), [])
+        rulefacts.vote('three', 1, 'he asked for it the other way')
+        self.assertEqual(self.reviews()[0]['type'], 'review')
+
+    def test_a_rule_that_broke_two_times_out_of_three_is_offered_for_a_rewrite(self):
+        self.make_rule('cut_too_much')
+        for name, day, bad in (('one', '02', True), ('two', '03', False), ('three', '04', True)):
+            if bad:
+                self.find(name, 'cut_too_much')
+            findings.collect(self.video(name, created=f'2026-12-{day}T10:00:00'))
+        got = self.reviews()
+        self.assertEqual([(o['type'], o['why']) for o in got], [('review', 'broke')])
+        self.assertIn('2 of the 3', got[0]['would_change'])
+
+    def test_change_and_retire_keep_the_old_rule_listed(self):
+        self.make_rule('cut_too_much')
+        n = rulefacts.change(1, 'Keep what he said twice, unless he laughs.', reach='kind:review', why='two votes against')
+        self.assertEqual(n, 2)
+        rules = {r['num']: r for r in studio.read_rules(self.rules_md)}
+        self.assertTrue(rules[1]['retired'])
+        self.assertIn('changed to R2', rules[1]['origin'])
+        self.assertFalse(rules[2]['retired'])
+        rulefacts.retire(2, 'it no longer fits')
+        text = rulefacts.report()
+        self.assertIn('retired (kept, with why)', text)
+        self.assertIn('it no longer fits', text)
+        self.assertIn('replaced by R2', text)
+        with library.connect() as con:
+            self.assertEqual(tuple(con.execute('SELECT status, replaced_by FROM rules WHERE num = 1').fetchone()), ('changed', 2))
+            self.assertEqual(con.execute('SELECT reach FROM rules WHERE num = 2').fetchone()[0], 'kind:review')
+
+    def test_a_rule_retired_by_hand_in_rules_md_is_followed(self):
+        self.make_rule()
+        studio.retire_rule(1, 'old', path=self.rules_md)
+        self.assertEqual(self.offered(), [])
+        self.assertIn('retired', rulefacts.report())
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT status FROM rules WHERE num = 1').fetchone()[0], 'retired')
+
+    def test_the_order_when_rules_disagree(self):
+        studio.add_rule('For every video.', 'Polish', 'x')
+        studio.add_rule('For reviews.', 'Polish', 'x')
+        studio.add_rule('For Hanuman.', 'Polish', 'x')
+        studio.add_rule('For gaming.', 'Polish', 'x')
+        rulefacts.note_new(2, 'kind:review')
+        rulefacts.note_new(3, 'subject:hanuman')
+        rulefacts.note_new(4, 'kind:gaming')
+        v = self.video('ramayan-review')
+        put(v / 'transcript' / 'words.json', [{'w': 'Hanuman'}, {'w': 'leaps'}])
+        got = rulefacts.active_rules(v)
+        self.assertEqual([r['num'] for r in got], [3, 2, 1])      # gaming is not this video's; person, kind, every
+        self.assertEqual(rulefacts.ORDER[0], 'what you said for this video')
+        self.assertIn('the first wins', rulefacts.report())
+
+    def test_a_reach_is_checked(self):
+        with self.assertRaises(rulefacts.RuleError):
+            rulefacts.norm_reach('somewhere')
+        self.assertEqual(rulefacts.norm_reach('kind:Review'), 'kind:review')
+        self.assertEqual(rulefacts.norm_reach('every'), 'every video')
+
+    def test_the_old_rules_without_a_record_are_listed_as_such(self):
+        studio.add_rule('Written by hand.', 'Polish', 'x')
+        rulefacts.note_new(2, 'every video')                       # some other rule has a record
+        self.assertIn('no record yet', rulefacts.report())
+        rulefacts.link(1, 'random_zoom', 'kind:review')
+        self.assertNotIn('no record yet', rulefacts.report())
 
 
 if __name__ == '__main__':

@@ -46,7 +46,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 6
+SCHEMA = 7
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -254,6 +254,43 @@ CREATE TABLE IF NOT EXISTS query_sources (
     in_final INTEGER,
     approx INTEGER NOT NULL DEFAULT 0,   -- 1: an older log did not say which search found it
     PRIMARY KEY (query, source)
+);
+-- 011 phase 2, rules with a reach (editkaro/rulefacts.py): the facts of the rules in rules.md, joined by the rule's number
+-- (the words stay in rules.md). A row with no number is an offer he said no to (never offered again).
+CREATE TABLE IF NOT EXISTS rules (
+    id INTEGER PRIMARY KEY,
+    num INTEGER UNIQUE,                  -- the rule's number (R12) in rules.md
+    key TEXT,                            -- the offer it came from
+    kind TEXT,                           -- the kind of mistake it is about (findings.KINDS); empty: not counted
+    reach TEXT NOT NULL DEFAULT 'every video',   -- every video | kind:<genre> | subject:<name> | project:<name>
+    stage TEXT,                          -- which helper's step: cut, plan, research, judge, polish, critic
+    made TEXT,
+    said TEXT,                           -- his own words ("always ...")
+    evidence TEXT,                       -- a JSON list of lines
+    status TEXT NOT NULL DEFAULT 'active',       -- active | changed | retired | declined
+    replaced_by INTEGER,
+    why TEXT,
+    kept_votes INTEGER NOT NULL DEFAULT 0,       -- votes against already looked at (he said keep it)
+    kept_broke INTEGER NOT NULL DEFAULT 0,
+    updated TEXT
+);
+-- a rule given to a video: held (its mistake did not come back), broke (it did), or unknown
+CREATE TABLE IF NOT EXISTS rule_uses (
+    rule INTEGER NOT NULL,
+    project TEXT NOT NULL,
+    helper TEXT NOT NULL DEFAULT 'all',
+    result TEXT NOT NULL,
+    made TEXT,
+    PRIMARY KEY (rule, project, helper)
+);
+-- a change of his that went against a rule
+CREATE TABLE IF NOT EXISTS rule_votes (
+    rule INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    project TEXT,
+    why TEXT,
+    made TEXT,
+    PRIMARY KEY (rule, key)
 );
 """
 

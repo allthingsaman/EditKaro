@@ -693,9 +693,10 @@ def corrections_text(pdir, since=None):
     return '\n'.join(out)
 
 
-def read_rules(path=RULES):
+def read_rules(path=None):
     """[{num, section, text, origin, retired}] from rules.md."""
     import re
+    path = path or RULES                  # 2.1.0: looked up when called (a test points RULES at a file of its own)
     if not Path(path).exists():
         return []
     out, section = [], None
@@ -719,8 +720,9 @@ def rules_line(pdir=None):
     return ' '.join(f"R{r['num']} {r['text']}" for r in active) or '(none yet)'
 
 
-def write_rules(rules, path=RULES, head=None):
+def write_rules(rules, path=None, head=None):
     """head: the first lines (2.0.0: the rules `learn` keeps aside have their own)."""
+    path = path or RULES
     head = head or ['# Rules EditKaro learned from you',
                     'Claude reads these before every decision. Edit freely: plain words are enough.', '']
     body = []
@@ -734,10 +736,11 @@ def write_rules(rules, path=RULES, head=None):
     Path(path).write_text('\n'.join(head + body), encoding='utf-8')
 
 
-def add_rule(text, section, origin, path=RULES, head=None):
+def add_rule(text, section, origin, path=None, head=None):
     """A rule you approved: the next number, the date and where it came from. -> its number."""
     if section not in RULE_SECTIONS:
         raise StudioError(f'section must be one of: {", ".join(RULE_SECTIONS)}')
+    path = path or RULES
     rules = read_rules(path)
     num = 1 + max([r['num'] for r in rules] or [0])        # retired numbers are never used again
     rules.append({'num': num, 'section': section, 'text': text.strip(), 'origin': f"{datetime.date.today()}, {origin}",
@@ -746,7 +749,8 @@ def add_rule(text, section, origin, path=RULES, head=None):
     return num
 
 
-def retire_rule(num, why, path=RULES):
+def retire_rule(num, why, path=None):
+    path = path or RULES
     rules = read_rules(path)
     r = next((x for x in rules if x['num'] == num), None)
     if not r:
@@ -935,12 +939,22 @@ def main():
         except StudioError as e:
             die(str(e))
         print(RULES.read_text(encoding='utf-8') if RULES.exists() else f'no rules yet ({RULES})')
+        from . import rulefacts                    # 2.1.0: each rule's reach and record, from the library
+        facts = rulefacts.facts_lines()
+        if facts:
+            print('\nreach and record (held / broke), from the library:\n  ' + '\n  '.join(facts))
         return
     if not a.project:
         die('which project? python run.py studio <project>')
     pdir = project_dir(a.project)
     if a.corrections:
         print(corrections_text(pdir))
+        try:                                       # 2.1.0 (vision 011): the rules patterns offer (only your yes writes one)
+            from . import findings, rulefacts
+            findings.collect_safe(pdir)
+            print('\n' + rulefacts.offers_text())
+        except Exception as e:                     # noqa: BLE001 (the corrections above are what matters)
+            print(f'\n(the rules to offer could not be read: {e})')
         return
     if a.shorts:
         path, cmd = shorts(pdir, a.final)
