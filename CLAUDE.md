@@ -64,7 +64,7 @@ his asks kept for learning (`learn --asked`), the search steps (vision 011 phase
 `~/.cache/editkaro/library.db`, `python run.py library`; deleting downloads never forgets what was learned; the tests
 never open it; phase 2: the files list, `library --check/--space/--clean/--keep`, a deleted clip fetched again and
 checked, a gone video only by the site's own words; phase 3: the library first (`libraryfirst.py`: a covered place goes to the judge with library moments and no internet search, a covered person needs no researcher, `broll --research --dry`, `--turned-down`, `"library_first"`); vision 011 phase 1: every video's mistakes and good choices kept across videos there, `learn --findings`,
-`learn --progress`). Next: the test (doom-team edited again from
+`learn --progress`; vision 010 phase 4: each clip's story kept (line, layout, why, approved, replaced, removed, in the final edit), `library --history`, patterns of 3 shown as hints, never rules, `"history_hints"`). Next: the test (doom-team edited again from
 scratch in a fresh window, as a new project; never open his earlier doom-team edits in `output/` while making it); his changes in Resolve on that edit become rules (small ones left
 alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.

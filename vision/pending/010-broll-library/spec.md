@@ -730,3 +730,34 @@ suggests an order for building both tasks.
   and layout, `use_events` and "you replaced it".
 - **A researched person's links still download for places the library covers** (a partly covered person: the researcher
   gives links for the missing places, the pool gathers all of them). Cheap to leave; not filtered by place.
+
+### Phase 4 (17 Dec 2026)
+- **Where it lives:** `editkaro/usestory.py` (new), `library.py` (the database is version 6: more columns on `uses`, two on
+  `findings`; `library --history`), `findings.py` (a final-edit clip change now says which clip, and `collect()` settles the
+  events), `broll.py` (`--place` keeps each clip's story; the hint line goes into the planner's and the judge's input),
+  settings `"history_hints"`, the planner's and the judge's helper files, the broll skill.
+- **One table, as 011 asked:** an event about a clip is a row of `findings`, linked by `findings.use` (the use's id) and
+  `findings.event` (approved, replaced, removed, asked, flagged, in_final). The spec's separate `use_events` table is not
+  built. Where one finding names several clips (a critic finding about P3 and P4), it is linked to the first; `--history`
+  and the status read the clip ids in its `item` too.
+- **Columns, not new JSON in `data`:** the spec's use fields (where, line, layout, why, status) are columns of `uses`; its
+  `data` stays exactly as index.json had it, so `assets.index()` and `--to-json` give what they gave before. Added: `mood`
+  (of the moment it was cut from), `moment`, `subjects`, `genre`, `test`, `replaced_by`, `note`, `updated`.
+- **Statuses:** placed, approved, replaced, removed, in_final. How they are chosen (my rules; the spec gave none):
+  `approved` = he submitted the last storyboard and gave no words about that clip; a change asked about a zoom, a sound or
+  a title is never a change to a clip (event `asked`); his words are `removed` or `replaced` by the kind first, then a few
+  plain words (remove / delete / hata ... and swap / replace / instead / another / different ...); anything else about the
+  clip ("make it full screen") is `asked`. The final edit wins over the storyboard (a clip he deleted in Resolve is
+  `removed` even if he approved it; one still there is `in_final`; both only when `learn` has run). The critic's flag
+  changes no status. Placing again: the old clip is `replaced` (with `replaced_by`) or `removed` (not placed this time).
+- **Not built:** the `projects` table (a video's name, mood, genre; genre is on each use and finding instead); "approved" at
+  the storyboard before B-roll (its answers are kept as findings, but no clip exists yet to approve); a status for a clip
+  the critic flagged and then fixed.
+- **Patterns:** only changes he made himself (his words or his final edit), 3 or more uses in videos of the same kind (the
+  `genre`), not the test video's, not the video being made; by mood word and person ("you replaced 3 grim clips of X"), by
+  mood alone, and layouts he changed. At most 3 lines of hints, in one line of the input. The mood is the first word of the
+  moment's mood, so a clip with no map has no mood and counts for the person only.
+- **The test video:** its story is kept and shown ("the test video"), and never makes a hint.
+- **Never in the tests:** the story is written only when the library is a test's own folder (or the owner's, in a real
+  run); `usestory.on()` is the same guard as the search memory's.
+

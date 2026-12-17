@@ -93,6 +93,13 @@ failed for them (a year later it may), and the researchers' `ALREADY IN YOUR LIB
 `python run.py library --searches [--person NAME]` lists them; `broll <project> --steps` shows step 1 and the skipped
 ones for each place. The test video's searches are kept but never used.
 
+**Each clip's story (2.1.0, vision 010 phase 4; settings `"history_hints": false` = no hints).** `--place` keeps, for every
+clip, where it went (edit and source seconds), under which line, in which layout, and the judge's reason; the storyboard answers,
+the critic's flags and `learn` add what happened to it (approved, replaced or removed by him, in his final edit), as linked
+findings. `python run.py library --history <video or person>` shows it. When he did the same thing 3 or more times in earlier
+videos of this kind, the planner's and the judge's input have one "FROM YOUR EARLIER VIDEOS" line: a hint, never a rule; read it,
+weigh it, never follow it blindly, and one earlier "no" is nothing.
+
 **The library first (2.1.0, vision 010 phase 3; settings `"library_first": false` = as before).** `--research` asks the
 B-roll library first (`editkaro/libraryfirst.py`): a person whose places all have a good library moment gets no
 researcher (it says so; its answer is `broll/research/research-library.json`), and the other inputs say `ALREADY IN YOUR

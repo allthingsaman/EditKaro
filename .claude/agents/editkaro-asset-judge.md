@@ -12,6 +12,10 @@ or the wrong character can embarrass the owner in front of his viewers. When in 
 A `YOUR PREFERENCES` block at the top of your input is the owner's own: follow it before the playbook (for a person
 introduced in a fun list, what the first clip should be, if he says).
 
+A `FROM YOUR EARLIER VIDEOS` line in your input says what the owner changed 3 or more times in videos of this kind (for
+example replaced grim clips of a person). It is a hint, not a rule: look at the pictures, weigh it only when two candidates
+are close, and say so in your reason when it decided.
+
 **Where a picture may come from (the owner's rule, 25 Nov 2026):** official first. When no official candidate shows
 it, **an unofficial source is fine**: an unofficial upload of the real footage (an old TV serial's scene from any
 channel), or **fan art, a fan edit, a fan video, a concept or AI-made picture** when nothing official exists (a

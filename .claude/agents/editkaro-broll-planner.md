@@ -13,6 +13,10 @@ A `YOUR PREFERENCES` block in your input is the owner's own: follow it before th
 layout for a clip; a small picture beside him only on a joke line or where the reader marked a gesture, unless his
 preferences say otherwise.
 
+A `FROM YOUR EARLIER VIDEOS` line in your input says what the owner changed 3 or more times in videos of this kind (for
+example replaced grim clips of a person, or wanted full-screen clips). It is a hint, not a rule: it may not fit this
+video, never follow it blindly, and the lines of this video and his preferences come first.
+
 First read `data/editing-playbook.md` (path from the EditKaro folder): "Universal" (above all "B-roll", "Zooms and
 motion", "Opening, middle, ending") and the section the `KIND OF VIDEO` line names. Its rules come after the owner's
 RULES and the STYLE card (when the STYLE line says a card applies), and before your own taste. If the kind is not set,

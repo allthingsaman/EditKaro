@@ -802,6 +802,25 @@ what never did, for the same people.
   of its site that kept anything. That link is marked approximate (`query_sources.approx`).
 - **The way back:** settings `"search_memory": false`: nothing is remembered or asked.
 
+### 3.4a Each video's story (2.1.0, vision 010 phase 4)
+
+`broll <project> --place` keeps, for every clip or picture it puts on the timeline, a row in the library's `uses`
+(`editkaro/usestory.py`): where it is in the edit (from, to) and in the source (in, out), the line it sits under (L33 and
+its words), the layout (full, corner, ring, pile), the judge's reason, the mood of the moment it was cut from and its
+status. **The status** is `placed`, then `approved` (you saw the storyboard and did not answer about it), `replaced` or
+`removed` (your words, or what you changed in Resolve), or `in_final` (still in your finished edit after `learn`). Placing
+again puts an old clip aside: `replaced` (with the source that took its place) or `removed`.
+**The events** are rows of the same `findings` table the learning uses (`findings.use`, `findings.event`): approved, the
+critic's flag, your replace / remove / change words (from the storyboard, the chat, the studio) and your final edit. No
+second table, and nothing new is asked of you or the helpers. A change to a zoom, a sound or a title is not a change to a
+clip (it is linked as "asked", never as replaced).
+`python run.py library --history <video>` shows the story use by use; `--history <person>` shows that person's clips,
+video by video. The test video's story is kept and marked.
+**The hints.** When the same change (for example "you replaced 3 grim Ravan clips", or "you wanted 3 full-screen clips
+changed") was made 3 or more times in earlier videos of the same kind, the planner's and the judge's input carry one line,
+"FROM YOUR EARLIER VIDEOS (a hint, not a rule ...)". They decide for themselves. The test video and the video being made
+never count. Settings `"history_hints": false` = no hints.
+
 ### 3.4b The library first (2.1.0, vision 010 phase 3)
 
 **The idea.** Everything the research found for earlier videos is kept in the B-roll library (`library.db`). A new video

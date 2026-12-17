@@ -336,6 +336,12 @@ touches. (Reading a Resolve timeline back into EditKaro is a later idea, to rese
 9. **Is it working?** The page's header shows your changes per 10 minutes of video, for this video and
    the last few. It should fall over time.
 
+**What your answers do for each clip (2.1.0, vision 010 phase 4).** Each clip's story is kept in the B-roll library:
+what you answered about it on the storyboard (nothing = approved; "swap it" = replaced; "remove it" = removed; "make it full
+screen" = a change asked for), the critic's flags, and what you changed in Resolve (`learn`). `python run.py library --history
+<video>` shows it clip by clip. The same change 3 or more times in videos of one kind becomes a hint for the planner and the
+judge ("you replaced 3 grim Ravan clips"), never a rule: a rule still needs your yes here, as before.
+
 ### 3.6 Blind A/B tests (as ClipKaro did)
 
 - **What to compare:** two settings (punch-ins on or off; more or fewer memes; one channel's style or

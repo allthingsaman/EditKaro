@@ -119,7 +119,10 @@ class WhatHappened(Base):
     def test_what_he_did_not_answer_at_the_storyboard_is_approved(self):
         self.answered([{'n': 2, 'ids': ['P2'], 'what': ['B-roll P2'], 'reply': 'make it full screen'}])
         findings.collect(self.p)
+        findings.collect(self.p)                                      # (again: the events stay)
         self.assertEqual(self.status(), {'P1': 'approved', 'P2': 'placed', 'P3': 'approved'})
+        with library.connect() as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM findings WHERE event = 'approved'").fetchone()[0], 2)
 
     def test_his_words_replace_remove_or_only_ask(self):
         self.answered([{'n': 1, 'ids': ['P1'], 'what': ['B-roll P1'], 'reply': 'swap this for another duel'},

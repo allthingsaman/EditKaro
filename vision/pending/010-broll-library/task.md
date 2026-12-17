@@ -1,6 +1,6 @@
 # 010: A B-roll library that remembers
 
-- **Status:** approved (phases 1-4; phase 5 waits for its own yes)
+- **Status:** phases 1-4 done; phase 5 (search by meaning) waits for his yes
 - **Kind:** default (for every creator)
 - **Asked:** 2026-12-16, your message "Persistent B-roll library, research history & intelligent footage reuse"
   (parts 18-30, and "Part 11: required technical design and planning")
@@ -170,3 +170,38 @@ short:
     covered by the library gets no researcher, so no new fan edits for them: say "research everyone" (`"library_first":
     false`) when you want fresh material; (4) two actresses of one character (Jean Grey): the library can't tell their shots
     apart by the words, the judge does.
+
+- **Phase 4, each video's story (17 Dec 2026, commits "vision 010 phase 4: each video's story ..." and the docs after it):**
+  - **What it does.** `broll --place` now keeps, for every clip it puts on the timeline, where it went (in the edit and in
+    the source, in seconds), under which line (L33 and its words), in which layout, why the judge chose it, and the mood of
+    the moment it was cut from. Then what happens to it is added: **approved** (you saw the storyboard and said nothing
+    about it), **replaced** or **removed** (your words at the storyboard, in the chat or the studio, or what you changed
+    in Resolve), **in_final** (still in your finished edit after `learn`). A flag by the critic is kept too, but changes no
+    status. These events are rows of the same `findings` table 011 uses, each linked to its clip: one table. Placing the
+    clips again puts the old one aside (replaced by the new source, or removed). `python run.py library --history <video>`
+    shows a video's clips one by one; `--history <person>` shows that person's clips, video by video. When you made the
+    same change 3 or more times in earlier videos of the same kind ("you replaced 3 grim Ravan clips"), the planner and
+    the judge get one line, "FROM YOUR EARLIER VIDEOS (a hint, not a rule ...)": they decide for themselves, one "no" is
+    never a hint, and the test video never makes one. `"history_hints": false` turns the hints off.
+  - **Checked.** 24 new tests (`tests/test_uses_story.py`, made-up Ramayan videos, a library of the test's own): the
+    fields of a use, placing twice, a place given to another source, the storyboard answers (approved, replace, remove, ask),
+    a change to a zoom is not a change to a clip, the critic's flag, the final edit, reading the files again changes
+    nothing, `--history` by video and by person, the pattern of 3 (not 2, not another kind of video, not the test video,
+    not this video, not a layout change), the hint in the planner's and judge's input. `python run.py test --full` passes.
+  - **Real check** on copies of the test video's small files (plan, picks, timeline, storyboard answers, studio asks,
+    critic files, search log) in a temporary folder, with a temporary copy of your library database (yours untouched):
+    **46 clips placed, 46 with a line, 46 with the judge's reason, 40 with source seconds (6 are pictures), 9 with a mood**
+    (the library had a map for few of those moments); **status: 44 approved, 2 placed** (the 2 you answered with "full
+    screen", which is a layout wish, not a replacement); **71 events on 46 clips: 44 approved, 19 flagged by the critic, 8
+    asks**; 218 of the video's 290 findings are now linked to a clip (147 of them are search notes about the clip's place);
+    reading everything again changed nothing. No final-edit file of the test video exists on this computer, so
+    "in final" and "removed by you in Resolve" were only tested with made-up files. `--history` for 2 people showed their
+    clips with line, time, source seconds, layout, the reason and the events. The test video's story is marked and gives no
+    hint. 29 of the 46 sources were no longer in the library's records, so stand-ins were made in the temporary copy; in a
+    real `--place` the library always knows the source first.
+  - **What came out different:** spec.md, "Changes while building", phase 4 (no separate `use_events` table; columns on
+    `uses`; no `projects` table; the rules for each status).
+  - **What to watch:** (1) a clip is `approved` only when you submit the last storyboard: with no storyboard answered, clips
+    stay `placed`; (2) a hint appears only after 3 of the same change in videos of one kind, so for a while there will be none;
+    (3) the moods are the library maps' words, so a clip never mapped has no mood and counts for its person only;
+    (4) the first run opens your real library and adds the new columns by itself (version 6).

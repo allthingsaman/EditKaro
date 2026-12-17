@@ -101,6 +101,7 @@ def rows_of(pdir, timeline=None, plan=None, picks=None, fps=None):
     pdir = Path(pdir)
     timeline = timeline if timeline is not None else load_json(pdir / 'timeline.json', {}) or {}
     plan = plan if plan is not None else load_json(pdir / 'plan.json', {}) or {}
+    picks = picks if picks is not None else load_json(pdir / 'picks.json', {}) or {}
     items = {i.get('id'): i for i in plan.get('items') or []}
     fps = float(fps or 0) or _fps(timeline.get('fps'))
     out = []
@@ -152,6 +153,8 @@ def record(pdir, timeline=None, plan=None, picks=None, fps=None, project=None):
         for r in rows:
             row = con.execute('SELECT id FROM uses WHERE source = ? AND project = ? AND item = ? ORDER BY id DESC LIMIT 1',
                               (r['source'], project, r['item'])).fetchone()
+            if row is None and not con.execute('SELECT 1 FROM sources WHERE id = ?', (r['source'],)).fetchone():
+                continue                                      # (a source the library does not know: no use to keep)
             if row is None:                                   # (the index had no use yet: a library kept by itself)
                 data = json.dumps({'project': project, 'item': r['item'], 'date': now}, sort_keys=True, ensure_ascii=False)
                 con.execute('INSERT OR IGNORE INTO uses (source, project, item, date, data) VALUES (?,?,?,?,?)',
@@ -270,7 +273,7 @@ def settle(con, pdir, project=None):
     # 1. his words, the critic's flags, the final edit's changes: linked to the clip they are about
     con.row_factory = __import__('sqlite3').Row
     rows = [dict(r) for r in con.execute('SELECT id, kind, found_by, stage, item, fix, what FROM findings WHERE project = ? '
-                                         'AND item IS NOT NULL AND item != \'\'', (project,))]
+                                         'AND item IS NOT NULL AND item != \'\' AND COALESCE(event, \'\') NOT IN (\'approved\', \'in_final\')', (project,))]
     con.row_factory = None
     for f in rows:
         hit = [by_item[i] for i in _items(f['item']) if i in by_item]
@@ -319,8 +322,9 @@ def settle(con, pdir, project=None):
 def _event(con, project, u, event, stage, by, what, test, genre, now):
     """An event with no finding of its own yet (approved, kept in the final edit): one row for each use and event."""
     key = findings_key(project, u['item'], u['source'], event)
-    con.execute('INSERT OR IGNORE INTO findings (key, project, test, found_by, stage, kind, genre, subjects, item, line, '
-                'source, what, status, made, use, event) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    con.execute('INSERT INTO findings (key, project, test, found_by, stage, kind, genre, subjects, item, line, '
+                'source, what, status, made, use, event) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET '
+                'use = excluded.use, event = excluded.event',
                 (key, project, test, by, stage, 'good', genre, u.get('subjects'), u['item'], u.get('line'), u['source'],
                  what, 'fixed', now, u['id'], event))
 

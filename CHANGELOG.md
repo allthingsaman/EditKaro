@@ -1,6 +1,18 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **Each video's story** (vision 010 phase 4, `editkaro/usestory.py`). `broll --place` now keeps, for every clip, a full
+  row in the library's `uses`: where it is in the edit and in the source, under which line (L33 and its words), the layout,
+  the judge's reason, the mood of the moment, and a status: placed, approved (he saw the storyboard and did not answer about
+  it), replaced or removed (his words, or what he changed in Resolve), in_final (still in his finished edit). Placing again
+  puts an old clip aside (replaced by the new source, or removed). What happened to a clip is a row of the `findings` table
+  (vision 011) linked to it (`findings.use`, `findings.event`: approved, flagged by the critic, replaced, removed, asked, in
+  final): one table, read from the critic, the storyboard answers, `learn --asked`, the studio and `learn`. `python run.py
+  library --history <video>` shows a video's clips one by one, `--history <person>` a person's clips by video. When the same
+  change was made 3 or more times in earlier videos of the same kind ("you replaced 3 grim Ravan clips"), the planner's and
+  the judge's input carry one line, "FROM YOUR EARLIER VIDEOS (a hint, not a rule ...)"; one change is never a hint, the
+  test video never counts. Settings `"history_hints": false` = no hints. The database is version 6 (an older file gets the
+  columns by itself). Tests: `tests/test_uses_story.py`.
 - **Searches remembered** (vision 011 phase 5, `editkaro/queries.py`). Every B-roll search is a row in the library's
   database (`queries`): its words, the site, the step and why, how many results, how many titles named everyone, how many
   were kept and downloaded, and the people and the kind of need of the place. Each is linked to the sources it found
