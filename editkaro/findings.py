@@ -356,6 +356,15 @@ def _minutes(pdir):
     return float(d) / 60 if isinstance(d, (int, float)) and d else None
 
 
+def _downloads_per_clip(pdir, places):
+    """011 phase 5: the clips the searches downloaded (kept) for each place that got a pick; None when nothing says."""
+    picks = (load_json(Path(pdir) / 'picks.json', {}) or {}).get('picks') or []
+    n = sum(1 for p in picks if isinstance(p, dict) and p.get('pick'))
+    got = sum((t.get('downloaded', t.get('kept')) or 0) for v in places for t in real_searches(v)
+              if str(t.get('source')).split(' ')[0] in ('youtube', 'dailymotion', 'archive'))
+    return round(got / n, 1) if n and got else None
+
+
 def measures(pdir, found=None):
     """The video's row of numbers (None where nothing was written yet)."""
     pdir = Path(pdir)
@@ -378,7 +387,7 @@ def measures(pdir, found=None):
             'places': len(places) or None, 'places_filled': len(filled) if places else None,
             'filled_first_try': first if places else None, 'searches': searches if places else None,
             'searches_per_filled': round(searches / len(filled), 1) if filled else None,
-            'downloads_per_clip': None, 'broll_minutes': None,       # not written by any step yet
+            'downloads_per_clip': _downloads_per_clip(pdir, places), 'broll_minutes': None,   # (the time: no step writes it)
             'rules_given': None, 'rules_held': None, 'rules_broke': None, 'repeated': None}   # phase 2
 
 

@@ -310,6 +310,8 @@ def subject_block(g, pdir=None, cov=None, snap=None):
     from . import assets, libraryfirst
     if cov is not None and libraryfirst.on():         # 2.1.0 (010 phase 3): the library first: what it already has
         return out + libraryfirst.library_lines(pdir, g, cov, snap)
+    from . import queries                              # 011 phase 5: searches that worked and the ones not to run again
+    out += queries.researcher_lines(g['names'], Path(pdir).name if pdir else None)
     ix = assets.index()['assets']
     for aid in library_for(g['names']):
         a, m = ix.get(aid) or {}, load_map(aid)

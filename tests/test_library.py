@@ -815,7 +815,7 @@ class TheSubjects(LibraryFirstBase):
         self.assertIn('kept for later videos: 5 people, characters and films, 0 researcher answer(s) about 0 subject(s); '
                       '1 source(s) described as a whole, 1 with a reason it was passed over', text)
 
-    def test_the_database_is_version_4_and_an_older_one_gets_the_tables(self):
+    def test_the_database_is_version_5_and_an_older_one_gets_the_tables(self):
         con = sqlite3.connect(':memory:')
         con.executescript(library.TABLES.split('-- 010 phase 3')[0].replace("gone_checked TEXT,", "").replace(
             "kept INTEGER NOT NULL DEFAULT 0,", ""))
@@ -824,7 +824,7 @@ class TheSubjects(LibraryFirstBase):
         for want in ('subjects', 'subject_links', 'source_subjects', 'research', 'words'):
             self.assertIn(want, names)
         self.assertIn('about', {r[1] for r in con.execute('PRAGMA table_info(sources)')})
-        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 4)
+        self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 5)
         con.close()
 
 
@@ -1144,9 +1144,9 @@ class TheSearchOfALibraryPlace(LibraryFirstBase):
         seen = {}
         real = broll.search_item
 
-        def spy(item, film, extra=None):
+        def spy(item, film, extra=None, **kw):
             seen[item['id']] = bool((extra or {}).get('library_only'))
-            return real(item, film, extra)
+            return real(item, film, extra, **kw)
         nothing = {'steps': [], 'hits': [], 'enough': False}
         with mock.patch.object(broll, 'check_plan', lambda pdir, quiet=True: (PLAN3, [])), \
                 mock.patch.object(broll, 'sheets', lambda *a, **k: 0), \

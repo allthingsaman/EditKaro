@@ -81,6 +81,9 @@ DEFAULT_SETTINGS = {
                                  # search goes step by step (specific, one detail more or less, other names, fan words),
                                  # judged by the titles; false = the searches as before 2.1.0
     'search_steps_max': 6,       # ... the most YouTube searches one place gets
+    'search_memory': True,       # 2.1.0 (vision 011 phase 5): every search is remembered (library.db); one that worked for
+                                 # the same people and need is step 1 next time, one that failed is not run again;
+                                 # false = nothing remembered, nothing asked
     # 1.3.0
     'first_storyboard': True,    # 2.1.0: a full edit shows you its main places (where each picture goes, a still of
                                  # you at each) after the plan and before any search (storyboard --first); false = no

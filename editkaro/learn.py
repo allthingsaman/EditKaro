@@ -1087,6 +1087,8 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
         print(f'\n   (all of it: {out / "changes.json"})')
     findings.collect_safe(pdir)                          # 2.1.0: what he changed is kept as findings (the test video's
                                                          # too, marked: its changes.json is in the learn-parked folder)
+    from . import queries
+    queries.mark_final_safe(pdir)                        # 011 phase 5: the searches whose clip is still in his edit
     return doc
 
 

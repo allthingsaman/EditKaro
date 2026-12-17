@@ -381,7 +381,7 @@ class Ladder:
         self.add = (doing[1:] + [w for w in need.get('nice') or []] + list(self.W.get('broaden.words') or []))
         self.worked, self.drops, self.adds = list(worked), 0, 0
         self.stages = self._stages(own, fan, names)
-        self.started = False
+        self.started, self.owed = False, False
 
     def words_of(self, p=None):
         p = p or self.parts
@@ -448,15 +448,21 @@ class Ladder:
 
     def next(self, last, tried):
         if not self.started:
-            self.started = True
+            self.started, self.owed = True, True
             while self.worked:
                 q = self.worked.pop(0)
                 if not near_repeat(q, tried, self.W):
                     return q, 'worked before', 'a search that found a clip for this kind of place before'
+        if self.owed:                            # the specific search always runs (after a search that worked before)
+            self.owed = False
             q = self.specific()
             if q and not near_repeat(q, tried, self.W):
                 return q, 'specific', 'first: the people, the film and the year, with the word for the scene'
         for _ in range(40):
+            while self.worked:                   # a second search that worked before: after the specific one
+                q = self.worked.pop(0)
+                if not near_repeat(q, tried, self.W):
+                    return q, 'worked before', 'another search that found a clip for this kind of place before'
             if last == 'broad' and self.add and self.adds < 1:      # one detail, once: more words only narrow it
                 d = self.add.pop(0)
                 q = self.words_of({**self.parts, 'extra': self.parts['extra'] + [d]})
@@ -511,6 +517,7 @@ def run(need, search, own=(), worked=(), fan=(), names=(), limit=None, words=Non
     limit = limit if limit is not None else int(settings().get('search_steps_max', 6) or 6)
     ladder = Ladder(need, own=own, worked=worked, fan=fan, names=names, words=words)
     tried, steps, hits, enough, last = list(tried_before), [], OrderedDict(), False, None
+    early = False                       # step 1 ("worked before") had enough: the specific search still runs (one more)
     while len(steps) < limit:
         nxt = ladder.next(last, tried)
         if not nxt:
@@ -535,10 +542,14 @@ def run(need, search, own=(), worked=(), fan=(), names=(), limit=None, words=Non
         steps.append({'step': len(steps) + 1, 'name': step, 'why': why, 'query': q, 'results': len(got),
                       'naming_all': named_all, 'naming_film': sum(1 for h in got if measure(h, need, words)['film']),
                       'verdict': verdict})
+        if verdict == 'enough' and step == 'worked before' and len(steps) == 1 and len(steps) < limit:
+            early, last = True, None    # a search that worked once is step 1, never the only step
+            continue
         if verdict == 'enough':
             enough = True
             break
         last = verdict
+    enough = enough or (early and sum(1 for h in hits.values() if h['m']['all']) >= ENOUGH)
     ranked = sorted(hits.values(), key=lambda h: (-h['score'], not h.get('official')))
     return {'hits': ranked, 'steps': steps, 'enough': enough}
 
@@ -577,10 +588,15 @@ def diagnosis(steps, need, kept=0):
     return '; '.join(parts[:3])
 
 
-def preview_lines(item, need, own=(), names=(), words=None):
-    """Plain lines for the dry run (`broll <project> --steps`): the need, then each step with what it would search."""
+def preview_lines(item, need, own=(), names=(), words=None, worked=(), failed=()):
+    """Plain lines for the dry run (`broll <project> --steps`): the need, then each step with what it would search.
+    worked / failed: what the searches remembered say (phase 5)."""
     ladder = Ladder(need, own=own, names=names, words=words)
     out = [f"  need ({need.get('by')}): {need_line(need)}"]
+    for q in worked:
+        out.append(f'    step 1 (worked before): {q}')
+    for q in failed:
+        out.append(f'    not run (failed before for these people): {q}')
     for k, (step, q, when) in enumerate(ladder.preview(), 2):
         out.append(f'    step {k} ({step}, {when}): {q}')
     rest, tried = [], [q for _, q, _ in ladder.preview()]

@@ -10,6 +10,7 @@ online, kept in one database for every later video.
     python run.py library --space         the space by kind, and the 20 biggest sources
     python run.py library --clean [--yes] what could be deleted to free space (--yes: delete it; never a record)
     python run.py library --keep <source> never delete this source's files (--unkeep undoes it)
+    python run.py library --searches [--person NAME]   the searches that worked and failed, by person (011 phase 5)
 
 What is kept: each source's record (where it came from, its title, licence, height, quality ...), the moments mapped
 inside it (seconds, who, what happens, the mood, close or wide: its map), its shots, and where each project used it.
@@ -45,7 +46,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 4
+SCHEMA = 5
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -214,6 +215,44 @@ CREATE TABLE IF NOT EXISTS research (
     names TEXT,                          -- the names it was about, normalised, joined with |
     data TEXT NOT NULL DEFAULT '{}',     -- works, links, searches, items, not_found, notes, site
     UNIQUE (subject, project)
+);
+-- 011 phase 5, searches remembered (editkaro/queries.py): every search of a B-roll place, with how it did and, through
+-- query_sources, which sources it found, which of them were picked and used (the `uses` above) and are still in his final
+-- edit. `subjects` = the people who must be seen (normalised, sorted, joined with |); `need` = exact | intro | mood.
+CREATE TABLE IF NOT EXISTS queries (
+    id INTEGER PRIMARY KEY,
+    project TEXT NOT NULL,
+    item TEXT NOT NULL,
+    subjects TEXT NOT NULL DEFAULT '',
+    need TEXT NOT NULL DEFAULT '',
+    site TEXT NOT NULL,
+    text TEXT NOT NULL,
+    step INTEGER,
+    why TEXT,                            -- the step's name and reason (too broad, other name, fan words ...)
+    results INTEGER,
+    naming_all INTEGER,                  -- titles naming every person who must be seen
+    naming_film INTEGER,
+    kept INTEGER NOT NULL DEFAULT 0,
+    downloaded INTEGER NOT NULL DEFAULT 0,
+    picked INTEGER NOT NULL DEFAULT 0,   -- clips of this search the judge picked
+    used INTEGER NOT NULL DEFAULT 0,     -- ... that were used in the edit
+    in_final INTEGER,                    -- ... that are still in his finished edit (NULL: not known yet)
+    test INTEGER NOT NULL DEFAULT 0,
+    date TEXT,
+    UNIQUE (project, item, site, text)
+);
+CREATE INDEX IF NOT EXISTS queries_who ON queries(subjects, need, site);
+CREATE TABLE IF NOT EXISTS query_sources (
+    query INTEGER NOT NULL REFERENCES queries(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,                -- a source's id (sources.id); a deleted record leaves this note
+    moment INTEGER,                      -- the map's stretch that was picked (moments.id)
+    start_s REAL,
+    end_s REAL,
+    picked INTEGER NOT NULL DEFAULT 0,
+    used INTEGER NOT NULL DEFAULT 0,
+    in_final INTEGER,
+    approx INTEGER NOT NULL DEFAULT 0,   -- 1: an older log did not say which search found it
+    PRIMARY KEY (query, source)
 );
 """
 
@@ -867,7 +906,13 @@ def main():
     ap.add_argument('--yes', action='store_true', help='with --clean: delete that list (the owner said yes)')
     ap.add_argument('--keep', metavar='SOURCE', help='never delete this source\'s files')
     ap.add_argument('--unkeep', metavar='SOURCE', help='undo --keep')
+    ap.add_argument('--searches', action='store_true', help='011 phase 5: the searches that worked and failed, by person')
+    ap.add_argument('--person', metavar='NAME', help='with --searches: only this person')
     a = ap.parse_args()
+    if a.searches:
+        from . import queries
+        print(queries.report(a.person))
+        return
     if a.check or a.space or a.clean or a.keep or a.unkeep:
         from . import library_files
         library_files.main(sys.argv[1:])

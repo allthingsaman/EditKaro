@@ -651,6 +651,10 @@ def _fmt(t):
     return fmt_ts(t)
 
 
+def skip_project_of(pdir):
+    return Path(pdir).name if pdir else None
+
+
 def library_lines(pdir, g, cov, snap):
     """The ALREADY IN YOUR LIBRARY part of a subject's researcher input: earlier research on the person, the sources
     by mood, the ones gone, and the places the library already covers (a few lines, never the whole history)."""
@@ -666,6 +670,8 @@ def library_lines(pdir, g, cov, snap):
                    + f"{len(d.get('links') or [])} link(s), searches: "
                    + ('; '.join(f'"{q}"' for q in (d.get('searches') or [])[:3]) or 'none')
                    + (f"; not found then: {str(d['not_found'])[:120]}" if d.get('not_found') else ''))
+    from . import queries                  # 011 phase 5: the searches that worked and the ones not to run again (4 lines at most)
+    out += queries.researcher_lines(list(g['names']) + list(names), skip_project_of(pdir))
     srcs = {}
     for m in snap.moments:
         if any(_mentions(m['s']['who'], x) for x in names):
@@ -691,7 +697,7 @@ def library_lines(pdir, g, cov, snap):
                    f"{_fmt(best['a'])}-{_fmt(best['b'])}, {best['s']['mood']})")
     if left and (done or srcs):
         out.append(f"    NOT covered, search the web only for these: {', '.join(left)}")
-    return out[:14]
+    return out[:18]
 
 
 def _mentions(text, name):

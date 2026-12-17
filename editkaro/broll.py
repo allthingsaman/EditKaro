@@ -728,7 +728,7 @@ def _site_wanted(site, need, run_so_far):
     return True
 
 
-def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=None):
+def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=None, project=None):
     """2.1.0, the search steps (searchsteps.py): video sources for one place. Each step is one search, judged by its
     titles (how many name everyone who must be seen); it stops at the first step with enough; the results are scored
     by their titles before anything is downloaded, and only the best few are fetched. YouTube first; the other sites of
@@ -736,39 +736,45 @@ def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=N
     first, when the researcher says the subject lives there). -> (sources, run) where run has the steps taken."""
     from . import assets, searchsteps as ss
     seen = set() if seen is None else seen
-    out, whole = [], {'hits': [], 'steps': [], 'enough': False}
+    from . import queries
+    out, whole = [], {'hits': [], 'steps': [], 'enough': False, 'worked': [], 'skipped': []}
     sites = video_sites(site_hint)
     for n, site in enumerate(sites):
         if n and (whole['enough'] or not _site_wanted(site, need, {'hint': site_hint})):
             continue
         before = [t['query'] for t in notes if str(t.get('source')).startswith(site)]
+        worked, failed = queries.memory_for(need, site, project)       # 2.1.0 (011 phase 5): searches remembered
+        failed = [q for q in failed if q not in worked]
+        whole['worked'] += worked
+        whole['skipped'] += failed
         search = _site_search(site)
         try:
-            run = ss.run(need, search, own=own, names=names, tried_before=before,
+            run = ss.run(need, search, own=own, names=names, tried_before=before + failed, worked=worked,
                          limit=None if site == 'youtube' else OTHER_SITE_STEPS)
         except Exception as e:
             if site == 'youtube':
                 raise
             print(f'  {site}: the search failed ({str(e)[:80]}), skipped', flush=True)
             continue
-        whole = {'hits': whole['hits'] + run['hits'], 'steps': whole['steps'] + run['steps'],
+        whole = {**whole, 'hits': whole['hits'] + run['hits'], 'steps': whole['steps'] + run['steps'],
                  'enough': whole['enough'] or run['enough']}
         kept = ss.choose(run['hits'], need)
-        by_q = {}
+        by_q, got_q = {}, {}
         for h in kept:
             by_q[h['query']] = by_q.get(h['query'], 0) + 1
-        for st in run['steps']:
-            notes.append({'source': site, 'query': st['query'], 'results': st['results'],
-                          'naming_it': st['naming_all'],
-                          'naming_all': st['naming_all'], 'naming_film': st['naming_film'], 'step': st['step'],
-                          'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
-                          'kept': by_q.get(st['query'], 0)})
-        for h in kept:
             src = _fetch_source(h, film, seen)
             if src:
                 src['score'] = h['score']
                 src['why_score'] = ', '.join(h['why'])
                 out.append(src)
+                got_q.setdefault(h['query'], []).append(src['asset'])
+        for st in run['steps']:
+            notes.append({'source': site, 'query': st['query'], 'results': st['results'],
+                          'naming_it': st['naming_all'],
+                          'naming_all': st['naming_all'], 'naming_film': st['naming_film'], 'step': st['step'],
+                          'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
+                          'kept': by_q.get(st['query'], 0), 'downloaded': len(got_q.get(st['query'], [])),
+                          'assets': got_q.get(st['query'], [])})
     return out, whole
 
 
@@ -780,7 +786,7 @@ def _queries(item, film):
     return [q for q in (item.get('search') or []) if q], [q for q in trailer if title]
 
 
-def search_item(item, film, extra=None):
+def search_item(item, film, extra=None, project=None):
     """-> finds entry: {status, tried, candidates, suggest, loose}. extra (1.5.0, the researcher): {'pool': [sources of
     the item's subject], 'pictures', 'fan_search', 'gif_search', 'look_for', 'names', 'playful', 'taken'}: the pool is
     searched with the official videos, its maps give candidates, the researcher's searches steer the ladder."""
@@ -814,7 +820,7 @@ def search_item(item, film, extra=None):
     if need and st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources, run = _step_sources(item, film, tried, need, order, names=extra.get('names') or (),
-                                     site_hint=extra.get('site'))
+                                     site_hint=extra.get('site'), project=project)
     elif st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources = _video_sources(order[:3], film, tried, name=name, year=year)
@@ -831,7 +837,7 @@ def search_item(item, film, extra=None):
         if st == 'person' and name and item.get('kind') in VIDEO_KINDS:   # footage of the person (an interview ...)
             if need:
                 more, run = _step_sources(item, film, tried, need, own, names=extra.get('names') or (),
-                                          site_hint=extra.get('site'))
+                                          site_hint=extra.get('site'), project=project)
                 sources = sources + more
             else:
                 sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
@@ -958,6 +964,8 @@ def search_item(item, film, extra=None):
         from . import searchsteps as ss
         out['need'], out['steps'] = need, run['steps']
         out['diagnosis'] = ss.diagnosis(run['steps'], need)
+        if run.get('worked') or run.get('skipped'):      # 2.1.0 (011 phase 5): what the remembered searches did here
+            out['remembered'] = {'worked': run.get('worked') or [], 'skipped': run.get('skipped') or []}
     return out
 
 
@@ -1405,7 +1413,7 @@ def search_all(pdir, quiet=False, again=None):
                     if (it['id'] in only and it['id'] not in redo
                             and not (finds.get(it['id']) or {}).get('library_turned_down')):
                         extra.update(library_only=True, names=names_x)
-            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
+            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra, project=pdir.name)
             if extra and snap:                  # a place's library source that is gone from the internet: never offered;
                 gone = snap.rank(it, extra['lib_names'], extra['films'], light, set(), n=1, rivals=extra['rivals'])[1]   # its place is searched, and
                 if gone:                        # the source that replaces it is recorded (--place)
@@ -1421,6 +1429,8 @@ def search_all(pdir, quiet=False, again=None):
             f['library_turned_down'] = True                           # a place for the internet
         finds[it['id']] = f
         save_json(pdir / 'broll' / 'finds.json', finds)
+        from . import queries                              # 2.1.0 (011 phase 5): the searches of this place, remembered
+        queries.record_place(pdir, it['id'], f)
         if not quiet:
             best = f['candidates'][0] if f['candidates'] else None
             print(f"   {f['status']}" + (f": {best['title'][:60]} z {best['z']}" if best else ''), flush=True)
@@ -2424,6 +2434,8 @@ def place(pdir, quiet=False):
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
     assets.save_index(ix)
+    from . import queries                               # 2.1.0 (011 phase 5): which search found each clip, picked and used
+    queries.settle_safe(pdir, picks)
     try:                                                # 2.1.0 (010 phase 3): a source that stands in for a gone one
         from . import libraryfirst
         libraryfirst.replaced(pdir, picks)
@@ -2772,7 +2784,9 @@ def list_steps(pdir):
         order = own + trailers if st != 'reviewed_film' else trailers + own
         n += 1
         print(f"{it['id']} {it.get('what') or ''}"[:150])
-        for ln in ss.preview_lines(it, need, own=order):
+        from . import queries
+        worked, failed = queries.memory_for(need, 'youtube', pdir.name)
+        for ln in ss.preview_lines(it, need, own=order, worked=worked, failed=[q for q in failed if q not in worked]):
             print(ln)
     print(f'-> {n} place(s) with a need. The search runs at most {int(settings().get("search_steps_max", 6) or 6)} '
           'steps a place, and stops at the first with enough (2 results naming everyone).')
