@@ -236,6 +236,131 @@ def youtube_search(query, n=8, max_len=900):
     return out
 
 
+# ---------------------------------------------------------------- other video sites (2.1.0, vision 012 phase 3)
+# Dailymotion and the Internet Archive are searched like YouTube (no key) and downloaded with the same tool: a 360p copy
+# to look through, full-quality pieces for what is used. Library ids dm:<id> and ia:<identifier>.
+
+SITES = {'yt': ('youtube', 'https://www.youtube.com/watch?v={}'),
+         'dm': ('dailymotion', 'https://www.dailymotion.com/video/{}'),
+         'ia': ('archive', 'https://archive.org/details/{}')}
+SITE_NAMES = {'youtube': 'yt', 'dailymotion': 'dm', 'archive': 'ia'}
+ARCHIVE_MAX_S = 2400           # an Archive item longer than this (or of unknown length and big) is not fetched whole
+ARCHIVE_UNKNOWN_BYTES = 300_000_000
+
+
+def site_of(aid):
+    """('yt' | 'dm' | 'ia', the id without its prefix) for a library id of a video site, else (None, aid)."""
+    pre, _, rest = str(aid or '').partition(':')
+    return (pre, rest) if pre in SITES and rest else (None, str(aid or ''))
+
+
+def source_url(site, vid):
+    return SITES[site][1].format(vid)
+
+
+def _seconds(v):
+    """An Archive runtime ("01:21:31", "83:12", "4891.2" or 4891) in seconds, or None."""
+    if v in (None, ''):
+        return None
+    if isinstance(v, (list, tuple)):
+        v = v[0] if v else None
+    s = str(v).strip()
+    try:
+        if ':' in s:
+            n = 0.0
+            for part in s.split(':'):
+                n = n * 60 + float(part)
+            return n
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _no_net_in_tests():
+    """The tests never use the internet: with the tests' marker set, a site search answers nothing unless the test put its
+    own stand-in answer in place of _get."""
+    return os.environ.get('EDITKARO_KEYS') == 'off' and not hasattr(_get, 'assert_called')
+
+
+def dailymotion_search(query, n=8, max_len=900):
+    """[{id, title, channel, duration, official, fan, site}] for a Dailymotion search (its public API, no key), the
+    same filters as YouTube's: other creators' commentary left out unless official; official first."""
+    if _no_net_in_tests():
+        return []
+    data = json.loads(_get('https://api.dailymotion.com/videos',
+                           {'search': query, 'fields': 'id,title,duration,owner.screenname,url', 'limit': n,
+                            'sort': 'relevance', 'family_filter': 'true'}, timeout=30).decode('utf-8', 'replace'))
+    out = []
+    for v in data.get('list') or []:
+        try:
+            dur = float(v.get('duration'))
+        except (TypeError, ValueError):
+            continue
+        title, channel = v.get('title') or '', v.get('owner.screenname') or ''
+        if not v.get('id') or not 15 <= dur <= max_len:
+            continue
+        official = is_official(channel, title)
+        if not official and NOT_OTHERS.search(title):
+            continue
+        fan = not official and bool(FAN_MADE.search(title))
+        if fan and not settings().get('broll_fan_material', True):
+            continue
+        out.append({'id': v['id'], 'title': title, 'channel': channel, 'duration': dur, 'official': official,
+                    'fan': fan, 'site': 'dm',
+                    'licence': OFFICIAL_LICENCE if official else 'an upload on Dailymotion: copyright unclear'})
+    out.sort(key=lambda x: not x['official'])
+    return out
+
+
+def archive_search(query, n=8, max_len=ARCHIVE_MAX_S):
+    """The same for the Internet Archive (advancedsearch.php, movies, no key): old films and serials, public-domain and
+    community uploads. The item's licence is kept when it states one (its licenseurl)."""
+    if _no_net_in_tests():
+        return []
+    words = [w for w in re.split(r'\s+', re.sub(r'["():\\]', ' ', query or '')) if w and w.upper() not in ('AND', 'OR', 'NOT')]
+    if not words:
+        return []
+    q = ' AND '.join(words) + ' AND mediatype:movies'
+    fl = ['identifier', 'title', 'creator', 'licenseurl', 'runtime', 'item_size']
+    params = [('q', q)] + [('fl[]', f) for f in fl] + [('rows', n), ('output', 'json'), ('sort[]', 'downloads desc')]
+    data = json.loads(_get('https://archive.org/advancedsearch.php', params, timeout=30).decode('utf-8', 'replace'))
+    out = []
+    for d in (data.get('response') or {}).get('docs') or []:
+        ident = d.get('identifier')
+        title = d.get('title') or ''
+        if isinstance(title, list):
+            title = ' '.join(map(str, title))
+        creator = d.get('creator') or ''
+        if isinstance(creator, list):
+            creator = ', '.join(map(str, creator))
+        dur = _seconds(d.get('runtime'))
+        try:
+            size = float(d.get('item_size') or 0)
+        except (TypeError, ValueError):
+            size = 0.0
+        if not ident:
+            continue
+        if dur is None and size > ARCHIVE_UNKNOWN_BYTES:
+            continue                                    # length unknown and big: not fetched whole
+        if dur is not None and not 15 <= dur <= max_len:
+            continue
+        official = is_official(creator, title)
+        if not official and NOT_OTHERS.search(title):
+            continue
+        fan = not official and bool(FAN_MADE.search(title))
+        if fan and not settings().get('broll_fan_material', True):
+            continue
+        lic = d.get('licenseurl')
+        lic = lic[0] if isinstance(lic, list) and lic else lic
+        out.append({'id': ident, 'title': title, 'channel': creator, 'duration': dur, 'official': official, 'fan': fan,
+                    'site': 'ia',
+                    'licence': (f'Internet Archive item, licence: {lic}' if lic else
+                                'an item on the Internet Archive: copyright with its owner, unclear')})
+    out.sort(key=lambda x: not x['official'])
+    return out
+
+
+
 def channel_of(vid):
     """(channel, 'True' if verified) of a YouTube video the quick search gave without its channel: what the library
     already knows, or one look at the video's page."""
@@ -248,23 +373,25 @@ def channel_of(vid):
     return ('' if ch == 'NA' else ch), ver
 
 
-def search_copy(vid):
+def search_copy(vid, site='yt'):
     """A small (360p) copy of a YouTube video for searching inside it: its path, or None. 010 phase 2: a copy that was
     deleted is fetched again (case C/D); a video the site says is gone is not asked again for 30 days (case E); a copy
-    fetched again whose length is not the saved one marks the moments "times may be off"."""
+    fetched again whose length is not the saved one marks the moments "times may be off".
+    site (2.1.0): 'yt', or 'dm' (Dailymotion) or 'ia' (the Internet Archive), fetched the same way."""
     from . import library_files as lf
-    folder = library() / 'yt' / vid
+    folder = library() / site / vid
     path = folder / 'search.mp4'
     if path.exists() and lf.quick_ok(path):
         return path
-    aid = f'yt:{vid}'
+    aid = f'{site}:{vid}'
     if lf.skip_gone(aid):
         return None
     folder.mkdir(parents=True, exist_ok=True)
     path.unlink(missing_ok=True)                        # (empty or changed: made again)
     r = ytdlp('-f', f'bv*[height<={SEARCH_HEIGHT}][vcodec^=avc1]/b[height<={SEARCH_HEIGHT}][vcodec^=avc1]/'
                     f'bv*[height<={SEARCH_HEIGHT}]/b[height<={SEARCH_HEIGHT}]',
-              '-o', str(folder / 'search.%(ext)s'), f'https://www.youtube.com/watch?v={vid}', timeout=900)
+              *(['--playlist-items', '1'] if site == 'ia' else []),
+              '-o', str(folder / 'search.%(ext)s'), source_url(site, vid), timeout=900)
     got = sorted(folder.glob('search.*'))
     got = [g for g in got if g.suffix in ('.mp4', '.webm', '.mkv')]
     if r.returncode != 0 or not got:
@@ -309,15 +436,15 @@ def _codec(path):
     return (r.stdout or '').strip()
 
 
-def piece(vid, a, b, height=1080):
+def piece(vid, a, b, height=1080, site='yt'):
     """The used piece of a YouTube video at full quality (up to `height`), with HANDLE seconds on each side:
     (path, offset = its start in the source), or (None, None). 010 phase 2, the cases (library_files.py):
     A the piece is there: used. B cut from a whole file of the video that is there. B' only the 360p copy is there:
     only those seconds are fetched again. D nothing is there: fetched again, and checked that it is the same video.
     E the site said it is gone: not asked again for 30 days (a piece on disk still works, case A)."""
     from . import library_files as lf
-    aid = f'yt:{vid}'
-    folder = library() / 'yt' / vid
+    aid = f'{site}:{vid}'
+    folder = library() / site / vid
     folder.mkdir(parents=True, exist_ok=True)
     for p in sorted(folder.glob('piece-*.mp4')):
         m = re.match(r'piece-([0-9.]+)-([0-9.]+)\.mp4$', p.name)
@@ -336,13 +463,14 @@ def piece(vid, a, b, height=1080):
     fresh = lf.nothing_on_disk(folder)                   # case D (else B')
     web_len = None
     if fresh:
-        web_len, err = lf.web_length(vid, ytdlp)
+        web_len, err = lf.web_length(vid, ytdlp, url=source_url(site, vid))
         if web_len is None and lf.failed(aid, err) == 'gone':
             return None, None
     out.unlink(missing_ok=True)
     r = ytdlp('-f', f'bv*[height<={height}][vcodec^=avc1]+ba[ext=m4a]/b[height<={height}]/bv*[height<={height}]+ba/b',
               '--download-sections', f'*{lo:.2f}-{hi:.2f}', '--force-keyframes-at-cuts',
-              '--merge-output-format', 'mp4', '-o', str(out), f'https://www.youtube.com/watch?v={vid}', timeout=900)
+              *(['--playlist-items', '1'] if site == 'ia' else []),
+              '--merge-output-format', 'mp4', '-o', str(out), source_url(site, vid), timeout=900)
     if r.returncode != 0 or not out.exists():
         lf.failed(aid, getattr(r, 'stderr', '') or '')
         return None, None
@@ -364,6 +492,8 @@ def piece(vid, a, b, height=1080):
 # library like everything else (yt/<id>/, x/<post>/, web/<hash>/); never uploaded.
 
 YT_LINK = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([\w-]{11})')
+DM_LINK = re.compile(r'(?:dailymotion\.com/(?:embed/)?video/|dai\.ly/)([A-Za-z0-9]+)')      # 2.1.0
+IA_LINK = re.compile(r'archive\.org/(?:details|embed)/([^/?#]+)')
 X_LINK = re.compile(r'(?:^|//)(?:www\.|mobile\.)?(?:x|twitter)\.com/[^/?#]+/status/(\d+)')
 PICTURE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
 # 2.1.0 (vision 012): sites whose pages show a GIF or a short clip and that no video downloader knows: the page reader
@@ -397,6 +527,12 @@ def link_kind(url):
     m = YT_LINK.search(url)
     if m:
         return 'youtube', m.group(1)
+    m = DM_LINK.search(url)
+    if m:
+        return 'dailymotion', m.group(1)
+    m = IA_LINK.search(url)
+    if m:
+        return 'archive', urllib.parse.unquote(m.group(1))
     m = X_LINK.search(url)
     if m:
         return 'x', m.group(1)
@@ -498,25 +634,28 @@ def given_sources(links, notes, found=False):
                 videos.append({'asset': aid, 'title': title, 'official': False, 'fp': fp, 'video': str(f), 'gif': True,
                                **mark})
                 got_v = 1
-        elif kind == 'youtube':
-            aid, folder = f'yt:{key}', library() / 'yt' / key
+        elif kind in ('youtube', 'dailymotion', 'archive'):
+            site = SITE_NAMES[kind]
+            aid, folder = f'{site}:{key}', library() / site / key
             info = ix['assets'].get(aid) or {}
             if not info.get('title') or not info.get('height'):
-                r = ytdlp('--skip-download', '--print', '%(title)s\t%(channel)s\t%(height)s', f'https://www.youtube.com/watch?v={key}',
-                          timeout=300)
+                r = ytdlp('--skip-download', '--playlist-items', '1', '--print', '%(title)s\t%(channel)s\t%(height)s',
+                          source_url(site, key), timeout=300)
                 parts = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
                 if len(parts) == 3:
                     info = {**info, 'title': parts[0], 'channel': parts[1],
                             'height': int(parts[2]) if parts[2].isdigit() else None}
-            copy = search_copy(key)
+            copy = search_copy(key, site)
             fp = moments.fingerprint(copy, folder) if copy else None
             if fp is not None:
                 official = is_official(info.get('channel'), info.get('title'))   # 1.1.2: Marvel's own video stays official
-                remember(aid, source='youtube', url=f'https://www.youtube.com/watch?v={key}', title=info.get('title'),
-                         channel=info.get('channel'), height=info.get('height'), official=official, folder=f'yt/{key}',
+                remember(aid, source=kind, url=source_url(site, key), title=info.get('title'),
+                         channel=info.get('channel'), height=info.get('height'), official=official, folder=f'{site}/{key}',
                          duration=info.get('duration') or ((fp.get('shots') or [[0, None]])[-1][1]
                                                            if isinstance(fp, dict) else None),
-                         licence=OFFICIAL_LICENCE if official else f"{whose} (an upload on YouTube): copyright unclear",
+                         licence=OFFICIAL_LICENCE if official else
+                         f"{whose} (an upload on {SITES[site][0].capitalize() if site != 'ia' else 'the Internet Archive'}): "
+                         'copyright unclear',
                          **({} if info.get('given') else mark))
                 videos.append({'asset': aid, 'title': info.get('title') or url, 'official': official, 'fp': fp,
                                'video': str(copy), **mark})

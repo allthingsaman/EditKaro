@@ -36,6 +36,7 @@ NEEDS = ('variety', 'exact', 'brief')
 MOODS = ('cute', 'funny', 'charming', 'aesthetic', 'romantic', 'glamour', 'cool', 'action', 'fight', 'sad', 'dark',
          'calm', 'other')
 SHOTS = ('close', 'medium', 'wide')
+SITES = ('youtube', 'dailymotion', 'archive')     # 2.1.0 (vision 012 phase 3): the video sites a subject may live on
 LINK_KINDS = ('official', 'scene', 'fan_edit', 'compilation', 'bts', 'interview', 'gif', 'picture', 'other')
 PLAYFUL = {'cute', 'funny', 'charming', 'aesthetic', 'romantic', 'glamour', 'cool', 'calm'}
 GRIM = {'sad', 'dark'}
@@ -248,9 +249,9 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
     for aid, a in library.mapped():
         if not a.get('folder') or aid.startswith(('giphy:', 'tumblr:', 'klipy:', 'wikimedia:', 'tmdb:')):
             continue
-        if not aid.startswith('yt:') and not (lib / a['folder']).is_dir():
+        if not aid.startswith(('yt:', 'dm:', 'ia:')) and not (lib / a['folder']).is_dir():
             continue                               # (a link's video: its files are all there is)
-        if aid.startswith('yt:') and not (lib / a['folder']).is_dir() and lf.skip_gone(aid):
+        if aid.startswith(('yt:', 'dm:', 'ia:')) and not (lib / a['folder']).is_dir() and lf.skip_gone(aid):
             continue                               # 010 phase 2: a deleted YouTube source is fetched again when a place
                                                    # needs it (case D); not one the site said is gone
         m = load_map(aid)
@@ -285,8 +286,8 @@ def _video_lines(pdir):
 
 
 def _tools_line(pdir):
-    from . import assets, gemini
-    return ('TOOLS (code, after you): YouTube search (yes) | GIFs on GIPHY (' + ('yes' if assets.key_list('giphy') else 'no key: give '
+    from . import assets, broll, gemini
+    return ('TOOLS (code, after you): video search on ' + ', '.join(s.title() for s in broll.video_sites()) + ' (no keys; Dailymotion when YouTube gives too few, the Internet Archive for old films and serials) | GIFs on GIPHY (' + ('yes' if assets.key_list('giphy') else 'no key: give '
             'GIF page links yourself') + '), Tumblr (' + ('yes' if assets.key_list('tumblr') else 'no key')
             + ') and KLIPY (' + ('yes' if assets.key_list('klipy') else 'no key') + ') | Gemini maps of internet videos (' + ('on' if gemini.on(pdir) else 'off') +
             ') | links to YouTube, X posts, GIF and picture pages, other video pages: fetched by code')
@@ -388,6 +389,8 @@ def check(pdir, quiet=False):
             ids = {it['id'] for it in g['items']}
             if s.get('need') not in NEEDS:
                 problems.append(f'{key}: "need" is {s.get("need")!r}; one of {", ".join(NEEDS)}')
+            if str(s.get('site') or '').lower() not in ('', *SITES):       # 2.1.0: where most of its footage lives
+                problems.append(f'{key}: "site" is {s.get("site")!r}; one of {", ".join(SITES)} (or leave it out)')
             links = s.get('links') or []
             if len(links) > LINKS_MAX:
                 problems.append(f'{key}: {len(links)} links; at most {LINKS_MAX} (the best ones)')
@@ -471,7 +474,8 @@ def extras(pdir):
                              'fan_search': _str_list(x.get('fan_search')) or None,
                              'gif_search': x.get('gif_search') or None,
                              'look_for': _str_list(x.get('look_for')) or [],
-                             'need': x.get('need') if isinstance(x.get('need'), dict) else None}
+                             'need': x.get('need') if isinstance(x.get('need'), dict) else None,
+                             'site': str(ans.get('site') or '').lower() if str(ans.get('site') or '').lower() in SITES else None}
     return out
 
 
@@ -484,8 +488,8 @@ def library_source(aid):
     from . import assets, gemini, moments
     a = assets.asset(aid)
     video = gemini.video_file(aid)
-    if not video and aid.startswith('yt:') and a.get('folder'):
-        video = assets.search_copy(aid[3:])      # 010 phase 2: the 360p copy was deleted: fetched again (cases C, D)
+    if not video and assets.site_of(aid)[0] and a.get('folder'):
+        video = assets.search_copy(aid[3:], assets.site_of(aid)[0])      # 010 phase 2: the 360p copy was deleted: fetched again (cases C, D)
     if not video or not a.get('folder'):
         return None
     fp = moments.fingerprint(video, assets.library() / a['folder'])

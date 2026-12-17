@@ -1,6 +1,8 @@
 """2.1.0 (vision 012, phase 1): the page reader and GIFs as real sources. Saved made-up pages (Ramayan GIFs), a tiny
 GIF made by ffmpeg, no internet, never the owner's library."""
 import hashlib
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -553,6 +555,337 @@ class TheHunt(Keyed, unittest.TestCase):
         self.assertTrue(list(self.hunt.hdir(self.pdir).glob('hunt-01.txt')))
         self.assertIn('editkaro-broll-researcher', '\n'.join(out))
         self.assertIn('--hunt --check', '\n'.join(out))
+
+
+# ---------------------------------------------------------------- phase 3: other video sites (Dailymotion, the Internet Archive)
+
+DM_ANSWER = {'list': [
+    {'id': 'x1', 'title': 'Hanuman meets Ram - Ramayan scene', 'duration': 240, 'owner.screenname': 'Ramayan Fans'},
+    {'id': 'x2', 'title': 'Hanuman review and reaction', 'duration': 300, 'owner.screenname': 'Some Critic'},
+    {'id': 'x3', 'title': 'Hanuman Chalisa short', 'duration': 8, 'owner.screenname': 'Tiny'},
+    {'id': 'x4', 'title': 'Hanuman Lanka fan edit', 'duration': 90, 'owner.screenname': 'Edits Daily'},
+    {'id': 'x5', 'title': 'No length here', 'owner.screenname': 'X'},
+    {'id': 'x6', 'title': 'Ramayan official clip', 'duration': 120, 'owner.screenname': 'Studio One Official'}]}
+IA_ANSWER = {'response': {'docs': [
+    {'identifier': 'ramayan.ep.01', 'title': 'Ramayan, Episode 01: Birth of Ram', 'creator': 'A Producer',
+     'licenseurl': 'https://creativecommons.org/licenses/by-nc/4.0/', 'runtime': '00:35:10', 'item_size': 900},
+    {'identifier': 'ramayan.long', 'title': 'Ramayan, the whole serial', 'creator': ['A Producer'],
+     'runtime': '12:00:00'},
+    {'identifier': 'ramayan.unknown.big', 'title': 'Ramayan, a big upload', 'item_size': 2_000_000_000},
+    {'identifier': 'ramayan.unknown.small', 'title': ['Ramayan', 'a small upload'], 'item_size': 50_000_000},
+    {'identifier': 'ramayan.reaction', 'title': 'Ramayan reaction video', 'runtime': '10:00'},
+    {'identifier': 'ramayan.mins', 'title': 'Ramayan clip', 'runtime': '215.5'}]}}
+
+
+def _answer(data):
+    seen = []
+
+    def get(url, params=None, headers=None, timeout=30):
+        seen.append((url, params))
+        return json.dumps(data).encode('utf-8')
+    get.assert_called = lambda: None        # (the marker the tests use: the stand-in answer is in place)
+    get.seen = seen
+    return get
+
+
+class OtherSites(unittest.TestCase):
+    def test_dailymotion_search_keeps_what_youtube_would(self):
+        get = _answer(DM_ANSWER)
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets, 'official_names',
+                                                                       lambda: {'studio one official'}):
+            got = assets.dailymotion_search('hanuman ram')
+        self.assertEqual(get.seen[0][0], 'https://api.dailymotion.com/videos')
+        self.assertEqual(get.seen[0][1]['search'], 'hanuman ram')
+        self.assertEqual([g['id'] for g in got], ['x6', 'x1', 'x4'])        # official first; review, 8 s, no length: out
+        self.assertTrue(got[0]['official'] and not got[1]['official'])
+        self.assertTrue(got[2]['fan'] and not got[1]['fan'])                # "fan edit" in the title
+        self.assertEqual({g['site'] for g in got}, {'dm'})
+        self.assertEqual(got[1]['channel'], 'Ramayan Fans')
+
+    def test_dailymotion_search_without_fan_material(self):
+        with mock.patch.object(assets, '_get', _answer(DM_ANSWER)), \
+                mock.patch.object(assets, 'settings', lambda: {'broll_fan_material': False}):
+            got = assets.dailymotion_search('hanuman')
+        self.assertNotIn('x4', [g['id'] for g in got])
+
+    def test_archive_search_reads_runtimes_licences_and_sizes(self):
+        get = _answer(IA_ANSWER)
+        with mock.patch.object(assets, '_get', get):
+            got = assets.archive_search('Ramayan Ram')
+        url, params = get.seen[0]
+        self.assertEqual(url, 'https://archive.org/advancedsearch.php')
+        self.assertIn(('q', 'Ramayan AND Ram AND mediatype:movies'), params)
+        self.assertIn(('output', 'json'), params)
+        ids = [g['id'] for g in got]
+        self.assertEqual(ids, ['ramayan.ep.01', 'ramayan.unknown.small', 'ramayan.mins'])   # 12 h, big, reaction: out (and over 40 min)
+        first = got[0]
+        self.assertEqual((first['site'], first['duration'], first['channel']), ('ia', 35 * 60 + 10, 'A Producer'))
+        self.assertIn('creativecommons.org/licenses/by-nc', first['licence'])
+        self.assertIn('unclear', got[1]['licence'])                          # no licence stated: said so
+        self.assertEqual(got[1]['title'], 'Ramayan a small upload')
+        self.assertIsNone(got[1]['duration'])
+
+    def test_an_empty_question_asks_nothing(self):
+        get = _answer(IA_ANSWER)
+        with mock.patch.object(assets, '_get', get):
+            self.assertEqual(assets.archive_search('  AND  "" '), [])
+        self.assertEqual(get.seen, [])
+
+    def test_the_tests_never_use_the_internet(self):
+        with mock.patch.dict(os.environ, {'EDITKARO_KEYS': 'off'}):
+            self.assertEqual(assets.dailymotion_search('hanuman'), [])
+            self.assertEqual(assets.archive_search('hanuman'), [])
+
+    def test_seconds(self):
+        self.assertEqual([assets._seconds(x) for x in ('01:21:31', '83:12', '4891.2', 30, '', None, 'n/a', ['00:10'])],
+                         [4891.0, 4992.0, 4891.2, 30.0, None, None, None, 10.0])
+
+    def test_ids_and_links(self):
+        self.assertEqual(assets.site_of('dm:x1'), ('dm', 'x1'))
+        self.assertEqual(assets.site_of('ia:ramayan.ep.01'), ('ia', 'ramayan.ep.01'))
+        self.assertEqual(assets.site_of('yt:abcdefghijk'), ('yt', 'abcdefghijk'))
+        self.assertEqual(assets.site_of('giphy:abc')[0], None)
+        self.assertEqual(assets.source_url('dm', 'x1'), 'https://www.dailymotion.com/video/x1')
+        self.assertEqual(assets.source_url('ia', 'ramayan.ep.01'), 'https://archive.org/details/ramayan.ep.01')
+        self.assertEqual(assets.link_kind('https://www.dailymotion.com/video/x8abc12?playlist=x1'), ('dailymotion', 'x8abc12'))
+        self.assertEqual(assets.link_kind('https://dai.ly/x8abc12'), ('dailymotion', 'x8abc12'))
+        self.assertEqual(assets.link_kind('https://archive.org/details/ramayan.ep.01'), ('archive', 'ramayan.ep.01'))
+        self.assertEqual(assets.link_kind('https://archive.org/details/ramayan.ep.01/start/20')[0], 'archive')
+
+
+class TheSites(unittest.TestCase):
+    def sites(self, setting=None, hint=None):
+        with mock.patch.object(broll, 'settings', lambda: {} if setting is None else {'broll_video_sites': setting}):
+            return broll.video_sites(hint)
+
+    def test_the_default_order_and_the_way_back(self):
+        self.assertEqual(broll.VIDEO_SITES, ('youtube', 'dailymotion', 'archive'))
+        self.assertEqual(self.sites(), ['youtube', 'dailymotion', 'archive'])
+        self.assertEqual(self.sites(['youtube']), ['youtube'])
+        self.assertEqual(self.sites(['archive', 'dailymotion', 'dailymotion', 'vimeo']), ['youtube', 'archive', 'dailymotion'])
+        self.assertEqual(self.sites([]), ['youtube'])
+
+    def test_the_researchers_site_goes_first(self):
+        self.assertEqual(self.sites(hint='dailymotion'), ['dailymotion', 'youtube', 'archive'])
+        self.assertEqual(self.sites(hint='Archive'), ['archive', 'youtube', 'dailymotion'])
+        self.assertEqual(self.sites(['youtube'], hint='dailymotion'), ['youtube'])      # not a site of his list
+        self.assertEqual(self.sites(hint='vimeo'), ['youtube', 'dailymotion', 'archive'])
+
+
+def dm_hit(i, title, dur=120, site='dm', channel='Ramayan Fans'):
+    return {'id': f'{site}{i:03d}', 'title': title, 'channel': channel, 'duration': dur, 'official': False, 'fan': False,
+            'site': site, 'licence': 'an upload on Dailymotion: copyright unclear'}
+
+
+class InTheSteps(unittest.TestCase):
+    """_step_sources with every site faked: which site is asked, and when."""
+    WAR = {'id': 'P1', 'type': 'broll', 'kind': 'movie_clip', 'dur': 6.0, 'clip_kind': 'scene',
+           'what': 'Ram and Ravan in battle', 'search': ['Ram Ravan battle Ramayan 1987'],
+           'subject': {'type': 'referenced_film', 'title': 'Ramayan', 'year': 1987, 'who': 'Ram, Ravan'}}
+
+    def run_it(self, answers, setting=None, hint=None, year=1987):
+        from editkaro import searchsteps as ss
+        asked, fetched = [], []
+        item = {**self.WAR, 'subject': {**self.WAR['subject'], 'year': year}}
+
+        def searcher(site):
+            def f(q, *a, **k):
+                asked.append(site)
+                return answers.get(site, [])
+            return f
+
+        def fetch(h, film, seen):
+            fetched.append(f"{h.get('site') or 'yt'}:{h['id']}")
+            return {'asset': fetched[-1], 'title': h['title'], 'official': False, 'fp': {'z': 1}, 'video': 'x.mp4'}
+        need = ss.derive_need(item, {}, fresh=False)
+        notes = []
+        with mock.patch.object(broll, 'settings', lambda: {} if setting is None else {'broll_video_sites': setting}), \
+                mock.patch.object(broll, '_site_search', searcher), mock.patch.object(broll, '_fetch_source', fetch):
+            sources, run = broll._step_sources(item, {}, notes, need, ['Ram Ravan battle Ramayan 1987'],
+                                               site_hint=hint)
+        return sources, run, asked, fetched, notes
+
+    ENOUGH = [dm_hit(1, 'Ram vs Ravan war scene Ramayan 1987', site='yt'), dm_hit(2, 'Ram Ravan battle Ramayan 1987 HD', site='yt'),
+              dm_hit(3, 'Ram Ravan yudh Ramayan 1987 clip', site='yt')]
+
+    def test_youtube_with_enough_asks_no_other_site(self):
+        sources, run, asked, fetched, notes = self.run_it({'youtube': self.ENOUGH})
+        self.assertEqual(set(asked), {'youtube'})
+        self.assertTrue(run['enough'])
+        self.assertTrue(all(n['source'] == 'youtube' for n in notes))
+
+    def test_too_few_on_youtube_asks_dailymotion_then_the_archive_for_old_material(self):
+        dm = [dm_hit(1, 'Ram vs Ravan war scene Ramayan 1987')]
+        sources, run, asked, fetched, notes = self.run_it({'dailymotion': dm})
+        self.assertEqual(asked.count('youtube'), 6)
+        self.assertIn('dailymotion', asked)
+        self.assertIn('archive', asked)                                  # a 1987 serial: old enough
+        self.assertEqual(fetched, ['dm:dm001'])
+        self.assertEqual({n['source'] for n in notes}, {'youtube', 'dailymotion', 'archive'})
+        self.assertEqual(max(n['step'] for n in notes if n['source'] == 'dailymotion'), 3)     # a short run there
+        dmn = [n for n in notes if n['source'] == 'dailymotion'][0]
+        self.assertEqual((dmn['results'], dmn['kept']), (1, 1))
+
+    def test_a_newer_film_does_not_go_to_the_archive(self):
+        sources, run, asked, fetched, notes = self.run_it({}, year=2019)
+        self.assertIn('dailymotion', asked)
+        self.assertNotIn('archive', asked)
+
+    def test_dailymotion_enough_stops_the_archive(self):
+        dm = [dm_hit(i, t, site='dm') for i, t in enumerate(
+            ['Ram vs Ravan war scene Ramayan 1987', 'Ram Ravan battle Ramayan 1987 HD', 'Ram Ravan yudh Ramayan 1987 clip'])]
+        sources, run, asked, fetched, notes = self.run_it({'dailymotion': dm})
+        self.assertNotIn('archive', asked)
+        self.assertTrue(run['enough'])
+        self.assertEqual(len(fetched), 3)
+        self.assertTrue(all(f.startswith('dm:') for f in fetched))
+
+    def test_youtube_alone_is_the_search_as_before(self):
+        sources, run, asked, fetched, notes = self.run_it({'dailymotion': [dm_hit(1, 'Ram Ravan Ramayan 1987')]},
+                                                          setting=['youtube'])
+        self.assertEqual(set(asked), {'youtube'})
+        self.assertEqual(fetched, [])
+
+    def test_a_site_the_researcher_names_is_asked_first(self):
+        dm = [dm_hit(i, t, site='dm') for i, t in enumerate(
+            ['Ram vs Ravan war scene Ramayan 1987', 'Ram Ravan battle Ramayan 1987 HD', 'Ram Ravan yudh Ramayan 1987 clip'])]
+        sources, run, asked, fetched, notes = self.run_it({'dailymotion': dm}, hint='dailymotion')
+        self.assertEqual(asked[0], 'dailymotion')
+        self.assertNotIn('youtube', asked)                               # it gave enough: YouTube was not needed
+
+    def test_a_site_that_fails_is_skipped_and_never_stops_the_search(self):
+        from editkaro import searchsteps as ss
+        item = self.WAR
+        need = ss.derive_need(item, {}, fresh=False)
+
+        def searcher(site):
+            def f(q, *a, **k):
+                if site == 'dailymotion':
+                    raise OSError('connection reset')
+                return []
+            return f
+        out = []
+        with mock.patch.object(broll, 'settings', lambda: {}), mock.patch.object(broll, '_site_search', searcher), \
+                mock.patch('builtins.print', lambda *a, **k: out.append(' '.join(map(str, a)))):
+            sources, run = broll._step_sources(item, {}, [], need, ['Ram Ravan battle Ramayan 1987'])
+        self.assertEqual(sources, [])
+        self.assertTrue(any('dailymotion: the search failed' in x for x in out))
+
+
+class TheirFiles(Keyed, unittest.TestCase):
+    """A Dailymotion or Archive source is kept in the library like a YouTube one."""
+
+    def fetch_with(self, site, vid):
+        calls = []
+
+        def ytdlp(*args, timeout=900):
+            calls.append(list(args))
+            out = Path(args[args.index('-o') + 1].replace('%(ext)s', 'mp4'))
+            out.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=64x48:rate=10:duration=6',
+                            '-pix_fmt', 'yuv420p', str(out)], check=True)
+            return mock.Mock(returncode=0, stdout='', stderr='')
+        with mock.patch.object(assets, 'ytdlp', ytdlp):
+            copy = assets.search_copy(vid, site)
+            piece = assets.piece(vid, 1.0, 3.0, 720, site)
+        return copy, piece, calls
+
+    def test_dailymotion_copy_and_piece_are_fetched_from_its_page_into_dm(self):
+        copy, (piece, off), calls = self.fetch_with('dm', 'x8abc12')
+        self.assertEqual(copy, self.lib / 'dm' / 'x8abc12' / 'search.mp4')
+        self.assertTrue(piece.exists() and piece.parent == copy.parent)
+        self.assertEqual(off, 0.0)
+        self.assertEqual({c[-1] for c in calls if '-o' in c} - {'https://www.dailymotion.com/video/x8abc12'}, set())
+        self.assertNotIn('--playlist-items', calls[0])
+
+    def test_the_archive_takes_the_first_file_of_an_item(self):
+        copy, (piece, off), calls = self.fetch_with('ia', 'ramayan.ep.01')
+        self.assertEqual(copy, self.lib / 'ia' / 'ramayan.ep.01' / 'search.mp4')
+        self.assertEqual(calls[0][calls[0].index('--playlist-items') + 1], '1')
+        self.assertEqual(calls[0][-1], 'https://archive.org/details/ramayan.ep.01')
+        from editkaro import library_files as lf
+        self.assertEqual(lf.kind_of('ia/ramayan.ep.01/search.mp4'), 'search')
+        self.assertEqual(lf.kind_of('dm/x8abc12/piece-0.0-5.0.mp4'), 'piece')
+
+    def test_a_fetched_source_is_remembered_with_its_site_uploader_and_licence(self):
+        h = {**dm_hit(1, 'Hanuman bows to Ram', channel='Ramayan Fans'), 'id': 'x8abc12'}
+        with mock.patch.object(assets, 'search_copy', lambda v, site='yt': self.make_copy(site, v)), \
+                mock.patch.object(moments, 'fingerprint', lambda v, f, **k: {'z': 1}):
+            src = broll._fetch_source(h, {}, set())
+        self.assertEqual(src['asset'], 'dm:x8abc12')
+        rec = assets.index()['assets']['dm:x8abc12']
+        self.assertEqual((rec['source'], rec['channel'], rec['folder']), ('dailymotion', 'Ramayan Fans', 'dm/x8abc12'))
+        self.assertEqual(rec['url'], 'https://www.dailymotion.com/video/x8abc12')
+        self.assertIn('Dailymotion', rec['licence'])
+        seen = set()
+        h2 = {**dm_hit(2, 'Ramayan episode', site='ia', channel='A Producer'), 'id': 'ramayan.ep.01',
+              'licence': 'Internet Archive item, licence: https://creativecommons.org/licenses/by-nc/4.0/'}
+        with mock.patch.object(assets, 'search_copy', lambda v, site='yt': self.make_copy(site, v)), \
+                mock.patch.object(moments, 'fingerprint', lambda v, f, **k: {'z': 1}):
+            self.assertEqual(broll._fetch_source(h2, {}, seen)['asset'], 'ia:ramayan.ep.01')
+            self.assertIsNone(broll._fetch_source(h2, {}, seen))         # taken already
+        rec2 = assets.index()['assets']['ia:ramayan.ep.01']
+        self.assertEqual(rec2['source'], 'archive')
+        self.assertIn('by-nc', rec2['licence'])
+
+    def make_copy(self, site, vid):
+        p = self.lib / site / vid / 'search.mp4'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=64x48:rate=10:duration=2',
+                        '-pix_fmt', 'yuv420p', str(p)], check=True)
+        return p
+
+    def test_the_library_checks_and_keeps_these_sources_like_youtube_ones(self):
+        from editkaro import library_files as lf
+        h = {**dm_hit(1, 'Hanuman bows to Ram'), 'id': 'x8abc12'}
+        with mock.patch.object(assets, 'search_copy', lambda v, site='yt': self.make_copy(site, v)), \
+                mock.patch.object(moments, 'fingerprint', lambda v, f, **k: {'z': 1}):
+            broll._fetch_source(h, {}, set())
+        self.assertEqual(lf.keep('x8abc12'), 1)                         # found by its bare id, like a YouTube one
+        self.assertEqual(lf.keep('x8abc12', on=False), 1)
+
+    def test_a_dailymotion_link_of_his_is_fetched_like_a_youtube_link(self):
+        def ytdlp(*args, timeout=900):
+            if '--print' in args:
+                return mock.Mock(returncode=0, stdout='Hanuman bows\tRamayan Fans\t360\n', stderr='')
+            return mock.Mock(returncode=1, stdout='', stderr='')
+        with mock.patch.object(assets, 'ytdlp', ytdlp), \
+                mock.patch.object(assets, 'search_copy', lambda v, site='yt': self.make_copy(site, v)), \
+                mock.patch.object(moments, 'fingerprint', lambda v, f, **k: {'z': 1}):
+            notes = []
+            videos, _ = assets.given_sources(['https://www.dailymotion.com/video/x8abc12'], notes)
+        self.assertEqual(videos[0]['asset'], 'dm:x8abc12')
+        self.assertTrue(videos[0]['given'])
+        rec = assets.index()['assets']['dm:x8abc12']
+        self.assertIn('Dailymotion', rec['licence'])
+        self.assertEqual(rec['source'], 'dailymotion')
+
+
+class TheCredits(unittest.TestCase):
+    def test_credits_name_the_site_and_the_uploader(self):
+        import tempfile as tf
+        credits = [
+            {'item': 'P1', 'asset': 'dm:x1', 'title': 'Hanuman bows', 'url': 'https://www.dailymotion.com/video/x1',
+             'licence': 'an upload on Dailymotion: copyright unclear', 'author': 'Ramayan Fans', 'clean': [1.0, 4.0],
+             'source_time': [10.0, 13.0], 'official': False, 'film': None},
+            {'item': 'P2', 'asset': 'ia:ramayan.ep.01', 'title': 'Ramayan, Episode 01', 'url': 'https://archive.org/details/ramayan.ep.01',
+             'licence': 'Internet Archive item, licence: https://creativecommons.org/licenses/by-nc/4.0/',
+             'author': 'A Producer', 'clean': [5.0, 8.0], 'source_time': [60.0, 63.0], 'official': False, 'film': None}]
+        with tf.TemporaryDirectory() as d:
+            pdir = Path(d) / 'proj'
+            pdir.mkdir()
+            broll.write_credits(pdir, credits)
+            text = (pdir / 'credits.md').read_text(encoding='utf-8')
+        self.assertIn('Ramayan Fans', text)
+        self.assertIn('by-nc', text)
+        self.assertIn('Some clips from Dailymotion: Ramayan Fans.', text)
+        self.assertIn('Some clips from the Internet Archive: A Producer.', text)
+
+
+class TheResearchersSite(unittest.TestCase):
+    def test_a_subject_may_name_its_site_and_only_a_known_one(self):
+        from editkaro import research
+        self.assertEqual(research.SITES, ('youtube', 'dailymotion', 'archive'))
 
 
 if __name__ == '__main__':

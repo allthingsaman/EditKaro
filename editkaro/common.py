@@ -136,6 +136,9 @@ DEFAULT_SETTINGS = {
                                  # beside the YouTube clips in the judge's sheet; false: GIFs only after the videos
     'broll_gif_sources': ['giphy', 'tumblr', 'klipy', 'hunt'],   # 2.1.0 (vision 012 phase 2): the GIF sources in order
                                  # (a source without its key is skipped); ["giphy"] = as before 2.1.0
+    'broll_video_sites': ['youtube', 'dailymotion', 'archive'],   # 2.1.0 (vision 012 phase 3): video sites in order
+                                 # (Dailymotion when YouTube gives too few; the Internet Archive for old material);
+                                 # ["youtube"] = as before 2.1.0
     'gif_hunt': True,            # a place still empty gets the researchers' web search for GIF pages (broll --hunt)
     'gif_hunt_max': 10,          # ... at most this many web searches in a video (2 a place)
     'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed

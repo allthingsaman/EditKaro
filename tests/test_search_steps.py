@@ -277,7 +277,8 @@ class InTheSearch(unittest.TestCase):
         f, fetched = self.search(WAR, [])
         self.assertEqual(fetched, [])
         self.assertIn('nothing at all came back', f['diagnosis'])
-        self.assertLessEqual(len(f['steps']), 6)
+        # 6 on YouTube, and (2.1.0) up to 3 each on Dailymotion and the Archive when YouTube gave too few
+        self.assertLessEqual(len(f['steps']), 6 + 2 * broll.OTHER_SITE_STEPS)
         self.assertEqual(f['status'], 'none')
 
     def test_steps_off_is_the_search_as_before(self):

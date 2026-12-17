@@ -418,9 +418,10 @@ def cut_piece(src, out, lo, hi):
     return Path(out) if r.returncode == 0 and Path(out).exists() and Path(out).stat().st_size else None
 
 
-def web_length(vid, run):
-    """The saved link's video length from the site (case D's first question; one quick call). -> (seconds or None, stderr)."""
-    r = run('--skip-download', '--print', '%(duration)s', f'https://www.youtube.com/watch?v={vid}', timeout=120)
+def web_length(vid, run, url=None):
+    """The saved link's video length from the site (case D's first question; one quick call). -> (seconds or None, stderr).
+    url: a video of another site (Dailymotion, the Internet Archive); YouTube's by default."""
+    r = run('--skip-download', '--print', '%(duration)s', url or f'https://www.youtube.com/watch?v={vid}', timeout=120)
     v = ((r.stdout or '').strip().splitlines() or [''])[-1]
     try:
         return (float(v) if r.returncode == 0 else None), (r.stderr or '')
@@ -495,7 +496,7 @@ def check(deep=False):
         if st == 'gone':
             cases['E'].append((aid, why))
             continue
-        if not aid.startswith('yt:'):
+        if not aid.startswith(('yt:', 'dm:', 'ia:')):
             continue
         k = by.get(aid, {})
         piece_missing = any(not p for p in k.get('piece', []))
@@ -710,8 +711,8 @@ def keep(name, on=True):
     from . import library as libdb
     name = name.strip()
     with libdb.connect(write=True) as con:
-        ids = [r[0] for r in con.execute('SELECT id FROM sources WHERE id = ? OR id = ? OR id = ?',
-                                         (name, f'yt:{name}', f'giphy:{name}'))]
+        ids = [r[0] for r in con.execute('SELECT id FROM sources WHERE id IN (?, ?, ?, ?, ?)',
+                                         (name, f'yt:{name}', f'dm:{name}', f'ia:{name}', f'giphy:{name}'))]
         if not ids:
             like = con.execute("SELECT id FROM sources WHERE lower(title) LIKE ? LIMIT 5", (f'%{name.lower()}%',)).fetchall()
             if len(like) != 1:

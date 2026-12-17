@@ -663,20 +663,22 @@ def _fetch_source(h, film, seen):
     """One YouTube result as a source ({'asset', 'title', 'official', 'fp', 'video'}): its small copy fetched and
     fingerprinted, its record kept. None when it was taken already or the copy could not be made."""
     from . import assets, moments
-    if h['id'] in seen:
+    site = h.get('site') or 'yt'              # 2.1.0: 'dm' (Dailymotion) and 'ia' (the Internet Archive) too
+    key = h['id'] if site == 'yt' else f"{site}:{h['id']}"
+    if key in seen:
         return None
-    seen.add(h['id'])
-    aid = f"yt:{h['id']}"
-    copy = assets.search_copy(h['id'])
+    seen.add(key)
+    aid = f"{site}:{h['id']}"
+    copy = assets.search_copy(h['id'], site)
     if not copy:
         return None
-    fp = moments.fingerprint(copy, assets.library() / 'yt' / h['id'])
+    fp = moments.fingerprint(copy, assets.library() / site / h['id'])
     if fp is None:
         return None
-    assets.remember(aid, source='youtube', url=f"https://www.youtube.com/watch?v={h['id']}", title=h['title'],
-                    channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"yt/{h['id']}",
+    assets.remember(aid, source=assets.SITES[site][0], url=assets.source_url(site, h['id']), title=h['title'],
+                    channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"{site}/{h['id']}",
                     licence='studio copyright; used as short review clips' if h['official'] else
-                    'unofficial upload: copyright unclear', film=film)
+                    h.get('licence') or 'unofficial upload: copyright unclear', film=film)
     return {'asset': aid, 'title': h['title'], 'official': h['official'], 'fp': fp, 'video': str(copy)}
 
 
@@ -685,32 +687,89 @@ def steps_on():
     return bool(settings().get('search_steps', True))
 
 
-def _step_sources(item, film, notes, need, own, names=(), seen=None):
-    """2.1.0, the search steps (searchsteps.py): YouTube sources for one place. Each step is one search, judged by its
+VIDEO_SITES = ('youtube', 'dailymotion', 'archive')     # 2.1.0 (vision 012 phase 3): the sites, in the default order
+OLD_MATERIAL_YEAR = 2000     # the Internet Archive is asked for a film or serial from this year or before
+OTHER_SITE_STEPS = 3         # a site after YouTube takes at most this many search steps for a place
+
+
+def video_sites(hint=None):
+    """The video sites in the owner's order (settings "broll_video_sites", default youtube, dailymotion, archive); a name
+    that is not a site is ignored. YouTube is always searched (put first when the list leaves it out). hint: a site the
+    researcher says the subject lives on (a TV serial on Dailymotion), searched first. ["youtube"] = as before 2.1.0."""
+    want = settings().get('broll_video_sites')
+    want = [str(x).strip().lower() for x in want] if isinstance(want, list) else list(VIDEO_SITES)
+    out = [x for x in dict.fromkeys(want) if x in VIDEO_SITES]
+    if 'youtube' not in out:
+        out.insert(0, 'youtube')
+    hint = str(hint or '').strip().lower()
+    if hint in out and len(out) > 1:
+        out.remove(hint)
+        out.insert(0, hint)
+    return out
+
+
+def _site_search(site):
+    from . import assets
+    return {'youtube': assets.youtube_search, 'dailymotion': assets.dailymotion_search,
+            'archive': assets.archive_search}[site]
+
+
+def _site_wanted(site, need, run_so_far):
+    """After YouTube (or the first site): Dailymotion when what was run gave too few; the Internet Archive too, for old
+    material (a film or serial from OLD_MATERIAL_YEAR or before, or when the researcher named it)."""
+    from . import searchsteps as ss
+    if site == 'archive':
+        _, year = ss.film_of(need)
+        try:
+            if not (year and int(str(year)[:4]) <= OLD_MATERIAL_YEAR) and run_so_far.get('hint') != 'archive':
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=None):
+    """2.1.0, the search steps (searchsteps.py): video sources for one place. Each step is one search, judged by its
     titles (how many name everyone who must be seen); it stops at the first step with enough; the results are scored
-    by their titles before anything is downloaded, and only the best few are fetched. -> (sources, run) where run has
-    the steps taken."""
+    by their titles before anything is downloaded, and only the best few are fetched. YouTube first; the other sites of
+    `broll_video_sites` (Dailymotion, then the Internet Archive for old material) when what was found is too few (or
+    first, when the researcher says the subject lives there). -> (sources, run) where run has the steps taken."""
     from . import assets, searchsteps as ss
     seen = set() if seen is None else seen
-    before = [t['query'] for t in notes if str(t.get('source')).startswith('youtube')]
-    run = ss.run(need, assets.youtube_search, own=own, names=names, tried_before=before)
-    kept = ss.choose(run['hits'], need)
-    by_q = {}
-    for h in kept:
-        by_q[h['query']] = by_q.get(h['query'], 0) + 1
-    for st in run['steps']:
-        notes.append({'source': 'youtube', 'query': st['query'], 'results': st['results'], 'naming_it': st['naming_all'],
-                      'naming_all': st['naming_all'], 'naming_film': st['naming_film'], 'step': st['step'],
-                      'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
-                      'kept': by_q.get(st['query'], 0)})
-    out = []
-    for h in kept:
-        src = _fetch_source(h, film, seen)
-        if src:
-            src['score'] = h['score']
-            src['why_score'] = ', '.join(h['why'])
-            out.append(src)
-    return out, run
+    out, whole = [], {'hits': [], 'steps': [], 'enough': False}
+    sites = video_sites(site_hint)
+    for n, site in enumerate(sites):
+        if n and (whole['enough'] or not _site_wanted(site, need, {'hint': site_hint})):
+            continue
+        before = [t['query'] for t in notes if str(t.get('source')).startswith(site)]
+        search = _site_search(site)
+        try:
+            run = ss.run(need, search, own=own, names=names, tried_before=before,
+                         limit=None if site == 'youtube' else OTHER_SITE_STEPS)
+        except Exception as e:
+            if site == 'youtube':
+                raise
+            print(f'  {site}: the search failed ({str(e)[:80]}), skipped', flush=True)
+            continue
+        whole = {'hits': whole['hits'] + run['hits'], 'steps': whole['steps'] + run['steps'],
+                 'enough': whole['enough'] or run['enough']}
+        kept = ss.choose(run['hits'], need)
+        by_q = {}
+        for h in kept:
+            by_q[h['query']] = by_q.get(h['query'], 0) + 1
+        for st in run['steps']:
+            notes.append({'source': site, 'query': st['query'], 'results': st['results'],
+                          'naming_it': st['naming_all'],
+                          'naming_all': st['naming_all'], 'naming_film': st['naming_film'], 'step': st['step'],
+                          'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
+                          'kept': by_q.get(st['query'], 0)})
+        for h in kept:
+            src = _fetch_source(h, film, seen)
+            if src:
+                src['score'] = h['score']
+                src['why_score'] = ', '.join(h['why'])
+                out.append(src)
+    return out, whole
 
 
 def _queries(item, film):
@@ -749,7 +808,8 @@ def search_item(item, film, extra=None):
             need = None                 # nothing to measure the titles by: the searches as before
     if need and st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
-        sources, run = _step_sources(item, film, tried, need, order, names=extra.get('names') or ())
+        sources, run = _step_sources(item, film, tried, need, order, names=extra.get('names') or (),
+                                     site_hint=extra.get('site'))
     elif st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources = _video_sources(order[:3], film, tried, name=name, year=year)
@@ -765,7 +825,8 @@ def search_item(item, film, extra=None):
                                      name=film.get('title'), year=film.get('year'))
         if st == 'person' and name and item.get('kind') in VIDEO_KINDS:   # footage of the person (an interview ...)
             if need:
-                more, run = _step_sources(item, film, tried, need, own, names=extra.get('names') or ())
+                more, run = _step_sources(item, film, tried, need, own, names=extra.get('names') or (),
+                                          site_hint=extra.get('site'))
                 sources = sources + more
             else:
                 sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
@@ -1322,7 +1383,7 @@ def search_all(pdir, quiet=False, again=None):
                 pl = pool_of(x['subject'])
                 extra = {'pool': pl['videos'], 'pictures': pl['pictures'], 'fan_search': x['fan_search'],
                          'gif_search': x['gif_search'], 'look_for': x['look_for'], 'need': x.get('need'),
-                         'names': subs[x['subject']]['names'],
+                         'names': subs[x['subject']]['names'], 'site': x.get('site'),
                          'playful': light, 'taken': taken.setdefault(x['subject'], set())}
             f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra)
             if extra:
@@ -2276,10 +2337,10 @@ def place(pdir, quiet=False):
                 media = {'path': str(path), 'kind': 'still', 'asset': aid, 'fps': None, 'duration': None}
             src_in, src_out = 0.0, round(t1 - t0, 3)
             used = None
-        elif aid.startswith('yt:'):
+        elif assets.site_of(aid)[0]:                   # YouTube, Dailymotion or the Internet Archive
             want_len = t1 - t0
             s0 = piece_start(c, a, b, want_len, runs_on(it, c))
-            pth, off = assets.piece(aid[3:], s0, s0 + want_len, height)
+            pth, off = assets.piece(aid.partition(':')[2], s0, s0 + want_len, height, assets.site_of(aid)[0])
             if not pth:
                 todo_missing.append(iid)
                 reasons[iid] = 'Found, but its piece could not be downloaded (try --place again later)'
@@ -2316,8 +2377,9 @@ def place(pdir, quiet=False):
         a_ix = ix['assets'].get(aid, {})
         official, licence = credit_kind({**c, 'asset': aid}, a_ix)
         credits.append({'item': iid, 'asset': aid, 'title': a_ix.get('title') or c.get('title'), 'url': a_ix.get('url'),
-                        'licence': licence, 'author': a_ix.get('author'), 'clean': [t0, t1],
-                        'source_time': used, 'official': official, 'film': film_name(it)})
+                        'licence': licence, 'clean': [t0, t1],
+                        'source_time': used, 'official': official, 'film': film_name(it),
+                        'author': a_ix.get('author') or (a_ix.get('channel') if aid.startswith(('dm:', 'ia:')) else None)})
         if not aid.startswith('yours:'):
             used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
@@ -2350,8 +2412,9 @@ def place(pdir, quiet=False):
             timeline['media'][mid] = {'path': best['file'], 'kind': 'still', 'asset': best['asset'], 'fps': None,
                                       'duration': None, 'edit_copy': None}
             s_in, s_out = 0.0, dur
-        elif best['asset'].startswith('yt:'):
-            pth, off = assets.piece(best['asset'][3:], best['in'], best['in'] + dur, height)
+        elif assets.site_of(best['asset'])[0]:
+            pth, off = assets.piece(best['asset'].partition(':')[2], best['in'], best['in'] + dur, height,
+                                    assets.site_of(best['asset'])[0])
             if not pth:
                 continue
             info = probe(str(pth))
@@ -2511,7 +2574,7 @@ def credit_kind(c, a_ix):
     unclear' with a warning."""
     from .assets import OFFICIAL_LICENCE, is_official
     licence = a_ix.get('licence') or c.get('licence', 'unknown')
-    official = bool(c.get('official')) or (str(c.get('asset', '')).startswith('yt:')
+    official = bool(c.get('official')) or (str(c.get('asset', '')).startswith(('yt:', 'dm:', 'ia:'))
                                            and is_official(a_ix.get('channel'), None))
     if official and licence.startswith(("the owner's link", 'a link the researcher found')):
         licence = OFFICIAL_LICENCE
@@ -2554,7 +2617,7 @@ def write_credits(pdir, credits):
     L += ['', '## For the video description', '']
     films = []                                          # the films by name, in the order they appear
     for c in sorted(credits, key=lambda x: x['clean'][0]):
-        name = c.get('film') or (c['title'] if c['asset'].startswith('yt:') else None)
+        name = c.get('film') or (c['title'] if c['asset'].startswith(('yt:', 'dm:', 'ia:')) else None)
         if name and name not in films:
             films.append(name)
     pics = sorted({c.get('author') + ', ' + c['licence'] for c in credits if c['asset'].startswith('wikimedia') and c.get('author')})
@@ -2566,6 +2629,10 @@ def write_credits(pdir, credits):
         L.append('GIFs via GIPHY.')
     if any(c['asset'].startswith('klipy:') for c in credits):
         L.append('GIFs via KLIPY.')
+    for pre, site in (('dm:', 'Dailymotion'), ('ia:', 'the Internet Archive')):     # 2.1.0 (vision 012 phase 3)
+        owners = sorted({c.get('author') for c in credits if c['asset'].startswith(pre) and c.get('author')})
+        if any(c['asset'].startswith(pre) for c in credits):
+            L.append(f'Some clips from {site}' + (': ' + ', '.join(owners) if owners else '') + '.')
     blogs = sorted({c.get('author') for c in credits if c['asset'].startswith('tumblr:') and c.get('author')})
     if blogs:
         L.append('GIFs from Tumblr blogs: ' + ', '.join(blogs) + '.')

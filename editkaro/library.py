@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS meta (
 -- one row per thing found online: a video, a GIF, a picture. `data` is its whole record, as index.json had it
 -- (every field, also ones added later); the columns beside it are copies of the main fields, for searching.
 CREATE TABLE IF NOT EXISTS sources (
-    id TEXT PRIMARY KEY,                 -- 'yt:<id>', 'x:<post>', 'web:<hash>', 'giphy:<id>', 'tmdb:...', 'wikimedia:...'
+    id TEXT PRIMARY KEY,                 -- 'yt:<id>', 'dm:<id>', 'ia:<identifier>', 'x:<post>', 'web:<hash>', 'giphy:<id>', 'tmdb:...', 'wikimedia:...'
     platform TEXT,                       -- the record's "source": youtube, tmdb, wikimedia, giphy, x, web, pexels ...
     platform_id TEXT,
     url TEXT,
@@ -717,7 +717,7 @@ SPACE_KINDS = (('360p copies (to look through)', lambda p: p.name == 'search.mp4
                ('videos from links', lambda p: p.name == 'video.mp4'),
                ('stock clips', lambda p: p.parts[-2:-1] == ('stock',)),
                ('pictures', lambda p: p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')))
-PLATFORMS = {'youtube': 'YouTube', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web',
+PLATFORMS = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'Internet Archive', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web',
              'pexels': 'Pexels', 'pixabay': 'Pixabay'}
 
 

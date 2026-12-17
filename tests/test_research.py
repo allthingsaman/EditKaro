@@ -183,6 +183,20 @@ class InputsAndCheck(Base):
         self.write(self.answer(searches=['another search']))
         self.assertNotEqual(research.extras(self.pdir)['P1']['stamp'], x['P1']['stamp'])   # a new answer: search again
 
+    def test_a_subject_may_say_which_video_site_it_lives_on(self):
+        research.write_inputs(self.pdir)
+        other = {'key': 'sholay-1975', 'need': 'exact', 'links': [], 'searches': []}
+        self.write(self.answer(site='Dailymotion'), other)
+        self.assertEqual(research.extras(self.pdir)['P1']['site'], 'dailymotion')
+        self.assertEqual(research.check(self.pdir, quiet=True)[0], [])
+        self.write(self.answer(site='vimeo'), other)
+        self.assertIsNone(research.extras(self.pdir)['P1']['site'])
+        self.assertIn('"site"', '\n'.join(research.check(self.pdir, quiet=True)[0]))
+        self.write(self.answer())
+        self.assertIsNone(research.extras(self.pdir)['P1']['site'])
+        research.write_inputs(self.pdir)
+        self.assertIn('Dailymotion', (research.rdir(self.pdir) / 'research-01.txt').read_text(encoding='utf-8'))
+
     def test_gather_the_pool(self):
         research.write_inputs(self.pdir)
         g = research.subjects(self.pdir)[0]
