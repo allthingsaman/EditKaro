@@ -1261,6 +1261,8 @@ def merge(pdir, quiet=False):
         out['good'] = (old.get('good') or []) + out['good']
     settle(out, float(timeline.get('duration') or 0.0), rnd, last, least)
     save_json(fixes, out)
+    from . import findings                                # 2.1.0: the round's findings kept (vision 011)
+    findings.collect_safe(pdir)
     if not quiet:
         report(pdir, out)
     return 0

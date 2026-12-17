@@ -40,7 +40,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 1
+SCHEMA = 2
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -104,6 +104,59 @@ CREATE TABLE IF NOT EXISTS uses (
     UNIQUE (source, data)
 );
 CREATE INDEX IF NOT EXISTS uses_project ON uses(project);
+-- 011 phase 1: every mistake or good choice found in a video (editkaro/findings.py). One row each (`key` stops a
+-- second copy when the files are read again). `test` marks the test video: kept, left out of any pattern.
+CREATE TABLE IF NOT EXISTS findings (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL UNIQUE,
+    project TEXT NOT NULL,
+    test INTEGER NOT NULL DEFAULT 0,
+    found_by TEXT,                       -- check | critic | judge | you | final edit
+    stage TEXT,                          -- cut, plan, research, search, judge, polish, critic, storyboards, final edit
+    kind TEXT NOT NULL,                  -- one fixed list (findings.KINDS), 'good' and 'other'
+    how_bad TEXT,                        -- must | should | could (the critic's)
+    genre TEXT,                          -- the video's kind
+    subjects TEXT,                       -- the person or film it was about
+    item TEXT,                           -- the place or clip (P12)
+    beat INTEGER,
+    line TEXT,
+    at_s REAL,
+    source TEXT,                         -- the site of a search
+    query TEXT,
+    what TEXT,
+    fix TEXT,                            -- what fixed it (his words when it was him)
+    why TEXT,                            -- the cause, when known (phase 2)
+    status TEXT NOT NULL DEFAULT 'open', -- open | fixed | skipped | on purpose
+    rule TEXT,                           -- the rule it led to or went against (phase 2)
+    round INTEGER,
+    made TEXT
+);
+CREATE INDEX IF NOT EXISTS findings_kind ON findings(kind, project);
+-- one row of measures for each video (learn --progress); a number the steps don't write yet stays empty
+CREATE TABLE IF NOT EXISTS progress (
+    project TEXT PRIMARY KEY,
+    test INTEGER NOT NULL DEFAULT 0,
+    genre TEXT,
+    minutes REAL,
+    critic_first REAL,
+    critic_last REAL,
+    critic_rounds INTEGER,
+    must_fixes INTEGER,
+    corrections INTEGER,
+    per_10_min REAL,
+    places INTEGER,
+    places_filled INTEGER,
+    filled_first_try INTEGER,
+    searches INTEGER,
+    searches_per_filled REAL,
+    downloads_per_clip REAL,
+    broll_minutes REAL,
+    rules_given INTEGER,
+    rules_held INTEGER,
+    rules_broke INTEGER,
+    repeated INTEGER,
+    made TEXT
+);
 """
 
 

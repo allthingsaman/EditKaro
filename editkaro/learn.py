@@ -32,7 +32,7 @@ import re
 import statistics
 from pathlib import Path
 
-from . import common
+from . import common, findings
 from .common import die, fmt_ts, load_json, project_dir, rate, save_json
 
 MIN_STRETCH = 0.12          # s: a stretch of the recording shorter than this is frame rounding, not a change
@@ -1085,6 +1085,8 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     if not quiet:
         print(text)
         print(f'\n   (all of it: {out / "changes.json"})')
+    findings.collect_safe(pdir)                          # 2.1.0: what he changed is kept as findings (the test video's
+                                                         # too, marked: its changes.json is in the learn-parked folder)
     return doc
 
 
@@ -1212,7 +1214,7 @@ def unpark(which):
     return pick
 
 
-def asked(pdir, words, at=None, stage=None):
+def asked(pdir, words, at=None, stage=None, kind=None):
     """2.1.0 (the owner, 2026-12-14: the changes he asks for after the edit "you would keep that in your file which you
     have designed for my personalized settings, which will not go on GitHub, and that you will use to learn"): one
     change he asked for in the chat, with the line it was about, into studio/corrections.jsonl (output/ is never
@@ -1248,10 +1250,13 @@ def asked(pdir, words, at=None, stage=None):
     rec = {'when': datetime.datetime.now().isoformat(timespec='seconds'), 'project': pdir.name, 'kind': 'asked',
            'action': stage or 'asked', 'target': a or None, 'to': str(words).strip(), 'had': {},
            'context': {'line': lid, 'say': say, **({'t': t} if t is not None else {})}}
+    if kind:                                             # 2.1.0 (vision 011): the kind of finding, picked by Claude
+        rec['finding_kind'] = kind
     (pdir / 'studio').mkdir(parents=True, exist_ok=True)
     with open(pdir / 'studio' / 'corrections.jsonl', 'a', encoding='utf-8') as f:
         f.write(json.dumps(rec, ensure_ascii=False) + '\n')
     print(f"-> kept for learning: \"{rec['to'][:80]}\"" + (f" ({a}{', ' + lid if lid and lid != a else ''})" if a else ''))
+    findings.collect_safe(pdir)
     return rec
 
 
@@ -1270,7 +1275,22 @@ def main():
                                  'before B-roll) or a time of the edit ("3:10")')
     ap.add_argument('--stage', choices=('plan', 'first storyboard', 'storyboard', 'after resolve'),
                     help='with --asked: when he asked')
+    ap.add_argument('--findings', action='store_true',
+                    help='2.1.0: what was found in the videos, by kind (with a project: its files are read in first)')
+    ap.add_argument('--progress', action='store_true', help='2.1.0: the measures, video by video')
+    ap.add_argument('--kind', help='with --findings: only this kind; with --asked: the kind of finding it is (the list: '
+                                   'editkaro/findings.py)')
+    ap.add_argument('--person', help='with --findings: only findings that name this person or film')
     a = ap.parse_args()
+    if a.progress:
+        print(findings.progress_text())
+        return
+    if a.findings:
+        if a.project:
+            n, new = findings.collect(project_dir(a.project))
+            print(f'-> {a.project}: {n} findings read in ({new} new)')
+        print(findings.report(a.kind, a.person, project_dir(a.project).name if a.project else None))
+        return
     if a.parked:
         show_parked()
         return
@@ -1281,7 +1301,7 @@ def main():
         ap.error('which project? python run.py learn <project>')
     pdir = project_dir(a.project)
     if a.asked:
-        asked(pdir, a.asked, a.at, a.stage)
+        asked(pdir, a.asked, a.at, a.stage, a.kind)
         return
     if a.add:
         add(pdir, a.add, a.words, park=a.park or a.test)
