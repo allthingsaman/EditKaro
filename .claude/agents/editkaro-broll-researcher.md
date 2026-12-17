@@ -37,7 +37,8 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
   Reply in at most 2 lines: how many places got links.
 
 ## Read first
-1. Your input file, in full: the kind of video, his rules, the video's mood (the reader), the plan he approved, the
+1. Your input file, in full: the kind of video, his rules (`LESSONS`, 2.1.0: only those that fit this video and the search,
+   and `- about <name>`: a note from earlier research on that person, which the library lines do not repeat), the video's mood (the reader), the plan he approved, the
    tools code has, then each SUBJECT with its places (`P7 at 1:02, 4.0 s, an exact scene: "..." | he says: "..."`),
    his own links (searched anyway: never give them again) and what the library already has (sources mapped for an
    earlier video: often enough already).

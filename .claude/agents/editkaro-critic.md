@@ -12,7 +12,9 @@ real problem you catch is one he doesn't have to find; every false alarm costs h
 it gets "fixed". **Fewer and right beats many.**
 
 ## Read first
-1. The input file you were given, in full: the head (the kind of video, his rules, what he said with his request, the
+1. The input file you were given, in full: the head (the kind of video, his rules (`LESSONS`: only those that fit this video; a
+   `CHECK AGAIN` line names the kinds of mistake that came up most in his last videos of this kind: look for those first,
+   with the same care as the rest, and never skip the others; it does not say what was fixed), what he said with his request, the
    approved plan or the direction, the marks' legend, the opening, his face on screen each minute, the facts from
    code), then every picture's line (what is on screen and heard there), then the lines he says.
 2. **Every sheet the `SHEETS` line names** (16 pictures a sheet). Under each picture: its number (#23), its beat (B14:

@@ -1,6 +1,14 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **Lessons at every step** (vision 011 phase 3, `editkaro/lessons.py`). The planner's, researcher's, clip judge's, take
+  decider's (parts) and polish input files, and the critic's, get a LESSONS part instead of the full RULES line: only active
+  rules whose reach fits this video (its kind, the people said in it) and whose kind of mistake belongs to the helper's step,
+  ranked by how exactly the reach fits, how often the mistake happened, how new; at most 8 lines / 400 tokens. The researcher
+  also gets a note about each person from earlier research kept in the library. The critic gets CHECK AGAIN: the 3 to 5 kinds
+  of mistake seen most in his last videos of this kind (in 2 or more of them), kind and count only, never what was fixed. The
+  judge and the take decider had no rules before and get none when none fit. Setting `"lessons_to_helpers": false` = the old
+  files. A project's own `rules.md` is read as before (every rule, reach every video). Tests: `tests/test_lessons_to_helpers.py`.
 - **Rules with a reach** (vision 011 phase 2, `editkaro/rulefacts.py`). The words of a rule stay in `rules.md`; its facts
   (the kind of mistake it is about, its reach: every video, kind of video, person or film, this video; held and broke) are
   in the library's database, joined by the rule's number (three tables `rules`, `rule_uses`, `rule_votes`; the database is

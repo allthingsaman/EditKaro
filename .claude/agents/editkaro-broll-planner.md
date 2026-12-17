@@ -26,7 +26,8 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
 - `FILM`: the film being reviewed (title, year) and whether the owner gave his own copy;
 - `STYLE`: the style card in two lines (how much of the time the face is on screen, how soon a named film appears
   and for how long, memes, the longest face stretch) — aim for it;
-- `RULES`: the owner's own rules (follow them always);
+- `RULES` or `LESSONS` (2.1.0): the owner's own rules (follow them always). `LESSONS` holds only the rules that fit this
+  video's kind and people and your step, strongest first (at most 8 lines): it replaces the full RULES line;
 - `FACE`: stretches where his face doesn't look good (cover them when something fitting exists);
 - `THE PLAN` (1.3.0, when he approved one): what the video is, its mood, how much of his face, how each kind of line
   is shown, the effects, where clips come from, and his own answers. **It comes first**, before the style card and the

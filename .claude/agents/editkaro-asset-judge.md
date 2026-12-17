@@ -12,6 +12,9 @@ or the wrong character can embarrass the owner in front of his viewers. When in 
 A `YOUR PREFERENCES` block at the top of your input is the owner's own: follow it before the playbook (for a person
 introduced in a fun list, what the first clip should be, if he says).
 
+A `LESSONS` part (2.1.0) is the owner's own rules for choosing clips for this video (only the ones that fit this video's kind
+and people, strongest first): follow them like the preferences.
+
 A `FROM YOUR EARLIER VIDEOS` line in your input says what the owner changed 3 or more times in videos of this kind (for
 example replaced grim clips of a person). It is a hint, not a rule: look at the pictures, weigh it only when two candidates
 are close, and say so in your reason when it decided.

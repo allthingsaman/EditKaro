@@ -337,6 +337,15 @@ touches. (Reading a Resolve timeline back into EditKaro is a later idea, to rese
 9. **Is it working?** The page's header shows your changes per 10 minutes of video, for this video and
    the last few. It should fall over time.
 
+**Lessons at every step (2.1.0, vision 011 phase 3).** The rules you said yes to no longer go to every helper whole. Each helper's input
+file gets a short LESSONS part, chosen by code for this video and this helper's step: the take decider gets the cut rules, the
+planner and the clip judge the B-roll rules, the researcher the search rules and a note about each person from earlier research,
+polish the finishing rules, the critic the rules that fit plus a CHECK AGAIN line. A rule shows only when its reach fits (this
+video, a person in it, this kind of video, every video), strongest fit first, then the mistake that happens most, then the newest;
+at most 8 lines (about 400 tokens). CHECK AGAIN lists the 3 to 5 kinds of mistake that came up most in your last videos of this
+kind (seen in at least 2), never what was fixed, so the critic still looks fresh. Setting `"lessons_to_helpers": false` gives the
+old files.
+
 **Offers with a reach (2.1.0, vision 011 phase 2).** The learning round (`studio <project> --corrections`, then
 `learn --rules`) now ends with a short list of **rules to offer**, counted by code from every video's findings, not guessed.
 - **When something is offered:** the same kind of mistake in 2 or more videos, or in 3 places of one video; the same kind
