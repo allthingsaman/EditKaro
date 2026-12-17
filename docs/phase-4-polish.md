@@ -511,6 +511,9 @@ heartwarming sound effect. It's just 1 or 2 seconds, but it makes a lot of effec
   (Resolve's scripting imports a numbered run of pictures as one clip; PNG transparency already carries the text
   pop-ups). `timeline.xml`, `timeline.otio` and a saved video use the same animation as a ProRes 4444 `.mov`
   (see-through too). In Resolve it is a normal clip: move it, shorten it or delete it.
+- **Built again (2.1.0):** an effect whose place, length, kind and zoom are unchanged is kept from the last build,
+  not drawn again ("kept from the last build" in the report), and so is the held last frame: a small change elsewhere
+  costs seconds. Settings `"rebuild_all": true` draws everything again.
 - Before it goes in, look at it: on V2 a B-roll clip at the same moment would hide your hands (take that clip out of
   the plan).
 

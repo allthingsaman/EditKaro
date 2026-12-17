@@ -236,14 +236,51 @@ def heartbeat_frames(W, H, fps, at, dur=1.5, size=1.0):
         yield k, frame
 
 
-def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True):
+def _sig(kind, W, H, fps, at, dur, size, mov):
+    """2.1.0 (vision 009): a fingerprint of everything an effect's pictures depend on (this file's code too)."""
+    import hashlib
+    import json
+    from fractions import Fraction
+    fr = Fraction(fps).limit_denominator(100000)
+    h = hashlib.md5(json.dumps([kind, int(W), int(H), f'{fr.numerator}/{fr.denominator}',
+                                [round(float(v), 4) for v in at], round(float(dur), 3), round(float(size), 4),
+                                bool(mov)]).encode())
+    h.update(Path(__file__).read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _kept(out_dir, sig):
+    """The last build's result when it was made from the same fingerprint and its files are all there, else None."""
+    import json
+    try:
+        old = json.loads((out_dir / 'made.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    got = old.get('got') or {}
+    if old.get('sig') != sig or not got.get('last'):
+        return None
+    if not Path(got['pattern'] % int(got['last'])).is_file() or (got.get('mov') and not Path(got['mov']).is_file()):
+        return None
+    return {**got, 'cached': True}
+
+
+def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True, cache=True):
     """Draws one effect: out_dir/f_0001.png ... and (mov) out_dir.with_suffix('.mov'), ProRes 4444 with its
-    see-through parts. -> {'pattern', 'first', 'last', 'frames', 'mov'}."""
+    see-through parts. -> {'pattern', 'first', 'last', 'frames', 'mov'}. 2.1.0 (vision 009): kept from the last build
+    when nothing it depends on changed (out_dir/made.json; + 'cached': True), unless cache is false or settings
+    "rebuild_all" is true."""
+    import json
+    from .common import rebuild_all
     out_dir = Path(out_dir)
-    shutil.rmtree(out_dir, ignore_errors=True)
-    out_dir.mkdir(parents=True)
     if kind not in KINDS:
         raise ValueError(f'unknown effect {kind!r} ({", ".join(KINDS)})')
+    sig = _sig(kind, W, H, fps, at, dur, size, mov)
+    if cache and not rebuild_all():
+        got = _kept(out_dir, sig)
+        if got:
+            return got
+    shutil.rmtree(out_dir, ignore_errors=True)
+    out_dir.mkdir(parents=True)
     n = 0
     frames = {'hearts': hearts_frames, 'love': love_frames, 'heartbeat': heartbeat_frames}[kind]
     for k, img in frames(W, H, fps, at, dur, size):
@@ -258,6 +295,7 @@ def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True):
                         str(out_dir / 'f_%04d.png'), '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le',
                         '-alpha_bits', '16', '-vendor', 'apl0', str(out)], check=True)
         got['mov'] = str(out)
+    (out_dir / 'made.json').write_text(json.dumps({'sig': sig, 'got': got}), encoding='utf-8')
     return got
 
 

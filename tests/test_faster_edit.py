@@ -489,5 +489,112 @@ class LinksCheckedAtOnce(PoolBase):
         self.assertEqual(self.asked, [])
 
 
+
+class RedoOnlyWhatChanged(unittest.TestCase):
+    """Idea 1: polish --build keeps an effect's pictures, the held last frame and the graphics when nothing they
+    depend on changed; settings "rebuild_all": true draws everything again."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def rebuild_all(self):
+        cfg = self.d / 'rebuild.json'
+        cfg.write_text(json.dumps({'rebuild_all': True}), encoding='utf-8')
+        return mock.patch.dict(os.environ, {'EDITKARO_SETTINGS': str(cfg)})
+
+    def drawn(self):
+        from editkaro import effects
+        return mock.patch.object(effects, 'hearts_frames', wraps=effects.hearts_frames)
+
+    def test_an_effect_is_kept_when_nothing_changed(self):
+        from editkaro import effects
+        out = self.d / 'E01'
+        with self.drawn() as frames:
+            a = effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, 1.2)
+            first = Path(a['pattern'] % 1).stat().st_mtime_ns
+            b = effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, 1.2)
+        self.assertEqual(frames.call_count, 1)
+        self.assertTrue(b.get('cached'))
+        self.assertFalse(a.get('cached'))
+        self.assertEqual({k: b[k] for k in a}, a)
+        self.assertTrue(Path(b['mov']).is_file())
+        self.assertEqual(Path(b['pattern'] % 1).stat().st_mtime_ns, first)
+
+    def test_an_effect_is_drawn_again_when_its_place_length_or_size_changed(self):
+        from editkaro import effects
+        out = self.d / 'E02'
+        with self.drawn() as frames:
+            effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False)
+            effects.render('hearts', out, 128, 72, 25, (0.4, 0.7), 1.0, mov=False)          # his hands moved
+            effects.render('hearts', out, 128, 72, 25, (0.4, 0.7), 1.2, mov=False)          # longer
+            got = effects.render('hearts', out, 128, 72, 25, (0.4, 0.7), 1.2, 1.3, mov=False)  # a zoomed piece
+            again = effects.render('hearts', out, 128, 72, 25, (0.4, 0.7), 1.2, 1.3, mov=False)
+        self.assertEqual(frames.call_count, 4)
+        self.assertEqual(got['frames'], 30)
+        self.assertTrue(again.get('cached'))
+
+    def test_a_missing_picture_rebuild_all_or_no_cache_draws_it_again(self):
+        from editkaro import effects
+        out = self.d / 'E03'
+        with self.drawn() as frames:
+            a = effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False)
+            Path(a['pattern'] % a['last']).unlink()
+            effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False)
+            with self.rebuild_all():
+                effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False)
+            effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False, cache=False)
+            kept = effects.render('hearts', out, 128, 72, 25, (0.5, 0.7), 1.0, mov=False)
+        self.assertEqual(frames.call_count, 4)
+        self.assertTrue(kept.get('cached'))
+        self.assertTrue(Path(kept['pattern'] % kept['last']).is_file())
+
+    def test_the_held_last_frame_is_kept_and_made_again_when_it_changed(self):
+        from editkaro import polish
+        video = self.d / 'ravan.mp4'
+        tiny_video(video)
+        timeline = {'fps': '10/1', 'width': 64, 'height': 64, 'frames': 30, 'media': {'m1': {'path': str(video)}},
+                    'tracks': {'V1': [{'media': 'm1', 'src_in': 0.0, 'src_out': 3.0, 'rec_f': 0, 'len_f': 30}]}}
+        folder = self.d / 'overlays'
+        with mock.patch.object(polish.subprocess, 'run', wraps=subprocess.run) as run:
+            out = polish.hold_clip(timeline, folder, 15)
+            made = run.call_count
+            self.assertTrue(out.is_file())
+            self.assertEqual(polish.hold_clip(timeline, folder, 15), out)
+            self.assertEqual(run.call_count, made)                                      # kept: no ffmpeg
+            polish.hold_clip(timeline, folder, 20)                                      # held longer: made again
+            self.assertGreater(run.call_count, made)
+            n = run.call_count
+            with self.rebuild_all():
+                polish.hold_clip(timeline, folder, 20)
+            self.assertGreater(run.call_count, n)
+
+    def test_rebuild_all_draws_the_graphics_again(self):
+        from editkaro import graphics
+        from tests import test_graphics as tg
+        home = self.d / 'home'
+        (home / 'node_modules' / 'gsap' / 'dist').mkdir(parents=True)
+        (home / 'node_modules' / 'gsap' / 'dist' / 'gsap.min.js').write_text('/* gsap */', encoding='utf-8')
+        for p in (mock.patch.object(graphics, 'HOME', home),
+                  mock.patch.object(graphics, 'render', side_effect=tg.fake_render),
+                  mock.patch.object(graphics, 'to_mov', side_effect=tg.fake_mov),
+                  mock.patch.object(graphics, 'ready', return_value=(True, ''))):
+            p.start()
+            self.addCleanup(p.stop)
+        tg.fake_render.calls = 0
+        out = self.d / 'G01'
+        graphics.make('nametag', {'name': 'Hanuman'}, out, 640, 360, 25)
+        self.assertTrue(graphics.make('nametag', {'name': 'Hanuman'}, out, 640, 360, 25).get('cached'))
+        with self.rebuild_all():
+            self.assertFalse(graphics.make('nametag', {'name': 'Hanuman'}, out, 640, 360, 25).get('cached'))
+        self.assertEqual(tg.fake_render.calls, 2)
+
+    def test_rebuild_all_is_off_by_default_and_explained(self):
+        from editkaro.common import DEFAULT_SETTINGS
+        self.assertIs(DEFAULT_SETTINGS['rebuild_all'], False)
+        self.assertIn('`rebuild_all`', (ROOT / 'docs' / 'usage.md').read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

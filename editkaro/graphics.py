@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import CACHE, ROOT, fmt_ts, has_devanagari, load_json, project_dir, rate, save_json, settings
+from .common import CACHE, ROOT, fmt_ts, has_devanagari, load_json, project_dir, rate, rebuild_all, save_json, settings
 
 ENGINE_VERSION = '0.10.41'      # hyperframes on npm, tested with EditKaro 2.0.0
 GSAP_VERSION = '3.15.1'
@@ -325,7 +325,7 @@ def make(kind, data, out_dir, W, H, fps, dur=None, colours=None, fonts_dirs=(), 
     font = font_file(_words(d), fonts_dirs)
     sig = _sig(kind, d, W, H, fps, dur, colours, font, logo, 'mov' if mov else '')
     old = load_json(out_dir / 'made.json', {}) or {}
-    if cache and old.get('sig') == sig and _still_there(old.get('got')):
+    if cache and not rebuild_all() and old.get('sig') == sig and _still_there(old.get('got')):
         return {**old['got'], 'cached': True}
     page = compose(kind, d, out_dir / 'page', W, H, fps, dur, colours, fonts_dirs, logo, font=font)
     got = render(page, out_dir / 'frames', mov)
@@ -621,7 +621,7 @@ def cut_out(timeline, f0, words, out_dir, W, H, cache=True):
                     round(_src_t(timeline, p, a), 4), cnt, p.get('zoom')])
     sig = hashlib.md5(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()[:16]
     old = load_json(out_dir / 'cut.json', {}) or {}
-    if cache and old.get('sig') == sig and _still_there(old.get('got')):
+    if cache and not rebuild_all() and old.get('sig') == sig and _still_there(old.get('got')):
         return {**old['got'], 'cached': True}
     t = time.time()
     dst = out_dir / 'cut'

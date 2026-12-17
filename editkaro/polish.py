@@ -1293,9 +1293,11 @@ def build(pdir, quiet=False):
     W, H = timeline['width'], timeline['height']
     total = float(Fraction(timeline['frames']) / fps)
     pol = pdir / 'polish'
-    for sub in ('overlays', 'sfx', 'music', 'motion', 'effects'):
+    for sub in ('overlays', 'sfx', 'music', 'motion'):
         shutil.rmtree(pol / sub, ignore_errors=True)
         (pol / sub).mkdir(parents=True)
+    (pol / 'effects').mkdir(parents=True, exist_ok=True)   # 2.1.0 (vision 009): kept, each effect drawn again only
+                                                            # when it changed; one no longer in the plan removed (3b)
     # start from Phase 3's timeline: take out what an earlier build added
     for tr in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3'):
         timeline['tracks'][tr] = []
@@ -1457,7 +1459,11 @@ def build(pdir, quiet=False):
                                          'rec_f': f0, 'len_f': got['frames'], 'kind': 'effect', 'id': eid,
                                          'label': f"{eid} {it['kind']}"})
         starts[eid] = t0
-        report.append(f"effect {eid}: {it['kind']} at {fmt_ts(t0)}, {dur:.1f} s, from {at[0]:.2f}, {at[1]:.2f} of the screen")
+        report.append(f"effect {eid}: {it['kind']} at {fmt_ts(t0)}, {dur:.1f} s, from {at[0]:.2f}, {at[1]:.2f} of the screen"
+                      + (' (kept from the last build)' if got.get('cached') else ''))
+    for old in (pol / 'effects').iterdir():             # 2.1.0: an effect taken out of the plan: its pictures go
+        if (old.name if old.is_dir() else old.stem) not in starts:
+            shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
     # 3c. 2.0.0: moving graphics on V6 (a subscribe button, a title card, a name tag ...), their sounds for step 4
     from .graphics import lay
     graphic_cues = lay(pdir, plan, timeline, centres, _COLOURS, bk, add_media, frame, total, report, quiet)
@@ -1615,12 +1621,14 @@ def build(pdir, quiet=False):
         if want >= frame(0.2):
             from .bgblur import attach                  # 1.1.5: held from the blurred copy when the blur is on
             attach(pdir, timeline)
-            mp4 = hold_clip(timeline, pol / 'overlays', want)
+            mp4 = hold_clip(timeline, pol / 'hold', want)   # 2.1.0: its own folder, kept while unchanged
             add_media('hold', mp4, 'hold', fps=f'{fps.numerator}/{fps.denominator}', duration=round(want / float(fps), 6),
                       width=W, height=H)
             timeline['hold'] = {'media': 'hold', 'src_in': 0.0, 'src_out': round(want / float(fps), 6), 'len_f': want}
             report.append(f"the last frame held {want / float(fps):.1f} s"
                           + (f" (until {hold['until']} has played)" if hold.get('until') else ''))
+    if not timeline.get('hold'):
+        shutil.rmtree(pol / 'hold', ignore_errors=True)
     # 9. the outro
     outro = bk['outro'] if bk else None
     if brand.get('outro', True) and cfg.get('outro', True) and outro:
@@ -1666,8 +1674,11 @@ def build(pdir, quiet=False):
 
 def hold_clip(timeline, folder, n_frames):
     """1.1.4: the video's last frame as it shows on screen (its piece's zoom), held n_frames: a short silent clip
-    (folder/hold.mp4) that goes after the last frame like the outro. -> its path."""
+    (folder/hold.mp4) that goes after the last frame like the outro. -> its path. 2.1.0 (vision 009): kept from the
+    last build when the same frame is held as long (folder/hold.json), unless settings "rebuild_all" is true."""
+    import json
     from PIL import Image
+    from .common import rebuild_all
     from .export import v1_pieces
     fps = rate(timeline['fps'])
     W, H = int(timeline['width']), int(timeline['height'])
@@ -1677,26 +1688,34 @@ def hold_clip(timeline, folder, n_frames):
     m = timeline['media'][last['media']]
     t = max(float(last['src_in']), float(last['src_out']) - 1.5 / float(fps))
     png = folder / 'hold.png'
+    out = folder / 'hold.mp4'
     src = m['path']
     if m.get('blur_copy'):                              # 1.1.5: the background blurred (`blur`): the held frame too
         from .bgblur import blur_time
         got = blur_time(m, t, t)
         if got:
             src, t = m['blur_copy'], got[0]
+    st = Path(src).stat() if Path(src).is_file() else None
+    z = last.get('zoom')
+    sig = hashlib.md5(json.dumps([str(src), st.st_size if st else 0, int(st.st_mtime) if st else 0, round(t, 4),
+                                  z, W, H, str(timeline['fps']), int(n_frames)], sort_keys=True, default=str)
+                      .encode()).hexdigest()[:16]
+    old = load_json(folder / 'hold.json', {}) or {}
+    if not rebuild_all() and old.get('sig') == sig and out.is_file():
+        return out
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', src, '-frames:v', '1',
                     '-vf', f'scale={W}:{H}', str(png)], check=True)
-    z = last.get('zoom')
-    if z and float(z['scale']) > 1.0:                   # as Resolve shows it: (cx, cy) in the middle, s times bigger
+    if z and float(z['scale']) > 1.0:                  # as Resolve shows it: (cx, cy) in the middle, s times bigger
         img = Image.open(png).convert('RGB')
         cw, ch = W / float(z['scale']), H / float(z['scale'])
         x0 = min(max(0.0, float(z['cx']) * W - cw / 2), W - cw)
         y0 = min(max(0.0, float(z['cy']) * H - ch / 2), H - ch)
         img.crop((int(round(x0)), int(round(y0)), int(round(x0 + cw)), int(round(y0 + ch)))).resize((W, H), Image.LANCZOS).save(png)
-    out = folder / 'hold.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', f'{fps.numerator}/{fps.denominator}',
                     '-i', str(png), '-frames:v', str(int(n_frames)), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16',
                     '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-r', f'{fps.numerator}/{fps.denominator}', str(out)],
                    check=True)
+    save_json(folder / 'hold.json', {'sig': sig})
     return out
 
 

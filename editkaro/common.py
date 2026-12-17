@@ -151,6 +151,8 @@ DEFAULT_SETTINGS = {
                                  # (4 at a time, no download): a dead one dropped, a very long one named; false: as before
     'downloads_at_once': 3,      # 2.1.0 (vision 009): B-roll downloads run this many at a time (the 360p copies, the pieces,
                                  # the GIFs); back to one at a time when YouTube says "too many requests"; 1 = as before
+    'rebuild_all': False,        # 2.1.0 (vision 009): polish --build keeps the effects, the held last frame and the
+                                 # graphics when nothing they depend on changed; true = everything drawn again, as before
     'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed
     # 0.10.0
     'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off
@@ -222,6 +224,12 @@ def settings():
         except (ValueError, OSError) as e:
             print(f'   ! {path.name} ignored ({e})')
     return s
+
+
+def rebuild_all():
+    """2.1.0 (vision 009): settings "rebuild_all": true: nothing kept from the last build (effects, the held last frame,
+    graphics are all drawn again)."""
+    return bool(settings().get('rebuild_all'))
 
 
 def preferences_block(cfg=None):

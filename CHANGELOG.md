@@ -1,6 +1,17 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **A small change costs seconds in `polish --build`** (vision 009, idea 1). Measured first on a copy of the test
+  video's files (a copy of the library's database, the internet blocked; deleted after): the second run of `broll
+  --place`, `polish --build` and `storyboard` took 3.3 s, 107.7 s and 48.7 s. 98 s of the build were the hand effects
+  (hearts, love, heartbeat) drawn again every time, and 7.6 s the held last frame. Now `polish --build` no longer empties
+  `polish/effects`: each effect is kept when its fingerprint is unchanged (kind, size, frame rate, place, length, zoom
+  and the drawing code; `made.json` in its folder), as the graphics already were, and an effect taken out of the plan
+  has its pictures removed. The held last frame has its own folder (`polish/hold`, `hold.json`: the same frame held as
+  long is kept). The report says "(kept from the last build)". After: `--place` 3.3 s, `polish --build` 3.0 s,
+  `storyboard` 48.5 s (55 s together, was 2 min 40 s); one effect changed: 33 s. The storyboard and `--place` stay as
+  they were (under a minute). Settings `"rebuild_all": true` draws everything again (the graphics too). Tests:
+  `tests/test_faster_edit.py`, and the end-to-end test builds twice.
 - **The researchers' links checked at once** (vision 009, idea 4, `research.check_links`). Right after `broll <project>
   --research --check` finds no problem, every link of every answer is looked at together, 4 at a time, nothing
   downloaded: a video site's page gives its title, channel, length and height (`assets.video_info`, kept in the

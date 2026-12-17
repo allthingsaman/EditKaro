@@ -276,6 +276,8 @@ class EndToEnd(unittest.TestCase):
             'sfx': [{'id': 'S01', 'anchor': {'line': 'L4', 'say': 'kahani'}, 'mood': 'funny', 'why': 'joke',
                      'drop': True}],
             'text': [{'id': 'T01', 'anchor': {'line': 'L3', 'say': 'Ravan'}, 'text': 'Ravan (Ramayana)', 'kind': 'character_name'}],
+            'effects': [{'id': 'E01', 'kind': 'hearts', 'anchor': {'line': 'L3', 'say': 'Lanka'}, 'where': [0.5, 0.6],
+                         'dur': 1.0, 'why': 'a heart with his hands'}],
             'brand': {'logo': True, 'outro': True}}
         if drawn:
             plan['graphics'] = [{'id': 'G01', 'kind': 'rank', 'anchor': {'line': 'L3', 'say': 'Ravan'},
@@ -286,6 +288,15 @@ class EndToEnd(unittest.TestCase):
         for args in (('--check',), ('--build',)):
             code, log = run('polish', 'tiny', *args, out_dir=out, **env)
             self.assertEqual(code, 0, log)
+        tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+        # 2.1.0 (vision 009): built again with nothing changed, the effect's pictures are kept, not drawn again
+        self.assertEqual([x['id'] for x in tl['tracks']['V5']], ['E01'])
+        first = Path(tl['media']['fx-E01']['frames_pattern'] % 1)
+        made = first.stat().st_mtime_ns
+        code, log = run('polish', 'tiny', '--build', out_dir=out, **env)
+        self.assertEqual(code, 0, log)
+        self.assertRegex(log, r'effect E01: hearts at .*\(kept from the last build\)')
+        self.assertEqual(first.stat().st_mtime_ns, made)
         tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
         self.assertEqual([len(tl['tracks'][k]) for k in ('V3', 'V4', 'A2', 'A3')], [1, 1, 1, 2 if drawn else 1])
         if drawn:                                       # the rank badge lifted above the pop-up; its whoosh on A3
