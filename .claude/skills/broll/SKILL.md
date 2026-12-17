@@ -133,6 +133,11 @@ planner's own words, other names (the actor, another spelling, Hindi letters), f
 as one tried; at most 6 a place (`"search_steps_max"`); each result scored from its title before any download. A place
 left with nothing gets a **diagnosis** on its card and in `todo.md`; `finds.json` keeps each step. `"search_steps":
 false` = the searches as before. Words: `data/search_words.txt`.
+**3 downloads at a time (2.1.0, vision 009):** the small copies of a step's chosen results, a subject's links, the GIFs
+and `--place`'s pieces are fetched 3 at a time (`editkaro/downloads.py`; two of one video never at once); when YouTube
+says "too many requests" or asks for its sign-in check, everything goes back to one at a time and waits (1, 2, 5 min)
+before trying that one again. A network, not a heavy job: still not while a transcription or render runs. Settings
+`"downloads_at_once": 1` = one at a time, as before.
 For every item, **the ladder** (1.2.0, the owner: "the first option is YouTube official source or fan made edits or
 anything. Then GIF is an easy way out"): his links (`sources`), official trailers and scenes on YouTube; nothing clear
 yet: fan edits and scene packs of the character or actor (`subject.who`; other creators' reviews and reactions are

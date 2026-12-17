@@ -519,6 +519,20 @@ def library_source(aid):
             'video': str(video), 'found': True, 'library': True}
 
 
+def _prefetch_pool(ids, urls):
+    """2.1.0 (vision 009): what gather() is about to download, a few at a time (downloads.py): the 360p copies of
+    library sources whose copy was deleted, and the first links (the ones it always tries: each gives at most one
+    source, so the cap is never reached before them). The loops then find them ready."""
+    from . import assets, downloads, gemini
+    jobs = []
+    for aid in ids:
+        site, vid = assets.site_of(aid)
+        if site and not gemini.video_file(aid) and assets.asset(aid).get('folder'):
+            jobs.append(downloads.job(assets.search_copy, aid[3:], site, group=aid))
+    jobs += assets.link_jobs(urls)
+    downloads.prefetch(jobs)
+
+
 def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     """The pool of one subject -> (videos, pictures): the library's mapped sources first, then the researcher's links,
     then its YouTube searches (fan edits, scene packs, compilations), at most POOL_MAX new ones."""
@@ -540,14 +554,15 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         ids = ids[:LIBRARY_POOL_MAX]
     if not ans.get('library_first'):
         ids += [a for a in library_for(g['names'], items=places, playful=playful(pdir)) if a not in ids]
+    cap = POOL_MAX.get(ans.get('need') or g['need'], 4)
+    links = sorted(ans.get('links') or [], key=lambda ln: not (ln or {}).get('for'))   # a link for a place first
+    _prefetch_pool(ids, [ln['url'] for ln in links[:min(cap, LINKS_MAX)]])
     for aid in ids:
         src = library_source(aid)
         if src:
             videos.append(src)
             seen.add(aid)
-    cap = POOL_MAX.get(ans.get('need') or g['need'], 4)
     new, covered = 0, set()
-    links = sorted(ans.get('links') or [], key=lambda ln: not (ln or {}).get('for'))   # a link for a place first
     for ln in links[:LINKS_MAX]:
         places = set(_str_list(ln.get('for')) or [])
         if new >= cap and (not places or places <= covered):    # past the cap: only for a place that has nothing yet

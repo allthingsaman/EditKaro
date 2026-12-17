@@ -234,8 +234,9 @@ def run(pdir):
 def fetch(item, links, find):
     """The GIFs of these page links (the page reader, kept as MP4s) as the judge's candidates for the place, best first.
     A link that is not a GIF or short clip (a YouTube video ...) is left out: code searched YouTube already."""
-    from . import assets, broll
+    from . import assets, broll, downloads
     got = []
+    downloads.prefetch(assets.link_jobs(links))      # 2.1.0 (vision 009): the pages and their GIFs a few at a time
     for u in links:
         videos, _ = assets.given_sources([u], [], found=True)
         for v in videos:

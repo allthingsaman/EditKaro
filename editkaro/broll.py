@@ -645,6 +645,7 @@ def _video_sources(queries, film, notes, per_query=2, name=None, year=None, name
     from . import assets
     out, seen = [], set() if seen is None else seen
     want = names or ([(name, year)] if name else [])
+    rounds = []                                 # 2.1.0 (vision 009): every search first, then the downloads in the same order
     for q in queries:
         hits = assets.youtube_search(q)
         named = [h for h in hits if not want or any(assets.names_it(h['title'], n, y) for n, y in want if n)]
@@ -652,12 +653,35 @@ def _video_sources(queries, film, notes, per_query=2, name=None, year=None, name
                       'results': len(hits), 'naming_it': len(named)})
         hits = named
         kept = hits[:per_query] if fan else [h for h in hits if h['official']][:per_query] or hits[:1]
+        rounds.append((notes[-1], kept))
+    _prefetch_copies([h for _, kept in rounds for h in kept], seen)
+    for note, kept in rounds:
         for h in kept:
             src = _fetch_source(h, film, seen)
             if src:
                 out.append(src)
-        notes[-1]['kept'] = len(kept)
+        note['kept'] = len(kept)
     return out
+
+
+def _source_key(h):
+    """The key _fetch_source() keeps in `seen` for a result."""
+    site = h.get('site') or 'yt'
+    return h['id'] if site == 'yt' else f"{site}:{h['id']}"
+
+
+def _prefetch_copies(hits, seen):
+    """2.1.0 (vision 009): the 360p copies _fetch_source() is about to fetch for these results, a few at a time
+    (downloads.py; nothing with "downloads_at_once": 1). The loop then finds them ready."""
+    from . import assets, downloads
+    jobs, keys = [], set(seen)
+    for h in hits:
+        if _source_key(h) in keys:
+            continue
+        keys.add(_source_key(h))
+        site = h.get('site') or 'yt'
+        jobs.append(downloads.job(assets.search_copy, h['id'], site, group=f"{site}:{h['id']}"))
+    downloads.prefetch(jobs)
 
 
 def _fetch_source(h, film, seen):
@@ -665,7 +689,7 @@ def _fetch_source(h, film, seen):
     fingerprinted, its record kept. None when it was taken already or the copy could not be made."""
     from . import assets, moments
     site = h.get('site') or 'yt'              # 2.1.0: 'dm' (Dailymotion) and 'ia' (the Internet Archive) too
-    key = h['id'] if site == 'yt' else f"{site}:{h['id']}"
+    key = _source_key(h)
     if key in seen:
         return None
     seen.add(key)
@@ -760,6 +784,7 @@ def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=N
         whole = {**whole, 'hits': whole['hits'] + run['hits'], 'steps': whole['steps'] + run['steps'],
                  'enough': whole['enough'] or run['enough']}
         kept = ss.choose(run['hits'], need)
+        _prefetch_copies(kept, seen)            # 2.1.0 (vision 009): their 360p copies a few at a time
         by_q, got_q = {}, {}
         for h in kept:
             by_q[h['query']] = by_q.get(h['query'], 0) + 1
@@ -2299,6 +2324,29 @@ def face_first(timeline):
     return notes
 
 
+def _prefetch_pieces(placed, items, choice, todo_weak, guess, height):
+    """2.1.0 (vision 009): every piece --place is about to fetch (the placed clips, then the likely matches for the
+    candidates timeline), with the very same arguments, a few at a time (downloads.py). The loops then find them ready."""
+    from . import assets, downloads
+    jobs = []
+    for iid, t0, t1 in placed:
+        c, a, b, _sure = choice[iid]
+        if c.get('still') or not assets.site_of(c['asset'])[0]:
+            continue
+        want_len = t1 - t0
+        s0 = piece_start(c, a, b, want_len, runs_on(items[iid], c))
+        jobs.append(downloads.job(assets.piece, c['asset'].partition(':')[2], s0, s0 + want_len, height,
+                                  assets.site_of(c['asset'])[0], group=c['asset']))
+    for iid in todo_weak:
+        best, dur = guess[iid]['cand'], float(items[iid].get('dur', 3.0))
+        if best.get('still') or not assets.site_of(best['asset'])[0]:
+            continue
+        s = piece_start(best, guess[iid]['in'], guess[iid]['out'], dur)
+        jobs.append(downloads.job(assets.piece, best['asset'].partition(':')[2], s, s + dur, height,
+                                  assets.site_of(best['asset'])[0], group=best['asset']))
+    downloads.prefetch(jobs)
+
+
 def place(pdir, quiet=False):
     import shutil
     from fractions import Fraction
@@ -2369,6 +2417,7 @@ def place(pdir, quiet=False):
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': cand_len, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
     placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
+    _prefetch_pieces(placed, items, choice, todo_weak, guess, int(timeline.get('height') or 1080))
     # the media and the V2 items
     timeline['tracks']['V2'] = []
     timeline['media'] = {k: m for k, m in timeline['media'].items()      # the old B-roll goes; polish's pictures stay

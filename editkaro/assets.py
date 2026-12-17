@@ -402,7 +402,10 @@ def search_copy(vid, site='yt'):
     deleted is fetched again (case C/D); a video the site says is gone is not asked again for 30 days (case E); a copy
     fetched again whose length is not the saved one marks the moments "times may be off".
     site (2.1.0): 'yt', or 'dm' (Dailymotion) or 'ia' (the Internet Archive), fetched the same way."""
-    from . import library_files as lf
+    from . import downloads, library_files as lf
+    ahead, got = downloads.ready('search_copy', vid, site)      # 2.1.0 (vision 009): fetched with others just now
+    if ahead:
+        return got
     folder = library() / site / vid
     path = folder / 'search.mp4'
     if path.exists() and lf.quick_ok(path):
@@ -469,7 +472,10 @@ def piece(vid, a, b, height=1080, site='yt'):
     A the piece is there: used. B cut from a whole file of the video that is there. B' only the 360p copy is there:
     only those seconds are fetched again. D nothing is there: fetched again, and checked that it is the same video.
     E the site said it is gone: not asked again for 30 days (a piece on disk still works, case A)."""
-    from . import library_files as lf
+    from . import downloads, library_files as lf
+    ahead, got = downloads.ready('piece', vid, a, b, height, site)    # 2.1.0 (vision 009): fetched with others just now
+    if ahead:
+        return got
     aid = f'{site}:{vid}'
     folder = library() / site / vid
     folder.mkdir(parents=True, exist_ok=True)
@@ -612,9 +618,13 @@ def _h264(src, out):
 def link_video(url, folder):
     """A video from a link (X, or another page yt-dlp knows), whole and at up to 1080p: such clips are short, and it is
     used in place (no pieces fetched later). -> path or None."""
+    from . import downloads
     path = folder / 'video.mp4'
     if path.exists():
         return path
+    ahead, got = downloads.ready('link_video', url, folder)       # 2.1.0 (vision 009): tried with others just now
+    if ahead:
+        return got
     folder.mkdir(parents=True, exist_ok=True)
     r = ytdlp('-f', 'b[height<=1080]/bv*[height<=1080]+ba/b', '--merge-output-format', 'mp4',
               '-o', str(folder / 'dl.%(ext)s'), url, timeout=900)
@@ -633,6 +643,54 @@ def height_of(path):
         return None
 
 
+INFO_TIMEOUT = 120           # seconds for one look at a video's page (no download)
+
+
+def video_info(site, key):
+    """One look at a video's page, nothing downloaded: {'title', 'channel', 'height', 'duration'} (None where the site
+    gives nothing), or {'error': yt-dlp's words} when it could not be read. 2.1.0 (vision 009): may be fetched ahead."""
+    from . import downloads
+    ahead, got = downloads.ready('video_info', site, key)
+    if ahead:
+        return got
+    r = ytdlp('--skip-download', '--playlist-items', '1', '--print',
+              '%(title)s\t%(channel)s\t%(height)s\t%(duration)s', source_url(site, key), timeout=INFO_TIMEOUT)
+    parts = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
+    if len(parts) not in (3, 4):
+        return {'error': getattr(r, 'stderr', '') or ''}
+    try:
+        dur = float(parts[3]) if len(parts) == 4 else None
+    except ValueError:
+        dur = None
+    return {'title': parts[0], 'channel': parts[1], 'height': int(parts[2]) if parts[2].isdigit() else None,
+            'duration': dur}
+
+
+def link_jobs(links, ix=None):
+    """2.1.0 (vision 009): what given_sources() downloads for these links, as jobs for downloads.prefetch(): a video
+    site's page look (when the library doesn't know its title and height) and 360p copy, another page's video, a GIPHY
+    GIF, a GIF page's GIF. Posts on X and pictures are left to the loop."""
+    from . import downloads
+    out = []
+    for url in links or []:
+        kind, key = link_kind(url)
+        if kind in ('youtube', 'dailymotion', 'archive'):
+            site = SITE_NAMES[kind]
+            aid = f'{site}:{key}'
+            info = ((ix or {}).get('assets', {}).get(aid) if ix else asset(aid)) or {}
+            if not info.get('title') or not info.get('height'):
+                out.append(downloads.job(video_info, site, key, group=aid))
+            out.append(downloads.job(search_copy, key, site, group=aid))
+        elif kind == 'giphy':
+            out.append(downloads.job(giphy_file, key, group=f'giphy:{key}'))
+        elif kind in ('gif', 'page'):
+            out.append(downloads.job(web_media, url, group=url))
+        elif kind == 'video':
+            h = hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]
+            out.append(downloads.job(link_video, url, library() / 'web' / h, group=f'web:{h}'))
+    return out
+
+
 def given_sources(links, notes, found=False):
     """The owner's links for one item -> (videos [{'asset', 'title', 'official', 'fp', 'video', 'given'}],
     pictures [{'id', 'file', 'title', 'licence', 'given'}]). Each is fetched and fingerprinted once.
@@ -646,6 +704,9 @@ def given_sources(links, notes, found=False):
         links = [links]
     mark = {'found': True} if found else {'given': True}
     whose = 'a link the researcher found' if found else "the owner's link"
+    if len(links or []) > 1:                    # 2.1.0 (vision 009): their downloads a few at a time, then the loop
+        from . import downloads
+        downloads.prefetch(link_jobs(links, ix))
     for url in links or []:
         kind, key = link_kind(url)
         got_v = got_p = 0
@@ -666,12 +727,9 @@ def given_sources(links, notes, found=False):
             aid, folder = f'{site}:{key}', library() / site / key
             info = ix['assets'].get(aid) or {}
             if not info.get('title') or not info.get('height'):
-                r = ytdlp('--skip-download', '--playlist-items', '1', '--print', '%(title)s\t%(channel)s\t%(height)s',
-                          source_url(site, key), timeout=300)
-                parts = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
-                if len(parts) == 3:
-                    info = {**info, 'title': parts[0], 'channel': parts[1],
-                            'height': int(parts[2]) if parts[2].isdigit() else None}
+                look = video_info(site, key)
+                if look.get('title') is not None:
+                    info = {**info, 'title': look['title'], 'channel': look['channel'], 'height': look['height']}
             copy = search_copy(key, site)
             fp = moments.fingerprint(copy, folder) if copy else None
             if fp is not None:
@@ -933,13 +991,13 @@ def gif_to_mp4(src, out, loop_s=12.0, plays=GIF_PLAYS, max_s=None):
     return out if out.exists() and out.stat().st_size > 0 else None
 
 
-def web_gif(url, whose="the owner's link", mark=None):
-    """A GIF (or short clip) from a link, as a video source for given_sources: a direct .gif link as it is, any
-    other link through the page reader. Kept in the library as web/<checksum>/ (gif.mp4, original.*): the same GIF
-    from two sites is one source. -> {'asset', 'title', 'official', 'fp', 'video', 'gif', 'site', ...} or None."""
-    import hashlib
-    from . import moments
-    mark = mark or {}
+def web_media(url):
+    """The network part of web_gif(): (the page's media, its bytes), or (None, why: '' when nothing to say). A direct
+    .gif link as it is, any other link through the page reader. 2.1.0 (vision 009): may be fetched ahead."""
+    from . import downloads
+    ahead, got = downloads.ready('web_media', url)
+    if ahead:
+        return got
     kind, _ = link_kind(url)
     if kind == 'gif':
         media = {'url': url, 'kind': 'gif', 'title': '', 'site': urllib.parse.urlparse(url).netloc.replace('www.', ''),
@@ -947,12 +1005,24 @@ def web_gif(url, whose="the owner's link", mark=None):
     else:
         media = page_media(url)
         if not media:
-            if page_media.why:
-                print(f'  {url}: {page_media.why}', flush=True)
-            return None
+            return None, page_media.why or ''
     try:
-        data = _media_bytes(media['url'])
+        return media, _media_bytes(media['url'])
     except Exception:
+        return None, ''
+
+
+def web_gif(url, whose="the owner's link", mark=None):
+    """A GIF (or short clip) from a link, as a video source for given_sources: a direct .gif link as it is, any
+    other link through the page reader. Kept in the library as web/<checksum>/ (gif.mp4, original.*): the same GIF
+    from two sites is one source. -> {'asset', 'title', 'official', 'fp', 'video', 'gif', 'site', ...} or None."""
+    import hashlib
+    from . import moments
+    mark = mark or {}
+    media, data = web_media(url)
+    if not media:
+        if data:
+            print(f'  {url}: {data}', flush=True)
         return None
     h = hashlib.sha1(data).hexdigest()[:12]
     aid, folder = f'web:{h}', library() / 'web' / h
@@ -1142,11 +1212,15 @@ def giphy_file(gid, src=None):
     """A GIF kept as an MP4 looped to at least GIPHY_LOOP_S seconds (src: its MP4 on GIPHY; by default GIPHY's usual
     address for the id) -> path, or None."""
     import math
+    from . import downloads
     folder = library() / 'giphy'
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / f'{gid}.mp4'
     if f.exists():
         return f
+    ahead, got = downloads.ready('giphy_file', gid, src)         # 2.1.0 (vision 009): tried with others just now
+    if ahead:
+        return got
     raw = folder / f'{gid}.raw.mp4'
     try:
         raw.write_bytes(_get(src or f'https://media.giphy.com/media/{gid}/giphy.mp4', timeout=120))
@@ -1183,6 +1257,15 @@ def giphy(query, n=4):
             return []
     if j is None:
         return []
+    from . import downloads
+    ahead = []                                  # 2.1.0 (vision 009): the files a few at a time, then the loop
+    for g in j.get('data') or []:
+        imgs = g.get('images') or {}
+        src = (imgs.get('original') or {}).get('mp4') or (imgs.get('original_mp4') or {}).get('mp4')
+        gid = str(g.get('id') or '')
+        if src and re.fullmatch(r'[A-Za-z0-9]+', gid):
+            ahead.append(downloads.job(giphy_file, gid, src))
+    downloads.prefetch(ahead)
     out = []
     for g in j.get('data') or []:
         imgs = g.get('images') or {}
@@ -1276,10 +1359,14 @@ def tumblr_media(post):
 
 def _keep_gif(folder, name, src, kind='gif'):
     """One GIF or clip fetched and kept as an MP4 looped like GIPHY's (the original is not kept) -> path, or None."""
+    from . import downloads
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / f'{name}.mp4'
     if f.exists():
         return f
+    ahead, got = downloads.ready('_keep_gif', folder, name, src, kind)   # 2.1.0 (vision 009): tried with others just now
+    if ahead:
+        return got
     raw = folder / f'{name}.raw.{"gif" if kind == "gif" else "mp4"}'
     try:
         raw.write_bytes(_media_bytes(src))
@@ -1311,6 +1398,15 @@ def tumblr(tag, n=4):
     """Fan GIFs and clips for a tag on Tumblr: [{id, file, title, author, official, fan, height, url, site}], each kept as
     an MP4 looped to at least GIPHY_LOOP_S seconds, at most n. [] without a key, or when Tumblr can't be reached."""
     j = _api_json('tumblr', lambda k: TUMBLR_API, lambda k: {'tag': tag, 'api_key': k, 'limit': 20}, TUMBLR_REST_S)
+    from . import downloads
+    ahead, hs = [], set()                       # 2.1.0 (vision 009): the first n files a few at a time, then the loop
+    for post in ((j or {}).get('response') or []):
+        for src, kind in (tumblr_media(post) if isinstance(post, dict) else []):
+            h = hashlib.sha1(src.encode('utf-8')).hexdigest()[:12]
+            if h not in hs and len(hs) < n:
+                hs.add(h)
+                ahead.append(downloads.job(_keep_gif, library() / 'tumblr', h, src, kind))
+    downloads.prefetch(ahead)
     out, seen = [], set()
     for post in ((j or {}).get('response') or []):
         if not isinstance(post, dict):
@@ -1343,6 +1439,20 @@ def klipy(query, n=4):
                   lambda k: {'q': query, 'per_page': max(n, 1), 'customer_id': KLIPY_CUSTOMER}, KLIPY_REST_S)
     out = []
     rows = (((j or {}).get('data') or {}).get('data')) if isinstance(((j or {}).get('data')), dict) else None
+    from . import downloads
+    ahead = []                                  # 2.1.0 (vision 009): the first n files a few at a time, then the loop
+    for g in rows or []:
+        if len(ahead) >= n:
+            break
+        if not isinstance(g, dict) or g.get('type') not in (None, 'gif', 'clip', 'meme'):
+            continue
+        files = g.get('file') or {}
+        pick = next(((files.get(sz) or {}).get('mp4') for sz in ('hd', 'md', 'sm')
+                     if ((files.get(sz) or {}).get('mp4') or {}).get('url')), None)
+        gid = str(g.get('id') or '')
+        if pick and re.fullmatch(r'[A-Za-z0-9_-]+', gid):
+            ahead.append(downloads.job(_keep_gif, library() / 'klipy', gid, pick['url'], 'video'))
+    downloads.prefetch(ahead)
     for g in rows or []:
         if len(out) >= n:
             break

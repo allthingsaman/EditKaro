@@ -23,6 +23,7 @@ def main():
     os.environ.setdefault('EDITKARO_PREFERENCES', 'off')        # 2.1.0: nor your CLAUDE.local.md (no such file = no block)
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     os.environ.setdefault('EDITKARO_LIBRARY', 'off')            # 010: ... nor your B-roll library (a test opening it fails)
+    os.environ.setdefault('EDITKARO_DOWNLOADS', 'one')          # 009: downloads one at a time (a test stubs the loop's call)
     if a.full:
         os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader

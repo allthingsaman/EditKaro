@@ -11,17 +11,20 @@ the newest), else one in ClipKaro's folder next to EditKaro (one login for both 
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from .common import ROOT, settings
 
 SIGN_IN = ('not a bot', 'Sign in to confirm')
+TOO_MANY = ('http error 429', 'too many requests')     # 2.1.0 (vision 009): YouTube asks us to slow down
 GUIDE = 'docs/user-guide.md, "YouTube asks you to sign in"'
 SIBLINGS = ('ClipKaro', 'Claude_Clipper', 'clipkaro')
 BASE = ['--no-progress', '--retries', '5']
 # The cookies file that got past the sign-in check in this run: the next downloads use it at once.
 signed_in = {'file': None}
 _told = {'tip': False}
+_seen = threading.local()      # 2.1.0: per thread (downloads.py runs a few at once): YouTube asked this thread to slow down
 
 
 def _cookies_in(folder):
@@ -52,6 +55,22 @@ def find_cookies_file(cfg=None, root=None):
 
 def asks_sign_in(text):
     return any(s in (text or '') for s in SIGN_IN)
+
+
+def asks_to_slow_down(text):
+    """2.1.0: YouTube's "Too Many Requests" (HTTP 429), or its sign-in check: too much at once from this computer."""
+    low = (text or '').lower()
+    return any(w in low for w in TOO_MANY) or asks_sign_in(text)
+
+
+def watch():
+    """From now on, remember whether a yt-dlp run in this thread was asked to slow down (downloads.py, per download)."""
+    _seen.slow = False
+
+
+def slowed():
+    """A yt-dlp run in this thread since watch() failed because YouTube asked us to slow down."""
+    return bool(getattr(_seen, 'slow', False))
 
 
 def command(cookies_file=None):
@@ -108,6 +127,8 @@ def run(*args, timeout=900, tell=True):
             r = _run(command(spare) + list(args), timeout)
             if r.returncode == 0:
                 signed_in['file'] = str(spare)
+    if r.returncode != 0 and asks_to_slow_down(r.stderr):
+        _seen.slow = True
     if tell and r.returncode != 0 and not _told['tip']:
         t = tip(r.stderr, used)
         if t:

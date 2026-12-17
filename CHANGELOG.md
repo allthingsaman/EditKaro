@@ -1,6 +1,20 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **3 B-roll downloads at a time** (vision 009, idea 6, `editkaro/downloads.py`). The search, the judges and `--place`
+  still ask for each file one by one; just before each such loop the same files are fetched together with the very
+  same functions (so the library's cases A-E, the same-video check and "gone" all stay), and each result is kept for
+  that function's next call with the same arguments (a failed download is not tried twice in a row). Where: a search
+  step's chosen results and the fan searches (`broll._step_sources`, `_video_sources`: every search of a round first,
+  then the downloads in the same order), a subject's pool (`research.gather`: library copies deleted since, its first
+  links), the owner's links (`assets.given_sources`, with the page look `assets.video_info`), GIPHY, Tumblr and KLIPY
+  files, the GIF hunt's pages (`assets.web_media`, the network part of `web_gif`), and `--place`'s pieces (the placed
+  clips and the likely matches). Two downloads of one video never run at once. When YouTube answers "Too Many Requests"
+  (HTTP 429) or asks for its sign-in check (after the cookies file was tried, as before), everything goes back to one at
+  a time for the rest of the run, nothing is fetched for 60 s (then 2, then 5 minutes; after that no more waiting), and
+  that download is tried once more (`youtube.asks_to_slow_down`, per thread). Each worker opens the library's database
+  for itself (WAL, as built for 010). Settings `"downloads_at_once": 3`; `1` = one at a time, exactly as before (the
+  tests run that way unless a test turns it on: `EDITKARO_DOWNLOADS=one`). Tests: `tests/test_faster_edit.py`.
 - **During an edit, only that video's files** (vision 009, idea 3): his rules already waited for the wrap-up; now fixes
   to EditKaro itself wait too. A bug or a missing feature met while editing is a line in `output/<project>/later.md`
   and one line to him; Claude goes around it with the video's own files. The wrap-up (the studio skill's learning
