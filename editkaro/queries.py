@@ -38,6 +38,7 @@ PREFIX_SITE = {'yt': 'youtube', 'dm': 'dailymotion', 'ia': 'archive', 'giphy': '
                'klipy': 'klipy', 'tmdb': 'tmdb', 'wikimedia': 'wikimedia', 'wm': 'wikimedia'}
 SITE_LABEL = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'the Internet Archive', 'giphy': 'GIPHY',
               'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'wikimedia': 'Wikimedia', 'tmdb': 'TMDB'}
+SEARCHED_FOR_CLIPS = ('youtube', 'dailymotion', 'archive', 'giphy', 'tumblr', 'klipy')   # a picture search is no lesson
 KIND_LABEL = {'exact': 'an exact scene', 'intro': 'an introduction', 'mood': 'a mood'}
 
 
@@ -86,10 +87,18 @@ def _quiet_fail(e):
 
 # ---------------------------------------------------------------- reading a video's search log
 
-def _need_of(f, item):
+def _need_of(f, item, film=None):
+    """The place's need: the one the search kept in the find, else the plan's, else made from the plan's place the way
+    `broll --check` makes it (an older video, before 2.1.0, had none)."""
     need = f.get('need') if isinstance(f.get('need'), dict) else None
     if need is None and isinstance(item.get('need'), dict):
         need = item['need']
+    if need is None and item:
+        try:
+            from . import searchsteps as ss
+            need = ss.derive_need(item, film or {}, fresh=False)
+        except Exception:                               # noqa: BLE001
+            need = None
     return need or {}
 
 
@@ -102,7 +111,7 @@ def rows_of(finds, plan=None):
     for iid, f in (finds or {}).items():
         if not isinstance(f, dict):
             continue
-        need = _need_of(f, items.get(iid) or {})
+        need = _need_of(f, items.get(iid) or {}, (plan or {}).get('film'))
         musts = [str(m) for m in need.get('must') or []]
         subjects = key_of(musts) or _norm(f.get('subject') or '')
         kind = str(need.get('kind') or '')
@@ -381,8 +390,9 @@ def person_rows(names, project=None):
             'in_final', 'date')
     with _library().connect() as con:
         rows = [dict(zip(cols, r)) for r in con.execute(
-            f'SELECT {", ".join(cols)} FROM queries WHERE test = 0 AND project != ? ORDER BY date DESC, id DESC',
-            (project or '',))]
+            f'SELECT {", ".join(cols)} FROM queries WHERE test = 0 AND project != ? AND site IN '
+            f'({", ".join("?" * len(SEARCHED_FOR_CLIPS))}) ORDER BY date DESC, id DESC',
+            (project or '',) + SEARCHED_FOR_CLIPS)]
     rows = [r for r in rows if want & set((r['subjects'] or '').split('|'))]
     worked = [r for r in rows if (r['picked'] or 0) > 0 or (r['used'] or 0) > 0]
     texts = {r['text'] for r in worked}
@@ -423,7 +433,8 @@ def report(person=None):
         return 'settings "search_memory" is false: searches are not remembered'
     with _library().connect() as con:
         rows = con.execute('SELECT subjects, need, site, text, results, naming_all, kept, picked, used, in_final, test '
-                           'FROM queries ORDER BY date DESC, id DESC').fetchall()
+                           f'FROM queries WHERE site IN ({", ".join("?" * len(SEARCHED_FOR_CLIPS))}) '
+                           'ORDER BY date DESC, id DESC', SEARCHED_FOR_CLIPS).fetchall()
         n_vid = con.execute('SELECT COUNT(DISTINCT project) FROM queries').fetchone()[0]
     if not rows:
         return 'no searches remembered yet (they are kept from the next B-roll search on)'

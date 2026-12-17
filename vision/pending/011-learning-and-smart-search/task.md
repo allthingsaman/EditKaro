@@ -171,3 +171,41 @@ Your message's examples used real films. Here they are made-up Ramayan ones, lik
     - places that took 6 steps and still left it weak: the diagnosis says why;
     - the steps change which sources reach the judge: if a place that used to be found is now weak, say so and use
       `"search_steps": false`, or `broll <project> --again P7`.
+
+- **Phase 5, searches remembered (17 Dec 2026, commits "vision 011 phase 5" and the docs after it):**
+  - **What it does.** Every B-roll search is now kept in the library's database (`library.db`, the table `queries`): the
+    words, the site (YouTube, Dailymotion, the Archive, GIPHY, Tumblr, KLIPY ...), which step it was and why, how many
+    results there were, how many titles named everyone, how many were kept and downloaded, the people and the kind of
+    need of the place. Each search is linked to the sources it found, to the stretch the judge picked, to where it was
+    used, and, after `learn`, to whether it is still in your finished edit. No video or GIF is stored in it, only these
+    notes. The next video asks two things before it searches: the searches that **worked** for the same people, the
+    same kind of need and the same site come first (step 1, up to 2: in your final edit first, then used, then picked;
+    the usual specific search still runs after them, so a search that worked once is never the only one); the searches
+    that **failed** for them (nothing named them, nothing kept, never picked or used) are not run again, and the same
+    goes for words almost the same. A failed search is skipped only for the same people, the same kind of need and the
+    same site, and is tried again after a year. The researchers' "ALREADY IN YOUR LIBRARY" part lists both, "SEARCH THAT
+    WORKED" and "DON'T SEARCH AGAIN", 4 lines a person at most. `python run.py library --searches [--person NAME]`
+    lists them by person; `broll <project> --steps` shows step 1 and the skipped searches for each place. The test
+    video's searches are kept and shown, never used. Settings `"search_memory": false` = nothing remembered, nothing
+    asked. `learn --progress` now fills "downloads per clip".
+  - **Checked on a copy of the test video's files** (the real library copied with SQLite's backup into a temp folder, no
+    downloads, no judges, the copies deleted afterwards; the test video counted as an ordinary earlier video for this
+    check only): **169 searches read in (127 of them look for clips; the rest are picture searches from TMDB and
+    Wikimedia, which are kept but give no lessons); 12 led to a clip the judge picked, 3 to a clip that was used**
+    (11 picked and 3 used on YouTube, 1 picked from GIPHY); 103 kept something; 66 found nothing naming the people.
+    The people with the most searches had 3 to 4 failed searches each and some had 1 to 3 that worked; for 3 of them
+    the lines for the researcher came out 4, 4 and 2 (cap 4). A new video of the same people would have **step 1
+    propose a search that worked for 10 of 37 places** and skip a failed search in 8 places.
+  - **What came out different:** spec.md, "Changes while building", phase 5. In short: no step wrote which search found
+    which clip before, so the old log links a clip to the first search of its site that kept anything (all 42 links in
+    this check are approximate; new logs say it exactly); "used" is 3 of 12 because the copy of the library knows only
+    38 uses of that video; "still in your final edit" is empty (that video has no `learn/` folder); picture searches
+    are not lessons.
+  - **What to watch:**
+    - that "worked" is only "picked or used": a clip a judge picked can still be a poor one; in your final edit counts
+      most, so run `learn` after Resolve;
+    - that a search failed because YouTube returned only unrelated titles on a bad day: it is skipped for the same people
+      and need for a year; `"search_memory": false` turns the memory off, or ask Claude to delete that row; `library --searches --person NAME` shows what is skipped;
+    - the first videos after this have an empty memory: nothing changes until a few videos have been made;
+    - the library file `~/.cache/editkaro/library.db-shm` and `-wal` showed up next to the database during my check
+      (about 12:01); they are SQLite's normal side files while the database is open in WAL mode; I did not delete them.

@@ -1,6 +1,18 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **Searches remembered** (vision 011 phase 5, `editkaro/queries.py`). Every B-roll search is a row in the library's
+  database (`queries`): its words, the site, the step and why, how many results, how many titles named everyone, how many
+  were kept and downloaded, and the people and the kind of need of the place. Each is linked to the sources it found
+  (`query_sources`), the stretch the judge picked, whether it was used (the library's `uses`) and whether it is still in
+  his finished edit (after `learn`). The next video tries first the searches that worked for the same people, the same
+  kind of need and the same site (step 1 of the search steps: in his final edit first, then used, then picked; at most
+  2; the specific search still runs after it, a search that worked once is never the only one) and never runs one that
+  failed for them (nothing named them, nothing kept, never picked or used; a year later it is tried again). The
+  researchers' `ALREADY IN YOUR LIBRARY` part lists both, 4 lines a person at most. `python run.py library --searches
+  [--person NAME]` lists them; `broll <project> --steps` shows step 1 and the skipped ones; `learn --progress` now has
+  downloads per clip. The test video's searches are kept but never used. Settings `"search_memory": false` = nothing
+  remembered. The database is version 5 (an older file gets the tables by itself). Tests: `tests/test_search_memory.py`.
 - **A B-roll library that remembers, phase 3: the library first** (vision 010). Before the internet is searched, every
   place is asked of the library (`editkaro/libraryfirst.py`): a place with a good moment of that person goes to the judge
   with its best 2 or 3 library moments and gets no internet search; a person whose places are all covered needs no

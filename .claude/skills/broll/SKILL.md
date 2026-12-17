@@ -85,6 +85,14 @@ python run.py broll <project> --research --check
 until it prints no PROBLEM (fix the JSON: a search page instead of a video, a place of another subject). `--research
 --again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself).
 
+**Searches remembered (2.1.0, vision 011 phase 5; settings `"search_memory": false` = nothing remembered).** Every B-roll
+search is a row in the library (`queries`: words, site, step, results, how many titles named everyone, kept, which
+clips it found, whether picked, used and still in his final edit). The next video tries the searches that worked for
+the same people and the same kind of place first (step 1; the specific search still runs after), never runs one that
+failed for them (a year later it may), and the researchers' `ALREADY IN YOUR LIBRARY` part lists both, 4 lines a person.
+`python run.py library --searches [--person NAME]` lists them; `broll <project> --steps` shows step 1 and the skipped
+ones for each place. The test video's searches are kept but never used.
+
 **The library first (2.1.0, vision 010 phase 3; settings `"library_first": false` = as before).** `--research` asks the
 B-roll library first (`editkaro/libraryfirst.py`): a person whose places all have a good library moment gets no
 researcher (it says so; its answer is `broll/research/research-library.json`), and the other inputs say `ALREADY IN YOUR

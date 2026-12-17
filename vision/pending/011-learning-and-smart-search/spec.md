@@ -379,3 +379,37 @@ Searches that failed for that person are skipped, and listed to the researcher a
 - **Not built (phase 5 / 012):** step 1's source (the `queries` table and "worked before"), per-person failed searches,
   other GIF sources and video sites (the hook is `broll.other_kind_of_source`), the researcher getting "don't" lists.
 - **Existing tests** that fake `_video_sources` in `search_item` set `steps_on` to false (they test the old flow).
+
+### Phase 5 (17 Dec 2026)
+- **Where it lives:** `editkaro/queries.py` (new), two tables in `library.db` (now version 5: `queries`, `query_sources`),
+  `searchsteps.py` (the ladder's step 1), `broll.py` (`_step_sources` asks the memory and writes the notes;
+  `search_all` records each place; `--place` settles picks and uses; `--steps` shows it), `libraryfirst.py` and
+  `research.py` (the researcher's lines), `learn.py` (in the final edit), `library.py` (`--searches`),
+  `findings.py` (downloads per clip). Setting `"search_memory"`.
+- **Rows:** one for each place, site and text (a search repeated for the same place is the same row; its numbers are the
+  newest; picked, used and in_final are never reset). `subjects` = the people who must be seen (normalised, sorted);
+  `need` = the kind. `picked`, `used`, `in_final` on a search are counts of its linked clips, kept in `query_sources`
+  with the stretch (`start_s`, `end_s`, the map's `moment`).
+- **"Worked" and "failed"** (my definitions, the spec gave none): worked = a clip of it was picked by the judge or used;
+  failed = nothing came back or nothing named the people, nothing kept, nothing picked or used, and no other row with
+  the same words ever worked. Both only for the same people, the same kind of need and the same site, from earlier
+  videos, not the test video's (phase 1's rule), only searches for clips (YouTube, Dailymotion, the Archive, GIPHY,
+  Tumblr, KLIPY; a TMDB or Wikimedia picture search is no lesson).
+- **A failure expires after a year** (`FAILED_DAYS`; my choice: sites change). The spec skipped failed searches for
+  good. One failure is enough to skip (the spec: skipped), and it only costs one search not made.
+- **Step 1 is never the only step:** when the "worked before" search gives enough, the specific search still runs (one
+  more search). The spec's table has it as step 1 and the specific step "always"; phase 4's ladder had stopped at the first
+  "enough". Up to 2 worked searches (the second after the specific one). A worked search from another site is not tried
+  on this one.
+- **Which search found which clip.** New logs say it (`assets` in each step's note, `downloaded` too). An older log
+  does not: the clip is linked to the first search of its site that kept anything (`approx = 1`). A clip that came from
+  the pool, the library or his own link is linked to no search.
+- **In his final edit:** from `learn/changes.json` (a clip he deleted or swapped is 0, the others 1); not known (empty)
+  until `learn` runs.
+- **The researcher:** 4 lines a person at most, 2 and 2, one kind filling what the other leaves. Not the full "don't"
+  list in a separate part of the input: it is two kinds of line in "ALREADY IN YOUR LIBRARY".
+- **Not built:** a rule or a count of how often a worked search worked again (phase 2's rules/progress measure it);
+  `X` / `web` sites as `queries` rows beyond what the log already has (Twitter is not used); the researcher's own
+  suggestions are not stored as separate searches (only what the code ran).
+- **Tests** never open the owner's library: `queries.on()` is false when a test did not point the library at a folder
+  of its own, so existing tests that search are unchanged.

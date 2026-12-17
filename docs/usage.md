@@ -370,6 +370,7 @@ python run.py library --space            # 010 phase 2: the space by kind (360p 
 python run.py library --clean [--yes]    # 010 phase 2: lists what could be deleted to free space; --yes deletes exactly
                                          #   that list (only after you said yes; never a record)
 python run.py library --keep <source>    # 010 phase 2: never delete this source's files (--unkeep: as before)
+python run.py library --searches [--person NAME]   # 011 phase 5: the B-roll searches that worked and failed, by person
 ```
 **010, the B-roll library remembers.** Everything EditKaro learns about a clip, a GIF or a picture it found (where it
 came from, its title and licence, the moments in it, its shots, which video used it where) is kept in one file,
@@ -834,6 +835,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gif_hunt_max` | `10` | 2.1.0: the most web searches the GIF hunt makes in one video (2 a place at most) |
 | `search_steps` | `true` | 2.1.0: every B-roll place knows its need first (who must be seen, doing what, where, how exact) and the search goes step by step: one specific search, one detail more when it is too broad, one less when too narrow, the planner's words, other names, fan words. Too broad and too narrow are measured from the titles; a search almost the same as one already tried is never run; results are scored by their titles before anything is downloaded; a place left empty says why. `false`: the searches as before 2.1.0 |
 | `search_steps_max` | `6` | 2.1.0: the most YouTube searches one place gets (the steps stop earlier at the first one with enough: 2 results naming everyone) |
+| `search_memory` | `true` | 2.1.0: every B-roll search is remembered in the library (`~/.cache/editkaro/library.db`): what it was, how many results named the people, which clip it found, whether the clip was picked, used and is still in your finished edit. A search that found a used clip for the same people and the same kind of place is tried first next time (and the usual specific search still runs after it); a search that found nothing for them is not run again (it is tried again after a year); the researcher is told both, 4 lines a person at most. `false`: nothing remembered, nothing asked |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `first_storyboard` | `true` | 2.1.0: a full edit shows you the whole plan as a storyboard before B-roll (purple cards where pictures go, everything else as it will be) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |

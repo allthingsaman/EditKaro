@@ -740,7 +740,7 @@ researcher's over both, field by field. A badly made need (a wrong `kind`, `must
 
 | Step | What | When |
 |---|---|---|
-| 1. Worked before | a search that found a used clip for this kind of place (the next phase fills it) | if there is one |
+| 1. Worked before | a search that found a clip that was picked or used for the same people and the same kind of place, in an earlier video (up to 2; see 3.4c). The specific search still runs after it | if there is one |
 | 2. Specific | the people, the film, the year and one word for the scene: `Ram Ravan Ramayan 1987 scene war` | always |
 | 3. One detail more or less | too broad: one more detail (once). Too narrow: the year first, then a detail, then the scene word, then the film (at most 2 steps); never the names alone for an event | after the specific search |
 | 4. The planner's own words | its `search` list and the film's trailer search (never a near-repeat of what was tried) | still not enough |
@@ -769,6 +769,38 @@ researcher's over both, field by field. A badly made need (a wrong `kind`, `must
   and the trailers, 3 at most, then fan edits and GIFs). `"search_steps_max"` is the cap.
 - **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/pending/011-learning-and-smart-search
   (task.md, "Result", phase 4).
+
+### 3.4c Searches remembered (2.1.0, vision 011 phase 5)
+
+**The idea.** EditKaro keeps every B-roll search, and what came of it. The next video starts from what worked and skips
+what never did, for the same people.
+
+- **What is kept** (in `library.db`, the table `queries`; one row for each search of a place): the words, the site
+  (YouTube, Dailymotion, the Internet Archive, GIPHY, Tumblr, KLIPY ...), which step it was and why, how many results
+  there were, how many titles named everyone, how many were kept and downloaded, and the people and the kind of need
+  of the place. Each search is linked to the sources it found; and for those, whether the judge picked one (and which
+  stretch), whether it was used in the edit, and whether it is still in your finished edit (after `learn`). No video or
+  GIF is kept in it, only these notes. Deleting downloads never forgets any of it.
+- **When:** each place is written right after it is searched; the picks and the uses when the B-roll is placed
+  (`broll --place`); "still in your final edit" when you run `learn` after Resolve.
+- **A search "worked"** when a clip found by it was picked or used. **It "failed"** when nothing came back, or nothing
+  named the people, nothing was kept, and no clip of it was ever picked or used (also not by the same words in another
+  place).
+- **Step 1, worked before.** A place asks for the searches that worked for the same people, the same kind of need
+  (exact, introduction, mood) and the same site, in earlier videos: those in your final edit first, then used, then
+  picked, then the newest; at most 2. They run first. **The specific search still runs after them** (one more search):
+  a search that worked once is a good start, never the only one.
+- **Failed searches are skipped,** only for the same people, the same kind of need and the same site. A search that
+  failed for one person is tried for another; one that failed for an exact scene is tried for an introduction. A failure
+  older than a year is tried again. Words almost the same as a failed search are skipped too (the no near-repeat rule).
+- **The researcher is told both,** per person, 4 lines at most: "SEARCH THAT WORKED ..." and "DON'T SEARCH AGAIN ...",
+  in the ALREADY IN YOUR LIBRARY part of its input.
+- **The test video** is left out of all of this (kept, shown, never used), as for the findings.
+- **Look at it:** `python run.py library --searches [--person NAME]` lists the searches that worked and failed, by
+  person. `python run.py broll <project> --steps` shows the step 1 and the skipped ones for each place.
+- **An older log** (before 2.1.0) did not say which search found which clip: the clip is then linked to the first search
+  of its site that kept anything. That link is marked approximate (`query_sources.approx`).
+- **The way back:** settings `"search_memory": false`: nothing is remembered or asked.
 
 ### 3.4b The library first (2.1.0, vision 010 phase 3)
 

@@ -49,6 +49,13 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
    repeat no search from the earlier research, and use fewer web searches when the library already has much. Your
    answer is kept in the library for every later video, so write `works`, `notes` and `not_found` for a later reader too.
    A person whose places the library covers entirely is not sent to you at all.
+   **2.1.0, searches remembered (vision 011 phase 5):** up to 4 lines a person, `SEARCH THAT WORKED (site, kind of need,
+   clips used): "..."` and `DON'T SEARCH AGAIN (site, kind, results, none naming them): "..."`. The searches that
+   worked are tried first by code (it still runs its own specific search after); the ones not to run again are never
+   run. So: do not give those words again, not even in another order; where one worked, build your `searches` and
+   `fan_search` on its words (another detail, another spelling) rather than starting from nothing; where a search
+   failed, say in `not_found` what kind of source you think holds it (another site, a GIF, his link) instead of
+   another YouTube search of the same words.
 2. His `CLAUDE.local.md` (in the EditKaro folder) if it exists: his wishes about clips come first.
    (A person introduced in a fun list: follow his preference on what the first clip is, if he has one.)
 
