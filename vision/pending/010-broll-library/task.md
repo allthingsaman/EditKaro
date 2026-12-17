@@ -127,3 +127,46 @@ short:
     ffprobe on about 460 videos): a minute or two. A place whose source is gone gets "its piece could not be downloaded"
     on `--place`; EditKaro searching a replacement by itself for that place is not wired in (see spec.md): say if you
     want it.
+
+- **Phase 3, the library first (17 Dec 2026, commits "vision 010 phase 3: the library first ..." and "... strict names ...,
+  docs ..."):**
+  - **What it does.** Before the internet is searched, every place of a new plan is asked of your library: "have I already
+    found a moment of this person that fits?" For every place the order is the library, then the internet, then you.
+    A place with a good moment goes to the judge with its best 2 or 3 library moments and gets **no internet search**; a
+    person whose places are all covered (a different moment for each) needs **no researcher**; the other researchers are
+    told "ALREADY IN YOUR LIBRARY" (what was researched about that person before, the sources and moments by mood, what is
+    gone, the places already covered) and search the web only for what is missing. What the researchers find is kept in the
+    library for every later video, with the people, characters and films and how they link (a character played by an
+    actor, in a film). A moment is chosen by the person and what is linked to them (other spellings, the actor, the
+    film), by words (with related words, Hinglish too: `data/library_words.txt`), by fit (the video's mood, close or wide,
+    long enough for the line, a scene from the film it names) and by what happened before: a moment used in one of your last
+    3 videos, or one a judge passed over before, moves down a little and says so on the judge's line; nothing is hidden.
+    The library only suggests: the judge looks at the pictures. When the judge turns a place's library moments down,
+    `python run.py broll <project> --turned-down` searches that place on the internet right away. Everything known about
+    a source is kept, used or not: `about` (what it is, its vibe, its quality) and `looked` (why a candidate was passed
+    over). A source gone from the internet with nothing left on this computer is never offered; its place gets the normal
+    search and the source that replaces it is recorded (`replaced_by`): the gap phase 2 left is closed.
+    `python run.py broll <project> --research --dry` lists all of it with no helper and no download. `"library_first":
+    false` gives the research exactly as before.
+  - **Checked.** 45 new tests (a made-up Ramayan library; no internet, no real library): subjects and links, kept answers,
+    the words and related words, the ranking and its history, whole-word and kind-of-subject names, the places and people
+    covered, the researchers' input with and without the setting, the library-only search (with the internet patched to
+    fail), a turned-down place searched at once, the judges' notes, a gone source replaced. **Real check, dry, on a copy of
+    your library database and a copy of the test video's plan** (`output/fresh-test-010/`, deleted; your library untouched;
+    no downloads, no judges): of 63 plan items, 41 want footage. **17 of 41 places get a library moment; 8 of 28 people
+    skip the web research; researcher helpers 10 before, 7 now; internet searches planned (at most) 318 before, 213 now.**
+    The library holds these sources because they were found for this very video, so these numbers are the best case for a
+    new video of the same people, not a typical one. **By eye** (descriptions, not pictures) I read all 17: **13 right, 4
+    wrong** (a funny scared shot of one person that is only a stare; a "close shot of her face" that is a school room; a
+    shared character name (two actresses played her) with a shot of boots; a "cool moment" of one person that is a pair).
+    The first version found 25 places and 10 wrong (a black tank top taken for "Black Widow", the other Thor taken for
+    "Mighty Thor", another actress's character, a scene of a different film, a crowd): the five rules in spec.md,
+    "Changes while building", fixed those, not numbers tuned to this video. The judge's picks were not run (that is Claude's
+    time); the 4 wrong ones would reach a judge, who looks at pictures.
+  - **What came out different:** spec.md, "Changes while building", phase 3.
+  - **What to watch:** (1) the first real `broll --research` on a new video: read its lines ("the library covers every
+    place of N subject(s)") and `--dry` first if you want to see the list; (2) after the judges, run `broll <project>
+    --turned-down` (`--place` reminds you): a place the library could not fill must get its normal search; (3) a person
+    covered by the library gets no researcher, so no new fan edits for them: say "research everyone" (`"library_first":
+    false`) when you want fresh material; (4) two actresses of one character (Jean Grey): the library can't tell their shots
+    apart by the words, the judge does.
