@@ -1,6 +1,17 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **The researchers' links checked at once** (vision 009, idea 4, `research.check_links`). Right after `broll <project>
+  --research --check` finds no problem, every link of every answer is looked at together, 4 at a time, nothing
+  downloaded: a video site's page gives its title, channel, length and height (`assets.video_info`, kept in the
+  library, so `given_sources` asks nothing more during the search); a GIF page, a post on X or GIPHY gets one plain
+  request (`assets.page_status`). A link the site itself calls gone (removed, private, unavailable, as
+  `library_files.classify` decides; a page's 404 or 410) is dropped from its subject's links (kept under
+  `"dropped_links"` with the site's words) and marked gone in the library, so no later video asks again; a network
+  error, a 401/403 or anything unclear never drops one. An hour or more, or long for its kind (a "scene" of 20
+  minutes, a fan edit of 30, a GIF of 5), is named as a big download (warn, never block). A link the library already
+  knows is not asked again. One look at a page now waits 60 s at most (was 300 s inside the search). Settings
+  `"check_links": false` = as before. Tests: `tests/test_faster_edit.py`.
 - **3 B-roll downloads at a time** (vision 009, idea 6, `editkaro/downloads.py`). The search, the judges and `--place`
   still ask for each file one by one; just before each such loop the same files are fetched together with the very
   same functions (so the library's cases A-E, the same-video check and "gone" all stay), and each result is kept for

@@ -479,6 +479,125 @@ def check(pdir, quiet=False):
     return problems, notes
 
 
+LINK_CHECK_AT_ONCE = 4        # 2.1.0 (vision 009): links looked at together right after --research --check
+LONG_S = 3600                 # a link this long (or longer) is named: a big download for its small copy
+KIND_LONG_S = {'scene': 1200, 'fan_edit': 1800, 'gif': 300}   # ... or this long for its kind (a "scene" of 3 hours)
+GONE_CODES = (404, 410)       # a page link's own words for "gone"
+
+
+def _hm(sec):
+    sec = int(round(sec))
+    return f'{sec // 3600} h {sec % 3600 // 60} min' if sec >= 3600 else f'{sec // 60} min'
+
+
+def check_links(pdir, quiet=False):
+    """2.1.0 (vision 009, idea 4): every link of the researchers' answers looked at once, LINK_CHECK_AT_ONCE at a time,
+    nothing downloaded: a video site's page (title, channel, length, height: kept in the library, so the search asks no
+    more), any other link one plain request. Dead (the site's own words: removed, private, unavailable, a page's 404):
+    dropped from its subject's links (kept under "dropped_links" with why) and marked gone in the library. A network
+    error is never dead. Long (an hour or more, or long for its kind): kept, and named. A link the library knows already
+    is not asked again. -> the lines to show (also printed). settings "check_links": false: nothing (as before)."""
+    import time
+    from . import assets, downloads, library_files as lf
+    if not settings().get('check_links', True):
+        return []
+    files = [f for f in sorted(rdir(pdir).glob('research-*.json'))]
+    answers = {f: load_json(f, {}) or {} for f in files}
+    urls = {}
+    for d in answers.values():
+        for s in d.get('subjects') or []:
+            for ln in s.get('links') or []:
+                url = str((ln or {}).get('url') or '')
+                if re.match(r'^https?://', url):
+                    urls.setdefault(url, ln.get('kind'))
+    if not urls:
+        return []
+    verdict, jobs, info_of = {}, [], {}             # url -> ('dead', why) | ('ok', record) ; the jobs to run
+    for url in urls:
+        kind, key = assets.link_kind(url)
+        if kind in ('youtube', 'dailymotion', 'archive'):
+            site = assets.SITE_NAMES[kind]
+            aid = f'{site}:{key}'
+            st, why, _checked, _rep = lf.status(aid)
+            if st == 'gone' and lf.skip_gone(aid):
+                verdict[url] = ('dead', why or 'gone')
+                continue
+            rec = assets.asset(aid)
+            if rec.get('title') and rec.get('height') and rec.get('duration'):
+                verdict[url] = ('ok', rec)
+                continue
+            j = downloads.job(assets.video_info, site, key)
+            info_of[url] = (j['key'], aid, kind, site, key)
+            jobs.append(j)
+        elif kind in ('picture', 'video'):
+            continue                                # (a picture is fetched by itself; another page's video by yt-dlp later)
+        else:                                       # GIPHY, a GIF page, a post on X, a GIF's own file
+            j = downloads.job(assets.page_status, url)
+            info_of[url] = (j['key'], None, kind, None, None)
+            jobs.append(j)
+    t0 = time.monotonic()
+    got = downloads.fetch_many(jobs, LINK_CHECK_AT_ONCE, quiet=quiet, keep=False) if jobs else {}
+    for url, (k, aid, kind, site, key) in info_of.items():
+        res = got.get(k)
+        if aid is None:                             # a page: its status code
+            if res in GONE_CODES:
+                verdict[url] = ('dead', f'the page answered {res}')
+            continue
+        if res is None:
+            continue
+        if res.get('title') is not None:
+            rec = assets.remember(aid, source=kind, url=assets.source_url(site, key), title=res['title'],
+                                  channel=res['channel'], height=res['height'],
+                                  **({'duration': res['duration']} if res.get('duration') else {}))
+            lf.mark_ok(aid)
+            verdict[url] = ('ok', rec)
+            continue
+        why_kind, why = lf.classify(res.get('error') or '')
+        if why_kind == 'gone':
+            assets.remember(aid, source=kind, url=assets.source_url(site, key))
+            lf.mark_gone(aid, why)
+            verdict[url] = ('dead', why)
+    lines, dropped, long_ = [], 0, 0
+    for f, d in answers.items():
+        changed = False
+        for s in d.get('subjects') or []:
+            keep = []
+            for ln in s.get('links') or []:
+                url = str((ln or {}).get('url') or '')
+                v = verdict.get(url)
+                if v and v[0] == 'dead':
+                    s.setdefault('dropped_links', []).append({**ln, 'why': v[1]})
+                    lines.append(f"dropped: {url} ({v[1]}) [{s.get('key')}]")
+                    dropped += 1
+                    changed = True
+                    continue
+                keep.append(ln)
+                rec = v[1] if v else {}
+                dur = rec.get('duration') if isinstance(rec, dict) else None
+                if isinstance(dur, (int, float)):
+                    limit = KIND_LONG_S.get(ln.get('kind'))
+                    title = rec.get('title') or url
+                    if dur >= LONG_S:
+                        lines.append(f'long: {title[:70]} ({_hm(dur)}): a big download for its small copy '
+                                     f"[{s.get('key')}]")
+                        long_ += 1
+                    elif limit and dur >= limit:
+                        lines.append(f"long for a {ln.get('kind')}: {title[:70]} ({_hm(dur)}): is it the right link? "
+                                     f"[{s.get('key')}]")
+                        long_ += 1
+            if changed:
+                s['links'] = keep
+        if changed:
+            save_json(f, d)
+    head = (f'-> links: {len(urls)} looked at ({len(jobs)} asked, {LINK_CHECK_AT_ONCE} at a time, '
+            f'{time.monotonic() - t0:.0f} s): {dropped} dropped, {long_} long')
+    if not quiet:
+        print(head, flush=True)
+        for ln in lines:
+            print('   NOTE ' + ln, flush=True)
+    return [head] + lines
+
+
 def extras(pdir):
     """{item id: {'subject', 'stamp', 'fan_search', 'gif_search', 'look_for'}} from the researchers' answers."""
     out = {}

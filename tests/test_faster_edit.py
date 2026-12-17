@@ -374,5 +374,120 @@ class TheLoopsFindTheirDownloadsReady(PoolBase):
         self.assertEqual(sorted(f[0] for f in fetched), ['Ram0AbC', 'Ram1AbC', 'Ram2AbC'])   # each once
 
 
+class LinksCheckedAtOnce(PoolBase):
+    """Idea 4: right after --research --check, every researcher's link looked at together (no download): a dead one
+    dropped and marked gone, a network error kept, a long one named, what was learned kept; check_links: false = as
+    before. Stand-in answers only (no internet)."""
+
+    ANSWERS = {
+        'hanumanLeap': (0, 'Hanuman leap scene\tRamayan Official\t1080\t95', ''),
+        'ravanLaughs': (1, '', 'ERROR: [youtube] ravanLaughs: Video unavailable. This video has been removed by the uploader'),
+        'sitaSwayam1': (1, '', 'ERROR: [youtube] sitaSwayam1: Unable to download webpage: <urlopen error timed out>'),
+        'ramBreaksBw': (0, 'Ram all scenes\tA fan\t720\t7800', ''),
+        'lankaBurns1': (0, 'Lanka burns\tA fan\t1080\t1500', ''),
+    }
+    PAGES = {'https://tenor.com/view/hanuman-gif-111': 404, 'https://www.tumblr.com/ramfan/77': 403}
+
+    def setUp(self):
+        super().setUp()
+        from editkaro import library_files as lf
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.lib = self.root / 'lib'
+        self.lib.mkdir()
+        self.asked = []
+
+        def ytdlp(*args, timeout=900):
+            vid = re.search(r'v=([\w-]{11})', args[-1]).group(1)
+            self.asked.append(vid)
+            code, out, err = self.ANSWERS[vid]
+            return SimpleNamespace(returncode=code, stdout=out, stderr=err)
+
+        def page_status(url, timeout=20):
+            self.asked.append(url)
+            return self.PAGES[url]
+        for p in (mock.patch.object(assets, 'library', lambda: self.lib), mock.patch.object(assets, 'CACHE', self.root),
+                  mock.patch.object(library, 'settings', lambda: {}), mock.patch.object(lf, 'settings', lambda: {}),
+                  mock.patch.object(assets, 'ytdlp', ytdlp), mock.patch.object(assets, 'page_status', page_status)):
+            p.start()
+            self.patches.append(p)
+        self.pdir = self.project('ramayan-review', [
+            {'key': 'hanuman', 'links': [{'url': 'https://youtu.be/hanumanLeap', 'kind': 'scene', 'for': ['P1']},
+                                         {'url': 'https://www.youtube.com/watch?v=ravanLaughs', 'kind': 'scene'},
+                                         {'url': 'https://tenor.com/view/hanuman-gif-111', 'kind': 'gif'},
+                                         {'url': 'https://www.tumblr.com/ramfan/77', 'kind': 'gif'}]},
+            {'key': 'ram', 'links': [{'url': 'https://youtu.be/sitaSwayam1', 'kind': 'scene'},
+                                     {'url': 'https://youtu.be/ramBreaksBw', 'kind': 'compilation'},
+                                     {'url': 'https://youtu.be/lankaBurns1', 'kind': 'scene'}]}])
+
+    def tearDown(self):
+        super().tearDown()
+        self.tmp.cleanup()
+
+    def project(self, name, subjects):
+        pdir = self.root / name
+        (pdir / 'broll' / 'research').mkdir(parents=True)
+        (pdir / 'broll' / 'research' / 'research-01.json').write_text(json.dumps({'subjects': subjects}), encoding='utf-8')
+        return pdir
+
+    def answer(self, pdir=None):
+        return json.loads(((pdir or self.pdir) / 'broll' / 'research' / 'research-01.json').read_text(encoding='utf-8'))
+
+    def check(self, pdir=None):
+        from editkaro import research
+        with mock.patch('builtins.print'):
+            return research.check_links(pdir or self.pdir)
+
+    def test_dead_dropped_network_kept_long_named(self):
+        from editkaro import library_files as lf
+        lines = self.check()
+        subs = {s['key']: s for s in self.answer()['subjects']}
+        self.assertEqual([ln['url'] for ln in subs['hanuman']['links']],
+                         ['https://youtu.be/hanumanLeap', 'https://www.tumblr.com/ramfan/77'])    # a 403 is not gone
+        self.assertEqual([(d['url'], d['why']) for d in subs['hanuman']['dropped_links']],
+                         [('https://www.youtube.com/watch?v=ravanLaughs',
+                           'ravanLaughs: Video unavailable. This video has been removed by the uploader'),
+                          ('https://tenor.com/view/hanuman-gif-111', 'the page answered 404')])
+        self.assertEqual(len(subs['ram']['links']), 3)                # a network error never drops a link
+        self.assertEqual(lf.status('yt:ravanLaughs')[0], 'gone')
+        self.assertEqual(lf.status('yt:sitaSwayam1')[0], 'ok')
+        rec = assets.asset('yt:hanumanLeap')
+        self.assertEqual((rec['title'], rec['channel'], rec['height'], rec['duration']),
+                         ('Hanuman leap scene', 'Ramayan Official', 1080, 95.0))
+        text = '\n'.join(lines)
+        self.assertIn('long: Ram all scenes (2 h 10 min)', text)
+        self.assertIn('long for a scene: Lanka burns (25 min)', text)
+        self.assertIn('2 dropped, 2 long', lines[0])
+
+    def test_what_was_learned_is_not_asked_again(self):
+        self.check()
+        self.asked.clear()
+        self.check()
+        self.assertEqual(sorted(self.asked), ['https://www.tumblr.com/ramfan/77', 'sitaSwayam1'])
+        self.asked.clear()                                           # another video, the same dead link: no question
+        other = self.project('ramayan-songs', [{'key': 'ravan', 'links': [
+            {'url': 'https://youtu.be/ravanLaughs', 'kind': 'scene'}, {'url': 'https://youtu.be/hanumanLeap', 'kind': 'scene'}]}])
+        self.check(other)
+        self.assertEqual(self.asked, [])
+        self.assertEqual([ln['url'] for ln in self.answer(other)['subjects'][0]['links']], ['https://youtu.be/hanumanLeap'])
+
+    def test_given_sources_needs_no_look_of_its_own_after_the_check(self):
+        self.check()
+        self.asked.clear()
+        with mock.patch.object(assets, 'search_copy', lambda *a, **k: None), mock.patch('builtins.print'):
+            assets.given_sources(['https://youtu.be/hanumanLeap'], [], found=True)
+        self.assertEqual(self.asked, [])
+
+    def test_off_in_the_settings_changes_nothing(self):
+        before = self.answer()
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Path(d) / 'settings.json'
+            cfg.write_text(json.dumps({'check_links': False}), encoding='utf-8')
+            with mock.patch.dict(os.environ, {'EDITKARO_SETTINGS': str(cfg)}):
+                self.assertEqual(self.check(), [])
+        self.assertEqual(self.answer(), before)
+        self.assertEqual(self.asked, [])
+
+
 if __name__ == '__main__':
     unittest.main()

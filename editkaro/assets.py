@@ -643,7 +643,7 @@ def height_of(path):
         return None
 
 
-INFO_TIMEOUT = 120           # seconds for one look at a video's page (no download)
+INFO_TIMEOUT = 60            # seconds for one look at a video's page (no download)
 
 
 def video_info(site, key):
@@ -664,6 +664,20 @@ def video_info(site, key):
         dur = None
     return {'title': parts[0], 'channel': parts[1], 'height': int(parts[2]) if parts[2].isdigit() else None,
             'duration': dur}
+
+
+def page_status(url, timeout=20):
+    """2.1.0 (vision 009): one plain request for a page link (a GIF page, a post on X, a picture) -> (the status code,
+    or None when the network failed). Only 404 and 410 say the page is gone; 401 / 403 often mean "no programs"."""
+    req = urllib.request.Request(url, headers={'User-Agent': PAGE_UA})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(1)
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return None
 
 
 def link_jobs(links, ix=None):

@@ -83,7 +83,11 @@ matter is your instructions. Input: <path>". Then:
 python run.py broll <project> --research --check
 ```
 until it prints no PROBLEM (fix the JSON: a search page instead of a video, a place of another subject). `--research
---again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself).
+--again` writes new inputs (after a new plan; an unchanged input keeps its answer by itself). 2.1.0 (vision 009): with no
+PROBLEM left it looks at every link at once (4 at a time, no download; settings `"check_links": false` = as before): a
+link the site calls gone is dropped from its subject (kept under `"dropped_links"` with why, marked gone in the
+library), a very long one is named (`NOTE long: ...`: a big download for its small copy; replace it in the JSON when a
+shorter one shows the same); what it learns is kept, so the search asks nothing more about it.
 
 **Searches remembered (2.1.0, vision 011 phase 5; settings `"search_memory": false` = nothing remembered).** Every B-roll
 search is a row in the library (`queries`: words, site, step, results, how many titles named everyone, kept, which

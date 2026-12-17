@@ -701,7 +701,11 @@ already knows of it. One `editkaro-broll-researcher` helper per file (with web s
    "not_found": "", "notes": ""}]}
 ```
 `broll --research --check` names any problem (a search page instead of a video, a place of another subject, too many
-links). The search then builds each subject's **pool** (sources mapped for an earlier video, the researcher's links,
+links). With none left (2.1.0, vision 009) it looks at every link together, 4 at a time and nothing downloaded: a video
+site's page gives its title, channel, length and height (kept in the library: the search asks no more); any other link
+gets one plain request. A link the site itself calls gone (removed, private, unavailable; a page's 404) is dropped from
+its subject (`"dropped_links"` with why) and marked gone in the library; a network error never drops one; an hour or
+more (or a "scene" of 20 minutes) is named as a big download. Settings `"check_links": false` = as before. The search then builds each subject's **pool** (sources mapped for an earlier video, the researcher's links,
 its YouTube searches; at most 6 new sources for `variety`, 3 for `exact`, 2 for `brief`) and searches it for every
 place of the subject, next to the official videos. Every pool source gets a **map** (in the asset library: `{"by",
 "made", "stretches": [{"a", "b", "who", "what", "mood", "shot", "bad"}]}`; until 2.1.0 `<source folder>/map.json`,

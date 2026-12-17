@@ -147,6 +147,8 @@ DEFAULT_SETTINGS = {
                                  # ["youtube"] = as before 2.1.0
     'gif_hunt': True,            # a place still empty gets the researchers' web search for GIF pages (broll --hunt)
     'gif_hunt_max': 10,          # ... at most this many web searches in a video (2 a place)
+    'check_links': True,         # 2.1.0 (vision 009): the researchers' links looked at together after --research --check
+                                 # (4 at a time, no download): a dead one dropped, a very long one named; false: as before
     'downloads_at_once': 3,      # 2.1.0 (vision 009): B-roll downloads run this many at a time (the 360p copies, the pieces,
                                  # the GIFs); back to one at a time when YouTube says "too many requests"; 1 = as before
     'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed

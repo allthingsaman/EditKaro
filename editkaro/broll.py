@@ -2900,6 +2900,8 @@ def main():
             libraryfirst.dry_run(pdir)
         elif a.check:
             problems, _ = research.check(pdir)
+            if not problems:
+                research.check_links(pdir)                 # 2.1.0 (vision 009): every link looked at once, the dead dropped
             if not problems and libraryfirst.on():
                 libraryfirst.record_subjects(pdir)         # 2.1.0 (010 phase 3): the answers kept for every later video
                 kept = libraryfirst.keep_answers(pdir)
