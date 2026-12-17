@@ -494,7 +494,7 @@ So the library never stops a search that is needed. It only skips the searches w
 
 | 4. Each video's story | `uses` with where, which line, why and layout; `use_events` from the storyboard answers, `learn --asked`, the critic and `learn` after export; `library --history <name>`; the patterns as hints | broll.py ~2118, learn.py, critic.py, storyboard.py | about 1 h | medium | phases 1-3 | a hint read as a rule (it is shown as "you did this before", never followed blindly) | made-up project histories; a pattern needs 3 or more of the same change |
 
-| 5. Search by meaning (**your separate yes**) | indic-e5-small (ONNX, about 50-200 MB once), vectors for every moment, Reciprocal Rank Fusion with the words | onnxruntime, tokenizers, numpy (installed) | about 1 h | medium | phases 1-3; the download | it finds no more than the words do: measure first. It is kept only if 30 made-up requests find more right moments than words alone | the 30 requests' results, words alone against words and meaning |
+| 5. Search by meaning (**your separate yes**: given 17 Dec 2026) | indic-e5-small (ONNX, about 50-200 MB once), vectors for every moment, Reciprocal Rank Fusion with the words | onnxruntime, tokenizers, numpy (installed) | about 1 h | medium | phases 1-3; the download | it finds no more than the words do: measure first. It is kept only if 30 made-up requests find more right moments than words alone | the 30 requests' results, words alone against words and meaning |
 
 
 
