@@ -134,3 +134,41 @@ search's titles leave empty; `"research": "when_needed"`; measured with `--resea
   words drop it. 1: a still reused when it shouldn't be shows him an old picture: the signature takes everything drawn.
 
 ## Changes while building
+
+Built 17 Dec 2026 on `develop`, in the planned order 2, 3, 6, 4, 1, one commit each.
+
+- **2:** the caption check (`run.py captions`) moved before the final storyboard too, with `export`, `qa` and
+  `qa --listen`, so every automatic check has run when he sees the page.
+- **6:**
+  - The helper lives in its own file, `editkaro/downloads.py` (`fetch_many`, `prefetch`, `ready`), not in
+    `assets.py`.
+  - A fetched-ahead result is not found "on disk (case A)" alone: each function (`search_copy`, `piece`,
+    `link_video`, `giphy_file`, `_keep_gif`, `video_info`, `web_media`) first asks `downloads.ready()` for the result
+    of the same call (the same arguments, defaults included). So a download that failed in the pool is not tried
+    again in the loop, and a stub in a test is called exactly as before.
+  - `_video_sources` runs every search of a round first and then the downloads, in the same order as before.
+  - Each worker opens the library's database for itself (WAL, built for 010); nothing moved to the main thread.
+  - The tests run one at a time unless a test turns the pool on (`EDITKARO_DOWNLOADS=one` in the test runner), so
+    the older tests that stub one function stay as they were.
+  - Two downloads of one video never run at once (a "group" per video: its jobs run one after another).
+- **4:**
+  - The check runs in `broll --research --check` after `research.check()` finds no problem (`research.check_links`),
+    not inside `research.check()`, so `check()` stays a quick look at the files.
+  - A page link (a GIF page, X, Tumblr) is dead only on 404 or 410; a 401/403 or anything else keeps it. Links of the
+    kind "picture" or "video" (a file) are not looked at: the search fetches them as before.
+  - A dropped link is kept in its answer under `"dropped_links"` with the site's words, not deleted.
+  - "Long" has a limit per kind: 60 min for anything, 20 min for a "scene", 30 min for a fan edit, 5 min for a GIF.
+  - One look at a page waits 60 s at most (`assets.INFO_TIMEOUT`; was 300 s inside `given_sources`).
+- **1:**
+  - Measured on a copy of the test video's files (`output/ft-measure-009`, deleted after) with a copy of the
+    library's database and the internet blocked. 29 of its B-roll files had been deleted by an earlier clean-up:
+    grey stand-ins of the same length and size took their place (the timing does not depend on what a picture shows).
+  - The second run (the cost of a small change): `broll --place` 3.3 s, `polish --build` 107.7 s, `storyboard` 48.7 s
+    (2 min 40 s together, so not dropped). Only `polish --build` was over a minute, and not because of the music bed
+    the plan guessed: 98 of its 108 s were the 3 hand effects (hearts, love, heartbeat) drawn again every build, 341
+    4K pictures and their ProRes file. The held last frame took 7.6 s more.
+  - So the effects (`effects.render`, `made.json` in the effect's folder; its fingerprint takes the kind, size, frame
+    rate, place, length, zoom and the drawing code itself) and the held last frame (`polish.hold_clip`,
+    `hold.json`) are kept from the last build when nothing they depend on changed, as the graphics already were. The
+    storyboard (under a minute) and `--place` were left as they are.
+  - `"rebuild_all": true` also makes the graphics draw again (it skips their `made.json` and `cut.json` too).

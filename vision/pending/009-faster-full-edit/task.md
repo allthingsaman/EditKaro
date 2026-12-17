@@ -64,3 +64,43 @@ For each idea you approve:
 - Searches on several sites at the same moment (only downloads run together here).
 
 ## Result
+
+Built 17 Dec 2026 on `develop`, one commit per idea: idea 2 `d1220cd`, idea 3 `b321f36`, idea 6 `68d0e95`, idea 4
+`caf5f0a`, idea 1 `4537565`. Idea 5 was dropped (your answer), nothing built for it.
+
+- **2. The checks before you see it.** In a full edit, `export`, `qa`, `qa --listen` and the caption check now run
+  before the final storyboard; a problem they find is fixed before the page reaches you. After your yes, `qa` runs
+  again only if your answers changed the edit; "looks good" goes straight to Resolve. (The full-edit, storyboard and
+  edit-video skills.)
+- **3. Only this video's files during an edit.** A bug or a missing piece in EditKaro found while editing becomes a
+  line in `output/<project>/later.md`, with one line to you; it is offered as a vision task at the wrap-up. Only when
+  the edit can't go on does Claude ask "fix it now (about N minutes) or go around it?". (The full-edit, storyboard,
+  edit-video and studio skills.)
+- **6. 3 downloads at a time.** The search copies, the pieces for the edit, the GIFs and the other video sites are
+  fetched 3 at a time just before each loop that used to fetch them one by one; the choices are the same as before.
+  When YouTube says "too many requests" or asks for its sign-in check, everything goes back to one at a time and waits
+  1, then 2, then 5 minutes. `"downloads_at_once": 1` = as before.
+- **4. Your researchers' links checked at once.** Right after `broll --research --check`, every link is looked at, 4
+  at a time, nothing downloaded: a link the site calls gone is dropped (kept under `"dropped_links"` with the site's
+  words, and the library remembers it); a network error never drops one; a very long video is named. `"check_links":
+  false` = as before.
+- **1. Redo only what changed.** Measured on a copy of the test video's files (no download; your edit untouched; the
+  copy deleted after). The second run, which is what a small change costs:
+
+  | Step | Before | After |
+  |---|---|---|
+  | `broll --place` | 3.3 s | 3.3 s |
+  | `polish --build` | 107.7 s | 3.0 s |
+  | `storyboard` | 48.7 s | 48.5 s |
+  | Together | 2 min 40 s | 55 s |
+
+  Almost all of the build was the hand effects (hearts, love, heartbeat) drawn again every time. Now an effect and the
+  held last frame are kept when nothing about them changed; changing one effect costs about 30 s. `"rebuild_all":
+  true` = everything drawn again.
+- **What came out different from the plan:** the slow part of the build was the effects, not the music bed the plan
+  guessed; the storyboard was under a minute, so it was left as it is. The caption check moved before the storyboard
+  too. Details: spec.md, "Changes while building".
+- **Waiting:** the download timing for 4 and 6 (about 20 public clips, a few hundred MB, before and after) is done
+  only with your go-ahead.
+- Tests: `tests/test_faster_edit.py` (30 tests) and the end-to-end test (a polish build twice). `python run.py test
+  --full`: 965 tests OK (17 Dec).
