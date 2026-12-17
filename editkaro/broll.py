@@ -968,16 +968,34 @@ def gif_query(item):
     return ' '.join(re.sub(r'[^\w\s\'-]', ' ', q).split()) or None
 
 
-def gif_candidates(item, texts, dur, tried):
-    """1.2.0, the ladder's GIF step (the owner: "if you can't find a video on YouTube, search a high quality GIF"):
-    GIPHY's GIFs for the item, as looped clips, best first by how well their middle frame matches. [] without a
-    GIPHY key (keys.json "giphy")."""
-    from . import assets, moments
-    q = gif_query(item)
-    if not q or not assets.key_list('giphy'):
-        return []
-    got = assets.giphy(q, GIF_COUNT)
-    tried.append({'source': 'giphy', 'query': q, 'results': len(got)})
+def tumblr_tags(item):
+    """2.1.0 (vision 012 phase 2): the tags to try on Tumblr, as fans write them (a tag is one exact phrase, so the long
+    one first, then the character, the actor, the film): at most 3."""
+    ch, actor = who_of(item)
+    subj = item.get('subject') or {}
+    film = subj.get('title') if subj.get('type') in ('reviewed_film', 'referenced_film') else None
+    tags = []
+    for t in (gif_query(item), ch, actor, film):
+        t = ' '.join(re.sub(r"[^\w\s'-]", ' ', str(t or '')).lower().split())
+        if t and t not in tags:
+            tags.append(t)
+    return tags[:3]
+
+
+_NO_KEY_TOLD = set()
+
+
+def _no_key_line(name):
+    """One line, once, saying how to add a missing key (a source without its key is skipped)."""
+    if name not in _NO_KEY_TOLD:
+        _NO_KEY_TOLD.add(name)
+        print(f'   (no "{name}" key in keys.json: that GIF source is skipped; how to get one: docs/installation.md)', flush=True)
+
+
+def _gif_score(item, texts, dur, got, source):
+    """GIFs ({id, file (an MP4), title, official, ...}) as the judge's candidates, best first by how well their middle
+    frame matches the words."""
+    from . import moments
     imgs = []
     for g in got:
         img = _still_frame(Path(g['file']))
@@ -988,8 +1006,37 @@ def gif_candidates(item, texts, dur, tried):
         length = _length(im['video'])
         out.append({'asset': im['id'], 'title': im['title'], 'official': im['official'], 'video': im['video'],
                     'in': 0.0, 'out': round(min(dur, length), 3), 'shot': [0.0, round(length, 3)], 'at': 0.0,
-                    'score': sc, 'z': z, 'gif': True, 'q': {'height': im.get('height')}})
+                    'score': sc, 'z': z, 'gif': True, 'q': {'height': im.get('height')},
+                    **({'site': im['site']} if im.get('site') else {}), **({'fan': True} if im.get('fan') else {}), **({'found': True} if im.get('found') else {})})
     return out
+
+
+def gif_candidates(item, texts, dur, tried, source='giphy'):
+    """1.2.0, the ladder's GIF step (the owner: "if you can't find a video on YouTube, search a high quality GIF"):
+    the item's GIFs from one source ("giphy", "tumblr" or "klipy", 2.1.0), as looped clips, best first by how well
+    their middle frame matches. [] without that source's key (keys.json), or when it has nothing."""
+    from . import assets
+    q = gif_query(item)
+    if not q:
+        return []
+    if not assets.key_list(source):
+        _no_key_line(source)
+        return []
+    if source == 'tumblr':
+        got = []
+        for tag in tumblr_tags(item):
+            more = [g for g in assets.tumblr(tag, GIF_COUNT - len(got)) if g['id'] not in {x['id'] for x in got}]
+            tried.append({'source': 'tumblr', 'query': tag, 'results': len(more)})
+            got += more
+            if len(got) >= GIF_COUNT:
+                break
+    elif source == 'klipy':
+        got = assets.klipy(q, GIF_COUNT)
+        tried.append({'source': 'klipy', 'query': q, 'results': len(got)})
+    else:
+        got = assets.giphy(q, GIF_COUNT)
+        tried.append({'source': 'giphy', 'query': q, 'results': len(got)})
+    return _gif_score(item, texts, dur, got, source)
 
 
 SHORT_PLACE_S = 5.0        # 2.1.0: a place this short or shorter tries GIFs beside the videos
@@ -1008,12 +1055,32 @@ def gifs_alongside(item, dur, need=None):
     return kind == 'mood' or (not kind and item.get('clip_kind') == 'vibe') or dur <= SHORT_PLACE_S
 
 
+GIF_SOURCES = ('giphy', 'tumblr', 'klipy', 'hunt')      # 2.1.0 (vision 012 phase 2): the sources, in the default order
+GIF_ENOUGH = 4                                           # good GIFs (a match above average) that stop the next source
+
+
+def gif_sources():
+    """The GIF sources in the owner's order (settings "broll_gif_sources", default giphy, tumblr, klipy, hunt); a name
+    that is not a source is ignored. ["giphy"] is the order before 2.1.0."""
+    want = settings().get('broll_gif_sources')
+    want = [str(x).strip().lower() for x in want] if isinstance(want, list) else list(GIF_SOURCES)
+    return [x for x in dict.fromkeys(want) if x in GIF_SOURCES]
+
+
 def other_kind_of_source(item, texts, dur, tried, need=None):
     """The search steps' last step: another kind of source, for a place the videos did not fill (the owner: "if you
-    can't find a video on YouTube, search a high quality GIF"). GIPHY's GIFs today; vision 012 plugs the other GIF
-    sources and the other video sites in here (one list of sources, each stopping early when the judge's sheet has
-    enough good candidates). -> candidates."""
-    return gif_candidates(item, texts, dur, tried)
+    can't find a video on YouTube, search a high quality GIF"). The GIF sources in `broll_gif_sources` order: GIPHY,
+    Tumblr's fan GIFs, KLIPY (each with its key); each stops the next when the sheet already has GIF_ENOUGH good GIFs.
+    "hunt" (the researchers' web search for GIF pages) is a step of its own after the search: `broll --hunt`
+    (editkaro/gifhunt.py). Other video sites plug in here in phase 3. -> candidates, best first."""
+    out = []
+    for src in gif_sources():
+        if src == 'hunt':
+            break
+        out += gif_candidates(item, texts, dur, tried, source=src)
+        if sum(1 for c in out if c['z'] > 0) >= GIF_ENOUGH:
+            break
+    return sorted(out, key=lambda c: -c['z']) if len(out) > 1 else out
 
 
 def _length(path):
@@ -1323,7 +1390,7 @@ def whole_sources(pdir, finds, pools, subs, answers):
                     or (saved.get(key) or {}).get('pictures') or []}
         ws = []
         for v in videos:
-            if v.get('gif') or str(v['asset']).startswith('giphy:'):
+            if v.get('gif') or str(v['asset']).startswith(('giphy:', 'tumblr:', 'klipy:')):
                 continue
             w = reg.setdefault(v['asset'], f'W{len(reg) + 1}')
             n = research.source_length(v)
@@ -2435,7 +2502,7 @@ def film_name(item):
 def _fan(c):
     """A fan-made source (fan art, a fan edit, a concept or AI picture), by its title."""
     from .assets import FAN_MADE
-    return not c.get('official') and bool(FAN_MADE.search(c.get('title') or ''))
+    return not c.get('official') and (bool(c.get('fan')) or bool(FAN_MADE.search(c.get('title') or '')))
 
 
 def credit_kind(c, a_ix):
@@ -2453,9 +2520,9 @@ def credit_kind(c, a_ix):
 
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
-    if c.get('gif') or str(c.get('asset', '')).startswith('giphy:'):
+    if c.get('gif') or str(c.get('asset', '')).startswith(('giphy:', 'tumblr:', 'klipy:')):
         site = c.get('site') or 'GIPHY'
-        kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official"}'
+        kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official, fan-made" if _fan(c) else "NOT official"}'
     if c.get('given'):
         return f"THE OWNER'S OWN LINK ({kind})"
     return f'found by the researcher ({kind})' if c.get('found') else kind
@@ -2481,6 +2548,8 @@ def write_credits(pdir, credits):
                  f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
                  + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
                     else ' (a GIF on GIPHY, not official)' if c['asset'].startswith('giphy:')
+                    else ' (a fan-made GIF on Tumblr, not official)' if c['asset'].startswith('tumblr:')
+                    else ' (a GIF on KLIPY, not official)' if c['asset'].startswith('klipy:')
                     else ' (fan-made, not official)' if _fan(c) else ' (WARNING: not an official source)'))
     L += ['', '## For the video description', '']
     films = []                                          # the films by name, in the order they appear
@@ -2495,6 +2564,11 @@ def write_credits(pdir, credits):
         L.append('Pictures: ' + '; '.join(pics) + ' (Wikimedia Commons).')
     if any(c['asset'].startswith('giphy:') for c in credits):
         L.append('GIFs via GIPHY.')
+    if any(c['asset'].startswith('klipy:') for c in credits):
+        L.append('GIFs via KLIPY.')
+    blogs = sorted({c.get('author') for c in credits if c['asset'].startswith('tumblr:') and c.get('author')})
+    if blogs:
+        L.append('GIFs from Tumblr blogs: ' + ', '.join(blogs) + '.')
     (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -2607,6 +2681,9 @@ def main():
                          'storyboard before B-roll')
     ap.add_argument('--steps', action='store_true',
                     help='2.1.0: no search: every place\'s need (who, doing what, where) and the search steps it would take')
+    ap.add_argument('--hunt', action='store_true',
+                    help='2.1.0: the GIF hunt for places still empty: the helpers\' inputs (with --check: check their '
+                         'answers; with answers there: fetch the pages and add the GIFs)')
     ap.add_argument('--anyway', action='store_true',
                     help='2.1.0: search (or research) before the storyboard before B-roll got his yes')
     a = ap.parse_args()
@@ -2616,7 +2693,7 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    searching = not (a.plan or a.check or a.place or a.look or a.sketch or a.steps) or (a.research and not a.check)
+    searching = not (a.plan or a.check or a.place or a.look or a.sketch or a.steps or a.hunt) or (a.research and not a.check)
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
         why = gate(pdir)
@@ -2628,6 +2705,9 @@ def main():
             research.check(pdir)
         else:
             research_inputs(pdir, again=a.again is not None)
+    elif a.hunt:
+        from . import gifhunt
+        gifhunt.check(pdir) if a.check else gifhunt.run(pdir)
     elif a.plan:
         plan_input(pdir)
     elif a.check:

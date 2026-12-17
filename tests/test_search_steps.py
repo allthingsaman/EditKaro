@@ -317,8 +317,10 @@ class InTheSearch(unittest.TestCase):
         self.assertLessEqual(len(asked), 6)
 
     def test_the_other_kind_of_source_is_one_place_to_plug_into(self):
-        with mock.patch.object(broll, 'gif_candidates', lambda *a, **k: ['a gif']):
-            self.assertEqual(broll.other_kind_of_source(WAR, [], 3.0, []), ['a gif'])
+        gif = {'asset': 'giphy:G1', 'z': 1.0}
+        with mock.patch.object(broll, 'gif_candidates', lambda *a, **k: [gif]), \
+                mock.patch.object(broll, 'settings', lambda: {'broll_gif_sources': ['giphy']}):
+            self.assertEqual(broll.other_kind_of_source(WAR, [], 3.0, []), [gif])
 
 
 class Findings(unittest.TestCase):

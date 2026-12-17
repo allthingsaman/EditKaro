@@ -713,11 +713,11 @@ def to_json():
 SPACE_KINDS = (('360p copies (to look through)', lambda p: p.name == 'search.mp4'),
                ('pieces (full quality, used)', lambda p: p.name.startswith('piece-')),
                ('fingerprints', lambda p: p.name in ('frames.json', 'frames.npy', 'map.json')),
-               ('GIFs', lambda p: p.parts[-2:-1] == ('giphy',)),
+               ('GIFs', lambda p: p.parts[-2:-1] in (('giphy',), ('tumblr',), ('klipy',))),
                ('videos from links', lambda p: p.name == 'video.mp4'),
                ('stock clips', lambda p: p.parts[-2:-1] == ('stock',)),
                ('pictures', lambda p: p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')))
-PLATFORMS = {'youtube': 'YouTube', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'x': 'X', 'web': 'web',
+PLATFORMS = {'youtube': 'YouTube', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web',
              'pexels': 'Pexels', 'pixabay': 'Pixabay'}
 
 

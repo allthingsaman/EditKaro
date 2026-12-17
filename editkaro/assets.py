@@ -1043,6 +1043,168 @@ def giphy(query, n=4):
     return out
 
 
+# ---------------------------------------------------------------- Tumblr and KLIPY (2.1.0, vision 012 phase 2)
+# Tumblr: its API reads public posts by tag with the owner's free key (keys.json "tumblr", the OAuth consumer key used as
+# api_key); fans post film and TV scenes there as sharp GIFs. Its post pages refuse programs, so the API is the way.
+# A post's credit is its blog; the GIFs are fan-made. KLIPY: Tenor's replacement (a free key, keys.json "klipy"); its
+# files come as MP4. Both: a key that is refused rests like the others. Their terms: credited, and not kept for ever
+# (the library forgets them after GIF_DAYS, as TMDB's are).
+
+GIF_DAYS = 30                # Tumblr's and KLIPY's terms: a result is not kept beyond use; the library forgets it after this
+TUMBLR_REST_S = 3600         # a key that is over its hourly limit rests this long (a refused key: a day)
+KLIPY_REST_S = 3600
+TUMBLR_API = 'https://api.tumblr.com/v2/tagged'
+KLIPY_API = 'https://api.klipy.com/api/v1/{key}/gifs/search'
+KLIPY_CUSTOMER = 'editkaro'
+
+
+def _gif_expires():
+    return (datetime.date.today() + datetime.timedelta(days=GIF_DAYS)).isoformat()
+
+
+def tumblr_media(post):
+    """The GIFs and clips one Tumblr post (as /v2/tagged gives it) shows: [(url, kind)] with kind 'gif' or 'video'.
+    New-style posts carry them in their HTML (an <img> ending .gif, a <video> / <source>, or a figure whose
+    data-npf is a Tumblr-hosted video); old-style ones in `photos` and `video_url`."""
+    import html as htmlmod
+    out = []
+
+    def add(u, kind):
+        if u and u.startswith('http') and (u, kind) not in out:
+            out.append((u, kind))
+    for ph in post.get('photos') or []:
+        u = ((ph or {}).get('original_size') or {}).get('url') or ''
+        if u.lower().split('?')[0].endswith('.gif'):
+            add(u, 'gif')
+    if post.get('video_url') and str(post['video_url']).lower().split('?')[0].endswith('.mp4'):
+        add(post['video_url'], 'video')
+    chunks = [post.get('body') or '', post.get('answer') or '', post.get('caption') or '']
+    chunks += [(t or {}).get('content_raw') or (t or {}).get('content') or '' for t in post.get('trail') or []]
+    for h in chunks:
+        if not isinstance(h, str):
+            continue
+        for m in re.finditer(r'<img\b[^>]*>', h, re.I):
+            tag = m.group(0)
+            for attr in ('data-orig-src', 'src'):
+                a = re.search(attr + r'="([^"]+)"', tag)
+                if a and a.group(1).lower().split('?')[0].endswith('.gif'):
+                    add(htmlmod.unescape(a.group(1)), 'gif')
+                    break
+        for m in re.finditer(r'<(?:video|source)\b[^>]*?src="([^"]+)"', h, re.I):
+            u = htmlmod.unescape(m.group(1))
+            if u.lower().split('?')[0].endswith('.mp4'):
+                add(u, 'video')
+        for m in re.finditer(r'data-npf="([^"]+)"', h):
+            try:
+                d = json.loads(htmlmod.unescape(m.group(1)))
+            except ValueError:
+                continue
+            if d.get('type') == 'video' and d.get('provider') == 'tumblr' and d.get('url'):
+                add(d['url'], 'video')
+    return out
+
+
+def _keep_gif(folder, name, src, kind='gif'):
+    """One GIF or clip fetched and kept as an MP4 looped like GIPHY's (the original is not kept) -> path, or None."""
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / f'{name}.mp4'
+    if f.exists():
+        return f
+    raw = folder / f'{name}.raw.{"gif" if kind == "gif" else "mp4"}'
+    try:
+        raw.write_bytes(_media_bytes(src))
+        gif_to_mp4(raw, f, loop_s=GIPHY_LOOP_S)
+    except Exception:
+        pass
+    raw.unlink(missing_ok=True)
+    return f if f.exists() and f.stat().st_size > 0 else None
+
+
+def _api_json(name, url_of, params_of, rest_s):
+    """One API search with the service's keys in order (a key over its limit rests, the next is tried) -> dict, or None."""
+    for k in keys_now(name):
+        try:
+            return json.loads(_get(url_of(k), params_of(k)))
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                rest_key(name, k, rest_s)
+            elif e.code in (401, 403):
+                rest_key(name, k, 24 * 3600)
+            else:
+                return None
+        except Exception:
+            return None
+    return None
+
+
+def tumblr(tag, n=4):
+    """Fan GIFs and clips for a tag on Tumblr: [{id, file, title, author, official, fan, height, url, site}], each kept as
+    an MP4 looped to at least GIPHY_LOOP_S seconds, at most n. [] without a key, or when Tumblr can't be reached."""
+    j = _api_json('tumblr', lambda k: TUMBLR_API, lambda k: {'tag': tag, 'api_key': k, 'limit': 20}, TUMBLR_REST_S)
+    out, seen = [], set()
+    for post in ((j or {}).get('response') or []):
+        if not isinstance(post, dict):
+            continue
+        for src, kind in tumblr_media(post):
+            if len(out) >= n:
+                return out
+            h = hashlib.sha1(src.encode('utf-8')).hexdigest()[:12]
+            if h in seen:
+                continue
+            seen.add(h)
+            f = _keep_gif(library() / 'tumblr', h, src, kind)
+            if not f:
+                continue
+            blog = post.get('blog_name') or (post.get('blog') or {}).get('name') or 'a Tumblr blog'
+            url = post.get('post_url') or ''
+            title = f"GIF on Tumblr: {(post.get('summary') or tag)[:80]} (by {blog})"
+            remember(f'tumblr:{h}', source='tumblr', url=url, title=title, author=blog, official=False, fan=True,
+                     height=height_of(f), file=str(f.relative_to(library())), expires=_gif_expires(),
+                     licence='a fan-made GIF on Tumblr (by the blog %s): copyright with its owner, unclear' % blog)
+            out.append({'id': f'tumblr:{h}', 'file': str(f), 'title': title, 'author': blog, 'official': False,
+                        'fan': True, 'height': height_of(f), 'url': url, 'site': 'Tumblr'})
+    return out
+
+
+def klipy(query, n=4):
+    """GIFs for a search on KLIPY (Tenor's replacement), kept as MP4s looped like GIPHY's: [{id, file, title, author,
+    official, height, url, site}]. [] without a key ("klipy" in keys.json), or when KLIPY can't be reached or refuses."""
+    j = _api_json('klipy', lambda k: KLIPY_API.format(key=urllib.parse.quote(k, safe='')),
+                  lambda k: {'q': query, 'per_page': max(n, 1), 'customer_id': KLIPY_CUSTOMER}, KLIPY_REST_S)
+    out = []
+    rows = (((j or {}).get('data') or {}).get('data')) if isinstance(((j or {}).get('data')), dict) else None
+    for g in rows or []:
+        if len(out) >= n:
+            break
+        if not isinstance(g, dict) or g.get('type') not in (None, 'gif', 'clip', 'meme'):
+            continue                                        # an ad or anything else
+        files = g.get('file') or {}
+        pick = None
+        for size in ('hd', 'md', 'sm'):
+            m = ((files.get(size) or {}).get('mp4') or {})
+            if m.get('url'):
+                pick = m
+                break
+        gid = str(g.get('id') or '')
+        if not pick or not re.fullmatch(r'[A-Za-z0-9_-]+', gid):
+            continue
+        f = _keep_gif(library() / 'klipy', gid, pick['url'], 'video')
+        if not f:
+            continue
+        url = f"https://klipy.com/gifs/{g['slug']}" if g.get('slug') else ''
+        title = f"GIF on KLIPY: {g.get('title') or query}"
+        try:
+            height = int(pick.get('height') or 0) or height_of(f)
+        except ValueError:
+            height = height_of(f)
+        remember(f'klipy:{gid}', source='klipy', url=url, title=title, author='KLIPY', official=False, height=height,
+                 file=str(f.relative_to(library())), expires=_gif_expires(),
+                 licence='a GIF on KLIPY: copyright with its owner, unclear')
+        out.append({'id': f'klipy:{gid}', 'file': str(f), 'title': title, 'author': 'KLIPY', 'official': False,
+                    'height': height, 'url': url, 'site': 'KLIPY'})
+    return out
+
+
 def best_height(vid):
     """The best picture height a YouTube video has (one look at its list of formats; kept in the index)."""
     a = index()['assets'].get(f'yt:{vid}') or {}

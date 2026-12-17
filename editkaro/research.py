@@ -246,7 +246,7 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
     got = []
     lib = assets.library()
     for aid, a in library.mapped():
-        if not a.get('folder') or aid.startswith(('giphy:', 'wikimedia:', 'tmdb:')):
+        if not a.get('folder') or aid.startswith(('giphy:', 'tumblr:', 'klipy:', 'wikimedia:', 'tmdb:')):
             continue
         if not aid.startswith('yt:') and not (lib / a['folder']).is_dir():
             continue                               # (a link's video: its files are all there is)
@@ -287,7 +287,8 @@ def _video_lines(pdir):
 def _tools_line(pdir):
     from . import assets, gemini
     return ('TOOLS (code, after you): YouTube search (yes) | GIFs on GIPHY (' + ('yes' if assets.key_list('giphy') else 'no key: give '
-            'GIF page links yourself') + ') | Gemini maps of internet videos (' + ('on' if gemini.on(pdir) else 'off') +
+            'GIF page links yourself') + '), Tumblr (' + ('yes' if assets.key_list('tumblr') else 'no key')
+            + ') and KLIPY (' + ('yes' if assets.key_list('klipy') else 'no key') + ') | Gemini maps of internet videos (' + ('on' if gemini.on(pdir) else 'off') +
             ') | links to YouTube, X posts, GIF and picture pages, other video pages: fetched by code')
 
 

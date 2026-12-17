@@ -107,7 +107,7 @@ CLIP_CHANGES = {'deleted': 'clip_removed', 'swapped': 'clip_swapped', 'filled': 
                 'bigger': 'layout_wanted', 'moved on screen': 'layout_wanted', 'louder': 'sound_changed',
                 'softer': 'sound_changed'}
 
-SEARCH_SITES = ('youtube', 'tmdb', 'wikimedia', 'giphy', 'x', 'web', 'pexels', 'pixabay')   # a real search, not a link
+SEARCH_SITES = ('youtube', 'tmdb', 'wikimedia', 'giphy', 'tumblr', 'klipy', 'x', 'web', 'pexels', 'pixabay')   # a real search, not a link
 BROAD = 6                          # this many results with at most one naming the person: too broad
 
 

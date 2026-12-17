@@ -94,7 +94,7 @@ def kind_of(rel):
         return 'map'
     if 'sheet' in n or n.startswith('thumb') or p.parent.name in ('sheets', 'thumbs'):
         return 'sheet'
-    if p.parts[:1] == ('giphy',) and ext in ('.mp4', '.gif', '.webm'):
+    if p.parts[:1] in (('giphy',), ('tumblr',), ('klipy',)) and ext in ('.mp4', '.gif', '.webm'):
         return 'gif'
     if p.parts[:1] == ('web',) and n in ('gif.mp4', 'original.gif'):      # 2.1.0: a GIF the page reader fetched
         return 'gif'

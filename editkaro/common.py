@@ -134,6 +134,10 @@ DEFAULT_SETTINGS = {
     'broll_fan_material': True,  # B-roll: fan art / fan edits when nothing official shows it (the owner's rule)
     'gif_alongside': True,       # 2.1.0 (vision 012): a short place (5 s or less) or a mood / reaction place gets GIFs
                                  # beside the YouTube clips in the judge's sheet; false: GIFs only after the videos
+    'broll_gif_sources': ['giphy', 'tumblr', 'klipy', 'hunt'],   # 2.1.0 (vision 012 phase 2): the GIF sources in order
+                                 # (a source without its key is skipped); ["giphy"] = as before 2.1.0
+    'gif_hunt': True,            # a place still empty gets the researchers' web search for GIF pages (broll --hunt)
+    'gif_hunt_max': 10,          # ... at most this many web searches in a video (2 a place)
     'resolve_placeholders': True,   # a purple card clip on V2 in Resolve where a picture is still needed
     # 0.10.0
     'voice_clean': 'auto',       # a noisy recording's voice cleaned (DPDFNet): auto | always | off
