@@ -646,6 +646,7 @@ PAGE_CSS = """
 :root { --bg: #f6f5f2; --fg: #1d1d1f; --muted: #6b6b70; --card: #fff; --line: #e2e0da; --accent: #6d28d9; --ok: #15803d; }
 @media (prefers-color-scheme: dark) { :root { --bg: #141416; --fg: #ececee; --muted: #a0a0a8; --card: #1e1e22; --line: #2e2e34; --accent: #a78bfa; --ok: #4ade80; } }
 body { margin: 0 0 90px; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+a { color: var(--accent); }
 header { padding: 20px 16px 8px; max-width: 1200px; margin: auto; } h1 { margin: 0 0 6px; font-size: 22px; }
 header p { margin: 4px 0; color: var(--muted); } .how { color: var(--fg); background: var(--card); border: 1px solid var(--line);
   border-radius: 10px; padding: 10px 12px; margin-top: 10px; } .how p { color: var(--fg); margin: 4px 0; }

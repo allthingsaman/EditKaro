@@ -1,6 +1,15 @@
 # Changelog
 
 ## 2.1.0 (being built): you see the edit before it is made
+- **A README you can see** (vision 013, the owner's ask before the release): a before/after GIF at the top, then one
+  section per feature, each with real output from the test video (his raw recording on the left, his finished video on
+  the right, in step): the clean cut, B-roll, words behind his head, the blur, effects on his hands, a pile of photos,
+  moving graphics, the cold open and the TV beep; pictures of the storyboard before and after B-roll, the critic, the
+  library in DB Browser for SQLite, and "How it works" with his three yeses. GIFs and photos only, no videos. Made by
+  `docs/media/make_demos.py` (ffmpeg and Chrome; the layout from ClipKaro's), which measures by sound how far his
+  export runs ahead of EditKaro's timeline. README work needs no vision task from now on (his words).
+- **The storyboard page's links in its own purple** (`editkaro/storyboard.py`): the critic's "Beat 5" links were the
+  browser's dark blue on the dark page. Test: `tests/test_storyboard.py`.
 - **Lessons at every step** (vision 011 phase 3, `editkaro/lessons.py`). The planner's, researcher's, clip judge's, take
   decider's (parts) and polish input files, and the critic's, get a LESSONS part instead of the full RULES line: only active
   rules whose reach fits this video (its kind, the people said in it) and whose kind of mistake belongs to the helper's step,

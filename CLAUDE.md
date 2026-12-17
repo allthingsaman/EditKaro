@@ -98,7 +98,8 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
 
 ## Project rules
 - **New work starts in `vision/` (the owner, 2026-12-16):**
-  - Every new feature or fix is first a task and a spec in `vision/pending/NNN-name/`:
+  - Every new feature or fix is first a task and a spec in `vision/pending/NNN-name/` (not README work: showing features in the README needs
+    no task, the owner, 2026-12-17; its pictures: `docs/media/make_demos.py`):
     - `task.md`: what he wants, in his words, and "done when";
     - `spec.md`: the research online and the plan.
   - Claude writes both, then waits for his yes.

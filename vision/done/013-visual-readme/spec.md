@@ -120,9 +120,9 @@ decisions at the end.
 
 ## Decisions (yours)
 1. **Which video:**
-   - **(a) Team Doom as it is (recommended):** every feature is real, and the film moments are kept short (2-3 s) and
+   - **(a) the test video's edit as it is (recommended):** every feature is real, and the film moments are kept short (2-3 s) and
      small.
-   - **(b) Team Doom with the film clips blurred** in the GIFs; the rest as it is.
+   - **(b) the same, with the film clips blurred** in the GIFs; the rest as it is.
    - **(c) A new demo you record** (a minute) about something whose footage is free, for example the Internet
      Archive's old public-domain films (012).
 
@@ -148,4 +148,21 @@ decisions at the end.
   history (decision 2).
 
 ## Changes while building
-(filled when built)
+- **No task for README work from now on** (your words, 17 Dec): the README will change with every new feature, so
+  showing features in it needs no task in `vision/`. This one is kept because it was already written.
+- **Your answers to the decisions** (17 Dec): (1) the test video's edit, as it is, one feature at a time ("with blur,
+  without blur, with background text, without background text, without b-rolls, with b-rolls"); (2) GIFs and photos in
+  the repo, like ClipKaro, **no videos** ("GIF play itself"); (3) the mascot: a prompt from Claude, made by you with
+  ChatGPT; (4) no video with sound.
+- **The finished video runs 9.5 s ahead of EditKaro's timeline** (the cold open and the TV beep added before it in
+  Resolve), and 5.7 s longer at the end. The script measures that shift by matching their sound, so every moment of the
+  raw recording plays in step with the finished video.
+- **The clean cut's GIF shows the cut itself on the right**, not the finished video: at that moment the finished video
+  has a clip over his face, which hid the point (a fumble cut, the last take kept).
+- **The colours of each GIF come from every pixel** (`stats_mode=full`), not only the moving ones as in ClipKaro's
+  script: with only the moving ones, the yellow AFTER label came out beige.
+- **The storyboard page's links had no colour of their own** (the browser's dark blue on the dark page). Fixed in
+  `editkaro/storyboard.py` (links in the page's purple, a test); the picture of the test video's page is taken from a
+  copy with the fix, the page itself left as it was.
+- **The library pictures are screenshots of DB Browser for SQLite**, on a copy of the library opened read-only: the
+  moments table (2,666 moments) and the 19 tables.

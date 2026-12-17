@@ -1,8 +1,11 @@
 # 013: A README you can see
 
-- **Status:** waiting for yes
+- **Status:** done (17 Dec 2026)
 - **Kind:** docs (the GitHub page)
 - **Asked:** 2026-12-17, your message after the 11 phases were built
+- **Approved:** 2026-12-17, "You have to make GIF of before and after ... with blur, without blur, with background
+  text, without background text, without b-rolls, with b-rolls ... GIF and photos" (no task needed for README work
+  from now on; this one kept)
 - **Spec:** [spec.md](spec.md)
 - **Comes before:** the next release (yours to make) and your push to GitHub
 
@@ -36,4 +39,12 @@ of EditKaro."
 7. Nothing is pushed: you read it on your laptop first, then release and push yourself.
 
 ## Result
-(filled when built)
+Built 17 Dec 2026 on `develop`, in the same window (README work needs no fresh window).
+- **The README** opens with the badges and a before/after GIF of six features, then "See it work": one section per
+  feature, each with a real picture: the clean cut, B-roll, words behind your head, the blur, effects on your hands,
+  a pile of photos, moving graphics, the cold open and the TV beep, the storyboard before and after B-roll, the critic,
+  the library; then "How it works" as a picture with your three yeses. The old text is kept, shorter.
+- **`docs/media/`:** 9 GIFs (1.6-6.2 MB, 32 MB in all, silent, 800 px wide, labels burned in) and 5 pictures, made by
+  `docs/media/make_demos.py` from the test video's project on this laptop (the library pictures by hand: see its top).
+- **The mascot** waits for you: the README has its place ready (a comment at the top); Claude gave you the prompt.
+- Way back: the README and `docs/media/` are plain files; `git revert` of the commit.

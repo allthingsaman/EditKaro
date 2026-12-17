@@ -223,5 +223,11 @@ class BeatsStillsAndTheGate(unittest.TestCase):
                 self.assertIsNone(sb.gate(pdir, tl))
 
 
+class PageLinks(unittest.TestCase):
+    def test_links_in_the_page_colour(self):
+        # the "Beat 5" links in the critic's list: the page's purple, not the browser's dark blue on a dark page
+        self.assertIn('a { color: var(--accent); }', sb.PAGE_CSS)
+
+
 if __name__ == '__main__':
     unittest.main()

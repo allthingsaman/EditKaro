@@ -1,0 +1,383 @@
+"""Makes the README's demo GIFs: the owner's raw recording on the left, the finished edit on the right, playing in
+step, one feature at a time (B-roll, the words behind him, the blur, effects on his gestures ...), and the clean cut.
+
+    .venv/Scripts/python.exe docs/media/make_demos.py              (every GIF; needs the project on this laptop)
+    .venv/Scripts/python.exe docs/media/make_demos.py blur broll   (only these)
+
+The layout and the GIF settings (ffmpeg only: drawtext, palettegen) are copied from ClipKaro's docs/media/make_demos.py,
+the owner's other repo. The footage is the owner's own video (project PROJECT in output/), shown with his yes: only
+these small silent GIFs go to GitHub, never the recording or the edit. GIFs are silent, so short labels say what
+happens. The finished video is the one he exported from DaVinci Resolve (final/*-upload.mp4); where each moment sits
+in the raw recording comes from timeline.json, and the shift between the two (anything he added in Resolve before the
+edit's start) is measured by matching their sound.
+
+    storyboard (also makes critic.png), how-it-works: pictures of pages, taken by Chrome or Edge with no window.
+
+Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
+SQLite (a copy of ~/.cache/editkaro/library.db opened read-only with -R, so the real one is never touched; the
+moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar.
+"""
+import glob
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).resolve().parent
+PROJECT = 'fresh-test'
+FONTS = ROOT / 'assets' / 'fonts'
+W, H = 800, 362                     # the GIF (GitHub shows a README about 830 px wide)
+PW, PH, LX, RX, PY = 384, 216, 10, 406, 84
+BG, ACCENT, GREY, MUTED, RED, GREEN = '0x0d1117', '0xFFD60A', '0x30363d', '0x8b949e', '0xF85149', '0x3FB950'
+FPS = 8
+SR = 4000
+
+
+class Edit:
+    """The project: its timeline, its parts, the finished video and the shift between the two."""
+
+    def __init__(self, name=PROJECT):
+        self.dir = ROOT / 'output' / name
+        self.t = json.loads((self.dir / 'timeline.json').read_text(encoding='utf-8'))
+        self.project = json.loads((self.dir / 'project.json').read_text(encoding='utf-8'))
+        self.final = glob.glob(str(self.dir / 'final' / '*-upload.mp4'))[0]
+        self.v1 = self.t['tracks']['V1']
+        self.shift = self.measure_shift()
+
+    def media(self, mid):
+        return self.t['media'][mid]['path']
+
+    def measure_shift(self):
+        """Seconds the finished video runs ahead of the timeline: the sound of a long kept piece, found in it."""
+        p = max(self.v1[:6], key=lambda x: x['len_f'])
+        rec, length = p['rec_f'] / 60, p['len_f'] / 60
+        a = audio(self.media(p['media']), p['src_in'] + length / 2 - 1, 2.0)
+        w = audio(self.final, 0, rec + length + 40)
+        a = (a - a.mean()) / (a.std() + 1e-6)
+        n = len(a)
+        ncc = np.correlate(w, a, 'valid') / (np.sqrt(np.convolve(w * w, np.ones(n), 'valid')) + 1e-6)
+        return round(int(np.argmax(ncc)) / SR - (rec + length / 2 - 1), 3)
+
+    def raw_pieces(self, f0, f1):
+        """The raw recording shown during finished-video time [f0, f1]: [(file, start, length)]."""
+        out = []
+        for p in self.v1:
+            a = p['rec_f'] / 60 + self.shift
+            b = a + p['len_f'] / 60
+            lo, hi = max(f0, a), min(f1, b)
+            if hi > lo + 0.01:
+                out.append((self.media(p['media']), p['src_in'] + lo - a, hi - lo))
+        return out
+
+    def joined(self, mid, src):
+        """A raw time in the transcript's joined recording (the parts one after another)."""
+        part = self.t['media'][mid]['part']
+        s = self.project['sources'][part]
+        return s.get('offset', 0) + src - s.get('in', 0)
+
+
+def audio(path, start, dur):
+    cmd = ['ffmpeg', '-v', 'error', '-ss', f'{start:.3f}', '-i', str(path), '-t', f'{dur:.3f}', '-map', '0:a:0',
+           '-ac', '1', '-ar', str(SR), '-f', 's16le', '-']
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.int16).astype(np.float32)
+
+
+class Gif:
+    """One GIF: inputs, filter chains and labels, run in a temporary folder (fonts and texts copied there, so
+    ffmpeg's filter strings need no Windows path escaping)."""
+
+    def __init__(self, length, h=H):
+        self.h = h
+        self.tmp = Path(tempfile.mkdtemp(prefix='editkaro-demo-'))
+        shutil.copy(FONTS / 'Montserrat-ExtraBold.ttf', self.tmp / 'm.ttf')
+        shutil.copy(FONTS / 'Poppins-ExtraBold.ttf', self.tmp / 'p.ttf')
+        self.length = length
+        self.args, self.chains, self.draw, self.n, self.k = [], [], [], 0, 0
+
+    def input(self, path, start=None, length=None, image=False):
+        if image:
+            self.args += ['-loop', '1', '-t', f'{length:.3f}', '-i', str(path)]
+        else:
+            self.args += ['-ss', f'{start:.3f}', '-t', f'{length:.3f}', '-i', str(path)]
+        self.n += 1
+        return self.n - 1
+
+    def panel(self, parts, label, hold=0.0):
+        """Joins (file, start, length) parts into one panel-sized stream; hold: the last picture stays that long."""
+        names = []
+        for path, start, length in parts:
+            i = self.input(path, start, length)
+            names.append(f'[v{i}]')
+            self.chains.append(f'[{i}:v]fps={FPS},scale={PW}:{PH}:flags=lanczos,setsar=1,format=yuv420p[v{i}]')
+        pad = f',tpad=stop_mode=clone:stop_duration={hold:.3f}' if hold else ''
+        self.chains.append(f'{"".join(names)}concat=n={len(names)}:v=1:a=0{pad}[{label}]')
+
+    def text(self, s, x, y, size=18, color='white', font='m', enable=None):
+        self.k += 1
+        (self.tmp / f't{self.k}.txt').write_text(s, encoding='utf-8')
+        en = f":enable='between(t,{enable[0]:.3f},{enable[1]:.3f})'" if enable else ''
+        self.draw.append(f"drawtext=fontfile={font}.ttf:textfile=t{self.k}.txt:x={x}:y={y}:fontsize={size}:"
+                         f"fontcolor={color}{en}")
+
+    def box(self, x, y, w, h, color, enable=None):
+        en = f":enable='between(t,{enable[0]:.3f},{enable[1]:.3f})'" if enable else ''
+        self.draw.append(f'drawbox=x={x}:y={y}:w={w}:h={h}:color={color}:t=fill{en}')
+
+    def chip(self, s, x, y, bg, fg, w, enable=None):
+        self.box(x, y, w, 22, bg, enable)
+        self.text(s, x + 8, y + 4, 13, fg, 'p', enable)
+
+    def make(self, name, left='L', right='R', colors=128):
+        g = [f'color=c={BG}:s={W}x{self.h}:r={FPS}:d={self.length:.3f}[bg]',
+             f'[bg][{left}]overlay={LX}:{PY}:shortest=0:eof_action=pass[b1]',
+             f'[b1][{right}]overlay={RX}:{PY}:shortest=0:eof_action=pass[b2]',
+             f'[b2]{",".join(self.draw) or "null"},trim=duration={self.length:.3f},split[g1][g2]',
+             f'[g1]palettegen=max_colors={colors}:stats_mode=full[pal]',
+             '[g2][pal]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle']
+        out = OUT / f'{name}.gif'
+        cmd = ['ffmpeg', '-v', 'error', '-y', *self.args, '-filter_complex', ';'.join(self.chains + g), '-loop', '0',
+               str(out)]
+        subprocess.run(cmd, cwd=self.tmp, check=True)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        print(f'{out.name}: {out.stat().st_size / 1e6:.1f} MB, {self.length:.1f} s')
+
+
+def before_after(edit, name, shots, before='your recording', after="EditKaro's edit", colors=128):
+    """shots: [(start, end in the finished video, title, caption)], played one after another: the raw recording at
+    those moments on the left, the finished edit on the right."""
+    length = sum(b - a for a, b, _, _ in shots)
+    g = Gif(length)
+    g.panel([p for a, b, _, _ in shots for p in edit.raw_pieces(a, b)], 'L')
+    g.panel([(edit.final, a, b - a) for a, b, _, _ in shots], 'R')
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text(before, LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text(after, RX + 70, 54, 16, MUTED, 'p')
+    t = 0.0
+    for a, b, title, caption in shots:
+        span = (t, t + b - a) if len(shots) > 1 else None
+        g.text(title, LX, 14, 26, 'white', 'm', span)
+        g.text(caption, LX, PY + PH + 14, 16, 'white', 'p', span)
+        t += b - a
+    g.text('Real output: the owner\'s raw recording and his finished video', LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make(name, colors=colors)
+
+
+def clean_cut(edit, name='clean-cut'):
+    """A line said three times: the raw recording plays through the fumble and the takes; the edit waits (dimmed,
+    CUT) and goes on with the last take. The right side is the clean cut itself (EditKaro's first step: his face,
+    before the B-roll and the finishing touches), so nothing else changes between the two. Under it, the words said
+    and the whole recording with every cut in red."""
+    kept1 = next(p for p in edit.v1 if p['media'] == 'm7' and abs(p['src_out'] - 462.5) < 0.05)
+    kept2 = next(p for p in edit.v1 if p['media'] == 'm7' and abs(p['src_in'] - 474.483) < 0.05)
+    path = edit.media('m7')
+    r0, c0, c1, r1 = 459.7, kept1['src_out'], kept2['src_in'], 478.2
+    length = r1 - r0
+    h = H + 36
+    g = Gif(length, h)
+    g.panel([(path, r0, length)], 'L')
+    g.panel([(path, r0, c0 - r0)], 'R1', hold=c1 - c0)
+    g.panel([(path, c1, r1 - c1)], 'R2')
+    g.chains.append('[R1][R2]concat=n=2:v=1:a=0[R]')
+    g.text('The clean cut: the fumbles and retakes go, the last take stays', LX, 14, 22, 'white', 'm')
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text('your recording', LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text("EditKaro's cut", RX + 70, 54, 16, MUTED, 'p')
+    cut = (c0 - r0, c1 - r0)
+    g.box(RX, PY, PW, PH, 'black@0.6', cut)
+    g.text('CUT', RX + PW // 2 - 30, PY + PH // 2 - 30, 40, RED, 'm', cut)
+    g.text('waits for the take that stays', RX + 92, PY + PH // 2 + 20, 15, 'white', 'p', cut)
+    # the words, from the transcript (joined time), each phrase with what happened to it
+    off = edit.joined('m7', 0)
+    words = json.loads((edit.dir / 'transcript' / 'words.json').read_text(encoding='utf-8'))
+    phrases = [(459.7, 462.5, 'KEPT', GREEN, None), (462.5, 465.3, 'CUT', RED, 'take 1'),
+               (465.3, 467.6, 'CUT', RED, 'a fumble'), (467.6, 470.3, 'CUT', RED, 'take 2, stopped'),
+               (470.3, 474.5, 'CUT', RED, 'silence'), (474.5, 478.2, 'KEPT', GREEN, 'take 3')]
+    y = PY + PH + 12
+    for a, b, tag, color, what in phrases:
+        said = ' '.join(w['w'] for w in words if a + off <= w['s'] < b + off) or '(silence)'
+        said = said if len(said) <= 58 else said[:56] + '…'
+        span = (a - r0, b - r0)
+        g.chip(tag, LX, y, color, 'black', 52 if tag == 'KEPT' else 44, span)
+        g.text((f'{what}: ' if what else '') + said, LX + 62, y + 2, 16, 'white', 'p', span)
+    # the whole recording, every cut in red, and where this moment is
+    total = sum(s['duration'] for s in edit.project['sources'])
+    bx, by, bw = LX, h - 22, W - 2 * LX
+    g.box(bx, by, bw, 8, GREY)
+    for r in edit.t['removed']:
+        a = edit.joined(r['media'], r['src_in'])
+        x = bx + int(a / total * bw)
+        g.box(x, by, max(2, int((r['src_out'] - r['src_in']) / total * bw)), 8, RED)
+    here = bx + int(edit.joined('m7', r0) / total * bw)
+    g.box(here - 1, by - 5, 3, 18, ACCENT)
+    final_len = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
+                                      edit.final], capture_output=True, text=True).stdout)
+    mm = lambda s: f'{int(s) // 60} min {int(s) % 60} s'
+    g.text(f'The whole recording: {mm(total)}, {len(edit.t["removed"])} cuts in red. '
+           f'The finished video: {mm(final_len)}.', bx, by - 22, 13, MUTED, 'p')
+    g.make(name)
+
+
+def demos(edit):
+    s = edit.shift
+    return {
+        'broll': lambda: before_after(edit, 'broll', [
+            (20.4, 27.6, 'B-roll at the right line',
+             'The scene you describe, for as long as you describe it, with its title')]),
+        'words-behind': lambda: before_after(edit, 'words-behind', [
+            (18.2, 21.5, 'Words behind your head',
+             'Big words in your colours, behind you: you stay in front')]),
+        'gestures': lambda: before_after(edit, 'gestures', [
+            (106.7, 109.6, 'Effects on your hands', 'Fists on your chest: love, and the words behind you'),
+            (139.3, 142.5, 'Effects on your hands', 'A heart with your hands: hearts on screen')]),
+        'photo-pile': lambda: before_after(edit, 'photo-pile', [
+            (197.8, 204.2, 'A pile of photos', 'Everyone in your list, dropped around you while you name them')]),
+        'blur': lambda: before_after(edit, 'blur', [
+            (81.5, 86.0, 'The background blurred',
+             'A busy room goes soft; your face, hair and hands stay sharp')]),
+        'graphics': lambda: before_after(edit, 'graphics', [
+            (49.8, 57.2, 'Moving graphics', 'The like button when you ask for it, a #1 badge on your list')]),
+        'cold-open': lambda: cold_open(edit),
+        'clean-cut': lambda: clean_cut(edit),
+        'hero': lambda: before_after(edit, 'hero', [
+            (21.9, 24.6, 'B-roll at the right line', 'Obi-Wan and Vader: the duel you talk about'),
+            (18.6, 21.0, 'Words behind your head', 'Big words behind you, you in front'),
+            (139.6, 142.2, 'Effects on your hands', 'A heart with your hands: hearts on screen'),
+            (199.6, 202.4, 'A pile of photos', 'Everyone you name, around you'),
+            (82.0, 84.4, 'The background blurred', 'A busy room goes soft, you stay sharp'),
+            (50.2, 52.8, 'Moving graphics', 'The like button, when you ask for it')], colors=96),
+    }
+
+
+def cold_open(edit):
+    """The start: the raw recording begins with a pause and a retake; the edit opens on a moment from later, then a
+    TV beep, then the real start."""
+    length = 9.0
+    g = Gif(length)
+    first = edit.v1[0]
+    g.panel([(edit.media(first['media']), 0.0, length)], 'L')
+    g.panel([(edit.final, 2.5, length)], 'R')
+    g.text('A cold open, then a TV beep', LX, 14, 26, 'white', 'm')
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text('your recording starts here', LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text("EditKaro's opening", RX + 70, 54, 16, MUTED, 'p')
+    g.text('A pause and a false start', LX, PY + PH + 14, 16, 'white', 'p', (0, length))
+    g.text('Your best moment from later first,', RX, PY + PH + 14, 16, 'white', 'p', (0, 6.4))
+    g.text('then the TV beep, then your real start', RX, PY + PH + 14, 16, 'white', 'p', (6.4, length))
+    g.text("Real output: the owner's raw recording and his finished video", LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('cold-open')
+
+
+CHROME = next((p for p in (r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+                            r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+                            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome',
+                            '/usr/bin/chromium') if Path(p).exists()), None)
+
+
+def page_shot(html, width, height):
+    """A picture of a page, taken by Chrome (or Edge) with no window. html: a file, or the page's text. A copy of the
+    page is photographed (its pictures found through <base>); pages made before 17 Dec 2026 had no link colour (dark
+    blue on the dark page), so the copy gets today's."""
+    from PIL import Image
+    tmp = Path(tempfile.mkdtemp(prefix='editkaro-page-'))
+    if isinstance(html, Path):
+        s = html.read_text(encoding='utf-8').replace('<head>', f'<head><base href="{html.parent.as_uri()}/">', 1)
+        if 'a { color: var(--accent); }' not in s:
+            s = s.replace('</style>', 'a { color: var(--accent); }</style>', 1)
+    else:
+        s = html
+    (tmp / 'page.html').write_text(s, encoding='utf-8')
+    out = tmp / 'shot.png'
+    subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', f'--window-size={width},{height}',
+                    f'--screenshot={out}', (tmp / 'page.html').as_uri()], capture_output=True, timeout=120)
+    im = Image.open(out).convert('RGB')
+    shutil.rmtree(tmp, ignore_errors=True)
+    return im
+
+
+def labelled(parts, name, width=860):
+    """Stacks (title, line, picture) parts on the GIFs' dark background, a label above each picture."""
+    from PIL import Image, ImageDraw, ImageFont
+    big = ImageFont.truetype(str(FONTS / 'Montserrat-ExtraBold.ttf'), 24)
+    small = ImageFont.truetype(str(FONTS / 'Poppins-ExtraBold.ttf'), 15)
+    height = sum(76 + im.height + 14 for _, _, im in parts)
+    canvas = Image.new('RGB', (width, height), '#0d1117')
+    d, y = ImageDraw.Draw(canvas), 0
+    for title, line, im in parts:
+        d.text((12, y + 12), title, font=big, fill='white')
+        d.text((12, y + 46), line, font=small, fill='#8b949e')
+        canvas.paste(im, (0, y + 76))
+        y += 76 + im.height + 14
+    canvas.save(OUT / f'{name}.png', optimize=True)
+    print(f'{name}.png: {canvas.width}x{canvas.height}')
+
+
+def storyboards(edit):
+    """The same two beats on both storyboard pages: purple cards before any search, the clips found after."""
+    sb = edit.dir / 'storyboard'
+    first = page_shot(sb / 'pre-broll-storyboard.html', 860, 3200).crop((0, 1628, 860, 2198))
+    final = page_shot(sb / 'storyboard.html', 860, 3200)
+    labelled([('1. Before any search: the storyboard before B-roll',
+               'Purple cards say what each picture will be; every line you say is under it; a box to answer.', first),
+              ('2. After the search: the final storyboard',
+               'The clips found, in the same places, for your yes before DaVinci Resolve.',
+               final.crop((0, 2388, 860, 2918)))], 'storyboard')
+    labelled([('The critic looked before you',
+               'Its score out of 10, and what it is not sure about, beat by beat, with a fix for each.',
+               final.crop((0, 396, 860, 790)))], 'critic')
+
+
+HOW = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body { margin: 0; background: #0d1117; color: #e6edf3; font: 17px/1.35 'Segoe UI', system-ui, sans-serif; }
+h1 { margin: 0; padding: 26px 32px 6px; font-size: 30px; } p.sub { margin: 0 32px 18px; color: #8b949e; font-size: 18px; }
+.row { display: flex; align-items: center; padding: 10px 32px; gap: 10px; }
+.n { width: 34px; color: #8b949e; font-weight: 700; font-size: 22px; }
+.b { flex: 1; background: #161b22; border: 2px solid #30363d; border-radius: 14px; padding: 14px 16px; min-height: 92px; }
+.b.yes { border-color: #FFD60A; background: #1f1d0f; } .b b { display: block; font-size: 20px; margin-bottom: 4px; }
+.b.yes b { color: #FFD60A; } .b span { color: #9da7b1; } .a { color: #FFD60A; font-size: 26px; font-weight: 700; }
+</style></head><body>
+<h1>How it works: you say yes three times</h1>
+<p class="sub">Nothing is searched before your yes to the storyboard, and nothing goes to DaVinci Resolve before your yes to the last one.</p>
+<div class="row"><div class="n">1</div>
+<div class="b"><b>🎥 Your recording</b><span>one long take, mistakes and all (or several parts)</span></div><div class="a">→</div>
+<div class="b"><b>✂️ The clean cut</b><span>retakes, fumbles and dead air out; the last take stays</span></div><div class="a">→</div>
+<div class="b"><b>👀 The reader</b><span>looks at you line by line: your jokes, your hands, your face</span></div><div class="a">→</div>
+<div class="b yes"><b>✅ Your yes: the plan</b><span>a short plan you read in a minute</span></div></div>
+<div class="row"><div class="n">2</div>
+<div class="b yes"><b>✅ Your yes: the storyboard</b><span>every beat, purple cards where pictures will go; answer under any beat</span></div><div class="a">→</div>
+<div class="b"><b>📚 The library first</b><span>the clips and moments it already knows</span></div><div class="a">→</div>
+<div class="b"><b>🔎 The search</b><span>your links, official videos, fan edits, scene packs, GIFs</span></div><div class="a">→</div>
+<div class="b"><b>🎬 B-roll</b><span>the right clip at the right line, as long as the words about it</span></div></div>
+<div class="row"><div class="n">3</div>
+<div class="b"><b>✨ The finishing touches</b><span>zooms, words, moving graphics, effects, sounds, music, the blur</span></div><div class="a">→</div>
+<div class="b"><b>🧐 The critic</b><span>looks at every picture before you, fixes until 9.5 out of 10</span></div><div class="a">→</div>
+<div class="b yes"><b>✅ Your yes: the final storyboard</b><span>the real clips in their places</span></div><div class="a">→</div>
+<div class="b"><b>🎞️ DaVinci Resolve</b><span>one click builds the edit; you check it and export</span></div></div>
+</body></html>"""
+
+
+def how_it_works():
+    im = page_shot(HOW, 1600, 560)
+    im.save(OUT / 'how-it-works.png', optimize=True)
+    print(f'how-it-works.png: {im.width}x{im.height}')
+
+
+def main():
+    edit = Edit()
+    print(f'the finished video runs {edit.shift} s ahead of the timeline')
+    todo = demos(edit)
+    todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works})
+    for name in sys.argv[1:] or list(todo):
+        todo[name]()
+
+
+if __name__ == '__main__':
+    main()
