@@ -15,7 +15,7 @@ and sounds, and hands you the edit in DaVinci Resolve.</p>
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.gif" width="800" alt="Before and after, six moments one after another. Left: the owner's raw recording, a man in a red Spider-Man t-shirt talking in a busy room. Right: the finished video at the same moments: the lightsaber duel from Obi-Wan Kenobi with the film's title, big green words behind his head, hearts when he makes a heart with his hands, a pile of photos around him, the room behind him blurred, and a like button.">
+  <img src="docs/media/hero.gif" width="800" alt="Before and after, six moments one after another. Left: the owner's raw recording, a man in a red Spider-Man t-shirt talking in a busy room. Right: the finished video at the same moments: Kate Bishop drawing her bow on a bridge, big green words behind his head, hearts when he makes a heart with his hands, a pile of photos around him, the room behind him blurred, and a like button.">
 </p>
 <p align="center"><sub>Real output, not mock-ups: the owner's raw recording on the left, his finished video on the right, at the same moments.</sub></p>
 
@@ -61,11 +61,12 @@ recorded, 55 cuts, a 5 min 52 s finished video.
 ### 🎬 B-roll at the right line
 
 <p align="center">
-  <img src="docs/media/broll.gif" width="800" alt="Left: the owner talking. Right: while he talks about the duels he has seen, his face, then the lightsaber duel of Obi-Wan and Darth Vader with the title 'Obi-Wan Kenobi (2022)', then Batman and the Joker with 'The Dark Knight (2008)'.">
+  <img src="docs/media/broll.gif" width="800" alt="Left: the owner talking. Right: his face, then Hailee Steinfeld in a music video with a '#5 Kate Bishop' badge, back to his face with the badge, then Hawkeye drawing his bow on a rooftop with the title 'The Avengers (2012)'.">
 </p>
 
-When you describe a scene, that scene. When you name someone, their picture. As long as your words about it, with
-the film's title on screen only while its clip plays. Helpers look for footage the way you would: your own links
+When you describe a scene, that scene. When you name someone, their picture: in a fun list, her most glamorous
+moment first, then her films. As long as your words about it, with the film's title on screen only while its clip
+plays. Helpers look for footage the way you would: your own links
 first, then official videos, fan edits, scene packs and GIFs, from YouTube and beyond (Dailymotion, the Internet
 Archive, GIPHY, KLIPY, Tumblr, a GIF on any page). Your face stays the main picture, about 60 % of the time.
 
@@ -161,6 +162,13 @@ already knows needs no new search. Deleting downloads frees space but never forg
 </details>
 
 ### 🎞️ Finished in DaVinci Resolve
+
+<p align="center">
+  <img src="docs/media/resolve-face.jpg" width="49%" alt="DaVinci Resolve 21 on the Deliver page with the owner's edit of this video: his face with a small photo beside him, the timeline below with his tracks (You, Voice, Music) and the photos and clips above them, the export already set up on the left.">
+  <img src="docs/media/resolve-broll.jpg" width="49%" alt="The same edit in DaVinci Resolve 21 at a moment where a clip of the Scarlet Witch fills the screen, the clips on their own track above his.">
+</p>
+<p align="center"><sub>The owner's own edit of this video in DaVinci Resolve 21, ready to export.</sub></p>
+
 The edit opens in DaVinci Resolve one click away (Workspace > Scripts > EditKaro), in its own project: every cut still
 editable, a coloured marker at each one (red = removed, yellow = unsure), the B-roll, words, graphics, effects, sounds
 and music each on their own track, and the export already set up. A video file only when you ask ("save the video").

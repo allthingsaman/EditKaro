@@ -164,5 +164,11 @@ decisions at the end.
 - **The storyboard page's links had no colour of their own** (the browser's dark blue on the dark page). Fixed in
   `editkaro/storyboard.py` (links in the page's purple, a test); the picture of the test video's page is taken from a
   copy with the fix, the page itself left as it was.
+- **The B-roll GIF moved to a brighter stretch** (your note, 17 Dec: the Obi-Wan and Vader duel was the darkest
+  B-roll): Hailee Steinfeld's music video with her "#5 Kate Bishop" badge, then Hawkeye with "The Avengers (2012)";
+  the hero's first shot is Kate Bishop's trick shot on the bridge. The Wanda clips were all dark (brightness 18-48 of
+  255, the bright ones 80-130).
+- **DaVinci Resolve pictures from you:** two of your three screenshots (your face with a small photo beside you; a
+  clip full screen), the taskbar cropped off.
 - **The library pictures are screenshots of DB Browser for SQLite**, on a copy of the library opened read-only: the
   moments table (2,666 moments) and the 19 tables.

@@ -16,6 +16,8 @@ edit's start) is measured by matching their sound.
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
 SQLite (a copy of ~/.cache/editkaro/library.db opened read-only with -R, so the real one is never touched; the
 moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar.
+resolve-face.jpg and resolve-broll.jpg: the owner's own screenshots of his edit of this video in DaVinci Resolve 21
+(the Deliver page), the Windows taskbar cropped off.
 """
 import glob
 import json
@@ -229,8 +231,8 @@ def demos(edit):
     s = edit.shift
     return {
         'broll': lambda: before_after(edit, 'broll', [
-            (20.4, 27.6, 'B-roll at the right line',
-             'The scene you describe, for as long as you describe it, with its title')]),
+            (232.4, 240.6, 'B-roll at the right line',
+             'Her most glamorous moment first, with her number in your list; then the film, with its title')]),
         'words-behind': lambda: before_after(edit, 'words-behind', [
             (18.2, 21.5, 'Words behind your head',
              'Big words in your colours, behind you: you stay in front')]),
@@ -247,7 +249,7 @@ def demos(edit):
         'cold-open': lambda: cold_open(edit),
         'clean-cut': lambda: clean_cut(edit),
         'hero': lambda: before_after(edit, 'hero', [
-            (21.9, 24.6, 'B-roll at the right line', 'Obi-Wan and Vader: the duel you talk about'),
+            (255.3, 257.6, 'B-roll at the right line', 'Kate Bishop, the moment you name her'),
             (18.6, 21.0, 'Words behind your head', 'Big words behind you, you in front'),
             (139.6, 142.2, 'Effects on your hands', 'A heart with your hands: hearts on screen'),
             (199.6, 202.4, 'A pile of photos', 'Everyone you name, around you'),
