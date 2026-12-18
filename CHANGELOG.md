@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet (on `develop`)
+## Not released yet
 - **The tasks moved to Vishwakarma-HQ** (18 Dec 2026), the home of all six Vishwakarma projects. Tasks 001-014 went
   there unchanged as EK-001 to EK-014, and new tasks start there (CLAUDE.md, "New work starts in Vishwakarma-HQ").
   `vision/` keeps one page that points there; the studio and edit-video skills offer EditKaro's own fixes as tasks
