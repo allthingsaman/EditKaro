@@ -68,16 +68,16 @@ class TheDocs(unittest.TestCase):
                         found.append(str(f.relative_to(ROOT)))
         self.assertEqual(found, [])
 
-    def test_every_task_has_its_spec_and_its_line(self):
-        """vision/ (2026-12-16): every task folder holds task.md and spec.md and is on vision/README.md's list, by the
-        folder it is in now (pending/ or done/)."""
-        index = (ROOT / 'vision' / 'README.md').read_text(encoding='utf-8')
-        for state in ('pending', 'done'):
-            for d in sorted(p for p in (ROOT / 'vision' / state).iterdir() if p.is_dir()):
-                self.assertRegex(d.name, r'^\d{3}-[a-z0-9-]+$', f'{d}: name it NNN-short-name')
-                for f in ('task.md', 'spec.md'):
-                    self.assertTrue((d / f).is_file(), f'{d.name}: no {f}')
-                self.assertIn(f'({state}/{d.name}/task.md)', index, f'{d.name}: not on the list in vision/README.md')
+    def test_tasks_live_in_vishwakarma_hq(self):
+        """Since 2026-12-18 the tasks and specs live in Vishwakarma-HQ (its check.py checks them there). vision/ keeps
+        only the page that points there, so no new task starts here by mistake."""
+        vision = ROOT / 'vision'
+        self.assertEqual(sorted(p.name for p in vision.iterdir()), ['README.md'], 'vision/ holds only its pointer page')
+        page = (vision / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('Vishwakarma-HQ', page)
+        self.assertIn('EK-001 to EK-014', page)
+        rule = (ROOT / 'CLAUDE.md').read_text(encoding='utf-8')
+        self.assertIn('../Vishwakarma-HQ/EditKaro/tasks/pending/', rule)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,11 @@
 # Changelog
 
+## Not released yet (on `develop`)
+- **The tasks moved to Vishwakarma-HQ** (18 Dec 2026), the home of all six Vishwakarma projects. Tasks 001-014 went
+  there unchanged as EK-001 to EK-014, and new tasks start there (CLAUDE.md, "New work starts in Vishwakarma-HQ").
+  `vision/` keeps one page that points there; the studio and edit-video skills offer EditKaro's own fixes as tasks
+  there; the docs test now checks that `vision/` stays a pointer.
+
 ## 2.1.1 (2026-12-17): EditKaro's material on another drive
 - **Moved to D:, with links left behind** (vision 014). The owner's C drive had 19 GB free: the B-roll library
   (`~/.cache/editkaro`), the projects (`output/`) and the recordings now live in `D:\EditKaro`, with a Windows junction
