@@ -74,7 +74,7 @@ class Base(unittest.TestCase):
         if video:
             _video(self.lib / folder / ('search.mp4' if source == 'youtube' else 'video.mp4'))
         (self.lib / folder).mkdir(parents=True, exist_ok=True)
-        (self.lib / folder / 'frames.json').write_text(json.dumps({'model': moments.MODEL, 'fps': 2.0, 'frames': [],
+        (self.lib / folder / 'frames.json').write_text(json.dumps({'model': moments.SMALL, 'fps': 2.0, 'frames': [],
                                                                    'shots': [list(s) for s in shots]}), encoding='utf-8')
         np.save(self.lib / folder / 'frames.npy', np.zeros((1, 8), np.float16))      # a fingerprint made before
         assets.remember(aid, source=source, title=title, folder=folder, official=False)

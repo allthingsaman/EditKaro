@@ -21,7 +21,7 @@ import urllib.request
 
 import numpy as np
 
-from .common import CACHE
+from .common import CACHE, settings
 
 MODELS_DIR = CACHE / 'models'
 SIGLIP_REPO = 'https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/' \
@@ -33,6 +33,9 @@ MODELS = {
     'sface': ('https://huggingface.co/opencv/face_recognition_sface/resolve/main/face_recognition_sface_2021dec.onnx',
               'face_recognition_sface_2021dec.onnx', '39 MB'),
     'siglip-vision': (SIGLIP_REPO + 'onnx/vision_model_int8.onnx', 'siglip2-vision_model_int8.onnx', '95 MB'),
+    # 2.1.2: the same half at full quality, for the graphics card (its answers are the original's; the 8-bit file's are
+    # only about 0.63 like them: docs/research.md)
+    'siglip-vision-card': (SIGLIP_REPO + 'onnx/vision_model_fp16.onnx', 'siglip2-vision_model_fp16.onnx', '186 MB'),
     'siglip-text': (SIGLIP_REPO + 'onnx/text_model_int8.onnx', 'siglip2-text_model_int8.onnx', '283 MB'),
     'siglip-tokenizer': (SIGLIP_REPO + 'tokenizer.json', 'siglip2-tokenizer.json', '34 MB'),
     # your face and hands (1.6.0, gestures.py): MediaPipe's hand models as the OpenCV model zoo converted them, and
@@ -52,6 +55,9 @@ SAME_PERSON = 0.36            # SFace: two faces with a fingerprint likeness (co
                               # (OpenCV's own threshold is 0.363)
 FACE_MIN = 0.04               # faces smaller than this share of the picture's height are left out
 TEMPERATURE = 100.0           # descriptions' scores -> shares (like CLIP's softmax over the descriptions)
+SMALL = 'siglip2-base-patch16-224-int8'      # which picture model made a fingerprint (frames.json "model")
+FULL = 'siglip2-base-patch16-224-fp16'
+CARD_SLOWEST = 0.1            # a "card" slower than this a picture (seconds) is no real one: the processor
 _LOADED = {}
 
 
@@ -82,13 +88,78 @@ def model_file(name, quiet=False):
     return None
 
 
+def card(quiet=True):
+    """2.1.2 (the owner: "for any kind of work, if we can use the graphic card ... you should do that"): True when the
+    models here run on the graphics card: Windows, settings "vision_gpu" not false, and this run's onnxruntime is the
+    add-on `blur` uses too (DirectML; any make of card). Asked before onnxruntime is first loaded (`_ort`): a run that
+    already loaded the other one stays on the processor. EDITKARO_CARD=off: the tests."""
+    if 'card' not in _LOADED:
+        _LOADED['card'] = False
+        if os.name == 'nt' and os.environ.get('EDITKARO_CARD') != 'off' and settings().get('vision_gpu', True) is not False:
+            try:
+                from . import bgblur
+                if bgblur.gpu_ready(quiet):
+                    import onnxruntime
+                    _LOADED['card'] = 'DmlExecutionProvider' in onnxruntime.get_available_providers()
+            except Exception as e:                  # a broken add-on: the processor, as before
+                print(f'   ! the graphics card add-on could not be loaded ({type(e).__name__}): the processor does it', flush=True)
+    return _LOADED['card']
+
+
+def _ort():
+    """onnxruntime: the one that knows the graphics card when it is wanted and there, else the usual one."""
+    card()
+    import onnxruntime
+    return onnxruntime
+
+
+def _card_session(name):
+    """A model on the graphics card, tried once; None when it can't (no real card, an old driver)."""
+    path = model_file(name)
+    if path is None:
+        return None
+    ort = _ort()
+    so = ort.SessionOptions()
+    so.enable_mem_pattern = False                   # DirectML's own requirements
+    so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    try:                                            # no device number: Windows gives the fast card (number 0 can be the
+        s = ort.InferenceSession(str(path), so,     # small one inside the processor, which fails on this model)
+                                 providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
+        x = np.zeros((4, 3, 224, 224), np.float32)
+        s.run(['pooler_output'], {'pixel_values': x})
+        t = time.perf_counter()
+        s.run(['pooler_output'], {'pixel_values': x})
+        return s if (time.perf_counter() - t) / len(x) <= CARD_SLOWEST else None
+    except Exception as e:
+        print(f'   ! the graphics card could not run the picture model ({type(e).__name__}): the processor does it', flush=True)
+        return None
+
+
+def _pictures():
+    """(session, FULL or SMALL): SigLIP 2's picture half, on the graphics card at full quality, else the 8-bit one on
+    the processor; None without either."""
+    if 'pictures' not in _LOADED:
+        s = _card_session('siglip-vision-card') if card() else None
+        if s is None:
+            s, kind = _session('siglip-vision'), SMALL
+        else:
+            kind = FULL
+        _LOADED['pictures'] = (s, kind) if s is not None else None
+    return _LOADED['pictures']
+
+
+def print_model():
+    """Which model makes this run's picture fingerprints: FULL (on the card) or SMALL."""
+    return (_pictures() or (None, SMALL))[1] if card() else SMALL
+
+
 def _session(name):
     if name not in _LOADED:
         path = model_file(name)
         if path is None:
             _LOADED[name] = None
         else:
-            import onnxruntime as ort
+            ort = _ort()
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
             _LOADED[name] = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
@@ -190,14 +261,23 @@ def _unit(x):
 
 def image_prints(imgs, batch=16):
     """SigLIP 2 fingerprints of BGR pictures: an (n, 768) array (length 1 each), or None without the model."""
-    sess = _session('siglip-vision')
-    if sess is None:
+    got = _pictures()
+    if got is None:
         return None
     if not len(imgs):
         return np.zeros((0, 768), np.float32)
+    sess, kind = got
     out = []
-    for i in range(0, len(imgs), batch):
-        out.append(sess.run(['pooler_output'], {'pixel_values': _pixels(imgs[i:i + batch])})[0])
+    try:
+        for i in range(0, len(imgs), batch):
+            out.append(sess.run(['pooler_output'], {'pixel_values': _pixels(imgs[i:i + batch])})[0])
+    except Exception as e:
+        if kind != FULL:
+            raise
+        print(f'   ! the graphics card stopped ({type(e).__name__}): the processor does the pictures from here', flush=True)
+        s = _session('siglip-vision')               # never half of a video by one model, half by the other
+        _LOADED['pictures'] = (s, SMALL) if s is not None else None
+        return image_prints(imgs, batch)
     return _unit(np.concatenate(out).astype(np.float32))
 
 
@@ -271,12 +351,14 @@ def ocr_engine(side=960):
     key = f'ocr-{side}'
     if key not in _LOADED:
         try:
+            _ort()                                  # (the one with the card first)
             from rapidocr import LangDet, LangRec, ModelType, OCRVersion, RapidOCR
             root = MODELS_DIR / 'ocr'
             root.mkdir(parents=True, exist_ok=True)
             _LOADED[key] = RapidOCR(params={
                 'Global.use_cls': False, 'Global.model_root_dir': str(root), 'Global.log_level': 'error',
                 'EngineConfig.onnxruntime.intra_op_num_threads': 2,
+                'EngineConfig.onnxruntime.use_dml': card() and not _LOADED.get('ocr-processor'),   # 2.1.2: the same words
                 'Det.lang_type': LangDet.EN, 'Det.ocr_version': OCRVersion.PPOCRV4, 'Det.model_type': ModelType.MOBILE,
                 'Det.limit_type': 'max', 'Det.limit_side_len': side,
                 'Rec.lang_type': LangRec.EN, 'Rec.ocr_version': OCRVersion.PPOCRV5, 'Rec.model_type': ModelType.MOBILE})
@@ -295,7 +377,12 @@ def read_text(img, min_score=0.6):
     try:
         res = eng(img)
     except Exception:
-        return 0.0, '', []
+        if not card() or _LOADED.get('ocr-processor'):
+            return 0.0, '', []
+        _LOADED['ocr-processor'] = True             # the card stopped: the processor reads this one and the rest
+        for k in [k for k in _LOADED if k.startswith('ocr-') and k != 'ocr-processor']:
+            del _LOADED[k]
+        return read_text(img, min_score)
     boxes, txts, scs = getattr(res, 'boxes', None), getattr(res, 'txts', None), getattr(res, 'scores', None)
     if boxes is None or txts is None:
         return 0.0, '', []

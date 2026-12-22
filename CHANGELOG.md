@@ -1,6 +1,17 @@
 # Changelog
 
 ## Next (on `develop`)
+- **The B-roll search on the graphics card** (settings `"vision_gpu"`, Windows; `false` = as before). The owner: "for any
+  kind of work, if we can use the graphic card and graphic card is free ... you should do that". The search studied each
+  video on the processor (about 0.2 s a picture) while the card sat idle. Now the picture model and the text reader run
+  there, through the add-on the blur already uses (DirectML; nothing new to install but the model file, 186 MB, once):
+  about 0.06 s a picture in all, the same shots and the same text on both test videos.
+  **It also finds better moments:** the small 8-bit picture model used until now is only about 0.63 like the original
+  (cosine); the half-precision one on the card is 1.00. On 8 of a real edit's descriptions over 5 trailers, "a man in a
+  grey metal mask and a dark green hooded cloak" gave the right man in 1 of its first 4 pictures before, 4 of 4 now; "a man with an
+  axe covered in lightning" 0 of 4 before, 4 of 4 with lightning now. Videos studied before are studied again by
+  themselves when a search meets them (only the pictures: their shots and title cards stay). No card, a very slow one, or
+  one that stops halfway: the processor does it, never one video half by each. Tests: `tests/test_card.py`.
 - **The opening in as many hook lines as it needs.** A cold open was one line (and a short tail); the owner: "there is no
   fix number of lines for the hook. You could use as much as you want ... for longer video the opening could be like
   for 1 minute". The plan's `opening` (and a storyboard opening) may have `"parts"`: a list of lines, or pieces of a

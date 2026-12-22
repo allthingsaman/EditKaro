@@ -1607,3 +1607,21 @@ Real check, one search at a time and one small download from each site into a te
   request worse. The first set, for reference: 20 -> 21, 25 -> 27, nothing worse. Kept, on by default
   (`"library_meaning"`); the sets are `tests/data/meaning_eval.json` and `meaning_eval_2.json`
   (`python -m tests.test_meaning 2` prints the table).
+
+## The picture model on the graphics card (2026-12-22)
+Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-directml 1.24.4), SigLIP 2 base's picture half:
+
+| File | Where | A picture | Like the original (cosine, 16 trailer frames) |
+|---|---|---|---|
+| full (fp32, 372 MB) | processor | 0.18 s | 1.000 |
+| 8-bit (95 MB), used until 2.1.1 | processor | 0.14 s | 0.63 (lowest 0.53) |
+| full (fp32) | card | 0.018 s | 1.000 |
+| **half (fp16, 186 MB), used now** | card | **0.007 s** | **1.000** |
+
+- The half-precision file does not load on the processor (an onnxruntime error), so the 8-bit one stays the fallback.
+- The 8-bit **text** half is 0.85-0.97 like the full one and picks nearly the same pictures: kept.
+- DirectML has no 8-bit support ([NVIDIA's notes](https://nvidia.github.io/Model-Optimizer/pr-preview/pr-1170/deployment/2_onnxruntime.html)),
+  so the half-precision file is the one for it. The [CUDA way](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
+  needs its own matching libraries and only runs on NVIDIA cards; DirectML was already there for the blur.
+- Never ask for the card by number: number 0 was the small AMD one inside the processor, which fails on this model.
+- The text reader on the card: 0.046 s a picture instead of 0.069, the same words on 102 of 102 frames.

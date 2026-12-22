@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import load_json, save_json
+from .vision import FULL, SMALL
 
 MIN_SHOT = 0.4
 DARK = 14.0               # a frame darker than this (mean, 0-255) is a fade
@@ -25,7 +26,6 @@ TEXT_FRAME = 0.12         # text covering this share of the frame: a title card
 STRONG, WEAK = 3.0, 2.0   # z (how far a shot stands out) for a strong / weak match: starting values
 LEAD = 0.4                # a strong match must lead the next candidate by this much z
 APART = 2.0               # candidates at least this far apart (seconds)
-MODEL = 'siglip2-base-patch16-224-int8'
 
 
 def frame_times(shots):
@@ -41,17 +41,25 @@ def frame_times(shots):
 
 def fingerprint(video, folder, read_text=True):
     """{'shots': [[a, b]], 'frames': [{t, shot, dark, text}], 'prints': (n, 768) array} for a source, made once
-    and kept in `folder` (frames.json + frames.npy)."""
+    and kept in `folder` (frames.json + frames.npy). 2.1.2: one made by the small model is made again on the graphics
+    card when it is there (only the pictures' fingerprints: its shots and title cards stay)."""
     import cv2
     from . import shots as shotlib, vision
     from .common import open_video
     folder = Path(folder)
     meta, npy = folder / 'frames.json', folder / 'frames.npy'
     old = load_json(meta)
-    if old and old.get('model') == MODEL and npy.exists():
-        return {**old, 'prints': np.load(npy)}
-    found, fps = shotlib.detect(video, min_shot=MIN_SHOT)
-    want = frame_times(found)
+    redo = None
+    if old and old.get('model') in (SMALL, FULL) and npy.exists():
+        if old['model'] == FULL or not Path(video).exists() or vision.print_model() != FULL:
+            return {**old, 'prints': np.load(npy)}
+        redo = old
+    if redo:
+        found, fps = redo['shots'], redo['fps']
+        want = [(r['t'], r['shot']) for r in redo['frames']]
+    else:
+        found, fps = shotlib.detect(video, min_shot=MIN_SHOT)
+        want = frame_times(found)
     cap = open_video(video)
     imgs, rows, p = [], [], 0
     try:
@@ -66,18 +74,22 @@ def fingerprint(video, folder, read_text=True):
                 if ok:
                     small = cv2.resize(fr, (224, 224), interpolation=cv2.INTER_AREA)
                     dark = float(fr.mean()) < DARK
-                    area = vision.read_text(fr)[0] if read_text and not dark else 0.0
+                    area = vision.read_text(fr)[0] if read_text and not dark and not redo else 0.0
                     imgs.append(small)
                     rows.append({'t': want[p][0], 'shot': want[p][1], 'dark': dark, 'text': round(float(area), 3)})
                 p += 1
     finally:
         cap.release()
+    if redo and len(imgs) != len(redo['frames']):   # another copy of the video by now: all of it again
+        meta.unlink()
+        return fingerprint(video, folder, read_text)
+    rows = redo['frames'] if redo else rows
     prints = vision.image_prints(imgs)
     if prints is None:
-        return None
+        return {**redo, 'prints': np.load(npy)} if redo else None
     folder.mkdir(parents=True, exist_ok=True)
     np.save(npy, prints.astype(np.float16))
-    doc = {'model': MODEL, 'fps': fps, 'shots': [list(s) for s in found], 'frames': rows}
+    doc = {'model': vision.print_model(), 'fps': fps, 'shots': [list(s) for s in found], 'frames': rows}
     save_json(meta, doc)
     return {**doc, 'prints': prints}
 

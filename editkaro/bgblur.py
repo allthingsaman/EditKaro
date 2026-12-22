@@ -95,7 +95,7 @@ def model_file(quiet=False):
 
 
 GPU_PKG = 'onnxruntime-directml==1.24.4'    # Windows' own way to the graphics card (DirectML; any make of card)
-GPU_DIR = CACHE / 'ort-directml'            # kept apart: only the blur uses it, the rest of EditKaro stays as it is
+GPU_DIR = CACHE / 'ort-directml'            # kept apart: the blur and (2.1.2) the picture model, vision.card()
 
 
 def gpu_wanted(cfg=None):
@@ -112,7 +112,7 @@ def gpu_ready(quiet=False):
         return 'DmlExecutionProvider' in sys.modules['onnxruntime'].get_available_providers()
     if not (GPU_DIR / 'onnxruntime' / 'capi' / 'DirectML.dll').exists():
         if not quiet:
-            print('   installing the graphics card add-on for the blur (25 MB, first time only) ...', flush=True)
+            print('   installing the graphics card add-on (25 MB, first time only) ...', flush=True)
         tmp = GPU_DIR.with_name(GPU_DIR.name + '.part')
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)

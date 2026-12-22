@@ -863,6 +863,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur` | `"auto"` | 1.2.0: `"auto"` blurs the room behind you when it isn't plain (`blur --check`), your rule; `"always"`; `"off"`: never by itself (as before) |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
+| `vision_gpu` | `true` | 2.1.2: on Windows the B-roll search looks at the pictures and reads the text on them with the graphics card: about 4 times as fast, and it finds the right moment more often (the full-quality model fits there). Without a card, or when it stops, the processor does it by itself; `false`: always the processor, as before |
 | `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
 | `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |
 | `voice_clean_limit_db` | `null` | 0.10.0: `null` takes out as much noise as it can (your choice, B); a number such as `20` keeps some background (at most that many dB less) |

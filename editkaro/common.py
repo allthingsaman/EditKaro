@@ -60,6 +60,8 @@ DEFAULT_SETTINGS = {
                                  # needs no web research; false = the research as before
     'library_meaning': True,     # 2.1.0 (vision 010 phase 5): the library's moments found by meaning too, not only by their
                                  # words (a 53 MB model, downloaded once); false = words alone, as before
+    'vision_gpu': True,          # 2.1.2: the picture model and the text reader of the B-roll search on the graphics card
+                                 # (Windows; much faster, and better matches); false = on the processor, as before
     'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the
                                  # EditKaro folder, else in ClipKaro's); used only when YouTube asks
     # Phase 4 (polish)

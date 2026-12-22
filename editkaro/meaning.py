@@ -42,7 +42,7 @@ def _model(quiet=False):
         from . import vision
         mp, tp = vision.model_file('meaning', quiet), vision.model_file('meaning-tokenizer', quiet)
         if mp and tp:
-            import onnxruntime as ort
+            ort = vision._ort()                     # 2.1.2: never the other onnxruntime before the card's
             from tokenizers import Tokenizer
             tok = Tokenizer.from_file(str(tp))
             tok.enable_truncation(MAX_TOKENS)
