@@ -93,7 +93,7 @@ def check(pdir, brief=None, quiet=False):
     if not o:
         problems.append('"opening" is missing ({"kind": "as_recorded", "what": "..."} at least)')
     else:
-        problems += check_opening(o, info, 'opening')
+        problems += check_opening(o, info, 'opening', words)
     fs = brief.get('face_share')
     if fs is not None and not (isinstance(fs, (int, float)) and 0.3 <= fs <= 0.95):
         problems.append('face_share is a share of the time, 0.3-0.95 (0.6 = your face 60 % of the time)')
@@ -165,12 +165,12 @@ def check(pdir, brief=None, quiet=False):
     return brief, problems, words, info
 
 
-def _bad_end(words, info, n):
-    """2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), or, with no
+def _bad_end(words, info, n, k=None):
+    """(k: the word it ends on, when a hook plays only a piece of the line.) 2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), or, with no
     sentence end after it, a joining word ("toh", "ke") or a sentence that goes on into the next line."""
     from .common import FILLERS, is_sentence_end, norm_token
     from .takes import load_joining, loose
-    w = words[info[n][1]]['w']
+    w = words[info[n][1] if k is None else k]['w']
     shown = w.strip().strip('.,?!।')
     if norm_token(w) in FILLERS or w.strip().rstrip('.,?!।') in FILLERS:
         return f'a filler ("{shown}")'
@@ -178,6 +178,8 @@ def _bad_end(words, info, n):
         return ''
     if loose(w) in load_joining():
         return f'a word a sentence does not end on ("{shown}")'
+    if k is not None and k != info[n][1]:               # a piece of the line: chosen to end there
+        return ''
     after = [m for m in sorted(info) if m > n]
     if after and info[after[0]][2] - info[n][3] < 0.6:
         return f'a sentence that is not finished ("{shown}")'
@@ -190,17 +192,23 @@ def hook_end_warnings(brief, words, info):
     o = brief.get('opening') or {}
     if o.get('kind') != 'cold_open':
         return []
-    a, b = _num(o.get('from')), _num(o.get('to', o.get('from')))
-    if a not in info or b not in info or b < a:
-        return []
-    why = _bad_end(words, info, b)
-    if not why:
-        return []
-    better = next((m for m in range(b - 1, a - 1, -1) if m in info and not _bad_end(words, info, m)), None)
-    tip = (f'; end on L{better} ("{" ".join(w["w"] for w in words[info[better][0]:info[better][1] + 1])[-60:]}") instead'
-           if better is not None else '; pick a line that ends a sentence')
-    return (f'the cold open ends on {why} at L{b}{tip}. If the mumble after it is on purpose ("keep the fumble"), '
-            'the cut\'s opening "tail" plays it at the end.',)
+    from .storyboard import hook_parts, hook_span
+    out, parts = [], hook_parts(o)
+    for p in parts:
+        a, b = _num(p.get('from')), _num(p.get('to', p.get('from')))
+        if a not in info or b not in info or b < a:
+            continue
+        span = hook_span(p, info, words) if p.get('say') else None
+        why = _bad_end(words, info, b, span[1] if span else None)
+        if not why:
+            continue
+        better = next((m for m in range(b - 1, a - 1, -1) if m in info and not _bad_end(words, info, m)), None)
+        tip = (f'; end on L{better} ("{" ".join(w["w"] for w in words[info[better][0]:info[better][1] + 1])[-60:]}") instead'
+               if better is not None else '; pick a line that ends a sentence')
+        out.append(f'the cold open ends on {why} at L{b}{tip}. If the mumble after it is on purpose ("keep the fumble"), '
+                   'the cut\'s opening "tail" plays it at the end.' if p is parts[-1] else
+                   f'a hook line of the cold open ends on {why} at L{b}{tip}.')
+    return out
 
 
 def effect_notes(pdir, brief, info):
@@ -226,10 +234,13 @@ def _at(info, line_id):
     return f'{t // 60}:{t % 60:02d}'
 
 
-def _quote(words, info, line_id, n_words=7):
+def _quote(words, info, line_id, n_words=7, say=None):
     n = _num(line_id)
     if n not in info:
         return ''
+    if say:                                             # a hook line that plays these words only
+        ws = str(say).split()
+        return '"' + ' '.join(ws[:n_words + 3]) + (' ...' if len(ws) > n_words + 3 else '') + '"'
     k0, k1 = info[n][0], info[n][1]
     ws = [words[k]['w'] for k in range(k0, min(k1, k0 + n_words - 1) + 1)]
     return '"' + ' '.join(ws) + (' ...' if k1 - k0 + 1 > n_words else '') + '"'
@@ -241,7 +252,16 @@ def message(brief, words, info):
     o = brief.get('opening') or {}
     L = [f"**What I understood:** {brief['understood'].strip()}", '', '**How I\'ll edit it:**']
     if o.get('kind') == 'cold_open':
-        L.append(f"- Opening: {o.get('what')} ({_quote(words, info, o.get('from'))}, from {_at(info, o.get('from'))})")
+        from .storyboard import hook_parts, hook_span
+        parts = hook_parts(o)
+        if len(parts) == 1:
+            L.append(f"- Opening: {o.get('what')} ({_quote(words, info, parts[0].get('from'))}, from {_at(info, parts[0].get('from'))})")
+        else:                                           # several hook lines: how long together, then each, in order
+            spans = [hook_span(p, info, words) for p in parts if _num(p.get('from')) in info]
+            secs = sum(s[3] - s[2] for s in spans if s)
+            L.append(f"- Opening: {o.get('what')} ({len(parts)} lines, about {secs:.0f} s, then the beep):")
+            L += [f"  {k}. {_quote(words, info, p.get('from'), say=p.get('say'))} ({_at(info, p.get('from'))})"
+                  for k, p in enumerate(parts, 1)]
     elif o.get('kind') == 'start_at':
         L.append(f"- Opening: {o.get('what')} (from {_at(info, o.get('line'))})")
     else:

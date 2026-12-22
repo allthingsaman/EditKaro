@@ -36,6 +36,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import die, fmt_ts, load_json, project_dir, rate, save_json, settings
+from .timeline import cold_open_parts
 
 FIELDS = {'pace': ('tight', 'normal', 'loose'), 'zooms': ('none', 'few', 'card', 'more'),
           'text': ('none', 'few', 'card', 'more'), 'sfx': ('none', 'few', 'card', 'more'),
@@ -45,7 +46,9 @@ START_S, START_LINES = 180.0, 40     # the input shows the first 3 minutes (at m
 END_S, END_LINES = 60.0, 15          # ... the last minute ...
 LIVELY_N = 20                        # ... and the 20 liveliest lines in between (cold-open candidates)
 LOUD_DB = 3.0                        # a line this much louder than the video's middle line counts as lively
-COLD_OPEN_S = (3.0, 40.0)            # a cold open is 3-40 s long ...
+COLD_OPEN_S = (3.0, 40.0)            # a cold open is 3-40 s long (a longer video: hook_limit) ...
+HOOK_SHARE, HOOK_MOST_S = 0.08, 90.0 # ... up to 8 % of the video, at most 90 s (the owner, 2026-12-22: "for longer
+#                                      video the opening could be like for 1 minute"), in as many lines as it needs
 COLD_OPEN_FROM_S = 15.0              # ... and comes from later than the first 15 s (else it is the start itself)
 START_AT_MAX_S = 120.0               # opening on a later line cuts at most the first 2 minutes
 BEAT_JOIN_S = 1.0                    # events within 1 s are one beat
@@ -146,9 +149,9 @@ def choices_input(pdir, quiet=False):
 
 
 def _line_info(pdir, timeline):
-    """{line number: (first kept word, last kept word, clean start, clean end)} and the words."""
+    """{line number: (first kept word, last kept word, clean start, clean end, every kept word)} and the words."""
     words, rows = _rows(pdir, timeline)
-    return words, {ln['n']: (ws[0], ws[-1], a, b) for ln, ws, a, b in rows}
+    return words, {ln['n']: (ws[0], ws[-1], a, b, ws) for ln, ws, a, b in rows}
 
 
 def _num(line_id):
@@ -158,7 +161,42 @@ def _num(line_id):
         return None
 
 
-def check_opening(o, info, oid='opening'):
+def hook_parts(o):
+    """A cold open's lines in the order they play: its "parts", or the one stretch it is."""
+    return o.get('parts') or [o]
+
+
+def hook_limit(info):
+    """The longest a cold open may be, in seconds: 40, and 8 % of a longer video, at most 90."""
+    total = max([x[3] for x in info.values()] or [0.0])
+    return min(HOOK_MOST_S, max(COLD_OPEN_S[1], HOOK_SHARE * total))
+
+
+def hook_span(p, info, words=None):
+    """(first word, last word, clean start, clean end) of one hook line; its "say" (the exact words to play, a piece of
+    the line) narrows it down, among the words the cut keeps. -> None when they are not there in one piece."""
+    from .common import norm_token
+    a, b = _num(p.get('from')), _num(p.get('to', p.get('from')))
+    k0, k1, t0, t1 = info[a][0], info[b][1], info[a][2], info[b][3]
+    want = [t for t in (norm_token(x) for x in str(p.get('say') or '').split()) if t]
+    if not want or words is None:
+        return k0, k1, t0, t1
+    kept = [k for n in sorted(info) if a <= n <= b
+            for k in (info[n][4] if len(info[n]) > 4 else range(info[n][0], info[n][1] + 1))]
+    ks = [k for k in kept if norm_token(words[k]['w'])]
+    have = [norm_token(words[k]['w']) for k in ks]
+    i = next((i for i in range(len(ks) - len(want) + 1) if have[i:i + len(want)] == want), None)
+    if i is None:
+        return None
+
+    def length(some):                                   # about how long these words play: long gaps between them are cut
+        return sum(words[k]['e'] - words[k]['s'] for k in some) + \
+            sum(min(0.4, max(0.0, words[y]['s'] - words[x]['e'])) for x, y in zip(some, some[1:]))
+    t2 = min(t1, t0 + length(ks[:i + 1]) - (words[ks[i]]['e'] - words[ks[i]]['s']))
+    return ks[i], ks[i + len(want) - 1], t2, t2 + length(ks[i:i + len(want)])
+
+
+def check_opening(o, info, oid='opening', words=None):
     """One opening's problems (the storyboard's choices and the plan before the edit, 1.3.0)."""
     problems = []
     kind = o.get('kind')
@@ -175,19 +213,30 @@ def check_opening(o, info, oid='opening'):
             problems.append(f"{oid}: opening at {o.get('line')} would cut the first {fmt_ts(info[n][2])} "
                             f"(at most {fmt_ts(START_AT_MAX_S)})")
     elif kind == 'cold_open':
-        a, b = _num(o.get('from')), _num(o.get('to', o.get('from')))
-        if a not in info or b not in info:
-            problems.append(f"{oid}: lines {o.get('from')}-{o.get('to')} are not both in the clean cut")
-            return problems
-        if b < a:
-            problems.append(f'{oid}: "to" comes before "from"')
-            return problems
-        t0, t1 = info[a][2], info[b][3]
-        if t0 < COLD_OPEN_FROM_S:
-            problems.append(f'{oid}: a cold open comes from later in the video (this starts at {fmt_ts(t0)})')
-        if not COLD_OPEN_S[0] <= t1 - t0 <= COLD_OPEN_S[1]:
-            problems.append(f'{oid}: the cold open is {t1 - t0:.1f} s; it should be '
-                            f'{COLD_OPEN_S[0]:.0f}-{COLD_OPEN_S[1]:.0f} s')
+        total, parts, most, heard = 0.0, hook_parts(o), hook_limit(info), True
+        if not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
+            return problems + [f'{oid}: "parts" is a list of {{"from": "L12", "to": "L12"}}, in the order they play']
+        for p in parts:
+            a, b = _num(p.get('from')), _num(p.get('to', p.get('from')))
+            if a not in info or b not in info:
+                problems.append(f"{oid}: lines {p.get('from')}-{p.get('to')} are not both in the clean cut")
+                return problems
+            if b < a:
+                problems.append(f'{oid}: "to" comes before "from"')
+                return problems
+            span = hook_span(p, info, words)
+            if span is None:
+                problems.append(f"{oid}: L{a} doesn't say \"{p.get('say')}\" in one piece (copy its words as they are)")
+                heard = False
+                continue
+            t0, t1 = span[2], span[3]
+            if t0 < COLD_OPEN_FROM_S:
+                problems.append(f'{oid}: a cold open comes from later in the video (this starts at {fmt_ts(t0)})')
+            if len(parts) > 1 and t1 - t0 < 1.0:
+                problems.append(f'{oid}: L{a} is {t1 - t0:.1f} s: a hook line needs a second at least')
+            total += t1 - t0
+        if heard and not COLD_OPEN_S[0] <= total <= most:
+            problems.append(f'{oid}: the cold open is {total:.1f} s; it should be {COLD_OPEN_S[0]:.0f}-{most:.0f} s')
     return problems
 
 
@@ -219,7 +268,7 @@ def check_choices(pdir, quiet=False):
     if ops and not any(o.get('kind') == 'as_recorded' for o in ops):
         problems.append('one opening must be "as_recorded" (the way back)')
     for o in ops:
-        problems += check_opening(o, info, o.get('id'))
+        problems += check_opening(o, info, o.get('id'), words)
     rec = ch.get('recommend') or {}
     if rec and (rec.get('direction') not in {d.get('id') for d in dirs} or rec.get('opening') not in {o.get('id') for o in ops}):
         problems.append('"recommend" names a direction or opening that is not listed')
@@ -241,9 +290,15 @@ def set_opening(pdir, o, words, info):
         n = _num(o['line'])
         cut['opening'] = {'kind': 'start_at', 'line': f'L{n}', 'at': round(words[info[n][0]]['s'], 3), 'what': o['what']}
     else:
-        a, b = _num(o['from']), _num(o.get('to', o['from']))
-        cut['opening'] = {'kind': 'cold_open', 'from': f'L{a}', 'to': f'L{b}', 'what': o['what'],
-                          'range': [round(words[info[a][0]]['s'], 3), round(words[info[b][1]]['e'], 3)]}
+        hooks = []
+        for p in hook_parts(o):
+            a, b = _num(p['from']), _num(p.get('to', p['from']))
+            k0, k1 = hook_span(p, info, words)[:2]
+            hooks.append({'from': f'L{a}', 'to': f'L{b}', 'range': [round(words[k0]['s'], 3), round(words[k1]['e'], 3)]})
+        cut['opening'] = {'kind': 'cold_open', 'from': hooks[0]['from'], 'to': hooks[0]['to'], 'what': o['what'],
+                          'range': hooks[0]['range']}
+        if len(hooks) > 1:                              # as many hook lines as the opening needs, in this order
+            cut['opening']['parts'] = hooks
     save_json(pdir / 'cut.json', cut)
 
 
@@ -285,8 +340,15 @@ def events(pdir, timeline):
     co = timeline.get('cold_open')
     op = (load_json(pdir / 'cut.json', {}) or {}).get('opening') or {}
     if co:
-        out.append((0.0, f"Cold open: {co['lines'][0]}-{co['lines'][1]} ({fmt_ts(co['t0'])}) plays first, \"{co['say'][:90]}\"; "
-                         'then the video from the start', ['cold_open']))
+        hooks = cold_open_parts(co)
+        for k, p in enumerate(hooks):                   # several hook lines: a beat each, in the order they play
+            what = f"{p['lines'][0]}-{p['lines'][1]} ({fmt_ts(p['t0'])})"
+            if len(hooks) == 1:
+                out.append((0.0, f"Cold open: {what} plays first, \"{p['say'][:90]}\"; then the video from the start",
+                            ['cold_open']))
+            else:
+                out.append((0.0, f"Cold open, line {k + 1} of {len(hooks)}: {what}, \"{p['say'][:90]}\"",
+                            ['cold_open', f'hook_{k + 1}']))
         if co.get('break'):                             # 2.1.0: the TV break between them, a beat of its own
             out.append((0.0, 'The TV break: ' + ('your own clip' if co['break'].get('yours') else 'colour bars with a beep')
                         + f" ({float(co['break'].get('duration') or 1.0):.1f} s), then the video from the start",
@@ -376,6 +438,12 @@ def events(pdir, timeline):
     return sorted(out, key=lambda e: e[0])
 
 
+def hook_of(co, ids):
+    """The hook line a cold-open beat is about ("hook_2": the second); the only one without a number."""
+    k = next((int(i[5:]) for i in ids if str(i).startswith('hook_')), 1)
+    return cold_open_parts(co)[k - 1]
+
+
 def beats(pdir, timeline):
     """Events within BEAT_JOIN_S joined: [{'n', 't', 'end', 'what': [...], 'ids': [...], 'words'}]."""
     words, rows = _rows(pdir, timeline)
@@ -390,12 +458,13 @@ def beats(pdir, timeline):
             continue
         out.append({'t': round(t, 3), 'what': [text], 'ids': [i for i in ids if i]})
         if 'cold_open' in ids:                          # its still and words: the cold open's own moment
-            out[-1]['still_t'] = round(float(co['t0']) + min(0.6, (co['t1'] - co['t0']) / 2), 3)
+            hook = hook_of(co, ids)
+            out[-1]['still_t'] = round(float(hook['t0']) + min(0.6, (hook['t1'] - hook['t0']) / 2), 3)
             fps = rate(timeline['fps'])                 # 2.1.0: a ring in the hook: when its last photo is on
             lands = [float(Fraction(v['rec_f']) / fps) + 0.15 for v in timeline['tracks'].get('V2') or []
-                     if v.get('ring') and co['t0'] <= float(Fraction(v['rec_f']) / fps) < co['t1']]
+                     if v.get('ring') and hook['t0'] <= float(Fraction(v['rec_f']) / fps) < hook['t1']]
             if lands:
-                out[-1]['still_t'] = round(min(max(lands), float(co['t1']) - 0.05), 3)
+                out[-1]['still_t'] = round(min(max(lands), float(hook['t1']) - 0.05), 3)
     for k, b in enumerate(out):
         b['n'] = k + 1
         b['end'] = round(out[k + 1]['t'] if k + 1 < len(out) else total, 3)
@@ -407,9 +476,12 @@ def beats(pdir, timeline):
         if 'tv_break' in b['ids']:                      # 2.1.0: every line said until the next beat, in full
             b['script'], b['words'], b['line'] = [], '', None
         elif 'cold_open' in b['ids'] and co:            # 2.1.0: a line in the hook only when it is heard there (the
-            a0, a1 = float(co['t0']), float(co['t1'])   # line before can end a moment after the hook starts)
+            hook = hook_of(co, b['ids'])                # line before can end a moment after the hook starts)
+            a0, a1 = float(hook['t0']), float(hook['t1'])
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
                            if min(x[3], a1) - max(x[2], a0) > min(0.25, (x[3] - x[2]) / 2)]
+            if co.get('parts'):                         # a piece of a line: only the words the hook plays
+                b['script'] = [(str(hook["lines"][0]), hook['say'])]
         else:
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows

@@ -91,7 +91,8 @@ keep, remove, reason, sure, said_once_ok; `instruction` for an INSTRUCTION group
 or `{"kind": "cold_open", "from": "L18", "to": "L18", "range": [45.1, 49.5]}` (no `opening` = as recorded). A cold
 open's `"tail": [from, to]` (recording seconds, at most 10 s; 1.1.4) plays at its end only, even when it is cut from
 the video (the owner: a fumble that is funny in the hook, cut where the passage plays later); when it goes straight on
-in the recording, the cold open's last clip simply runs longer.
+in the recording, the cold open's last clip simply runs longer. Several hook lines: `"parts": [{"from", "to", "range"},
+...]` in the order they play (`from`, `to` and `range` beside it are the first one's).
 project.json gets `"direction"` (the chosen direction; `common.direction_line` puts it in the planners' inputs).
 
 ### timeline.json: one canonical timeline, many outputs
@@ -133,7 +134,8 @@ A1 and the markers.
   clean timeline. It is never in the tracks, so every clean time (markers, B-roll, review.md, the studio) stays the
   plain cut's. `timeline.with_cold_open()` makes the copy the Resolve files are written from: every track's items in
   that stretch, trimmed, in front, and everything else later by its length. `preview.mp4` gets that stretch of itself
-  in front (with a short dip); the studio's copy and thumbnails skip it.
+  in front (with a short dip); the studio's copy and thumbnails skip it. Several hook lines: `"parts"` (a stretch each,
+  in the order they play; `len_f` is all of them; `timeline.cold_open_parts()` gives the list either way).
 - **Times** in seconds, snapped to the source's frame grid, plus the exact frame numbers (`in_f`,
   `out_f` in the file's frames; `rec_f`, `len_f` in timeline frames). V1 and A1 items of one piece have
   the same frames, so Resolve keeps picture and sound linked.

@@ -200,6 +200,23 @@ class EndToEnd(unittest.TestCase):
         sb = (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8')
         self.assertIn('Cold open: L4-L4', sb)
 
+        # several hook lines (2026-12-22), a later one first: one after another in the real video and the Resolve files
+        kept = [w for w in words if any(v['src_in'] - 0.01 <= w['s'] and w['e'] <= v['src_out'] + 0.01
+                                       for v in tl['tracks']['V1'])]
+        one = [w for w in kept if w['e'] <= kept[0]['s'] + 3.0]
+        cut['opening'].update(parts=[{'from': 'L4', 'to': 'L4', 'range': cut['opening']['range']},
+                                     {'from': 'L1', 'to': 'L1', 'range': [one[0]['s'], one[-1]['e']]}])
+        (pdir / 'cut.json').write_text(json.dumps(cut), encoding='utf-8')
+        for args in (('cut',), ('polish', '--build'), ('storyboard',), ('storyboard', '--approve'), ('render',),
+                     ('export', '--originals'), ('qa',)):
+            code, log = run(args[0], 'tiny', *args[1:], out_dir=out, **env)
+            self.assertEqual(code, 0, f'{args}: {log}')
+        self.assertIn('0 to fix', log)
+        tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
+        self.assertEqual([p['lines'][0] for p in tl['cold_open']['parts']], ['L4', 'L1'])
+        self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + front_frames(tl) / 25, delta=0.12)
+        self.assertIn('line 2 of 2: L1-L1', (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8'))
+
     def studio_stage(self, pdir, num, short, long, d):
         import time
         from starlette.testclient import TestClient

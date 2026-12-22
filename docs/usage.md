@@ -742,7 +742,8 @@ python run.py broll <project> --steps            # 2.1.0: no search: the need an
 how many punch-ins, pop-ups and sounds, music or not, more or less B-roll. The B-roll and polish plans follow the one
 you pick before the style card's amounts. **Openings:** as recorded; start on a later, stronger line (the warm-up
 before it is cut); or a **cold open**: a strong line from later in the video (3-40 s) plays first, then the video from
-the start (the line plays again in its place). Between the two, a **TV break** (1.1.1): 1 s of colour bars with a
+the start (the line plays again in its place). It can be several lines, like a trailer, as many as it needs ("open with
+the Hanuman line, then the war line"); a longer video may open longer (up to 8 % of it, at most 90 s). Between the two, a **TV break** (1.1.1): 1 s of colour bars with a
 beep, so the jump back to the start feels on purpose (settings `cold_open_break`). The cold open and its break are in
 `preview.mp4` and the Resolve files; `clean.mp4` and every time in review.md and the studio stay the plain cut's
 (todo.md and the `resolve` list give Resolve's times, with them in front).

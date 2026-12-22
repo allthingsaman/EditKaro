@@ -241,23 +241,30 @@ def add_outro(video, timeline, enc_args, work, key='outro'):
 
 
 def add_cold_open(video, timeline, enc_args, work):
-    """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound), its tail
+    """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound; several
+    hook lines: one after another, straight cuts between them), its tail
     (1.1.4: a bit of the recording played there only), a short dip to black at its end, the TV break (1.1.1), then the
     whole video."""
     from .common import ffmpeg, probe
+    from .timeline import cold_open_parts
     co = timeline['cold_open']
-    t0, t1 = float(co['t0']), float(co['t1'])
-    d = t1 - t0
     tail = co.get('tail') or []
-    fade = min(0.25, d / 4)
     info = probe(str(video))
     W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
-    part = work / 'cold-open.mp4'
-    vf, af = ['-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}'], f'afade=t=out:st={d - fade:.3f}:d={fade:.3f},'
-    ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', *([] if tail else vf),
-           '-af', 'afade=t=in:st=0:d=0.03' + ('' if tail else ',' + af.rstrip(',')), *enc_args,
-           '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
-    parts = [part]
+    parts, hooks = [], cold_open_parts(co)
+    for k, h in enumerate(hooks):
+        t0, d = float(h['t0']), float(h['t1']) - float(h['t0'])
+        fade = min(0.25, d / 4)
+        part = work / (f'cold-open-{k}.mp4' if k else 'cold-open.mp4')
+        vf, af = ['-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}'], f'afade=t=out:st={d - fade:.3f}:d={fade:.3f}'
+        if k + 1 < len(hooks):                          # the next hook line follows: a straight cut, the sound's soft
+            vf, af = [], f'afade=t=out:st={d - 0.03:.3f}:d=0.03'
+        elif tail:
+            vf, af = [], ''
+        ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', *vf,
+               '-af', 'afade=t=in:st=0:d=0.03' + (',' + af if af else ''), *enc_args,
+               '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
+        parts.append(part)
     for k, p in enumerate(tail):                        # 1.1.4: from the recording itself, the last one fading out
         m = timeline['media'][p['media']]
         dd = float(p['src_out']) - float(p['src_in'])
@@ -414,7 +421,9 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
         src = burn_captions(src, timeline, pdir, enc_args, work)
     if timeline.get('cold_open'):
         if not quiet:
-            print(f"   the cold open in front ({fmt_ts(timeline['cold_open']['t0'])}-{fmt_ts(timeline['cold_open']['t1'])}) ...", flush=True)
+            from .timeline import cold_open_parts
+            print('   the cold open in front (' + ', '.join(f"{fmt_ts(p['t0'])}-{fmt_ts(p['t1'])}"
+                                                            for p in cold_open_parts(timeline['cold_open'])) + ') ...', flush=True)
         src = add_cold_open(src, timeline, enc_args, work)
     if timeline.get('outro'):
         src = add_outro(src, timeline, enc_args, work)

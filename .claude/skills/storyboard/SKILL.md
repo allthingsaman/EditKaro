@@ -32,7 +32,7 @@ for a 30-minute video). Follow `data/editing-playbook.md` ("Opening, middle, end
 - **Directions** really differ (pace, amounts, music), fit the kind of video and the style card, each in plain words.
   Allowed values: pace tight / normal / loose; zooms, text, sfx none / few / card / more; music none / intro_outro /
   card / more; broll less / card / more ("card" = as the style card says).
-- **Openings:** one is always `as_recorded` (the way back). A **cold open** is a strong later line (3-40 s, from after
+- **Openings:** (a cold open may have several lines: `"parts"`, the full-edit skill, step 3) one is always `as_recorded` (the way back). A **cold open** is a strong later line (3-40 s, from after
   the first 15 s) that makes the title's promise or a question the video answers: it plays first, then the video from
   the start (and the line again in its place). **start_at** cuts a slow warm-up (at most the first 2 minutes): only
   when the start is clearly weak, and never the intro the owner's rules keep.

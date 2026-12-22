@@ -809,10 +809,16 @@ def head_lines(pdir, timeline, tiles, rnd):
     co = timeline.get('cold_open')
     op = (load_json(Path(pdir) / 'cut.json', {}) or {}).get('opening') or {}
     if co:
-        inside = [tl['n'] for tl in tiles if co['t0'] - 0.05 <= tl['t'] <= co['t1']]
-        out.append(f"OPENING: a cold open: {co['lines'][0]}-{co['lines'][1]} ({fmt_ts(co['t0'])}-{fmt_ts(co['t1'])}"
-                   + (f', pictures #{inside[0]}-#{inside[-1]}' if inside else '') + ') plays first, then the video from '
-                   'picture #1 (the passage also plays again at its own place)')
+        from .timeline import cold_open_parts
+        hooks = []
+        for p in cold_open_parts(co):
+            inside = [tl['n'] for tl in tiles if p['t0'] - 0.05 <= tl['t'] <= p['t1']]
+            hooks.append(f"{p['lines'][0]}-{p['lines'][1]} ({fmt_ts(p['t0'])}-{fmt_ts(p['t1'])}"
+                         + (f', pictures #{inside[0]}-#{inside[-1]}' if inside else '') + ')')
+        out.append(('OPENING: a cold open: ' if len(hooks) == 1 else
+                    f'OPENING: a cold open of {len(hooks)} hook lines, one after another: ') + ', then '.join(hooks)
+                   + (' plays first' if len(hooks) == 1 else ' play first') + ', then the video from picture #1 ('
+                   + ('the passage also plays' if len(hooks) == 1 else 'each also plays') + ' again at its own place)')
     elif op.get('kind') == 'start_at':
         out.append(f"OPENING: the video starts at {op.get('line')} (the warm-up before it is cut)")
     else:

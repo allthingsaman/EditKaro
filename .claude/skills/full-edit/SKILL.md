@@ -115,7 +115,10 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
 - `mood`: funny, playful, serious, emotional, informative, inspiring, angry, calm, hype. `direction`: as the storyboard
   skill's directions (pace tight / normal / loose; zooms, text, sfx none / few / card / more; music none / intro_outro
   / card / more; broll less / card / more). `opening`: as the storyboard skill's openings (as_recorded, start_at,
-  cold_open: from the reader's `hooks`, playbook rule 19).
+  cold_open: from the reader's `hooks`, playbook rule 19). Several hook lines, like a trailer: `"parts": [{"from": "L88",
+  "to": "L88"}, {"from": "L40", "to": "L40", "say": "<the exact words to play, a piece of the line>"}]` instead of
+  `from`/`to`, in the order they play: as many as the opening needs; 3-40 s, a longer video up to 8 % of it (at most
+  90 s).
 - `face_share`: his preference, else the kind of video's (a talking head about 0.6).
 - `how`: 1-5 short points: what each kind of line gets (the reader's marks), in his words.
 - `sources`: per person or film, where the clips will come from (his links first, then what you know of their films

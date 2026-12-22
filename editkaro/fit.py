@@ -282,7 +282,7 @@ def with_rings(timeline, folder):
     groups = {}                     # a ring inside the cold open plays twice: the copy in front is a ring of its own
     for it in sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']):
         if it.get('ring') and it.get('box') and not it.get('placeholder'):
-            groups.setdefault((it['ring'], bool(it.get('cold_open'))), []).append(it)
+            groups.setdefault((it['ring'], it.get('cold_open') or False), []).append(it)
     if not groups:
         return timeline, 0
     import json
@@ -296,7 +296,7 @@ def with_rings(timeline, folder):
     folder.mkdir(parents=True, exist_ok=True)
     made = set()
     for name, front in groups:
-        items = [it for it in v2 if it.get('ring') == name and bool(it.get('cold_open')) == front
+        items = [it for it in v2 if it.get('ring') == name and (it.get('cold_open') or False) == front
                  and it.get('box') and not it.get('placeholder')]
         photos = []
         for it in items:
@@ -348,7 +348,7 @@ def with_rings(timeline, folder):
             end = it['rec_f'] + it['len_f']             # lasts until the next photo comes, when V2 is free till then
             if nxt and nxt > end and not any(o is not it and end <= o['rec_f'] < nxt for o in v2):
                 it['len_f'] = nxt - it['rec_f']
-            mid = f'ring-{name}{"-front" if front else ""}-{k}'
+            mid = f'ring-{name}{"-front" if front else ""}{front if front and front is not True else ""}-{k}'
             tl['media'][mid] = {'path': str(png), 'kind': 'still', 'width': W, 'height': H, 'edit_copy': None,
                                 'ring_of': str(photos[k][3])}
             it.update(media=mid, src_in=0.0, src_out=round(float(it['len_f']) / float(fps), 6), layout='full',

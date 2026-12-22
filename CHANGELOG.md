@@ -1,5 +1,15 @@
 # Changelog
 
+## Next (on `develop`)
+- **The opening in as many hook lines as it needs.** A cold open was one line (and a short tail); the owner: "there is no
+  fix number of lines for the hook. You could use as much as you want ... for longer video the opening could be like
+  for 1 minute". The plan's `opening` (and a storyboard opening) may have `"parts"`: a list of lines, or pieces of a
+  line by their words (`"say"`), in the order they play, before the TV break. Its length: 3-40 s as before, and up to
+  8 % of a longer video, at most 90 s (a 17-minute video: about 80 s). In `cut.json` (`opening.parts`), `timeline.json`
+  (`cold_open.parts`), the preview, the captions, the Resolve files, a storyboard beat per line, and the critic's input. A
+  line with a word cut out is left out and named. An opening of one line works, and is stored, exactly as before.
+  Tests: `tests/test_hook_lines.py` and the small video from start to end.
+
 ## 2.1.1 (2026-12-17): EditKaro's material on another drive
 - **Moved to D:, with links left behind** (vision 014). The owner's C drive had 19 GB free: the B-roll library
   (`~/.cache/editkaro`), the projects (`output/`) and the recordings now live in `D:\EditKaro`, with a Windows junction

@@ -498,6 +498,21 @@ def cold_open_edges(fa, fb, first_f, last_f, cuts):
     return fa, fb
 
 
+def cold_open_of(hooks):
+    """The cold open from its lines, in the order they play. One line: that stretch itself, as always. Several (the
+    owner, 2026-12-22: "there is no fix number of lines for the hook. You could use as much as you want"): "parts", one
+    after another; len_f is all of them together, f0-f1 and t0-t1 the first one's place in the video."""
+    if len(hooks) == 1:
+        return dict(hooks[0])
+    return {**hooks[0], 'len_f': sum(h['len_f'] for h in hooks), 'say': ' ... '.join(h['say'] for h in hooks)[:400],
+            'parts': [dict(h) for h in hooks]}
+
+
+def cold_open_parts(co):
+    """The stretches of the clean video a cold open plays, in order: its "parts", or the one it is."""
+    return (co or {}).get('parts') or ([co] if co else [])
+
+
 def front_frames(timeline):
     """Frames before the clean video starts in the Resolve files: the cold open (with its tail, 1.1.4) and its TV break
     (1.1.1); 0 without."""
@@ -511,8 +526,8 @@ def tail_frames(co):
 
 
 def with_cold_open(timeline):
-    """A copy of the timeline with the cold open (timeline['cold_open']: a stretch of the clean video, f0-f1) played
-    first: every track's items in that stretch, trimmed and moved to the start, then everything as it was, later by
+    """A copy of the timeline with the cold open (timeline['cold_open']: a stretch of the clean video, f0-f1, or several,
+    "parts") played first: every track's items in it, trimmed and moved to the start, then everything as it was, later by
     the cold open's length. timeline.json itself never holds it (every clean time stays valid); the Resolve files use
     this copy. Without a cold open: the timeline itself."""
     import copy
@@ -520,12 +535,15 @@ def with_cold_open(timeline):
     if not co:
         return timeline
     fps = rate(timeline['fps'])
-    f0, f1 = int(co['f0']), int(co['f1'])
+    spans, n = [], 0                                    # [(from, to, where it plays, the last one?)]: one per hook line
+    parts = cold_open_parts(co)
+    for k, p in enumerate(parts):
+        spans.append((int(p['f0']), int(p['f1']), n, k == len(parts) - 1))
+        n += int(p['f1']) - int(p['f0'])
     brk = co.get('break') if co.get('break') and Path(co['break']['path']).exists() else None
     g = int(brk['len_f']) if brk else 0                 # 1.1.1: the TV break between the cold open and the start
     tail = co.get('tail') or []                         # 1.1.4: a bit of the recording at its end only (a fumble)
     tl_n = tail_frames(co)
-    n = f1 - f0
 
     def sec(f):
         return float(Fraction(f) / fps)
@@ -537,12 +555,15 @@ def with_cold_open(timeline):
     out = copy.deepcopy(timeline)
     for name, items in timeline['tracks'].items():
         front, rest = [], []
-        for it in items:
-            a, b = it['rec_f'], it['rec_f'] + it['len_f']
-            x, y = max(a, f0), min(b, f1)
-            if y > x and it.get('hook') is not False:   # 2.1.0: a graphic marked "hook": false stays out of it
-                new = copy.deepcopy(it)
-                new.update(rec_f=x - f0, len_f=y - x, rec_in=round(sec(x - f0), 6), cold_open=True)
+        for part, (f0, f1, at0, last_one) in enumerate(spans):
+            for it in items:
+                a, b = it['rec_f'], it['rec_f'] + it['len_f']
+                x, y = max(a, f0), min(b, f1)
+                if y <= x or it.get('hook') is False:   # 2.1.0: a graphic marked "hook": false stays out of it
+                    continue
+                new = copy.deepcopy(it)                 # cold_open: True in the first line, 2, 3 ... in the next ones
+                new.update(rec_f=at0 + x - f0, len_f=y - x, rec_in=round(sec(at0 + x - f0), 6),
+                           cold_open=part + 1 if part else True)
                 if is_still(it):
                     new['src_in'], new['src_out'] = 0.0, round(sec(y - x), 6)
                 elif 'src_in' in it:
@@ -555,11 +576,12 @@ def with_cold_open(timeline):
                     new['box'] = new.pop('box_cold_open')
                     new['ring_style'] = ('pile' if new['box'].get('pile') else 'cover' if new['box'].get('cover')
                                          else 'edge')
-                if tail and y == f1 and name == 'V2' and (new.get('ring') or is_still(it)):
+                if tail and last_one and y == f1 and name == 'V2' and (new.get('ring') or is_still(it)):
                     new['len_f'] += tl_n                 # a ring photo or a picture stays on over the tail
                     if is_still(it):
                         new['src_out'] = round(sec(new['len_f']), 6)
                 front.append(new)
+        for it in items:
             moved = copy.deepcopy(it)
             moved.pop('box_cold_open', None)
             moved['rec_f'] = it['rec_f'] + n + tl_n + g
@@ -591,10 +613,12 @@ def with_cold_open(timeline):
         out['media']['cold-open-break'] = {'path': brk['path'], 'kind': 'break', 'fps': brk['fps'],
                                            'duration': brk['duration'], 'edit_copy': None}
     zooms = []
-    for z in timeline.get('zooms') or []:
-        x, y = max(z['f0'], f0), min(z['f1'], f1)
-        if y > x:                                       # (a zoom at the cold open's end goes on over its tail, 1.1.4)
-            zooms.append({**z, 'f0': x - f0, 'f1': y - f0 + (tl_n if y == f1 else 0), 'cold_open': True})
+    for f0, f1, at0, last_one in spans:
+        for z in timeline.get('zooms') or []:
+            x, y = max(z['f0'], f0), min(z['f1'], f1)
+            if y > x:                                   # (a zoom at the cold open's end goes on over its tail, 1.1.4)
+                zooms.append({**z, 'f0': at0 + x - f0, 'f1': at0 + y - f0 + (tl_n if last_one and y == f1 else 0),
+                              'cold_open': True})
     s = n + tl_n + g
     out['zooms'] = zooms + [{**z, 'f0': z['f0'] + s, 'f1': z['f1'] + s} for z in timeline.get('zooms') or []]
     levels = timeline.get('voice_levels')               # 1.1.3: your voice turned down: later too

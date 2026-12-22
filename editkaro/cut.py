@@ -166,6 +166,11 @@ def removals_of(cut, takes, total):
                 and 0 <= t[0] < t[1] <= total and t[1] - t[0] <= 10):
             errors.append('opening: "tail" must be [from, to] in the recording (seconds, at most 10 s): what plays at '
                           'the end of the cold open only, even if it is cut from the video (a fumble that is funny there)')
+    if op.get('kind') == 'cold_open' and op.get('parts') is not None:  # several hook lines, one after another
+        ps = op['parts'] if isinstance(op['parts'], list) else []
+        if not ps or not all(isinstance(p, dict) and parse_range(p.get('range'), total) for p in ps):
+            errors.append('opening: "parts" must be a list of {"from": "L12", "to": "L12", "range": [start, end]} '
+                          '(recording seconds), in the order they play')
     for k, x in enumerate(cut.get('manual_removals') or []):
         r = parse_range(x.get('range'), total)
         if not r:
@@ -442,10 +447,12 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     saved_pause = sum(c[1] - c[0] for c in pauses)
     cold_open = None
     op = cut.get('opening') or {}
-    if op.get('kind') == 'cold_open' and op.get('range'):
+
+
+    def hook(part):
         # a strong later line played first (a teaser); it stays in its place too. Kept out of the tracks: only the
         # preview and the Resolve files put it in front (timeline.with_cold_open), so every clean time stays as it is
-        ra, rb = float(op['range'][0]), float(op['range'][1])
+        ra, rb = float(part['range'][0]), float(part['range'][1])
         idx = [i for i, w in enumerate(words) if w['s'] >= ra - 0.01 and w['e'] <= rb + 0.01]
         inside = [words[i] for i in idx if not gone[i]]    # a retake cut out inside it stays out
         if idx and not gone[idx[0]] and not gone[idx[-1]]:
@@ -461,22 +468,34 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                 last_f = int(round(Fraction(tl.clean_time(pieces, inside[-1]['e'], tl_fps)).limit_denominator(100000) * tl_fps))
                 fa, fb = tl.cold_open_edges(fa, fb, first_f, last_f, cuts)
             if fb - fa >= int(tl_fps):
-                cold_open = {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
-                             't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [op.get('from'), op.get('to')],
-                             'say': ' '.join(w['w'] for w in inside)[:200]}
-                brk = tl.cold_open_break(tl_fps)        # 1.1.1: the TV break before the video's real start
-                if brk:
-                    cold_open['break'] = brk
-                tail = []                               # 1.1.4 (the owner: "keep the fumble for the first hook"): a
-                for p in (tl.snap_pieces([[float(op['tail'][0]), float(op['tail'][1])]], sources, [])   # bit of the
-                          if op.get('tail') else []):  # recording played at its end only, even if cut from the video
-                    fr = rate(sources[p['part']]['fps'])
-                    n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
-                    if n > 0:
-                        tail.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
-                                     'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
-                if tail:
-                    cold_open['tail'] = tail
+                return {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
+                        't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [part.get('from'), part.get('to')],
+                        'say': ' '.join(w['w'] for w in inside)[:200]}
+        return None
+    if op.get('kind') == 'cold_open' and (op.get('parts') or op.get('range')):
+        hooks = []
+        for part in op.get('parts') or [op]:
+            h = hook(part)
+            if h:
+                hooks.append(h)
+            elif op.get('parts'):
+                print(f"   ! the opening's line {part.get('from')}-{part.get('to')} has words that were cut out (or is "
+                      'under a second): left out of the opening', flush=True)
+        if hooks:
+            cold_open = tl.cold_open_of(hooks)
+            brk = tl.cold_open_break(tl_fps)            # 1.1.1: the TV break before the video's real start
+            if brk:
+                cold_open['break'] = brk
+            tail = []                                   # 1.1.4 (the owner: "keep the fumble for the first hook"): a
+            for p in (tl.snap_pieces([[float(op['tail'][0]), float(op['tail'][1])]], sources, [])   # bit of the
+                      if op.get('tail') else []):      # recording played at its end only, even if cut from the video
+                fr = rate(sources[p['part']]['fps'])
+                n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
+                if n > 0:
+                    tail.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
+                                 'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
+            if tail:
+                cold_open['tail'] = tail
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,
