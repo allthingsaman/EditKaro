@@ -1333,6 +1333,49 @@ class BrollPlaceProject(unittest.TestCase):
             colours = {m['id']: m['color'] for m in tl['markers'] if m.get('by') == 'broll'}
             self.assertEqual(colours, {'G1': 'blue'})
 
+    def test_where_a_hand_made_file_came_from(self):
+        """EK-020: a clip cut by hand from a known video (cropped, joined) was credited as "your own file". Its source
+        goes into mine/P3.source.txt: a link, and a title when you like; the credits and the description name it."""
+        import numpy as np
+        from unittest import mock
+        from editkaro import assets, broll
+        from editkaro.common import imwrite
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            mine = pdir / 'mine'
+            mine.mkdir()
+            for n in ('P1', 'P3'):
+                imwrite(mine / f'{n}.jpg', np.full((90, 160, 3), 200, np.uint8))
+            with mock.patch.object(assets, 'library', return_value=lib):
+                assets.remember('yt:hanumanLeap', source='youtube', title='Hanuman leaps to Lanka', channel='A fan of Ram',
+                                url='https://www.youtube.com/watch?v=hanumanLeap', official=False,
+                                licence='an upload on YouTube: copyright unclear')
+            (mine / 'P3.source.txt').write_text('cropped from https://youtu.be/hanumanLeap at 0:12\n', encoding='utf-8')
+            (mine / 'P1.source.txt').write_text('A drawing by my sister\n', encoding='utf-8')
+            self.assertEqual(sorted(broll.your_files(pdir)['by_id']), ['P1', 'P3'])
+            self.assertEqual(broll.your_files(pdir)['ordered'], [])
+            self.run_place(pdir, lib)
+            top, below = (pdir / 'credits.md').read_text(encoding='utf-8').split('## For the video description')
+            p3 = next(x for x in top.splitlines() if x.startswith('- P3 at'))
+            self.assertIn('Hanuman leaps to Lanka', p3)
+            self.assertIn('A fan of Ram', p3)
+            self.assertIn('https://www.youtube.com/watch?v=hanumanLeap', p3)
+            self.assertIn('your copy: mine/P3.jpg', p3)
+            self.assertIn('not an official source', p3)
+            self.assertNotIn('your own file', p3)
+            self.assertIn('A drawing by my sister', next(x for x in top.splitlines() if x.startswith('- P1 at')))
+            self.assertIn('Hanuman leaps to Lanka', below)                             # the description too
+            # a link the library doesn't know, with a title of its own; a file with no note stays "your own file"
+            (mine / 'P3.source.txt').write_text('Ravan laughs\nhttps://example.test/ravan-laughs', encoding='utf-8')
+            (mine / 'P1.source.txt').unlink()
+            self.run_place(pdir, lib)
+            text = (pdir / 'credits.md').read_text(encoding='utf-8')
+            self.assertIn('Ravan laughs', next(x for x in text.splitlines() if x.startswith('- P3 at')))
+            self.assertIn('https://example.test/ravan-laughs', text)
+            self.assertIn('your own file', next(x for x in text.splitlines() if x.startswith('- P1 at')))
+
     def test_your_files_win_and_are_never_judged(self):
         """mine/P3.jpg fills marker P3 (nothing was found for it); mine/P1.gif beats the weak guess and becomes an mp4
         copy; both credited as your own; the to-do tells you the file name for what is left, and a generation prompt

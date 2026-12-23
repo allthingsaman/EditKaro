@@ -515,6 +515,10 @@ picks it first when it shows the moment. A link that no longer works is said onc
 photos: X keeps them closed to programs, so right-click the photo, "Copy image address", and give that link (or save the
 photo into `mine/`).
 
+**Where a file of yours came from:** a clip cut or cropped by hand from a known video is not "your own". Write its link
+(and a title, if you like) into a small text file next to it, `mine/P8.source.txt` for `mine/P8.mp4`: `credits.md` and
+the line for the video description then name that source. No such file: "your own file", as before.
+
 **Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
 (`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after
 `broll <project> --place`; a GIF becomes an mp4 copy, looped as many times as your words about it need (1.1.2). Other files (best named in speaking order: `01-website.mp4`,

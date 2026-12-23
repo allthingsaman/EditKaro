@@ -246,6 +246,32 @@ def your_files(pdir):
     return out
 
 
+def mine_source(path):
+    """EK-020: where a hand-made file in mine/ came from (a crop of a known video, a drawing), written next to it:
+    P68.mp4 -> P68.source.txt, a link and / or a few words. -> {'asset', 'title', 'url', 'author', 'official',
+    'licence'} for credits.md and the description, or None (no note: your own file)."""
+    import hashlib
+    from . import assets
+    f = Path(path)
+    note = f.with_name(f.stem + '.source.txt')
+    text = ' '.join(note.read_text(encoding='utf-8-sig', errors='replace').split()) if note.is_file() else ''
+    if not text:
+        return None
+    m = re.search(r'https?://\S+', text)
+    if not m:
+        return {'asset': f'yours:{f.name}', 'title': text, 'url': None, 'author': None, 'official': True,
+                'licence': 'added by you'}
+    url = m.group(0).rstrip('.,;)')
+    kind, key = assets.link_kind(url)
+    pre = assets.SITE_NAMES.get(kind, kind if kind in ('x', 'giphy') else None)
+    aid = f'{pre}:{key}' if pre else f"web:{hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]}"
+    rec = assets.asset(aid)
+    words = ' '.join(text.replace(m.group(0), ' ').split())
+    official, licence = credit_kind({'asset': aid, 'licence': 'copyright with its owner, unclear'}, rec)
+    return {'asset': aid, 'title': rec.get('title') or words or url, 'url': rec.get('url') or url,
+            'author': rec.get('author') or rec.get('channel'), 'official': official, 'licence': licence}
+
+
 def your_candidate(path, want=3.0, start=0.0):
     """Your file as a candidate: placed as it is, never judged (you chose it). A video plays from `start` (the plan's
     "mine_from", seconds into your file); a GIF is copied to an mp4 first (broll/mine-copies/)."""
@@ -2489,10 +2515,14 @@ def place(pdir, quiet=False):
                                         'by': 'broll', 'dur': round(t1 - t0, 2), 'kind': 'broll'})
         a_ix = ix['assets'].get(aid, {})
         official, licence = credit_kind({**c, 'asset': aid}, a_ix)
-        credits.append({'item': iid, 'asset': aid, 'title': a_ix.get('title') or c.get('title'), 'url': a_ix.get('url'),
-                        'licence': licence, 'clean': [t0, t1],
-                        'source_time': used, 'official': official, 'film': film_name(it),
-                        'author': a_ix.get('author') or (a_ix.get('channel') if aid.startswith(('dm:', 'ia:')) else None)})
+        made_from = mine_source(pdir / YOURS / aid.split('/', 1)[-1]) if aid.startswith('yours:') else None
+        credit = {'item': iid, 'asset': aid, 'title': a_ix.get('title') or c.get('title'), 'url': a_ix.get('url'),
+                  'licence': licence, 'clean': [t0, t1],
+                  'source_time': used, 'official': official, 'film': film_name(it),
+                  'author': a_ix.get('author') or (a_ix.get('channel') if aid.startswith(('dm:', 'ia:')) else None)}
+        if made_from:                                   # (its place in that source isn't known: a file cut by hand)
+            credit.update(made_from, source_time=None, copy=f"{YOURS}/{aid.split('/', 1)[-1]}")
+        credits.append(credit)
         if not aid.startswith('yours:'):
             used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
@@ -2732,6 +2762,7 @@ def write_credits(pdir, credits):
         src = f" (source {fmt_ts(c['source_time'][0])}-{fmt_ts(c['source_time'][1])})" if c.get('source_time') else ''
         L.append(f"- {c['item']} at {fmt_ts(c['clean'][0])}-{fmt_ts(c['clean'][1])}: {c['title']}{src}"
                  f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
+                 f"{' (your copy: ' + c['copy'] + ')' if c.get('copy') else ''}"
                  + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
                     else ' (a GIF on GIPHY, not official)' if c['asset'].startswith('giphy:')
                     else ' (a fan-made GIF on Tumblr, not official)' if c['asset'].startswith('tumblr:')
