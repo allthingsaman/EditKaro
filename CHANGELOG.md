@@ -1,6 +1,25 @@
 # Changelog
 
 ## Next (on `develop`)
+- **13 fixes from the owner's film review edit** (EK-020 phase 1). What went wrong inside EditKaro during that edit, each with
+  a test that failed before and passes now. Nothing here changes how an edit is meant to look:
+  - **The storyboard shows what the edit will show:** a moving graphic once it is complete (a rating read "3/10" halfway
+    through its count), a clip with its black bars cut and the blur behind, and no list graphic in a teaser line.
+  - **A changed text, logo, effect or graphic gets a new file name** (a short code of its content), so DaVinci Resolve and
+    the picture caches never show the old one. An older timeline still finds its own files; they stay until `cleanup`.
+  - **Every clip's edges are checked** (`broll --place`, new `editkaro/clipedges.py`; settings `"clip_edges": false` = as
+    before): a flash of another shot or a black frame in the first or last 0.45 s, and the clip moves inside its own shot or
+    gets a little shorter next to his face. The same shot in two places is named; `broll/all-clips-01.jpg` ... show every
+    clip. On a copy of the last edit (142 clips, about 40 s): 12 clips mended, 4 repeats found, the length unchanged.
+  - **Black bars with a logo or a phone number in them** are cut too (4 clips of that edit kept theirs).
+  - **Graphics:** `"size"` makes a rating bigger, never over his face; three words behind his head get a NOTE, and
+    `"split": true` puts them left and right of it; a graphic of exactly the shortest length is no longer dropped.
+  - **B-roll:** `mine/P8.source.txt` says where a hand-made file came from (`credits.md` names it); `broll --again` deletes
+    only the judges' own files; `"film"` as plain text works in every step; the cards he reads say "Your ...". A post on X
+    whose pictures X keeps closed gives its words and says what to do; a picture's own address works as a link.
+  - **The cut and the critic:** a stumble already cut is no longer called "still in" (18 instead of 25 flagged on that edit); a
+    part split inside a sentence leaves no 0.25 s piece.
+  - **Learning:** a test's or a demo's project never reaches his findings; `learn <name> --forget` takes a made-up one out.
 - **A stopwatch for every edit, and a list of what runs on the graphics card** (EK-016 phase 1). The owner: "we are going
   to use graphic card at all the places where it can be used, because we want to optimize the time duration for the
   edit". First the measuring, so each later gain can be proved:

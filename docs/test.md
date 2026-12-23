@@ -34,6 +34,21 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## EK-020, phase 1: the fixes from your film review (your next video)
+
+How Claude tested it: a test for each of the 13 fixes, the storyboard and the Resolve files built on a copy of your last
+edit (the same length, only the mended clips changed), and the new graphics drawn and looked at.
+- [ ] 👀 **The final storyboard:** the rating shows its real number, the part bands and names are complete, no clip has
+  black bars, and no list badge shows in the teaser.
+- [ ] 👀 **The clips' edges** in Resolve: no clip starts or ends on a blink of another shot. Claude tells you when the same
+  shot was chosen for two places.
+- [ ] 🧪 **A change after the first build:** ask for another word on a text or a graphic, then build again in Resolve: the
+  new one shows, and the older timeline still plays its own.
+- [ ] 👀 **"My rating, big":** the number is clearly bigger and stops before your face. Three words behind your head stand
+  left and right of it.
+- [ ] 🧪 **A post on X with only pictures** can't be fetched: X keeps them closed. Right-click the picture, "Copy image
+  address", and give Claude that link, or save the picture into `mine/`.
+
 ## 2.0.0: equipped before the big test (the big test, then your next video)
 
 How Claude tested it: tests for every part (over 100 new; `python run.py test --full` draws real graphics), your look

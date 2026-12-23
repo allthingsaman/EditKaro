@@ -757,6 +757,9 @@ small label at the top left; the video then starts in full colour (`cut.json`, t
 `"look": {"style": "bw", "label": "COMING UP"}`; any few words, or `""` for no label). The cold open and its break are in
 `preview.mp4` and the Resolve files; `clean.mp4` and every time in review.md and the studio stay the plain cut's
 (todo.md and the `resolve` list give Resolve's times, with them in front).
+**The stills show what the edit will show (EK-020):** a moving graphic once it is complete (a rating at its number, not
+halfway through its count), a clip with its black bars cut and the blur behind it, and in the hook only the graphics that
+really play there.
 **The page** (`output/<project>/storyboard/storyboard.html`, called "<your video's name>: final storyboard (with
 B-roll)"): one card per beat (a B-roll, a punch-in, a pop-up, a sound, an effect, a moving graphic, a missing picture,
 a new part), with a still drawn from your video with everything planned on it, the time, what happens and every line
