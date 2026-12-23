@@ -244,6 +244,11 @@ python run.py resolve <project>       # opens Resolve; the EditKaro button build
 A saved video (`render`: clean.mp4 and preview.mp4 with the B-roll and purple cards) only when the owner asks for one
 ("save the video", "render it": the edit-video skill, step 4).
 After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --place` again (no new search).
+**The edges of every clip (EK-020; settings `"clip_edges": false` = off).** `--place` checks the first and last 0.45 s of
+every clip and moves or shortens the ones that start or end on a flash of another shot or a black frame by itself.
+Read its lines: `NOTE the same shot twice: P3 (0:47.5) and P160 (15:21.2)`: choose another moment for the weaker place
+(another candidate or trim in its `judge-NN.json`, then `--place`), unless the repeat is meant; a clip it could not
+mend: the same. Look once at `broll/all-clips-01.jpg` ... (first, middle, last picture of every clip) before you report.
 
 ## 5. Report (short, plain words)
 How many placed, the `NOTE face first` lines it printed (a minute mostly clips, a long run of clips: bring his face

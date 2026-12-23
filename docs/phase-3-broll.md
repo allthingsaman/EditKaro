@@ -507,13 +507,29 @@ time, with progress lines.
    code joins them into `picks.json`.
 9. **Place** (`find --place`, code): picks are checked; the full-quality pieces are fetched (with 2 s
    handles); everything is laid on V2 by the placing rules (section 3.8); blue and purple markers are
-   added; `todo.md`, `credits.md` and the "B-roll" section of `review.md` are written.
+   added; `todo.md`, `credits.md` and the "B-roll" section of `review.md` are written. Then the edges of every clip
+   are checked (EK-020, `editkaro/clipedges.py`, below).
 10. **Render, export, qa** (Phase 1's commands, extended): the preview with placeholder cards; V2 and
     the markers in the Resolve files; `candidates.otio`; Linux edit copies of the used pieces.
 
 **After a change to the clean cut** (`keep`, `remove`, then `cut`): run `find <project> --place`
 again. Items are tied to words, so they move with them. No new search and no Claude usage is needed.
 Items whose words were removed are dropped and listed in the report.
+
+**The edges of every clip (EK-020, `editkaro/clipedges.py`).** The search finds its shots on a small copy of a video,
+and a place in the edit is often a little longer than the judge's trim, so a clip could start or end on a flash of
+another shot, a black frame or a channel's end card. At the end of `--place` the first and last 0.45 s of every clip are
+read again from the sharp file, with half a second around them (about 40 s for 140 clips, 4 at a time; what was read is
+kept in `broll/edges/`, so the next time only the changed clips are read):
+- a cut or a black frame there: the clip moves inside its own shot; its place in the edit stays the same;
+- the shot is too short for its place: the clip gets a little shorter, only next to your face and never under 0.8 s;
+  when that isn't possible a NOTE names it, so another moment is chosen;
+- the same shot in two places (also from two uploads, one darker, smaller or with bars): a NOTE names both; nothing is
+  taken out. One clip going on in the next place is not a repeat;
+- `broll/all-clips-01.jpg` ...: the first, middle and last picture of every clip as placed, to look over at once.
+
+Glows, lightning and explosions are not cuts. A cut between two very similar pictures can be missed: that clip stays as
+it was. The way back: settings `"clip_edges": false`.
 
 ### 3.3 Face quality: how it is measured
 

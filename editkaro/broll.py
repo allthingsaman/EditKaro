@@ -2537,6 +2537,10 @@ def place(pdir, quiet=False):
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
     assets.save_index(ix)
+    edges = []
+    if settings().get('clip_edges', True) is not False:  # EK-020: no flash of another shot at a clip's start or end
+        from . import clipedges
+        edges = clipedges.tidy(pdir, timeline, credits, quiet)
     from . import queries                               # 2.1.0 (011 phase 5): which search found each clip, picked and used
     queries.settle_safe(pdir, picks)
     from . import usestory                              # 2.1.0 (010 phase 4): where each clip went, under which line, why
@@ -2638,6 +2642,8 @@ def place(pdir, quiet=False):
         b = timeline['broll']
         print(f"-> B-roll: {b['placed']} placed on V2, {b['missing'] + b['weak'] - b['gif_slots']} still needed (purple), "
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
+        for x in edges:
+            print(x)
         for note in face_first(timeline):
             print(f'   NOTE face first: {note}')
         if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3')) or timeline.get('zooms'):
