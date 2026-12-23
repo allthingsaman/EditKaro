@@ -101,6 +101,29 @@ class PhotoPile(unittest.TestCase):
             corner = first[ys.min(), xs[ys == ys.min()].min()]
             self.assertGreater(int(corner[:3].min()), 200)                 # a printed photo: a white border
 
+    def test_the_cards_speak_to_the_creator(self):
+        """EK-020: the purple cards are read by the creator himself, and said "The owner's favourite Hanuman edit": the
+        planner is told to write "Your ...", and the plan's check names a card that doesn't."""
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            pdir, _, _ = planned(d)
+            plan = json.loads((pdir / 'plan.json').read_text())
+            shown = [it for it in plan['items'] if it.get('what')]
+            shown[0]['what'] = "The owner's favourite Hanuman edit"
+            (pdir / 'plan.json').write_text(json.dumps(plan))
+            with mock.patch('builtins.print') as said:
+                _, problems = broll.check_plan(pdir)
+            notes = [str(c.args[0]) for c in said.call_args_list if 'Your ...' in str(c.args[0])]
+            self.assertEqual((problems, len(notes)), ([], 1))
+            self.assertIn(shown[0]['id'], notes[0])
+            shown[0]['what'] = 'Your favourite Hanuman edit'
+            (pdir / 'plan.json').write_text(json.dumps(plan))
+            with mock.patch('builtins.print') as said:
+                broll.check_plan(pdir)
+            self.assertFalse(any('Your ...' in str(c.args[0]) for c in said.call_args_list))
+        agent = (ROOT / '.claude' / 'agents' / 'editkaro-broll-planner.md').read_text(encoding='utf-8')
+        self.assertIn('"Your ..."', agent)
+
     def test_the_plan_takes_a_pile_and_the_words_say_so(self):
         with tempfile.TemporaryDirectory() as d:
             pdir, _, _ = planned(d, ring_style='pile')

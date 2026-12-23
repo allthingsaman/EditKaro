@@ -79,6 +79,9 @@ The rules:
    clips of the moments he describes.
 3. **`what` is specific and visual; `look_for` is 1-3 short ENGLISH picture descriptions** for an image model ("a
    king with a golden crown shouting", not "Ravan"). Names mean nothing to it: describe what is seen.
+   **The creator reads `what` (a GIF slot's `describe`) himself**, on the purple cards of the storyboard and in his
+   to-do list: speak to him. "Your favourite Hanuman edit", "Your own photo from Ayodhya", "the scene you describe":
+   `"Your ..."` and "you", never "the owner's ..." or "his ..." (that is only how these instructions talk to you).
 4. **Never invent a scene that may not exist.** If unsure the exact moment exists, describe what a trailer would
    show and fill `also_ok`; `null` means only the exact moment will do.
 5. `subject.type`: `reviewed_film`, `referenced_film`, `person`, `art`, `place` or `thing`. `kind`: `movie_clip`,

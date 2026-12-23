@@ -547,6 +547,9 @@ def need_notes(pdir, plan, problems):
             'own wins where it wrote one: python run.py broll ' + pdir.name + ' --steps lists them'] if made else []
 
 
+ABOUT_HIM = re.compile(r"\bthe owner\b|^\s*(?:his|he)\b", re.I)       # words about the creator, on a card he reads
+
+
 def check_plan(pdir, quiet=False):
     """Checks plan.json and resolves every anchor to words and a clean time. -> (plan, problems)."""
     plan = merge_parts(pdir) or load_json(pdir / 'plan.json')
@@ -623,6 +626,11 @@ def check_plan(pdir, quiet=False):
     for it, gap in short_of_explanation(plan, timeline, words, lines):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
+    third = [it['id'] for it in plan['items'] if not it.get('dropped')
+             and any(ABOUT_HIM.search(str(it.get(f) or '')) for f in ('what', 'describe'))]
+    if third:                                    # EK-020: he reads the cards himself
+        notes.append(f"the creator reads \"what\" on the cards: write \"Your ...\" and \"you\", not \"the owner\" or "
+                     f"\"his\": {', '.join(third)}")
     save_json(pdir / 'plan.json', plan)
     try:                                    # 2.1.0: a person or character said in the video that no place shows
         for name, ts in names_without_picture(pdir, plan, timeline, words):
