@@ -72,6 +72,43 @@ class WholePictureOverBlur(unittest.TestCase):
         self.assertEqual(fit.out_size(3840, 2160), (1920, 1080))
         self.assertEqual(fit.out_size(1080, 1920), (1080, 1920))
 
+    def clip_of(self, path, vf, size='640x360'):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=c=0x3080c0:size={size}:rate=25', '-t', '1',
+                        '-vf', vf, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(path)], check=True)
+        return path
+
+    def test_a_logo_in_a_bar_does_not_stop_the_cut(self):
+        """EK-020: a channel's logo in the top bar and a phone number in the lower one kept both bars in the edit: a
+        bar is a row that is mostly black, the picture a row that is mostly lit."""
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            marks = 'drawbox=540:20:80:30:white:fill,drawbox=20:300:200:16:white:fill'
+            logo = self.clip_of(d / 'logo.mp4', f'pad=640:360:0:80:black,{marks}', '640x200')
+            self.assertEqual(fit.picture_box(logo), (0, 80, 640, 200))
+            self.assertEqual(fit.crop_bars(logo, 0.0, 1.0, d / 'fit')[1:], (640, 200))
+            side = self.clip_of(d / 'side.mp4', 'pad=640:360:170:0:black,drawbox=20:20:90:40:white:fill', '300x360')
+            self.assertEqual(fit.picture_box(side), (170, 0, 300, 360))         # a phone's video, the logo beside it
+
+            # not bars: his lit figure in a dark room, and a caption under a picture that starts at the top
+            dark = self.clip_of(d / 'dark.mp4', 'drawbox=0:0:640:360:black:fill,drawbox=220:40:200:320:white:fill')
+            self.assertEqual(fit.picture_box(dark), (220, 40, 200, 320))
+            low = self.clip_of(d / 'low.mp4', 'pad=640:360:0:0:black,drawbox=20:300:200:16:white:fill', '640x260')
+            self.assertEqual(fit.picture_box(low), (0, 0, 640, 316))
+
+    def test_a_clip_whose_bars_are_found_now_is_fitted_again(self):
+        """EK-020: its file from before still has the bars: another name; every other clip keeps its file."""
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            pad = 'pad=640:360:0:80:black'
+            bars = self.clip_of(d / 'bars.mp4', pad, '640x200')
+            logo = self.clip_of(d / 'logo.mp4', pad + ',drawbox=540:20:80:30:white:fill', '640x200')
+            import hashlib
+
+            def before(src):
+                return 'fit-' + hashlib.sha1(f'{src.resolve()}|0.000|1.000|1920x1080|blur'.encode()).hexdigest()[:12] + '.mp4'
+            self.assertEqual(fit.fit_video(bars, 0.0, 1.0, 640, 360, d / 'fit').name, before(bars))
+            self.assertNotEqual(fit.fit_video(logo, 0.0, 1.0, 640, 360, d / 'fit').name, before(logo))
+
     def test_resolve_gets_fitted_files(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

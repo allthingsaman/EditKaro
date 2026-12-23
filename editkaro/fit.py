@@ -12,13 +12,17 @@ import hashlib
 import math
 import re
 import subprocess
+import tempfile
 from pathlib import Path
+
+import numpy as np
 
 from .common import rate, settings
 
 SAME_SHAPE = 1.03          # a picture within 3 % of the frame's shape fills it as it is
 BAR_SHARE = 0.97           # black bars: the real picture is less than 97 % of the width or the height
 MIN_PICTURE = 0.40         # a "picture" smaller than 40 % of the frame is a dark scene, not bars
+BLACK = 24                 # a pixel up to this bright is black
 BLUR = 'boxblur=20:2'      # the same blur as the saved preview's
 DARKER = 'eq=brightness=-0.06'
 OUT_LONG_SIDE = 1920       # the files are 1080p (the B-roll itself is at most 1080p); Resolve scales them up
@@ -29,20 +33,64 @@ def mode():
     return m if m in ('blur', 'fill', 'as_is') else 'blur'
 
 
-def picture_box(path, a=None, b=None):
-    """(x, y, w, h) of the real picture inside a video (black bars left out), measured over [a, b]; None if unknown."""
-    cmd = ['ffmpeg', '-v', 'info', '-hide_banner']
+def _between_bars(lit):
+    """EK-020: (first, after the last) row of the picture between two bars, or None when these are not bars. lit: each
+    row's share of pixels that are ever lit. A logo or a phone number lights a small part of a bar's rows (0-15 % in
+    the owner's clips), the picture nearly all of its own. Bars come in pairs of about the same size and end from one
+    row to the next: a lit figure in a dark room or a caption under a picture does neither."""
+    n = len(lit)
+    full = np.nonzero(lit >= 0.5)[0]
+    if n < 20 or not len(full):
+        return None
+    lo, hi = int(full[0]), int(full[-1]) + 1
+    if min(lo, n - hi) < (1 - BAR_SHARE) / 2 * n or abs(lo - (n - hi)) > max(4, 0.02 * n):
+        return None
+    if min(lit[lo + 3] - lit[max(0, lo - 4)], lit[hi - 4] - lit[min(n - 1, hi + 3)]) < 0.4:
+        return None
+    return lo, hi
+
+
+def _boxes(path, a=None, b=None):
+    """(the box from the first bright spot to the last, the box between the bars): the same unless something lit sits
+    in a bar. (None, None) if unknown."""
+    cmd = ['ffmpeg', '-v', 'info', '-hide_banner', '-nostats']
     if a is not None:
         cmd += ['-ss', f'{max(0.0, a):.3f}']
     if a is not None and b is not None:
         cmd += ['-t', f'{max(0.2, b - a):.3f}']
-    cmd += ['-i', str(path), '-an', '-vf', 'fps=4,cropdetect=limit=24:round=2:reset=0', '-f', 'null', '-']
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    found = re.findall(r'crop=(\d+):(\d+):(\d+):(\d+)', r.stderr or '')
+    cmd += ['-i', str(path), '-an', '-vf', f'fps=4,cropdetect=limit={BLACK}:round=2:reset=0,format=yuv420p,extractplanes=y',
+            '-c:v', 'pgm', '-f', 'image2pipe', '-']
+    peak = None                                         # each pixel at its brightest in these seconds
+    with tempfile.TemporaryFile() as said:              # (a file: what ffmpeg says must not fill a pipe nobody reads)
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=said) as p:
+            while p.stdout.readline():                  # a picture: "P5", its size, "255", its pixels
+                w, h = (int(v) for v in p.stdout.readline().split())
+                p.stdout.readline()
+                pic = np.frombuffer(p.stdout.read(w * h), np.uint8)
+                if len(pic) < w * h:
+                    break
+                pic = pic.reshape(h, w)
+                peak = pic.copy() if peak is None else np.maximum(peak, pic, out=peak)
+        said.seek(0)
+        found = re.findall(r'crop=(\d+):(\d+):(\d+):(\d+)', said.read().decode('utf-8', 'replace'))
     if not found:
-        return None
+        return None, None
     w, h, x, y = (int(v) for v in found[-1])
-    return (x, y, w, h)
+    x0, y0, x1, y1 = x, y, x + w, y + h
+    if peak is not None:
+        lit = peak > BLACK
+        rows, cols = _between_bars(lit.mean(axis=1)), _between_bars(lit.mean(axis=0))
+        if rows and (rows[0] - y0 > 3 or y1 - rows[1] > 3):     # (a few pixels are the edge's own softness)
+            y0, y1 = max(y0, (rows[0] + 1) // 2 * 2), min(y1, rows[1] // 2 * 2)
+        if cols and (cols[0] - x0 > 3 or x1 - cols[1] > 3):
+            x0, x1 = max(x0, (cols[0] + 1) // 2 * 2), min(x1, cols[1] // 2 * 2)
+    return (x, y, w, h), (x0, y0, x1 - x0, y1 - y0)
+
+
+def picture_box(path, a=None, b=None):
+    """(x, y, w, h) of the real picture inside a video (black bars left out, also with a logo in them), measured over
+    [a, b]; None if unknown."""
+    return _boxes(path, a, b)[1]
 
 
 def size_of(path):
@@ -86,11 +134,12 @@ def fit_video(src, a, b, W, H, folder, how='blur', fps=None):
     iw_ih = size_of(src)
     if not iw_ih:
         return None
-    box = picture_box(src, a, b)
+    was, box = _boxes(src, a, b)
     if not needs_fit(iw_ih[0], iw_ih[1], box, W, H):
         return None
     ow, oh = out_size(W, H)
-    key = hashlib.sha1(f'{Path(src).resolve()}|{a:.3f}|{b:.3f}|{ow}x{oh}|{how}'.encode('utf-8')).hexdigest()[:12]
+    key = hashlib.sha1((f'{Path(src).resolve()}|{a:.3f}|{b:.3f}|{ow}x{oh}|{how}' + ('' if box == was else f'|{box}'))
+                       .encode('utf-8')).hexdigest()[:12]      # (EK-020: bars found now: not the file that has them)
     out = Path(folder) / f'fit-{key}.mp4'
     if out.exists() and out.stat().st_size > 0:
         return out

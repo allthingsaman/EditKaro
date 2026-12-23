@@ -996,6 +996,7 @@ results are fingerprinted and scored; the sheet shows the best 8.
   copy of itself, in the MP4 and (1.1.0) in Resolve too: `export` makes a small file of the seconds used, bars cut
   away (`resolve/fit/`); a clip in a box (beside your face, in a corner) only loses its black bars. Settings
   `broll_fit`: `blur` (default), `fill` (cropped), `as_is` (before 1.1.0: black bars or your face around it).
+  A channel's logo or a phone number inside a bar goes with the bar (EK-020): a bar is a row that is mostly black.
 - **On the explanation, not the mention (1.1.0):** a picture goes where the line explains or shows the thing, not
   where it is only named; when the name itself is the joke, a quick flash on the name.
 - **As long as the explanation (1.1.2):** `"until": {"line": "L8", "say": "Ram versus Ravan"}` in a plan
