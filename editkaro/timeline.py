@@ -71,7 +71,7 @@ def half_inside(w, a, b):
 def words_in(words, rng):
     """(first, last) numbers of the words said in a range of the recording; (i, i - 1) when none is. EK-020: takes.json
     keeps each take's word numbers and its range, and only the range stays true: the spelling of the captions joins
-    words ("dooms day" is one), and every word after them gets another number."""
+    words ("Hanu man" is one), and every word after them gets another number."""
     a, b = rng[0] - 0.01, rng[1] + 0.01                         # (takes.json rounds to 0.01 s)
     i, j = word_range(words, a, b)
     inside = [k for k in range(i, j) if half_inside(words[k], a, b)]
