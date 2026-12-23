@@ -103,17 +103,23 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
 12. **Never commit or upload** his footage, his assets, or anything in `output/`.
 
 ## Project rules
-- **New work starts in `vision/` (the owner, 2026-12-16):**
-  - Every new feature or fix is first a task and a spec in `vision/pending/NNN-name/` (not README work: showing features in the README needs
-    no task, the owner, 2026-12-17; its pictures: `docs/media/make_demos.py`):
+- **New work starts in Vishwakarma-HQ (the owner, 2026-12-23; before that in `vision/`, 2026-12-16):** the tasks of
+  all his projects live in one public repo, cloned next to this folder (`../Vishwakarma-HQ`,
+  github.com/allthingsaman/Vishwakarma-HQ). Pull it and read its `HOW-WE-WORK.md` first: it wins over these lines.
+  - Every new feature or fix is first a task and a spec in `../Vishwakarma-HQ/EditKaro/tasks/pending/NNN-name/`,
+    from its `_templates/` (not README work: showing features in the README needs no task, the owner, 2026-12-17;
+    its pictures: `docs/media/make_demos.py`):
     - `task.md`: what he wants, in his words, and "done when";
     - `spec.md`: the research online and the plan.
-  - Claude writes both, then waits for his yes.
-  - It is built in a fresh window ("Build vision/pending/NNN-name"), one task per window, on `develop`.
+  - Claude writes both, adds a line to `../Vishwakarma-HQ/EditKaro/README.md`, runs `python check.py` there, commits
+    there (never pushes), then waits for his yes. That repo is public: no keys, no other creators', channels' or
+    tools' names, never the test video's subject (names go in a `private/` folder there, which git ignores).
+  - It is built in a fresh window opened in this folder ("Build EK-NNN"), one task (or phase) per window, on
+    `develop`.
   - The spec is a plan, not a contract: a better way found while building wins, written under "Changes while
     building".
-  - Done: fill "Result", `git mv` to `vision/done/`, and update the list in `vision/README.md`. How it works:
-    `vision/README.md`.
+  - Done: fill "Result", `git mv` to `tasks/done/` there, update the list there and `CHANGELOG.md` here.
+  - `vision/` here is the history of tasks 001-014 (EK-001 to EK-014), kept as it was.
 - **Asked to install / set up this repo?** `python install.py` (`python3` on Linux; on a Mac
   `python3.13 install.py`, Homebrew's default Python is too new). Details: `docs/installation.md`.
   On Windows, keep the folder out of OneDrive-synced folders (videos and edit copies are many GB).
