@@ -159,9 +159,22 @@ def two_lines(text, width=MAX_LINE):
     return best
 
 
-def with_cold_open(cs, timeline):
+def tail_cues(timeline, tail, words, table=None):
+    """[(start, end, text)] of a hook line's own tail (words the video itself no longer has), from the tail's start."""
+    from .common import rate
+    items, f = [], 0
+    for p in tail:
+        items.append({**p, 'rec_f': f, 'rec_in': f / float(rate(timeline['fps'])), 'rec_range': p.get('range')})
+        f += int(p['len_f'])
+    if not all(it['rec_range'] for it in items):
+        return []
+    return cues({**timeline, 'tracks': {**timeline['tracks'], 'V1': items}, 'frames': f,
+                 'duration': f / float(rate(timeline['fps']))}, words, table=table)
+
+
+def with_cold_open(cs, timeline, words=None, table=None):
     """The cues as the preview and the Resolve timeline play them: the cold open's cues first, then all of them later
-    by its length."""
+    by its length. words: the recording's words, for a hook line's own tail."""
     co = timeline.get('cold_open')
     if not co:
         return cs
@@ -173,6 +186,10 @@ def with_cold_open(cs, timeline):
         least = 0.25 if len(parts) > 1 else 0.0
         front += [(at + max(a, t0) - t0, at + min(b, t1) - t0, t) for a, b, t in cs if min(b, t1) - max(a, t0) > least]
         at += t1 - t0
+        for a, b, t in tail_cues(timeline, p['tail'], words, table) if p.get('tail') and words else ():
+            front.append((at + a, at + b, t))
+        if timeline.get('fps'):
+            at += sum(int(x['len_f']) for x in p.get('tail') or []) / float(rate(timeline['fps']))
     n = float(front_frames(timeline)) / float(rate(timeline['fps'])) if timeline.get('fps') else at
     return [(round(a, 3), round(b, 3), t) for a, b, t in front] + [(round(a + n, 3), round(b + n, 3), t) for a, b, t in cs]
 
@@ -194,7 +211,7 @@ def write_all(pdir, timeline, quiet=True):
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     cs = cues(timeline, words, table=spelling(pdir))
     (Path(pdir) / 'clean.srt').write_text(srt(cs), encoding='utf-8')
-    shown = with_cold_open(cs, timeline)
+    shown = with_cold_open(cs, timeline, words, spelling(pdir))
     if (Path(pdir) / 'preview.mp4').exists():
         (Path(pdir) / 'preview.srt').write_text(srt(shown), encoding='utf-8')
     rdir = Path(pdir) / 'resolve'

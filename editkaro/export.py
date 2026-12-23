@@ -254,6 +254,10 @@ def picture_for(timeline, item, use_copies):
     blurred, you sharp) when that holds this stretch, else media_for. Its sound (A1) keeps media_for (or the cleaned
     voice): the voice never changes with the picture."""
     m = timeline['media'][item['media']]
+    pic = item.get('picture')                          # the teaser look: this clip in black and white (teaser.with_look)
+    if pic:
+        at = max(0.0, float(item['src_in']) - float(pic['from']))
+        return pic['path'], at, at + float(item['src_out']) - float(item['src_in']), rate(pic['fps']), pic['duration']
     if m.get('blur_copy') and os.path.exists(m['blur_copy']):
         from .bgblur import blur_time
         got = blur_time(m, item['src_in'], item['src_out'])
@@ -979,6 +983,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     from . import bgblur                                # 1.1.5: the talking clips' picture with the background blurred
     n_blur = bgblur.attach(pdir, timeline)
     blur_out = bgblur.missing(timeline) if n_blur else 0
+    from .polish import routine_zooms                  # 2.1.2: without polish too, your face in the middle
+    zooms = routine_zooms(pdir, timeline)
+    if zooms is not None:
+        timeline['zooms'] = zooms
     name = f"{project.get('title') or pdir.name} (EditKaro)"
     from .timeline import tail_frames, with_cold_open
     shown = with_cold_open(timeline)                   # the cold open (if chosen) in front, everything else after it
@@ -986,6 +994,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     from .fit import with_fitted, with_rings            # 1.1.0: a picture of another shape: whole, over a blurred copy
     shown, n_rings = with_rings(shown, rdir / 'rings')  # 1.1.1: photos around your face, one after another
     shown, n_fit = with_fitted(shown, rdir / 'fit')
+    from .teaser import with_look                       # the opening in black and white with its label ("look")
+    shown, n_bw = with_look(shown, rdir / 'teaser')
     tl_otio = otio_timeline(shown, name, use_copies, voices=voices)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies, voices), encoding='utf-8')
@@ -1061,6 +1071,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         if n_fit:
             print(f'   {n_fit} B-roll clip(s) of another shape (or with black bars) shown whole over a blurred copy of '
                   'themselves (resolve/fit/; settings "broll_fit": "fill" crops them instead, "as_is" leaves them)')
+        if n_bw:
+            print(f'   {n_bw} clip(s) of the opening in black and white (resolve/teaser/; cut.json, the opening\'s "look")')
         print(f'   captions: resolve/captions.srt ({n_cues} cues; in Resolve: File > Import > Subtitle, then drag it onto '
               'the timeline)')
         print(f'   one-click build in Resolve: {edit_json.name}'

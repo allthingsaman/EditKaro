@@ -37,6 +37,8 @@ DEFAULT_SETTINGS = {
                                  # owner's choice, 2026-11-17)
     'jump_zoom_resolve': True,   # 0.12.1: the jump zoom in the Resolve timeline too (Inspector zoom; false: plain cuts)
     'jump_zoom_scale': 1.08,     # how far that zoom goes in (1.08 = 8 % closer)
+    'center_face': True,         # 2.1.2: your face in the middle of the picture, however the camera stood: a small zoom moves
+                                 # it there, stretch by stretch (false: the picture as recorded, only the jump zoom)
     'resolve_copies': 'auto',    # edit copies for DaVinci Resolve: auto (Linux: yes, Windows/macOS: no) | yes | no
     'edit_copy_codec': 'dnxhr_sq',  # dnxhr_sq (the owner's choice, 2026-11-17: YouTube-grade) | dnxhr_lb | dnxhr_hq |
                                     # prores_proxy | prores_lt | prores_422

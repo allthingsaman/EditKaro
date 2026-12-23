@@ -1,0 +1,262 @@
+"""2.1.2, the owner's look at his first film review in Resolve (2026-12-23): the opening as a teaser (black and white,
+"COMING UP") until the TV beep, a hook line that keeps words the video itself no longer has ("the hook stays as it was"),
+and his face in the middle of the picture by itself ("these are basic knowledge of editing"). No speech model, no internet.
+
+    python run.py test
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from editkaro import captions, export, polish, teaser, timeline as tlm  # noqa: E402
+from editkaro import cut as cutlib  # noqa: E402
+from tests.test_hook_lines import two_lines_in_front  # noqa: E402
+
+ON = {'jump_zoom': True, 'jump_zoom_scale': 1.08, 'center_face': True}
+
+
+class ALineKeepsItsOwnWords(unittest.TestCase):
+    def timeline(self):
+        t = two_lines_in_front()                        # frames 110-170 (6.4-8.8 s of the recording), then 20-50
+        t['cold_open']['parts'][0]['tail'] = [{'media': 'm1', 'src_in': 20.0, 'src_out': 21.0, 'len_f': 25,
+                                               'range': [20.0, 21.0]}]
+        return t
+
+    def test_the_cut_words_play_after_their_line_and_nowhere_else(self):
+        t = self.timeline()
+        out = tlm.with_cold_open(t)
+        self.assertEqual(tlm.front_frames(t), 60 + 25 + 30)
+        self.assertEqual([(x['rec_f'], x['len_f'], round(x['src_in'], 2)) for x in out['tracks']['V1'][:4]],
+                         [(0, 60, 6.4), (60, 25, 20.0), (85, 30, 0.8), (115, 100, 0.0)])
+        for name in ('V1', 'A1'):                       # no gap, nothing over another
+            at = 0
+            for x in out['tracks'][name]:
+                self.assertEqual(x['rec_f'], at, name)
+                at += x['len_f']
+            self.assertEqual(at, out['frames'], name)
+        self.assertEqual(sum(1 for x in out['tracks']['V1'] if x['src_in'] == 20.0), 1)
+
+    def test_the_first_lines_tail_is_not_the_openings(self):
+        t = self.timeline()
+        self.assertNotIn('tail', tlm.cold_open_of(t['cold_open']['parts']))
+        t['cold_open']['tail'] = [{'media': 'm1', 'src_in': 40.0, 'src_out': 40.4, 'len_f': 10}]
+        self.assertEqual([len(x) for x in tlm.cold_open_tails(t['cold_open'])], [1, 1])
+        self.assertEqual(tlm.front_frames(t), 125)
+        self.assertEqual([x['src_in'] for x in tlm.with_cold_open(t)['tracks']['V1'][:4]], [6.4, 20.0, 0.8, 40.0])
+
+    def test_its_own_zoom_and_its_captions(self):
+        t = self.timeline()
+        t['cold_open']['parts'][0]['tail'][0]['zoom'] = {'scale': 1.1, 'cx': 0.55, 'cy': 0.5, 'kind': 'jump'}
+        out = tlm.with_cold_open(t)
+        self.assertIn((60, 85, 1.1), [(z['f0'], z['f1'], z['scale']) for z in out['zooms']])
+        words = [{'w': 'cut', 's': 20.1, 'e': 20.4}, {'w': 'words', 's': 20.5, 'e': 20.9}]
+        cs = captions.with_cold_open([(4.5, 6.5, 'first'), (0.9, 1.9, 'second')], t, words)
+        self.assertEqual(cs[:3], [(0.1, 2.1, 'first'), (2.5, 3.5, 'cut words'), (3.5, 4.5, 'second')])
+
+    def test_from_cut_json(self):
+        op = {'kind': 'cold_open', 'what': 'x', 'range': [4.0, 6.0],
+              'parts': [{'from': 'L2', 'to': 'L2', 'range': [4.0, 6.0], 'tail': [8.0, 9.0]}]}
+        self.assertEqual(cutlib.removals_of({'opening': op}, {'groups': []}, 60.0)[1], [])
+        op['parts'][0]['tail'] = [8.0, 30.0]
+        self.assertTrue(any('"tail" of L2' in e for e in cutlib.removals_of({'opening': op}, {'groups': []}, 60.0)[1]))
+
+
+class TheLook(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.d = Path(self.dir.name)
+
+    def timeline(self, **look):
+        t = two_lines_in_front()
+        t.update(width=320, height=180)
+        t['cold_open']['look'] = {'style': 'bw', 'label': 'COMING UP', **look}
+        return t
+
+    def test_what_may_be_asked(self):
+        self.assertEqual(teaser.problems(None), [])
+        self.assertEqual(teaser.problems({'style': 'bw', 'label': 'COMING UP'}), [])
+        self.assertEqual(teaser.problems({'label': ''}), [])
+        self.assertTrue(teaser.problems({'style': 'sepia'}))
+        self.assertTrue(teaser.problems({'style': 'bw', 'label': 'x' * 40}))
+        self.assertTrue(teaser.problems('bw'))
+        op = {'kind': 'cold_open', 'what': 'x', 'range': [4.0, 6.0], 'look': {'style': 'pink'}}
+        self.assertTrue(any('"look"' in e for e in cutlib.removals_of({'opening': op}, {'groups': []}, 60.0)[1]))
+
+    def test_no_look_changes_nothing(self):
+        t = two_lines_in_front()
+        shown = tlm.with_cold_open(t)
+        self.assertEqual(teaser.with_look(shown, self.d), (shown, 0))
+        self.assertIsNone(teaser.lay_label(self.d, t))
+
+    def test_one_label_over_the_whole_opening_with_the_logo_in_it(self):
+        from PIL import Image
+        t = self.timeline()
+        logo = self.d / 'logo.png'
+        pic = Image.new('RGBA', (320, 180), (0, 0, 0, 0))
+        pic.paste((0, 0, 255, 255), (280, 150, 310, 170))
+        pic.save(logo)
+        t['media']['logo'] = {'path': str(logo), 'kind': 'still'}
+        t['tracks']['V4'] = [{'media': 'logo', 'src_in': 0.0, 'src_out': 8.0, 'rec_f': 0, 'len_f': 200, 'kind': 'logo'}]
+        teaser.lay_label(self.d, t, logo)
+        out = tlm.with_cold_open(t)
+        self.assertEqual([(x['media'], x['rec_f'], x['len_f']) for x in out['tracks']['V4']],
+                         [('teaser-label', 0, 90), ('logo', 90, 200)])
+        img = Image.open(out['media']['teaser-label']['path'])
+        self.assertEqual(img.getpixel((295, 160)), (0, 0, 255, 255))         # the logo stays where it was
+        self.assertGreater(img.crop((0, 0, 160, 60)).getchannel('A').getextrema()[1], 200)   # the label, top left
+        self.assertEqual(img.crop((0, 60, 270, 180)).getchannel('A').getextrema()[1], 0)
+
+    def test_polish_draws_it_again_with_the_logo_and_the_colours(self):
+        from PIL import Image
+        t = self.timeline()
+        logo = self.d / 'logo.png'
+        Image.new('RGBA', (320, 180), (0, 0, 0, 0)).save(logo)
+        t['media']['logo'] = {'path': str(logo), 'kind': 'still'}
+        t['tracks']['V4'] = [{'media': 'logo', 'src_in': 0.0, 'src_out': 8.0, 'rec_f': 0, 'len_f': 200, 'kind': 'logo'}]
+        with mock.patch.object(polish, '_COLOURS', {'accent': (0, 200, 0), 'from': {}, 'warnings': []}):
+            png = polish.opening_label(self.d, t)
+        self.assertIn((0, 200, 0, 255), {c for _, c in Image.open(png).getcolors(100000)})
+        t['cold_open'].pop('look')
+        self.assertIsNone(polish.opening_label(self.d, t))
+
+    def test_a_label_without_polish_too(self):
+        t = self.timeline()
+        teaser.lay_label(self.d, t)                     # (no logo track yet)
+        self.assertEqual([x['len_f'] for x in tlm.with_cold_open(t)['tracks']['V4']], [90])
+        t['cold_open']['look']['label'] = ''
+        self.assertIsNone(teaser.lay_label(self.d, t))
+        self.assertNotIn('V4', tlm.with_cold_open(t)['tracks'])
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_the_openings_clips_turn_grey_and_the_video_keeps_its_colours(self):
+        from PIL import Image
+        t = self.timeline()
+        for name, colour in (('raw', 'red'), ('piece', 'green')):
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color=c={colour}:s=320x180:r=25:d=11',
+                            '-f', 'lavfi', '-i', 'sine=d=11', '-shortest', str(self.d / f'{name}.mp4')], check=True)
+        t['media']['m1'].update(path=str(self.d / 'raw.mp4'), fps='25/1', duration=11.0)
+        t['media']['a1'].update(path=str(self.d / 'piece.mp4'), fps='25/1', duration=11.0)
+        shown, n = teaser.with_look(tlm.with_cold_open(t), self.d / 'bw', ['-c:v', 'libx264', '-preset', 'ultrafast'])
+        self.assertEqual(n, 3)                          # two hook lines and the first one's clip
+
+        def colour(path, at):
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(at), '-i', str(path), '-frames:v', '1',
+                            str(self.d / 'f.png')], check=True)
+            r, g, b = Image.open(self.d / 'f.png').convert('RGB').getpixel((160, 90))
+            return max(r, g, b) - min(r, g, b)
+        front = [export.picture_for(shown, it, False) for it in shown['tracks']['V1']]
+        self.assertTrue(all(colour(p[0], p[1] + 0.2) < 12 for p in front[:2]))
+        self.assertTrue(all(colour(p[0], p[1] + 0.2) > 100 for p in front[2:]))
+        self.assertAlmostEqual(front[0][2] - front[0][1], 2.4, 3)            # as long as before
+        self.assertEqual(export.media_for(shown, shown['tracks']['V1'][0], False)[:2], (str(self.d / 'raw.mp4'), 6.4))  # its sound
+        clips = [shown['media'][it['media']]['path'] for it in shown['tracks']['V2']]
+        self.assertIn('bw-', Path(clips[0]).name)
+        self.assertEqual(Path(clips[1]).name, 'piece.mp4')
+        pieces = export.v1_pieces(shown)                # a zoom inside the opening cuts the copy at the same moment
+        cut = next(p for p in pieces if p['rec_f'] == 50)
+        self.assertAlmostEqual(export.picture_for(shown, cut, False)[1], 2.0, 3)
+
+
+class FaceInTheMiddle(unittest.TestCase):
+    def timeline(self, n=2, broll=()):
+        """n pieces of 100 frames (25 fps), one after another in one recording."""
+        return {'fps': '25/1', 'width': 1920, 'height': 1080, 'frames': 100 * n, 'duration': 4.0 * n, 'markers': [],
+                'media': {'m1': {'path': '/x/raw.mp4', 'kind': 'raw', 'height': 2160}},
+                'tracks': {'V1': [{'media': 'm1', 'src_in': 10.0 * k, 'src_out': 10.0 * k + 4, 'rec_f': 100 * k, 'len_f': 100}
+                                  for k in range(n)],
+                           'V2': [{'media': 'a', 'rec_f': a, 'len_f': b - a} for a, b in broll]}}
+
+    def samples(self, *spans):
+        rows = [(a + i * 0.2, (cx, 0.4)) for a, b, cx in spans for i in range(int((b - a) / 0.2) + 1)]
+        return {'raw.mp4': ([t for t, _ in rows], [c for _, c in rows])}
+
+    def off(self, z, face):
+        """Where the face is on screen after the zoom, from the middle."""
+        return abs((face - z['cx']) * z['scale'])
+
+    def zooms(self, t, s, beats=()):
+        with mock.patch.object(polish, 'settings', return_value=ON):
+            return polish.plan_zooms(t, beats, {}, {}, lambda a, b: 0.0, centred=polish.center_plan(t, {}, s))
+
+    def test_every_piece_is_moved_the_even_ones_too(self):
+        t = self.timeline()
+        z = self.zooms(t, self.samples((0, 4, 0.58), (10, 14, 0.56)))
+        self.assertEqual([(x['f0'], x['f1']) for x in z], [(0, 100), (100, 200)])
+        self.assertLess(self.off(z[0], 0.58), 0.03)
+        self.assertLess(self.off(z[1], 0.56), 0.03)
+        self.assertGreater(z[1]['scale'], z[0]['scale'])                     # the jump zoom still hides the cut
+        for x in z:
+            self.assertTrue(0.5 / x['scale'] <= x['cx'] <= 1 - 0.5 / x['scale'])   # no edge of the recording shows
+
+    def test_a_face_in_the_middle_is_left_alone(self):
+        z = self.zooms(self.timeline(), self.samples((0, 4, 0.505), (10, 14, 0.49)))
+        self.assertEqual([(x['f0'], x['scale']) for x in z], [(100, 1.08)])  # only the jump zoom, as before
+
+    def test_the_position_changes_only_under_a_clip(self):
+        t = self.timeline(1, broll=[(40, 60)])
+        z = self.zooms(t, self.samples((0, 1.5, 0.56), (2.5, 4, 0.51)))
+        self.assertEqual([(x['f0'], x['f1']) for x in z], [(0, 50), (50, 100)])
+        self.assertGreater(z[0]['cx'], z[1]['cx'])
+        with mock.patch.object(polish, 'settings', return_value=ON):
+            whole = polish.center_plan(t, {}, self.samples((0, 1.5, 0.56), (2.5, 4, 0.51)), split=False)
+        self.assertEqual(len(whole[0]), 1)              # (without polish: one position a piece)
+
+    def test_a_punch_in_goes_in_from_there(self):
+        t = self.timeline(1)
+        s = self.samples((0, 4, 0.58))
+        z = self.zooms(t, s, [(1.0, 2.0, 'word')])
+        around, punch = z[0], next(x for x in z if x['kind'] == 'punch')
+        self.assertGreater(punch['scale'], around['scale'] + 0.05)
+        self.assertLess(self.off(punch, 0.58), 0.03)
+
+    def test_sitting_at_the_side_on_purpose_stays(self):
+        self.assertEqual(polish.center_plan(self.timeline(), {}, self.samples((0, 4, 0.72), (10, 14, 0.74))), {})
+
+    def test_the_faces_come_from_the_reader_or_the_middle_frame(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'read').mkdir()
+            (Path(d) / 'read' / 'face-hands.json').write_text(json.dumps({'pieces': [
+                {'key': 'raw.mp4|0.000|4.000', 'samples': [{'f': 0.2 * i, 'face': [0.5, 0.2, 0.2, 0.4]} for i in range(20)]
+                 + [{'f': 9.0, 'face': None}]}]}))
+            s = polish.face_samples(d)
+        cx, cy = polish.face_in(s, 'C:/other/raw.mp4', 0.0, 4.0)
+        self.assertAlmostEqual(cx, 0.6)
+        self.assertAlmostEqual(cy, 0.4)
+        self.assertIsNone(polish.face_in(s, '/x/raw.mp4', 50.0, 54.0))
+        plan = polish.center_plan(self.timeline(), {0: (0.58, 0.4), 1: (0.58, 0.4)}, {})
+        self.assertEqual(sorted(plan), [0, 1])
+
+    def test_without_polish_and_the_way_back(self):
+        t = self.timeline()
+        faces = {0: (0.58, 0.4), 1: (0.57, 0.4)}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(polish, 'face_centres', return_value=faces):
+            with mock.patch.object(polish, 'settings', return_value=ON):
+                self.assertEqual(len(polish.routine_zooms(d, t)), 2)
+                self.assertIsNone(polish.routine_zooms(d, {**t, 'zooms': []}))   # polish laid its own
+            with mock.patch.object(polish, 'settings', return_value={**ON, 'center_face': False}):
+                self.assertIsNone(polish.routine_zooms(d, t))
+
+    def test_the_openings_own_words_too(self):
+        t = self.timeline()
+        t['cold_open'] = {'f0': 0, 'f1': 100, 'len_f': 100, 'tail': [{'media': 'm1', 'src_in': 20.0, 'src_out': 22.0, 'len_f': 50}]}
+        s = self.samples((0, 4, 0.56), (10, 14, 0.56), (20, 22, 0.58))
+        with mock.patch.object(polish, 'settings', return_value=ON):
+            t['zooms'] = polish.plan_zooms(t, [], {}, {}, lambda a, b: 0.0, centred=polish.center_plan(t, {}, s))
+            polish.center_tails(t, s)
+        z = t['cold_open']['tail'][0]['zoom']
+        self.assertLess(self.off(z, 0.58), 0.03)
+        self.assertGreater(z['scale'], t['zooms'][0]['scale'] + 0.03)        # another take: another size
+        self.assertEqual(tlm.with_cold_open(t)['zooms'][1]['f0'], 100)
+
+
+if __name__ == '__main__':
+    unittest.main()

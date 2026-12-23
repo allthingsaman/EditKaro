@@ -91,7 +91,9 @@ keep, remove, reason, sure, said_once_ok; `instruction` for an INSTRUCTION group
 or `{"kind": "cold_open", "from": "L18", "to": "L18", "range": [45.1, 49.5]}` (no `opening` = as recorded). A cold
 open's `"tail": [from, to]` (recording seconds, at most 10 s; 1.1.4) plays at its end only, even when it is cut from
 the video (the owner: a fumble that is funny in the hook, cut where the passage plays later); when it goes straight on
-in the recording, the cold open's last clip simply runs longer. Several hook lines: `"parts": [{"from", "to", "range"},
+in the recording, the cold open's last clip simply runs longer. A hook line can keep its own words the video no longer
+has: a `"tail"` on that line in `"parts"`. `"look": {"style": "bw", "label": "COMING UP"}` (`teaser.py`) makes the
+opening a teaser: black and white, the label at the top left, until the TV break. Several hook lines: `"parts": [{"from", "to", "range"},
 ...]` in the order they play (`from`, `to` and `range` beside it are the first one's).
 project.json gets `"direction"` (the chosen direction; `common.direction_line` puts it in the planners' inputs).
 
@@ -173,6 +175,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |
+| `teaser.py` | the opening's look: black-and-white copies of its clips for Resolve (`resolve/teaser/`), its label on V4 with the logo in it | new |
 | `review.py` | review.md | new |
 | `edits.py` | `keep`, `remove` | new |
 | `render.py` | clean.mp4: chunked frame-exact picture, sample-exact sound, loudness, jump zoom | `edit.video_encoder`, `mix_audio`, `encode_audio`, `true_peak` |

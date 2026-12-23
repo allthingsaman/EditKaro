@@ -171,6 +171,14 @@ def removals_of(cut, takes, total):
         if not ps or not all(isinstance(p, dict) and parse_range(p.get('range'), total) for p in ps):
             errors.append('opening: "parts" must be a list of {"from": "L12", "to": "L12", "range": [start, end]} '
                           '(recording seconds), in the order they play')
+        for p in ps:
+            t = parse_range(p.get('tail'), total) if isinstance(p, dict) and p.get('tail') is not None else (0, 1)
+            if not t or t[1] - t[0] > 10:
+                errors.append(f'opening: the "tail" of {p.get("from")} must be [from, to] in the recording (seconds, at '
+                              'most 10 s): what plays after that line in the opening only, even if the video has it cut')
+    if op.get('kind') == 'cold_open':
+        from .teaser import problems as look_problems
+        errors += look_problems(op.get('look'))
     for k, x in enumerate(cut.get('manual_removals') or []):
         r = parse_range(x.get('range'), total)
         if not r:
@@ -449,6 +457,17 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     op = cut.get('opening') or {}
 
 
+    def tail_of(rng):
+        # a bit of the recording played in the opening only, even if the video has it cut
+        out = []
+        for p in tl.snap_pieces([[float(rng[0]), float(rng[1])]], sources, []) if rng else []:
+            fr = rate(sources[p['part']]['fps'])
+            n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
+            if n > 0:
+                out.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
+                            'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
+        return out
+
     def hook(part):
         # a strong later line played first (a teaser); it stays in its place too. Kept out of the tracks: only the
         # preview and the Resolve files put it in front (timeline.with_cold_open), so every clean time stays as it is
@@ -468,9 +487,16 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                 last_f = int(round(Fraction(tl.clean_time(pieces, inside[-1]['e'], tl_fps)).limit_denominator(100000) * tl_fps))
                 fa, fb = tl.cold_open_edges(fa, fb, first_f, last_f, cuts)
             if fb - fa >= int(tl_fps):
-                return {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
-                        't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [part.get('from'), part.get('to')],
-                        'say': ' '.join(w['w'] for w in inside)[:200]}
+                got = {'f0': fa, 'f1': fb, 'len_f': fb - fa, 't0': round(float(Fraction(fa) / tl_fps), 4),
+                       't1': round(float(Fraction(fb) / tl_fps), 4), 'lines': [part.get('from'), part.get('to')],
+                       'say': ' '.join(w['w'] for w in inside)[:200]}
+                tail = tail_of(part.get('tail')) if op.get('parts') else []      # words cut from the video since, still
+                if tail:                                                          # in the opening (the hook as it was)
+                    ta, tb = float(part['tail'][0]), float(part['tail'][1])
+                    got['tail'] = tail
+                    got['say'] = (got['say'] + ' ' + ' '.join(w['w'] for w in words if w['s'] >= ta - 0.01
+                                                              and w['e'] <= tb + 0.01)).strip()[:300]
+                return got
         return None
     if op.get('kind') == 'cold_open' and (op.get('parts') or op.get('range')):
         hooks = []
@@ -486,16 +512,11 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             brk = tl.cold_open_break(tl_fps)            # 1.1.1: the TV break before the video's real start
             if brk:
                 cold_open['break'] = brk
-            tail = []                                   # 1.1.4 (the owner: "keep the fumble for the first hook"): a
-            for p in (tl.snap_pieces([[float(op['tail'][0]), float(op['tail'][1])]], sources, [])   # bit of the
-                      if op.get('tail') else []):      # recording played at its end only, even if cut from the video
-                fr = rate(sources[p['part']]['fps'])
-                n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
-                if n > 0:
-                    tail.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],
-                                 'len_f': n, 'range': [round(p['a'], 3), round(p['b'], 3)]})
-            if tail:
-                cold_open['tail'] = tail
+            tail = tail_of(op.get('tail'))              # 1.1.4 (the owner: "keep the fumble for the first hook"): a
+            if tail:                                    # bit of the recording played at its end only
+                cold_open['tail'] = (cold_open.get('tail') or []) + tail
+            if op.get('look'):                          # the teaser look: black and white, "COMING UP"
+                cold_open['look'] = dict(op['look'])
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,
@@ -509,6 +530,9 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     }
     if cold_open:
         timeline['cold_open'] = cold_open
+        if cold_open.get('look'):                       # (polish draws it again with the logo and your colours)
+            from .teaser import lay_label
+            lay_label(pdir, timeline)
     elif op.get('kind') == 'cold_open':
         print(f"   ! the cold open ({op.get('from')}-{op.get('to')}) has words that were cut out: left out", flush=True)
     return timeline, real

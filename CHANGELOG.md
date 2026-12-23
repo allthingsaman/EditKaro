@@ -1,6 +1,19 @@
 # Changelog
 
 ## Next (on `develop`)
+- **The opening as a teaser** (the owner, after his first film review in Resolve: "you could add something like coming up
+  or preview text and use black and white template for that ... so it looks like that it is just a teaser for what is
+  coming after the beep"). `cut.json`'s opening may have `"look": {"style": "bw", "label": "COMING UP"}`: the hook lines
+  play in black and white with a small label at the top left (in your colours, beside your logo), then the TV beep, then the
+  video in full colour. Resolve gets black-and-white copies of only those clips (`resolve/teaser/`), so every zoom and
+  trim stays editable; the storyboard, the critic and a saved preview show it too. Asked for per video for now.
+- **Your face in the middle, by itself** (settings `"center_face"`, on; `false` = as before). The owner: "you have to do
+  it in your default setting ... from next time on I didn't have to tell you, because these are basic knowledge of
+  editing". Each piece's face is measured and the picture moved with a small steady zoom, the same for a whole stretch,
+  changed only at a cut; the Resolve files, `render`, the storyboard and the critic all show it.
+- **A hook line keeps its own words.** A line of the opening may have a `"tail"`: words the video itself no longer has
+  (a first wording taken out) still play in the hook.
+  Tests for all three: `tests/test_teaser.py`.
 - **The B-roll search on the graphics card** (settings `"vision_gpu"`, Windows; `false` = as before). The owner: "for any
   kind of work, if we can use the graphic card and graphic card is free ... you should do that". The search studied each
   video on the processor (about 0.2 s a picture) while the card sat idle. Now the picture model and the text reader run

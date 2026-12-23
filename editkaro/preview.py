@@ -246,12 +246,29 @@ def add_cold_open(video, timeline, enc_args, work):
     (1.1.4: a bit of the recording played there only), a short dip to black at its end, the TV break (1.1.1), then the
     whole video."""
     from .common import ffmpeg, probe
-    from .timeline import cold_open_parts
+    from .teaser import FILTER, black_and_white, look_of
+    from .timeline import cold_open_parts, cold_open_tails
     co = timeline['cold_open']
-    tail = co.get('tail') or []
+    tails = cold_open_tails(co)
     info = probe(str(video))
     W, H, fr = int(info['width']), int(info['height']), info.get('avg_frame_rate') or '30/1'
     parts, hooks = [], cold_open_parts(co)
+
+    def tail_parts(k, tail, end):                       # 1.1.4: from the recording itself; at the opening's end it fades out
+        for j, p in enumerate(tail):
+            m = timeline['media'][p['media']]
+            dd = float(p['src_out']) - float(p['src_in'])
+            f = min(0.25, dd / 3)
+            last = end and j == len(tail) - 1
+            tp = work / f'cold-open-tail-{k}-{j}.mp4'
+            from .bgblur import source_of               # 1.2.0: the blurred copy, when the blur is on
+            src, at = source_of(m, float(p['src_in']), float(p['src_out']))
+            ffmpeg('-ss', f'{at:.3f}', '-i', src, '-t', f'{dd:.3f}', '-vf',
+                   f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fr},'
+                   'format=yuv420p' + (f',fade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''),
+                   '-af', 'aresample=48000' + (f',afade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''), '-ac', '2',
+                   *enc_args, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', tp)
+            parts.append(tp)
     for k, h in enumerate(hooks):
         t0, d = float(h['t0']), float(h['t1']) - float(h['t0'])
         fade = min(0.25, d / 4)
@@ -259,26 +276,23 @@ def add_cold_open(video, timeline, enc_args, work):
         vf, af = ['-vf', f'fade=t=out:st={d - fade:.3f}:d={fade:.3f}'], f'afade=t=out:st={d - fade:.3f}:d={fade:.3f}'
         if k + 1 < len(hooks):                          # the next hook line follows: a straight cut, the sound's soft
             vf, af = [], f'afade=t=out:st={d - 0.03:.3f}:d=0.03'
-        elif tail:
+        elif tails[k]:
             vf, af = [], ''
         ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', *vf,
                '-af', 'afade=t=in:st=0:d=0.03' + (',' + af if af else ''), *enc_args,
                '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
         parts.append(part)
-    for k, p in enumerate(tail):                        # 1.1.4: from the recording itself, the last one fading out
-        m = timeline['media'][p['media']]
-        dd = float(p['src_out']) - float(p['src_in'])
-        f = min(0.25, dd / 3)
-        last = k == len(tail) - 1
-        tp = work / f'cold-open-tail-{k}.mp4'
-        from .bgblur import source_of                   # 1.2.0: the blurred copy, when the blur is on
-        src, at = source_of(m, float(p['src_in']), float(p['src_out']))
-        ffmpeg('-ss', f'{at:.3f}', '-i', src, '-t', f'{dd:.3f}', '-vf',
-               f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fr},'
-               'format=yuv420p' + (f',fade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''),
-               '-af', 'aresample=48000' + (f',afade=t=out:st={dd - f:.3f}:d={f:.3f}' if last else ''), '-ac', '2',
-               *enc_args, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', tp)
-        parts.append(tp)
+        tail_parts(k, tails[k], k + 1 == len(hooks))
+    look = look_of(timeline)                            # the teaser look over all of it (here the words turn grey too)
+    if look:
+        png = look.get('png') if Path(look.get('png') or '-').exists() else None
+        graph = f"[0:v]{FILTER if black_and_white(timeline) else 'null'}[p]" + \
+            (f';[1:v]scale={W}:{H}[l];[p][l]overlay=0:0,format=yuv420p[v]' if png else ';[p]format=yuv420p[v]')
+        for k, q in enumerate(parts):
+            out = work / f'teaser-{k}.mp4'
+            ffmpeg('-i', q, *(['-i', png] if png else []), '-filter_complex', graph, '-map', '[v]', '-map', '0:a',
+                   *enc_args, '-c:a', 'copy', out)
+            parts[k] = out
     brk = co.get('break')                               # 1.1.1: the TV break before the video's real start
     if brk and Path(brk['path']).exists():
         tv = work / 'tv-break.mp4'

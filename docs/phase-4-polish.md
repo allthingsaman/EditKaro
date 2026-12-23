@@ -284,6 +284,13 @@ everything again with no Claude usage.
 - **Sharpness:** zooming into 1080p footage enlarges it, which softens it. `max_zoom` limits this
   (default 120 % for 1080p sources, 150 % for 4K sources).
 
+**Your face in the middle (settings `"center_face"`, on by default).** You record without seeing where you sit in the
+picture, so code measures your face in every piece (the reader's pictures, else a frame of the piece) and moves the
+picture until your face is in the middle: a small steady zoom (at most 125 %) and a shift, the same for a whole
+stretch, changed only at a cut or under a clip. A face already in the middle (1.5 % either way) is left alone; a face far
+to the side (more than 17 %) is taken as on purpose. Punch-ins and the jump zoom go in from there. In Resolve they are the
+clip's own Zoom and Position, so you can change them. `"center_face": false` = as you recorded it.
+
 ### 3.4 Sound effects by mood (ClipKaro's sounds)
 
 - **Your folder:** `sounds/<mood>/`, one folder per mood, as in ClipKaro. The moods and what each is

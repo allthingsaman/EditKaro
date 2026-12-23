@@ -342,7 +342,9 @@ def events(pdir, timeline):
     if co:
         hooks = cold_open_parts(co)
         for k, p in enumerate(hooks):                   # several hook lines: a beat each, in the order they play
-            what = f"{p['lines'][0]}-{p['lines'][1]} ({fmt_ts(p['t0'])})"
+            what = f"{p['lines'][0]}-{p['lines'][1]} ({fmt_ts(p['t0'])})" + (
+                ', black and white' if (co.get('look') or {}).get('style') == 'bw' else '') + (
+                f", \"{co['look']['label']}\" at the top" if (co.get('look') or {}).get('label') else '')
             if len(hooks) == 1:
                 out.append((0.0, f"Cold open: {what} plays first, \"{p['say'][:90]}\"; then the video from the start",
                             ['cold_open']))
@@ -548,6 +550,10 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
         x0 = min(max(0.0, z['cx'] * W - cw / 2), W - cw)
         y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
         img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
+    look = None
+    if front:                                           # the teaser look: the opening in black and white, its label
+        from .teaser import black_and_white, grey, look_of
+        look = look_of(timeline)
     if base_only:
         return img
     ring_end = {}                                       # 2.1.0: a ring's (a pile's) photos stay to its end, as in
@@ -621,8 +627,13 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                 d.rectangle([W - W // 4, H // 20, W - W // 30, H // 20 + H // 6], fill=(30, 64, 175))
                 d.text((W - W // 4 + 8, H // 20 + 8), f"{mk.get('id')} GIF", fill=(255, 255, 255),
                        font=font_for('GIF', 16))
+    if look and black_and_white(timeline):
+        img = grey(img)
     img = img.convert('RGBA')
-    for tr in ('V3', 'V4'):
+    label = look.get('png') if look and look.get('png') and Path(look['png']).exists() else None
+    if label:                                           # (the logo is in it)
+        img.alpha_composite(Image.open(label).convert('RGBA').resize((W, H)))
+    for tr in ('V3',) if label else ('V3', 'V4'):
         for it in timeline['tracks'].get(tr) or []:
             if not covers(it):
                 continue

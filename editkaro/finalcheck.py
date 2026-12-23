@@ -269,6 +269,10 @@ def _frames(path, t, n, w=64, h=36, zoom=None):
 def sync(pdir, timeline, clean, audio, raw16=None):
     """[{'t', 'sound_ms', 'frames'}] for the pieces checked (sound: ms off; frames: picture frames off)."""
     from .common import rate
+    from .polish import routine_zooms                  # 2.1.2: your face in the middle, as render drew it
+    zooms = routine_zooms(pdir, timeline)
+    if zooms is not None:
+        timeline = {**timeline, 'zooms': zooms}
     fps = float(rate(timeline['fps']))
     pieces = [it for it in timeline['tracks']['V1'] if it['len_f'] / fps >= 1.6]
     if not pieces:

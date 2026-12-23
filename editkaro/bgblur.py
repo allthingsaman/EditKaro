@@ -514,7 +514,8 @@ def talking_spans(timeline):
     """{recording path: [[a, b], ...]}: the stretches of your recordings the edit shows on V1 (the cold open's tail
     too), HANDLE_S around each, merged. Only recordings (never B-roll, pictures, the held frame or the outro file)."""
     fps = rate(timeline['fps'])
-    items = list(timeline['tracks']['V1']) + list((timeline.get('cold_open') or {}).get('tail') or [])
+    from .timeline import cold_open_tails
+    items = list(timeline['tracks']['V1']) + [p for t in cold_open_tails(timeline.get('cold_open')) for p in t]
     by = {}
     for it in items:
         m = timeline['media'].get(it.get('media')) or {}

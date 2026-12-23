@@ -300,6 +300,11 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         if not os.path.exists(m['path']):
             die(f"the original file is gone: {m['path']}\nPut it back at that path (EditKaro never copies or moves it).")
     tl_fps = rate(timeline['fps'])
+    if jump_zoom is None:                               # 2.1.2: your face in the middle, as in the Resolve files
+        from .polish import routine_zooms
+        zooms = routine_zooms(pdir, timeline)
+        if zooms is not None:
+            timeline['zooms'] = zooms
     from .bgblur import attach, source_of
     blurred = attach(pdir, timeline)                    # 1.2.0: the background blur shows in a saved video too
     W, H = timeline['width'], timeline['height']
@@ -315,7 +320,7 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     duration = float(Fraction(timeline['frames']) / tl_fps)
     if not quiet:
         z_note = (f", {sum(1 for z in timeline['zooms'] if z['kind'] == 'punch')} punch-in piece(s) (polish)"
-                  if timeline.get('zooms') is not None else ', jump zoom' if zoom_on else '')
+                  if any(z['kind'] == 'punch' for z in timeline.get('zooms') or []) else ', jump zoom' if zoom_on else '')
         print(f"-> rendering clean.mp4: {fmt_ts(duration)}, {W}x{H}, {len(items)} pieces, {enc_name}{z_note}"
               + (', the background blurred' if blurred else ''), flush=True)
     polished = timeline.get('zooms') is not None              # Phase 4 laid its zooms: they replace the jump zoom

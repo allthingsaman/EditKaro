@@ -744,7 +744,10 @@ you pick before the style card's amounts. **Openings:** as recorded; start on a 
 before it is cut); or a **cold open**: a strong line from later in the video (3-40 s) plays first, then the video from
 the start (the line plays again in its place). It can be several lines, like a trailer, as many as it needs ("open with
 the Hanuman line, then the war line"); a longer video may open longer (up to 8 % of it, at most 90 s). Between the two, a **TV break** (1.1.1): 1 s of colour bars with a
-beep, so the jump back to the start feels on purpose (settings `cold_open_break`). The cold open and its break are in
+beep, so the jump back to the start feels on purpose (settings `cold_open_break`). The opening can look like a **teaser**
+until that beep ("make the opening black and white with COMING UP on it"): your clips there in black and white and a
+small label at the top left; the video then starts in full colour (`cut.json`, the opening's
+`"look": {"style": "bw", "label": "COMING UP"}`; any few words, or `""` for no label). The cold open and its break are in
 `preview.mp4` and the Resolve files; `clean.mp4` and every time in review.md and the studio stay the plain cut's
 (todo.md and the `resolve` list give Resolve's times, with them in front).
 **The page** (`output/<project>/storyboard/storyboard.html`, called "<your video's name>: final storyboard (with
@@ -840,6 +843,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |
 | `jump_zoom_resolve` | `true` | 0.12.1: the jump zoom in the Resolve timeline too (an Inspector zoom you can change); `false`: plain cuts there (as before) |
 | `jump_zoom_scale` | `1.08` | how far that zoom goes in |
+| `center_face` | `true` (your choice) | 2.1.2: your face in the middle of the picture, however the camera stood. A recording a little off gets a small zoom (5-25 %) that leaves room to move the picture, one zoom for the whole recording; the position changes only at a cut or under a full-screen clip. If you sit clearly at the side for a whole recording, that is taken as on purpose and stays. In Resolve it is the clip's Zoom and Position in the Inspector. `false`: the picture as recorded |
 | `resolve_copies` | `"auto"` | edit copies: `auto` (Linux yes, Windows/macOS no), `yes`, `no` |
 | `edit_copy_codec` | `"dnxhr_sq"` (your choice) | `dnxhr_lb`, `dnxhr_sq`, `dnxhr_hq`, `prores_proxy`, `prores_lt`, `prores_422` |
 | `edit_copy_used_only` | `false` | `true`: copies of the kept parts only (smaller; removed takes can't be dragged back in Resolve) |

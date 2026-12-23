@@ -662,9 +662,147 @@ def zoom_centre(face, scale):
     return float(min(max(round(cx, 4), lo), hi)), float(min(max(round(cy, 4), lo), hi))
 
 
-def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=None):
+# 2.1.2 (the owner, 2026-12-23: "Try to keep my face on middle ... I tilted towards right, which doesn't look good. So
+# you have to manage these things on your own, and also remember that from next time"): a recording is rarely framed
+# exactly. A small zoom leaves room to move the picture, so the face sits in the middle.
+CENTER_TOL = 0.015                       # this close to the middle (a share of the width) is the middle
+CENTER_MAX = 1.25                        # the most this zoom goes in (before the jump zoom)
+CENTER_SIDE = 0.17                       # further off than this for a whole recording: you sit at the side on purpose
+CENTER_SAME = 0.02                       # two stretches of a piece this alike keep one position (no cut between them)
+
+
+def center_need(cx):
+    """The zoom that lets a face at cx (a share of the width) come to the middle of the picture, within CENTER_TOL."""
+    off = abs(cx - 0.5)
+    return 1.0 if off <= CENTER_TOL else 0.5 / (0.5 - off + CENTER_TOL)
+
+
+def face_samples(pdir):
+    """{recording file name: ([seconds], [(cx, cy)])}: your face as `read` saw it, 5 times a second ({} without it)."""
+    out = {}
+    for p in (load_json(Path(pdir) / 'read' / 'face-hands.json', {}) or {}).get('pieces') or []:
+        name = str(p.get('key') or '').rsplit('|', 2)[0]
+        for s in p.get('samples') or []:
+            f = s.get('face')
+            if f:
+                out.setdefault(name, []).append((float(s['f']), (f[0] + f[2] / 2, f[1] + f[3] / 2)))
+    return {k: ([t for t, _ in sorted(v)], [c for _, c in sorted(v)]) for k, v in out.items()}
+
+
+def face_in(samples, path, a, b):
+    """The face's usual place in seconds a-b of a recording: the median (cx, cy), or None (fewer than 2 looks)."""
+    import bisect
+    ts, cs = samples.get(Path(path).name) or ([], [])
+    got = cs[bisect.bisect_left(ts, a):bisect.bisect_right(ts, b)]
+    return (float(np.median([c[0] for c in got])), float(np.median([c[1] for c in got]))) if len(got) > 1 else None
+
+
+def center_plan(timeline, centres, samples, split=True):
+    """{V1 index: [(f0, f1, scale, (cx, cy))]}: how each piece is moved so your face is in the middle: one zoom for a
+    whole recording (what most of it needs), more only where a stretch needs more. A piece changes its position only in
+    the middle of a full-screen clip, where nobody sees it (split=False: one position a piece). A recording where you sit at
+    the side on purpose is left out."""
+    fps = rate(timeline['fps'])
+    full = sorted((v['rec_f'], v['rec_f'] + v['len_f']) for v in timeline['tracks'].get('V2') or []
+                  if v.get('layout', 'full') == 'full' and not v.get('ring')) if split else []
+    seen, by_file = {}, {}
+    for k, it in enumerate(timeline['tracks']['V1']):
+        path = timeline['media'][it['media']]['path']
+        a, b = it['rec_f'], it['rec_f'] + it['len_f']
+        bits, x = [], a                                 # where your face shows in this piece
+        for p, q in full:
+            if q > x and p < b:
+                if p > x:
+                    bits.append([x, p])
+                x = max(x, q)
+        if x < b:
+            bits.append([x, b])
+        got = []                                        # [first frame, last, weight, face]
+        for x, y in bits or [[a, b]]:
+            s0 = float(it['src_in']) + float(Fraction(x - a) / fps)
+            face = face_in(samples, path, s0, s0 + float(Fraction(y - x) / fps)) or centres.get(k)
+            if not face:
+                continue
+            if got and abs(got[-1][3][0] - face[0]) < CENTER_SAME and abs(got[-1][3][1] - face[1]) < 2 * CENTER_SAME:
+                w0, w1 = got[-1][2], y - x
+                got[-1][3] = tuple((u * w0 + v * w1) / (w0 + w1) for u, v in zip(got[-1][3], face))
+                got[-1][1], got[-1][2] = y, w0 + w1
+            else:
+                got.append([x, y, y - x, face])
+        for g in got:
+            by_file.setdefault(path, []).append((g[3][0], g[2]))
+        for g, h in zip(got, got[1:]):                  # the change of position: in the middle of the clip between them
+            g[1] = h[0] = (g[1] + h[0]) // 2
+        if got:
+            got[0][0], got[-1][1] = a, b
+            seen[k] = got
+    base = {}
+    for path, faces in by_file.items():
+        faces.sort()
+        total, run, mid = sum(w for _, w in faces), 0, faces[-1][0]
+        for cx, w in faces:
+            run += w
+            if run >= total / 2:
+                mid = cx
+                break
+        if abs(mid - 0.5) > CENTER_SIDE:
+            continue
+        run = 0
+        for need, w in sorted((center_need(cx), w) for cx, w in faces):
+            run += w
+            if run >= 0.85 * total:
+                break
+        base[path] = min(CENTER_MAX, need)
+    out = {}
+    for k, got in seen.items():
+        b = base.get(timeline['media'][timeline['tracks']['V1'][k]['media']]['path'])
+        if b:
+            out[k] = [(x, y, round(max(b, min(CENTER_MAX, center_need(face[0]))), 3), face) for x, y, _, face in got]
+    return out
+
+
+def routine_zooms(pdir, timeline):
+    """The zooms of an edit without polish: your face in the middle and the jump zoom, one zoom a piece. None when settings
+    "center_face" is off, or polish laid its own (then those count)."""
+    cfg = settings()
+    if timeline.get('zooms') is not None or not cfg.get('center_face', True) or not cfg.get('jump_zoom_resolve', True) \
+            or not timeline['tracks']['V1']:
+        return None
+    centres = face_centres(Path(pdir), timeline)
+    return plan_zooms(timeline, [], centres, {}, lambda a, b: 0.0,
+                      centred=center_plan(timeline, centres, face_samples(pdir), split=False))
+
+
+def center_tails(timeline, samples):
+    """The same for the bits of the recording only the opening plays (timeline.cold_open_tails): each gets its zoom."""
+    from .timeline import cold_open_parts, cold_open_tails
+    co = timeline.get('cold_open')
+    cfg = settings()
+    scales = {}
+    for z in timeline.get('zooms') or []:
+        if z['kind'] == 'jump':
+            it = next((i for i in timeline['tracks']['V1'] if i['rec_f'] <= z['f0'] < i['rec_f'] + i['len_f']), None)
+            if it:
+                scales.setdefault(timeline['media'][it['media']]['path'], []).append(z['scale'])
+    jump = float(cfg.get('jump_zoom_scale', 1.08)) if cfg.get('jump_zoom', True) else 1.0
+    for part, tail in zip(cold_open_parts(co), cold_open_tails(co)):
+        before = next((z['scale'] for z in timeline.get('zooms') or [] if z['f0'] < int(part['f1']) <= z['f1']), 1.0)
+        for p in tail:
+            path = timeline['media'][p['media']]['path']
+            face = face_in(samples, path, float(p['src_in']), float(p['src_out']))
+            low = min(scales.get(path) or [1.0])        # the recording's own zoom, without the jump zoom
+            if face:
+                s = max(low, min(CENTER_MAX, center_need(face[0])))
+                s = round(s * (jump if before < s * (1 + (jump - 1) / 2) else 1.0), 3)     # (a new take: another size)
+                cx, cy = zoom_centre(face, s)
+                p['zoom'] = {'scale': s, 'cx': cx, 'cy': cy, 'kind': 'jump', 'why': 'your face in the middle'}
+                before = s
+
+
+def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=None, centred=None):
     """The zoom stretches [{f0, f1, scale, cx, cy, kind, why}] over the whole timeline (scale 1 is left out).
-    beats: [(t_start, t_end_of_line, why)] from polish.json; covered(t0, t1) -> share hidden by full-screen B-roll."""
+    beats: [(t_start, t_end_of_line, why)] from polish.json; covered(t0, t1) -> share hidden by full-screen B-roll.
+    centred (2.1.2): center_plan's stretches: every zoom goes in from there, on the face of that stretch."""
     cfg = settings()
     fps = rate(timeline['fps'])
     v1 = timeline['tracks']['V1']
@@ -672,10 +810,14 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
     jump_scale = float(cfg.get('jump_zoom_scale', 1.08)) if jump_scale is None else jump_scale
     top = max_zoom(timeline)
     base = min(top, max(1.08, float(_t(c, 'zoom', 'scale', default=PUNCH_DEFAULT))))
-    frame_zoom = []                                      # per V1 piece: the routine (jump) zoom
+    centred = centred or {}
+    frame_zoom = []                                      # per V1 piece: the routine (jump) zoom, and your face's place
     for k, it in enumerate(v1):
         s = jump_scale if jump_on and k % 2 == 1 else 1.0
-        frame_zoom.append((it['rec_f'], it['rec_f'] + it['len_f'], s, k, 'jump'))
+        whole = [(it['rec_f'], it['rec_f'] + it['len_f'], 1.0, centres.get(k))]
+        for x, y, own, face in centred.get(k) or whole:
+            frame_zoom.append((x, y, round(min(top, s * own), 3), face, 'hides a jump cut' if s > 1.0 else
+                               'your face in the middle'))
     punches = []
     n = 0
     for beat in sorted(beats, key=lambda b: b[0]):
@@ -694,7 +836,7 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
         punches.append((f0, f1, scale, why, k_beat))
         n += 1
     out = []
-    for a, b, s, k, kind in frame_zoom:                  # the routine zoom, cut where a punch-in takes over
+    for a, b, s, face, why in frame_zoom:                # the routine zoom, cut where a punch-in takes over
         cuts = [(a, b)]
         for p0, p1, *_ in punches:
             nxt = []
@@ -709,15 +851,18 @@ def plan_zooms(timeline, beats, centres, c, covered, jump_on=None, jump_scale=No
             cuts = nxt
         for x, y in cuts:
             if s > 1.0 and y > x:
-                cx, cy = zoom_centre(centres.get(k), s)
-                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'jump', 'why': 'hides a jump cut'})
+                cx, cy = zoom_centre(face, s)
+                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'jump', 'why': why})
     for p0, p1, s, why, k_beat in punches:               # a punch-in may span a V1 cut: split it per piece
         for k, it in enumerate(v1):
             x, y = max(p0, it['rec_f']), min(p1, it['rec_f'] + it['len_f'])
-            if y > x:
-                cx, cy = zoom_centre(centres.get(k), s)
-                out.append({'f0': x, 'f1': y, 'scale': s, 'cx': cx, 'cy': cy, 'kind': 'punch', 'why': why,
-                            **({'beat': k_beat} if k_beat is not None else {})})
+            for p, q, own, face in (centred.get(k) or [(x, y, 1.0, centres.get(k))]) if y > x else []:
+                u, v = max(x, p), min(y, q)
+                if v > u:                                # as much closer than the picture around it as before
+                    far = round(min(top, s * own), 3)
+                    cx, cy = zoom_centre(face, far)
+                    out.append({'f0': u, 'f1': v, 'scale': far, 'cx': cx, 'cy': cy, 'kind': 'punch', 'why': why,
+                                **({'beat': k_beat} if k_beat is not None else {})})
     return sorted(out, key=lambda z: z['f0'])
 
 
@@ -1279,6 +1424,14 @@ def title_footage(text, t0, v2, items, fps, total):
     return (max(0.0, a), min(b, total))
 
 
+def opening_label(pdir, timeline):
+    """The opening's label ("COMING UP": teaser.py) drawn with the logo laid on V4 and the video's colours."""
+    from .teaser import lay_label
+    logo = next((timeline['media'][x['media']]['path'] for x in timeline['tracks'].get('V4') or []
+                 if x.get('kind') == 'logo'), None)
+    return lay_label(pdir, timeline, logo, _COLOURS)
+
+
 def build(pdir, quiet=False):
     from .export import CODECS
     from .render import write_voice
@@ -1378,7 +1531,17 @@ def build(pdir, quiet=False):
             report.append(f'vertical video: {n_band} landscape B-roll clip(s) as a band away from your face')
     # 1. zooms
     beats = [(z['at']['t'], z['at']['t_end'], z.get('why', ''), k) for k, z in enumerate(plan.get('zooms') or []) if z.get('at')]
-    timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline))
+    middle, looks = {}, {}
+    if cfg.get('center_face', True):                     # 2.1.2: your face in the middle
+        looks = face_samples(pdir)
+        middle = center_plan(timeline, centres, looks)
+    timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline), centred=middle)
+    if middle:
+        center_tails(timeline, looks)
+        moved = [s for parts in middle.values() for _, _, s, _ in parts if s > 1.0]
+        report.append(f"your face in the middle: {len(moved)} stretch(es) moved, by a zoom of {max(moved):.0%} at most "
+                      '(settings "center_face": false leaves the picture as recorded)' if moved else
+                      'your face is in the middle already: nothing moved')
     report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
                   f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
     # 2. text pop-ups on V3
@@ -1433,6 +1596,8 @@ def build(pdir, quiet=False):
         timeline['tracks']['V4'].append({'media': 'logo', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
                                          'len_f': timeline['frames'], 'kind': 'logo', 'label': 'logo'})
         report.append(f"logo: {logo_src} (brand {bk['name']})")
+    if opening_label(pdir, timeline):                   # the teaser's label again, now with the logo and your colours
+        report.append(f"the opening: \"{timeline['cold_open']['look']['label']}\" at the top left until the TV break")
     # 3b. 1.1.3: effects on V5 (an animation over the picture, where your hands are), your voice turned down
     from . import effects as fx
     from .export import v1_pieces
