@@ -66,7 +66,8 @@ online (rule 1), writes spec.md, adds a line to the list below, commits, and wai
 | 012 | [B-roll beyond YouTube: GIFs from anywhere, other video sites](done/012-beyond-youtube/task.md) | default | done (17 Dec) |
 | 013 | [A README you can see](done/013-visual-readme/task.md) | docs | done (17 Dec); README work needs no task from now on |
 | 014 | [EditKaro's material on another drive](done/014-links-to-another-drive/task.md) | bug fix | done (17 Dec, 2.1.1) |
+| 015 | [A thumbnail, titles and a description that earn the click](pending/015-title-thumbnail-description/task.md) | default | waiting for yes (five phases) |
 
 Tasks 001-007 come from your review of the benchmark re-edit (15 Dec 2026, project `fresh-test`: lessons a-s). The
 suggested order: 007, 003, 001, 002, 004, 005, 006 (the fixes first, then the biggest gain). 008 and 009 are
-Claude's ideas, each waiting for your yes. 010, 011 and 012 are your ideas of 16 Dec 2026 (in phases, one window each). 013 is your idea of 17 Dec 2026, before the next release.
+Claude's ideas, each waiting for your yes. 010, 011 and 012 are your ideas of 16 Dec 2026 (in phases, one window each). 013 is your idea of 17 Dec 2026, before the next release. 015 is your idea of 23 Dec 2026 (in phases, one window each).
