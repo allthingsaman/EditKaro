@@ -384,7 +384,7 @@ def setup_gpu(asked=False):
         return False
     print('-> testing the GPU (downloads a tiny 75 MB test model once) ...')
     env = hf_env()       # again: the libraries just installed must be on the Linux library path
-    t = subprocess.run([str(PY), '-m', 'editkaro.gpu'], cwd=ROOT, env=env)
+    t = subprocess.run([str(PY), '-m', 'editkaro.gpu', 'tiny'], cwd=ROOT, env=env)
     if t.returncode != 0:
         print('   Transcription will use the CPU until this is fixed (everything else works the same).')
     return True

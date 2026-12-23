@@ -5,7 +5,9 @@ faster-whisper runs on CTranslate2, which needs NVIDIA's cuBLAS and cuDNN librar
 puts them on the library search path before a model loads. Nothing here is required: when the GPU
 can't be used, `transcribe` says why and carries on with the CPU.
 
-    python run.py gpu                    # GPU self-test with the tiny model (install.py runs it)
+    python run.py gpu                    # every model and video job: card or processor, and why (EK-016, card.py), then
+                                         # the self-test with the tiny model
+    python run.py gpu tiny               # the self-test alone (install.py runs it)
     python run.py gpu large-v3-turbo     # ... with the real transcription model (needs ~2 GB of VRAM)
 """
 import glob
@@ -134,6 +136,10 @@ def selftest(model_name='tiny'):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        from .card import print_listing
+        print_listing()
+        print()
     ok, msg = selftest(sys.argv[1] if len(sys.argv) > 1 else 'tiny')
     print(('[ok] GPU: ' if ok else '[!] GPU not usable: ') + msg)
     sys.exit(0 if ok else 1)
