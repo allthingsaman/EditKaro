@@ -60,6 +60,22 @@ class TheCriticHearsTheCut(unittest.TestCase):
         out = self.facts(dec)
         self.assertEqual(out, [])
 
+    def test_a_stumble_already_cut_is_not_called_still_in(self):
+        """EK-020: the captions' spelling joined two words into one after `takes` ran, so every word after them had
+        another number: the critic looked at the words next to the stumble, and called a cut one "still in". Its time in
+        the recording is what stays true."""
+        x = self.words[34]                                       # the stumble of G3, cut out of the edit
+        self.tl['tracks']['V1'] = [{**self.tl['tracks']['V1'][0], 'rec_range': [0.0, x['s'] - 0.02]},
+                                   {**self.tl['tracks']['V1'][0], 'rec_range': [x['e'] + 0.02, self.words[-1]['e']],
+                                    'rec_in': x['s'] - 0.02}]
+        self.assertNotIn(['G3'], [f[5] for f in self.facts()])
+        w = self.words
+        joined = w[:2] + [{**w[2], 'e': w[3]['e'], 'w': w[2]['w'] + w[3]['w']}] + w[4:]
+        (self.pdir / 'transcript' / 'words.json').write_text(json.dumps(joined))
+        out = self.facts()
+        self.assertEqual([f[5] for f in out], [['G1'], ['G2'], ['G4']])
+        self.assertAlmostEqual(out[1][1], w[16]['s'], delta=0.05)               # and the others at their own times
+
     def test_the_switch(self):
         self.assertEqual(self.facts(critic_hears_cut=False), [])
         (self.pdir / 'project.json').write_text(json.dumps({'name': 'p', 'critic_hears_cut': False}))

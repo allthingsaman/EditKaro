@@ -98,6 +98,7 @@ def spoken_instructions(pdir, timeline, words=None, lines=None):
     kept lines around the place it was: [{'group', 'types', 'do', 'said', 'before', 'after', 'at'}] ('at' clean s).
     An instruction Claude judged to be for the viewer (X kept) is not one."""
     takes = load_json(pdir / 'takes.json', {}) or {}
+    from .timeline import words_in
     cut = load_json(pdir / 'cut.json', {}) or {}
     words = words if words is not None else load_json(pdir / 'transcript' / 'words.json') or []
     lines = lines if lines is not None else load_json(pdir / 'transcript' / 'sentences.json') or []
@@ -112,7 +113,7 @@ def spoken_instructions(pdir, timeline, words=None, lines=None):
         x = g['options']['X']
         if 'X' not in rem and not d.get('instruction'):
             continue
-        x0, x1 = x['words']
+        x0, x1 = words_in(words, x['range']) if x.get('range') else x['words']
         before = next((k for k in range(x0 - 1, -1, -1) if word_kept(timeline, words[k])), None)
         after = next((k for k in range(x1 + 1, len(words)) if word_kept(timeline, words[k])), None)
         line_of = lambda k: next((ln['n'] for ln in lines if ln['i0'] <= k <= ln['i1']), None)

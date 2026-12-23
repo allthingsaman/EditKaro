@@ -721,6 +721,7 @@ def hears_cut(pdir, timeline, quiet=False):
     (qa --listen) flagged. Facts only, never why the decider chose: groups it called intentional or was unsure of are
     left out (they are yours to judge). Settings (or project.json) "critic_hears_cut": false leaves all this out."""
     from .common import settings
+    from .timeline import words_in
     own = load_json(Path(pdir) / 'project.json', {}) or {}
     if not {**settings(), **{k: own[k] for k in ('critic_hears_cut',) if k in own}}.get('critic_hears_cut', True):
         return []
@@ -740,14 +741,14 @@ def hears_cut(pdir, timeline, quiet=False):
             x = (g.get('options') or {}).get('X') or {}
             if not x.get('words'):
                 continue
-            a, b, share = _kept_span(timeline, words, *x['words'])
+            a, b, share = _kept_span(timeline, words, *words_in(words, x['range']))
             if share >= KEPT_SHARE:
                 found.append((a, ('fumble_left', a, b, f"{g.get('what') or 'a stumble'} stays in ({_short(x.get('text'))})",
                                   f'remove {fmt_ts(a)}-{fmt_ts(b)} if it is clearly heard', [g['id']])))
             continue
         kept = []
         for label, t in (g.get('takes') or {}).items():
-            a, b, share = _kept_span(timeline, words, *t['words'])
+            a, b, share = _kept_span(timeline, words, *words_in(words, t['range']))
             if share >= KEPT_SHARE:
                 kept.append((label, a, b, t))
         if len(kept) < 2:
