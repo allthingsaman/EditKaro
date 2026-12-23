@@ -64,7 +64,8 @@ from pathlib import Path
 import numpy as np
 
 from .broll import anchor_kept, find_words, word_kept, word_span
-from .common import CACHE, ROOT, die, film_of, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
+from .common import (CACHE, ROOT, die, film_of, fmt_ts, has_devanagari, load_json, name_by_content, named_by_content, probe,
+                     project_dir, rate, save_json, settings)
 
 SR = 48000
 AUDIO_EXTS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac')
@@ -1446,9 +1447,11 @@ def build(pdir, quiet=False):
     W, H = timeline['width'], timeline['height']
     total = float(Fraction(timeline['frames']) / fps)
     pol = pdir / 'polish'
-    for sub in ('overlays', 'sfx', 'music', 'motion'):
+    for sub in ('sfx', 'music', 'motion'):
         shutil.rmtree(pol / sub, ignore_errors=True)
         (pol / sub).mkdir(parents=True)
+    (pol / 'overlays').mkdir(parents=True, exist_ok=True)  # EK-020: kept: a text's name says what it shows, and an
+                                                            # older timeline in Resolve still plays the one it had
     (pol / 'effects').mkdir(parents=True, exist_ok=True)   # 2.1.0 (vision 009): kept, each effect drawn again only
                                                             # when it changed; one no longer in the plan removed (3b)
     # start from Phase 3's timeline: take out what an earlier build added
@@ -1579,7 +1582,7 @@ def build(pdir, quiet=False):
         png = pol / 'overlays' / f"{it.get('id') or f'T{k + 1:02d}'}.png"
         text_png(png, it['text'].strip(), W, H, side, it.get('kind', 'other'))
         mid = f"txt-{png.stem}"
-        add_media(mid, png, 'still')
+        add_media(mid, name_by_content(png), 'still')   # EK-020: T01-1a2b3c4d.png: other words, another file
         timeline['tracks']['V3'].append({'media': mid, 'src_in': 0.0, 'src_out': round(t1 - t0, 3), 'rec_f': frame(t0),
                                          'len_f': frame(t1) - frame(t0), 'kind': 'text', 'id': it.get('id'),
                                          'text': it['text'], 'label': f"{it.get('id')} {it['text']}"[:60],
@@ -1592,7 +1595,7 @@ def build(pdir, quiet=False):
     if brand.get('logo', True) and cfg.get('logo', True) and logo_src:
         png = pol / 'overlays' / 'logo.png'
         logo_png(logo_src, png, W, H, cfg.get('logo_corner', 'bottom-right'))
-        add_media('logo', png, 'still')
+        add_media('logo', name_by_content(png), 'still')
         timeline['tracks']['V4'].append({'media': 'logo', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
                                          'len_f': timeline['frames'], 'kind': 'logo', 'label': 'logo'})
         report.append(f"logo: {logo_src} (brand {bk['name']})")
@@ -1897,6 +1900,10 @@ def polish_sig(timeline):
             keep[k] = timeline['tracks'][k] if k[0] == 'V' else timeline[k]
     if timeline.get('cold_open'):                       # the preview shows it too (only when chosen: old sigs stay)
         keep['cold_open'] = timeline['cold_open']
+    named = [Path(p).name for k in ('V3', 'V4', 'V5', 'V6') for it in timeline['tracks'].get(k) or []   # EK-020: a
+             for p in [(timeline['media'].get(it.get('media')) or {}).get('path')] if named_by_content(p)]   # graphic
+    if named:                                           # with other words, at the same time under the same id
+        keep['files'] = named
     return hashlib.md5(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 

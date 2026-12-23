@@ -267,6 +267,38 @@ class Drawn(Pages):
         self.assertEqual(fake_render.calls, 1)
         self.assertAlmostEqual(again['hold_s'], 90.0 - 28 / 25)
 
+    def test_changed_words_get_a_new_file_name(self):
+        """EK-020: Resolve and the picture caches know a file by its name: a graphic with other words is another file,
+        and the one an older timeline in Resolve plays is still there."""
+        out = Path(self.tmp.name) / 'G01'
+        a = graphics.make('nametag', {'name': 'Dara Singh'}, out, 640, 360, 25)
+        b = graphics.make('nametag', {'name': 'Hanuman'}, out, 640, 360, 25)
+        self.assertNotEqual(a['mov'], b['mov'])
+        self.assertNotEqual(a['pattern'], b['pattern'])
+        self.assertTrue(all(Path(x['mov']).is_file() and Path(x['pattern'] % x['last']).is_file() for x in (a, b)))
+        self.assertEqual(graphics.make('nametag', {'name': 'Hanuman'}, out, 640, 360, 25)['mov'], b['mov'])
+
+        held = Path(self.tmp.name) / 'G02'
+        a = graphics.make_held('topic', {'text': "RAVAN'S LANKA"}, held, 640, 360, 25, 60.0)
+        b = graphics.make_held('topic', {'text': 'KISHKINDHA'}, held, 640, 360, 25, 60.0)
+        for x, y in ((a['in']['mov'], b['in']['mov']), (a['in']['pattern'], b['in']['pattern']),
+                     (a['out']['mov'], b['out']['mov']), (a['still'], b['still'])):
+            self.assertNotEqual(x, y)
+        self.assertTrue(Path(a['still']).is_file() and Path(a['in']['pattern'] % 1).is_file())
+
+    def test_the_pictures_of_an_earlier_build_are_kept_under_their_old_names(self):
+        """A project built before EK-020 (frames/, frames.mov): nothing changed, so nothing is drawn again."""
+        out = Path(self.tmp.name) / 'G01'
+        got = graphics.make('nametag', {'name': 'Dara Singh'}, out, 640, 360, 25)
+        old = out / 'frames'
+        Path(got['pattern']).parent.rename(old)
+        Path(got['mov']).rename(out / 'frames.mov')
+        made = json.loads((out / 'made.json').read_text(encoding='utf-8'))
+        made['got'].update(pattern=str(old / 'frame_%06d.png'), mov=str(out / 'frames.mov'))
+        (out / 'made.json').write_text(json.dumps(made), encoding='utf-8')
+        again = graphics.make('nametag', {'name': 'Dara Singh'}, out, 640, 360, 25)
+        self.assertEqual((again.get('cached'), Path(again['mov']).name), (True, 'frames.mov'))
+
 
 class OnV6(Drawn):
     def lay(self, items, t=None, **kw):

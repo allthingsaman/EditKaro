@@ -4,6 +4,7 @@ Copied from ClipKaro's clipper/common.py (same owner, MIT licence) and adapted f
 EditKaro's settings, a fuller `probe` (exact frame rate, codecs, audio tracks), and `sound_key` from
 ClipKaro's clipper/asrbench.py (compare Hindi and Roman spellings by sound).
 """
+import hashlib
 import json
 import os
 import re
@@ -477,6 +478,24 @@ def save_json(path, data):
     tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
     replace_file(tmp, path)             # never a half-written file, even if the step is stopped
+
+
+def name_by_content(path):
+    """EK-020: a finished file named after what is in it: T01.png -> T01-1a2b3c4d.png. DaVinci Resolve and the picture
+    caches know a file by its name and go on showing the one they have; changed content is another file for them, the
+    same content the same one. Older ones stay (an earlier timeline in Resolve plays them), as in resolve/fit/."""
+    path = Path(path)
+    out = path.with_name(f'{path.stem}-{hashlib.sha1(path.read_bytes()).hexdigest()[:8]}{path.suffix}')
+    if out.is_file():
+        path.unlink()
+    else:
+        replace_file(path, out)
+    return out
+
+
+def named_by_content(path):
+    """Does this file's name carry a code of its content (name_by_content, or a graphic's or an effect's own)?"""
+    return bool(re.search(r'-[0-9a-f]{8}$', Path(path or '').stem))
 
 
 def update_project(pdir, changes):

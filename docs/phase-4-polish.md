@@ -84,7 +84,7 @@ music for both tools.
 output/<project>/
   polish/
     polish-input.txt     what Claude reads (code)
-    overlays/T01.png ... text pop-ups and the logo, as transparent images
+    overlays/T01-1a2b3c4d.png ... text pop-ups and the logo, as transparent images
     motion/P14-kb.mov    still images with their slow zoom, as short video clips
     sfx/S08.wav ...      each sound effect, trimmed, with its loudness built in
     music/bed.wav        the music for the whole video, already ducked under your voice
@@ -514,7 +514,7 @@ heartwarming sound effect. It's just 1 or 2 seconds, but it makes a lot of effec
 - **`dur`:** 0.6-4 s (1.8 by default). It starts on the anchor's first word.
 - **Its sound:** a normal `sfx` item with `"start": "<effect id>"`: it starts with the animation.
 - **Where it goes:** V5, "Effects" (V3 is the text, V4 the logo). The animation is drawn as frame-sized see-through
-  PNG pictures (`polish/effects/E01/f_0001.png` ...); the EditKaro button brings them into Resolve as one clip
+  PNG pictures (`polish/effects/E01/frames-1a2b3c4d/f_0001.png` ...); the EditKaro button brings them into Resolve as one clip
   (Resolve's scripting imports a numbered run of pictures as one clip; PNG transparency already carries the text
   pop-ups). `timeline.xml`, `timeline.otio` and a saved video use the same animation as a ProRes 4444 `.mov`
   (see-through too). In Resolve it is a normal clip: move it, shorten it or delete it.
@@ -602,7 +602,10 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   two subscribe / like asks in a video, more than 3 graphics a minute, and an engine that isn't installed are NOTEs.
 - **Drawing:** about 15 s per graphic at 1080p 30 fps, about 45 s at 4K 60 fps. Each is kept in
   `polish/graphics/<id>/` with a fingerprint of everything it depends on (its words, size, colours, font, the page):
-  a `polish --build` after a change to the cut draws nothing again unless its words or look changed. A long `topic`
+  a `polish --build` after a change to the cut draws nothing again unless its words or look changed. A changed text,
+  logo, effect or graphic is saved under a new name with a short code (`T01-1a2b3c4d.png`, `frames-1a2b3c4d.mov`,
+  EK-020), so DaVinci Resolve and the storyboard never show the old one, and an older timeline in Resolve still finds
+  its own files. The old files stay until `cleanup`. A long `topic`
   is drawn short (its arrival, one held picture, its leaving), so a 5-minute tag costs as much as a 4-second one.
 - **In Resolve:** each run of pictures comes in as one clip on V6 "Graphics" (as the effects do since 1.1.3); a long
   topic's held picture is a still between its two runs. timeline.xml and timeline.otio get the same animation as a
@@ -618,7 +621,7 @@ the engine and why it was chosen: `docs/research.md`, section 25).
   the wall behind them (the first of the accent, the words' colour, the second accent and the box colour with a
   contrast of at least 3 to 1 there). They sit just above his eyes, so his face stays clear. It costs about 1.5-2
   minutes per moment at 4K 60 fps (40 s at 1080p 30 fps), kept like the others between builds (in
-  `polish/graphics/<id>/cut/`). Under B-roll it is a PROBLEM (`--check`: he must be on screen). If the model can't
+  `polish/graphics/<id>/cut-1a2b3c4d/`). Under B-roll it is a PROBLEM (`--check`: he must be on screen). If the model can't
   run, the build prints a `!` line and leaves that one out; the rest of the edit is the same.
 - **Two lines** (2.1.0, the owner: one word a line, "attached"): `"stack": true` on words behind his head puts
   each word on its own line, centred, the lines touching ("RAM" above "LAKSHMAN"); the lowest word sits where one line

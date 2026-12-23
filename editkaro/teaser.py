@@ -88,8 +88,10 @@ def lay_label(pdir, timeline, logo=None, colours=None):
     if not str(look.get('label') or '').strip():
         look.pop('png', None)
         return None
+    from .common import name_by_content                 # EK-020: another label (or logo, or colours): another file
     out = Path(pdir) / 'polish' / 'overlays' / 'teaser-label.png'
-    look['png'] = str(label_png(out, look['label'], int(timeline['width']), int(timeline['height']), logo, colours))
+    look['png'] = str(name_by_content(label_png(out, look['label'], int(timeline['width']), int(timeline['height']), logo,
+                                                colours)))
     return look['png']
 
 

@@ -1053,6 +1053,36 @@ class PreviewUpToDate(unittest.TestCase):
         b['tracks']['V3'][0]['rec_f'] = 12                                      # a pop-up moved: the preview is old
         self.assertNotEqual(polish.polish_sig(a), polish.polish_sig(b))
 
+    def test_other_words_on_a_graphic_make_it_old(self):
+        """EK-020: the same graphic at the same time with other words: the preview, and his yes to the storyboard,
+        belong to the old one."""
+        a = tl(2)
+        a['tracks']['V6'] = [{'media': 'gfx-G01', 'rec_f': 10, 'len_f': 50, 'id': 'G01'}]
+        a['media']['gfx-G01'] = {'path': 'x/G01/frames.mov'}
+        b = json.loads(json.dumps(a))
+        b['media']['gfx-G01']['path'] = 'y/G01/frames.mov'                      # built before EK-020: nothing to tell
+        self.assertEqual(polish.polish_sig(a), polish.polish_sig(b))
+        a['media']['gfx-G01']['path'] = 'x/G01/frames-aaaaaaaa.mov'
+        b['media']['gfx-G01']['path'] = 'x/G01/frames-bbbbbbbb.mov'
+        self.assertNotEqual(polish.polish_sig(a), polish.polish_sig(b))
+
+
+class NamedByContent(unittest.TestCase):
+    def test_another_text_is_another_file(self):
+        """EK-020: T01.png became T01-1a2b3c4d.png: other words, another name (as resolve/fit/ does), so Resolve and
+        the picture caches never show the old one; the same words, the same name."""
+        from editkaro.common import name_by_content
+        with tempfile.TemporaryDirectory() as d:
+            def pop_up(text):
+                png = Path(d) / 'T01.png'
+                polish.text_png(png, text, 320, 180)
+                return name_by_content(png)
+            a, b, again = pop_up('Hanuman'), pop_up('Ravan'), pop_up('Hanuman')
+            self.assertRegex(a.name, r'^T01-[0-9a-f]{8}\.png$')
+            self.assertNotEqual(a, b)
+            self.assertEqual(a, again)
+            self.assertEqual(sorted(Path(d).iterdir()), sorted([a, b]))
+
 
 class BrandFont(unittest.TestCase):
     """brand/fonts/: your font on the pop-ups; Hindi text keeps a font that has its letters."""

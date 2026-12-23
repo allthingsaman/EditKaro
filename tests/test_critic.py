@@ -3,6 +3,7 @@ screen in words (facts, never the planner's reasons), the facts code measures, t
 "must" needs a code fact or a second critic), the second look, a fix skipped, round 2 on what changed, and the list
 the storyboard shows you."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -117,6 +118,31 @@ class TheFacts(unittest.TestCase):
             blk = [f for f in facts if f['kind'] == 'black_or_empty']
             self.assertEqual([f['ids'] for f in blk], [['P6']])     # once, the black clip only (a test pattern is not)
             self.assertEqual([f['ids'] for f in facts if f['kind'] == 'text_over_face'], [['T1'], ['P8']])
+
+
+class ChangedGraphics(unittest.TestCase):
+    def test_other_words_on_the_same_graphic_are_another_picture(self):
+        """EK-020: a graphic whose words changed, at the same time under the same id, was still "seen before": the
+        critic looked at its old picture. A graphic (or a text) drawn again just the same is not a change."""
+        with tempfile.TemporaryDirectory() as d:
+            pdir, words, tl = project(d, n_lines=4, every=5.0)
+            tl['media'].update({'gfx-G01': {'path': 'p/G01/frames-aaaaaaaa.mov', 'kind': 'video'},
+                                'fx-E1': {'path': 'p/E1/frames-aaaaaaaa.mov', 'kind': 'video'},
+                                'txt-T1': {'path': str(Path(d) / 'T1-aaaaaaaa.png'), 'kind': 'still'}})
+            for tr, mid, i in (('V6', 'gfx-G01', 'G01'), ('V5', 'fx-E1', 'E1'), ('V3', 'txt-T1', 'T1')):
+                tl['tracks'][tr] = [{'media': mid, 'src_in': 0, 'src_out': 2, 'rec_f': 50, 'len_f': 50, 'id': i, 'text': 'x'}]
+
+            def seen():
+                return cr.on_screen(pdir, tl, 3.0, {'assets': {}})[2]
+            Path(d, 'T1-aaaaaaaa.png').write_bytes(b'x')
+            first = seen()
+            os.utime(Path(d) / 'T1-aaaaaaaa.png', (1, 1))                    # built again, nothing changed
+            self.assertEqual(seen(), first)
+            for mid in ('gfx-G01', 'fx-E1', 'txt-T1'):
+                was = tl['media'][mid]['path']
+                tl['media'][mid]['path'] = was.replace('aaaaaaaa', 'bbbbbbbb')
+                self.assertNotEqual(seen(), first, mid)
+                tl['media'][mid]['path'] = was
 
 
 class TheMerge(unittest.TestCase):

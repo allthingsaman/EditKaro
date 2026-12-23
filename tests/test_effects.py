@@ -127,6 +127,24 @@ class Hearts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 effects.render('fireworks', Path(d) / 'E02', 128, 72, 25, (0.5, 0.5), 1.0)
 
+    def test_a_moved_effect_is_another_file(self):
+        """EK-020: a new file name when its pictures changed (Resolve keeps showing the ones of a name it knows)."""
+        def quick(*a, **k):
+            from PIL import Image
+            return iter([(0, Image.new('RGBA', (8, 8)))])
+
+        def ffmpeg(cmd, **k):
+            Path(cmd[-1]).write_bytes(b'mov')
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(effects, 'hearts_frames', quick), \
+                mock.patch.object(effects.subprocess, 'run', side_effect=ffmpeg):
+            a = effects.render('hearts', Path(d) / 'E01', 128, 72, 25, (0.5, 0.7), 1.0)
+            b = effects.render('hearts', Path(d) / 'E01', 128, 72, 25, (0.3, 0.7), 1.0)
+            self.assertNotEqual(a['mov'], b['mov'])
+            self.assertNotEqual(a['pattern'], b['pattern'])
+            self.assertTrue(Path(a['mov']).is_file() and Path(a['pattern'] % 1).is_file())
+            self.assertEqual(effects.render('hearts', Path(d) / 'E01', 128, 72, 25, (0.3, 0.7), 1.0)['mov'], b['mov'])
+            self.assertEqual([p.name for p in Path(d).iterdir()], ['E01'])       # everything of it in its own folder
+
     def test_a_zoomed_piece_moves_the_spot(self):
         self.assertEqual(effects.on_screen((0.3, 0.6), None), (0.3, 0.6))
         x, y = effects.on_screen((0.55, 0.45), {'scale': 1.2, 'cx': 0.55, 'cy': 0.45})
@@ -285,9 +303,9 @@ class SixthLook(unittest.TestCase):
                 got = effects.render(kind, Path(d) / 'E', 320, 180, 25, (0.5, 0.8), 1.0, mov=False)
                 self.assertEqual(got['frames'], 25)
                 from PIL import Image
-                mid = np.array(Image.open(Path(d) / 'E' / 'f_0010.png'))
+                mid = np.array(Image.open(got['pattern'] % 10))
                 self.assertGreater(int(mid[..., 3].max()), 0)                       # something drawn
-                self.assertEqual(int(np.array(Image.open(Path(d) / 'E' / 'f_0025.png'))[..., 3].max()) < 60, True)
+                self.assertEqual(int(np.array(Image.open(got['pattern'] % 25))[..., 3].max()) < 60, True)
 
     def test_love_turns_the_edges_pink_not_the_face(self):
         frames = dict(effects.love_frames(320, 180, 25, (0.5, 0.9), 1.6))

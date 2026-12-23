@@ -265,10 +265,10 @@ def _kept(out_dir, sig):
 
 
 def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True, cache=True):
-    """Draws one effect: out_dir/f_0001.png ... and (mov) out_dir.with_suffix('.mov'), ProRes 4444 with its
+    """Draws one effect: out_dir/frames-<code>/f_0001.png ... and (mov) out_dir/frames-<code>.mov, ProRes 4444 with its
     see-through parts. -> {'pattern', 'first', 'last', 'frames', 'mov'}. 2.1.0 (vision 009): kept from the last build
     when nothing it depends on changed (out_dir/made.json; + 'cached': True), unless cache is false or settings
-    "rebuild_all" is true."""
+    "rebuild_all" is true. EK-020: the code is its fingerprint's: a changed effect is another file for Resolve."""
     import json
     from .common import rebuild_all
     out_dir = Path(out_dir)
@@ -279,20 +279,21 @@ def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True, ca
         got = _kept(out_dir, sig)
         if got:
             return got
-    shutil.rmtree(out_dir, ignore_errors=True)
-    out_dir.mkdir(parents=True)
+    pics = out_dir / f'frames-{sig[:8]}'
+    shutil.rmtree(pics, ignore_errors=True)
+    pics.mkdir(parents=True)
     n = 0
     frames = {'hearts': hearts_frames, 'love': love_frames, 'heartbeat': heartbeat_frames}[kind]
     for k, img in frames(W, H, fps, at, dur, size):
-        img.save(out_dir / f'f_{k + 1:04d}.png', compress_level=3)
+        img.save(pics / f'f_{k + 1:04d}.png', compress_level=3)
         n = k + 1
-    got = {'pattern': str(out_dir / 'f_%04d.png'), 'first': 1, 'last': n, 'frames': n, 'mov': None}
+    got = {'pattern': str(pics / 'f_%04d.png'), 'first': 1, 'last': n, 'frames': n, 'mov': None}
     if mov:
         from fractions import Fraction
         fr = Fraction(fps).limit_denominator(100000)
-        out = out_dir.with_suffix('.mov')
+        out = pics.with_suffix('.mov')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fr.numerator}/{fr.denominator}', '-i',
-                        str(out_dir / 'f_%04d.png'), '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le',
+                        str(pics / 'f_%04d.png'), '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le',
                         '-alpha_bits', '16', '-vendor', 'apl0', str(out)], check=True)
         got['mov'] = str(out)
     (out_dir / 'made.json').write_text(json.dumps({'sig': sig, 'got': got}), encoding='utf-8')

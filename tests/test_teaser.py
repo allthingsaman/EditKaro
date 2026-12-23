@@ -115,6 +115,19 @@ class TheLook(unittest.TestCase):
         self.assertGreater(img.crop((0, 0, 160, 60)).getchannel('A').getextrema()[1], 200)   # the label, top left
         self.assertEqual(img.crop((0, 60, 270, 180)).getchannel('A').getextrema()[1], 0)
 
+    def test_another_label_is_another_file(self):
+        """EK-020: a changed text gets a new file name (Resolve keeps the picture of a name it knows); the same
+        text keeps its name."""
+        t = self.timeline()
+        a = teaser.lay_label(self.d, t)
+        self.assertEqual(teaser.lay_label(self.d, t), a)
+        t['cold_open']['look']['label'] = 'LANKA NEXT'
+        b = teaser.lay_label(self.d, t)
+        self.assertNotEqual(a, b)
+        self.assertEqual(t['cold_open']['look']['png'], b)
+        self.assertTrue(Path(a).is_file() and Path(b).is_file())
+        self.assertEqual(sorted(p.name for p in Path(a).parent.iterdir()), sorted([Path(a).name, Path(b).name]))
+
     def test_polish_draws_it_again_with_the_logo_and_the_colours(self):
         from PIL import Image
         t = self.timeline()

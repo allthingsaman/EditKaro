@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from .common import die, film_of, fmt_ts, load_json, project_dir, rate, save_json, within
+from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 
 TW, TH = 320, 180                 # a picture on the sheet (a vertical video: 180 x 320)
 LABEL_H = 48                      # the time and the words under it
@@ -188,6 +188,13 @@ def source_words(pdir, m, index):
     return f"from {a['source']}" if a.get('source') else 'a file'
 
 
+def _shown(m):
+    """EK-020: which picture file this is, for the fingerprint: its name when that says what is in it (a text or graphic
+    with other words has another one), else its time stamp too (projects built before)."""
+    p = Path(m.get('path') or '')
+    return p.name if named_by_content(p) else (p.name, p.stat().st_mtime if p.is_file() else 0)
+
+
 def on_screen(pdir, timeline, t, index):
     """(the words for what is on screen and heard at clean second t, the ids there, a fingerprint of the picture)."""
     fps = rate(timeline['fps'])
@@ -230,8 +237,7 @@ def on_screen(pdir, timeline, t, index):
         if _covers(it, f):
             out.append(f'text {it.get("id")} "{it.get("text")}"')
             ids.append(it.get('id'))
-            pth = Path(timeline['media'][it['media']].get('path') or '')
-            sig.append(('V3', it.get('id'), it.get('text'), pth.stat().st_mtime if pth.is_file() else 0))
+            sig.append(('V3', it.get('id'), it.get('text'), _shown(timeline['media'][it['media']])))
     if any(_covers(it, f) for it in tr.get('V4') or []):
         out.append('the logo')
         sig.append(('V4',))
@@ -239,12 +245,12 @@ def on_screen(pdir, timeline, t, index):
         if _covers(it, f):
             out.append(f"effect {it.get('id')} {str(it.get('label') or '').split(' ', 1)[-1]}")
             ids.append(it.get('id'))
-            sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
+            sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1), _shown(timeline['media'][it['media']])))
     for it in tr.get('V6') or []:                       # 2.0.0: a moving graphic
         if _covers(it, f):
             out.append(f"graphic {it.get('id')} {it.get('graphic') or ''}".rstrip())
             ids.append(it.get('id'))
-            sig.append(('V6', it.get('id'), round(t - _sec(it['rec_f'], fps), 1)))
+            sig.append(('V6', it.get('id'), round(t - _sec(it['rec_f'], fps), 1), _shown(timeline['media'][it['media']])))
     for mk in timeline['markers']:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
                 mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):

@@ -317,8 +317,10 @@ def _still_there(got):
 
 
 def make(kind, data, out_dir, W, H, fps, dur=None, colours=None, fonts_dirs=(), logo=None, mov=True, cache=True):
-    """compose + render: out_dir/page/ and out_dir/frames/ (+ frames.mov), kept for the next build when nothing it
-    depends on changed (made.json). -> render's dict (+ 'cached': True when kept)."""
+    """compose + render: out_dir/page/ and out_dir/frames-<code>/ (+ frames-<code>.mov), kept for the next build when
+    nothing it depends on changed (made.json). The code is its fingerprint's (EK-020): a changed graphic is another
+    file for Resolve and the picture caches, and an older timeline there still finds its own. (mov false: only the
+    pictures the next step works from: frames/.) -> render's dict (+ 'cached': True when kept)."""
     out_dir = Path(out_dir)
     d = {**KINDS[kind]['data'], **(data or {})}
     dur = float(dur or KINDS[kind]['dur'])
@@ -328,14 +330,14 @@ def make(kind, data, out_dir, W, H, fps, dur=None, colours=None, fonts_dirs=(), 
     if cache and not rebuild_all() and old.get('sig') == sig and _still_there(old.get('got')):
         return {**old['got'], 'cached': True}
     page = compose(kind, d, out_dir / 'page', W, H, fps, dur, colours, fonts_dirs, logo, font=font)
-    got = render(page, out_dir / 'frames', mov)
+    got = render(page, out_dir / (f'frames-{sig[:8]}' if mov else 'frames'), mov)
     save_json(out_dir / 'made.json', {'sig': sig, 'got': got})
     return got
 
 
 def make_held(kind, data, out_dir, W, H, fps, dur, colours=None, fonts_dirs=(), logo=None, cache=True):
-    """A long graphic (a topic tag for a whole part): drawn short, then cut into its arrival (out_dir/in), one held
-    picture (out_dir/still.png) and its leaving (out_dir/out), so a minute-long tag costs no more than a short one.
+    """A long graphic (a topic tag for a whole part): drawn short, then cut into its arrival (out_dir/in-<code>), one
+    held picture (still-<code>.png) and its leaving (out-<code>), so a minute-long tag costs no more than a short one.
     -> {'in': run, 'still': png, 'hold_s': seconds of the held picture, 'out': run} (runs as render gives them)."""
     out_dir = Path(out_dir)
     settle = float(KINDS[kind]['held'])
@@ -353,14 +355,14 @@ def make_held(kind, data, out_dir, W, H, fps, dur, colours=None, fonts_dirs=(), 
         out_i = min(len(pics) - 1, int(round((short - LEAVE_S) * f)))
         parts = {}
         for name, run in (('in', pics[:n_in]), ('out', pics[out_i:])):
-            d = out_dir / name
+            d = out_dir / f'{name}-{sig[:8]}'               # (EK-020: named after what it shows, as in make)
             shutil.rmtree(d, ignore_errors=True)
             d.mkdir(parents=True)
             for k, p in enumerate(run, 1):
                 shutil.copy(p, d / f'frame_{k:06d}.png')
             parts[name] = {'pattern': str(d / 'frame_%06d.png'), 'first': 1, 'last': len(run), 'frames': len(run),
                            'mov': to_mov(d, 1, fps)}
-        still = out_dir / 'still.png'
+        still = out_dir / f'still-{sig[:8]}.png'
         shutil.copy(pics[still_i], still)
         parts['still'] = str(still)
         save_json(out_dir / 'held.json', {'sig': sig, 'got': parts})
@@ -604,7 +606,8 @@ def fill_for(rgb, box, colours=None):
 def cut_out(timeline, f0, words, out_dir, W, H, cache=True):
     """The words' pictures (words: render's dict) with a hole shaped like him in each: the outline the background
     blur finds (grown a little and softened, as there), zoomed as the edit zooms him, frame by frame from clean frame
-    f0. -> out_dir/cut/frame_000001.png ... and cut.mov (render's dict; 'cached' when kept from the last build)."""
+    f0. -> out_dir/cut-<code>/frame_000001.png ... and cut-<code>.mov (render's dict; 'cached' when kept from the last
+    build)."""
     import cv2
     import time
     from . import bgblur
@@ -624,7 +627,7 @@ def cut_out(timeline, f0, words, out_dir, W, H, cache=True):
     if cache and not rebuild_all() and old.get('sig') == sig and _still_there(old.get('got')):
         return {**old['got'], 'cached': True}
     t = time.time()
-    dst = out_dir / 'cut'
+    dst = out_dir / f'cut-{sig[:8]}'
     shutil.rmtree(dst, ignore_errors=True)
     dst.mkdir(parents=True)
     k = 0
