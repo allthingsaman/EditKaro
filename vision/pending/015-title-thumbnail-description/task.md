@@ -30,8 +30,10 @@ description and thumbnail matter a lot."
   cut-out photo, a glow, a sticker edge); you said you didn't like it or its style.
 - **The thumbnails you admire are not a photo with a title on it.** I looked at 24 of that channel's most-watched
   ones: each is one idea you understand in a second (the host crying behind a film poster; a villain's metal hand on
-  an actor's throat), a very big face with a strong feeling, one strong colour, and 0 to 3 words. About half don't
-  show the host at all. That takes an idea first, then a picture made for it.
+  an actor's throat), a very big face with a strong feeling, one strong colour, and 0 to 3 words. Only 7 of the 24
+  show the host at all. That takes an idea first, then a picture made for it. One of the two designers says so of
+  his own work: a sketch, then AI, then finishing by hand (about a tenth of the work), and keeping a face the same is
+  the hard part.
 - **YouTube changed this year:** it now tests up to 3 thumbnails and 3 titles on your own viewers and keeps the one
   that got the most watch time. So the honest job is 3 strong, different pairs; YouTube picks the winner.
 - **Nobody can promise "viral".** Every study of titles and thumbnails says so itself. What EditKaro can do: follow

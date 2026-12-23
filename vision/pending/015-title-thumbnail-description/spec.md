@@ -20,7 +20,7 @@ uploads of channel-1 (Hindi movie explainers, 0.2-3 M views each) and 12 from th
 | | Movies / entertainment (channel-1) | Gaming (channels 2-4) |
 |---|---|---|
 | The idea | One "scene that never happened", understood in a second: the host's hands around a globe; the host crying behind the film's poster; a villain's metal hand on an actor's throat | The host placed inside the game's world at a story moment: beside a supercar chased by police; in a hospital bed with a countdown and the game's box |
-| The host | In about half. When there, the face is 40-70 % of the height, at one side, with a strong posed feeling (crying, shock) | In every one: the right third, smiling or shocked; or made into a character of the game |
+| The host | In 7 of 24. When there, he acts in the scene (hands over a planet, holding the poster), the face 40-70 % of the height, with a strong posed feeling (crying, shock) | In every one: the right third, smiling or shocked; or made into a character of the game |
 | Other faces | Film characters or actors very big, often changed (tears, blood, green light) | Game characters, full body, in action |
 | Colour | Dark, cinematic; one colour rules (red, green or blue), a light edge on faces | Bright daylight, saturated, many colours |
 | Words | 0-3. Heavy yellow letters on black bars, a little tilted ("LEAK", "DONE", "WHY HULK ?"); never the title again | Either none, or a top band of 3-4 words in three colours with the episode number big at the bottom left |
@@ -28,8 +28,30 @@ uploads of channel-1 (Hindi movie explainers, 0.2-3 M views each) and 12 from th
 | Titles | Median 40 characters; the film first, then the angle; English or Hinglish in Latin letters; some very short ("Why Hulk?") | "I + what happened \| GAME GAMEPLAY #n" in capitals; or a sentence with one or two capital words |
 
 None is a photo with the title written on it. Each needs an idea first, then a picture made for that idea: that is
-why the cut-out-and-glow thumbnail of 15 Dec looked amateur. The two designers' own pages could not be opened by a
-program (Instagram refuses); see "Still unknown".
+why the cut-out-and-glow thumbnail of 15 Dec looked amateur. The two designers' pictures could not be opened by a
+program (Instagram gives only the words; see "Still unknown"). The words say: one calls himself an "AI thumbnail
+designer" and describes his way as a sketch, then AI, then finishing by hand ("around 10 % of the work"), with face
+consistency his weak point; the other mostly remakes gaming thumbnails with AI. So the road here (an idea, a sketch,
+a picture model, words and checks by code) is the road they take.
+
+**The layouts seen** (a second look at 6 recent thumbnails each of 14 more Indian and anime channels); the analyst's
+fixed list in phase 2 starts from these:
+1. a "what if" story moment (1-2 character faces in an invented scene, one colour, no words);
+2. one giant word on a strip over a scene (news, a death, a leak);
+3. the host holds the poster (reviews: a banner, his verdict face);
+4. the host as an actor in the scene (his hands on a thing from the film);
+5. a scene with the host's reaction in a corner and a two-line Hinglish box (daily film news);
+6. a torn-paper collage of 3-5 stills with a tilted banner (gossip about several films);
+7. two faces against each other, or a split (comparisons);
+8. a grid of 4 raw screenshots (leaks);
+9. a film-like frame with a made-up subtitle line;
+10. a series design (a top strip with the game's logo and a title, the episode number bottom left, the host in a
+    corner, a bright scene);
+11. the host inside the game's world, no words (story games, horror);
+12. a reaction face with a circle or an arrow and a 1-2 word label;
+13. a made-up screen (a store page, a chat) with a face;
+14. one character with 1-3 giant words (anime reactions);
+15. the host with outlined characters, name tags and a two-line title below (Hindi anime chapters).
 
 **2. What the numbers say** (all correlations from tool makers; each says so itself).
 - Short titles: 30 characters or fewer got about 60 % more views, about 70 characters the fewest, 5 words the best
@@ -38,6 +60,15 @@ program (Instagram refuses); see "Still unknown".
   ([AIR, 18,080 channels](https://air.io/en/audience-growth/how-to-write-a-youtube-title-that-gets-clicked-research-across-11-niches)).
 - Words on the thumbnail: 84 % have them, and those got about 19 % fewer views; best is none, or under 10 characters
   (1of10).
+- Faces: on 69 % of 500 breakout videos, 80 % of the top 50, about a third of the frame
+  ([vidIQ, June 2026](https://vidiq.com/research/youtube-thumbnail-study/)); but across 11,223 covers of big channels
+  the best and the rest hardly differ (72 % against 70 %), and in gaming only 47 % show a face; a shocked face is on
+  1 in 10 (1 in 4 in gaming); channels over 2 M subscribers more often use no words (32 % against 19 %) and fewer
+  arrows ([Thumbnail Bench, Sept 2026](https://www.netinfluencer.com/youtube-thumbnail-study-of-100k-channels-finds-shocked-faces-on-just-1-in-10-covers/)).
+  So "always a shocked face" is not a rule: the niche card decides.
+- In India 87 % of YouTube time is on phones
+  ([report](https://bestmediainfo.com/insights/socials-new-prime-time-is-tv-youtube-ctv-time-up-219-in-india-10445366)):
+  phone size first.
 - Negative framing about 22 % more views than positive (1of10); questions 0.82 times the average, weak in gaming
   ([vidIQ, 4 M uploads of 2026](https://vidiq.com/research/youtube-title-formulas-study/)); capitals help in gaming
   and entertainment; numbers help only as a clear promise (AIR).
@@ -53,6 +84,12 @@ program (Instagram refuses); see "Still unknown".
   clicks; a few days to 2 weeks; desktop Studio only, needs "advanced features"; any thumbnail under 1280 x 720 makes
   all of them 480p; near-identical ones take longer; no way to start it from a program
   ([help](https://support.google.com/youtube/answer/16391400?hl=en)).
+- **Dynamic thumbnails** (rolling out from 9 Dec 2026): 2-3 thumbnails stay live and different viewers see different
+  ones ([report](https://9to5google.com/2026/12/10/youtube-dynamic-thumbnails-rolling-out/)). Three truly different
+  ones (say: led by him, by the character, by a word) serve both this and the test.
+- **Blood and gore meant to shock** in a thumbnail can get the video age-restricted; a thumbnail that shows what the
+  video doesn't have can be removed ([help](https://support.google.com/youtube/answer/9229980?hl=en)). The admired
+  look uses blood often: a warning in the checks (phase 4), he decides.
 - **Limits:** title 100 characters, no `<` `>`; description 5,000; tags "play a minimal role"
   ([help](https://support.google.com/youtube/answer/146402?hl=en)); more than 60 hashtags and all are ignored, up to
   3 show by the title ([help](https://support.google.com/youtube/answer/6390658?hl=en)); chapters: first at 0:00, at
@@ -195,7 +232,7 @@ program (Instagram refuses); see "Still unknown".
     the critic's words.
 17. A new skill `thumbnail` (and a step in `full-edit` after the final storyboard, in `edit-video` step 8): the
     order above, when to ask him, what to say when the face check fails. It warns, never blocks: a real person's
-    face changed (tears, blood), a child, a poster used whole.
+    face changed (tears, blood), blood that may age-restrict the video, a child, a poster used whole.
 
 ### Phase 5: learning
 18. `thumbnail <project> --won B [--title C]`: kept in `library.db` (a new table: project, niche, the three ideas'
