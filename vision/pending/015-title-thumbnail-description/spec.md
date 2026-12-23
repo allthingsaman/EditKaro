@@ -34,6 +34,19 @@ designer" and describes his way as a sketch, then AI, then finishing by hand ("a
 consistency his weak point; the other mostly remakes gaming thumbnails with AI. So the road here (an idea, a sketch,
 a picture model, words and checks by code) is the road they take.
 
+**The tech and gaming channels he named** (channel-5 and channel-6, one creator; 12 most-watched thumbnails each,
+looked at directly): the host is in every one.
+- Tech: he holds the product toward the camera with both hands, so it is as big as his face; a posed face (shock,
+  one eyebrow up, hands on his head); a clean studio background in one soft colour; 1-2 huge words with a question
+  mark in a heavy white slanted font with one coloured word ("BETTER?", "FREE AI?"), sometimes behind his head;
+  price tags and small labels with thin arrows.
+- Gaming: his face at one side, 40-50 % of the height, over the game's own art with its official logo; labels made
+  like chat comments (a red name tag over a white box with a short Hinglish line); an episode number in a corner;
+  some with no words but the logo.
+
+So his "my face only when the idea needs it" meets niches where the face nearly always wins: the idea step says for
+each idea whether he is in it and why, and the card's numbers are shown beside it.
+
 **The layouts seen** (a second look at 6 recent thumbnails each of 14 more Indian and anime channels); the analyst's
 fixed list in phase 2 starts from these:
 1. a "what if" story moment (1-2 character faces in an invented scene, one colour, no words);
@@ -200,8 +213,9 @@ fixed list in phase 2 starts from these:
    and close crops from the raw recording (never from an edit copy) in `final/thumbnail/photos/`.
 9. **The face bank:** `python run.py thumbnail --faces "<a clip of expressions>"` picks the same way and keeps the
    photos with their expression names in the EditKaro material folder (`faces/`, on D for him), reused by every
-   video. `docs/usage.md` gets a short list of what to record (shock, laugh, crying, anger, pointing left and right,
-   thinking, looking up; plain wall, the light of a normal recording).
+   video. He says each expression's name before making it ([face-bank-guide.md](face-bank-guide.md), which moves to
+   `docs/face-bank.md`): the transcript's word times name the photos; an expression without a spoken name is named
+   by the expression model, marked unsure.
 
 ### Phase 4: three ideas, three thumbnails
 10. **Ideas.** `python run.py thumbnail <project> --ideas` writes `final/thumbnail/ideas-input.txt` (what the video
@@ -269,10 +283,19 @@ fixed list in phase 2 starts from these:
   - It cannot promise views. The docs say so.
 
 ## Still unknown
-- The two designers' own pages (Instagram refuses programs): their work is known here only through channel-1's
-  thumbnails. He can save a few of their posts as pictures into `styles/<niche>/thumbnails/liked/` and the analyst
-  reads them too.
-- Which Pro plan he means, and what its page gives (size, a mark, how many a day).
+- The two designers' own posts (Instagram gives a program only the words). Three ways, his choice:
+  1. he saves the posts he likes as screenshots (and sends the links of any "how I made it" reels) into
+     `styles/<niche>/thumbnails/liked/`; the analyst reads them. Sure, and about ten minutes of his time;
+  2. Instagram's own interface for programs ("Business Discovery": an Instagram professional account joined to a
+     Meta app may read another professional account's posts;
+     [docs](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery)).
+     Free. Since June 2026 a post's picture or video is left out when its owner turned downloads off or a copyright
+     check stops it, and it is not confirmed that the picture's address comes back at all: try it on one account
+     before building anything on it;
+  3. Claude's Chrome extension looking at the pages in his own browser, signed in as him.
+  Not done: a downloader signed in with his Instagram login (against Instagram's rules; his account could be
+  limited).
+- What his Google plan's page gives (size, a mark in a corner, how many a day): checked with him in phase 4.
 - How well the newest picture model keeps his face from frames of a recording.
 
 ## Changes while building

@@ -23,6 +23,16 @@ description and thumbnail matter a lot."
   three months you have a Pro plan on one account: the picture is made there.
 - **General too.** Later you may open-source it: it must work for any creator and any niche, not only yours.
 
+## Your answers (23 Dec 2026)
+- **The plan:** Google's (Gemini). The picture is made in its page.
+- **The face bank:** yes, you record the clip of expressions; the guide: [face-bank-guide.md](face-bank-guide.md).
+- **Your face:** only when the idea needs it, not in every thumbnail.
+- **Gaming and tech:** you like the thumbnails of one creator's two channels (a tech one and a gaming one), and the
+  gaming thumbnails of the second designer. They are the first reference channels of those niches (names local).
+  Tech joins gaming and movies as a kind of video the playbook and the study cover.
+- **The designers' Instagram posts matter** (they may show how they work): you offered a key or another way. See
+  the spec, "Still unknown".
+
 ## Why
 - **Today EditKaro writes one title and a few lines** (`post`, final/post-texts.json), from Claude's general sense. No
   rules, nothing measured, no choice.
@@ -43,7 +53,7 @@ description and thumbnail matter a lot."
 Built in five phases, one fresh window each, in this order.
 
 1. **The rules, the titles and the description.**
-   - A thumbnail-and-title playbook (`data/packaging-playbook.md`: for everyone, then gaming, then movies /
+   - A thumbnail-and-title playbook (`data/packaging-playbook.md`: for everyone, then gaming, tech, and movies /
      entertainment / anime), each rule with where it comes from.
    - `post` gives **3 titles** (short, the film or game first, each a different angle) and a description built by the
      rules (the first two lines, chapters, credits, at most 3 hashtags).
