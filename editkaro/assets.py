@@ -528,6 +528,7 @@ YT_LINK = re.compile(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|e
 DM_LINK = re.compile(r'(?:dailymotion\.com/(?:embed/)?video/|dai\.ly/)([A-Za-z0-9]+)')      # 2.1.0
 IA_LINK = re.compile(r'archive\.org/(?:details|embed)/([^/?#]+)')
 X_LINK = re.compile(r'(?:^|//)(?:www\.|mobile\.)?(?:x|twitter)\.com/[^/?#]+/status/(\d+)')
+X_PICTURE = re.compile(r'//pbs\.twimg\.com/media/')
 PICTURE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
 # 2.1.0 (vision 012): sites whose pages show a GIF or a short clip and that no video downloader knows: the page reader
 # opens them first (any other page link goes to the downloader first, then to the page reader)
@@ -571,6 +572,10 @@ def link_kind(url):
         return 'x', m.group(1)
     if giphy_id(url):
         return 'giphy', giphy_id(url)
+    if X_PICTURE.search(url):                   # EK-020: a picture's own address on X, in its large size
+        base, _, q = url.partition('?')
+        fmt = dict(urllib.parse.parse_qsl(q)).get('format')
+        return 'picture', f'{base}?format={fmt}&name=large' if fmt else url
     path = urllib.parse.urlparse(url).path.lower()
     if path.endswith(PICTURE_EXTS):
         return 'picture', url
@@ -591,15 +596,33 @@ def _download(url, out):
 
 
 def x_post(post):
-    """An X post's public embed data (no login): {'text', 'photos': [url], 'video': bool}, or None."""
+    """An X post's public embed data (no login): {'text', 'photos': [url], 'video': bool}, or None. EK-020: when X
+    keeps that data closed ("Forbidden", every post on 23 Dec 2026), the post's words from X's own embed service (oEmbed,
+    documented, no login; it has no pictures) and 'closed': True: a video is still tried, the pictures can't be had."""
     try:
         req = urllib.request.Request(f'https://cdn.syndication.twimg.com/tweet-result?id={post}&token=x&lang=en',
                                      headers={'User-Agent': 'Mozilla/5.0 (EditKaro)'})
         j = json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        return {'text': x_words(post), 'photos': [], 'video': True, 'closed': True} if e.code in (401, 403) else None
     except Exception:
         return None
     return {'text': j.get('text') or '', 'photos': [p['url'] for p in j.get('photos') or [] if p.get('url')],
             'video': any(m.get('type') in ('video', 'animated_gif') for m in j.get('mediaDetails') or [])}
+
+
+def x_words(post):
+    """A post's words from X's embed service (https://docs.x.com/x-for-websites/oembed-api), '' when it gives none."""
+    import html
+    try:
+        q = urllib.parse.urlencode({'url': f'https://x.com/i/status/{post}', 'omit_script': 1})
+        req = urllib.request.Request(f'https://publish.x.com/oembed?{q}', headers={'User-Agent': 'Mozilla/5.0 (EditKaro)'})
+        page = json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8')).get('html') or ''
+    except Exception:
+        return ''
+    m = re.search(r'<p[^>]*>(.*?)</p>', page, re.S)
+    words = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))) if m else ''
+    return ' '.join(re.sub(r'pic\.(?:twitter|x)\.com/\S+', '', words).split())
 
 
 def _h264(src, out):
@@ -724,6 +747,7 @@ def given_sources(links, notes, found=False):
     for url in links or []:
         kind, key = link_kind(url)
         got_v = got_p = 0
+        why = 'gone, private, or not a video or a picture'
         if kind == 'giphy':
             f = giphy_file(key)
             fp = moments.fingerprint(f, f.with_suffix('')) if f else None
@@ -763,6 +787,10 @@ def given_sources(links, notes, found=False):
             folder = library() / 'x' / key
             post = x_post(key) or {'text': '', 'photos': [], 'video': True}
             title = f"post on X: {' '.join(post['text'].split())[:70]}"
+            if post.get('closed'):
+                why = ('no video in it, and X gives a post\'s pictures to no program now: open it, right-click the picture, '
+                       '"Copy image address", and give that link instead, or save the picture into mine/ with the place\'s '
+                       'name, like P8.jpg')
             if post['video']:
                 path = link_video(f'https://x.com/i/status/{key}', folder)
                 fp = moments.fingerprint(path, folder) if path else None
@@ -794,10 +822,11 @@ def given_sources(links, notes, found=False):
             h = hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]
             folder = library() / 'web' / h
             if kind == 'picture':
-                out = folder / f'picture{Path(urllib.parse.urlparse(url).path).suffix.lower()}'
+                fmt = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(key).query)).get('format')     # (X's own)
+                out = folder / f"picture{Path(urllib.parse.urlparse(key).path).suffix.lower() or '.' + (fmt or 'jpg')}"
                 try:
                     if not out.exists():
-                        _download(url, out)
+                        _download(key, out)
                     remember(f'web:{h}', source='web', url=url, title=url, official=False, folder=f'web/{h}',
                              licence=f"{whose}: copyright unclear", **mark)
                     pictures.append({'id': f'web:{h}', 'file': str(out), 'title': url, 'licence': 'web', **mark})
@@ -820,8 +849,8 @@ def given_sources(links, notes, found=False):
                         got_v = 1
         notes.append({'source': 'a researcher\'s link' if found else 'your link', 'query': url, 'results': got_v + got_p})
         if not got_v + got_p:
-            print(f"  {'a researcher' + chr(39) + 's' if found else 'your'} link gave nothing (gone, private, or not a "
-                  f'video or a picture), skipped: {url}', flush=True)
+            print(f"  {'a researcher' + chr(39) + 's' if found else 'your'} link gave nothing ({why}), skipped: "
+                  f'{url}', flush=True)
     return videos, pictures
 
 

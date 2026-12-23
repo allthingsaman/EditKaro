@@ -662,7 +662,9 @@ leaves your face (no purple card). The critic never scores your own files or tho
 **Your own links (1.1.0).** project.json `"references"` (`[{"for": "Dara Singh", "url": "..."}]`) are listed in
 the planner's input (REFERENCES); the planner puts each on the items whose moment it may hold, as `"sources"`. The
 search looks through each linked video whole, like a trailer (YouTube, other pages yt-dlp knows), takes a post on X
-(its video, or its photos through X's public embed data, no login) and a picture's address, and adds what it finds to
+(its video, or its photos through X's public embed data, no login; since December 2026 X answers "Forbidden" there, so
+a post of photos gives nothing: give the picture's own address, right-click > "Copy image address") and a picture's
+address, and adds what it finds to
 its own finds: up to 2 of the sheet's first 4 places go to your links. The sheet marks them "THE OWNER'S OWN LINK"
 and shows every clip's height (720p, 1080p); the judge prefers them when they show the moment, and a sharper clip
 over a blurry one, with any watermark off the main subject.

@@ -162,6 +162,54 @@ class Files(unittest.TestCase):
             videos, pictures = assets.given_sources(['https://tenor.com/view/nothing'], notes)
         self.assertEqual((videos, pictures, notes[0]['results']), ([], [], 0))
 
+    def test_a_post_whose_pictures_x_keeps_closed(self):
+        """EK-020: X's embed data answers "Forbidden" (23 Dec 2026, every post). The post's words come from X's own
+        embed service; a video in it still comes through the downloader; for a post of pictures he is told why and
+        what to do, never just "gave nothing"."""
+        import io
+        import urllib.error
+        asked = []
+
+        def answer(req, timeout=0):
+            url = req.full_url if hasattr(req, 'full_url') else req
+            asked.append(url)
+            if 'syndication' in url:
+                raise urllib.error.HTTPError(url, 403, 'Forbidden', {}, io.BytesIO(b'{"error":"Forbidden."}'))
+            return io.BytesIO(json.dumps({'html': '<blockquote class="twitter-tweet"><p lang="en">Hanuman &amp; the '
+                                          'mountain <a href="https://t.co/x">pic.twitter.com/x</a></p>&mdash; a fan'
+                                          '</blockquote>'}).encode())
+        with mock.patch.object(assets.urllib.request, 'urlopen', answer):
+            post = assets.x_post('123')
+            self.assertEqual((post['text'], post['photos'], post['closed']), ('Hanuman & the mountain', [], True))
+            self.assertIn('publish.x.com/oembed', asked[-1])
+            with mock.patch.object(assets, 'link_video', lambda u, f: None), mock.patch('builtins.print') as said:
+                videos, pictures = assets.given_sources(['https://x.com/fan/status/123'], [])
+        self.assertEqual((videos, pictures), ([], []))
+        text = ' '.join(str(c.args[0]) for c in said.call_args_list)
+        self.assertIn('Copy image address', text)
+        self.assertIn('mine/', text)
+        self.assertNotIn('gone, private', text)
+
+    def test_a_pictures_own_address_from_x(self):
+        """EK-020: "Copy image address" on X gives pbs.twimg.com/media/<id>?format=jpg&name=small: a picture, fetched
+        large (it was taken for a video page)."""
+        url = 'https://pbs.twimg.com/media/HanumanAbc?format=jpg&name=small'
+        self.assertEqual(assets.link_kind(url), ('picture', 'https://pbs.twimg.com/media/HanumanAbc?format=jpg&name=large'))
+        self.assertEqual(assets.link_kind('https://pbs.twimg.com/media/HanumanAbc?format=png')[1],
+                         'https://pbs.twimg.com/media/HanumanAbc?format=png&name=large')
+        got = []
+
+        def fetch(u, out):
+            got.append(u)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(b'jpg')
+            return out
+        with mock.patch.object(assets, '_download', fetch):
+            videos, pictures = assets.given_sources([url], [])
+        self.assertEqual((videos, len(pictures)), ([], 1))
+        self.assertEqual(Path(pictures[0]['file']).suffix, '.jpg')
+        self.assertTrue(got[0].endswith('name=large'))
+
     def test_the_library_knows_it_as_a_gif(self):
         from editkaro import library_files as lf
         self.assertEqual(lf.kind_of('web/abc123/gif.mp4'), 'gif')

@@ -510,8 +510,10 @@ time (both of them, when you name two).
                {"for": "Dara Singh", "url": "https://x.com/someone/status/..."}]
 ```
 The planner puts each link on the items it may help (`"sources"`), the search looks through the whole linked video
-(YouTube, a post on X with its video or photos, a picture's address), and the judge sees it marked as your link and
-picks it first when it shows the moment. A link that no longer works is said once and skipped.
+(YouTube, a post on X with its video, a picture's address), and the judge sees it marked as your link and
+picks it first when it shows the moment. A link that no longer works is said once and skipped. A post on X with only
+photos: X keeps them closed to programs, so right-click the photo, "Copy image address", and give that link (or save the
+photo into `mine/`).
 
 **Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
 (`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after
