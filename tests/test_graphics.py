@@ -297,6 +297,17 @@ class OnV6(Drawn):
         _, _, report, _ = self.lay([{'id': 'G01', 'kind': 'subscribe', 't': 4.0}])
         self.assertIn('kept from the last build', report[-1])
 
+    def test_exactly_the_shortest_length_is_kept(self):
+        """EK-020: a rank asked for 2.5 s (the shortest) on a word at 6.305 s is 2.4999 s long after the sums: it was
+        dropped as "too close to the end". A graphic the end of the video really cuts short still is."""
+        words = {'number': '#1', 'name': 'Hanuman'}
+        for at in (6.305, 6.334, 9.4, 13.8):
+            t, _, report, _ = self.lay([{'id': 'G01', 'kind': 'rank', 't': at, 'dur': 2.5, 'words': words}])
+            self.assertEqual([(x['id'], x['len_f']) for x in t['tracks']['V6']], [('G01', 62)], (at, report))
+        t, _, report, _ = self.lay([{'id': 'G01', 'kind': 'rank', 't': 14.5, 'dur': 2.5, 'words': words}])
+        self.assertEqual(t['tracks']['V6'], [])
+        self.assertIn('too close to the end', report[0])
+
     def test_a_topic_for_a_whole_part(self):
         t, cues, _, media = self.lay([{'id': 'G03', 'kind': 'topic', 't': 2.0, 'until_t': 14.0,
                                        'words': {'text': "RAVAN'S LANKA"}}])

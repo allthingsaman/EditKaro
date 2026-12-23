@@ -711,7 +711,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
         t0, t1 = span(g)
         t1 = min(t1, total)
         gid = re.sub(r'[^A-Za-z0-9_-]', '', str(g.get('id') or f'G{n:02d}')) or f'G{n:02d}'
-        if t1 - t0 < K['range'][0]:
+        if t1 - t0 < K['range'][0] - 0.5 / f:           # (half a frame: 2.5 s may be 2.4999 after the sums)
             report.append(f'graphic {gid}: too close to the end: left out')
             continue
         f0, f1 = frame(t0), frame(t1)
