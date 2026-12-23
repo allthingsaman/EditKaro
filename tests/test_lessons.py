@@ -69,6 +69,28 @@ class KeptJudgeAnswers(unittest.TestCase):
             picks = broll.merge_picks(pdir)
             self.assertEqual([(p['item'], p['pick']) for p in picks['picks']], [('P1', 'C5')])
 
+    def test_a_new_search_deletes_only_its_own_judge_files(self):
+        """EK-020: `broll --again` deleted a notes file next to the judges' files (judge-notes.txt), because it took
+        every judge-*. Its own are judge-NN, judge-look-NN and judge-00-kept."""
+        from unittest import mock
+        from editkaro import assets
+        with tempfile.TemporaryDirectory() as d:
+            pdir, lib = Path(d) / 'ram-setu', Path(d) / 'lib'
+            b = pdir / 'broll'
+            b.mkdir(parents=True)
+            lib.mkdir()
+            for name in ('judge-notes.txt', 'judge-01.txt', 'judge-12.txt', 'judge-look-01.txt'):
+                (b / name).write_text('Ravan: never the crying scene', encoding='utf-8')
+            for name, item in (('judge-01.json', 'P1'), ('judge-look-01.json', 'P2')):
+                (b / name).write_text(json.dumps({'picks': [{'item': item, 'pick': 'C1'}]}), encoding='utf-8')
+            (b / 'judge-ideas.json').write_text(json.dumps({'more': ['Hanuman flying']}), encoding='utf-8')
+            with mock.patch.object(assets, 'library', lambda: lib), mock.patch('sys.stdout'):
+                broll.sheets(pdir, {'items': []}, {'P1': {'status': 'none', 'candidates': []},
+                                                   'P2': {'status': 'none', 'candidates': []}}, searched=['P2'])
+            self.assertEqual(sorted(p.name for p in b.glob('judge-*')),
+                             ['judge-00-kept.json', 'judge-ideas.json', 'judge-notes.txt'])
+            self.assertEqual([p['item'] for p in broll.merge_picks(pdir)['picks']], ['P1'])
+
 
 class LoneWord(unittest.TestCase):
     # "jung jeeti." | removed take "Ek main" | "To," (no length, as the speech model gave it) | 2.8 s | "Ek main"

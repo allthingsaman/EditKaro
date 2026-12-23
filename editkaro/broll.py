@@ -1465,7 +1465,7 @@ def search_all(pdir, quiet=False, again=None):
         save_json(pdir / 'broll' / 'finds.json', finds)
         if not quiet:
             print(research.report_line(pdir))
-    if not changed and list((pdir / 'broll').glob('judge-*.txt')):
+    if not changed and judge_files(pdir, 'txt'):
         if not quiet:
             print('-> nothing new to search: the sheets and the judges\' answers stay. '
                   f'(To search again: python run.py broll {pdir.name} --again, or --again P6,P8)')
@@ -1601,6 +1601,15 @@ def _cand_cell(c, want=None):
     return _label(pair, tag)
 
 
+JUDGE_FILE = re.compile(r'judge-(look-)?\d+(-kept)?')
+
+
+def judge_files(pdir, ext):
+    """The judges' files EditKaro made or asked for (judge-NN, judge-look-NN, judge-00-kept), sorted. Any other judge-*
+    file in broll/ (your notes) is never read as an answer and never deleted (EK-020)."""
+    return sorted(p for p in (Path(pdir) / 'broll').glob(f'judge-*.{ext}') if JUDGE_FILE.fullmatch(p.stem))
+
+
 def lay_answers(out, d, only=None):
     """d's answers laid over out's: a later answer about an item wins (1.2.0: --look); 2.1.0: inside one file too,
     its last answer about an item. only: keep the answers about these items alone."""
@@ -1619,7 +1628,7 @@ def lay_answers(out, d, only=None):
 def kept_answers(pdir, keep_ids):
     """1.1.0: the judges' answers about items that were not searched again (their candidates keep their numbers).
     2.1.0: each item's last answer only (a judge's look again, a fix after the critic), as picks.json has it."""
-    files = sorted((pdir / 'broll').glob('judge-*.json'))
+    files = judge_files(pdir, 'json')
     srcs = [load_json(f) or {} for f in files] or [load_json(pdir / 'picks.json', {}) or {}]
     out = {'picks': [], 'quick_check': {'ok': [], 'reject': []},
            'notes': 'kept from the judges before: these items were not searched again'}
@@ -1803,9 +1812,9 @@ def sheets(pdir, plan, finds, searched=None):
     # a new search renumbers the candidates: the old judges' answers (C1, C2 ...) would point at the wrong ones,
     # but only for the items searched again
     from . import research
-    research.save_judge_maps(pdir, finds, [load_json(j) or {} for j in (pdir / 'broll').glob('judge-*.json')])  # 1.5.0
+    research.save_judge_maps(pdir, finds, [load_json(j) or {} for j in judge_files(pdir, 'json')])  # 1.5.0
     kept = kept_answers(pdir, set(finds) - set(searched)) if searched is not None else None
-    for old in [*(pdir / 'broll').glob('judge-*.txt'), *(pdir / 'broll').glob('judge-*.json'), pdir / 'picks.json']:
+    for old in [*judge_files(pdir, 'txt'), *judge_files(pdir, 'json'), pdir / 'picks.json']:
         old.unlink(missing_ok=True)
     answered = set()
     if kept and (kept['picks'] or kept['quick_check']['ok'] or kept['quick_check']['reject']):
@@ -1931,7 +1940,7 @@ def subject_head(pdir, key, ids, finds, ix, d):
 def merge_picks(pdir):
     """The judges' answers (judge-NN.json) joined into picks.json, with your own choices from the review studio
     (broll/owner-picks.json: a candidate, a trim, or none) laid over them."""
-    judges = sorted((pdir / 'broll').glob('judge-*.json'))
+    judges = judge_files(pdir, 'json')
     if not judges:
         out = load_json(pdir / 'picks.json', {}) or {'picks': [], 'quick_check': {'ok': [], 'reject': []}}
     else:
