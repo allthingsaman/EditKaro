@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from .common import die, fmt_ts, load_json, project_dir, rate, save_json, within
+from .common import die, film_of, fmt_ts, load_json, project_dir, rate, save_json, within
 
 TW, TH = 320, 180                 # a picture on the sheet (a vertical video: 180 x 320)
 LABEL_H = 48                      # the time and the words under it
@@ -800,7 +800,7 @@ def head_lines(pdir, timeline, tiles, rnd):
         out += pl
     elif direction_line(pdir):
         out.append(direction_line(pdir))
-    film = project.get('film') or {}
+    film = film_of(project)
     if film.get('title'):
         out.append(f"FILM: {film['title']}" + (f" ({film['year']})" if film.get('year') else ''))
     out.append(marks_line())

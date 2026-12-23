@@ -27,7 +27,7 @@ import json
 import re
 from pathlib import Path
 
-from .common import DATA, load_json, save_json, settings
+from .common import DATA, film_of, load_json, save_json, settings
 
 WORDS_FILE = DATA / 'library_words.txt'
 COVER_FILE = 'research-library.json'        # in broll/research/: the answers of the people the library covers
@@ -161,7 +161,7 @@ def plan_subjects(pdir):
     from . import broll, searchsteps as ss
     pdir = Path(pdir)
     plan = load_json(pdir / 'plan.json', {}) or {}
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(pdir / 'project.json', {}))
     subs, links = {}, set()
     for it in plan.get('items') or []:
         if it.get('dropped') or not broll.wants_footage(it):
@@ -965,7 +965,7 @@ def _planned_searches(pdir, items):
     enough)."""
     from . import broll, searchsteps as ss
     plan = load_json(Path(pdir) / 'plan.json', {}) or {}
-    film = plan.get('film') or (load_json(Path(pdir) / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(Path(pdir) / 'project.json', {}))
     n = 0
     for it in items:
         need = it.get('need') if isinstance(it.get('need'), dict) and not ss.check_need(it['need']) else None

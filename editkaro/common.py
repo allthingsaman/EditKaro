@@ -279,6 +279,19 @@ def genre_of(pdir):
     return g if g in GENRES else None
 
 
+def film_of(*docs):
+    """The film a video is about: the first of these (plan.json, project.json) that names one, as {'title', 'year' ...};
+    {} when none does. EK-020: plain text counts too ("Ramayana (2026)" is the title and the year)."""
+    for d in docs:
+        film = (d or {}).get('film')
+        if isinstance(film, dict) and film:
+            return film
+        if isinstance(film, str) and film.strip():
+            m = re.fullmatch(r'(.+?)\s*\(((?:19|20)\d\d)\)', film.strip())
+            return {'title': m.group(1), 'year': int(m.group(2))} if m else {'title': film.strip()}
+    return {}
+
+
 def card_fits(niche, genre):
     """Does the style card for `niche` speak for this kind of video? (No kind set: yes, as before.)"""
     return genre is None or genre in CARD_GENRES.get(niche, (niche,))

@@ -27,7 +27,7 @@ import datetime
 import json
 from pathlib import Path
 
-from .common import load_json, settings
+from .common import film_of, load_json, settings
 
 FAILED_DAYS = 365                  # a failed search older than this is tried again
 WORKED_STEP = 2                    # the most "worked before" searches that run as step 1
@@ -111,7 +111,7 @@ def rows_of(finds, plan=None):
     for iid, f in (finds or {}).items():
         if not isinstance(f, dict):
             continue
-        need = _need_of(f, items.get(iid) or {}, (plan or {}).get('film'))
+        need = _need_of(f, items.get(iid) or {}, film_of(plan))
         musts = [str(m) for m in need.get('must') or []]
         subjects = key_of(musts) or _norm(f.get('subject') or '')
         kind = str(need.get('kind') or '')

@@ -22,7 +22,7 @@ import json
 import re
 from pathlib import Path
 
-from .common import fmt_ts, load_json, save_json, settings
+from .common import film_of, fmt_ts, load_json, save_json, settings
 
 PER_HELPER = 3                 # subjects in one researcher's input
 LINKS_MAX = 8                  # links a researcher may give for one subject
@@ -135,7 +135,7 @@ def subjects(pdir):
     from . import broll
     pdir = Path(pdir)
     plan = load_json(pdir / 'plan.json', {}) or {}
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(pdir / 'project.json', {}))
     out = {}
     for it in sorted(plan.get('items') or [], key=lambda x: float(x.get('at', 0) or 0)):
         if it.get('dropped'):

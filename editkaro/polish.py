@@ -64,7 +64,7 @@ from pathlib import Path
 import numpy as np
 
 from .broll import anchor_kept, find_words, word_kept, word_span
-from .common import CACHE, ROOT, die, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
+from .common import CACHE, ROOT, die, film_of, fmt_ts, has_devanagari, load_json, probe, project_dir, rate, save_json, settings
 
 SR = 48000
 AUDIO_EXTS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac')
@@ -317,7 +317,7 @@ def make_input(pdir, quiet=False):
     from . import lessons
     rule_rows = lessons.lines(pdir, 'polish')           # your learned rules that fit this video (LESSONS), or all (RULES)
     project = load_json(pdir / 'project.json', {}) or {}
-    film = project.get('film') or {}
+    film = film_of(project)
     words, rows = _lines(pdir, timeline)
     from .common import kind_line
     from .screentext import input_line as text_line

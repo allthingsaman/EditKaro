@@ -28,6 +28,39 @@ def facts_of(spec):
     return words, facts
 
 
+class FilmAsPlainText(unittest.TestCase):
+    """EK-020: project.json "film": "Ramayana (2026)", as plain text, stopped `read` with an error; it means the same as
+    {"title": "Ramayana", "year": 2026}, everywhere."""
+
+    def test_both_ways_of_writing_it(self):
+        from editkaro.common import film_of
+        self.assertEqual(film_of({'film': {'title': 'Ramayana', 'year': 2026}}), {'title': 'Ramayana', 'year': 2026})
+        self.assertEqual(film_of({'film': 'Ramayana (2026)'}), {'title': 'Ramayana', 'year': 2026})
+        self.assertEqual(film_of({'film': ' Lanka 2000 '}), {'title': 'Lanka 2000'})   # a number of its own: no year
+        self.assertEqual(film_of({'film': None}, {'film': 'Adipurush (2023)'}), {'title': 'Adipurush', 'year': 2023})
+        for nothing in (None, {}, {'film': ''}, {'film': '  '}, {'film': ['Ramayana']}):
+            self.assertEqual(film_of(nothing), {})
+
+    def test_every_step_reads_it_through_the_one_place(self):
+        import re
+        for f in (ROOT / 'editkaro').glob('*.py'):
+            text = f.read_text(encoding='utf-8')
+            if f.name != 'common.py':
+                self.assertEqual(re.findall(r"(?:project|plan|json', \{\}\) or \{\})\)?\.get\('film'\)", text), [], f.name)
+
+    def test_the_names_on_the_storyboard_and_the_searches(self):
+        from editkaro import research, storyboard
+        with tempfile.TemporaryDirectory() as d:
+            pdir = Path(d) / 'ramayana-review'
+            pdir.mkdir()
+            (pdir / 'project.json').write_text(json.dumps({'film': 'Ramayana (2026)'}), encoding='utf-8')
+            (pdir / 'plan.json').write_text(json.dumps({'film': 'Ramayana (2026)', 'items': [
+                {'id': 'P1', 'type': 'broll', 'at': 1.0, 'dur': 3.0, 'what': 'Hanuman flying over the sea',
+                 'subject': {'type': 'reviewed_film', 'who': 'Hanuman'}}]}), encoding='utf-8')
+            self.assertEqual(storyboard.video_name(pdir), 'Ramayana')
+            self.assertIn('Ramayana', json.dumps(research.subjects(pdir)))
+
+
 class Marks(unittest.TestCase):
     def test_what_code_measures_next_to_the_words(self):
         spec = [(k, k * 5.0, k * 5.0 + 4.0, -20.0 + (0.1 * (k % 3)), 3.0) for k in range(1, 21)]

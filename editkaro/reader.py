@@ -30,7 +30,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .common import die, fmt_ts, load_json, project_dir, save_json
+from .common import die, film_of, fmt_ts, load_json, project_dir, save_json
 
 # the pictures
 TW, TH = 200, 250                 # one picture of you: portrait, face and hands
@@ -366,7 +366,7 @@ def make(pdir, quiet=False):
         mk.setdefault(n, []).append(what)
 
     project = load_json(pdir / 'project.json', {}) or {}
-    film = project.get('film') or {}
+    film = film_of(project)
     head = [kind_line(pdir), f'RULES: {rules_line(pdir)}',
             f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
             f'LENGTH: {fmt_ts(total)} (the clean cut), {len(rows)} lines']

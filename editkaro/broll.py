@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import ROOT, die, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
+from .common import ROOT, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
 TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face')
@@ -335,7 +335,7 @@ def plan_input(pdir, quiet=False):
         face = face_check(pdir, timeline, quiet=quiet)
         face['built'] = timeline.get('built')
         save_json(pdir / 'broll' / 'face.json', face)
-    film = project.get('film') or {}
+    film = film_of(project)
     from .common import genre_of, kind_line
     style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     from . import lessons
@@ -419,7 +419,7 @@ def merge_parts(pdir):
     items, notes, film = [], [], None
     for p in parts:
         d = load_json(p) or {}
-        film = film or d.get('film')
+        film = film or film_of(d) or None
         items += d.get('items', [])
         if d.get('notes'):
             notes.append(d['notes'])
@@ -496,7 +496,7 @@ def need_notes(pdir, plan, problems):
         marks = line_marks(pdir)
     except Exception:
         pass
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(pdir / 'project.json', {}))
     made = 0
     for it in plan.get('items', []):
         if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('mine'):
@@ -1366,7 +1366,7 @@ def search_all(pdir, quiet=False, again=None):
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
     backup_library()                                     # 010: a copy before the search changes the library
     library_size_note()
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(pdir / 'project.json', {}))
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
     project = load_json(pdir / 'project.json', {}) or {}
@@ -2839,7 +2839,7 @@ def list_steps(pdir):
         print('   PROBLEM ' + p)
     if not steps_on():
         print('-> settings "search_steps" is false: the searches are as before 2.1.0 (this list is what they would be)')
-    film = plan.get('film') or (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(plan, load_json(pdir / 'project.json', {}))
     n = 0
     for it in plan['items']:
         need = it.get('need')

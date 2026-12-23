@@ -35,7 +35,7 @@ import subprocess
 from fractions import Fraction
 from pathlib import Path
 
-from .common import die, fmt_ts, load_json, project_dir, rate, save_json, settings
+from .common import die, film_of, fmt_ts, load_json, project_dir, rate, save_json, settings
 from .timeline import cold_open_parts
 
 FIELDS = {'pace': ('tight', 'normal', 'loose'), 'zooms': ('none', 'few', 'card', 'more'),
@@ -128,7 +128,7 @@ def choices_input(pdir, quiet=False):
     lively = sorted(sorted(middle, key=score, reverse=True)[:LIVELY_N], key=lambda r: r[2])
     lively = [r for r in lively if score(r) > 1.5]
     c, niche = card(pdir)
-    film = (load_json(pdir / 'project.json', {}) or {}).get('film') or {}
+    film = film_of(load_json(pdir / 'project.json', {}))
     L = [kind_line(pdir), card_lines(c, niche), f'RULES: {rules_line(pdir)}',
          f"FILM: {film.get('title') or '(none set)'}",
          f'LENGTH: {fmt_ts(total)} (the clean cut), {len(rows)} lines', '',
@@ -692,7 +692,7 @@ def video_name(pdir):
     """2.1.0: the video's name on its storyboards ("Ramayana review: storyboard before B-roll"): project.json
     "video_name" (`storyboard <project> --name "..."`), else the film's title, else the project's folder name."""
     project = load_json(Path(pdir) / 'project.json', {}) or {}
-    return (str(project.get('video_name') or '').strip() or str((project.get('film') or {}).get('title') or '').strip()
+    return (str(project.get('video_name') or '').strip() or str(film_of(project).get('title') or '').strip()
             or Path(pdir).name.replace('-', ' ').replace('_', ' ').strip().title())
 
 
