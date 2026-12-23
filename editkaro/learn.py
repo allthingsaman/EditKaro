@@ -1312,9 +1312,17 @@ def main():
     ap.add_argument('--why', default='', help='with --retire, --against: why')
     ap.add_argument('--against', type=int, metavar='R', help='with a project: this video went against rule R')
     ap.add_argument('--section', help='with --yes: Clean cut, B-roll and GIFs or Polish')
+    ap.add_argument('--forget', action='store_true', help='with a name: take a made-up video (a test, a demo) out of the '
+                                                          'findings; never one whose folder is in output/')
     ap.add_argument('--release-test', action='store_true', help="the test video's findings may count towards patterns")
     ap.add_argument('--hold-test', action='store_true', help="the test video's findings do not count (the default)")
     a = ap.parse_args()
+    if a.forget:
+        if not a.project:
+            die('--forget needs the name of the made-up video: python run.py learn <name> --forget')
+        n = findings.forget(a.project)
+        print(f'-> {a.project}: {n} findings taken out (a copy of the library was made first)')
+        return
     if a.release_test or a.hold_test:
         rulefacts.set_released(a.release_test)
         print("-> the test video's findings " + ('now count towards patterns' if a.release_test else 'are left out of patterns'))

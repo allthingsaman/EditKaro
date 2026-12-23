@@ -2,12 +2,17 @@
 steps write: the critic's merged findings, the searches, a judge's answers, the storyboard replies, his asks, the
 changes from Resolve. Nothing real, no internet; the database is the test's own."""
 import json
+import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from editkaro import assets, findings, library, learn, rulefacts, studio
+
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def put(path, doc):
@@ -209,6 +214,43 @@ class Reports(Base):
         with mock.patch.object(findings, 'collect', side_effect=RuntimeError('locked')):
             with mock.patch.dict('os.environ', {'EDITKARO_LIBRARY': 'on'}):
                 self.assertIsNone(findings.collect_safe(self.p))
+
+    def test_a_made_up_project_never_reaches_the_real_findings(self):
+        """EK-020: "lt" and "lt2", two tests' projects, were in the owner's findings (test_learn run by hand, without
+        `run.py test`'s switches), and four rules were offered from them. A project in the computer's temporary folder
+        is a test's or a demo's: the owner's own library never takes it."""
+        with mock.patch.object(library, 'is_main', lambda: True):
+            self.assertEqual(findings.collect(self.p), (0, 0))
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM findings').fetchone()[0], 0)
+        self.assertGreater(findings.collect(self.p)[0], 0)          # a test's own library: as before
+
+    def test_the_switches_are_off_however_a_test_is_started(self):
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if not k.startswith('EDITKARO_')}
+        got = subprocess.run([sys.executable, '-c', 'import tests, os; print(*(os.environ.get(k) for k in '
+                              '("EDITKARO_LIBRARY", "EDITKARO_KEYS", "EDITKARO_PREFERENCES", "EDITKARO_CARD")))'],
+                             cwd=str(ROOT), env=env, capture_output=True, text=True)
+        self.assertEqual(got.stdout.split(), ['off'] * 4, got.stderr)
+
+    def test_a_made_up_video_is_forgotten_a_real_one_never(self):
+        findings.collect(self.p)
+        other = self.root / 'sita-review'
+        put(other / 'critic' / 'fixes.json', {'fix': [], 'scores': [{'round': 1, 'total': 8.7}]})
+        findings.collect(other)
+        out = self.root / 'output'
+        (out / 'sita-review').mkdir(parents=True)
+        with mock.patch.object(findings, 'OUTPUT', out), mock.patch('sys.stdout'):
+            n = findings.collect(self.p)[0]
+            self.assertEqual(findings.forget(self.p.name), n)
+            with self.assertRaises(SystemExit):
+                findings.forget('sita-review')                      # its folder is there: a real video
+            with self.assertRaises(SystemExit):
+                findings.forget('no-such-video')
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM findings').fetchone()[0], 0)
+            self.assertEqual([r[0] for r in con.execute('SELECT project FROM progress')], ['sita-review'])
+        self.assertEqual(len(list((library.db_path().parent / 'library-backups').glob('*.db'))), 1)   # a copy first
 
     def test_the_old_database_gets_the_new_tables(self):
         with library.connect() as con:

@@ -204,6 +204,7 @@ python run.py learn --rules --retire 12 --why "<why>"       # a rule that no lon
 python run.py learn --rules --link 12 --kind too_much_broll [--reach every]   # give an older rule a record
 python run.py learn <project> --against 12 [--why "<why>"]   # this video went against rule 12
 python run.py learn --release-test             # the test video's findings may count towards patterns (--hold-test: back)
+python run.py learn <name> --forget            # a made-up video (a test, a demo) out of the findings; never one still in output/
 ```
 **Findings and measures (2.1.0).** Every video's files already say what went wrong or right: the critic's list (and the
 checks it carries), the searches that came back empty or too broad, a place the judge left empty, your answers on the

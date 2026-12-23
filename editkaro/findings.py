@@ -19,10 +19,11 @@ import json
 import os
 import re
 import sqlite3
+import tempfile
 from pathlib import Path
 
 from . import library
-from .common import genre_of, load_json
+from .common import OUTPUT, die, genre_of, load_json
 
 STAGES = ('cut', 'plan', 'research', 'search', 'judge', 'polish', 'critic', 'first storyboard', 'storyboard',
           'after resolve', 'final edit')
@@ -411,10 +412,34 @@ def _val(v):
     return v if isinstance(v, (int, float, str)) else json.dumps(v, ensure_ascii=False)
 
 
+def made_up(pdir):
+    """EK-020: a test's or a demo's project: it lives in the computer's temporary folder."""
+    return Path(tempfile.gettempdir()).resolve() in Path(pdir).resolve().parents
+
+
+def forget(name):
+    """`learn <name> --forget`: a made-up video's findings and measures taken out of the library (a copy of it is made
+    first) -> how many findings. Never a video whose folder is in output/."""
+    if (OUTPUT / name).exists():
+        die(f'{name} is a real video (its folder is in output/): its findings stay')
+    with library.connect() as con:
+        n = con.execute('SELECT COUNT(*) FROM findings WHERE project = ?', (name,)).fetchone()[0]
+        m = con.execute('SELECT COUNT(*) FROM progress WHERE project = ?', (name,)).fetchone()[0]
+    if not n + m:
+        die(f'no findings of a video called {name}')
+    library.backup()
+    with library.connect(write=True) as con:
+        con.execute('DELETE FROM findings WHERE project = ?', (name,))
+        con.execute('DELETE FROM progress WHERE project = ?', (name,))
+    return n
+
+
 def collect(pdir):
     """Read this video's files into the library's memory (again and again is safe: one row for each finding; a
-    status he set (on purpose) stays). -> (findings, new ones)."""
+    status he set (on purpose) stays). -> (findings, new ones). A test's video never reaches the owner's library."""
     pdir = Path(pdir)
+    if made_up(pdir) and library.is_main():
+        return 0, 0
     found = read_project(pdir)
     test, genre = int(is_test(pdir)), genre_of(pdir)
     now = datetime.datetime.now().isoformat(timespec='seconds')

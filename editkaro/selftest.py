@@ -14,11 +14,9 @@ import unittest
 from .common import ROOT
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--full', action='store_true', help='also run the tiny video from start to end')
-    ap.add_argument('-k', default=None, help='only tests whose name contains this')
-    a = ap.parse_args()
+def switch_off():
+    """What the tests never touch, however they are started (tests/__init__.py calls this too: a test run by hand, without
+    `run.py test`, put its made-up video into the owner's findings; EK-020)."""
     os.environ.setdefault('EDITKARO_LOCAL_SETTINGS', 'off')     # 1.0.0: the tests never read your settings.local.json
     os.environ.setdefault('EDITKARO_PREFERENCES', 'off')        # 2.1.0: nor your CLAUDE.local.md (no such file = no block)
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
@@ -26,6 +24,14 @@ def main():
     os.environ.setdefault('EDITKARO_DOWNLOADS', 'one')          # 009: downloads one at a time (a test stubs the loop's call)
     os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--full', action='store_true', help='also run the tiny video from start to end')
+    ap.add_argument('-k', default=None, help='only tests whose name contains this')
+    a = ap.parse_args()
+    switch_off()
     if a.full:
         os.environ['EDITKARO_FULL'] = '1'                       # 2.0.0: the slower checks too (a real graphic)
     loader = unittest.defaultTestLoader
