@@ -145,15 +145,15 @@ MODELS = {
     'speech': {'name': 'speech to text', 'in': 'transcribe, qa --listen', 'card': 'device'},
     'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search', 'card': 'vision_gpu'},
     'words': {'name': 'words on a picture', 'in': 'the B-roll search', 'card': 'vision_gpu'},
-    'outline': {'name': 'you, apart from the room', 'in': 'blur, words behind you', 'card': 'background_blur_gpu'},
-    'siglip-text': {'name': 'a description, to match pictures', 'in': 'the B-roll search', 'why': NOT_MOVED},
+    'outline': {'name': 'you apart from the room', 'in': 'blur, words behind you', 'card': 'background_blur_gpu'},
+    'siglip-text': {'name': 'a description to match pictures', 'in': 'the B-roll search', 'why': NOT_MOVED},
     'meaning': {'name': 'the library by meaning', 'in': 'the B-roll search', 'why': NOT_MOVED},
     'voice': {'name': 'the voice cleaned', 'in': 'voice, export, qa', 'why': NOT_MOVED},
-    'sounds': {'name': 'laughs, claps, music heard', 'in': 'transcribe, style', 'why': NOT_MOVED},
+    'sounds': {'name': 'laughs, claps and music', 'in': 'transcribe, style, refclip', 'why': NOT_MOVED},
     'palm': {'name': 'where your hands are', 'in': 'gestures, read', 'why': NOT_MOVED},
     'hand': {'name': 'the shape of your hands', 'in': 'gestures, read', 'why': NOT_MOVED},
     'expressions': {'name': 'your expression', 'in': 'gestures, read', 'why': NOT_MOVED},
-    'faces': {'name': 'faces, and whose', 'in': 'read, the B-roll search, critic',
+    'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},
     'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': NOT_MOVED},
@@ -163,12 +163,12 @@ JOBS = {
     'recording': {'name': 'your recording read for face and hands', 'in': 'gestures, read, takes', 'read': True},
     'save-video': {'name': 'a saved video', 'in': 'render', 'write': 'h264_nvenc'},
     'upload-video': {'name': 'the video you upload', 'in': 'final', 'write': 'h264_nvenc'},
-    'teaser': {'name': 'the black-and-white opening', 'in': 'storyboard, critic, render', 'write': 'h264_nvenc'},
+    'teaser': {'name': 'the black-and-white opening', 'in': 'export', 'write': 'h264_nvenc'},
     'search-copies': {'name': 'found videos read for their pictures', 'in': 'the B-roll search', 'why': NOT_MOVED},
     'pieces': {'name': 'B-roll pieces cut out', 'in': 'the B-roll downloads', 'why': NOT_MOVED},
     'fit': {'name': 'B-roll of another shape over its blur', 'in': 'export', 'why': NOT_MOVED},
     'stills': {'name': 'the pictures of every beat', 'in': 'storyboard, critic', 'why': NOT_MOVED},
-    'polish-video': {'name': 'effects, held pictures, preview', 'in': 'polish', 'why': NOT_MOVED},
+    'polish-video': {'name': 'effects, held pictures and preview', 'in': 'polish', 'why': NOT_MOVED},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 
@@ -258,6 +258,6 @@ def print_listing(rows=None, now=None):
         for k, key, on, why in rows:
             if k == kind:
                 info = MODELS.get(key) or JOBS[key]
-                print(f"  {'card' if on else 'processor':<10}{info['name']:<40}{info['in']:<32}{why}".rstrip())
+                print(f"  {'card' if on else 'processor':<10}{info['name']:<40}{info['in']:<34}{why}".rstrip())
     on = sum(1 for r in rows if r[2])
     print(f'\n{on} of {len(rows)} on the card. A step the card refuses is done by the processor, by itself.')

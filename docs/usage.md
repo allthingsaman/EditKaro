@@ -818,9 +818,29 @@ python run.py fixword <project> "Ravn" "Ravan"      # fix a misheard word everyw
 python run.py captions <project>                    # 1.0.0: every caption line as viewers will read it (the caption check)
 python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and which one a video gets
 python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
-python run.py gpu                                   # check that transcription can use the NVIDIA card
+python run.py gpu                                   # what runs on the graphics card, what doesn't and why; then a speech test on it
+python run.py timing <project>                      # where the time of an edit went, step by step (--all: every run)
 python run.py test [--full]                         # EditKaro's own tests
 ```
+
+### Where the time goes: `timing` and `gpu`
+EditKaro measures every command it runs on a project, by itself. `python run.py timing <project>` shows the edit as a table:
+```
+           22 s       ingest --name       card: speech to text; processor: which language you speak + laughs, claps and music
+           16 s       gestures            card: your recording read for face and hands; processor: where your hands are + ...
+ *   2 min 06 s   2x  blur --test         card: you apart from the room + your recording read for face and hands
+```
+- `*` marks the longest steps, `2x` how often a step ran (its minutes are all runs together).
+- "card" or "processor": where the step's models and video jobs ran. Only "processor": nothing in it used the card.
+- Under the table: the time in steps (steps that ran side by side count once), a page open for your answers, the time
+  between the steps (Claude's helpers, your answers), and breaks of half an hour or more.
+- The times are in `output/<project>/timing.jsonl`: the command, the names of its options, the start and the seconds. Nothing
+  you typed is in it, and it stays on your computer. An edit made before the stopwatch has no times. A command that is killed
+  from outside (the window closed) leaves no line.
+
+`python run.py gpu` lists every model and every video job with "card" or "processor", and the reason when it is the
+processor. It starts the models that should be on the card, so it says what really happens on your computer. It also says
+how much of the card's memory is in use: more than half (DaVinci Resolve open, a game) counts as busy.
 
 ## settings.json
 Your defaults. Change a value, save, and the next command uses it.

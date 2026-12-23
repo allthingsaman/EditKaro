@@ -40,15 +40,19 @@
     python run.py colours [<project>]          your brand colours; --suggest from your logo or room, --pick (2.0.0)
     python run.py graphics --setup|--check     the moving graphics' engine; --list, --sample <kind> (2.0.0)
     python run.py sounds [starter]             the sound effects by mood; the free starter set (1.0.0)
-    python run.py gpu [model]                  check that transcription runs on the NVIDIA GPU
+    python run.py gpu [model]                  what runs on the graphics card, what doesn't and why (+ a speech test on it)
+    python run.py timing <project>             where the time of an edit went, step by step (--all: every run)
     python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
 
 Run `python run.py <command> -h` for the options of each step. Defaults live in settings.json (yours, private: settings.local.json).
 On macOS and Linux, type python3 if python isn't found.
 """
+import json
 import os
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -73,6 +77,7 @@ COMMANDS = {
     'fixword': 'editkaro.fixword',
     'move': 'editkaro.move',
     'gpu': 'editkaro.gpu',
+    'timing': 'editkaro.timing',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
     'library': 'editkaro.library',  # 010
@@ -97,6 +102,7 @@ COMMANDS = {
 }
 # commands that share one module get their own name as the first argument
 SUBCOMMAND = {'keep', 'remove'}
+NOT_TIMED = {'timing', 'gpu', 'test'}       # they are no step of an edit
 
 
 def with_nvidia_libs(env):
@@ -140,6 +146,47 @@ def find_ffmpeg():
             return
 
 
+def write_time(facts_file, name, args, started, seconds, ok):
+    """The stopwatch (EK-016): one line for this command in its project's timing.jsonl. The command itself noted its
+    project and what ran on the card or the processor in facts_file (`common.clock`). A command without a project (style,
+    library ...) leaves none. Only the names of the options are kept, never what was typed after them. A line that can't be
+    written is left out: the stopwatch never stops a command."""
+    try:
+        facts = [json.loads(ln) for ln in Path(facts_file).read_text(encoding='utf-8').splitlines()]
+        project = next((f['project'] for f in facts if f.get('project')), None)
+        if project is None or not Path(project).is_dir():
+            return
+        line = {'command': name, 'options': [a.split('=')[0] for a in args if a.startswith('--')],
+                'start': time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(started)), 'seconds': round(seconds, 1), 'ok': ok}
+        for side in ('card', 'processor'):
+            line[side] = list(dict.fromkeys(f[side] for f in facts if f.get(side)))
+        if any(f.get('waits') for f in facts):
+            line['waits'] = True
+        with open(Path(project) / 'timing.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(line, ensure_ascii=False) + '\n')
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+
+
+def timed(cmd, env, name, args):
+    """Run the command and note how long it took. -> its exit code."""
+    try:
+        handle, facts_file = tempfile.mkstemp(prefix='editkaro-clock-')
+        os.close(handle)
+    except OSError:
+        return subprocess.run(cmd, cwd=ROOT, env=env).returncode
+    started, t0, code = time.time(), time.perf_counter(), None
+    try:
+        code = subprocess.run(cmd, cwd=ROOT, env=dict(env, EDITKARO_CLOCK=facts_file)).returncode
+        return code
+    finally:                                        # (stopped with Ctrl+C: noted too)
+        write_time(facts_file, name, args, started, time.perf_counter() - t0, code == 0)
+        try:
+            os.unlink(facts_file)
+        except OSError:
+            pass
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
@@ -154,7 +201,11 @@ def main():
     name = sys.argv[1]
     extra = [name] if name in SUBCOMMAND else []
     cmd = [str(PY), '-m', COMMANDS[name], *extra, *sys.argv[2:]]
-    sys.exit(subprocess.run(cmd, cwd=ROOT, env=with_nvidia_libs(env)).returncode)
+    env = with_nvidia_libs(env)
+    env.pop('EDITKARO_CLOCK', None)                 # (a command inside another one has its own)
+    if name in NOT_TIMED:
+        sys.exit(subprocess.run(cmd, cwd=ROOT, env=env).returncode)
+    sys.exit(timed(cmd, env, name, sys.argv[2:]))
 
 
 if __name__ == '__main__':
