@@ -416,7 +416,7 @@ class AnswersFromThePage(unittest.TestCase):
                                           'replies': [{'n': n, 'reply': 'Use Sita and Mandodari photos'},
                                                       {'n': 1, 'reply': '   '}]})
         self.assertEqual(ok[0], 200)
-        self.assertTrue(self.board.sent.is_set())
+        self.assertTrue(self.board.sent.wait(5))                                            # (set just after the answer)
         got = json.loads((self.pdir / 'storyboard' / 'first-replies.json').read_text(encoding='utf-8'))
         self.assertEqual(got['page'], 'first')
         self.assertEqual(len(got['replies']), 1)                                            # the empty one left out
