@@ -100,7 +100,7 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   Where each fits: `subscribe` / `like` (`"mode": "comment"` for a comment ask) on his ask (a `{cta}`; anchor on
   "subscribe": the click lands just after the word; at most twice a video); `rank` on a `{list_item}` ("number":
   "#3", "name"); `stat` for a number he stresses ("value": "650",
-  "suffix": " CR", "label", `"bar"`: 0-1 for a share); `quote` for a line someone said (at most 90 letters);
+  "suffix": " CR", "label", `"bar"`: 0-1 for a share; EK-020: `"size": 1.5` when the plan says big, his rating); `quote` for a line someone said (at most 90 letters);
   `topic` for a long part ("kicker": "PART 2", "text"; `"until": {"line", "say"}` its last words: it stays in a top
   corner); `divider` where a big new part begins; `title` for the video's own title or a chapter's; `mark` to point at
   something on screen (`"where": [x, y]`, `"shape"`: circle / arrow / underline); `emoji` beside his face on a laugh or
@@ -114,7 +114,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   once (`--check` says so); none over a moment where only his face should speak (a sincere line).
   2.1.0 defaults: a rank, divider, topic, like or subscribe graphic stays out of the hook (the cold open) unless it says
   `"hook": true` (settings `"graphics_in_hook": true` for all); words behind his head of 2+ words are stacked one word a
-  line unless `"stack": false` (settings `"stack_words": false`).
+  line unless `"stack": false` (settings `"stack_words": false`). EK-020: 3 words can't be read with his head in front
+  of the middle one (`--check` prints a NOTE): `"split": true` puts them left and right of his head, or use 1-2 words.
 - **A vertical video** (the KIND line says VERTICAL): the playbook's "Vertical videos" rules; code places the pop-ups
   in the apps' clear area and turns landscape B-roll into bands away from the face; keep pop-ups short (a few words).
 - **THE PICTURE line** (vlog, tutorial, game, documentary): look at the `look/` sheets first; zoom and title what is

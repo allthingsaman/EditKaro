@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- EditKaro 2.0.0: big words behind his head. The page draws only the words (their letters rise in, hold, and leave);
      editkaro/graphics.py then cuts a hole shaped like him in every picture (the outline the background blur finds), so
-     he stays in front of them. D.fill: the colour that reads best on the wall behind (chosen from the picture). -->
+     he stays in front of them. D.fill: the colour that reads best on the wall behind (chosen from the picture).
+     EK-020: D.gap [left, right] (shares of the width: where his head is): the words on one line, left and right of it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -28,8 +29,22 @@ const word = document.getElementById("word");
 word.style.color = D.fill || "{{TEXT}}";
 // 2.1.0 (the owner: one word a line, "attached"): D.stack puts each word on its own line, the lines touching
 const stacked = !!D.stack && /\s/.test(String(D.text).trim());
+const said = String(D.text).trim().split(/\s+/);
+const halves = D.gap && said.length > 1 ? [document.createElement("span"), document.createElement("span")] : null;
 let letters = [];
-if (stacked) {
+if (halves) {                       // the two sides as even as they can be (SITA | AUR RAM)
+  let at = 1, best = Infinity;
+  for (let k = 1; k < said.length; k++) {
+    const longer = Math.max(said.slice(0, k).join(" ").length, said.slice(k).join(" ").length);
+    if (longer < best) { best = longer; at = k; }
+  }
+  const middle = document.createElement("span");
+  middle.style.width = (D.gap[1] - D.gap[0]) * EK.W + "px";
+  word.append(halves[0], middle, halves[1]);
+  [said.slice(0, at), said.slice(at)].forEach(function (part, k) {
+    EK.split(halves[k], part.join(" ")).forEach(function (s) { letters.push(s); });
+  });
+} else if (stacked) {
   word.textContent = "";
   word.style.textAlign = "center";
   word.style.lineHeight = "0.78";
@@ -43,12 +58,21 @@ if (stacked) {
 }
 
 function build() {
-  let s = EK.fit(word, D.maxw, D.size, 90);
+  let s = halves ? D.size : EK.fit(word, D.maxw, D.size, 90);
+  if (halves) {                     // the same size on both sides, the biggest that fits between his head and the edge
+    const room = [(D.gap[0] - 0.04) * EK.W, (0.96 - D.gap[1]) * EK.W];
+    word.style.fontSize = s * U + "px";
+    while (halves.some(function (h, k) { return h.getBoundingClientRect().width > room[k]; }) && s > 40) {
+      s -= 2;
+      word.style.fontSize = s * U + "px";
+    }
+  }
   while (stacked && word.getBoundingClientRect().height > 0.42 * EK.H && s > 90) {   // the block at most 42 % high
     s -= 4;
     word.style.fontSize = s * U + "px";
   }
   const at = EK.place(word, D);
+  if (halves) at.left = D.gap[0] * EK.W - halves[0].getBoundingClientRect().width;
   if (stacked) {                    // the lowest word where one line would sit (across the top of his head)
     const lines = word.children.length;
     at.top = Math.max(60 * U, at.top - at.height * (lines - 1) / (2 * lines));

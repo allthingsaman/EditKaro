@@ -121,6 +121,27 @@ class Placement(unittest.TestCase):
         self.assertEqual(graphics.place('subscribe', {}, (0.5, 0.4), 1920, 1080)['ax'], 'centre')
         self.assertEqual(graphics.place('topic', {}, None, 1920, 1080, logo_corner='top-left')['ax'], 'right')
 
+    def test_a_bigger_number_still_stops_short_of_his_face(self):
+        """EK-020: the plan said "My rating, big" and the number had one size. "size" makes the whole card bigger (2:
+        twice), in the room beside his face and no further."""
+        usual = graphics.place('stat', {}, (0.7, 0.4), 1920, 1080)
+        self.assertNotIn('room', usual)
+        big = graphics.place('stat', {'size': 1.5}, (0.7, 0.4), 1920, 1080)
+        self.assertEqual((big['ax'], big['x'], big['y']), (usual['ax'], usual['x'], usual['y']))
+        self.assertAlmostEqual(big['room'], 0.7 - graphics.FACE_HALF - 0.05)    # from the edge up to his face
+        self.assertAlmostEqual(graphics.place('stat', {'size': 1.5}, (0.5, 0.4), 1920, 1080)['room'], 0.31)
+
+    def test_three_words_left_and_right_of_his_head(self):
+        """EK-020: three words behind his head can't be read when he covers the middle one: "split" keeps them out of
+        the part his head covers; without the room for it (he sits at the side, a vertical video) they stay as usual."""
+        usual = graphics.place('behind', {}, (0.5, 0.4), 1920, 1080)
+        self.assertNotIn('gap', usual)
+        got = graphics.place('behind', {'split': True}, (0.52, 0.4), 1920, 1080)
+        self.assertEqual([round(x, 2) for x in got['gap']], [0.38, 0.66])
+        self.assertEqual(got['y'], usual['y'])
+        self.assertNotIn('gap', graphics.place('behind', {'split': True}, (0.25, 0.4), 1920, 1080))
+        self.assertNotIn('gap', graphics.place('behind', {'split': True}, (0.5, 0.4), 1080, 1920))
+
     def test_beside_the_face_a_mark_where_asked_and_vertical_videos(self):
         e = graphics.place('emoji', {}, (0.4, 0.45), 1920, 1080)
         self.assertAlmostEqual(e['x'], 0.57)                                    # on the roomier side of his face
@@ -182,6 +203,27 @@ class PlanCheck(unittest.TestCase):
         self.assertEqual(got, ['G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G07', 'G08'])
         self.assertTrue(any('needs "words": {"name"' in p for p in problems))
         self.assertTrue(any('longer than 32 letters' in p for p in problems))
+
+    def test_the_size_of_a_number(self):
+        for size, wrong in ((2, 0), (0.7, 0), (5, 1), ('big', 1), (True, 1)):
+            _, problems, _ = checked([g('G01', 'stat', 'L1', 'w2', words={'value': '8', 'suffix': '/10'}, size=size)])
+            self.assertEqual(len(problems), wrong, (size, problems))
+        self.assertIn('"size" must be', problems[0])
+
+    def test_three_words_behind_his_head(self):
+        """EK-020: SITA AUR RAM, one a line: his head hides AUR. --check says so, and how to mend it."""
+        for words, more, noted in (('SITA AUR RAM', {}, True), ('SITA AUR RAM', {'stack': False}, True),
+                                   ('SITA AUR RAM', {'split': True}, False), ('JAI HANUMAN', {}, False),
+                                   ('RAVAN', {}, False)):
+            _, problems, notes = checked([g('G01', 'behind', 'L1', 'w2', words={'text': words}, **more)])
+            self.assertEqual(problems, [])
+            self.assertEqual(any('"split": true' in n for n in notes), noted, (words, more, notes))
+        for kind, words, more in (('behind', {'text': 'SITA AUR RAM'}, {'split': 'yes'}),
+                                  ('behind', {'text': 'SITA AUR RAM'}, {'split': True, 'stack': True}),
+                                  ('behind', {'text': 'RAVAN'}, {'split': True}),
+                                  ('title', {'title': 'SITA AUR RAM'}, {'split': True})):
+            _, problems, _ = checked([g('G01', kind, 'L1', 'w2', words=words, **more)])
+            self.assertTrue(any('split' in p for p in problems), (kind, more, problems))
 
     def test_two_in_the_same_place_at_once(self):
         _, problems, _ = checked([g('G01', 'nametag', 'L1', 'w2', words={'name': 'Dara Singh'}),
@@ -482,6 +524,24 @@ class WordsBehindHisHead(unittest.TestCase):
         page = (Path(graphics.__file__).parent.parent / 'assets' / 'graphics' / 'behind.html').read_text(encoding='utf-8')
         self.assertIn('D.stack', page)
 
+    def test_split_reaches_the_page(self):
+        drawn = {'frames': 75, 'pattern': 'x/frame_%06d.png', 'first': 1, 'last': 75, 'mov': 'x.mov'}
+        for centre, split in ((0.5, True), (0.2, False)):
+            with tempfile.TemporaryDirectory() as d, \
+                    mock.patch.object(graphics, 'ready', return_value=(True, '')), \
+                    mock.patch.object(graphics, 'screen_frame', return_value=None), \
+                    mock.patch.object(graphics, 'make', return_value=drawn) as made, \
+                    mock.patch.object(graphics, 'cut_out', return_value=drawn):
+                t = tl(1, piece_f=200)
+                report = []
+                graphics.lay(Path(d), {'graphics': [{'id': 'G01', 'kind': 'behind', 'words': {'text': 'SITA AUR RAM'},
+                                                     'split': True, 'at': {'t': 2.0}}]}, t, {0: (centre, 0.4)}, None,
+                             None, lambda mid, path, kind, **more: t['media'].update({mid: {'path': path}}),
+                             lambda x: int(round(x * 25)), 8.0, report, quiet=True)
+            data = made.call_args[0][1]
+            self.assertEqual(('gap' in data, bool(data.get('stack'))), (split, not split), data)
+            self.assertEqual(any('no room' in r for r in report), not split, report)
+
     def test_built_onto_v6_with_its_colour(self):
         import numpy as np
         with tempfile.TemporaryDirectory() as d, \
@@ -605,6 +665,30 @@ class RealRender(unittest.TestCase):
             self.assertEqual(last.shape[2], 4)
             self.assertEqual(int(mid[0, 0, 3]), 0)                # the corner is see-through
             self.assertGreater(int(mid[..., 3].max()), 200)       # the card is drawn
+
+    def drawn(self, d, kind, words, **item):
+        """The columns and the rows (shares of the picture) a graphic covers once it is all there."""
+        import numpy as np
+        from PIL import Image
+        data = {**words, **item, **graphics.place(kind, item, (0.5, 0.4), 640, 360)}
+        got = graphics.make(kind, data, Path(d) / f'{kind}{len(item)}', 640, 360, 6, dur=3.0, mov=False)
+        a = np.asarray(Image.open(Path(got['pattern'] % 12)))[..., 3] > 200
+        return np.nonzero(a.any(axis=0))[0] / 640, np.nonzero(a.any(axis=1))[0] / 360
+
+    def test_a_bigger_number(self):
+        """EK-020: "size": the whole card is bigger, and still stops short of his face."""
+        with tempfile.TemporaryDirectory() as d:
+            words = {'value': '8', 'suffix': '/10', 'label': 'Rating', 'bar': 0.8}
+            (x1, y1), (x2, y2) = self.drawn(d, 'stat', words), self.drawn(d, 'stat', words, size=2)
+            self.assertGreater(y2[-1] - y2[0], 1.3 * (y1[-1] - y1[0]))
+            self.assertLessEqual(x2[-1], 0.5 - graphics.FACE_HALF + 0.01)
+
+    def test_split_words(self):
+        """EK-020: three words on both sides of his head, nothing where it is."""
+        with tempfile.TemporaryDirectory() as d:
+            x, _ = self.drawn(d, 'behind', {'text': 'SITA AUR RAM'}, split=True)
+            self.assertFalse(((x > 0.365) & (x < 0.635)).any())
+            self.assertTrue((x < 0.36).any() and (x > 0.64).any())
 
 
 if __name__ == '__main__':

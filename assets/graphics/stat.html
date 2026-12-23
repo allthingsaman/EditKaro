@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- EditKaro 2.0.0: a number that counts up (a box office, a rating, a count), with what it is above it and a bar that
-     fills to its share (D.bar, 0-1) or an underline; then it all goes. A value that isn't a number pops in instead. -->
+     fills to its share (D.bar, 0-1) or an underline; then it all goes. A value that isn't a number pops in instead.
+     EK-020: D.size makes the whole card that many times bigger, at most D.room (a share of the width) wide. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -45,10 +46,23 @@ function show(v) {
 }
 show(counts ? num : 0);
 const share = typeof D.bar === "number" ? Math.max(0.02, Math.min(1, D.bar)) : null;
-if (share === null) document.getElementById("track").style.height = 8 * U + "px";
+if (share === null) document.getElementById("track").style.height = "calc(var(--u) * 8)";
+
+// the whole card (its words, padding and bar: everything is in --u) at s times its usual size
+function sized(s) {
+  card.style.setProperty("--u", s * U + "px");
+  valueEl.style.fontSize = 104 * s * U + "px";
+  return s;
+}
 
 function build() {
-  EK.fit(valueEl, D.maxw, 104, 40);
+  if (D.size) {
+    card.style.boxSizing = "border-box";              // (its held width counts the padding once: no wider than measured)
+    let s = sized(D.size);
+    while (card.getBoundingClientRect().width > (D.room || 0.9) * EK.W && s > 0.4) s = sized(s - 0.02);
+  } else {
+    EK.fit(valueEl, D.maxw, 104, 40);
+  }
   card.style.minWidth = card.getBoundingClientRect().width + "px";      // the width of the final number, held
   const at = EK.place(card, D);
   gsap.set(card, { x: at.left, y: at.top });

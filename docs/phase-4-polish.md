@@ -578,7 +578,7 @@ the engine and why it was chosen: `docs/research.md`, section 25).
 | `title` | a title card, letter by letter, an underline; a whoosh | title 32, kicker 24 | 3.6 s | bottom left, with padding |
 | `nametag` | a person's name and what they are (only when you ask: a name is a plain text pop-up by default) | name 28, role 36 | 3.4 s | bottom, away from the face |
 | `rank` | a list's number on a badge, its name beside it; a whoosh | number 4, name 28, sub 36 | 3.4 s | bottom, away from the face |
-| `stat` | a number that counts up, what it is above it, a bar (`"bar"`: 0-1) | value 14, label 28, prefix 3, suffix 8 | 3.2 s | the side away from the face |
+| `stat` | a number that counts up, what it is above it, a bar (`"bar"`: 0-1), `"size"`: 0.5-2.5 times the usual | value 14, label 28, prefix 3, suffix 8 | 3.2 s | the side away from the face |
 | `quote` | a quote mark, the words one by one, who said it | text 90, by 30 | 4 s | the side away from the face, up to it |
 | `topic` | a small tag while a part lasts (`"until"` its last words) | kicker 16, text 30 | to `until` | a top corner |
 | `mark` | a hand-drawn circle, arrow or underline (`"shape"`) at `"where": [x, y]` | label 20 | 2.4 s | where asked |
@@ -626,6 +626,13 @@ the engine and why it was chosen: `docs/research.md`, section 25).
 - **Two lines** (2.1.0, the owner: one word a line, "attached"): `"stack": true` on words behind his head puts
   each word on its own line, centred, the lines touching ("RAM" above "LAKSHMAN"); the lowest word sits where one line
   would, the block is at most 42 % of the picture high. The way back: take the line out (one line).
+- **Three words** (EK-020: his head hid the middle one, nobody could read it): `"split": true` on words behind his
+  head puts them on one line, left and right of his head ("SITA" | "AUR RAM"), as big as fits on both sides. `--check`
+  prints a NOTE for three words without it. No room on one side (you sit at the edge, a vertical video): the build says
+  so and shows them as usual. `"split"` and `"stack"` together, or `"split"` on one word: a PROBLEM.
+- **A bigger number** (EK-020: the plan said "My rating, big"): `"size": 1.5` on a `stat` makes the whole card that many
+  times bigger (0.5-2.5). It stops short of your face: with your face in the middle about 1.6 is the most for a short
+  number; more is made smaller to fit. Without `"size"`: as before.
 - **Not in the hook** (2.1.0, the owner: a "#4" badge showed in the cold open, where he isn't naming his pick yet):
   `"hook": false` on a graphic keeps it, and its sounds, out of the cold open at the start; it still plays where it
   belongs later. A cold open replays everything on screen in its stretch, so a graphic that starts just before the

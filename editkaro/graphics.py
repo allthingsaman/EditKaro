@@ -66,8 +66,9 @@ KINDS = {
              'sounds': ((0.35, 'whoosh'),), 'what': 'a list\'s number on a badge with its name (a top-5 pick)'},
     'stat': {'dur': 3.2, 'range': (2.6, 6.0), 'full': 1.7, 'place': 'side_middle', 'lead': 0.3,
              'data': {'value': '78', 'label': 'EPISODES', 'prefix': '', 'suffix': '', 'maxw': 0.4},
-             'words': {'value': 14, 'label': 28, 'prefix': 3, 'suffix': 8}, 'need': ('value',), 'opts': ('bar',),
-             'sounds': (), 'what': 'a number that counts up (box office, a rating), "bar": 0-1 fills a bar to it'},
+             'words': {'value': 14, 'label': 28, 'prefix': 3, 'suffix': 8}, 'need': ('value',),
+             'opts': ('bar', 'size'), 'sounds': (),
+             'what': 'a number that counts up (box office, a rating), "bar": 0-1 fills a bar to it, "size": 1.5 = bigger'},
     'quote': {'dur': 4.0, 'range': (3.0, 7.0), 'full': 1.4, 'place': 'side_middle', 'lead': 0.2,
               'data': {'text': 'Main Ram ka sevak hoon', 'by': 'Hanuman', 'maxw': 0.36},
               'words': {'text': 90, 'by': 30}, 'need': ('text',), 'opts': (), 'sounds': (),
@@ -90,13 +91,16 @@ KINDS = {
                 'what': 'a band sweeps across the lower part with a new part\'s name'},
     'behind': {'dur': 3.0, 'range': (2.0, 6.0), 'full': 1.1, 'place': 'behind', 'lead': 0.3, 'matte': True,
                'data': {'text': 'RAVAN', 'size': 320, 'maxw': 0.9}, 'words': {'text': 16}, 'need': ('text',),
-               'opts': ('stack',), 'sounds': ((0.25, 'whoosh'),),
-               'what': 'big words behind his head (he stays in front): a part\'s or the video\'s big word'},
+               'opts': ('stack', 'split'), 'sounds': ((0.25, 'whoosh'),),
+               'what': 'big words behind his head (he stays in front): a part\'s or the video\'s big word; 3 words: '
+                       '"split": true (left and right of his head)'},
 }
 AREA = {'bottom_centre': 'bottom', 'bottom_side': 'bottom', 'band': 'bottom', 'side_middle': 'side',
         'top_corner': 'top', 'beside_face': None, 'where': None, 'behind': 'behind'}
 SHAPES = ('circle', 'arrow', 'underline')
 FACE_HALF = 0.14                # about half his face's width with some air, as a share of the picture's width
+STAT_SIZE = (0.5, 2.5)          # EK-020: a number's "size", times its usual one (never over his face)
+SPLIT_ROOM = 0.18               # EK-020: words left and right of his head need this much of the width on each side
 RATE_NOTE = 3.0                # more graphics a minute than this (on average) and the edit feels busy: a NOTE
 CTA_NOTE = 2                    # more subscribe / like asks than this in one video: a NOTE (it feels pushy)
 QUIET = {'HYPERFRAMES_NO_TELEMETRY': '1', 'DO_NOT_TRACK': '1', 'HYPERFRAMES_NO_UPDATE_CHECK': '1',
@@ -393,7 +397,8 @@ def place(kind, item, face, W, H, logo_corner=None, text_low=False):
         side = item.get('side') if item.get('side') in ('left', 'right') else ('right' if fx < 0.5 else 'left')
         room = (fx - FACE_HALF - 0.05) if side == 'left' else (0.95 - fx - FACE_HALF)     # up to his face, not over it
         return {'ax': side, 'x': 0.05 if side == 'left' else 0.95, 'ay': 'middle', 'y': 0.44,
-                'maxw': round(min(KINDS[kind]['data']['maxw'], max(0.2, room - 0.06)), 3)}
+                'maxw': round(min(KINDS[kind]['data']['maxw'], max(0.2, room - 0.06)), 3),
+                **({'room': round(max(0.2, room), 3)} if item.get('size') else {})}      # a bigger one stops there too
     if k == 'top_corner':
         side = item.get('side') if item.get('side') in ('left', 'right') else \
             ('right' if logo_corner == 'top-left' else 'left')
@@ -407,7 +412,10 @@ def place(kind, item, face, W, H, logo_corner=None, text_low=False):
     if k == 'band':
         return {'ax': 'left', 'x': 0.0, 'ay': 'bottom', 'y': bottom + 0.04}
     if k == 'behind':                                   # across the top of his head: it covers their lower part
-        return {'ax': 'centre', 'x': 0.5, 'ay': 'middle', 'y': round(max(0.2 if tall else 0.17, fy - 0.13), 4)}
+        at = {'ax': 'centre', 'x': 0.5, 'ay': 'middle', 'y': round(max(0.2 if tall else 0.17, fy - 0.13), 4)}
+        if item.get('split') and not tall and min(fx, 1 - fx) - FACE_HALF - 0.04 >= SPLIT_ROOM:
+            at['gap'] = [round(fx - FACE_HALF, 4), round(fx + FACE_HALF, 4)]     # EK-020: no word where his head is
+        return at
     w = item.get('where_screen') or item.get('where') or (0.5, 0.5)          # 'where': a mark
     return {'ax': 'left', 'x': 0.0, 'ay': 'top', 'y': 0.0, 'px': round(float(w[0]), 4), 'py': round(float(w[1]), 4)}
 
@@ -480,6 +488,19 @@ def check(plan, total=None, covered=None):
             problems.append(f'{name}: "stack" must be true or false (true: each word on its own line, touching)')
         elif it.get('stack') and 'stack' not in K['opts']:
             problems.append(f'{name}: only words behind his head can "stack"')
+        if kind == 'behind':                            # EK-020: his head hides the middle one of three words
+            n_words = len(str(words.get('text') or '').split())
+            if it.get('split') is not None and not isinstance(it['split'], bool):
+                problems.append(f'{name}: "split" must be true or false (true: the words left and right of his head)')
+            elif it.get('split') and it.get('stack'):
+                problems.append(f'{name}: "split" (left and right of his head) or "stack" (one word a line), not both')
+            elif it.get('split') and n_words < 2:
+                problems.append(f'{name}: "split" needs 2 words or more')
+            elif n_words >= 3 and not it.get('split'):
+                notes.append(f'{name}: {n_words} words behind his head can\'t be read when he covers the middle one: '
+                             '"split": true puts them left and right of his head; or 1-2 words, or a title')
+        elif it.get('split'):
+            problems.append(f'{name}: only words behind his head can "split"')
         if it.get('hook') is not None and not isinstance(it['hook'], bool):      # 2.1.0: kept out of the cold open
             problems.append(f'{name}: "hook" must be true or false (false: not shown in the cold open at the start)')
         if kind == 'mark':
@@ -499,6 +520,11 @@ def check(plan, total=None, covered=None):
                             'it where his face shows')
         if kind == 'stat' and it.get('bar') is not None and not (isinstance(it['bar'], (int, float)) and 0 < it['bar'] <= 1):
             problems.append(f'{name}: "bar" must be a share from 0 to 1 (how full the bar fills)')
+        if kind == 'stat' and it.get('size') is not None and not (
+                isinstance(it['size'], (int, float)) and not isinstance(it['size'], bool)
+                and STAT_SIZE[0] <= it['size'] <= STAT_SIZE[1]):
+            problems.append(f'{name}: "size" must be {STAT_SIZE[0]:g}-{STAT_SIZE[1]:g} (times the usual size: 1.5 = '
+                            'half as big again)')
     # the same place twice at once: the second covers the first
     laid = sorted((span(it) + (AREA[KINDS[it['kind']]['place']], it.get('id') or it['kind']))
                   for it in items if it.get('kind') in KINDS and it.get('at'))
@@ -728,12 +754,16 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             item['where_screen'] = on_screen(g['where'], (piece or {}).get('zoom'))
         data = {**{k: v for k, v in (g.get('words') or {}).items() if k in K['words']},
                 **{k: g[k] for k in K['opts'] if g.get(k) is not None},
-                **({'stack': True} if K.get('matte') and stacked(g) else {}),
                 **place(kind, item, face, W, H, logo_corner, any(a < f1 and f0 < b for a, b in low))}
         out = root / gid
         used.add(gid)
         # 2.1.0 (the owner: "remove the #4 ... because this is hook"): "hook": false keeps it out of the cold open
         no_hook = {} if in_hook(g) else {'hook': False}   # 2.1.0: by default list graphics stay out of it
+        if K.get('matte') and 'gap' not in data:        # (split words sit left and right of his head, on one line)
+            if stacked(g):
+                data['stack'] = True
+            if g.get('split'):
+                report.append(f'! graphic {gid}: no room left and right of his head for "split": the words as usual')
         own = g.get('colour')                           # 2.1.0 (the owner: big words in a costume's colour): one graphic
         g_colours = colours                             # in its own colour: the words behind his head, else its accent
         if own:
