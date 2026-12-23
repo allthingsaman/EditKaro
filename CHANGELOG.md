@@ -1,6 +1,19 @@
 # Changelog
 
 ## Next (on `develop`)
+- **A stopwatch for every edit, and a list of what runs on the graphics card** (EK-016 phase 1). The owner: "we are going
+  to use graphic card at all the places where it can be used, because we want to optimize the time duration for the
+  edit". First the measuring, so each later gain can be proved:
+  - `python run.py timing <project>`: every step of the edit with its minutes, how often it ran, and whether it used the card
+    or the processor (`--all`: every single run). Under the table: the time in steps, what running side by side saved, the
+    time a page waited for answers, the time between the steps, breaks. `run.py` writes it by itself, one line a command, to
+    `output/<project>/timing.jsonl` (the command and the names of its options, never what was typed); edits made before have none.
+  - `python run.py gpu`: every model and every video job with "card" or "processor", and why when it is the processor (9 of
+    25 on the card today), then the speech test as before. `gpu tiny` or another model: the speech test alone.
+  - `editkaro/card.py`: the one place where a step asks for the card (a model's session, ffmpeg's arguments, "is the card
+    free"), ready for the next phases; DirectML on Windows, CUDA on Linux, else the processor. Every step runs where it ran
+    before: on a minute of a real recording the old and the new code gave the same cut, gestures, blur stills and picture
+    fingerprints, to the bit. Tests: `tests/test_card.py`, `tests/test_timing.py`.
 - **The opening as a teaser** (the owner, after his first film review in Resolve: "you could add something like coming up
   or preview text and use black and white template for that ... so it looks like that it is just a teaser for what is
   coming after the beep"). `cut.json`'s opening may have `"look": {"style": "bw", "label": "COMING UP"}`: the hook lines

@@ -1625,3 +1625,15 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   needs its own matching libraries and only runs on NVIDIA cards; DirectML was already there for the blur.
 - Never ask for the card by number: number 0 was the small AMD one inside the processor, which fails on this model.
 - The text reader on the card: 0.046 s a picture instead of 0.069, the same words on 102 of 102 frames.
+
+## The graphics card everywhere: which way (2026-12-23, EK-016 step 0)
+- **DirectML stays, for now.** Microsoft still supports it, but new work goes into Windows ML
+  ([Microsoft](https://learn.microsoft.com/windows/ai/directml)); its Python package is still 1.24.4 (PyPI).
+- **NVIDIA's own part (TensorRT for RTX) is the thing to try next.** NVIDIA says it gives over 50 % more than DirectML
+  ([NVIDIA](https://developer.nvidia.com/blog/deploy-ai-models-faster-with-windows-ml-on-rtx-pcs)); not measured here yet. It needs an
+  RTX 30-series card or newer ([requirements](https://nvidia.github.io/TensorRT-RTX-EP-ABI/prerequisites.html)): the owner's RTX
+  3050 is one. It is on PyPI by itself (`onnxruntime-ep-nv-tensorrt-rtx` 0.5.1).
+- **Not through Windows ML's Python package yet:** a user reports that it crashes when this NVIDIA part is chosen, while the same
+  part works with the plain onnxruntime 1.30 ([report](https://github.com/microsoft/WindowsML/issues/22)).
+- The 8-bit models (the search by meaning, the picture model's text half) don't suit DirectML (see the section above): they
+  need a full or half-precision file on the card, or stay on the processor.

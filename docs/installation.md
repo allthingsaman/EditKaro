@@ -257,6 +257,7 @@ EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/ke
 ```bash
 python run.py test --full          # EditKaro's own tests: a tiny drawn video, start to end (about a minute)
 python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model on it
+python run.py gpu                  # what runs on the graphics card here, what doesn't, and why
 ```
 
 ## Where things are kept

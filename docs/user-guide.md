@@ -257,6 +257,7 @@ Video work is heavy. These habits avoid a full disk and crashes:
 | "Your disk is nearly full" | say "what would a clean-up delete?" for this or an older project; empty the Trash |
 | The laptop froze or Chrome crashed during a step | close heavy apps and tell Claude "continue": it picks up where it stopped |
 | Claude says the GPU can't be used | it still works, slower. Ask Claude to run `python run.py gpu` (`python3` on Linux and Mac) and follow what it says |
+| An edit takes too long | ask Claude "where did the time go?" (`python run.py timing <project>`): every step with its minutes |
 | A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line |
 | Resolve plays slowly | [resolve.md](resolve.md), section 9 (lower the playback resolution) |
 | You pressed Ctrl+Z too often in Resolve | Edit → History → Open History Window, click the bottom line (only while Resolve is open); or click the EditKaro button again |
