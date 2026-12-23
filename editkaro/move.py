@@ -137,11 +137,20 @@ def mover(old, new):
     return where
 
 
-def move_words(words, where):
+def move_words(words, where, new):
+    """The words at their new times. EK-020: a word a split went through (a part cut inside a sentence) stays inside its
+    own part: its head reached into the file before it, whose last quarter second then looked like speech and stayed in
+    the edit as a flash. What was taken off ("off": [head, tail]) comes back with the next move or its undo."""
     out = []
     for w in words:
-        j, d = where((w['s'] + w['e']) / 2, w.get('part'))
-        out.append({**w, 's': round(w['s'] + d, 3), 'e': round(w['e'] + d, 3), 'part': j})
+        w = dict(w)
+        head, tail = w.pop('off', (0.0, 0.0))
+        s, e = w['s'] - head, w['e'] + tail
+        j, d = where((s + e) / 2, w.get('part'))
+        s, e = round(s + d, 3), round(e + d, 3)
+        a, b = round(new[j]['offset'], 3), round(new[j]['offset'] + new[j]['duration'], 3)
+        off = [round(max(0.0, a - s), 3), round(max(0.0, e - b), 3)]
+        out.append({**w, 's': max(s, a), 'e': min(e, b), 'part': j, **({'off': off} if any(off) else {})})
     out.sort(key=lambda w: (w['s'], w['e']))
     return out
 
@@ -199,7 +208,7 @@ def reorder(pdir, project, new, note):
     if covered(old) != covered(new):
         die('the new order does not hold exactly the same stretches of your files (please tell Claude)')
     where = mover(old, new)
-    words = move_words(load_json(pdir / 'transcript' / 'words.json') or [], where)
+    words = move_words(load_json(pdir / 'transcript' / 'words.json') or [], where, new)
     sounds = load_json(pdir / 'sounds.json')
     move_audio(pdir, old, new)
     project.setdefault('recorded_order', [dict(s) for s in old])

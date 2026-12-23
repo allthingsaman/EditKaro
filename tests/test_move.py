@@ -131,6 +131,33 @@ class Move(unittest.TestCase):
             self.assertAlmostEqual(int(x[int(31.85 * SR)]), 10185, delta=2)
             self.assertAlmostEqual(load(pdir, 'sounds.json')['clap'][0][0], 32.0, places=3)
 
+    def test_a_part_split_inside_a_word_leaves_no_tiny_piece(self):
+        """EK-020: a part split inside a sentence (0.1 s into "bahut") left the end of the file before it, 0.25 s with no
+        word of its own, as a flash between two cuts: the word after the join began before its own part."""
+        with tempfile.TemporaryDirectory() as d:
+            pdir = make_project(d)
+            project = load(pdir, 'project.json')
+            before = load(pdir, 'transcript/words.json')
+            segs = move.split([{**s, 'file_duration': s['duration']} for s in project['sources']], 5.92)
+            new = move.with_offsets([segs[0], segs[2], segs[1]])                 # A to "point", B, A from "bahut"
+            move.reorder(pdir, project, new, {'what': 'a split inside L2', 'at': 'now'})
+            srcs, words = load(pdir, 'project.json')['sources'], load(pdir, 'transcript/words.json')
+            join = srcs[2]['offset']
+            bahut = next(w for w in words if w['w'] == 'bahut')
+            self.assertEqual((bahut['part'], bahut['s'], bahut['e']), (2, round(join, 3), round(join + 0.18, 3)))
+            for w in words:                                                       # every word inside its own part
+                s = srcs[w['part']]
+                self.assertTrue(s['offset'] - 1e-3 <= w['s'] and w['e'] <= s['offset'] + s['duration'] + 1e-3, w)
+            # the whole of B goes: its last quarter second doesn't stay behind
+            goes = [{'range': [srcs[1]['offset'] + 0.5, words[words.index(bahut) - 1]['e']]}]
+            regions = tl.removal_regions(words, goes, 40.0, 0.25, 0.15, max_pause=0.6)
+            pieces = tl.snap_pieces(tl.kept_stretches([[a, b, 'removal'] for a, b, _ in regions], 40.0), srcs, words)
+            self.assertEqual([p['part'] for p in pieces], [0, 2], pieces)
+            back = move.with_offsets(move.merge([dict(s) for s in load(pdir, 'project.json')['recorded_order']]))
+            move.reorder(pdir, load(pdir, 'project.json'), back, None)           # undone: every word as it was
+            self.assertEqual([(w['w'], w['s'], w['e']) for w in load(pdir, 'transcript/words.json')],
+                             [(w['w'], w['s'], w['e']) for w in before])
+
     def test_refuses_a_place_inside_the_lines(self):
         with tempfile.TemporaryDirectory() as d:
             pdir = make_project(d)
