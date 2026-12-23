@@ -452,6 +452,8 @@ def beats(pdir, timeline):
     total = float(timeline['duration'])
     out = []
     co = timeline.get('cold_open')
+    whole = graphic_moments(timeline)                   # (the graphics that may show in the opening)
+    moving = [(v, whole[v.get('id')]) for v in timeline['tracks'].get('V6') or [] if v.get('hook') is not False]
     for t, text, ids in events(pdir, timeline):
         if out and t - out[-1]['t'] <= BEAT_JOIN_S and not {'cold_open', 'tv_break'} & set(out[-1]['ids']) \
                 and 'tv_break' not in ids:
@@ -465,6 +467,8 @@ def beats(pdir, timeline):
             fps = rate(timeline['fps'])                 # 2.1.0: a ring in the hook: when its last photo is on
             lands = [float(Fraction(v['rec_f']) / fps) + 0.15 for v in timeline['tracks'].get('V2') or []
                      if v.get('ring') and hook['t0'] <= float(Fraction(v['rec_f']) / fps) < hook['t1']]
+            at = out[-1]['still_t']                     # EK-020: a graphic that arrives in it: complete
+            lands += [m for v, m in moving if v['rec_f'] / fps <= at < m]
             if lands:
                 out[-1]['still_t'] = round(min(max(lands), float(hook['t1']) - 0.05), 3)
     for k, b in enumerate(out):
@@ -523,6 +527,7 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
     (zoomed) frame of you alone (1.4.0: the critic finds your face under a pop-up). front: the cold open's copy in front
     (2.1.0: a ring there in its own look, "ring_style_cold_open")."""
     from PIL import Image, ImageDraw
+    from . import fit
     fps = rate(timeline['fps'])
     W0, H0 = int(timeline['width']), int(timeline['height'])
     W = STILL_W if W0 >= H0 else STILL_W * 9 // 16      # a vertical video: a narrower still of the same height
@@ -581,6 +586,8 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
             pic = _grab(p, a + 0.4 * (b - a), W)        # (it doesn't play on to the clip's title card)
         else:
             pic = _grab(p, it['src_in'] + (t - float(Fraction(it['rec_f']) / fps)), W)
+            if pic is not None:                         # EK-020: as export makes it: no black bars
+                pic = fit.as_shown(pic, m, it, W, H, Path(pdir) / 'resolve' / 'fit')
         if pic is None:
             continue
         box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
@@ -635,7 +642,7 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
         img.alpha_composite(Image.open(label).convert('RGBA').resize((W, H)))
     for tr in ('V3',) if label else ('V3', 'V4'):
         for it in timeline['tracks'].get(tr) or []:
-            if not covers(it):
+            if not covers(it) or (front and it.get('hook') is False):
                 continue
             path = timeline['media'][it['media']]['path']
             if path not in cache:
@@ -647,6 +654,8 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                 img.alpha_composite(cache[path])
     for it in (timeline['tracks'].get('V5') or []) + (timeline['tracks'].get('V6') or []):
         m = timeline['media'][it['media']]             # 1.1.3: an effect, 2.0.0: a graphic: its picture at this moment
+        if front and it.get('hook') is False:           # EK-020: a list's badge stays out of the opening
+            continue
         if covers(it) and m.get('kind') == 'still':    # (a long graphic's held picture)
             if m['path'] not in cache:
                 try:
@@ -906,10 +915,27 @@ def write_page(pdir, timeline, bs, d, first=False):
     page_paths(pdir, first)[0].write_text(page, encoding='utf-8')
 
 
+def graphic_moments(timeline):
+    """EK-020: {id: the clean second at which a moving graphic is complete}: everything of it has arrived, nothing has
+    started to leave."""
+    from .graphics import KINDS
+    fps = rate(timeline['fps'])
+    spans = {}
+    for it in timeline['tracks'].get('V6') or []:
+        a, b, _ = spans.get(it.get('id'), (it['rec_f'], 0, None))
+        spans[it.get('id')] = (min(a, it['rec_f']), max(b, it['rec_f'] + it['len_f']), it.get('graphic'))
+    out = {}
+    for gid, (a, b, kind) in spans.items():
+        ln = float(Fraction(b - a) / fps)
+        out[gid] = float(Fraction(a) / fps) + min((KINDS.get(kind) or {}).get('full', 1.0), max(0.0, ln - 0.5))
+    return out
+
+
 def still_times(timeline, bs):
     """When each beat's still is taken: a little into the beat; a ring or a pile when its last photo is on; 2.1.0: a
     clip that starts a moment after the beat's first event (a sound just before it): a little into the clip, so the
-    beat shows it (the owner saw his face on the beat of a clip he asked about)."""
+    beat shows it (the owner saw his face on the beat of a clip he asked about). EK-020: a moving graphic when it is
+    complete (while a clip of the same beat is still on)."""
     fps = rate(timeline['fps'])
     v2 = timeline['tracks'].get('V2') or []
     ring_last = {}                                      # a ring or a pile: its still when the last photo is on
@@ -917,11 +943,13 @@ def still_times(timeline, bs):
         if v.get('ring'):
             ring_last[v['ring']] = max(ring_last.get(v['ring'], 0.0), float(Fraction(v['rec_f']) / fps) + 0.15)
     ring_of = {v.get('plan'): ring_last[v['ring']] for v in v2 if v.get('ring')}
-    clip_on = {}
+    clip_on, clip_off = {}, {}
     for v in v2:
         if v.get('plan') and not v.get('ring'):
             clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps)
                                + min(0.4, float(Fraction(v.get('len_f') or 0) / fps) / 2))
+            clip_off.setdefault(v['plan'], float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
+    done = graphic_moments(timeline)
     out = []
     for b in bs:
         span = b['end'] - b['t']
@@ -930,6 +958,10 @@ def still_times(timeline, bs):
             t = max(t, max(ring_of[i] for i in b['ids'] if i in ring_of))
         elif 'still_t' not in b and any(i in clip_on for i in b['ids']):
             t = max(t, min(clip_on[i] for i in b['ids'] if i in clip_on))
+        if 'still_t' not in b and any(i in done for i in b['ids']):
+            whole = max(done[i] for i in b['ids'] if i in done)
+            off = min((clip_off[i] for i in b['ids'] if i in clip_on and clip_off[i] > t), default=None)
+            t = max(t, whole if off is None else min(whole, off - 0.05))
         if t >= float(timeline['duration']):
             t = max(0.0, float(timeline['duration']) - 0.1)
         out.append(t)
@@ -962,6 +994,8 @@ def build(pdir, quiet=False, first=False):
     bs = beats(pdir, timeline)
     if not quiet:
         print(f'-> {len(bs)} beats: drawing a still for each (no render) ...', flush=True)
+    from .fit import measure                            # EK-020: the clips without their black bars, as export makes them
+    measure(timeline, Path(pdir) / 'resolve' / 'fit')
     cache = {}
     for k, (b, t) in enumerate(zip(bs, still_times(timeline, bs)), 1):
         img = still(pdir, timeline, t, cache, front='cold_open' in b['ids'])

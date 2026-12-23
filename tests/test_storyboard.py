@@ -198,6 +198,47 @@ class BeatsStillsAndTheGate(unittest.TestCase):
             tl['markers'] = [{'by': 'broll', 'color': 'purple', 'frame': 400, 'at': 16.0, 'dur': 3.0, 'id': 'P2', 'what': 'x'}]
             self.assertEqual(sb.still(pdir, tl, 17.0).getpixel((320, 20)), (76, 29, 149))   # the card for a missing picture
 
+    def test_a_clip_is_drawn_as_export_will_show_it(self):
+        """EK-020: a trailer's black bars were in the storyboard's (and the critic's) pictures, though export cuts
+        them and puts a blurred copy behind. What is measured is remembered: export doesn't measure it again."""
+        from editkaro import fit
+        with tempfile.TemporaryDirectory() as d:
+            pdir, _, tl = project(d)
+            clip = Path(d) / 'trailer.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x30c060:s=640x200:r=25:d=3',
+                            '-vf', 'pad=640:360:0:80:black,drawbox=560:20:60:20:white:fill', '-c:v', 'libx264',
+                            '-pix_fmt', 'yuv420p', str(clip)], check=True)
+            tl['media']['a1'] = {'path': str(clip), 'kind': 'asset'}
+            tl['tracks']['V2'] = [{'media': 'a1', 'src_in': 0.5, 'src_out': 2.5, 'rec_f': 250, 'len_f': 50, 'plan': 'P1',
+                                   'layout': 'full'}]
+            with mock.patch.object(fit, 'settings', return_value={}):
+                img = sb.still(pdir, tl, 10.5)
+                for at in ((320, 20), (590, 30), (320, 180), (320, 345)):   # the bars and the logo gone: a blur there
+                    r, g, b = img.getpixel(at)
+                    self.assertTrue(g > 100 and g > r + 40, (at, (r, g, b)))
+                with mock.patch.object(fit, '_boxes', side_effect=AssertionError('measured twice')):
+                    sb.still(pdir, tl, 11.0)
+                    self.assertIsNotNone(fit.fit_video(clip, 0.5, 2.5, 640, 360, pdir / 'resolve' / 'fit'))
+            with mock.patch.object(fit, 'settings', return_value={'broll_fit': 'as_is'}):
+                self.assertLess(max(sb.still(pdir, tl, 10.5).getpixel((320, 20))), 30)     # "as it is": its bars too
+
+    def test_a_teaser_line_shows_no_graphic_that_stays_out_of_the_opening(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            pdir, _, tl = project(d)
+            for name, colour in (('out', (255, 0, 0, 255)), ('in', (0, 255, 0, 255))):
+                png = Image.new('RGBA', (640, 360), (0, 0, 0, 0))
+                png.paste(colour, (40, 40, 100, 100) if name == 'out' else (200, 40, 260, 100))
+                png.save(Path(d) / f'{name}.png')
+                tl['media'][name] = {'path': str(Path(d) / f'{name}.png'), 'kind': 'still'}
+            tl['tracks']['V6'] = [{'media': 'out', 'rec_f': 250, 'len_f': 50, 'id': 'G01', 'hook': False},
+                                  {'media': 'in', 'rec_f': 250, 'len_f': 50, 'id': 'G02'}]
+            tl['cold_open'] = {'f0': 250, 'f1': 300, 'len_f': 50, 't0': 10.0, 't1': 12.0, 'lines': ['L2', 'L2'], 'say': 'x'}
+            hook, there = sb.still(pdir, tl, 10.5, front=True), sb.still(pdir, tl, 10.5)
+            self.assertNotEqual(hook.getpixel((60, 60)), (255, 0, 0))        # the list's badge: not in the teaser
+            self.assertEqual(there.getpixel((60, 60)), (255, 0, 0))          # at its own place: yes
+            self.assertEqual(hook.getpixel((230, 60)), (0, 255, 0))          # a graphic that may be in it is
+
     def test_render_waits_for_approval_of_this_edit(self):
         with tempfile.TemporaryDirectory() as d:
             pdir, _, tl = project(d)

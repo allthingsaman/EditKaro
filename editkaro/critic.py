@@ -373,6 +373,8 @@ def draw_tiles(pdir, timeline, tiles, quiet=False):
     cache = {}
     todo = [tl for tl in tiles if not (d / f"{tl['sig']}-{tl['t']:.2f}.jpg").exists()]
     if todo:
+        from .fit import measure                        # EK-020: the clips' black bars, as export cuts them
+        measure(timeline, Path(pdir) / 'resolve' / 'fit')
         still(pdir, timeline, todo[0]['t'], cache)       # the blur map and the overlays: once, before the threads
     if not quiet and todo:
         print(f'-> drawing {len(todo)} picture(s) of the edit (no render) ...', flush=True)

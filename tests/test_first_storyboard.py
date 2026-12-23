@@ -520,6 +520,30 @@ class BeatShowsItsClip(unittest.TestCase):
         self.assertAlmostEqual(t[2], 30.4, places=3)    # a clip at the beat's start: as before
         self.assertAlmostEqual(t[3], 40.4, places=3)
 
+    def test_a_moving_graphic_is_shown_when_it_is_complete(self):
+        """EK-020: a rating's still was taken 0.4 s into it, while its number was still counting up."""
+        from editkaro import graphics
+        for kind, K in graphics.KINDS.items():          # arrived before the shortest one starts to leave
+            self.assertLessEqual(K['full'], (K['dur'] if K.get('held') else K['range'][0]) - 0.5, kind)
+
+        def g(gid, kind, at, ln, **more):
+            return {'id': gid, 'graphic': kind, 'kind': 'graphic', 'rec_f': round(at * 25), 'len_f': round(ln * 25), **more}
+        tl = {'fps': '25', 'duration': 100.0, 'tracks': {
+            'V2': [{'plan': 'P1', 'rec_f': 250, 'len_f': 100}, {'plan': 'P2', 'rec_f': 1000, 'len_f': 25}],
+            'V6': [g('G01', 'stat', 10.2, 3.2), g('G02', 'title', 20.0, 3.6), g('G03', 'topic', 30.0, 0.72),
+                   g('G03', 'topic', 30.72, 20.0), g('G04', 'rank', 40.0, 2.52)]}}
+        bs = [{'t': 10.0, 'end': 14.0, 'ids': ['P1', 'G01']}, {'t': 20.0, 'end': 20.9, 'ids': ['G02']},
+              {'t': 30.0, 'end': 33.0, 'ids': ['G03']}, {'t': 40.0, 'end': 43.0, 'ids': ['P2', 'G04']},
+              {'t': 50.0, 'end': 53.0, 'ids': ['Z1']}]
+        t = sb.still_times(tl, bs)
+        full = {k: K['full'] for k, K in graphics.KINDS.items()}
+        self.assertGreaterEqual(full['stat'], 1.5)                          # its number has counted up by then
+        self.assertAlmostEqual(t[0], 10.2 + full['stat'], places=3)         # over its clip (10-14 s)
+        self.assertAlmostEqual(t[1], 20.0 + full['title'], places=3)        # complete, though the next beat has begun
+        self.assertAlmostEqual(t[2], 30.0 + full['topic'], places=3)        # a long tag: its held picture
+        self.assertTrue(40.4 <= t[3] < 41.0, t[3])                          # a 1 s clip in the beat: still on
+        self.assertAlmostEqual(t[4], 50.4, places=3)
+
 
 if __name__ == '__main__':
     unittest.main()

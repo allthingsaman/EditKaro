@@ -13,16 +13,18 @@ import math
 import re
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
 
-from .common import rate, settings
+from .common import load_json, rate, save_json, settings
 
 SAME_SHAPE = 1.03          # a picture within 3 % of the frame's shape fills it as it is
 BAR_SHARE = 0.97           # black bars: the real picture is less than 97 % of the width or the height
 MIN_PICTURE = 0.40         # a "picture" smaller than 40 % of the frame is a dark scene, not bars
 BLACK = 24                 # a pixel up to this bright is black
+BOX_VERSION = 1            # of the way the bars are measured (boxes.json: another one = measured again)
 BLUR = 'boxblur=20:2'      # the same blur as the saved preview's
 DARKER = 'eq=brightness=-0.06'
 OUT_LONG_SIDE = 1920       # the files are 1080p (the B-roll itself is at most 1080p); Resolve scales them up
@@ -51,8 +53,8 @@ def _between_bars(lit):
 
 
 def _boxes(path, a=None, b=None):
-    """(the box from the first bright spot to the last, the box between the bars): the same unless something lit sits
-    in a bar. (None, None) if unknown."""
+    """(the box from the first bright spot to the last, the box between the bars, the picture's (width, height)): the
+    two boxes are the same unless something lit sits in a bar. (None, None, None) if unknown."""
     cmd = ['ffmpeg', '-v', 'info', '-hide_banner', '-nostats']
     if a is not None:
         cmd += ['-ss', f'{max(0.0, a):.3f}']
@@ -74,23 +76,84 @@ def _boxes(path, a=None, b=None):
         said.seek(0)
         found = re.findall(r'crop=(\d+):(\d+):(\d+):(\d+)', said.read().decode('utf-8', 'replace'))
     if not found:
-        return None, None
+        return None, None, None
     w, h, x, y = (int(v) for v in found[-1])
     x0, y0, x1, y1 = x, y, x + w, y + h
+    size = None
     if peak is not None:
+        size = (peak.shape[1], peak.shape[0])
         lit = peak > BLACK
         rows, cols = _between_bars(lit.mean(axis=1)), _between_bars(lit.mean(axis=0))
         if rows and (rows[0] - y0 > 3 or y1 - rows[1] > 3):     # (a few pixels are the edge's own softness)
             y0, y1 = max(y0, (rows[0] + 1) // 2 * 2), min(y1, rows[1] // 2 * 2)
         if cols and (cols[0] - x0 > 3 or x1 - cols[1] > 3):
             x0, x1 = max(x0, (cols[0] + 1) // 2 * 2), min(x1, cols[1] // 2 * 2)
-    return (x, y, w, h), (x0, y0, x1 - x0, y1 - y0)
+    return (x, y, w, h), (x0, y0, x1 - x0, y1 - y0), size
 
 
 def picture_box(path, a=None, b=None):
     """(x, y, w, h) of the real picture inside a video (black bars left out, also with a logo in them), measured over
     [a, b]; None if unknown."""
     return _boxes(path, a, b)[1]
+
+
+_LOCK = threading.Lock()
+
+
+def boxes(path, a, b, folder):
+    """EK-020: _boxes, measured once for a clip's seconds and remembered (folder/boxes.json): the critic, the storyboard
+    and export ask for the same clips (about a second each)."""
+    st = Path(path).stat()
+    key = f'{BOX_VERSION}|{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}|{a:.3f}|{b:.3f}'
+    f = Path(folder) / 'boxes.json'
+    with _LOCK:
+        got = (load_json(f, {}) or {}).get(key)
+    if got is None:
+        got = _boxes(path, a, b)
+        with _LOCK:
+            known = load_json(f, {}) or {}
+            known[key] = got
+            save_json(f, known)
+    return tuple(tuple(v) if v else None for v in got)
+
+
+def bars_cut(box, iw, ih):
+    """The box to cut a clip down to, or None: it has no bars, or it is a dark scene."""
+    if box and iw and ih and (box[2] < BAR_SHARE * iw or box[3] < BAR_SHARE * ih) and box[2] * box[3] >= MIN_PICTURE * iw * ih:
+        return box
+    return None
+
+
+def measure(timeline, folder, workers=4):
+    """EK-020: the bars of every clip on V2, several at a time, before the storyboard's stills ask one by one."""
+    from concurrent.futures import ThreadPoolExecutor
+    todo = []
+    for it in timeline['tracks'].get('V2') or []:
+        p = Path((timeline['media'].get(it['media']) or {}).get('path') or '')
+        if not it.get('ring') and it.get('src_out') and p.is_file() and p.suffix.lower() not in PICTURE_EXT:
+            todo.append((p, float(it['src_in']), float(it['src_out'])))
+    if todo and mode() != 'as_is':
+        with ThreadPoolExecutor(workers) as ex:
+            list(ex.map(lambda x: boxes(*x, folder), todo))
+
+
+def as_shown(pic, m, it, W, H, folder):
+    """EK-020: one frame (a Pillow picture) of a clip on V2 as export makes the clip: its black bars cut away, and with
+    settings "broll_fit": "fill" cropped to fill the W x H frame. The storyboard's and the critic's stills."""
+    from PIL import ImageOps
+    how = mode()
+    if how == 'as_is' or not it.get('src_out'):
+        return pic
+    _, box, size = boxes(m['path'], float(it['src_in']), float(it['src_out']), folder)
+    cut = bars_cut(box, *size) if size else None
+    if cut:
+        kx, ky = pic.width / size[0], pic.height / size[1]
+        x, y, w, h = cut                                # (a pixel inside: the still is smaller, its edge is soft)
+        pic = pic.crop((math.ceil(x * kx) + (x > 0), math.ceil(y * ky) + (y > 0),
+                        math.floor((x + w) * kx) - (x + w < size[0]), math.floor((y + h) * ky) - (y + h < size[1])))
+    if how == 'fill' and it.get('layout', 'full') == 'full':
+        pic = ImageOps.fit(pic, (W, H))
+    return pic
 
 
 def size_of(path):
@@ -120,7 +183,7 @@ def out_size(W, H):
 def chain(how, ow, oh, box=None, iw=None, ih=None):
     """The ffmpeg filter: the bars cut away, then the whole picture over a blurred copy ('blur') or cropped to fill."""
     pre = ''
-    if box and iw and ih and (box[2] < BAR_SHARE * iw or box[3] < BAR_SHARE * ih) and box[2] * box[3] >= MIN_PICTURE * iw * ih:
+    if bars_cut(box, iw, ih):
         x, y, w, h = box
         pre = f'crop={w}:{h}:{x}:{y},'
     if how == 'fill':
@@ -134,7 +197,7 @@ def fit_video(src, a, b, W, H, folder, how='blur', fps=None):
     iw_ih = size_of(src)
     if not iw_ih:
         return None
-    was, box = _boxes(src, a, b)
+    was, box, _ = boxes(src, a, b, folder)
     if not needs_fit(iw_ih[0], iw_ih[1], box, W, H):
         return None
     ow, oh = out_size(W, H)
@@ -181,12 +244,10 @@ def crop_bars(src, a, b, folder, fps=None):
     """A clip in a box (beside your face, in a corner): only the black bars baked into its picture cut away (a box needs
     no blurred background). -> (file, width, height) or None when it has no bars."""
     iw_ih = size_of(src)
-    box = picture_box(src, a, b)
-    if not iw_ih or not box:
+    box = bars_cut(boxes(src, a, b, folder)[1], *iw_ih) if iw_ih else None
+    if not box:
         return None
     x, y, w, h = box
-    if not ((w < BAR_SHARE * iw_ih[0] or h < BAR_SHARE * iw_ih[1]) and w * h >= MIN_PICTURE * iw_ih[0] * iw_ih[1]):
-        return None
     key = hashlib.sha1(f'{Path(src).resolve()}|{a:.3f}|{b:.3f}|crop|{box}'.encode('utf-8')).hexdigest()[:12]
     out = Path(folder) / f'fit-{key}.mp4'
     if not (out.exists() and out.stat().st_size > 0):
