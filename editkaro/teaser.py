@@ -144,7 +144,7 @@ def with_look(timeline, folder, enc_args=None):
         return timeline, 0
     if enc_args is None:
         from .render import video_encoder
-        enc_args = video_encoder('auto', int(timeline['height']))[0]
+        enc_args = video_encoder('auto', int(timeline['height']), 'teaser')[0]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     tl = copy.deepcopy(timeline)

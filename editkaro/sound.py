@@ -21,6 +21,7 @@ import os
 import time
 import urllib.request
 
+from . import card as hw
 from .common import CACHE, die, fmt_ts, load_json, project_dir, save_json
 
 SOUNDS_V = 1
@@ -112,6 +113,7 @@ def scan(wav, quiet=False):
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
     yam = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
+    hw.used('sounds', False)
     times, score = [], {k: [] for k in ('clap', 'cough', 'laughter', 'music')}
     noise = {k: [] for k in CLASSES['noise']}
     for t0, x in blocks(wav):
@@ -149,6 +151,7 @@ def class_scores(wav, kinds):
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
     yam = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
+    hw.used('sounds', False)
     times, score = [], {k: [] for k in kinds}
     for t0, x in blocks(wav):
         if len(x) < int(YAMNET_WIN * SR):

@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import card as hw
 from .common import ROOT, die, fmt_ts, load_json, save_json, settings
 
 STYLES = ROOT / 'styles'
@@ -310,6 +311,7 @@ def _split_here(wd, quiet=False):
         for a in range(0, len(x), step):
             lo, hi = max(0, a - ov), min(len(x), a + step + ov)
             sf.write(str(tmp), x[lo:hi], sr)
+            hw.used('voice-split', False)
             out = demucs_onnx.separate(str(tmp), model='htdemucs', stems=['vocals'], providers='cpu',
                                        progress=False, cache_dir=str(MODELS_DIR / 'demucs'))
             piece = out['vocals']

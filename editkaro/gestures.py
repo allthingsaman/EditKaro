@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import card as hw
 from .common import load_json, project_dir, save_json
 
 GESTURES_V = 1
@@ -411,7 +412,6 @@ def _still(run, step):
 def frames(path, a, b, fps=SAMPLE_FPS):
     """(file second, BGR frame) from a to b seconds of a file, fps a second, GRAB_H high (decoded on the NVIDIA card
     where it can be)."""
-    from .bgblur import hwaccel
     from .common import probe
     try:
         info = probe(str(path))
@@ -420,7 +420,8 @@ def frames(path, a, b, fps=SAMPLE_FPS):
         return
     k = min(1.0, GRAB_H / H)
     w, h = int(W * k) // 2 * 2, int(H * k) // 2 * 2
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hwaccel(path), '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(path),
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hw.ffmpeg_args('recording', path)['read'], '-ss', f'{a:.3f}',
+                          '-t', f'{b - a:.3f}', '-i', str(path),
                           '-an', '-vf', f'fps={fps},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size, n = w * h * 3, 0

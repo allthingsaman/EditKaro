@@ -507,13 +507,27 @@ def within(child, parent, windows=None):
     return c.startswith(p + '/')
 
 
+def clock(**fact):
+    """EK-016, the stopwatch: one fact about this command (its project, a model on the card ...) for run.py, which
+    writes the command's line in output/<project>/timing.jsonl when it ends. Nothing outside run.py; never an error."""
+    path = os.environ.get('EDITKARO_CLOCK')
+    if path:
+        try:
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(fact, ensure_ascii=False) + '\n')
+        except OSError:
+            pass
+
+
 def project_dir(name_or_path):
     """Accepts a project folder name (inside output/) or a path."""
     p = Path(name_or_path)
     if p.is_dir() and (p / 'project.json').exists():
+        clock(project=str(p.resolve()))
         return p.resolve()
     q = OUTPUT / name_or_path
     if (q / 'project.json').exists():
+        clock(project=str(q.resolve()))
         return q
     die(f'project not found: {name_or_path}  (look inside {OUTPUT})')
 

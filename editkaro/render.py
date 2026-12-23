@@ -30,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import card as hw
 from .common import die, ffmpeg, fmt_ts, load_json, project_dir, rate, settings
 
 CHUNK_S = 150.0          # source seconds one ffmpeg run reads at most (decoding is the cost, memory stays small)
@@ -47,17 +48,15 @@ NVENC = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-c
 _ENCODER = {}
 
 
-def video_encoder(want='auto', height=1080):
-    """(ffmpeg arguments, name): auto = the NVIDIA encoder if a test encode works, else libx264."""
+def video_encoder(want='auto', height=1080, job='save-video'):
+    """(ffmpeg arguments, name): auto = the NVIDIA encoder if a test encode works, else libx264. job: which video job of
+    card.py (JOBS; the stopwatch)."""
     want = str(os.environ.get('EDITKARO_ENCODER') or want or 'auto').lower()
     if want not in _ENCODER:
-        ok = False
-        if want in ('auto', 'nvenc'):
-            r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=30:d=0.2',
-                                '-c:v', 'h264_nvenc', '-f', 'null', '-'], capture_output=True)
-            ok = r.returncode == 0
+        ok = want in ('auto', 'nvenc') and hw.writes('h264_nvenc')
         _ENCODER[want] = (NVENC, 'h264_nvenc') if ok else (X264, 'libx264')
     args, name = _ENCODER[want]
+    hw.used(job, name == 'h264_nvenc')
     if name == 'libx264' and height > 1200:
         args = [a if a != 'medium' else 'fast' for a in args]     # 4K on the processor: a faster preset
     return args, name

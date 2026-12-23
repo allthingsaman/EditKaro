@@ -264,7 +264,7 @@ def make_upload(pdir, export, info=None, quiet=False):
         if copy_picture:
             vargs = ['-c:v', 'copy']
         else:
-            enc, name = video_encoder('auto', h)
+            enc, name = video_encoder('auto', h, 'upload-video')
             gop = str(max(1, int(round(fps / 2))))             # YouTube: a closed GOP of half the frame rate
             rate = ['-maxrate', f'{cap}M', '-bufsize', f'{2 * cap}M']
             if name == 'h264_nvenc':

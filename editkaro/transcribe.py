@@ -24,7 +24,7 @@ import re
 import subprocess
 import time
 
-from . import gpu
+from . import card as hw, gpu
 from .models import is_network_error, model_path, network_help
 from .common import (die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
                      save_json, settings, update_project)
@@ -125,6 +125,7 @@ def detect_language(audio):
     from faster_whisper import WhisperModel
     from faster_whisper.audio import pad_or_trim
     from faster_whisper.vad import collect_chunks, get_speech_timestamps
+    hw.used('language', False)
     model = WhisperModel(model_path('base'), device='cpu', compute_type='int8')
     if len(audio) > LONG_S * SR:        # long audio: listen to 4 stretches of 2.5 min, not to all of it
         step, n = len(audio) // 4, 150 * SR
@@ -711,6 +712,7 @@ def _transcribe_once(audio, model_name, lang, device, compute, beam):
           f'the first run also downloads the model) ...', flush=True)
     model = WhisperModel(model_path(model_name), device=device, compute_type=compute,
                          cpu_threads=max(1, (os.cpu_count() or 4) - 1))
+    hw.used('speech', device == 'cuda')
     language = 'hi' if hindi else lang
     beam_size = beam or (5 if hindi or device == 'cuda' else 1)
     pipe = None if hindi else BatchedInferencePipeline(model=model)

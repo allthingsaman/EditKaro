@@ -1,4 +1,5 @@
-"""2.1.2: the picture model and the text reader on the graphics card. No card is needed here: fakes stand in."""
+"""2.1.2: the picture model and the text reader on the graphics card; EK-016 phase 1: card.py, where every step asks for
+the card, and its list (`python run.py gpu`). No card is needed here: fakes stand in."""
 import os
 import sys
 import tempfile
@@ -9,7 +10,7 @@ from unittest import mock
 
 import numpy as np
 
-from editkaro import bgblur, moments, vision
+from editkaro import bgblur, card, gpu, moments, render, vision
 
 
 class FakeSession:
@@ -148,6 +149,138 @@ class OldPrints(unittest.TestCase):
         self.video.unlink()
         fp, n = self.study(vision.FULL)
         self.assertEqual((n, fp['model']), (0, vision.SMALL))
+
+
+def fake_ort(have, fails=(), got=None):
+    """An onnxruntime with these parts; a model on one of `fails` raises. Its sessions remember their providers."""
+    class Sess:
+        def __init__(self, path, options=None, providers=None):
+            if providers[0] in fails:
+                raise RuntimeError('out of memory')
+            self.options, self.providers = options, providers
+
+        def get_providers(self):
+            return got or self.providers
+    return types.SimpleNamespace(get_available_providers=lambda: list(have), InferenceSession=Sess,
+                                 SessionOptions=types.SimpleNamespace, ExecutionMode=types.SimpleNamespace(ORT_SEQUENTIAL=1))
+
+
+DML, CUDA, CPU = 'DmlExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider'
+BUSY = {'name': 'Card', 'driver': '1', 'total_mb': 4096, 'used_mb': 2900, 'busy': 80}
+QUIET = {**BUSY, 'used_mb': 100, 'busy': 0}
+
+
+class OnePlaceForTheCard(unittest.TestCase):
+    """EK-016 phase 1: card.session and card.ffmpeg_args."""
+
+    def setUp(self):
+        for p in (mock.patch.object(card, '_USED', set()), mock.patch.object(card, '_READS', {}),
+                  mock.patch.object(card, '_WRITES', {})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def session(self, ort, now=QUIET, system='nt', **kw):
+        with mock.patch.dict(sys.modules, {'onnxruntime': ort}), mock.patch.object(card, 'state', return_value=now), \
+                mock.patch.object(card, 'os', types.SimpleNamespace(name=system, environ=os.environ)), \
+                mock.patch.object(card, 'sys', types.SimpleNamespace(platform='win32' if system == 'nt' else 'linux')), \
+                mock.patch.object(bgblur, 'gpu_ready', return_value=True) as add_on, \
+                mock.patch.object(gpu, 'enable_nvidia_libs') as libs, mock.patch.object(card, 'clock') as clock, \
+                mock.patch('builtins.print'):
+            s = card.session('m.onnx', 'voice', **kw)
+        self.assertEqual((add_on.called, libs.called), (system == 'nt', system != 'nt') if s.on_gpu else (add_on.called, libs.called))
+        self.noted = clock.call_args.kwargs
+        return s
+
+    def test_directml_on_windows_cuda_on_linux(self):
+        s = self.session(fake_ort([DML, CPU]))
+        self.assertEqual((s.on_gpu, s.providers), (True, [DML, CPU]))
+        self.assertFalse(s.options.enable_mem_pattern)                           # DirectML's own requirement
+        self.assertEqual(self.noted, {'card': 'voice'})
+        card._USED.clear()
+        s = self.session(fake_ort([CUDA, CPU]), system='posix')
+        self.assertEqual((s.on_gpu, s.providers), (True, [CUDA, CPU]))
+
+    def test_the_processor_when_the_card_is_not_wanted_busy_missing_or_failing(self):
+        both = fake_ort([DML, CPU])
+        for ort, now, kw in ((both, QUIET, {'want_card': False}), (both, BUSY, {}), (fake_ort([CPU]), QUIET, {}),
+                             (fake_ort([DML, CPU], fails=[DML]), QUIET, {}),
+                             (fake_ort([DML, CPU], got=[CPU]), QUIET, {}),       # onnxruntime left the card by itself
+                             (both, QUIET, {'trial': lambda s: False})):         # too slow there
+            card._USED.clear()
+            s = self.session(ort, now, options=lambda o: 'the processor options', **kw)
+            self.assertEqual((s.on_gpu, s.providers, s.options), (False, [CPU], 'the processor options'))
+            self.assertEqual(self.noted, {'processor': 'voice'})
+        card._USED.clear()
+        self.assertTrue(self.session(both, BUSY, if_free=False).on_gpu)          # the steps that never asked: as before
+
+    def test_is_the_card_free(self):
+        self.assertTrue(card.free(QUIET))
+        self.assertFalse(card.free(BUSY))
+        with mock.patch.object(card.subprocess, 'run', side_effect=FileNotFoundError):    # no NVIDIA card: nothing to ask
+            self.assertIsNone(card.state())
+            self.assertTrue(card.free())
+        said = types.SimpleNamespace(stdout='NVIDIA Card, 610.60, 4096, 2900, [N/A]\n')
+        with mock.patch.object(card.subprocess, 'run', return_value=said):
+            self.assertEqual(card.state(), {'name': 'NVIDIA Card', 'driver': '610.60', 'total_mb': 4096, 'used_mb': 2900, 'busy': 0})
+
+    def test_a_video_job_reads_and_writes_on_the_card_only_where_it_can(self):
+        def ffmpeg(works):
+            return mock.patch.object(card.subprocess, 'run', return_value=types.SimpleNamespace(returncode=0 if works else 1, stderr=b''))
+        with ffmpeg(True) as run:
+            self.assertEqual(card.ffmpeg_args('blur-video', 'a.mp4'), {'read': ['-hwaccel', 'cuda'], 'write': 'hevc_nvenc'})
+            self.assertEqual(card.ffmpeg_args('recording', 'a.mp4'), {'read': ['-hwaccel', 'cuda'], 'write': None})
+            self.assertEqual(card.ffmpeg_args('fit', 'a.mp4'), {'read': [], 'write': None})      # not moved yet
+            self.assertEqual(run.call_count, 2)                                  # tried once a file and an encoder
+        card._READS.clear()
+        card._WRITES.clear()
+        with ffmpeg(False):
+            self.assertEqual(card.ffmpeg_args('blur-video', 'a.mp4'), {'read': [], 'write': None})
+            with mock.patch.object(render, '_ENCODER', {}), mock.patch.dict(os.environ, {'EDITKARO_ENCODER': ''}):
+                self.assertEqual(render.video_encoder('auto')[1], 'libx264')
+
+
+class TheList(unittest.TestCase):
+    """`python run.py gpu`: every model and video job, "card" or "processor", and why."""
+
+    def rows(self, cfg=None, tried=lambda key: True, cuda=True, works=True, system='nt', installed=True):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        if installed:
+            dll = Path(folder.name) / 'onnxruntime' / 'capi' / 'DirectML.dll'
+            dll.parent.mkdir(parents=True)
+            dll.touch()
+        with mock.patch.object(card, 'os', types.SimpleNamespace(name=system, environ={})), \
+                mock.patch.object(bgblur, 'GPU_DIR', Path(folder.name)), \
+                mock.patch.object(gpu, 'cuda_device_count', return_value=int(cuda)), \
+                mock.patch.object(card, 'writes', return_value=works), mock.patch.object(card, 'reads_at_all', return_value=works):
+            return {key: (on, why) for _, key, on, why in card.listing(cfg or {}, tried)}
+
+    def test_every_model_and_job_and_a_reason_for_every_processor(self):
+        for kw in ({}, {'cuda': False, 'works': False, 'installed': False}, {'system': 'posix'}, {'tried': lambda key: False}):
+            rows = self.rows(**kw)
+            self.assertEqual(set(rows), set(card.MODELS) | set(card.JOBS))
+            self.assertEqual([k for k, (on, why) in rows.items() if not on and not why], [], kw)
+
+    def test_the_card_and_the_ways_back(self):
+        rows = self.rows()
+        self.assertEqual([k for k, (on, _) in rows.items() if on],
+                         ['speech', 'pictures', 'words', 'outline', 'blur-video', 'recording', 'save-video', 'upload-video', 'teaser'])
+        rows = self.rows({'vision_gpu': False, 'device': 'cpu', 'encoder': 'x264'})
+        self.assertEqual(rows['pictures'], (False, 'settings "vision_gpu" is false'))
+        self.assertEqual(rows['speech'], (False, 'settings "device" is "cpu"'))
+        self.assertEqual(rows['save-video'], (False, 'settings "encoder" is "x264"'))
+        self.assertTrue(rows['outline'][0])
+        self.assertIn('not tried yet', self.rows(tried=lambda key: None)['pictures'][1])        # its file isn't here: said
+        self.assertIn('installs it', self.rows(installed=False)['pictures'][1])                 # the list installs nothing
+
+    def test_every_job_and_model_the_code_names_is_on_the_list(self):
+        import re
+        known = set(card.MODELS) | set(card.JOBS)
+        for f in Path(card.__file__).parent.glob('*.py'):
+            for key in re.findall(r"hw\.(?:used|ffmpeg_args)\('([a-z0-9-]+)'", f.read_text(encoding='utf-8')):
+                self.assertIn(key, known, f.name)
+        for key in ('siglip-text', 'palm', 'hand', 'expressions'):                               # vision._session's names
+            self.assertIn(key, known)
 
 
 if __name__ == '__main__':

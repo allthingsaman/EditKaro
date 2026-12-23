@@ -16,6 +16,7 @@ import subprocess
 
 import numpy as np
 
+from . import card as hw
 from .common import fmt_ts, part_zero
 
 MIN_GAP = 2.0          # a pause this long (seconds) is looked at (a shorter one is a breath or a nod)
@@ -43,7 +44,6 @@ def source_at(sources, t):
 def grab(path, a, b):
     """(file second, BGR frame) from a to b seconds of a file, FPS a second, GRAB_W wide (decoded on the NVIDIA card
     where it can be). One ffmpeg call for the stretch."""
-    from .bgblur import hwaccel
     from .common import probe
     try:
         info = probe(str(path))
@@ -52,7 +52,8 @@ def grab(path, a, b):
         return
     w = GRAB_W // 2 * 2
     h = max(2, int(round(H * w / W / 2)) * 2)
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hwaccel(path), '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(path),
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hw.ffmpeg_args('recording', path)['read'], '-ss', f'{a:.3f}',
+                          '-t', f'{b - a:.3f}', '-i', str(path),
                           '-an', '-vf', f'fps={FPS},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size, n = w * h * 3, 0

@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import card as hw
 from .common import CACHE, die, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, save_json, settings, update_project
 
 MODEL = 'rvm_resnet50_fp32'
@@ -135,21 +136,7 @@ def session(gpu=None):
     """The model, on the graphics card when it can (else the processor). gpu None = as settings say."""
     if gpu is None:
         gpu = gpu_wanted() and gpu_ready()
-    import onnxruntime as ort
-    model = str(model_file())
-    if gpu and 'DmlExecutionProvider' in ort.get_available_providers():
-        so = ort.SessionOptions()
-        so.enable_mem_pattern = False                    # DirectML's own requirements
-        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        try:
-            s = ort.InferenceSession(model, so, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
-            s.on_gpu = True
-            return s
-        except Exception as e:                           # an old driver, no card: the processor
-            print(f'   ! the graphics card could not run the model ({type(e).__name__}): the processor does it', flush=True)
-    s = ort.InferenceSession(model, providers=['CPUExecutionProvider'])
-    s.on_gpu = False
-    return s
+    return hw.session(model_file(), 'outline', gpu, if_free=False)
 
 
 class Matte:
@@ -269,30 +256,12 @@ def work_size(src_w, src_h):
     return WORK_W, int(round(WORK_W * src_h / src_w / 2)) * 2
 
 
-def hwaccel(src):
-    """['-hwaccel', 'cuda'] when ffmpeg decodes this recording on the NVIDIA card (saves the processor for the model)."""
-    if str(src) not in _HW:
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-hwaccel', 'cuda', '-i', str(src), '-frames:v', '2', '-f', 'null', '-'],
-                           capture_output=True)
-        _HW[str(src)] = ['-hwaccel', 'cuda'] if r.returncode == 0 and not r.stderr.strip() else []
-    return _HW[str(src)]
-
-
-_HW = {}
-_NVENC = None
-
-
 def encoder(codec_args=None):
     """The copy's picture format: the edit copies' (where Resolve needs edit copies), else H.265 on the NVIDIA encoder
     (else H.264 on the processor)."""
-    global _NVENC
     if codec_args:
         return list(codec_args)
-    if _NVENC is None:
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=256x144:d=0.1', '-c:v', 'hevc_nvenc',
-                            '-f', 'null', '-'], capture_output=True)
-        _NVENC = r.returncode == 0
-    if _NVENC:
+    if hw.ffmpeg_args('blur-video')['write']:
         return ['-c:v', 'hevc_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', '18', '-b:v', '0',
                 '-maxrate', '150M', '-bufsize', '300M', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1']
     return ['-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-pix_fmt', 'yuv420p']
@@ -302,7 +271,8 @@ def reader(src, t0, n, W, H, fps=None):
     """ffmpeg -> n RGB frames at W x H from t0 (BT.709, as the camera wrote them). fps: at that steady rate, frames
     picked by their time (a phone's frames come a little unevenly: as the edit copies do, 0.10.0)."""
     steady = f'fps={fps.numerator}/{fps.denominator},' if fps else ''
-    return subprocess.Popen(['ffmpeg', '-v', 'error', *hwaccel(src), '-ss', f'{t0:.6f}', '-i', str(src),
+    return subprocess.Popen(['ffmpeg', '-v', 'error', *hw.ffmpeg_args('recording', src)['read'], '-ss', f'{t0:.6f}',
+                             '-i', str(src),
                              '-vf', f'{steady}scale={W}:{H}:flags=area:in_color_matrix=bt709,format=rgb24', '-frames:v', str(n),
                              '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -432,7 +402,8 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
              f'split[bgl][ml];[ml]alphaextract[m];[0:v]fps={fps.numerator}/{fps.denominator},{pts},format=yuv420p[o];'
              f'[o][m]alphamerge[fg];[bgl]format=yuv420p[bg];[bg][fg]overlay=format=yuv420,format=yuv420p[v]')
     err = open(Path(dst).with_suffix('.log'), 'w', encoding='utf-8')
-    out = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *hwaccel(src), *ins, '-f', 'rawvideo', '-pix_fmt', 'rgba',
+    out = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *hw.ffmpeg_args('blur-video', src)['read'], *ins,
+                            '-f', 'rawvideo', '-pix_fmt', 'rgba',
                             '-s', f'{W}x{H}', '-framerate', f'{fps.numerator}/{fps.denominator}', '-i', '-',
                             '-filter_complex', graph, '-map', '[v]', *amap, '-frames:v', str(n), '-fps_mode', 'cfr',
                             '-r', f'{fps.numerator}/{fps.denominator}', *enc,

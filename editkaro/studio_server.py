@@ -23,7 +23,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from . import studio
-from .common import ROOT, load_json
+from .common import ROOT, clock, load_json
 
 WEB = ROOT / 'web' / 'studio'
 SAFE_MEDIA = re.compile(r'proxy\.(mp4|webm)|strip-\d{3}\.jpg')
@@ -229,4 +229,5 @@ def serve(pdir, port=0, open_browser=True):
     print(f'-> the review studio for {Path(pdir).name}: {url}\n   (only on this laptop; stop it with Ctrl+C)', flush=True)
     if open_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    clock(waits=True)                    # (the stopwatch: his time, not a step's)
     uvicorn.run(make_app(st), host='127.0.0.1', port=port, log_level='warning', log_config=None)

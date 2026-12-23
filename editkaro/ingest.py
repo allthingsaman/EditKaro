@@ -25,7 +25,7 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
-from .common import (OUTPUT, die, fmt_ts, load_json, probe, rate, rate_str, save_json, slugify)
+from .common import (OUTPUT, clock, die, fmt_ts, load_json, probe, rate, rate_str, save_json, slugify)
 
 SR = 16000
 # frame rates editors use; a variable-rate phone video gets the nearest one for its timeline
@@ -262,6 +262,7 @@ def main():
     ap.add_argument('--force', action='store_true', help='start the project again with these files')
     a = ap.parse_args()
     pdir = ingest(a.files, a.name, a.force)
+    clock(project=str(pdir.resolve()))
     if not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)

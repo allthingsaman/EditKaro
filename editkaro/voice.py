@@ -29,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import card as hw
 from .common import CACHE, die, fmt_ts, load_json, part_zero, project_dir, save_json, settings
 
 SR = 48000
@@ -134,6 +135,7 @@ def denoise(x, limit_db=None, quiet=True):
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
     sess = ort.InferenceSession(str(model_file(quiet)), sess_options=opts, providers=['CPUExecutionProvider'])
+    hw.used('voice', False)
     meta = sess.get_modelmeta().custom_metadata_map
     state = np.zeros(int(meta['state_size']), np.float32)
     ne, ns = int(meta['erb_norm_state_size']), int(meta['spec_norm_state_size'])

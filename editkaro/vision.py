@@ -21,6 +21,7 @@ import urllib.request
 
 import numpy as np
 
+from . import card as hw
 from .common import CACHE, settings
 
 MODELS_DIR = CACHE / 'models'
@@ -119,20 +120,14 @@ def _card_session(name):
     if path is None:
         return None
     ort = _ort()
-    so = ort.SessionOptions()
-    so.enable_mem_pattern = False                   # DirectML's own requirements
-    so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    try:                                            # no device number: Windows gives the fast card (number 0 can be the
-        s = ort.InferenceSession(str(path), so,     # small one inside the processor, which fails on this model)
-                                 providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
+
+    def fast(s):
         x = np.zeros((4, 3, 224, 224), np.float32)
         s.run(['pooler_output'], {'pixel_values': x})
         t = time.perf_counter()
         s.run(['pooler_output'], {'pixel_values': x})
-        return s if (time.perf_counter() - t) / len(x) <= CARD_SLOWEST else None
-    except Exception as e:
-        print(f'   ! the graphics card could not run the picture model ({type(e).__name__}): the processor does it', flush=True)
-        return None
+        return (time.perf_counter() - t) / len(x) <= CARD_SLOWEST
+    return hw.try_card(ort, path, 'the picture model', trial=fast)
 
 
 def _pictures():
@@ -144,6 +139,7 @@ def _pictures():
             s, kind = _session('siglip-vision'), SMALL
         else:
             kind = FULL
+            hw.used('pictures', True)
         _LOADED['pictures'] = (s, kind) if s is not None else None
     return _LOADED['pictures']
 
@@ -163,6 +159,7 @@ def _session(name):
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
             _LOADED[name] = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
+            hw.used('pictures' if name == 'siglip-vision' else name, False)
     return _LOADED[name]
 
 
@@ -178,6 +175,7 @@ def faces(img, min_h=FACE_MIN):
     det = _LOADED['yunet']
     if det is None:
         return []
+    hw.used('faces', False)
     h, w = img.shape[:2]
     det.setInputSize((w, h))
     _, rows = det.detect(img)
@@ -362,6 +360,7 @@ def ocr_engine(side=960):
                 'Det.lang_type': LangDet.EN, 'Det.ocr_version': OCRVersion.PPOCRV4, 'Det.model_type': ModelType.MOBILE,
                 'Det.limit_type': 'max', 'Det.limit_side_len': side,
                 'Rec.lang_type': LangRec.EN, 'Rec.ocr_version': OCRVersion.PPOCRV5, 'Rec.model_type': ModelType.MOBILE})
+            hw.used('words', card() and not _LOADED.get('ocr-processor'))
         except Exception as e:
             print(f'   (text on screen not read: the text reader is not available: {type(e).__name__})')
             _LOADED[key] = None

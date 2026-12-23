@@ -17,6 +17,7 @@ import os
 
 import numpy as np
 
+from . import card as hw
 from .common import settings
 
 MODEL_ID = 'indic-e5-small-v2-int8'     # in each vector's signature: another model makes them all again
@@ -51,6 +52,8 @@ def _model(quiet=False):
     except Exception as e:                              # a broken download, an old onnxruntime ...: words alone
         if not quiet:
             print(f'   ! the meaning model could not be loaded ({type(e).__name__}: {str(e)[:120]}): words alone', flush=True)
+    if got:
+        hw.used('meaning', False)
     _LOADED['model'] = got
     return got
 

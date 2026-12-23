@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from .common import load_json, save_json
+from .common import clock, load_json, save_json
 
 MAX_BODY = 1_000_000                 # bytes a request may send
 MAX_REPLY = 10_000                   # letters in one answer box
@@ -228,6 +228,7 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
           f'or after {wait // 3600} hours)', flush=True)
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
+    clock(waits=True)                                   # (the stopwatch: his time, not a step's)
     if open_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     got = board.sent.wait(wait)
