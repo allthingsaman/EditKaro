@@ -12,7 +12,7 @@
     25 on the card today), then the speech test as before. `gpu tiny` or another model: the speech test alone.
   - `editkaro/card.py`: the one place where a step asks for the card (a model's session, ffmpeg's arguments, "is the card
     free"), ready for the next phases; DirectML on Windows, CUDA on Linux, else the processor. Every step runs where it ran
-    before: on a minute of a real recording the old and the new code gave the same cut, gestures, blur stills and picture
+    before: on a minute of a real recording the old and the new code gave the same gestures, blur stills and picture
     fingerprints, to the bit. Tests: `tests/test_card.py`, `tests/test_timing.py`.
 - **The opening as a teaser** (the owner, after his first film review in Resolve: "you could add something like coming up
   or preview text and use black and white template for that ... so it looks like that it is just a teaser for what is

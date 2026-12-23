@@ -700,7 +700,8 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 
 ## The stopwatch and the graphics card (EK-016 phase 1)
 - [x] ✅ **On a minute of a real recording (a copy):** `ingest`, `takes`, `cut`, `gestures`, `blur --test`, `qa` and `captions` each
-  left their line in `timing.jsonl`, two run side by side too; the same results as the code before, to the bit.
+  left their line in `timing.jsonl`, two run side by side too; the same gestures, blur stills and picture
+  fingerprints as the code before, to the bit.
 - [ ] 👀 **The list:** `python run.py gpu`. Does it name your card, and are the reasons in the last column clear?
 - [ ] 🧪 **Your next edit:** when it is done, ask "where did the time go?" (`python run.py timing <project>`). Do the minutes match
   what you remember? This table is what the next phases (more on the card, steps side by side) are measured against.
