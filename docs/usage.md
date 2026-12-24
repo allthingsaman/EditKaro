@@ -888,6 +888,8 @@ python run.py captions <project>                    # 1.0.0: every caption line 
 python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and which one a video gets
 python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
 python run.py gpu                                   # what runs on the graphics card, what doesn't and why; then a speech test on it
+python run.py gpu --try                             # EK-016: the small models tried on your card now (they do it by themselves once)
+python run.py together <project>                    # EK-016: the checks before the final storyboard, side by side
 python run.py timing <project>                      # where the time of an edit went, step by step (--all: every run)
 python run.py login ["<file>"]                      # EK-017: your YouTube login file: is a login in it? With a file: check it, put it in place
 python run.py access [--allow]                      # EK-020: may Claude's helpers save their answers without a permission question? --allow: add EditKaro's folders
@@ -913,7 +915,22 @@ EditKaro measures every command it runs on a project, by itself. `python run.py 
 
 `python run.py gpu` lists every model and every video job with "card" or "processor", and the reason when it is the
 processor. It starts the models that should be on the card, so it says what really happens on your computer. It also says
-how much of the card's memory is in use: more than half (DaVinci Resolve open, a game) counts as busy.
+how much of the card's memory is in use: more than half (DaVinci Resolve open), or a game keeping the card working, counts as busy.
+
+**The small models try themselves (EK-016 phase 2).** Finding your hands, their shape, your expression, the sound check and the
+voice cleaner are not faster on every card: each question travels there and back. So the first time one runs while the card is
+free, it answers the same made-up questions on the processor and on the card (a few seconds, once), and moves only when the card is
+at least 1.3 times as fast with the same answers. `gpu` shows what came out, with the times. With another card or driver it is
+tried again; `python run.py gpu --try` does it now. While a game or DaVinci Resolve uses the card, the processor does them.
+
+### The checks side by side: `together`
+`python run.py together <project>` runs `qa --listen`, the storyboard's pictures and the caption check at the same time
+(`--steps "qa, captions"`: only these). Each only reads the edit and writes its own files; what they say comes one after the
+other, never mixed. A step waits when it doesn't fit next to the running ones: two that need the card's memory, or more memory than
+your computer has free. Steps that change the edit (`cut`, `broll --place`, `polish --build`, `export`) never run beside others.
+
+**A join is heard once (EK-016).** `qa --listen` remembers what each join sounded like. After a change only the joins around it are
+heard again, wherever the rest moved to (settings `"rebuild_all": true`: all of them).
 
 ## settings.json
 Your defaults. Change a value, save, and the next command uses it.
@@ -967,6 +984,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur` | `"auto"` | 1.2.0: `"auto"` blurs the room behind you when it isn't plain (`blur --check`), your rule; `"always"`; `"off"`: never by itself (as before) |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
+| `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
+| `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
+| `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), the reader's pictures taken while your hands are looked at, and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |
 | `vision_gpu` | `true` | 2.1.2: on Windows the B-roll search looks at the pictures and reads the text on them with the graphics card: about 4 times as fast, and it finds the right moment more often (the full-quality model fits there). Without a card, or when it stops, the processor does it by itself; `false`: always the processor, as before |
 | `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
 | `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |

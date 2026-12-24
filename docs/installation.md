@@ -259,7 +259,11 @@ EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/ke
 python run.py test --full          # EditKaro's own tests: a tiny drawn video, start to end (about a minute)
 python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model on it
 python run.py gpu                  # what runs on the graphics card here, what doesn't, and why
+python run.py gpu --try            # the small models tried on your card now, processor against card (a few seconds each)
 ```
+**What the card needs:** an NVIDIA card with its normal driver for the speech model and the video jobs; on Windows any card with
+DirectX 12 for the picture models (a 25 MB add-on EditKaro installs with the first blur or B-roll search). Nothing else to set up; without a
+card everything runs on the processor. Close games and DaVinci Resolve before a long edit: they keep the card for themselves.
 
 ## Where things are kept
 | What | Where | Size |

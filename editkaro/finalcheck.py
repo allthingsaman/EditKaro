@@ -12,18 +12,21 @@ joins are heard in the edit's sound (check/edit-sound.wav) and the sync check is
   * **picture and sound in sync:** for pieces spread over the video, the sound is matched against the recording's
     own sound and the picture against the recording's own frames; either more than a frame off is a FAIL.
 Results go to qa-listen.json; the normal `qa` shows them for as long as the file heard is the same. It uses the
-graphics card for the speech model like `transcribe` (a 30-minute video: about a minute or two).
+graphics card for the speech model like `transcribe` (a 30-minute video: about a minute or two). EK-016: a join that
+sounds exactly as it did the last time (the same stretches of the recording, the same volume) isn't heard again: after a
+change only the joins around it are (settings "rebuild_all": true: all of them).
 
 The quick check in every `qa` (C2): the voice's level just before and just after each join; a jump of 6 dB or
 more (one take louder than the next) is listed to look at.
 """
+import hashlib
 import json
 import subprocess
 from pathlib import Path
 
 import numpy as np
 
-from .common import fmt_ts, load_json, save_json, sound_key, norm_token
+from .common import fmt_ts, load_json, norm_token, rebuild_all, save_json, settings, sound_key
 
 SR = 16000
 AROUND_S = 2.0           # the sound heard again around each join (whisper often misses the first second of a clip)
@@ -189,21 +192,66 @@ def judge_join(t, exp, got):
     return missing, stray
 
 
+def join_key(pdir, timeline, t):
+    """EK-016: what a join sounds like, as a code: the stretches of the recordings around it, their place and their volume,
+    and the speech model. The same code = the same sound, wherever the join is in the edit now."""
+    from .voice import sound_of
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    cfg = settings()
+    parts = [str(project.get(k) or cfg.get(k)) for k in ('asr_model', 'language')] + [str(cfg.get('hinglish_model'))]
+    for it in timeline['tracks'].get('A1') or timeline['tracks']['V1']:
+        a, b = max(it['rec_in'], t - AROUND_S), min(it['rec_in'] + it['src_out'] - it['src_in'], t + AROUND_S)
+        if b > a:
+            f = Path(sound_of(pdir, timeline['media'][it['media']]))
+            st = f.stat() if f.is_file() else None
+            parts.append(f"{f.name}|{st.st_size if st else 0}|{int(st.st_mtime) if st else 0}|"
+                         f"{it['src_in'] + a - it['rec_in']:.2f}|{a - t:.2f}|{b - t:.2f}|{it.get('gain_db') or 0}")
+    return hashlib.sha1('\n'.join(parts).encode('utf-8')).hexdigest()[:16]
+
+
+def heard_before(pdir):
+    """{join_key: [[start, end, word], ...] from the join's own zero} of the last time (none with "rebuild_all")."""
+    old = {} if rebuild_all() else load_json(Path(pdir) / 'qa-listen.json', {}) or {}
+    return {r['key']: r['rel'] for r in old.get('heard') or [] if r.get('key') and 'rel' in r}
+
+
 def hear_joins(pdir, timeline, audio, words, transcribe_fn=None):
     """[{'t', 'expected', 'heard', 'missing', 'stray'}] for the joins where the timing of the words heard doesn't
-    match the cut, and the number of joins heard."""
+    match the cut, and the number of joins. EK-016: a join that sounds as it did last time isn't heard again."""
     from .captions import kept_words
     joins = joins_to_hear(timeline)
     if not joins:
         return [], 0, []
     kept = kept_words(timeline, words)
+    keys, known = [join_key(pdir, timeline, t) for t in joins], heard_before(pdir)
+    new = [(t, k) for t, k in zip(joins, keys) if k not in known]
+    if len(new) < len(joins):
+        print(f'   {len(joins) - len(new)} of them sound as they did last time' +
+              (f': only the other {len(new)}' if new else ': nothing to hear again'), flush=True)
+    known.update(_hear(pdir, new, audio, transcribe_fn) if new else {})
+    found, raw = [], []
+    for t, key in zip(joins, keys):
+        a, b = max(0.0, t - AROUND_S), t + AROUND_S
+        exp = [(x0, x1, w) for x0, x1, w in kept if x0 >= a + EDGE_S and x1 <= b - EDGE_S]
+        got = [(t + x0, t + x1, {'w': w}) for x0, x1, w in known[key]]
+        raw.append({'t': round(t, 2), 'key': key, 'rel': known[key],
+                    'heard': [[round(x0, 2), round(x1, 2), h['w']] for x0, x1, h in got]})
+        missing, stray = judge_join(t, exp, got)
+        if missing or stray:
+            found.append({'t': round(t, 2), 'expected': ' '.join(w['w'] for _, _, w in exp),
+                          'heard': ' '.join(h['w'] for _, _, h in got), 'missing': missing, 'stray': stray})
+    return found, len(joins), raw
+
+
+def _hear(pdir, joins, audio, transcribe_fn=None):
+    """{key: [[start, end, word], ...]} of these joins [(clean second, key)], heard in one go; the times from the join."""
     pieces, layout, at = [], [], 0.0
     silence = np.zeros(int(GAP_S * SR), np.float32)
-    for t in joins:
+    for t, key in joins:
         a, b = max(0.0, t - AROUND_S), t + AROUND_S
         x = audio[int(a * SR):int(b * SR)]
         pieces += [x, silence]
-        layout.append((t, a, b, at, at + len(x) / SR))
+        layout.append((t, key, a, at, at + len(x) / SR))
         at += (len(x) + len(silence)) / SR
     work = Path(pdir) / '.listen'
     work.mkdir(exist_ok=True)
@@ -211,21 +259,14 @@ def hear_joins(pdir, timeline, audio, words, transcribe_fn=None):
     import soundfile as sf
     sf.write(str(wav), np.concatenate(pieces), SR)
     heard = (transcribe_fn or _transcribe)(pdir, wav)
-    found, raw = [], []
-    for t, a, b, s0, s1 in layout:
-        exp = [(x0, x1, w) for x0, x1, w in kept if x0 >= a + EDGE_S and x1 <= b - EDGE_S]
-        got = [(h['s'] - s0 + a, h['e'] - s0 + a, h) for h in heard if s0 + EDGE_S <= h['s'] and h['e'] <= s1 - EDGE_S]
-        raw.append({'t': round(t, 2), 'heard': [[round(x0, 2), round(x1, 2), h['w']] for x0, x1, h in got]})
-        missing, stray = judge_join(t, exp, got)
-        if missing or stray:
-            found.append({'t': round(t, 2), 'expected': ' '.join(w['w'] for _, _, w in exp),
-                          'heard': ' '.join(h['w'] for _, _, h in got), 'missing': missing, 'stray': stray})
+    out = {key: [[round(h['s'] - s0 + a - t, 4), round(h['e'] - s0 + a - t, 4), h['w']] for h in heard
+                 if s0 + EDGE_S <= h['s'] and h['e'] <= s1 - EDGE_S] for t, key, a, s0, s1 in layout}
     try:
         wav.unlink()
         work.rmdir()
     except OSError:
         pass
-    return found, len(joins), raw
+    return out
 
 
 def _transcribe(pdir, wav):

@@ -107,6 +107,7 @@ QUIET = {'HYPERFRAMES_NO_TELEMETRY': '1', 'DO_NOT_TRACK': '1', 'HYPERFRAMES_NO_U
          'HYPERFRAMES_NO_AUTO_INSTALL': '1', 'HYPERFRAMES_NO_OPTIONAL_INSTALL': '1',
          'HYPERFRAMES_NO_CAPTURE_DOTENV': '1'}
 RENDER_TIMEOUT = 900            # seconds for one graphic (a 4 s 4K graphic takes about a minute)
+AT_ONCE, AT_ONCE_GB = 3, 4.0    # graphics drawn at a time (EK-016), when at least this much memory is free (GB)
 LEAVE_S = 0.4                   # every page's exit starts at most this long before its end
 CUT_VERSION = 1                 # of the way the hole shaped like him is cut in the words behind his head
 BEHIND_MIN_CONTRAST = 3.0       # big words read at this contrast (WCAG, large text); the first colour that has it:
@@ -707,6 +708,24 @@ def input_line(pdir=None):
             + ('' if ok else f'. NOT AVAILABLE here ({why}): plan none, or few (they are left out)'))
 
 
+def drawn_together(jobs, quiet=False):
+    """EK-016 phase 4: the graphics drawn AT_ONCE at a time (each is a small web page drawn frame by frame, then written as a
+    video: most of it on one core). jobs: [(id, kind, make or make_held, its arguments)] -> what each gave, in order.
+    "steps_together": false, little memory free, or two with the same id (the same folder): one by one."""
+    from .style import free_memory_gb
+    from . import card
+    free = free_memory_gb()
+    n = min(AT_ONCE, card.at_once()) if free is None or free >= AT_ONCE_GB else 1
+    n = n if len({j[0] for j in jobs}) == len(jobs) else 1
+
+    def one(job):
+        gid, kind, fn, args = job
+        if not quiet:
+            print(f'   drawing {gid} ({kind}) ...', flush=True)
+        return fn(*args)
+    return list(card.together(one, jobs, workers=n))
+
+
 def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, report, quiet=False):
     """polish step 3c: every graphic of polish.json drawn (or kept from the last build) and put on V6, its sounds
     returned as cues for A3 (place_sfx's (t, mood, why, id, file, align, whole))."""
@@ -734,8 +753,8 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
     low = [(it['rec_f'], it['rec_f'] + it['len_f']) for it in timeline['tracks'].get('V3') or []]
     logo_corner = settings().get('logo_corner', 'bottom-right') if timeline['tracks'].get('V4') else None
     fonts, logo = (list(brand['fonts']), brand['logo']) if brand else ([], None)
-    cues, used, drawn = [], set(), 0
-    for n, g in enumerate(items, 1):
+    cues, used, drawn, planned = [], set(), 0, []
+    for n, g in enumerate(items, 1):                    # first what each one is, then the drawing, then their places
         kind = g['kind']
         K = KINDS[kind]
         t0, t1 = span(g)
@@ -759,17 +778,30 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
         used.add(gid)
         # 2.1.0 (the owner: "remove the #4 ... because this is hook"): "hook": false keeps it out of the cold open
         no_hook = {} if in_hook(g) else {'hook': False}   # 2.1.0: by default list graphics stay out of it
+        note = None
         if K.get('matte') and 'gap' not in data:        # (split words sit left and right of his head, on one line)
             if stacked(g):
                 data['stack'] = True
             if g.get('split'):
-                report.append(f'! graphic {gid}: no room left and right of his head for "split": the words as usual')
+                note = f'! graphic {gid}: no room left and right of his head for "split": the words as usual'
         own = g.get('colour')                           # 2.1.0 (the owner: big words in a costume's colour): one graphic
         g_colours = colours                             # in its own colour: the words behind his head, else its accent
         if own:
             from .colours import to_rgb
             g_colours = {**(colours or {}), 'accent': to_rgb(own)}
-        if not quiet:
+        draw = None                                     # (the words behind his head need the card: one by one, below)
+        if K.get('matte'):
+            pass
+        elif K.get('held') and t1 - t0 > K['held'] + 0.3 + LEAVE_S + 1.0:
+            draw = (make_held, (kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo))
+        else:
+            draw = (make, (kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo))
+        planned.append((g, kind, K, gid, t0, t1, f0, f1, data, out, no_hook, own, g_colours, note, draw))
+    made = iter(drawn_together([(p[3], p[1], *p[14]) for p in planned if p[14]], quiet))
+    for g, kind, K, gid, t0, t1, f0, f1, data, out, no_hook, own, g_colours, note, draw in planned:
+        if note:
+            report.append(note)
+        if not quiet and not draw:
             print(f'   drawing {gid} ({kind}) ...', flush=True)
         if K.get('matte'):                              # words behind his head: a hole shaped like him in each
             try:
@@ -788,8 +820,8 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
                 continue
             runs = [('', got, f0)]
             cached = got.get('cached')
-        elif K.get('held') and t1 - t0 > K['held'] + 0.3 + LEAVE_S + 1.0:
-            got = make_held(kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo)
+        elif draw[0] is make_held:
+            got = next(made)
             runs = [('in', got['in'], f0)]
             hold_f = max(1, f1 - f0 - got['in']['frames'] - got['out']['frames'])
             still_f = f0 + got['in']['frames']
@@ -801,7 +833,7 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
             runs.append(('out', got['out'], still_f + hold_f))
             cached = got.get('cached')
         else:
-            got = make(kind, data, out, W, H, fps, t1 - t0, g_colours, fonts, logo)
+            got = next(made)
             runs = [('', got, f0)]
             cached = got.get('cached')
         drawn += 0 if cached else 1

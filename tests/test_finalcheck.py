@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from editkaro import captions, finalcheck as fc  # noqa: E402
+from editkaro.common import save_json  # noqa: E402
 
 
 def W(text, s, e):
@@ -220,7 +221,9 @@ class FinishedFile(unittest.TestCase):
     def test_joins_heard_again_find_a_missing_and_a_stray_word(self):
         words = say('Ravan ne Sita ko uthaya', 1.0) + say('aur Lanka le gaya', 5.0)
         tl = plain_timeline(10.0)
-        tl['tracks']['V1'] = [{'rec_in': 0.0, 'rec_range': [0.0, 2.95]}, {'rec_in': 2.95, 'rec_range': [4.9, 10.0]}]
+        tl['media'] = {'m': {'path': 'ram.mp4'}}
+        tl['tracks']['V1'] = [{'rec_in': 0.0, 'rec_range': [0.0, 2.95], 'media': 'm', 'src_in': 0.0, 'src_out': 2.95},
+                              {'rec_in': 2.95, 'rec_range': [4.9, 10.0], 'media': 'm', 'src_in': 4.9, 'src_out': 10.0}]
         audio = np.zeros(16000 * 10, np.float32)
         layout = {}
 
@@ -241,6 +244,46 @@ class FinishedFile(unittest.TestCase):
         self.assertEqual(n, 1)
         self.assertEqual(found[0]['missing'], ['aur'])
         self.assertEqual(found[0]['stray'], ['tha'])
+
+    def test_a_join_that_sounds_as_last_time_is_not_heard_again(self):
+        """EK-016: after a change only the joins around it go to the speech model; the others keep what was heard."""
+        def timeline(cuts, gain=None):
+            tl = {**plain_timeline(60.0), 'media': {'m': {'path': 'ram.mp4'}}}
+            at, tl['tracks'] = 0.0, {'V1': []}
+            for a, b in cuts:
+                tl['tracks']['V1'].append({'rec_in': round(at, 3), 'rec_range': [a, b], 'media': 'm', 'src_in': a, 'src_out': b})
+                at += b - a
+            if gain:
+                tl['tracks']['V1'][1]['gain_db'] = gain
+            return tl
+        words = say('Ram aur Lakshman van mein', 1.0) + say('Sita bhi unke saath thi', 20.0) + say('phir Ravan aaya', 40.0)
+        audio, asked = np.zeros(16000 * 60, np.float32), []
+
+        def fake(pdir, wav):
+            import soundfile as sf
+            n = round(sf.info(str(wav)).duration / (2 * fc.AROUND_S + fc.GAP_S))
+            asked.append(n)
+            return [{'w': f'word{k}', 's': k * 5.0 + 1.0, 'e': k * 5.0 + 1.4} for k in range(n)]
+
+        def hear(tl):
+            found, n, raw = fc.hear_joins(Path(d), tl, audio, words, transcribe_fn=fake)
+            save_json(Path(d) / 'qa-listen.json', {'heard': raw})
+            return raw
+        with tempfile.TemporaryDirectory() as d:
+            first = hear(timeline([(0, 10), (15, 25), (30, 45), (50, 60)]))
+            self.assertEqual(asked, [3])
+            again = hear(timeline([(0, 10), (15, 25), (30, 45), (50, 60)]))
+            self.assertEqual((asked, again), ([3], first))
+            moved = hear(timeline([(3, 10), (15, 25), (30, 45), (50, 60)]))     # a cut far from every join: all 3 s earlier
+            self.assertEqual(asked, [3])
+            self.assertAlmostEqual(moved[1]['heard'][0][0], first[1]['heard'][0][0] - 3.0, places=2)
+            hear(timeline([(3, 10), (15, 24), (30, 45), (50, 60)]))             # one join changed
+            self.assertEqual(asked, [3, 1])
+            hear(timeline([(3, 10), (15, 24), (30, 45), (50, 60)], gain=-6))    # its volume: the two joins it touches
+            self.assertEqual(asked, [3, 1, 2])
+            with mock.patch.object(fc, 'rebuild_all', return_value=True):
+                hear(timeline([(3, 10), (15, 24), (30, 45), (50, 60)], gain=-6))
+            self.assertEqual(asked, [3, 1, 2, 3])
 
     def test_sync_lag_by_cross_correlation(self):
         rng = np.random.default_rng(1)

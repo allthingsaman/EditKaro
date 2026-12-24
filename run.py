@@ -37,6 +37,7 @@
     python run.py move <project> L104-L118 --after L25   play lines somewhere else (a part recorded again later; 1.1.0)
     python run.py arrange <project>            "Story order": the video by topic, only when you ask (EK-021; --approve, --undo)
     python run.py qa <project>                 automatic checks of the result
+    python run.py together <project>           the checks before the final storyboard, side by side (EK-016)
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
     python run.py captions <project>           the caption check: every caption line as viewers read it (1.0.0)
@@ -45,7 +46,8 @@
     python run.py colours [<project>]          your brand colours; --suggest from your logo or room, --pick (2.0.0)
     python run.py graphics --setup|--check     the moving graphics' engine; --list, --sample <kind> (2.0.0)
     python run.py sounds [starter]             the sound effects by mood; the free starter set (1.0.0)
-    python run.py gpu [model]                  what runs on the graphics card, what doesn't and why (+ a speech test on it)
+    python run.py gpu [model]                  what runs on the graphics card, what doesn't and why (+ a speech test on it;
+                                               --try: the small models tried on it now)
     python run.py timing <project>             where the time of an edit went, step by step (--all: every run)
     python run.py test [--full]                EditKaro's own tests (fast; --full: a tiny video start to end)
 
@@ -83,6 +85,7 @@ COMMANDS = {
     'move': 'editkaro.move',
     'arrange': 'editkaro.arrange',  # EK-021
     'gpu': 'editkaro.gpu',
+    'together': 'editkaro.together',  # EK-016
     'timing': 'editkaro.timing',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
@@ -111,7 +114,7 @@ COMMANDS = {
 }
 # commands that share one module get their own name as the first argument
 SUBCOMMAND = {'keep', 'remove'}
-NOT_TIMED = {'timing', 'gpu', 'test', 'questions'}       # they are no step of an edit
+NOT_TIMED = {'timing', 'gpu', 'test', 'questions', 'together'}       # they are no step of an edit (together's have their own)
 
 
 def with_nvidia_libs(env):

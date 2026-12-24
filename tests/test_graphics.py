@@ -599,7 +599,8 @@ class WordsBehindHisHead(unittest.TestCase):
                  'at': {'t': 3.0}},
                 {'id': 'G03', 'kind': 'rank', 'words': {'number': '#2', 'name': 'Ravan'}, 'at': {'t': 4.4}}]},
                 t, {}, mine, None, add_media, lambda x: int(round(x * 25)), 8.0, [], quiet=True)
-        behind, own, plain = made.call_args_list
+        by = {(c[0][1].get('number') or c[0][0]): c for c in made.call_args_list}    # (drawn a few at a time: EK-016)
+        behind, own, plain = by['behind'], by['#1'], by['#2']
         self.assertEqual(behind[0][1]['fill'], '#2E5E3A')                       # its colour, the wall not looked at
         looked.assert_not_called()
         self.assertEqual(own[0][7]['accent'], (200, 16, 46))                    # a badge in its own accent
