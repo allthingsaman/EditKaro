@@ -48,7 +48,8 @@ class ThePace(unittest.TestCase):
         took = time.monotonic() - t0
         at = sorted(t for t, _ in self.starts)
         self.assertEqual(len(at), 9)
-        self.assertGreaterEqual(min(b - a for a, b in zip(at, at[1:])), 0.08)
+        # the k-th never starts before its turn (a busy computer may start one late: then two are closer than the pace)
+        self.assertGreaterEqual(min(t - t0 - k * 0.1 for k, t in enumerate(at)), -0.02)
         self.assertLess(took, 9 * 0.25)                      # and still several at once
 
     def test_only_youtubes_videos_wait_for_their_turn(self):
