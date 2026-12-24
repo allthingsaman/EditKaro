@@ -45,6 +45,11 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
 ## See it work
 
+<p align="center">
+  <a href="https://youtu.be/uxtYpiOfihA"><img src="https://img.youtube.com/vi/uxtYpiOfihA/maxresdefault.jpg" width="560" alt="The thumbnail of the owner's film review on YouTube: click it to watch the whole video, edited with EditKaro and finished in DaVinci Resolve"></a>
+</p>
+<p align="center"><b>▶️ The whole video, as his viewers see it</b> (a film review: spoilers!)</p>
+
 Every picture below is **real EditKaro output** from the owner's own videos: his raw recording on the left, his
 finished video on the right, playing in step. The GIFs are silent: the labels say what happens.
 
