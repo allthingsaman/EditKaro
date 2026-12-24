@@ -501,7 +501,7 @@ def check_links(pdir, quiet=False):
     error is never dead. Long (an hour or more, or long for its kind): kept, and named. A link the library knows already
     is not asked again. -> the lines to show (also printed). settings "check_links": false: nothing (as before)."""
     import time
-    from . import assets, downloads, library_files as lf
+    from . import assets, downloads, library_files as lf, youtube
     if not settings().get('check_links', True):
         return []
     files = [f for f in sorted(rdir(pdir).glob('research-*.json'))]
@@ -538,7 +538,7 @@ def check_links(pdir, quiet=False):
             j = downloads.job(assets.page_status, url)
             info_of[url] = (j['key'], None, kind, None, None)
             jobs.append(j)
-    t0 = time.monotonic()
+    t0, m = time.monotonic(), youtube.mark()
     got = downloads.fetch_many(jobs, LINK_CHECK_AT_ONCE, quiet=quiet, keep=False) if jobs else {}
     for url, (k, aid, kind, site, key) in info_of.items():
         res = got.get(k)
@@ -594,6 +594,8 @@ def check_links(pdir, quiet=False):
             save_json(f, d)
     head = (f'-> links: {len(urls)} looked at ({len(jobs)} asked, {LINK_CHECK_AT_ONCE} at a time, '
             f'{time.monotonic() - t0:.0f} s): {dropped} dropped, {long_} long')
+    if youtube.since(m):                            # EK-017: kept, never dropped: the search looks at them itself
+        head += f'; {len(youtube.since(m))} not looked at (YouTube refuses for now): kept, the search looks at them'
     if not quiet:
         print(head, flush=True)
         for ln in lines:

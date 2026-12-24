@@ -22,6 +22,7 @@ def switch_off():
     os.environ.setdefault('EDITKARO_KEYS', 'off')               # 1.5.0: ... nor your keys (no free searches used up)
     os.environ.setdefault('EDITKARO_LIBRARY', 'off')            # 010: ... nor your B-roll library (a test opening it fails)
     os.environ.setdefault('EDITKARO_DOWNLOADS', 'one')          # 009: downloads one at a time (a test stubs the loop's call)
+    os.environ.setdefault('EDITKARO_PACE', 'off')               # EK-017: no seconds between two (made-up) videos
     os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
 
@@ -87,6 +88,8 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_more_sources.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_faster_edit.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_downloads.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_refused.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_meaning.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_lowquality.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_broll_check.py', top_level_dir=str(ROOT)))

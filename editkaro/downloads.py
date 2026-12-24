@@ -7,32 +7,31 @@ stay. Each result is kept for that function's next call with the same arguments,
 on disk, or "failed": a failed download is not tried a second time in the same moment).
 
 Two downloads of one video never run at the same time (a second piece of it may be cut from the first, case A).
-YouTube may answer "Too Many Requests" (HTTP 429) or ask for its sign-in check: then everything goes back to one at a
-time for the rest of the run, nothing is fetched for 60 s (then 2, then 5 minutes; after that no more waiting), and
-that download is tried once more. The sign-in check keeps youtube.run()'s own handling (the cookies file) first.
+EK-017: YouTube's videos start at a steady pace, whatever the number of workers, and a refused one never holds up the
+others (youtube.py: the pace, the rest, the line). After a refusal downloads go one at a time for the rest of the run.
+Who has other work goes on and tries the line again later (try_again(): the search); who has none waits (patient: the
+pieces of --place): the refused downloads then run once more, after all the others.
 Each worker opens the library's database for itself (library.connect() is per call; SQLite in WAL mode waits its turn).
 `downloads_at_once: 1` fetches nothing ahead: every loop downloads one by one, exactly as before.
 """
 import inspect
 import os
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import estimate, youtube
 from .common import settings
 
 AT_ONCE = 3
-WAITS = (60, 120, 300)        # seconds without any download after YouTube said "too many requests" (1st, 2nd, 3rd time)
 _NOT = object()
 _lock = threading.Lock()
 _ready = {}                   # (function name, its arguments) -> the result fetched ahead, taken by its next call
-_state = {'slowed': 0}        # how often YouTube asked us to slow down in this run (then one at a time)
 
 
 def at_once():
-    """How many downloads run together: settings "downloads_at_once" (1 after YouTube asked us to slow down)."""
-    if _state['slowed'] or os.environ.get('EDITKARO_DOWNLOADS') == 'one':     # (the tests: one at a time unless a
+    """How many downloads run together: settings "downloads_at_once" (1 after YouTube refused)."""
+    if youtube.ever_refused() or os.environ.get('EDITKARO_DOWNLOADS') == 'one':     # (the tests: one at a time unless a
         return 1                                                             # test turns it on)
     try:
         return max(1, int(settings().get('downloads_at_once', AT_ONCE) or 1))
@@ -87,71 +86,45 @@ def failed(result):
 
 
 class _Gate:
-    """At most `limit` downloads at once; none at all until `until` (a back-off)."""
+    """At most `limit` downloads at once (1 from the moment YouTube refuses)."""
 
     def __init__(self, limit):
-        self.limit, self.active, self.until = limit, 0, 0.0
+        self.limit, self.active = limit, 0
         self.cv = threading.Condition()
 
     def __enter__(self):
         with self.cv:
-            while True:
-                left = self.until - time.monotonic()
-                if self.active < self.limit and left <= 0:
-                    break
-                self.cv.wait(timeout=min(1.0, left) if left > 0 else None)
+            self.cv.wait_for(lambda: self.active < self.limit)
             self.active += 1
 
     def __exit__(self, *exc):
         with self.cv:
             self.active -= 1
-            self.cv.notify_all()
-
-    def slow_down(self, wait):
-        with self.cv:
-            self.limit = 1
-            self.until = max(self.until, time.monotonic() + wait)
+            if youtube.ever_refused():
+                self.limit = 1
             self.cv.notify_all()
 
 
-def _back_off(gate, quiet):
-    """YouTube asked us to slow down: one at a time from now on; -> True when the download should be tried again (after
-    the wait), False when the waits are used up for this run."""
-    with _lock:
-        n = _state['slowed']
-        _state['slowed'] = n + 1
-    if n >= len(WAITS):
-        gate.slow_down(0)
-        return False
-    wait = WAITS[n]
-    if not quiet:
-        print(f'   ! YouTube says "too many requests" (or asks for its sign-in check): one download at a time now; '
-              f'waiting {wait} s, then trying again', flush=True)
-    gate.slow_down(wait)
-    return True
-
-
-def _run_one(j, gate, quiet):
-    from . import youtube
-    for attempt in (0, 1):
-        with gate:
-            youtube.watch()
-            try:
+def _run_one(j, gate, patient=False):
+    """-> (the result, or _NOT when it raised; was it refused by YouTube)"""
+    with gate:
+        youtube.watch()
+        try:
+            with youtube.patiently(patient):
                 res = j['fn'](*j['args'], **j['kwargs'])
-            except Exception as e:
-                if e.__class__.__name__ == 'NotInTests':
-                    raise
-                return _NOT                                  # (the loop tries it itself, and says why)
-            slowed = youtube.slowed()
-        if attempt or not (slowed and failed(res)) or not _back_off(gate, quiet):
-            return res
+        except Exception as e:
+            if e.__class__.__name__ == 'NotInTests':
+                raise
+            return _NOT, False                               # (the loop tries it itself, and says why)
+        return res, youtube.slowed() and failed(res)
 
 
-def fetch_many(jobs, n=None, quiet=False, keep=True):
+def fetch_many(jobs, n=None, quiet=False, keep=True, patient=False):
     """Runs the jobs, at most n at a time (settings "downloads_at_once"), the jobs of one group one after another
     in their order; the same call twice runs once. -> {key: result}; each result is also kept for that function's next
     call with the same arguments (ready(); keep=False: not kept). A job that raised is left out (its loop runs it
-    again and says why)."""
+    again and says why). EK-017: one that YouTube refused is a failed one here, at once (the search tries it again
+    later); patient: the refused ones run again after all the others, each waiting for YouTube's rest to end."""
     n = at_once() if n is None else n
     groups, seen = {}, set()
     for j in jobs:
@@ -165,25 +138,34 @@ def fetch_many(jobs, n=None, quiet=False, keep=True):
     if not groups:
         return {}
     gate = _Gate(max(1, int(n)))
-    results = {}
+    results, later = {}, []
 
     def run_group(group):
-        return [(j['key'], _run_one(j, gate, quiet)) for j in group]
+        return [(j, *_run_one(j, gate)) for j in group]
 
     with ThreadPoolExecutor(max_workers=max(1, min(int(n), len(groups)))) as ex:
         for done in ex.map(run_group, list(groups.values())):
-            for k, res in done:
+            for j, res, refused in done:
                 if res is not _NOT:
-                    results[k] = res
+                    results[j['key']] = res
+                if refused:
+                    later.append(j)
+    if patient and later:
+        if not quiet:
+            print(f'   YouTube refused {len(later)} of {len(seen)} downloads: they are tried again now, one by one', flush=True)
+        for j in later:
+            res, _ = _run_one(j, gate, patient=True)
+            if res is not _NOT:
+                results[j['key']] = res
     if keep:
         with _lock:
             _ready.update(results)
     return results
 
 
-def prefetch(jobs, quiet=False):
+def prefetch(jobs, quiet=False, patient=False):
     """fetch_many() for the loop that follows, when it is worth it: nothing with `downloads_at_once: 1`, after YouTube
-    asked us to slow down, or for fewer than 2 different videos (the loop fetches them itself, as before)."""
+    refused, or for fewer than 2 different videos (the loop fetches them itself, as before)."""
     n = at_once()
     if n <= 1 or len({j['group'] for j in jobs}) < 2:
         return {}
@@ -193,11 +175,37 @@ def prefetch(jobs, quiet=False):
             pass                                             # it still fails there)
     except Exception:
         pass
-    return fetch_many(jobs, n, quiet=quiet)
+    return fetch_many(jobs, n, quiet=quiet, patient=patient)
+
+
+def try_again(fetch, waiting, quiet=False):
+    """EK-017: one more try for what YouTube refused, one by one at its pace, after its rest is over or as soon as a new
+    login file is there. waiting: {video id or "search: ...": why} (youtube.line()). fetch(id) downloads one. An "age"
+    one needs a login: it is left while there is none. -> the ones YouTube answered about now (the video came, or it
+    really is gone; a search: YouTube answers again)."""
+    todo = [k for k, why in waiting.items() if why != 'age' or youtube.login()]
+    if not todo:
+        return []
+    with estimate.measured('rest'):
+        youtube.wait_rest(always=True, quiet=quiet)
+    answered = []
+    for k in [k for k in todo if not k.startswith('search: ')]:
+        youtube.watch()
+        fetch(k)
+        if youtube.slowed():                                 # refused again: the rest of the line isn't asked now
+            break
+        if youtube.line().get(k) != 'age' or youtube.login():
+            youtube.off_line(k)
+            answered.append(k)
+    if not youtube.resting():
+        for k in [k for k in todo if k.startswith('search: ')]:
+            youtube.off_line(k)
+            answered.append(k)
+    return answered
 
 
 def reset():
-    """A fresh start (the tests): nothing fetched ahead, YouTube never asked us to slow down."""
+    """A fresh start (the tests): nothing fetched ahead, YouTube never refused."""
     with _lock:
         _ready.clear()
-        _state['slowed'] = 0
+    youtube.reset()

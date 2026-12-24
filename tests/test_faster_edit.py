@@ -86,7 +86,7 @@ class PoolBase(unittest.TestCase):
     def setUp(self):
         downloads.reset()
         self.patches = [mock.patch.dict(os.environ, {'EDITKARO_DOWNLOADS': ''}),
-                        mock.patch.object(downloads, 'WAITS', (0.05, 0.1, 0.2))]
+                        mock.patch.object(youtube, 'RESTS', (0.05, 0.1, 0.2))]
         for p in self.patches:
             p.start()
 
@@ -141,16 +141,6 @@ class DownloadsAtOnce(PoolBase):
         self.assertEqual(calls, ['sita'])
         self.assertEqual(downloads.job(assets.search_copy, 'sita')['key'], ('search_copy', ('sita', 'yt')))
 
-    def test_too_many_requests_goes_to_one_at_a_time_and_tries_again_once(self):
-        self.answers = {'ram2': 'ERROR: [youtube] ram2: HTTP Error 429: Too Many Requests'}
-        with mock.patch.object(youtube, '_run', self._run), mock.patch('builtins.print'):
-            got = downloads.fetch_many([downloads.job(self.fetch, f'ram{i}') for i in range(5)], 3)
-        self.assertEqual(self.tries['ram2'], 2)                       # tried again once, after the wait
-        self.assertEqual(got[('fetch', ('ram2',))], '/lib/yt/ram2/search.mp4')
-        self.assertEqual(len(got), 5)
-        self.assertEqual(downloads.at_once(), 1)                      # one at a time for the rest of the run
-        self.assertEqual(downloads.prefetch([downloads.job(self.fetch, 'a'), downloads.job(self.fetch, 'b')]), {})
-
     def setUp(self):
         super().setUp()
         self.tries = {}
@@ -162,22 +152,35 @@ class DownloadsAtOnce(PoolBase):
             err = self.answers.get(vid) if self.tries[vid] == 1 else None
             return SimpleNamespace(returncode=1 if err else 0, stdout='', stderr=err or '')
         self._run = run
-        self.patches.append(mock.patch.object(youtube, 'signed_in', {'file': None}))
-        self.patches.append(mock.patch.object(youtube, 'find_cookies_file', lambda *a, **k: None))
-        for p in self.patches[-2:]:
-            p.start()
 
     def fetch(self, vid):
         r = youtube.run('-o', 'x', vid, tell=False)
         return None if r.returncode else f'/lib/yt/{vid}/search.mp4'
 
-    def test_the_sign_in_check_does_the_same(self):
-        self.answers = {'lakshman': "ERROR: [youtube] lakshman: Sign in to confirm you're not a bot"}
+    def test_too_many_requests_goes_to_one_at_a_time_and_the_rest_goes_on(self):
+        """EK-017: the refused one fails here at once and stands in the line; nothing waits (tests/test_refused.py)."""
+        self.answers = {'ram2': 'ERROR: [youtube] ram2: HTTP Error 429: Too Many Requests'}
         with mock.patch.object(youtube, '_run', self._run), mock.patch('builtins.print'):
-            got = downloads.fetch_many([downloads.job(self.fetch, v) for v in ('lakshman', 'bharat')], 3)
-        self.assertEqual(self.tries['lakshman'], 2)
-        self.assertEqual(got[('fetch', ('lakshman',))], '/lib/yt/lakshman/search.mp4')
-        self.assertEqual(downloads.at_once(), 1)
+            got = downloads.fetch_many([downloads.job(self.fetch, f'ram{i}') for i in range(3)], 1)
+        self.assertEqual(self.tries['ram2'], 1)
+        self.assertIsNone(got[('fetch', ('ram2',))])
+        self.assertEqual(got[('fetch', ('ram1',))], '/lib/yt/ram1/search.mp4')
+        self.assertEqual(list(youtube.line()), ['ram2'])
+        self.assertEqual(downloads.at_once(), 1)                      # one at a time for the rest of the run
+        self.assertEqual(downloads.prefetch([downloads.job(self.fetch, 'a'), downloads.job(self.fetch, 'b')]), {})
+
+    def test_patient_tries_the_refused_ones_again_after_the_others(self):
+        """--place has nothing else to do: it waits YouTube's rest out."""
+        for words in ('HTTP Error 429: Too Many Requests', "Sign in to confirm you're not a bot"):
+            downloads.reset()
+            self.tries.clear()
+            self.answers = {'lakshman': f'ERROR: [youtube] lakshman: {words}'}
+            with mock.patch.object(youtube, '_run', self._run), mock.patch('builtins.print'):
+                got = downloads.fetch_many([downloads.job(self.fetch, v) for v in ('lakshman', 'bharat')], 1, patient=True)
+            self.assertEqual(self.tries['lakshman'], 2)
+            self.assertEqual(got[('fetch', ('lakshman',))], '/lib/yt/lakshman/search.mp4')
+            self.assertEqual(got[('fetch', ('bharat',))], '/lib/yt/bharat/search.mp4')
+            self.assertEqual(downloads.at_once(), 1)
 
     def test_a_network_error_is_not_a_slow_down(self):
         self.answers = {'jatayu': 'ERROR: [youtube] jatayu: Unable to download webpage: timed out'}
@@ -185,15 +188,17 @@ class DownloadsAtOnce(PoolBase):
             got = downloads.fetch_many([downloads.job(self.fetch, v) for v in ('jatayu', 'sugriv')], 3)
         self.assertEqual(self.tries['jatayu'], 1)                     # the loop tries it again itself, as before
         self.assertIsNone(got[('fetch', ('jatayu',))])
-        self.assertEqual(downloads._state['slowed'], 0)
+        self.assertFalse(youtube.ever_refused())
 
     def test_after_the_last_wait_no_more_waiting(self):
-        downloads._state['slowed'] = len(downloads.WAITS)
-        self.answers = {'vali': 'ERROR: HTTP Error 429: Too Many Requests'}
-        with mock.patch.object(youtube, '_run', self._run), mock.patch('builtins.print'):
-            got = downloads.fetch_many([downloads.job(self.fetch, 'vali')], 3)
-        self.assertEqual(self.tries['vali'], 1)
-        self.assertIsNone(got[('fetch', ('vali',))])
+        """Refused after every rest: patient gives up too, and the next one doesn't wait at all."""
+        def refuse(cmd, timeout):
+            self.tries[cmd[-1]] = self.tries.get(cmd[-1], 0) + 1
+            return SimpleNamespace(returncode=1, stdout='', stderr='ERROR: HTTP Error 429: Too Many Requests')
+        with mock.patch.object(youtube, '_run', refuse), mock.patch('builtins.print'):
+            got = downloads.fetch_many([downloads.job(self.fetch, v) for v in ('vali', 'angad')], 1, patient=True)
+        self.assertEqual(self.tries, {'vali': 1 + len(youtube.RESTS)})
+        self.assertEqual(set(got.values()), {None})
 
     def test_one_at_a_time_in_the_settings_fetches_nothing_ahead(self):
         calls = []

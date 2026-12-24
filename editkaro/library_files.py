@@ -61,7 +61,8 @@ GONE_WORDS = ('private video', 'video unavailable', 'this video is unavailable',
               'violating youtube', 'does not exist')
 NETWORK_WORDS = ('timed out', 'time out', 'timeout', 'connection', 'network', 'temporary failure', 'name resolution',
                  'getaddrinfo', 'unable to download', 'http error 429', 'http error 5', 'too many requests',
-                 'ssl', 'try again later', 'confirm you', 'not a bot', 'sign in to confirm')
+                 'ssl', 'try again later', 'confirm you', 'not a bot', 'sign in to confirm', 'rate-limited', 'captcha',
+                 'cookies are no longer valid')     # (EK-017: YouTube refuses us, or took the login back)
 
 
 def _today():

@@ -78,6 +78,8 @@ DEFAULT_SETTINGS = {
                                  # (Windows; much faster, and better matches); false = on the processor, as before
     'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the
                                  # EditKaro folder, else in ClipKaro's); used only when YouTube asks
+    'download_pace_s': 6,        # EK-017: one YouTube video is opened every so many seconds, by all downloads together, so
+                                 # YouTube refuses less; 0 = no pace (bursts, as before)
     # Phase 4 (polish)
     'sounds_folder': '',         # your sound effects, one folder per mood ('' = EditKaro's sounds/, or ClipKaro's
                                  # next to EditKaro when EditKaro's is empty)

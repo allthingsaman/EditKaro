@@ -109,7 +109,7 @@ def rows_of(finds, plan=None):
     items = {it.get('id'): it for it in (plan or {}).get('items') or [] if isinstance(it, dict)}
     out = {}
     for iid, f in (finds or {}).items():
-        if not isinstance(f, dict):
+        if not isinstance(f, dict) or f.get('refused'):     # EK-017: YouTube refused some of it: no verdict on its searches
             continue
         need = _need_of(f, items.get(iid) or {}, film_of(plan))
         musts = [str(m) for m in need.get('must') or []]

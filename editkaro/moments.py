@@ -40,11 +40,18 @@ def frame_times(shots):
 
 
 def fingerprint(video, folder, read_text=True):
+    """_fingerprint(), with its time and its pictures counted for the next search's estimate (EK-017)."""
+    from . import estimate
+    with estimate.measured('picture'):
+        return _fingerprint(video, folder, read_text)
+
+
+def _fingerprint(video, folder, read_text=True):
     """{'shots': [[a, b]], 'frames': [{t, shot, dark, text}], 'prints': (n, 768) array} for a source, made once
     and kept in `folder` (frames.json + frames.npy). 2.1.2: one made by the small model is made again on the graphics
     card when it is there (only the pictures' fingerprints: its shots and title cards stay)."""
     import cv2
-    from . import shots as shotlib, vision
+    from . import estimate, shots as shotlib, vision
     from .common import open_video
     folder = Path(folder)
     meta, npy = folder / 'frames.json', folder / 'frames.npy'
@@ -82,9 +89,10 @@ def fingerprint(video, folder, read_text=True):
         cap.release()
     if redo and len(imgs) != len(redo['frames']):   # another copy of the video by now: all of it again
         meta.unlink()
-        return fingerprint(video, folder, read_text)
+        return _fingerprint(video, folder, read_text)
     rows = redo['frames'] if redo else rows
     prints = vision.image_prints(imgs)
+    estimate.count('pictures', len(imgs))
     if prints is None:
         return {**redo, 'prints': np.load(npy)} if redo else None
     folder.mkdir(parents=True, exist_ok=True)

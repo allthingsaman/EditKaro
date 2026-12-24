@@ -221,9 +221,20 @@ def ytdlp(*args, timeout=900):
     return run(*args, timeout=timeout)
 
 
+_searches = {'kept': None}      # EK-017: the searches of the B-roll search that runs now (a place searched again at its
+                                # end, for the videos YouTube refused, asks none of them twice); None: not kept
+
+
+def keep_searches(on):
+    _searches['kept'] = {} if on else None
+
+
 def youtube_search(query, n=8, max_len=900):
     """[{id, title, channel, duration, official}] for a search, other creators' videos (reviews, reactions,
     explainers, Shorts) left out unless they come from an official channel; official results first."""
+    kept = _searches['kept']
+    if kept is not None and (query, n, max_len) in kept:
+        return [dict(h) for h in kept[(query, n, max_len)]]
     r = ytdlp('--flat-playlist', '--print', '%(id)s\t%(title)s\t%(channel)s\t%(duration)s\t%(channel_is_verified)s',
               f'ytsearch{n}:{query}', timeout=180)
     out = []
@@ -245,6 +256,8 @@ def youtube_search(query, n=8, max_len=900):
             continue
         out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official, 'fan': fan})
     out.sort(key=lambda x: not x['official'])
+    if kept is not None and r.returncode == 0:
+        kept[(query, n, max_len)] = [dict(h) for h in out]
     return out
 
 
@@ -396,7 +409,6 @@ def _archive_hits(docs, max_len):
     return out
 
 
-
 def channel_of(vid):
     """(channel, 'True' if verified) of a YouTube video the quick search gave without its channel: what the library
     already knows, or one look at the video's page."""
@@ -414,7 +426,7 @@ def search_copy(vid, site='yt'):
     deleted is fetched again (case C/D); a video the site says is gone is not asked again for 30 days (case E); a copy
     fetched again whose length is not the saved one marks the moments "times may be off".
     site (2.1.0): 'yt', or 'dm' (Dailymotion) or 'ia' (the Internet Archive), fetched the same way."""
-    from . import downloads, library_files as lf
+    from . import downloads, estimate, library_files as lf
     ahead, got = downloads.ready('search_copy', vid, site)      # 2.1.0 (vision 009): fetched with others just now
     if ahead:
         return got
@@ -431,14 +443,16 @@ def search_copy(vid, site='yt'):
            f'bv*[height<={SEARCH_HEIGHT}]/b[height<={SEARCH_HEIGHT}]')
     if site == 'ia':          # the Archive's copies are few and not sorted by height: its MP4 one, else the smallest
         fmt = 'b[ext=mp4]/w'
-    r = ytdlp('-f', fmt,
-              *(['--playlist-items', '1'] if site == 'ia' else []),
-              '-o', str(folder / 'search.%(ext)s'), source_url(site, vid), timeout=900)
+    with estimate.measured('video'):                    # EK-017: how long a video takes, for the next search's estimate
+        r = ytdlp('-f', fmt,
+                  *(['--playlist-items', '1'] if site == 'ia' else []),
+                  '-o', str(folder / 'search.%(ext)s'), source_url(site, vid), timeout=900)
     got = sorted(folder.glob('search.*'))
     got = [g for g in got if g.suffix in ('.mp4', '.webm', '.mkv')]
-    if r.returncode != 0 or not got:
+    if r.returncode != 0 or not got:                    # (EK-017: refused by YouTube is never "gone")
         lf.failed(aid, getattr(r, 'stderr', '') or '')
         return None
+    estimate.count('videos')
     if got[0].suffix != '.mp4' or _codec(got[0]) != 'h264':          # OpenCV can't read every codec (AV1)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(got[0]), '-an', '-c:v', 'libx264', '-preset', 'veryfast',
                         '-crf', '26', str(path)], check=False)
@@ -747,6 +761,7 @@ def given_sources(links, notes, found=False):
     priority), with their own words in the credits."""
     import hashlib
     from . import moments
+    from . import youtube
     videos, pictures = [], []
     ix = index()
     if isinstance(links, str):
@@ -859,8 +874,10 @@ def given_sources(links, notes, found=False):
                     if v:
                         videos.append(v)
                         got_v = 1
-        notes.append({'source': 'a researcher\'s link' if found else 'your link', 'query': url, 'results': got_v + got_p})
-        if not got_v + got_p:
+        waits = kind == 'youtube' and not got_v and key in youtube.line()        # EK-017: refused, not gone
+        notes.append({'source': 'a researcher\'s link' if found else 'your link', 'query': url, 'results': got_v + got_p,
+                      **({'waits': True} if waits else {})})
+        if not got_v + got_p and not waits:
             print(f"  {'a researcher' + chr(39) + 's' if found else 'your'} link gave nothing ({why}), skipped: "
                   f'{url}', flush=True)
     return videos, pictures

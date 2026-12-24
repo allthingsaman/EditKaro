@@ -213,9 +213,11 @@ def download(wd, vid):
         print(f'   downloading {vid} (480p) ...', flush=True)
         tmp = wd / 'dl'
         tmp.mkdir(parents=True, exist_ok=True)
-        r = ytdlp('-f', 'bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][vcodec^=avc1]/bv*[height<=480]+ba/b',
-                  '--merge-output-format', 'mp4', '-o', str(tmp / 'v.%(ext)s'), f'https://www.youtube.com/watch?v={vid}',
-                  timeout=1800)
+        from .youtube import patiently
+        with patiently():                                  # EK-017: refused by YouTube: its rest, then asked again
+            r = ytdlp('-f', 'bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][vcodec^=avc1]/bv*[height<=480]+ba/b',
+                      '--merge-output-format', 'mp4', '-o', str(tmp / 'v.%(ext)s'),
+                      f'https://www.youtube.com/watch?v={vid}', timeout=1800)
         got = sorted(tmp.glob('v.*'))
         if r.returncode != 0 or not got:
             print('   ! download failed: ' + ' '.join((r.stderr or '').strip().splitlines()[-2:]))
