@@ -1678,3 +1678,19 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   repeats share no word. A reader sees at once that a thought came twice.
 - **Decided:** code's guesses with a high bar (few and nearly all real) and one reading of the lines that stay. Everything
   stays an offer.
+
+## When YouTube refuses downloads (2026-12-24, EK-017 phase 1)
+
+- **How much is too much?** The download tool's own pages: a guest gets about 300 videos an hour (about 1,000 page requests),
+  a login about 2,000 videos; it advises 5 to 10 seconds between videos
+  ([its site notes](https://github.com/yt-dlp/yt-dlp/wiki/Extractors)). So the pace is 6 seconds.
+- **YouTube's words for it:** "This content isn't available, try again later" is a limit on the computer or the login, for up
+  to an hour. It starts with "Video unavailable", so it must never be read as a gone video.
+- **A login file that lives longer:** YouTube changes the login of an open browser tab often. The same notes advise a private
+  window: log in, open youtube.com/robots.txt in that tab, export, close the window. They also warn that an account can be
+  limited or banned for many downloads, so a login is used only when a video asks for one.
+- **Another way to get the videos?** None found: YouTube's own API gives search and details, no video files; no free clips
+  service for films was found (23 December 2026).
+- **Were good links marked gone in the last search?** Checked on 24 December: all 31 links the library calls gone really are gone,
+  private or closed. The loss was in the search itself: a refused link was skipped and never tried again.
+- **Decided:** a pace, a rest that stops only YouTube, a line of refused videos tried again at the end, the login per video.

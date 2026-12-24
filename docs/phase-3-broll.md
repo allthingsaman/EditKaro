@@ -516,6 +516,28 @@ time, with progress lines.
 again. Items are tied to words, so they move with them. No new search and no Claude usage is needed.
 Items whose words were removed are dropped and listed in the report.
 
+**When YouTube refuses (EK-017, `editkaro/youtube.py`, `downloads.py`).** YouTube counts the videos one computer opens. In
+the search of 22 December 2026 it refused from the 5th of 131 places on; every refusal stopped all downloads for minutes,
+the login was used for every video until YouTube ended it, and refused links were skipped for good. Now:
+- **The pace:** one YouTube video starts every 6 s (`download_pace_s`), by all downloads together. A look at a video's page
+  counts too. Searches and other sites have no pace.
+- **Refused** ("too many requests", "try again later", the sign-in check): no YouTube video is opened for 1 minute (then 2,
+  then 5). Nothing waits for that: the search takes the next place, Dailymotion, GIFs and the library go on, and each
+  refused video stands in a line (`"refused"` in finds.json, with its place). No link is marked gone, and the searches of
+  such a place get no verdict in the library's memory.
+- **The end of the line:** at the end of the search, up to 3 times, or as soon as a new login file is there, the refused
+  videos are fetched one by one, and the places that wanted them are searched again (no web search is asked twice). What
+  is still refused then waits for the next `broll <project>`, which tries just these.
+- **The login** goes only to a video that asks, without it first. The tool gets a copy, because it writes the file back.
+  When YouTube no longer takes it, it is dropped, with one warning that starts with `!!`.
+- **An age check** is about the video, not about us: that video waits for a login, YouTube is not rested for it.
+- `--place` has nothing else to do meanwhile, so it waits: up to 3 rests, then the place stays open and `todo.md` says why.
+
+**How long it takes (EK-017, `editkaro/estimate.py`).** The search prints it at the start, corrects it every 10 places by its
+own speed, and says at the end how far off the first number was. `--steps` prints it without searching. It is places x
+videos a place x (seconds a video + pictures x seconds a picture), as measured in your last 3 searches; before the first
+measured one, the numbers of 23 December 2026: 3 videos a place, 25 s a video.
+
 **The edges of every clip (EK-020, `editkaro/clipedges.py`).** The search finds its shots on a small copy of a video,
 and a place in the edit is often a little longer than the judge's trim, so a clip could start or end on a flash of
 another shot, a black frame or a channel's end card. At the end of `--place` the first and last 0.45 s of every clip are

@@ -34,6 +34,17 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## EK-017, phase 1: the search keeps going when YouTube refuses (your next video)
+
+How Claude tested it: a search of 30 made-up places with a pretend YouTube that starts refusing (new tests), and the time
+estimate on the numbers of your last two searches. No real search has run with it yet.
+- [ ] 🧪 **A new login file, now:** YouTube ended the login in both of your files (EditKaro's and ClipKaro's). Make a new one
+  in a private window ([user-guide.md](user-guide.md), "YouTube asks you to sign in"; 2 minutes) and paste its path.
+- [ ] 👀 **The time it says at the start of the search:** Claude tells you, and at the end how far off it was. About 100 places
+  should take under 2 hours; note it if not.
+- [ ] 👀 **If YouTube refuses:** you hear it at once, one time, with the steps. The search goes on, and the refused videos are
+  tried again by themselves.
+
 ## EK-020, phase 1: the fixes from your film review (your next video)
 
 How Claude tested it: a test for each of the 13 fixes, the storyboard and the Resolve files built on a copy of your last

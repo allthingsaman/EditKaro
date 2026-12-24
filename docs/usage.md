@@ -863,6 +863,7 @@ python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and wh
 python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
 python run.py gpu                                   # what runs on the graphics card, what doesn't and why; then a speech test on it
 python run.py timing <project>                      # where the time of an edit went, step by step (--all: every run)
+python run.py login ["<file>"]                      # EK-017: your YouTube login file: is a login in it? With a file: check it, put it in place
 python run.py test [--full]                         # EditKaro's own tests
 ```
 
@@ -877,6 +878,8 @@ EditKaro measures every command it runs on a project, by itself. `python run.py 
 - "card" or "processor": where the step's models and video jobs ran. Only "processor": nothing in it used the card.
 - Under the table: the time in steps (steps that ran side by side count once), a page open for your answers, the time
   between the steps (Claude's helpers, your answers), and breaks of half an hour or more.
+- A B-roll search also notes how many places, videos and pictures it did and the seconds each took (EK-017). The next
+  search says from that how long it will take: `python run.py broll <project> --steps`, without searching.
 - The times are in `output/<project>/timing.jsonl`: the command, the names of its options, the start and the seconds. Nothing
   you typed is in it, and it stays on your computer. An edit made before the stopwatch has no times. A command that is killed
   from outside (the window closed) leaves no line.
@@ -953,7 +956,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `gif_hunt_max` | `10` | 2.1.0: the most web searches the GIF hunt makes in one video (2 a place at most) |
 | `clip_edges` | `true` | EK-020: `broll <project> --place` looks at the first and last 0.45 s of every clip on the sharp file. A flash of another shot, a black frame or a channel's end card there: the clip moves inside its own shot (its place in the edit stays); a shot too short for its place makes the clip a little shorter when your face is next to it, else a NOTE names it. The same shot in two places is named too, and `broll/all-clips-01.jpg` ... show the first, middle and last picture of every clip. `false`: the clips exactly as chosen, as before |
 | `check_links` | `true` | 2.1.0: right after the researchers' answers are checked (`broll <project> --research --check`), every link they found is looked at together (4 at a time, nothing downloaded, a second or two each): a link the site itself calls gone (removed, private, unavailable; a page that answers 404) is dropped from that person's links with the reason, and the library remembers it, so no later video asks again; a network error never drops one; a very long one (an hour or more, or a "scene" of 20 minutes) is named. What it learns (title, channel, length, height) is kept, so the search doesn't ask again. `false`: each link is looked at during the search, as before |
-| `downloads_at_once` | `3` | 2.1.0: B-roll downloads run this many at a time (the small copies to look through, the pieces for the edit, the GIFs, Dailymotion and the Internet Archive); two of one video never at once. When YouTube says "too many requests" or asks for its sign-in check, it goes back to one at a time for the rest of that step and waits (1 minute, then 2, then 5) before trying that one again. `1`: one at a time, as before |
+| `downloads_at_once` | `3` | 2.1.0: B-roll downloads run this many at a time (the small copies to look through, the pieces for the edit, the GIFs, Dailymotion and the Internet Archive); two of one video never at once. After YouTube refused once, they go one at a time for the rest of that step (`download_pace_s`, next row). `1`: one at a time, as before |
+| `download_pace_s` | `6` | EK-017: one YouTube video starts every 6 seconds, however many downloads run together, so YouTube refuses less. When it refuses anyway, its videos rest (1 minute, then 2, then 5), the search goes on with everything else, and the refused videos are tried again at the end or when a new login file comes; none is taken for gone. `0`: no pace, bursts as before |
 | `rebuild_all` | `false` | 2.1.0: when `polish <project> --build` runs again after a small change, the effects (hearts and the like), the held last frame and the moving graphics are kept from the last build when nothing they depend on changed (the same place, length and size; the same frame held as long), so a small change costs seconds, not two minutes. `true`: everything drawn again, as before |
 | `search_steps` | `true` | 2.1.0: every B-roll place knows its need first (who must be seen, doing what, where, how exact) and the search goes step by step: one specific search, one detail more when it is too broad, one less when too narrow, the planner's words, other names, fan words. Too broad and too narrow are measured from the titles; a search almost the same as one already tried is never run; results are scored by their titles before anything is downloaded; a place left empty says why. `false`: the searches as before 2.1.0 |
 | `search_steps_max` | `6` | 2.1.0: the most YouTube searches one place gets (the steps stop earlier at the first one with enough: 2 results naming everyone) |
@@ -989,7 +993,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `still_motion` | `auto` | Phase 4: still pictures zoom slowly: auto (if the card's channels do it), true or false |
 | `logo`, `logo_corner`, `outro` | `true`, `bottom-right`, `true` | Phase 4: your logo (70 % visible) and your outro, when the files exist |
 | `asset_cache_gb` | `30` | the asset library's size limit; over it, the files of the oldest unused items go (`broll --library --clean`; 010: what was learned about them stays) |
-| `cookies_file` | `""` | 1.0.0: your YouTube login, for when YouTube asks "confirm you're not a bot" (`""` = a `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder, else in ClipKaro's). Sent only when YouTube asks: [user-guide.md](user-guide.md), "YouTube asks you to sign in" |
+| `cookies_file` | `""` | 1.0.0: your YouTube login, for when YouTube asks "confirm you're not a bot" (`""` = a `cookies.txt` or `www.youtube.com_cookies.txt` in the EditKaro folder, else in ClipKaro's). Sent only for a video that asks for it, as a copy (EK-017); `python run.py login` says whether a login is still in it: [user-guide.md](user-guide.md), "YouTube asks you to sign in" |
 | `brand` | `""` | 1.0.0: your usual brand when the brand folder has several (a folder's name; best in `settings.local.json`). "Brand: name" for one video wins |
 | `logo_shape` | `"circle"` | 1.0.0: a logo whose background fills its square is made round; `"square"` leaves every logo as it is |
 | `colours` | (not set) | 2.0.0: your colours when you have no brand folder, e.g. `{"accent": "#E63946"}` (best in `settings.local.json`); a brand's `colours.json` and one video's own colours win |

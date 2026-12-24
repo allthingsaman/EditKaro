@@ -1,6 +1,21 @@
 # Changelog
 
 ## Next (on `develop`)
+- **A B-roll search that keeps going when YouTube refuses** (EK-017 phase 1). The last big search took 4 h 15 min for 131
+  places, about an hour and a half of it because of YouTube's refusals. The owner: "we need to find some alternate".
+  - **A steady pace:** one YouTube video starts every 6 seconds, instead of bursts and long stops.
+  - **A refused video goes to the end of the line.** YouTube rests for 1, 2, then 5 minutes; other places, other sites, GIFs
+    and the library go on. The refused videos are tried again at the end, and their places are searched again. Before, such
+    a link was skipped for good as "gone, private, or not a video". What is still refused waits for the next search.
+  - **One clear warning when a login is needed**, with the steps and "paste the path here". `python run.py login "<file>"`
+    checks the new file and puts it in place; a running search finds it by itself. `python run.py login` alone says whether
+    a login is still in your file.
+  - **The login is used only for a video that asks for it**, and as a copy: the download tool writes the file back, and a good
+    file lost its login that way. The steps now use a private window, so the file lives longer.
+  - **An honest time at the start**, corrected every 10 places, and how far off it was at the end. `broll <project> --steps`
+    says it without searching. On the numbers of the last two searches: 50 min said, 52 min real; 2 h 45 min said for the
+    big one, 4 h 15 min real with the refusals.
+  - **The way back:** settings `"download_pace_s": 0` for no pace. The rest are fixes and have no switch.
 - **Your review as defaults, phase 1: the picture** (EK-019). What the owner asked for in the review of his last edit, so he
   never has to say it again:
   - **No strict share for the face.** "There is no strict rule for that. If in video the references and b-roll is required,

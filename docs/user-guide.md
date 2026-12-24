@@ -261,19 +261,32 @@ Video work is heavy. These habits avoid a full disk and crashes:
 | A line you said once is missing | say "keep #N" (find N in review.md), and tell Claude it was a real line |
 | Resolve plays slowly | [resolve.md](resolve.md), section 9 (lower the playback resolution) |
 | You pressed Ctrl+Z too often in Resolve | Edit → History → Open History Window, click the bottom line (only while Resolve is open); or click the EditKaro button again |
-| B-roll or a style card stops with "Sign in to confirm you're not a bot" | YouTube wants your login once: see below |
+| Claude says "YouTube needs a new login file" | Make one (2 minutes) and paste its path: see below. The search goes on meanwhile |
 
 ### YouTube asks you to sign in
-Sometimes YouTube asks a computer to prove it is a person ("Sign in to confirm you're not a bot"), and the B-roll
-search or the style card can't download. EditKaro then needs your YouTube login, saved as a small file (once, about
-2 minutes):
+Sometimes YouTube asks a computer to prove it is a person ("Sign in to confirm you're not a bot"). EditKaro then needs
+your YouTube login, saved as a small file. Claude tells you when, and the work goes on meanwhile: other places, other
+sites, GIFs and your library. The videos YouTube refused are tried again when the new file is there, and at the end.
 
-1. In the browser where you are logged in to YouTube, add the extension **Get cookies.txt LOCALLY**.
-2. Open youtube.com, click the extension and press **Export**. It saves `www.youtube.com_cookies.txt`.
-3. Move that file into the EditKaro folder and try again. EditKaro finds it by itself.
+**Making the file (about 2 minutes):**
+1. Once: add the extension **Get cookies.txt LOCALLY** to your browser. Open its details page (right-click its icon →
+   Manage extension) and switch on **Allow in Incognito**.
+2. Open a new private (incognito) window and log in to YouTube there. Then open `https://www.youtube.com/robots.txt` in
+   that same tab. Have no other private tab open.
+3. Click the extension and press **Export**. It saves `www.youtube.com_cookies.txt`.
+4. Close the private window. Don't log out: logging out ends the login in the file too.
+5. Paste the path of the file to Claude ("C:\Users\...\Downloads\www.youtube.com_cookies.txt"). Without Claude:
+   `python run.py login "<the path>"`. A search that is running finds the new file by itself.
 
-- Your login is sent only when YouTube asks, so most downloads never use it.
+Why a private window: YouTube changes the login of an open tab every now and then, and the exported file stops working.
+A private window you close stays as it was.
+
+- `python run.py login` says whether the file still has a login in it. It never shows what is in the file.
+- Your login is sent only for a video that asks for it, so most downloads never use it. EditKaro works with a copy: your
+  file stays as you exported it.
+- YouTube doesn't like many downloads with one login and can limit an account. That is why EditKaro uses it so little.
 - The file is never put on GitHub. Keep it private: it opens your YouTube account.
 - Already made one for ClipKaro? EditKaro uses that one too (ClipKaro's folder, next to EditKaro).
-- If YouTube asks again weeks later, the login has run out: export it again and replace the file.
+- If YouTube asks again later, it has ended that login: make a new file the same way.
+- "Too many requests" is something else: nothing for you to do. EditKaro lets YouTube rest and comes back by itself.
 - On Windows, Chrome, Edge and Brave lock their logins, so the file is the way that always works.
