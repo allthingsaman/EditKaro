@@ -6,8 +6,9 @@
 
 The numbers are the ones measured on this computer: every search notes its places, videos, pictures and seconds
 (timing.jsonl, the stopwatch of EK-016), and the last SEARCHES of them count. Before the first one: the search of
-23 December 2026 (39 places, 128 videos in 52 minutes; 340 pictures a video, half of the time spent on them). While the
-search runs, its own speed takes over more and more.
+23 December 2026 (39 places, 128 videos in 52 minutes; 340 pictures a video, half of the time spent on them), with fewer
+videos a place now that a place stops at its first clear match (phase 2). While the search runs, its own speed takes over
+more and more.
 """
 import contextlib
 import threading
@@ -21,30 +22,41 @@ EVERY_S = 600.0             # and at least one line in this many seconds (a subj
 SEARCHES = 3                # the last searches whose numbers count
 MIN_VIDEOS = 10             # a search with fewer new videos says little about the speed
 FIRST = {'videos_a_place': 3.0, 'pictures_a_video': 340.0, 'video_s': 5.7, 'picture_s': 0.057, 'place_s': 0.0}
+CLEAR_VIDEOS = 2.2          # videos a place when it stops at a clear match: the last edit's search, replayed (283 for 131)
 QUICK_S = 6.0               # a place that needs no video from the internet (the library, a GIF)
 WEIGHT = 10                 # the first estimate weighs as much as this many places of the running search ...
 WEIGHT_SHARE = 0.25         # ... but at most this share of all its places: a small search trusts its own speed sooner
 
 _lock = threading.Lock()
 _counts = {'videos': 0, 'pictures': 0}
-_busy = {k: [0, 0.0, 0.0] for k in ('video', 'picture', 'rest')}      # kind -> [how many run now, since when, seconds so far]
+KINDS = ('picture', 'video', 'rest')                  # a second counts for the first of these that runs in it
+_run = {k: 0 for k in KINDS}                          # how many of a kind run now
+_took = {k: 0.0 for k in KINDS}                       # its seconds so far
+_since = [0.0]
+
+
+def _tick():
+    """The time since the last change, for the kind it counts for: three downloads side by side count once, and one that
+    runs while pictures are looked at costs nothing (phase 2): only the waiting for a video is a video's time."""
+    now = time.monotonic()
+    kind = next((k for k in KINDS if _run[k]), None)
+    if kind:
+        _took[kind] += now - _since[0]
+    _since[0] = now
 
 
 @contextlib.contextmanager
 def measured(kind):
-    """The seconds spent on this kind, by the clock: three downloads side by side count once."""
-    b = _busy[kind]
+    """The seconds spent on this kind, by the clock."""
     with _lock:
-        b[0] += 1
-        if b[0] == 1:
-            b[1] = time.monotonic()
+        _tick()
+        _run[kind] += 1
     try:
         yield
     finally:
         with _lock:
-            b[0] -= 1
-            if b[0] == 0:
-                b[2] += time.monotonic() - b[1]
+            _tick()
+            _run[kind] -= 1
 
 
 def count(what, n=1):
@@ -57,14 +69,23 @@ def start():
     with _lock:
         for k in _counts:
             _counts[k] = 0
-        for b in _busy.values():
-            b[2] = 0.0
+        _tick()
+        for k in KINDS:
+            _took[k] = 0.0
 
 
 def numbers():
     """{'videos', 'pictures', 'video_s', 'picture_s', 'rest_s' (waiting for YouTube at the end)} since start()."""
     with _lock:
-        return {**_counts, **{f'{k}_s': round(b[2], 1) for k, b in _busy.items()}}
+        _tick()
+        return {**_counts, **{f'{k}_s': round(s, 1) for k, s in _took.items()}}
+
+
+def first_numbers():
+    """The numbers before the first measured search, with the settings as they are."""
+    from .broll import stop_on
+    return {**FIRST, 'videos_a_place': CLEAR_VIDEOS if stop_on() else FIRST['videos_a_place'],
+            'from': 'the search of 23 December 2026'}
 
 
 def speeds(output=None):
@@ -76,7 +97,7 @@ def speeds(output=None):
                  and (r['counts'].get('videos') or 0) >= MIN_VIDEOS and (r['counts'].get('places') or 0) > 0]
     runs = sorted(runs, key=lambda r: r['a'])[-SEARCHES:]
     if not runs:
-        return {**FIRST, 'from': 'the search of 23 December 2026'}
+        return first_numbers()
     t = {k: sum(float(r['counts'].get(k) or 0) for r in runs)
          for k in ('places', 'videos', 'pictures', 'video_s', 'picture_s', 'rest_s', 'search_s')}
     return {'videos_a_place': t['videos'] / t['places'],

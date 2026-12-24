@@ -324,6 +324,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
         return 1
     from .firstboard import refuse_sketch
     refuse_sketch(timeline, pdir, 'resolve')            # 2.1.0: purple sketch cards never reach Resolve
+    from . import standins
+    standins.refuse(timeline, pdir, 'resolve')          # EK-017: nor do the small copies that stand in for a clip
     if not anyway:                                  # a full edit goes to Resolve after you approve its storyboard (0.7.0)
         from .storyboard import gate
         why = gate(pdir, timeline)

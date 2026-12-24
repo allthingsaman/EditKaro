@@ -80,6 +80,10 @@ DEFAULT_SETTINGS = {
                                  # EditKaro folder, else in ClipKaro's); used only when YouTube asks
     'download_pace_s': 6,        # EK-017: one YouTube video is opened every so many seconds, by all downloads together, so
                                  # YouTube refuses less; 0 = no pace (bursts, as before)
+    'stop_at_clear_match': True, # EK-017 phase 2: a place whose best-titled video (or his links, or the subject's pool)
+                                 # has a clear match takes no more videos; false = up to 4 for every place, as before
+    'scene_links': True,         # EK-017 phase 2: an exact scene that a title names is fetched alone, and shown whole to
+                                 # the judge when no moment in it is clear; false = as before
     # Phase 4 (polish)
     'sounds_folder': '',         # your sound effects, one folder per mood ('' = EditKaro's sounds/, or ClipKaro's
                                  # next to EditKaro when EditKaro's is empty)

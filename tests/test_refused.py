@@ -100,6 +100,7 @@ def places(n):
 
 class SearchBase(unittest.TestCase):
     N = 12
+    CFG = {'stop_at_clear_match': False, 'scene_links': False}      # (every place takes all its videos: more to refuse)
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -111,7 +112,8 @@ class SearchBase(unittest.TestCase):
         plan = {'items': places(self.N)}
         (self.pdir / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
         cfg = self.root / 'settings.json'
-        cfg.write_text(json.dumps({'research': 'quick', 'broll_video_sites': ['youtube', 'dailymotion']}), encoding='utf-8')
+        cfg.write_text(json.dumps({'research': 'quick', 'broll_video_sites': ['youtube', 'dailymotion'], **self.CFG}),
+                       encoding='utf-8')
         self.clock = Clock()
         self.yt = PretendYouTube(self.clock)
         self.gifs, self.dailymotion = [], []

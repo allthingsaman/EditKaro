@@ -13,11 +13,17 @@ Who has other work goes on and tries the line again later (try_again(): the sear
 pieces of --place): the refused downloads then run once more, after all the others.
 Each worker opens the library's database for itself (library.connect() is per call; SQLite in WAL mode waits its turn).
 `downloads_at_once: 1` fetches nothing ahead: every loop downloads one by one, exactly as before.
+EK-017 phase 2, two lines of work: looking through a video's pictures takes about 3 times as long as fetching it. So inside
+`with beside():` (the B-roll search) prefetch() only starts the downloads and comes back at once: the loop looks at the
+first video while the next ones come, and ready() waits only for the one it asks for. start(jobs, 'next') fetches what the
+search needs later (the next subjects' pools), one at a time, never in the way of the loop: what has not started when the
+loop asks for it is taken back and fetched at once.
 """
+import contextlib
 import inspect
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from . import estimate, youtube
@@ -27,6 +33,8 @@ AT_ONCE = 3
 _NOT = object()
 _lock = threading.Lock()
 _ready = {}                   # (function name, its arguments) -> the result fetched ahead, taken by its next call
+_side = {'on': False, 'lanes': {}, 'gate': None}          # beside(): is it on, its workers, how many may run at once
+_worker = threading.local()                               # is this thread one of those workers
 
 
 def at_once():
@@ -69,9 +77,14 @@ def job(fn, *args, group=None, **kwargs):
 
 def ready(name, *args):
     """(True, result) when this call was fetched ahead (taken once; a result whose file is gone doesn't count), else
-    (False, None). The download functions ask this first, with every argument in their own order."""
+    (False, None). The download functions ask this first, with every argument in their own order. (One that runs beside the
+    work never asks: it would find itself, and wait for itself.)"""
+    if getattr(_worker, 'on', False):
+        return False, None
     with _lock:
         got = _ready.pop((name, tuple(args)), _NOT)
+    if isinstance(got, _Beside):
+        got = got.take()                                     # (waits for this one only)
     if got is _NOT:
         return False, None
     p = got[0] if isinstance(got, tuple) and got else got
@@ -83,6 +96,84 @@ def ready(name, *args):
 def failed(result):
     """A download function's "nothing": None, or (None, None)."""
     return result is None or (isinstance(result, tuple) and bool(result) and result[0] is None)
+
+
+class _Beside:
+    """One download started beside the work."""
+
+    def __init__(self, j):
+        self.job, self.future = j, Future()
+
+    def run(self, gate):
+        if not self.future.set_running_or_notify_cancel():
+            return                                           # (the loop took it back)
+        if youtube.resting():                                # YouTube refuses for now: not asked, so not refused either
+            self.future.set_result((_NOT, False, []))
+            return
+        _worker.on = True
+        try:
+            with youtube.beside() as keys:
+                self.future.set_result((*_run_one(self.job, gate), keys))
+        except BaseException as e:                           # (the loop that asks for it gets it)
+            self.future.set_exception(e)
+        finally:
+            _worker.on = False
+
+    def take(self):
+        """The result, or _NOT: it had not started (the caller fetches it itself, now), it raised, or YouTube refused it
+        and would answer again by now."""
+        if self.future.cancel():
+            return _NOT
+        res, refused, keys = self.future.result()
+        if refused:
+            if not youtube.resting():
+                return _NOT
+            youtube.refused_beside(keys)                     # now it counts: for the place that asks
+        return res
+
+
+@contextlib.contextmanager
+def beside():
+    """Inside, prefetch() starts its downloads and comes back at once (see the top of this file)."""
+    _side['on'] = True
+    try:
+        yield
+    finally:
+        stop_beside()
+
+
+def stop_beside():
+    """No more downloads beside the work: the ones that run end, the others are dropped."""
+    with _lock:
+        lanes = list(_side['lanes'].values())
+        _side.update(on=False, lanes={}, gate=None)
+        for k in [k for k, v in _ready.items() if isinstance(v, _Beside)]:
+            _ready.pop(k).future.cancel()
+    for ex in lanes:
+        ex.shutdown(wait=True, cancel_futures=True)
+
+
+def start(jobs, lane='now'):
+    """Starts these downloads beside the work (only inside beside(), and with "downloads_at_once" above 1). lane 'now':
+    the loop that follows asks for them; 'next': for later, one at a time. -> how many were started."""
+    n = at_once()
+    if not _side['on'] or n <= 1:
+        return 0
+    _open_library_once()
+    groups, new = {}, 0
+    with _lock:
+        for j in jobs:
+            if j['key'] in _ready:
+                continue
+            _ready[j['key']] = b = _Beside(j)
+            groups.setdefault(j['group'], []).append(b)
+            new += 1
+        gate = _side['gate'] = _side['gate'] or _Gate(n + 1)
+        if groups and lane not in _side['lanes']:
+            _side['lanes'][lane] = ThreadPoolExecutor(max_workers=n if lane == 'now' else 1)
+        for g in groups.values():
+            _side['lanes'][lane].submit(lambda g=g: [b.run(gate) for b in g])
+    return new
 
 
 class _Gate:
@@ -126,24 +217,26 @@ def fetch_many(jobs, n=None, quiet=False, keep=True, patient=False):
     again and says why). EK-017: one that YouTube refused is a failed one here, at once (the search tries it again
     later); patient: the refused ones run again after all the others, each waiting for YouTube's rest to end."""
     n = at_once() if n is None else n
-    groups, seen = {}, set()
+    groups, seen, results, later = {}, set(), {}, []
     for j in jobs:
         if j['key'] in seen:
             continue
         seen.add(j['key'])
+        with _lock:
+            old = _ready.pop(j['key'], None)                 # (fetched now: an older result never answers for it)
+        got = old.take() if isinstance(old, _Beside) else _NOT
+        if got is not _NOT:                                  # (it runs beside the work already: never twice)
+            results[j['key']] = got
+            continue
         groups.setdefault(j['group'], []).append(j)
-    with _lock:
-        for k in seen:
-            _ready.pop(k, None)                              # (fetched now: an older result never answers for it)
-    if not groups:
+    if not seen:
         return {}
     gate = _Gate(max(1, int(n)))
-    results, later = {}, []
 
     def run_group(group):
         return [(j, *_run_one(j, gate)) for j in group]
 
-    with ThreadPoolExecutor(max_workers=max(1, min(int(n), len(groups)))) as ex:
+    with ThreadPoolExecutor(max_workers=max(1, min(int(n), len(groups) or 1))) as ex:
         for done in ex.map(run_group, list(groups.values())):
             for j, res, refused in done:
                 if res is not _NOT:
@@ -165,17 +258,27 @@ def fetch_many(jobs, n=None, quiet=False, keep=True, patient=False):
 
 def prefetch(jobs, quiet=False, patient=False):
     """fetch_many() for the loop that follows, when it is worth it: nothing with `downloads_at_once: 1`, after YouTube
-    refused, or for fewer than 2 different videos (the loop fetches them itself, as before)."""
+    refused, or for fewer than 2 different videos (the loop fetches them itself, as before). Inside beside() they are
+    only started: the loop goes on at once and waits for each one when it asks for it."""
     n = at_once()
     if n <= 1 or len({j['group'] for j in jobs}) < 2:
         return {}
-    try:                                                     # the library's database made (or upgraded) here, once,
-        from . import library                                # before several workers open it (a test's guard stops
-        with library.connect():                              # this before anything is opened: a job that really opens
-            pass                                             # it still fails there)
+    if _side['on'] and not patient:
+        start(jobs)
+        return {}
+    _open_library_once()
+    return fetch_many(jobs, n, quiet=quiet, patient=patient)
+
+
+def _open_library_once():
+    """The library's database made (or upgraded) here, once, before several workers open it (a test's guard stops this
+    before anything is opened: a job that really opens it still fails there)."""
+    try:
+        from . import library
+        with library.connect():
+            pass
     except Exception:
         pass
-    return fetch_many(jobs, n, quiet=quiet, patient=patient)
 
 
 def try_again(fetch, waiting, quiet=False):
@@ -206,6 +309,7 @@ def try_again(fetch, waiting, quiet=False):
 
 def reset():
     """A fresh start (the tests): nothing fetched ahead, YouTube never refused."""
+    stop_beside()
     with _lock:
         _ready.clear()
     youtube.reset()

@@ -631,6 +631,23 @@ def choose(hits, need, keep=KEEP):
     return good[:keep]
 
 
+SCENE_SCORE = 7.0       # EK-017 phase 2: a title this good (everyone, the film, and two of: scene, official, short) is the scene
+SCENE_MAX_S = 330.0     # ... and short enough for the judge to see every shot of it (broll.WHOLE_MAX_S)
+
+
+def known_scene(hits, need):
+    """EK-017 phase 2: the one result that by its title is the exact scene the place needs (the people, the film, "scene",
+    short), or None. It is fetched alone: the next ones are mostly the same scene uploaded again (the last edit: 37 of 52
+    exact places had one, and 3 judges picked another upload of it)."""
+    if need.get('kind') != 'exact' or not need.get('must') or not film_of(need)[0]:
+        return None
+    top = hits[0] if hits else None
+    if top and top['m']['all'] and top['m']['film'] and top['score'] >= SCENE_SCORE \
+            and 0 < float(top.get('duration') or 0) <= SCENE_MAX_S and 'trailer' not in (top.get('title') or '').lower():
+        return top
+    return None
+
+
 def diagnosis(steps, need, kept=0):
     """A line in plain words for a place left with nothing: what the steps found out. '' when there is nothing to say."""
     if not steps or steps[-1]['verdict'] == 'enough':

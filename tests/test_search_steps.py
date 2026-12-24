@@ -254,7 +254,7 @@ class InTheSearch(unittest.TestCase):
         for p in patches:
             p.start()
         try:
-            return broll.search_item(dict(item), {}), fetched
+            return broll.search_item(dict(item), {}, thorough=True), fetched
         finally:
             for p in reversed(patches):
                 p.stop()

@@ -964,6 +964,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         die(f'no timeline.json in {pdir.name}: run `python run.py cut {pdir.name}` first')
     from .firstboard import refuse_sketch
     refuse_sketch(timeline, pdir, 'export')             # 2.1.0: purple sketch cards never reach Resolve
+    from . import standins
+    standins.refuse(timeline, pdir, 'export')           # EK-017: nor do the small copies that stand in for a clip
     codec = codec or cfg.get('edit_copy_codec', 'dnxhr_lb')
     if codec not in CODECS:
         die(f'unknown --codec {codec}: one of {", ".join(CODECS)}')

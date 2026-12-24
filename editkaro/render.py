@@ -287,6 +287,8 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         die(f'no timeline.json in {pdir.name}: run `python run.py cut {pdir.name}` first')
     from .firstboard import refuse_sketch
     refuse_sketch(timeline, pdir, 'render')             # 2.1.0: a sketch is never saved as a video
+    from . import standins
+    standins.refuse(timeline, pdir, 'render')           # EK-017: nor are the small copies that stand in for a clip
     if not anyway:                                     # 0.7.0: a full edit renders after you approve its storyboard
         from .storyboard import gate
         why = gate(pdir, timeline)

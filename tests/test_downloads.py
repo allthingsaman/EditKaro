@@ -99,12 +99,18 @@ class YouTubesWords(unittest.TestCase):
 class TheEstimate(unittest.TestCase):
     def test_before_the_first_measured_search_the_numbers_of_the_task(self):
         """23 Dec 2026: 39 places in 52 minutes; 131 places that night: 2 h 45 min without the refusals (4 h 15 with)."""
+        from editkaro import broll
         with tempfile.TemporaryDirectory() as d:
-            s = estimate.speeds(d)
+            with mock.patch.object(broll, 'stop_on', lambda: False):
+                s = estimate.speeds(d)
             self.assertEqual(s['from'], 'the search of 23 December 2026')
             self.assertAlmostEqual(estimate.seconds(39, s=s) / 60, 52, delta=5)
             self.assertAlmostEqual(estimate.seconds(131, s=s) / 3600, 2.75, delta=0.1)
             self.assertEqual(estimate.about(estimate.seconds(131, s=s)), '2 h 45 min')
+            with mock.patch.object(broll, 'stop_on', lambda: True):             # (phase 2: a clear match ends a place)
+                s = estimate.speeds(d)
+            self.assertEqual(estimate.about(estimate.seconds(131, s=s)), '2 h')
+            self.assertLess(estimate.seconds(100, s=s), 2 * 3600)
 
     def test_measured_on_the_last_searches(self):
         with tempfile.TemporaryDirectory() as d:

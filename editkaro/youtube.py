@@ -266,9 +266,27 @@ def ever_refused():
 
 def put_off(key, why='refused'):
     """This video (or "search: ..." words) stands in the line: tried again later, never counted as gone."""
+    mine = getattr(_seen, 'beside', None)
     with _lock:
         _line[key] = why
-        _events.append(key)
+        (_events if mine is None else mine).append(key)
+
+
+@contextlib.contextmanager
+def beside():
+    """For a download that runs beside the work, in its own thread (downloads.py): what is refused there is listed here, not
+    in since(): it counts for the place that asks for it later (refused_beside), not for the one looked at now."""
+    _seen.beside = keys = []
+    try:
+        yield keys
+    finally:
+        _seen.beside = None
+
+
+def refused_beside(keys):
+    """The place looked at now asked for these: YouTube refused them while they were fetched beside the work."""
+    with _lock:
+        _events.extend(k for k in keys if k in _line)
 
 
 def _refused(key):

@@ -890,6 +890,9 @@ def write_page(pdir, timeline, bs, d, first=False):
     share = face_line(timeline)
     if share:                                           # EK-019: a number, no rule: he says so when it is too much
         head.append(f'<b>Your face and the clips:</b> {html.escape(share)}')
+    from . import standins
+    if standins.line(timeline):                         # EK-017: the sharp clips are still on their way
+        head.append(f'<b>Not sharp yet:</b> {html.escape(standins.line(timeline))}')
     if not first:
         from .firstboard import differences
         diff = differences(pdir, timeline)

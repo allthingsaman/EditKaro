@@ -811,20 +811,35 @@ def _site_wanted(site, need, run_so_far):
     return True
 
 
-def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=None, project=None):
+def stop_on():
+    """EK-017 phase 2: a place with a clear match takes no more videos (settings "stop_at_clear_match")."""
+    return bool(settings().get('stop_at_clear_match', True))
+
+
+def scenes_on():
+    """EK-017 phase 2: a scene known by its title is fetched alone (settings "scene_links")."""
+    return bool(settings().get('scene_links', True))
+
+
+def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=None, project=None, clear=None,
+                  scenes=False):
     """2.1.0, the search steps (searchsteps.py): video sources for one place. Each step is one search, judged by its
     titles (how many name everyone who must be seen); it stops at the first step with enough; the results are scored
     by their titles before anything is downloaded, and only the best few are fetched. YouTube first; the other sites of
     `broll_video_sites` (Dailymotion, then the Internet Archive for old material) when what was found is too few (or
-    first, when the researcher says the subject lives there). -> (sources, run) where run has the steps taken."""
+    first, when the researcher says the subject lives there). -> (sources, run) where run has the steps taken.
+    EK-017 phase 2, fewer downloads: clear(sources) says whether the place has a clear match now: the videos are then
+    fetched one by one, best title first, and the first one that makes it clear is the last one (run['stopped']).
+    scenes: a title that is the very scene is fetched alone (run['scene'], its id)."""
     from . import assets, searchsteps as ss, youtube
     seen = set() if seen is None else seen
     from . import queries
     out, whole = [], {'hits': [], 'steps': [], 'enough': False, 'worked': [], 'skipped': []}
+    stopped = scene = None
     sites = video_sites(site_hint)
     for n, site in enumerate(sites):
         refused = youtube.resting() and not out         # EK-017: enough titles, but YouTube gives none of them now
-        if n and ((whole['enough'] and not refused) or not _site_wanted(site, need, {'hint': site_hint})):
+        if stopped or (n and ((whole['enough'] and not refused) or not _site_wanted(site, need, {'hint': site_hint}))):
             continue
         before = [t['query'] for t in notes if str(t.get('source')).startswith(site)]
         worked, failed = queries.memory_for(need, site, project)       # 2.1.0 (011 phase 5): searches remembered
@@ -843,16 +858,27 @@ def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=N
         whole = {**whole, 'hits': whole['hits'] + run['hits'], 'steps': whole['steps'] + run['steps'],
                  'enough': whole['enough'] or run['enough']}
         kept = ss.choose(run['hits'], need)
-        _prefetch_copies(kept, seen)            # 2.1.0 (vision 009): their 360p copies a few at a time
+        known = ss.known_scene(kept, need) if scenes else None
+        if not known and not clear:
+            _prefetch_copies(kept, seen)        # 2.1.0 (vision 009): their 360p copies a few at a time
         by_q, got_q = {}, {}
-        for h in kept:
+        for k, h in enumerate(kept, 1):
             by_q[h['query']] = by_q.get(h['query'], 0) + 1
             src = _fetch_source(h, film, seen)
-            if src:
-                src['score'] = h['score']
-                src['why_score'] = ', '.join(h['why'])
-                out.append(src)
-                got_q.setdefault(h['query'], []).append(src['asset'])
+            if not src:                         # (gone, or refused for now: the next one)
+                continue
+            src['score'] = h['score']
+            src['why_score'] = ', '.join(h['why'])
+            out.append(src)
+            got_q.setdefault(h['query'], []).append(src['asset'])
+            if h is known:
+                scene = src['asset']
+                stopped = f'the scene itself by its title: "{h["title"][:70]}"'
+            elif clear and clear(out):
+                stopped = f'a clear match after {len(out)} video{"s" if len(out) != 1 else ""}'
+            if stopped:
+                whole['saved'] = len(kept) - k
+                break
         for st in run['steps']:
             notes.append({'source': site, 'query': st['query'], 'results': st['results'],
                           'naming_it': st['naming_all'],
@@ -860,6 +886,8 @@ def _step_sources(item, film, notes, need, own, names=(), seen=None, site_hint=N
                           'step_name': st['name'], 'why': st['why'], 'verdict': st['verdict'],
                           'kept': by_q.get(st['query'], 0), 'downloaded': len(got_q.get(st['query'], [])),
                           'assets': got_q.get(st['query'], [])})
+    if stopped:
+        whole.update(stopped=stopped, scene=scene)
     return out, whole
 
 
@@ -871,12 +899,14 @@ def _queries(item, film):
     return [q for q in (item.get('search') or []) if q], [q for q in trailer if title]
 
 
-def search_item(item, film, extra=None, project=None):
+def search_item(item, film, extra=None, project=None, thorough=False):
     """-> finds entry: {status, tried, candidates, suggest, loose}. extra (1.5.0, the researcher): {'pool': [sources of
     the item's subject], 'pictures', 'fan_search', 'gif_search', 'look_for', 'names', 'playful', 'taken'}: the pool is
     searched with the official videos, its maps give candidates, the researcher's searches steer the ladder. EK-018:
     'low' is the low-quality library moment that would have covered the place: a better copy of it is searched
-    (better_query); a low-quality library source ('is_low') comes last, only when nothing clear was found (low_last)."""
+    (better_query); a low-quality library source ('is_low') comes last, only when nothing clear was found (low_last).
+    EK-017 phase 2: no more videos once the place has a clear match, a known scene alone; thorough: every one of them, as
+    before (a place asked for by name: broll --again P6, which is how a place the judge left empty is searched again)."""
     from . import assets, moments, youtube
     extra = extra or {}
     is_low = extra.get('is_low') or (lambda aid: '')
@@ -905,10 +935,24 @@ def search_item(item, film, extra=None, project=None):
         need = ss.derive_need(item, film, extra=extra, fresh=False)
         if not (need.get('must') or ss.film_of(need)[0]):
             need = None                 # nothing to measure the titles by: the searches as before
+    # 1.1.0: the owner's own links (fan edits, ads, posts on X ...): searched inside like everything else. 1.5.0: the
+    # subject's pool (the researcher's links and searches, the library's mapped sources) too; a source meant for other
+    # places of the subject only joins when nothing is named for this one. (EK-017 phase 2: looked at before the place's
+    # own videos: with them it may be clear already after the first one.)
+    link_notes = []
+    given_v, given_p = assets.given_sources(item.get('sources'), link_notes) if item.get('sources') else ([], [])
+    pool = [p for p in extra.get('pool') or [] if not p.get('gif') and not (p.get('library') and is_low(p['asset']))]
+    pool_here = [p for p in pool if not p.get('for') or item.get('id') in p['for']]
+
+    def clear(own_v):
+        """Does this place have a clear match now: in his links, its subject's pool, or the videos fetched for it?"""
+        here = {s['asset']: s for s in pool_here + given_v + own_v if not is_low(s['asset'])}
+        return bool(texts and here) and moments.candidates(list(here.values()), texts, dur, want_text)[1] == 'strong'
+    fewer = {'clear': clear if stop_on() and not thorough else None, 'scenes': scenes_on() and not thorough}
     if need and st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources, run = _step_sources(item, film, tried, need, order, names=extra.get('names') or (),
-                                     site_hint=extra.get('site'), project=project)
+                                     site_hint=extra.get('site'), project=project, **fewer)
     elif st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources = _video_sources(order[:3], film, tried, name=name, year=year)
@@ -925,7 +969,7 @@ def search_item(item, film, extra=None, project=None):
         if st == 'person' and name and item.get('kind') in VIDEO_KINDS:   # footage of the person (an interview ...)
             if need:
                 more, run = _step_sources(item, film, tried, need, own, names=extra.get('names') or (),
-                                          site_hint=extra.get('site'), project=project)
+                                          site_hint=extra.get('site'), project=project, **fewer)
                 sources = sources + more
             else:
                 sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
@@ -946,17 +990,12 @@ def search_item(item, film, extra=None, project=None):
         if imgs:
             tried.append({'source': 'tmdb', 'query': subj.get('title'), 'results': len(imgs)})
             stills += imgs
-    # 1.1.0: the owner's own links (fan edits, ads, posts on X ...): searched inside like everything else
-    given_v, given_p = assets.given_sources(item.get('sources'), tried) if item.get('sources') else ([], [])
+    tried += link_notes
     given_ids = {s['asset'] for s in given_v} | {p['id'] for p in given_p}
     sources = sources + given_v
     stills = stills + given_p
-    # 1.5.0: the subject's pool (the researcher's links and searches, the library's mapped sources): searched too;
-    # a source meant for other places of the subject only joins when nothing is named for this one
     have = {s['asset'] for s in sources}
-    pool = [p for p in extra.get('pool') or [] if not p.get('gif') and not (p.get('library') and is_low(p['asset']))]
-    sources = sources + [p for p in pool if p['asset'] not in have
-                         and (not p.get('for') or item.get('id') in p['for'])]
+    sources = sources + [p for p in pool_here if p['asset'] not in have]
     stills = stills + [p for p in extra.get('pictures') or [] if not p.get('for') or item.get('id') in p['for']]
     cands, status = moments.candidates(sources, texts, dur, want_text) if sources else ([], 'none')
     loose = False
@@ -989,7 +1028,9 @@ def search_item(item, film, extra=None, project=None):
     # 1.2.0, the ladder (the owner: "the first option is YouTube official source or fan made edits or anything. Then
     # GIF is a easy way out"): his links and official videos first (above); nothing clear yet -> fan edits and scene
     # packs of the character or the actor; still nothing clear -> GIFs; then pictures, then a purple card.
-    if status != 'strong' and not waits and wants_footage(item) and settings().get('broll_fan_material', True):
+    scene = (run or {}).get('scene')            # EK-017 phase 2: the scene itself is there: no fan edits to look through
+    if status != 'strong' and not scene and not waits and wants_footage(item) \
+            and settings().get('broll_fan_material', True):
         fan_q = fan_queries(item)
         if run is not None:             # 2.1.0: never the same search again, and the place's cap counts these too
             from . import searchsteps as ss
@@ -1011,6 +1052,13 @@ def search_item(item, film, extra=None, project=None):
         if src.get('gif'):                      # 2.1.0: a GIF from a page (the owner's link, a researcher's)
             c['gif'], c['site'] = True, src.get('site')
     cands = by_quality(cands, reorder=status != 'strong')     # a clear match stays first
+    if scene and status != 'strong' and scene not in {c['asset'] for c in cands[:SHEET_SHOWN]}:
+        src = next(s for s in sources if s['asset'] == scene)       # its best moment is on the sheet, and look_harder
+        best, _s = moments.candidates([src], texts or [item.get('what', '')], dur, want_text, n=1)   # shows all of it
+        cands = _into_top(cands, by_quality([{**c, 'video': src['video']} for c in best]), given_ids, SHEET_SHOWN,
+                          keep_others=2)
+    if scene and status == 'none' and any(c['asset'] == scene for c in cands):
+        status = 'weak'                                             # (no moment stands out, but it is the scene: the judge)
     titled = [s for s in pool if s.get('by_title') and item.get('id') in (s.get('for') or [])]
     if titled and status != 'strong' and not {c['asset'] for c in cands[:SHEET_SHOWN]} & {s['asset'] for s in titled}:
         best, _s = moments.candidates(titled, texts, dur, want_text, n=1)     # EK-018: the library's own video that names
@@ -1072,12 +1120,16 @@ def search_item(item, film, extra=None, project=None):
         c['c'] = f'C{k}'
         if c['asset'] in given_ids:
             c['given'] = True
+        if scene and c['asset'] == scene:
+            c['scene'] = True
     out = {'status': status, 'tried': tried, 'candidates': cands, 'suggest': cands[0]['c'] if cands else None,
            'loose': loose}
     if run is not None:                         # 2.1.0: the need, the steps taken, and why a place may stay empty
         from . import searchsteps as ss
         out['need'], out['steps'] = need, run['steps']
         out['diagnosis'] = ss.diagnosis(run['steps'], need)
+        if run.get('stopped'):
+            out['stopped'] = {'why': run['stopped'], 'videos_saved': run.get('saved') or 0}
         if run.get('worked') or run.get('skipped'):      # 2.1.0 (011 phase 5): what the remembered searches did here
             out['remembered'] = {'worked': run.get('worked') or [], 'skipped': run.get('skipped') or []}
     return out
@@ -1521,9 +1573,10 @@ def _still_frame(path):
     return out if r.returncode == 0 and out.exists() else None
 
 
-def search_all(pdir, quiet=False, again=None):
+def search_all(pdir, quiet=False, again=None, thorough=True):
     """Search every item not searched yet (an interrupted search goes on where it stopped; an item whose `what` the
-    plan changed is searched again). again: item ids to search again anyway, or 'all'."""
+    plan changed is searched again). again: item ids to search again anyway, or 'all'. thorough: the places in `again`
+    look at every video they find, also with a clear match (False: their first time on the internet)."""
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
         die('the plan has problems: python run.py broll ' + pdir.name + ' --check')
@@ -1541,6 +1594,7 @@ def search_all(pdir, quiet=False, again=None):
     if new_links and not quiet:
         print('-> ' + new_links)
     redo = {it['id'] for it in todo} if again == 'all' else set(again or [])
+    named = set(again or []) if thorough and again != 'all' else set()      # EK-017 phase 2: every video looked at
     by_id = your_files(pdir)['by_id']
     redo |= {i for i in by_id if i in finds and not (finds[i]['candidates'] and finds[i]['candidates'][0].get('yours'))}
     # 1.5.0, the researcher: its answers steer the search, and each subject's pool (its links, its searches, the
@@ -1569,6 +1623,13 @@ def search_all(pdir, quiet=False, again=None):
             research.map_pool(pdir, subs[key], videos, quiet)
             pools[key] = {'videos': videos, 'pictures': pictures, 'tried': notes, 'refused': youtube.since(m)}
         return pools[key]
+
+    def pools_ahead(n):
+        """EK-017 phase 2: the first links of the next subjects are fetched while this place's pictures are looked at."""
+        keys = [ext[i]['subject'] for i in (x['id'] for x in todo[n:] if x['type'] != 'gif_slot')
+                if i in new and i not in files | quick and i in ext]
+        for key in [k for k in dict.fromkeys(keys) if k not in pools][:SUBJECTS_AHEAD + 1]:
+            downloads.start(assets.link_jobs(research.first_links(subs[key], answers[key])), 'next')
 
     def yours(it):
         mine = by_id.get(it['id']) or (pdir / YOURS / str(it['mine']) if it.get('mine') else None)
@@ -1599,7 +1660,8 @@ def search_all(pdir, quiet=False, again=None):
                     extra['low'] = libraryfirst.best_and_low(snap, it, top)[1]      # EK-018: only a low-quality one fits
                     if it['id'] in only and it['id'] not in redo and not before.get('library_turned_down'):
                         extra.update(library_only=True, names=names_x)
-            f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra, project=pdir.name)
+            f = search_gif(it) if it['type'] == 'gif_slot' else \
+                search_item(it, film, extra, project=pdir.name, thorough=it['id'] in named)
             if extra and snap:
                 if gone:                        # a place's library source that is gone from the internet: never offered; its
                     f['library_gone'] = gone    # place is searched, and the source that replaces it is recorded (--place)
@@ -1669,19 +1731,21 @@ def search_all(pdir, quiet=False, again=None):
         print('\n'.join([estimate.first_line(run.places, run.quick, run.s)] + ([said] if said else [])), flush=True)
     assets.keep_searches(True)
     try:
-        for n, it in enumerate(todo, 1):
-            if youtube.new_login():
-                youtube.wake()
-            if youtube.woken() and waiting():               # EK-017: a new login file: the line first, then on
-                the_line()
-            if it['id'] not in new:
-                continue
-            searched.add(it['id'])
-            if not quiet:
-                print(f"-> {n}/{len(todo)} {it['id']} {it.get('what') or it.get('describe')}", flush=True)
-            search_place(it)
-            if it['id'] not in files and run.place(it['id'] in quick) and not quiet:
-                print(run.line(videos_waiting()), flush=True)
+        with downloads.beside():                            # EK-017 phase 2: videos come while pictures are looked at
+            for n, it in enumerate(todo, 1):
+                if youtube.new_login():
+                    youtube.wake()
+                if youtube.woken() and waiting():           # EK-017: a new login file: the line first, then on
+                    the_line()
+                if it['id'] not in new:
+                    continue
+                searched.add(it['id'])
+                if not quiet:
+                    print(f"-> {n}/{len(todo)} {it['id']} {it.get('what') or it.get('describe')}", flush=True)
+                pools_ahead(n - 1)
+                search_place(it)
+                if it['id'] not in files and run.place(it['id'] in quick) and not quiet:
+                    print(run.line(videos_waiting()), flush=True)
         for _ in range(LINE_ROUNDS):
             if not waiting() or not (the_line() or youtube.resting()):      # (nothing came and nothing to wait for)
                 break
@@ -1709,6 +1773,7 @@ def search_all(pdir, quiet=False, again=None):
     return finds
 
 
+SUBJECTS_AHEAD = 2          # EK-017 phase 2: the pools of this many next subjects are fetched ahead (their links only)
 LINE_ROUNDS = 3             # EK-017: at the end, what YouTube refused is tried this many times (its rest before each)
 
 
@@ -2015,14 +2080,15 @@ def look_harder(it, f):
     """1.2.0, the trailer lesson (the owner knew a moment was in a trailer; the matching missed it until every
     shot of that trailer was looked at): [(candidate, tiles)] whose whole source the judge sees, for an
     exact scene not clearly found (or asked for: broll --look): the owner's links first, then official videos, at most
-    WHOLE_MAX_S long; 1 source (2 for a must-have). [] for a mood clip ("clip_kind": "vibe")."""
+    WHOLE_MAX_S long; 1 source (2 for a must-have). [] for a mood clip ("clip_kind": "vibe"). EK-017 phase 2: the scene
+    known by its title and fetched alone comes right after his links, official or not."""
     unclear = f.get('status') != 'strong' or f.get('loose')
     if not (it.get('look') or unclear) or it.get('clip_kind') == 'vibe' or not wants_footage(it):
         return []
     out, seen = [], set()
-    for c in sorted(f.get('candidates') or [], key=lambda c: not c.get('given')):
+    for c in sorted(f.get('candidates') or [], key=lambda c: (not c.get('given'), not c.get('scene'))):
         if (c.get('still') or c.get('gif') or c.get('whole') or not c.get('video') or c['asset'] in seen
-                or not (c.get('official') or c.get('given'))):
+                or not (c.get('official') or c.get('given') or c.get('scene'))):
             continue
         tiles = whole_tiles(c)
         if tiles:
@@ -2676,7 +2742,22 @@ def _piece(aid, a, b, height):
     return pth, off, not pth and (youtube.slowed() or aid.removeprefix('yt:') in youtube.line())
 
 
-def place(pdir, quiet=False):
+def _clip(aid, a, b, height, draft=False):
+    """The file of a placed clip: (path, offset, refused, is it a small copy that stands in). draft (EK-017 phase 2): the
+    sharp piece when it is on disk, else the small copy the search left; only a clip without one is fetched now."""
+    from . import assets, standins
+    if draft:
+        site, vid = assets.site_of(aid)
+        pth, off = assets.piece_here(vid, a, b, site)
+        if pth:
+            return pth, off, False, False
+        pth = standins.copy_of(aid)
+        if pth:
+            return pth, 0.0, False, True
+    return (*_piece(aid, a, b, height), False)
+
+
+def place(pdir, quiet=False, draft=False):
     import shutil
     from fractions import Fraction
     from . import assets
@@ -2747,7 +2828,8 @@ def place(pdir, quiet=False):
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': cand_len, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
     placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
-    _prefetch_pieces(placed, items, choice, todo_weak, guess, int(timeline.get('height') or 1080))
+    if not draft:                                        # (a draft waits for no download: standins.py)
+        _prefetch_pieces(placed, items, choice, todo_weak, guess, int(timeline.get('height') or 1080))
     # the media and the V2 items
     timeline['tracks']['V2'] = []
     timeline['media'] = {k: m for k, m in timeline['media'].items()      # the old B-roll goes; polish's pictures stay
@@ -2774,7 +2856,7 @@ def place(pdir, quiet=False):
         elif assets.site_of(aid)[0]:                   # YouTube, Dailymotion or the Internet Archive
             want_len = t1 - t0
             s0 = piece_start(c, a, b, want_len, runs_on(it, c))
-            pth, off, refused = _piece(aid, s0, s0 + want_len, height)
+            pth, off, refused, small = _clip(aid, s0, s0 + want_len, height, draft)
             if not pth:
                 todo_missing.append(iid)
                 reasons[iid] = 'Found, but YouTube refuses it for now (--place again in an hour, or after a new login ' \
@@ -2783,7 +2865,8 @@ def place(pdir, quiet=False):
                 continue
             info = probe(str(pth))
             media = {'path': str(pth), 'kind': 'asset', 'asset': aid, 'offset': off, 'fps': info.get('avg_frame_rate'),
-                     'duration': info['duration'], 'width': info.get('width'), 'height': info.get('height')}
+                     'duration': info['duration'], 'width': info.get('width'), 'height': info.get('height'),
+                     **({'draft': True} if small else {})}
             src_in, src_out = round(s0 - off, 3), round(s0 - off + want_len, 3)
             used = [s0, s0 + want_len]
         else:                                          # a stock clip or your own copy, used in place
@@ -2871,13 +2954,14 @@ def place(pdir, quiet=False):
                                       'duration': None, 'edit_copy': None}
             s_in, s_out = 0.0, dur
         elif assets.site_of(best['asset'])[0]:
-            pth, off, _refused = _piece(best['asset'], best['in'], best['in'] + dur, height)
+            pth, off, _refused, small = _clip(best['asset'], best['in'], best['in'] + dur, height, draft)
             if not pth:
                 continue
             info = probe(str(pth))
             timeline['media'][mid] = {'path': str(pth), 'kind': 'asset', 'asset': best['asset'], 'offset': off,
                                       'fps': info.get('avg_frame_rate'), 'duration': info['duration'], 'edit_copy': None,
-                                      'width': info.get('width'), 'height': info.get('height')}
+                                      'width': info.get('width'), 'height': info.get('height'),
+                                      **({'draft': True} if small else {})}
             s_in, s_out = round(best['in'] - off, 3), round(best['in'] - off + dur, 3)
         elif best.get('video') and Path(best['video']).exists():    # 1.1.0: a clip from the owner's link, used in place
             info = probe(str(best['video']))
@@ -2935,6 +3019,10 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
+        from . import standins
+        if standins.left(timeline):                     # EK-017 phase 2
+            print(f'-> {standins.line(timeline)}. Now, in the background: python run.py broll {pdir.name} --sharp; polish and '
+                  'the critic can start meanwhile (export waits for the sharp ones)')
         for iid in sorted(i for i, v in guess.items() if v.get('small_gif')):      # EK-019
             print(f"   NOTE {iid}: {guess[iid]['why']}. A purple card for now: look at its sheet and change its pick in "
                   'broll/judge-NN.json: the video, or "no_video": "<why no video there shows it>" next to the GIF')
@@ -3217,6 +3305,11 @@ def main():
                     help='1.5.0: the researchers\' inputs (with --check: check their answers; with --again: new inputs)')
     ap.add_argument('--check', action='store_true', help='check plan.json')
     ap.add_argument('--place', action='store_true', help='lay the chosen B-roll on V2, markers, todo.md, credits.md')
+    ap.add_argument('--draft', action='store_true',
+                    help='EK-017: with --place: the small copies stand in for the sharp clips, so polish and the critic can '
+                         'start at once (then --sharp, in the background)')
+    ap.add_argument('--sharp', action='store_true',
+                    help='EK-017: after --place --draft: fetch the sharp clips and put them in their places')
     ap.add_argument('--library', action='store_true', help='the asset library (python run.py library)')
     ap.add_argument('--clean', action='store_true', help='--library: remove expired and over-the-limit items')
     ap.add_argument('--again', nargs='?', const='all', metavar='P6,P8',
@@ -3247,7 +3340,7 @@ def main():
     if not a.project:
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
-    searching = (not (a.plan or a.check or a.place or a.look or a.sketch or a.steps or a.hunt)
+    searching = (not (a.plan or a.check or a.place or a.sharp or a.look or a.sketch or a.steps or a.hunt)
                  or (a.research and not a.check and not a.dry))
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
@@ -3277,7 +3370,11 @@ def main():
     elif a.check:
         check_plan(pdir)
     elif a.place:
-        place(pdir)
+        place(pdir, draft=a.draft)
+    elif a.sharp:
+        from . import standins
+        if standins.sharpen(pdir):
+            sys.exit(1)
     elif a.steps:
         list_steps(pdir)
     elif a.sketch:
@@ -3293,7 +3390,7 @@ def main():
         else:
             print(f'-> the judges turned the library moments down for {", ".join(ids)}: searching them on the internet now')
             libraryfirst.mark_turned_down(pdir, ids)
-            search_all(pdir, again=ids)
+            search_all(pdir, again=ids, thorough=False)
     else:
         again = a.again if a.again in (None, 'all') else [x.strip().upper() for x in a.again.split(',') if x.strip()]
         search_all(pdir, again=again)

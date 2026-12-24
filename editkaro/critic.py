@@ -828,6 +828,9 @@ def head_lines(pdir, timeline, tiles, rnd):
     if film.get('title'):
         out.append(f"FILM: {film['title']}" + (f" ({film['year']})" if film.get('year') else ''))
     out.append(marks_line())
+    from . import standins
+    if standins.line(timeline):                         # EK-017
+        out.append(f'STAND-INS: {standins.line(timeline)}. Never call one of these soft or low quality: judge what it shows.')
     total = float(timeline['duration'])
     out.append(f"THE EDIT: {fmt_ts(total)}, {int(timeline['width'])}x{int(timeline['height'])}, {len(tiles)} pictures")
     co = timeline.get('cold_open')

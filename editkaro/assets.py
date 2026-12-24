@@ -492,6 +492,24 @@ def _codec(path):
     return (r.stdout or '').strip()
 
 
+def piece_here(vid, a, b, site='yt'):
+    """piece()'s cases A and B: the piece when it is on disk, or cut from a whole file that is. No download."""
+    from . import library_files as lf
+    aid, folder = f'{site}:{vid}', library() / site / vid
+    for p in sorted(folder.glob('piece-*.mp4')):
+        m = re.match(r'piece-([0-9.]+)-([0-9.]+)\.mp4$', p.name)
+        if m and float(m.group(1)) <= a - 0.2 and float(m.group(2)) >= b + 0.2 and lf.quick_ok(p):
+            return p, float(m.group(1))
+    whole = lf.whole_file(folder)
+    if whole:                                            # case B
+        lo, hi = max(0.0, a - HANDLE), b + HANDLE
+        got = lf.cut_piece(whole, folder / f'piece-{lo:.1f}-{hi:.1f}.mp4', lo, hi)
+        if got:
+            _after_fetch(aid, got, 'piece', lo, hi)
+            return got, lo
+    return None, None
+
+
 def piece(vid, a, b, height=1080, site='yt'):
     """The used piece of a YouTube video at full quality (up to `height`), with HANDLE seconds on each side:
     (path, offset = its start in the source), or (None, None). 010 phase 2, the cases (library_files.py):
@@ -505,18 +523,11 @@ def piece(vid, a, b, height=1080, site='yt'):
     aid = f'{site}:{vid}'
     folder = library() / site / vid
     folder.mkdir(parents=True, exist_ok=True)
-    for p in sorted(folder.glob('piece-*.mp4')):
-        m = re.match(r'piece-([0-9.]+)-([0-9.]+)\.mp4$', p.name)
-        if m and float(m.group(1)) <= a - 0.2 and float(m.group(2)) >= b + 0.2 and lf.quick_ok(p):
-            return p, float(m.group(1))
+    got, off = piece_here(vid, a, b, site)               # cases A and B: no download
+    if got:
+        return got, off
     lo, hi = max(0.0, a - HANDLE), b + HANDLE
     out = folder / f'piece-{lo:.1f}-{hi:.1f}.mp4'
-    whole = lf.whole_file(folder)
-    if whole:                                            # case B: no download
-        got = lf.cut_piece(whole, out, lo, hi)
-        if got:
-            _after_fetch(aid, got, 'piece', lo, hi)
-            return got, lo
     if lf.skip_gone(aid):                                # case E
         return None, None
     fresh = lf.nothing_on_disk(folder)                   # case D (else B')

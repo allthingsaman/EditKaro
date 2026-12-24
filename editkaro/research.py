@@ -657,6 +657,21 @@ def _prefetch_pool(ids, urls):
     downloads.prefetch(jobs)
 
 
+def pool_links(ans):
+    """The researcher's links for a subject, the ones for a place first."""
+    return sorted(ans.get('links') or [], key=lambda ln: not (ln or {}).get('for'))
+
+
+def pool_cap(g, ans):
+    """How many new sources one subject gets."""
+    return POOL_MAX.get(ans.get('need') or g['need'], 4)
+
+
+def first_links(g, ans):
+    """The addresses gather() always tries: each gives at most one source, so the cap is never reached before them."""
+    return [ln['url'] for ln in pool_links(ans)[:min(pool_cap(g, ans), LINKS_MAX)]]
+
+
 def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     """The pool of one subject -> (videos, pictures): the library's mapped sources first, then the researcher's links,
     then its YouTube searches (fan edits, scene packs, compilations), at most POOL_MAX new ones. EK-018: a low-quality
@@ -686,9 +701,8 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     if not ans.get('library_first'):
         ids += [a for a in library_for(g['names'], items=places, playful=playful(pdir), films=[t for t, _ in g['films']])
                 if a not in ids]
-    cap = POOL_MAX.get(ans.get('need') or g['need'], 4)
-    links = sorted(ans.get('links') or [], key=lambda ln: not (ln or {}).get('for'))   # a link for a place first
-    _prefetch_pool(ids, [ln['url'] for ln in links[:min(cap, LINKS_MAX)]])
+    cap, links = pool_cap(g, ans), pool_links(ans)
+    _prefetch_pool(ids, first_links(g, ans))
     for aid in ids:
         src = library_source(aid)
         if src:
