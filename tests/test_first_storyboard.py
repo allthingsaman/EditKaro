@@ -42,7 +42,7 @@ def planned(d, ring_style=None):
                  **({} if k == 3 else {'dur_range': [0.2, 0.5]})) for k in range(4)]   # short steps, the last one long
     plan = {'version': 1, 'items': [
         item('P1', 'L2', 'Line number 2', 'Hanuman leaps across the sea', dur=5.0),
-        item('P2', 'L4', 'Line number 4', 'a poster of Ramayan (1987)', layout='side'),
+        item('P2', 'L4', 'Line number 4', 'a poster of Ramayan (1987)', layout='side', asked=True),
         {'id': 'G1', 'type': 'gif_slot', 'anchor': {'line': 'L6', 'say': 'Line number 6'}, 'emotion': 'laughing',
          'describe': 'a big laugh', 'dur': 2.0},
         {'id': 'K1', 'type': 'keep_face', 'anchor': {'line': 'L8', 'say': 'Line number 8'}, 'what': 'the punchline',

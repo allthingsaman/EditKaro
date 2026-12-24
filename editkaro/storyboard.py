@@ -235,6 +235,8 @@ def check_opening(o, info, oid='opening', words=None):
             if len(parts) > 1 and t1 - t0 < 1.0:
                 problems.append(f'{oid}: L{a} is {t1 - t0:.1f} s: a hook line needs a second at least')
             total += t1 - t0
+        from .teaser import problems as look_problems
+        problems += [f'{oid}: {p}' for p in look_problems(o.get('look'))]
         if heard and not COLD_OPEN_S[0] <= total <= most:
             problems.append(f'{oid}: the cold open is {total:.1f} s; it should be {COLD_OPEN_S[0]:.0f}-{most:.0f} s')
     return problems
@@ -284,6 +286,7 @@ def check_choices(pdir, quiet=False):
 def set_opening(pdir, o, words, info):
     """cut.json "opening" from a checked opening (the pick, and the approved plan, 1.3.0)."""
     cut = load_json(pdir / 'cut.json', {}) or {}
+    was = cut.get('opening') or {}
     if o['kind'] == 'as_recorded':
         cut.pop('opening', None)
     elif o['kind'] == 'start_at':
@@ -297,6 +300,9 @@ def set_opening(pdir, o, words, info):
             hooks.append({'from': f'L{a}', 'to': f'L{b}', 'range': [round(words[k0]['s'], 3), round(words[k1]['e'], 3)]})
         cut['opening'] = {'kind': 'cold_open', 'from': hooks[0]['from'], 'to': hooks[0]['to'], 'what': o['what'],
                           'range': hooks[0]['range']}
+        look = o.get('look') if o.get('look') is not None else was.get('look')
+        if look is not None:                            # the opening's own look, else the one he already chose here
+            cut['opening']['look'] = look
         if len(hooks) > 1:                              # as many hook lines as the opening needs, in this order
             cut['opening']['parts'] = hooks
     save_json(pdir / 'cut.json', cut)

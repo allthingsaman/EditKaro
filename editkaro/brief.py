@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 
 from .common import die, load_json, project_dir, save_json
+from .teaser import plan_line
 
 MOODS = ('funny', 'playful', 'serious', 'emotional', 'informative', 'inspiring', 'angry', 'calm', 'hype')
 MAX_QUESTIONS = 2
@@ -152,8 +153,9 @@ def check(pdir, brief=None, quiet=False):
         problems.append('"reference" is missing: he gave a reference clip (python run.py refclip '
                         f'{Path(pdir).name}): say in a sentence what this edit copies from it')
     short(brief.get('reference'), LIMITS['reference'], '"reference"')
-    if not problems and len(message(brief, words, info)) > MAX_MESSAGE:
-        problems.append(f'the plan is {len(message(brief, words, info))} letters: at most {MAX_MESSAGE} (about 15 lines), '
+    look = plan_line(pdir, brief.get('opening'))
+    if not problems and len(message(brief, words, info, look)) > MAX_MESSAGE:
+        problems.append(f'the plan is {len(message(brief, words, info, look))} letters: at most {MAX_MESSAGE} (about 15 lines), '
                         'please: fewer, shorter points')
     if not quiet:
         for p in problems:
@@ -246,8 +248,8 @@ def _quote(words, info, line_id, n_words=7, say=None):
     return '"' + ' '.join(ws) + (' ...' if k1 - k0 + 1 > n_words else '') + '"'
 
 
-def message(brief, words, info):
-    """The plan as the owner reads it: about 15 lines, Markdown."""
+def message(brief, words, info, look=''):
+    """The plan as the owner reads it: about 15 lines, Markdown. look: the line about a cold open's look (teaser.plan_line)."""
     d = brief.get('direction') or {}
     o = brief.get('opening') or {}
     L = [f"**What I understood:** {brief['understood'].strip()}", '', '**How I\'ll edit it:**']
@@ -262,6 +264,7 @@ def message(brief, words, info):
             L.append(f"- Opening: {o.get('what')} ({len(parts)} lines, about {secs:.0f} s, then the beep):")
             L += [f"  {k}. {_quote(words, info, p.get('from'), say=p.get('say'))} ({_at(info, p.get('from'))})"
                   for k, p in enumerate(parts, 1)]
+        L += [look] if look else []
     elif o.get('kind') == 'start_at':
         L.append(f"- Opening: {o.get('what')} (from {_at(info, o.get('line'))})")
     else:
@@ -374,7 +377,7 @@ def main():
         print(f"-> approved: direction \"{brief['direction']['name']}\", opening: {brief['opening'].get('what')}")
         print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish')
         return
-    text = message(brief, words, info)
+    text = message(brief, words, info, plan_line(pdir, brief.get('opening')))
     (pdir / 'read').mkdir(exist_ok=True)
     (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
     print(text)

@@ -37,6 +37,9 @@ DEFAULT_SETTINGS = {
                                  # minute): notes at --place and the critic's facts. false: the share is only a number
     'corner_pictures': False,    # true: small pictures beside your face are planned again (jokes, gestures). false: B-roll is
                                  # full screen; one place small: "asked": true on it (say "Beat 7: small, in the corner")
+    'teaser_look': 'bw',         # a video that opens with lines from later: they look like a teaser (black and white, "COMING
+                                 # UP") until the TV beep, in a video longer than teaser_min_s; "none" = plain, as before
+    'teaser_min_s': 600,         # ... seconds (10 minutes)
     'keep_action': True,         # 2.1.0: an action with no words (you walk out, hold something up) is listed with a picture, and the cut keeps it when it ends the video or comes after the goodbye (false: such pauses are trimmed as before)
     'takes_other_words': True,   # 2.1.0: `takes` also finds a sentence broken off and said in new words, the same idea said again, a phrase said twice, a stray word (false: only what 2.0.0 found)
     'jump_zoom': True,           # a subtle zoom-in on every other piece hides the jumps (on: the

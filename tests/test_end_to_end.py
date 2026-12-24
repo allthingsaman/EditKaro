@@ -195,6 +195,7 @@ class EndToEnd(unittest.TestCase):
                                          str(f)], capture_output=True, text=True).stdout)
         from editkaro.timeline import front_frames
         self.assertTrue(co.get('break'))                                   # 1.1.1: the TV break after the hook
+        self.assertEqual(co['look'], {'style': 'none'})                    # EK-019: a short video's opening stays plain
         self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + front_frames(tl) / 25, delta=0.1)
         self.assertAlmostEqual(length(pdir / 'clean.mp4'), tl['duration'], delta=0.05)    # the plain cut stays plain
         sb = (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8')
@@ -207,11 +208,16 @@ class EndToEnd(unittest.TestCase):
         cut['opening'].update(parts=[{'from': 'L4', 'to': 'L4', 'range': cut['opening']['range']},
                                      {'from': 'L1', 'to': 'L1', 'range': [one[0]['s'], one[-1]['e']]}])
         (pdir / 'cut.json').write_text(json.dumps(cut), encoding='utf-8')
+        cfg = json.loads((d / 'settings-test.json').read_text(encoding='utf-8'))      # EK-019: "long" from 5 s here: the
+        (d / 'settings-test.json').write_text(json.dumps({**cfg, 'teaser_min_s': 5}), encoding='utf-8')   # teaser look
         for args in (('cut',), ('polish', '--build'), ('storyboard',), ('storyboard', '--approve'), ('render',),
                      ('export', '--originals'), ('qa',)):
             code, log = run(args[0], 'tiny', *args[1:], out_dir=out, **env)
             self.assertEqual(code, 0, f'{args}: {log}')
         self.assertIn('0 to fix', log)
+        (d / 'settings-test.json').write_text(json.dumps(cfg), encoding='utf-8')
+        self.assertEqual(json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))['cold_open']['look']['style'], 'bw')
+        self.assertTrue(list((pdir / 'resolve' / 'teaser').glob('bw-*')))
         tl = json.loads((pdir / 'timeline.json').read_text(encoding='utf-8'))
         self.assertEqual([p['lines'][0] for p in tl['cold_open']['parts']], ['L4', 'L1'])
         self.assertAlmostEqual(length(pdir / 'preview.mp4'), tl['duration'] + front_frames(tl) / 25, delta=0.12)

@@ -515,8 +515,13 @@ def build(pdir, project, words, takes, cut, cfg, removals):
             tail = tail_of(op.get('tail'))              # 1.1.4 (the owner: "keep the fumble for the first hook"): a
             if tail:                                    # bit of the recording played at its end only
                 cold_open['tail'] = (cold_open.get('tail') or []) + tail
-            if op.get('look'):                          # the teaser look: black and white, "COMING UP"
-                cold_open['look'] = dict(op['look'])
+            from .teaser import look_for, look_of       # the teaser look: black and white, "COMING UP" (EK-019: by
+            look = look_for(pdir, op, float(Fraction(n_frames) / tl_fps), old.get('cold_open'))      # itself in a long video)
+            if look:
+                cold_open['look'] = look
+            if op.get('look') is None and look_of({'cold_open': cold_open}):
+                print(f'   the opening looks like a teaser: black and white, "{look["label"]}" at the top (a video over '
+                      f'{settings().get("teaser_min_s", 600):.0f} s; cut.json, opening "look": {{"style": "none"}} = plain)')
     timeline = {
         'version': TIMELINE_V, 'fps': rate_str(tl_fps), 'width': project['width'], 'height': project['height'],
         'sample_rate': SAMPLE_RATE, 'media': media,

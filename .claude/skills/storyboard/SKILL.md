@@ -79,7 +79,7 @@ found yet, one left out, one added since: name those first, they are what's new 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
 in the video, not for the main hook"):** a passage that plays twice (in the cold open and later) changes only where his
-screenshot or time points; the cold open keeps its look (`cut.json` opening `"tail"`, `"ring_style_cold_open"`) unless
+screenshot or time points; the cold open keeps its look (`cut.json` opening `"tail"`, `"look"`, `"ring_style_cold_open"`) unless
 he names the hook. Keep what he said was good ("that was good", "keep it"): never swap a clip he praised.
 
 **A change against his own words there (2.1.0, the owner):** he asks for something that doesn't match what he says at

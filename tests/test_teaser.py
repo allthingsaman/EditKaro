@@ -179,6 +179,61 @@ class TheLook(unittest.TestCase):
         self.assertAlmostEqual(export.picture_for(shown, cut, False)[1], 2.0, 3)
 
 
+class ATeaserByItself(unittest.TestCase):
+    """EK-019, his yes (2026-12-23): "If the video is like longer than 10 minutes, then we will use that ... they can just
+    remove it if they don't want it"."""
+    OP = {'kind': 'cold_open', 'from': 'L5', 'to': 'L5', 'range': [4.0, 6.0], 'what': 'your boldest line'}
+
+    def look(self, op=None, seconds=700.0, before=None, screen='hinglish', **cfg):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'project.json').write_text(json.dumps({'screen_text': screen}))
+            with mock.patch('editkaro.common.settings', return_value=cfg):
+                return teaser.look_for(Path(d), {**self.OP, **(op or {})}, seconds, before)
+
+    def test_only_a_long_video_and_only_when_nothing_else_was_said(self):
+        self.assertEqual(self.look(), {'style': 'bw', 'label': 'COMING UP'})
+        self.assertEqual(self.look(seconds=600.0), {'style': 'none'})                 # 10 minutes: not longer
+        self.assertEqual(self.look(seconds=400.0, teaser_min_s=300), {'style': 'bw', 'label': 'COMING UP'})
+        self.assertEqual(self.look(teaser_look='none'), {'style': 'none'})            # the way back
+        self.assertEqual(self.look({'look': {'style': 'none'}}), {'style': 'none'})   # "no black and white in the hook"
+        self.assertEqual(self.look({'look': {'style': 'bw', 'label': 'LANKA NEXT'}}, 60.0),
+                         {'style': 'bw', 'label': 'LANKA NEXT'})
+        self.assertEqual(self.look(screen='hindi')['label'], teaser.LABELS['hindi'])
+        for look in ({'style': 'none'}, self.look(screen='hindi')):
+            self.assertEqual(teaser.problems(look), [])
+        self.assertIsNone(teaser.look_of({'cold_open': {'look': {'style': 'none'}}}))
+
+    def test_an_opening_he_has_seen_plain_stays_plain(self):
+        old = {'lines': ['L5', 'L5'], 't0': 4.0, 't1': 6.0}                           # built before: no "look" at all
+        self.assertIsNone(self.look(before=old))
+        self.assertEqual(self.look(before={**old, 'lines': ['L7', 'L7']})['style'], 'bw')      # another line now
+        self.assertEqual(self.look(before={**old, 'look': {'style': 'none'}})['style'], 'bw')  # it was short, now long
+        two = {'parts': [{'from': 'L5', 'to': 'L5'}, {'from': 'L9', 'to': 'L10'}]}
+        self.assertIsNone(self.look(two, before={**old, 'parts': [{'lines': ['L5', 'L5']}, {'lines': ['L9', 'L10']}]}))
+
+    def test_the_plan_says_it_before_his_yes_and_the_pick_keeps_his_word(self):
+        from editkaro import brief, storyboard
+        from tests.test_storyboard import project
+        with tempfile.TemporaryDirectory() as d:
+            pdir, words, tl = project(d)
+            _, info = brief._info(pdir)
+            o = {'kind': 'cold_open', 'from': 'L5', 'to': 'L6', 'what': 'your boldest line first'}
+            b = {'understood': 'The burning of Lanka.', 'direction': {'name': 'Lively', 'what': 'quick'}, 'opening': o, 'how': []}
+            with mock.patch('editkaro.common.settings', return_value={}):
+                self.assertEqual(teaser.plan_line(pdir, o), '')                      # a minute long: plain
+                (pdir / 'timeline.json').write_text(json.dumps({**tl, 'duration': 760.0}))
+                said = teaser.plan_line(pdir, o)
+                self.assertEqual(teaser.plan_line(pdir, {**o, 'look': {'style': 'none'}}), '')
+            self.assertIn('black and white, "COMING UP" at the top', said)
+            text = brief.message(b, words, info, said)
+            self.assertLess(text.index('your boldest line first'), text.index('looks like a teaser'))
+            storyboard.set_opening(pdir, {**o, 'look': {'style': 'none'}}, words, info)
+            storyboard.set_opening(pdir, {**o, 'from': 'L7', 'to': 'L7'}, words, info)          # other lines, same wish
+            op = json.loads((pdir / 'cut.json').read_text(encoding='utf-8'))['opening']
+            self.assertEqual((op['from'], op['look']), ('L7', {'style': 'none'}))
+            self.assertTrue(any('"look"' in p for p in storyboard.check_opening({**o, 'look': {'style': 'pink'}}, info, words=words)))
+
+
 class FaceInTheMiddle(unittest.TestCase):
     def timeline(self, n=2, broll=()):
         """n pieces of 100 frames (25 fps), one after another in one recording."""

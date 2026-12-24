@@ -141,6 +141,9 @@ the numbers below apply.
     the most basic point; branding after the hook. A strong later line can open the video (a cold open). **After a
     cold open, a TV break** before the real start (the owner, 2026-12-12: "on that hard gap we just cannot add a simple
     whoosh or a simple transition"): colour bars and a beep, 1 s; never a zoom, a whoosh or a sliver of the next take.
+    **Until that beep it looks like a teaser** when the video is longer than 10 minutes (the owner, 2026-12-23: "it looks like
+    that it is just a teaser for what is coming after the beep"): black and white, "COMING UP" at the top (code does it;
+    `"look": {"style": "none"}` on the opening = plain).
     **A change he asks for a passage that also plays in the cold open changes only the place he points at** (the
     owner, 2026-12-12: "the edit I asked for is only for the Hanuman part which comes later ... the hook was fine the
     way it was"): the cold open keeps its own look (`cut.json` opening `"tail"`, `"ring_style_cold_open"`) unless he

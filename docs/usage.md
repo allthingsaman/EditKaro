@@ -768,10 +768,13 @@ you pick before the style card's amounts. **Openings:** as recorded; start on a 
 before it is cut); or a **cold open**: a strong line from later in the video (3-40 s) plays first, then the video from
 the start (the line plays again in its place). It can be several lines, like a trailer, as many as it needs ("open with
 the Hanuman line, then the war line"); a longer video may open longer (up to 8 % of it, at most 90 s). Between the two, a **TV break** (1.1.1): 1 s of colour bars with a
-beep, so the jump back to the start feels on purpose (settings `cold_open_break`). The opening can look like a **teaser**
-until that beep ("make the opening black and white with COMING UP on it"): your clips there in black and white and a
-small label at the top left; the video then starts in full colour (`cut.json`, the opening's
-`"look": {"style": "bw", "label": "COMING UP"}`; any few words, or `""` for no label). The cold open and its break are in
+beep, so the jump back to the start feels on purpose (settings `cold_open_break`). In a video longer than 10 minutes the
+cold open looks like a **teaser** until that beep, by itself (EK-019): your clips there in black and white and a small
+"COMING UP" at the top left; the video then starts in full colour. The short plan says so before you say yes. "No black and
+white in the hook" keeps one video plain (`cut.json`, the opening's `"look": {"style": "none"}`), settings `teaser_look`:
+`"none"` every video. In a shorter video, ask for it ("make the opening black and white with COMING UP on it":
+`"look": {"style": "bw", "label": "COMING UP"}`; any few words, or `""` for no label). An edit whose opening you have
+already seen plain stays plain. The cold open and its break are in
 `preview.mp4` and the Resolve files; `clean.mp4` and every time in review.md and the studio stay the plain cut's
 (todo.md and the `resolve` list give Resolve's times, with them in front).
 **The stills show what the edit will show (EK-020):** a moving graphic once it is complete (a rating at its number, not
@@ -887,6 +890,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
 | `face_share_rule` | `false` | EK-019: `true` brings back the old rule about your face (about 60 % of the video, at most about 60 % clips in any minute): notes when the clips are placed, and the critic counts a long run of clips as a problem. `false`: how much your face is on screen is only a number |
 | `corner_pictures` | `false` | EK-019: B-roll is full screen; a small picture beside your face only where you ask for one. `true`: small pictures are planned again on jokes and gestures (as before) |
+| `teaser_look` | `"bw"` | EK-019: a cold open (lines from later first) looks like a teaser, black and white with "COMING UP" (Hindi words on screen: "आगे देखिए"), until the TV beep, when the video is longer than `teaser_min_s`. `"none"`: plain, as before |
+| `teaser_min_s` | `600` | how long a video must be for that, in seconds (600 = 10 minutes) |
 | `keep_action` | `true` | 2.1.0: when you stop talking but something happens on screen (you walk out of the frame, hold something up, lean to the camera), `takes` lists it as an ACTION with a small picture (`takes-actions/A1.jpg`), and the cut keeps it instead of trimming it as silence, when it ends the video or comes after the goodbye. Only long pauses (2 s or more) are looked at, and only when about a third of the picture changes, so thinking and moving your head do not count. An action in the middle of the talk is listed but kept only if you say so (`keep_pauses`). Not wanted: `"trim_actions": ["A1"]` in `cut.json`. `false`: pauses are trimmed as before, whatever happens on screen |
 | `takes_other_words` | `true` | 2.1.0: the takes list also finds a sentence you broke off and started again in new words (it stops on a joining word like "se", "ke", "and"), the same idea said again in nearly the same words within a minute, a phrase of 3-4 words said twice in a row, and a stray word said alone before a line that has it again. The last one stays. `false`: only what 2.0.0 found (the check on a removal's first words stays on) |
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |

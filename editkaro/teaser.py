@@ -9,7 +9,13 @@ colours. Only the copies in front change: the same lines at their own places lat
 
 In the Resolve files the opening's clips on V1 and V2 point at black-and-white copies (resolve/teaser/), one per clip, so
 every zoom, trim and box stays editable; the label is one picture on V4 with the logo in it. The saved preview and the
-storyboard show it too. No "look": the opening as always.
+storyboard show it too.
+
+EK-019 (his yes, 2026-12-23: "For me, take it as default. If another user just use it, they can just remove it if they
+don't want it ... If the video is like longer than 10 minutes, then we will use that"): a cold open with no "look" of its
+own gets this look by itself when the video is longer than settings "teaser_min_s" (600 s); the label in the language of
+the words on screen. "look": {"style": "none"} keeps one opening plain, settings "teaser_look": "none" every one. An
+opening built before this stays as he saw it (look_for).
 """
 import copy
 import hashlib
@@ -20,6 +26,9 @@ from pathlib import Path
 
 STYLES = ('bw', 'none')
 LABEL_MAX = 24
+LABELS = {'english': 'COMING UP', 'hinglish': 'COMING UP', 'hindi': 'आगे देखिए'}      # as he would say it on screen
+TEASER_MIN_S = 600.0
+PLAIN = {'style': 'none'}
 CONTRAST = 1.12
 VIGNETTE = 'PI/5.5'
 FILTER = f'hue=s=0,eq=contrast={CONTRAST},vignette={VIGNETTE}'
@@ -36,6 +45,45 @@ def problems(look):
     if not isinstance(look.get('label', ''), str) or len(look.get('label', '')) > LABEL_MAX:
         return [f'opening: the look\'s "label" is a few words (at most {LABEL_MAX} letters), or "" for none']
     return []
+
+
+def default_look(pdir, seconds):
+    """The look of a cold open that names none, by the settings and the video's length: {"style": "bw", "label"} or PLAIN."""
+    from .common import settings
+    from .screentext import chosen
+    cfg = settings()
+    least = cfg.get('teaser_min_s', TEASER_MIN_S)
+    least = float(least) if isinstance(least, (int, float)) and not isinstance(least, bool) else TEASER_MIN_S
+    if cfg.get('teaser_look', 'bw') != 'bw' or seconds <= least:
+        return dict(PLAIN)
+    return {'style': 'bw', 'label': LABELS[chosen(pdir)[0]]}
+
+
+def look_for(pdir, op, seconds, before=None):
+    """The look for cut.json's opening op in a video this long: its own "look", else the default. None: an opening of the
+    same lines that was built before there was a default (before: that timeline's cold open, with no "look" at all) stays
+    as he saw it."""
+    from .timeline import cold_open_parts
+    if op.get('look') is not None:
+        return dict(op['look']) or dict(PLAIN)
+    if before and 'look' not in before:
+        now = [[p.get('from'), p.get('to')] for p in op.get('parts') or [op]]
+        if [list(p.get('lines') or []) for p in cold_open_parts(before)] == now:
+            return None
+    return default_look(pdir, seconds)
+
+
+def plan_line(pdir, opening):
+    """The plan's line about a cold open's look, for his yes ('' when it stays plain)."""
+    from .common import load_json
+    seconds = float((load_json(Path(pdir) / 'timeline.json', {}) or {}).get('duration') or 0.0)
+    if (opening or {}).get('kind') != 'cold_open' or problems(opening.get('look')):
+        return ''
+    look = look_of({'cold_open': {'look': look_for(pdir, opening, seconds)}})
+    if not look:
+        return ''
+    how = [*(['black and white'] if look.get('style') == 'bw' else []), *([f"\"{look['label']}\" at the top"] if look.get('label') else [])]
+    return f"  It looks like a teaser ({', '.join(how)}) until the video itself starts."
 
 
 def look_of(timeline):

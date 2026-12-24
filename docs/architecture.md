@@ -93,7 +93,8 @@ open's `"tail": [from, to]` (recording seconds, at most 10 s; 1.1.4) plays at it
 the video (the owner: a fumble that is funny in the hook, cut where the passage plays later); when it goes straight on
 in the recording, the cold open's last clip simply runs longer. A hook line can keep its own words the video no longer
 has: a `"tail"` on that line in `"parts"`. `"look": {"style": "bw", "label": "COMING UP"}` (`teaser.py`) makes the
-opening a teaser: black and white, the label at the top left, until the TV break. Several hook lines: `"parts": [{"from", "to", "range"},
+opening a teaser: black and white, the label at the top left, until the TV break; with no `"look"`, a video over
+`teaser_min_s` gets it by itself (EK-019, `teaser.look_for`; `{"style": "none"}` = plain). Several hook lines: `"parts": [{"from", "to", "range"},
 ...]` in the order they play (`from`, `to` and `range` beside it are the first one's).
 project.json gets `"direction"` (the chosen direction; `common.direction_line` puts it in the planners' inputs).
 
