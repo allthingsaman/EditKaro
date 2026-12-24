@@ -57,6 +57,7 @@ KINDS = {
     'nothing_new': 'a long stretch with nothing new on screen',
     'fumble_left': 'a fumble the cut kept',
     'join_heard': 'a join where a word is cut off',
+    'low_quality': 'a low-quality clip',
     # more (vision 011)
     'too_much_broll': 'too much B-roll over his face',
     'face_hidden_long': 'his face hidden for long',

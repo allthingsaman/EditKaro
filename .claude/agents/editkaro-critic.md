@@ -58,7 +58,9 @@ repeat a fact as one of your problems; add a problem only for what the facts don
 Some kinds only code measures, and they reach you only as facts: `cut_in_word` (must: a piece starts or ends inside a
 word), `too_many_sounds` (should: a busy minute of sound effects), `music_too_loud` (should: the music not lower under
 his voice), `nothing_new` (should: a long stretch with nothing new on screen; fine when he tells something sincere and
-only his face should speak there), and from 2.1.0 `fumble_left` (should: the cut kept a broken sentence with its new start, the same idea twice, or a stumble) and `join_heard` (should: a listening pass heard a word cut off at a join). For these, listen to the words at that picture: agree unless he plainly says it twice on purpose (say why in `"why"`).
+only his face should speak there), and from 2.1.0 `fumble_left` (should: the cut kept a broken sentence with its new start, the same idea twice, or a stumble) and `join_heard` (should: a listening pass heard a word cut off at a join). For these two, listen to the words at that picture: agree unless he plainly says it twice on purpose (say why in `"why"`).
+`low_quality` (could: a small or soft clip, another channel's watermark, or one filmed in a cinema hall) is a fact too: agree
+when the clip looks poor beside the ones around it; it costs no points, because a better copy can't always be found.
 
 ## What is not a problem
 - What the approved plan or his words asked for (his face share, a cold open, glamorous clips in a fun parody, the

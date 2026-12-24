@@ -850,9 +850,12 @@ def _queries(item, film):
 def search_item(item, film, extra=None, project=None):
     """-> finds entry: {status, tried, candidates, suggest, loose}. extra (1.5.0, the researcher): {'pool': [sources of
     the item's subject], 'pictures', 'fan_search', 'gif_search', 'look_for', 'names', 'playful', 'taken'}: the pool is
-    searched with the official videos, its maps give candidates, the researcher's searches steer the ladder."""
+    searched with the official videos, its maps give candidates, the researcher's searches steer the ladder. EK-018:
+    'low' is the low-quality library moment that would have covered the place: a better copy of it is searched
+    (better_query); a low-quality library source ('is_low') comes last, only when nothing clear was found (low_last)."""
     from . import assets, moments
     extra = extra or {}
+    is_low = extra.get('is_low') or (lambda aid: '')
     if extra.get('library_only'):        # 2.1.0 (010 phase 3): the library first: the judge sees its moments alone; the
         from . import libraryfirst       # internet is searched only if the library has nothing to show after all
         found = libraryfirst.find_for(item, extra)
@@ -927,7 +930,7 @@ def search_item(item, film, extra=None, project=None):
     # 1.5.0: the subject's pool (the researcher's links and searches, the library's mapped sources): searched too;
     # a source meant for other places of the subject only joins when nothing is named for this one
     have = {s['asset'] for s in sources}
-    pool = [p for p in extra.get('pool') or [] if not p.get('gif')]
+    pool = [p for p in extra.get('pool') or [] if not p.get('gif') and not (p.get('library') and is_low(p['asset']))]
     sources = sources + [p for p in pool if p['asset'] not in have
                          and (not p.get('for') or item.get('id') in p['for'])]
     stills = stills + [p for p in extra.get('pictures') or [] if not p.get('for') or item.get('id') in p['for']]
@@ -943,6 +946,18 @@ def search_item(item, film, extra=None, project=None):
         cands = with_given(cands, mine, given_ids)
         if status == 'none' and mine:
             status = s3
+        measure_links(given_v)
+    if extra.get('low') and (status != 'strong' or is_low(cands[0]['asset'])):    # EK-018: the same moment, a better copy
+        q = better_query(item, film, extra['low'])
+        more = _video_sources([q], film, tried, names=fan_names(item, film),
+                              seen={s['asset'].removeprefix('yt:') for s in sources}) if q else []
+        if more:
+            sources = sources + more
+            c2, s2 = moments.candidates(sources, texts + [extra['low']['s']['what']], dur, want_text)
+            if RANK[s2] >= RANK[status]:
+                cands, status, loose = c2, s2, False
+                if given_v:
+                    cands = with_given(cands, mine, given_ids)
     # 1.2.0, the ladder (the owner: "the first option is YouTube official source or fan made edits or anything. Then
     # GIF is a easy way out"): his links and official videos first (above); nothing clear yet -> fan edits and scene
     # packs of the character or the actor; still nothing clear -> GIFs; then pictures, then a purple card.
@@ -968,10 +983,19 @@ def search_item(item, film, extra=None, project=None):
         if src.get('gif'):                      # 2.1.0: a GIF from a page (the owner's link, a researcher's)
             c['gif'], c['site'] = True, src.get('site')
     cands = by_quality(cands, reorder=status != 'strong')     # a clear match stays first
+    titled = [s for s in pool if s.get('by_title') and item.get('id') in (s.get('for') or [])]
+    if titled and status != 'strong' and not {c['asset'] for c in cands[:SHEET_SHOWN]} & {s['asset'] for s in titled}:
+        best, _s = moments.candidates(titled, texts, dur, want_text, n=1)     # EK-018: the library's own video that names
+        for c in best:                                                        # this place in its title: seen by the judge
+            c['video'] = next(s['video'] for s in titled if s['asset'] == c['asset'])
+        cands = _into_top(cands, by_quality(best), given_ids, SHEET_SHOWN, keep_others=2)
+        status = 'weak' if status == 'none' and best else status
+    low = []
     if extra.get('pool'):                                     # 1.5.0: the stretches the maps say fit this place
         from .research import map_candidates
         mapped = map_candidates({**item, 'look_for': texts}, extra['pool'], extra.get('names') or [],
                                 extra.get('playful', True), extra.get('taken'), adjust=extra.get('adjust'))
+        low, mapped = [c for c in mapped if c.get('low')], [c for c in mapped if not c.get('low')]
         if mapped:
             for c in mapped:
                 c['q'] = c.get('q') or {}
@@ -1014,6 +1038,7 @@ def search_item(item, film, extra=None, project=None):
             if src and not c.get('video'):
                 c['video'] = src['video']
         cands = given_first(cands, given_ids, mine)
+    cands, status = low_last(cands, status, low, is_low, given_ids)
     cands = cands[:6]
     for k, c in enumerate(cands, 1):
         c['c'] = f'C{k}'
@@ -1028,6 +1053,44 @@ def search_item(item, film, extra=None, project=None):
         if run.get('worked') or run.get('skipped'):      # 2.1.0 (011 phase 5): what the remembered searches did here
             out['remembered'] = {'worked': run.get('worked') or [], 'skipped': run.get('skipped') or []}
     return out
+
+
+def better_query(item, film, low):
+    """EK-018: the search for a better copy of a low-quality library moment: who and which film, and the words of what
+    happens in it ("Hanuman Ramayan burning tail palace scene")."""
+    from .libraryfirst import _tokens
+    ch, actor = who_of(item)
+    title, _year = _film_of(item, film)
+    lead = [x for x in ((ch or actor, title) if title else (ch, actor)) if x]
+    if not lead:
+        return None
+    words = _tokens(low['s'].get('what'), _tokens(' '.join([*lead, actor or ''])))[:4]
+    return ' '.join([*lead, *words, 'scene'])
+
+
+def measure_links(sources):
+    """EK-018: the owner's links are measured too (once, about a second each), so the library knows which are low for a
+    later video. In this one they keep their place: he chose them for it."""
+    from . import quality
+    for s in sources:
+        try:
+            quality.of(s['asset'], s['video'])
+        except Exception:                       # (a file that can't be read: not measured)
+            pass
+
+
+def low_last(cands, status, low, is_low, given_ids=()):
+    """EK-018: a place's low-quality library clips ('low': why, for the judge) -> (candidates, status). A clear match that
+    is not low: they are left out. Else one of them, the last on the judge's sheet, and the judge always chooses (never
+    the quick check). The owner's own links are not touched. low: the ones the library's maps gave."""
+    for c in cands:
+        if not c.get('still') and c['asset'] not in given_ids and is_low(c['asset']):
+            c['low'] = is_low(c['asset'])
+    fine = [c for c in cands if not c.get('low')]
+    low = low + [c for c in cands if c.get('low')]
+    if not low or (status == 'strong' and fine and not cands[0].get('low')):
+        return fine, status
+    return fine[:SHEET_SHOWN - 1] + low[:1] + fine[SHEET_SHOWN - 1:], 'weak'
 
 
 RANK = {'none': 0, 'weak': 1, 'strong': 2}
@@ -1469,16 +1532,24 @@ def search_all(pdir, quiet=False, again=None):
                 if snap:
                     names_x, films_x = expanded.setdefault(x['subject'], snap.names_for(subs[x['subject']]))
                     riv = snap.rivals(subs[x['subject']])
-                    extra.update(snapshot=snap, lib_names=names_x, films=films_x, rivals=riv,
+                    extra.update(snapshot=snap, lib_names=names_x, films=films_x, rivals=riv, is_low=snap.is_low,
                                  adjust=libraryfirst.adjuster(snap, names_x, films_x, riv))
+                    top, gone = snap.rank(it, names_x, films_x, light, set(), rivals=riv)
+                    extra['low'] = libraryfirst.best_and_low(snap, it, top)[1]      # EK-018: only a low-quality one fits
                     if (it['id'] in only and it['id'] not in redo
                             and not (finds.get(it['id']) or {}).get('library_turned_down')):
                         extra.update(library_only=True, names=names_x)
             f = search_gif(it) if it['type'] == 'gif_slot' else search_item(it, film, extra, project=pdir.name)
-            if extra and snap:                  # a place's library source that is gone from the internet: never offered;
-                gone = snap.rank(it, extra['lib_names'], extra['films'], light, set(), n=1, rivals=extra['rivals'])[1]   # its place is searched, and
-                if gone:                        # the source that replaces it is recorded (--place)
-                    f['library_gone'] = gone
+            if extra and snap:
+                if gone:                        # a place's library source that is gone from the internet: never offered; its
+                    f['library_gone'] = gone    # place is searched, and the source that replaces it is recorded (--place)
+                if extra['low']:                # EK-018: the same for a low-quality one (lowquality.better_found)
+                    m = extra['low']
+                    f['library_low'] = {**{k: m[k] for k in ('asset', 'title', 'a', 'b')}, 'what': m['s']['what'],
+                                        'why': m['low']}
+                titled = [v['asset'] for v in extra['pool'] if v.get('by_title') and it['id'] in v['for']]
+                if titled:
+                    f['library_titles'] = titled
             if extra:
                 f['research'], f['subject'] = x['stamp'], x['subject']
                 f['tried'] = [{'source': 'the researcher\'s pool', 'query': subs[x['subject']]['show'],
@@ -1496,7 +1567,7 @@ def search_all(pdir, quiet=False, again=None):
             best = f['candidates'][0] if f['candidates'] else None
             print(f"   {f['status']}" + (f": {best['title'][:60]} z {best['z']}" if best else ''), flush=True)
     if answers:
-        whole_sources(pdir, finds, pools, subs, answers)
+        whole_sources(pdir, finds, pools, subs, answers, snap.low if snap else {})
         save_json(pdir / 'broll' / 'finds.json', finds)
         if not quiet:
             print(research.report_line(pdir))
@@ -1527,10 +1598,11 @@ def links_news(items, finds):
             f"({', '.join(it['id'] for it in again)})")
 
 
-def whole_sources(pdir, finds, pools, subs, answers):
+def whole_sources(pdir, finds, pools, subs, answers, low=None):
     """1.5.0: every place of a researched subject gets the pool's sources as candidates W<n> (a number kept for good
     in broll/research/pools.json, so a judge's "W3" always means the same source): the judges look through the
-    unmapped ones whole and may pick from any of them. Pools not gathered in this run come from pools.json."""
+    unmapped ones whole and may pick from any of them. Pools not gathered in this run come from pools.json. low
+    (EK-018): {asset: why} of the library's low-quality sources: they come last, marked."""
     from . import research
     path = research.rdir(pdir) / 'pools.json'
     saved = load_json(path, {}) or {}
@@ -1555,7 +1627,9 @@ def whole_sources(pdir, finds, pools, subs, answers):
             n = research.source_length(v)
             ws.append({'c': w, 'asset': v['asset'], 'title': v.get('title'), 'official': bool(v.get('official')),
                        'video': v['video'], 'in': 0.0, 'out': round(min(3.0, n), 3), 'shot': [0.0, round(n, 3)],
-                       'at': 0.0, 'z': 0.0, 'whole': True, 'found': True, **({'given': True} if v.get('given') else {})})
+                       'at': 0.0, 'z': 0.0, 'whole': True, 'found': True, **({'given': True} if v.get('given') else {}),
+                       **({'low': low[v['asset']]} if v.get('library') and low and v['asset'] in low else {})})
+        ws.sort(key=lambda w: bool(w.get('low')))
         for it in g['items']:
             f = finds.get(it['id'])
             if not f or (f.get('candidates') and f['candidates'][0].get('yours')):
@@ -1705,6 +1779,10 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
     ws = [c['c'] for c in f['candidates'] if c.get('whole') and c['c'] in (shown_w or ())]
     if ws:
         lines.append(f"  ALSO: {', '.join(ws)} (the subject's sources: see SUBJECT and WHOLE above)")
+    named = [c for c in f['candidates'] if c.get('whole') and c['asset'] in (f.get('library_titles') or ())]
+    if named:                                   # EK-018: it may be in the library already, under its title
+        lines.append('  IN YOUR LIBRARY, by title (the moment may be in it): '
+                     + ', '.join(f"{c['c']} \"{str(c.get('title'))[:60]}\"" for c in named[:3]))
     if not shown and not ws:
         lines.append('  (nothing to show)')
     for c, tiles in look_harder(it, f):
@@ -2548,6 +2626,10 @@ def place(pdir, quiet=False):
     try:                                                # 2.1.0 (010 phase 3): a source that stands in for a gone one
         from . import libraryfirst
         libraryfirst.replaced(pdir, picks)
+        from . import lowquality                        # EK-018: a better copy than the library's low-quality one
+        for ln in lowquality.better_found(pdir, picks):
+            if not quiet:
+                print(f'   {ln}')
     except Exception as e:
         if e.__class__.__name__ == 'NotInTests':
             raise
@@ -2767,7 +2849,7 @@ def _quality(c, ix):
     q = {**(a.get('quality') or {}), **(c.get('q') or {})}
     q['height'] = q.get('height') or a.get('height')
     w = words(q)
-    return f' | {w}' if w else ''
+    return (f' | {w}' if w else '') + (f" | LOW QUALITY, from your library ({c['low']}): only if nothing better" if c.get('low') else '')
 
 
 def write_credits(pdir, credits):

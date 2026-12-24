@@ -29,6 +29,7 @@ LINKS_MAX = 8                  # links a researcher may give for one subject
 SEARCHES_MAX = 4               # YouTube searches it may give for one subject
 POOL_MAX = {'variety': 6, 'exact': 3, 'brief': 2}   # new sources fetched for one subject (the library's are extra)
 LIBRARY_POOL_MAX = 8           # 2.1.0: sources the library first puts in a subject's pool (its best moments for the places)
+LIBRARY_TITLES_MAX = 6         # EK-018: the library's own videos that name a place's film or person in their titles, for one subject
 LIBRARY_MAX = 4                # sources from the library (mapped for an earlier video) joining a subject's pool
 POOL_WHOLE_MAX_S = 600.0       # a pool source this long or shorter, not mapped yet, is shown whole to the judges
 MAP_SHOWN = 2                  # stretches from the maps among an item's candidates
@@ -239,12 +240,14 @@ def map_summary(m):
     return f"mapped by {m.get('by')}, {len(m['stretches'])} stretches (" + ', '.join(f'{k} {v}' for k, v in c.most_common(5)) + ')'
 
 
-def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
-    """Asset ids of mapped sources in the library that show this subject (their map's `who` names it), the ones whose
+def library_for(names, limit=LIBRARY_MAX, items=(), playful=True, films=()):
+    """Asset ids of mapped sources in the library that show this subject (their map's `who` names it; EK-018: by
+    libraryfirst.names_moment, so a shared first name counts only in the subject's own films), the ones whose
     maps fit this video's places best first (items: the subject's places; the focused test, 13 Dec 2026: ranked by
     how often they name the person, long compilations pushed out the one scene that had every moment), then the ones
     naming the subject most."""
     from . import assets, library, library_files as lf
+    from .libraryfirst import names_moment
     got = []
     lib = assets.library()
     for aid, a in library.mapped():
@@ -258,10 +261,10 @@ def library_for(names, limit=LIBRARY_MAX, items=(), playful=True):
         m = load_map(aid)
         if not m:
             continue
-        n = sum(1 for s in m['stretches'] if any(mentions(s.get('who'), x) for x in names))
+        title = a.get('title') or ''
+        n = sum(1 for s in m['stretches'] if any(names_moment(s.get('who'), x, title, films) for x in names))
         if not n:
             continue
-        title = a.get('title') or ''
         fit = sum(max((f for s in m['stretches'] if (f := _fit(it, title, s, names, playful)) is not None), default=0.0)
                   for it in items)
         got.append((round(fit, 2), n, aid))
@@ -313,7 +316,7 @@ def subject_block(g, pdir=None, cov=None, snap=None):
     from . import queries                              # 011 phase 5: searches that worked and the ones not to run again
     out += queries.researcher_lines(g['names'], Path(pdir).name if pdir else None)
     ix = assets.index()['assets']
-    for aid in library_for(g['names']):
+    for aid in library_for(g['names'], films=[t for t, _ in g['films']]):
         a, m = ix.get(aid) or {}, load_map(aid)
         out.append(f"  ALREADY IN THE LIBRARY: \"{a.get('title') or aid}\" ({'official' if a.get('official') else 'not official'}, "
                    f"{fmt_ts(m['stretches'][-1]['b'])}): {map_summary(m)}")
@@ -654,13 +657,16 @@ def _prefetch_pool(ids, urls):
 
 def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     """The pool of one subject -> (videos, pictures): the library's mapped sources first, then the researcher's links,
-    then its YouTube searches (fan edits, scene packs, compilations), at most POOL_MAX new ones."""
+    then its YouTube searches (fan edits, scene packs, compilations), at most POOL_MAX new ones. EK-018: a low-quality
+    library source comes after the good ones; last, the library's own videos that name a place's film or person in
+    their titles ('by_title', 'for' those places; LIBRARY_TITLES_MAX): searched by picture and seen by the judge, never
+    sent to Gemini."""
     from . import assets, broll
     videos, pictures, seen = [], [], set()
     places = [{**it, 'look_for': list(it.get('look_for') or []) +
                (_str_list(((ans.get('items') or {}).get(it['id']) or {}).get('look_for')) or [])} for it in g['items']]
     from . import libraryfirst
-    ids = []
+    ids, titled = [], {}
     if libraryfirst.on():                       # 2.1.0 (010 phase 3): the library's best moments for these places first
         snap = snap or libraryfirst.Snapshot(Path(pdir).name)
         names, films = snap.names_for(g)
@@ -668,11 +674,16 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         for it in sorted(places, key=lambda x: float(x.get('at', 0) or 0)):
             top, _gone = snap.rank(it, names, films, light, taken, rivals=snap.rivals(g))
             ids += [c['asset'] for c in top if c['asset'] not in ids]
-            if top and libraryfirst.good(it, top[0]):
-                taken.add((top[0]['asset'], top[0]['a']))
-        ids = ids[:LIBRARY_POOL_MAX]
+            best, _low = libraryfirst.best_and_low(snap, it, top)
+            if best:
+                taken.add((best['asset'], best['a']))
+            else:
+                for t in snap.by_title(it, names, films):
+                    titled.setdefault(t['asset'], []).append(it['id'])
+        ids = sorted(ids, key=lambda a: bool(snap.is_low(a)))[:LIBRARY_POOL_MAX]
     if not ans.get('library_first'):
-        ids += [a for a in library_for(g['names'], items=places, playful=playful(pdir)) if a not in ids]
+        ids += [a for a in library_for(g['names'], items=places, playful=playful(pdir), films=[t for t, _ in g['films']])
+                if a not in ids]
     cap = POOL_MAX.get(ans.get('need') or g['need'], 4)
     links = sorted(ans.get('links') or [], key=lambda ln: not (ln or {}).get('for'))   # a link for a place first
     _prefetch_pool(ids, [ln['url'] for ln in links[:min(cap, LINKS_MAX)]])
@@ -706,6 +717,11 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
                 videos.append({**v, 'found': True, 'for': []})
                 seen.add(v['asset'])
                 new += 1
+    for aid in sorted((a for a in titled if a not in seen), key=lambda a: -len(titled[a]))[:LIBRARY_TITLES_MAX]:
+        src = library_source(aid)
+        if src:
+            videos.append({**src, 'by_title': True, 'for': titled[aid]})
+            seen.add(aid)
     if libraryfirst.on():
         libraryfirst.tag_sources(g, [v['asset'] for v in videos])
     if not quiet:
@@ -727,6 +743,9 @@ def map_pool(pdir, g, pool, quiet=False):
     for src in pool:
         aid = src['asset']
         if load_map(aid):
+            continue
+        if src.get('by_title'):                   # EK-018: only its title says it fits: no minutes of Gemini for that
+            left[aid] = 'named by its title'
             continue
         if not use:
             left[aid] = 'Gemini is off'
@@ -815,7 +834,8 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
     best first; a stretch already offered to another place of the subject (taken) comes after the fresh ones. An exact
     scene may also get a stretch that doesn't name them, when two or more of its words match. 2.1.0 (library first):
     adjust(asset, stretch, item) -> (points, note) or (None, why): the library's own ranking (words, used before,
-    looked at before, gone) laid over the fit; the note goes to the judge."""
+    looked at before, gone) laid over the fit; the note goes to the judge. EK-018: a stretch of a low-quality library
+    source ('low': why; adjust.low) comes after all the others, one of them past the first n."""
     dur = float(item.get('dur', 3.0) or 3.0)
     taken = taken if taken is not None else set()
     found, notes, by_meaning = [], {}, set()
@@ -847,8 +867,10 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
             if c is not None:
                 notes[key] = '; '.join(x for x in (notes.get(key), f'meaning {c:.2f}' +
                                                    (' (by meaning alone)' if key in by_meaning else '')) if x)
+    is_low = getattr(adjust, 'low', None) or (lambda aid: '')
+    low = {f[3]: why for f in found if f[1].get('library') and not f[1].get('given') and (why := is_low(f[1]['asset']))}
     out = []
-    for sc, src, s, key in found[:n]:
+    for sc, src, s, key in [f for f in found if f[3] not in low][:n] + [f for f in found if f[3] in low][:1]:
         a = s['a']
         b = min(s['b'], a + dur) if s['b'] - a >= dur else s['b']
         taken.add(key)
@@ -857,7 +879,8 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
                     'score': round(sc, 2), 'z': 0.0, 'found': True,
                     'mapped': f"{s['what']} ({s['mood']}{', ' + s['shot'] if s.get('shot') else ''}; who: {s['who']})"
                               + (f"; from your library: {notes[key]}" if notes.get(key) else ''),
-                    **({'given': True} if src.get('given') else {}), **({'library': True} if src.get('library') else {})})
+                    **({'given': True} if src.get('given') else {}), **({'library': True} if src.get('library') else {}),
+                    **({'low': low[key]} if key in low else {})})
     return out
 
 

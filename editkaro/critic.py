@@ -99,6 +99,8 @@ KINDS = {
     'sound_too_much': ('could', 'a sound that may be too much'),
     'effect_idea': ('could', 'a place where an effect would help'),
     'other': ('could', 'anything else worth a look'),
+    # EK-018: measured by code only. A could: it costs no points, because a better copy is not always to be found
+    'low_quality': ('could', 'a low-quality clip: small, soft, another channel\'s watermark, or filmed in a cinema'),
     # 2.0.0: measured by code only (they come to the critic as facts)
     'cut_in_word': ('must', 'a cut inside a word'),
     'too_many_sounds': ('should', 'too many sounds in one minute'),
@@ -117,7 +119,7 @@ AREAS = {
     'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
     'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
-                         'repeat', 'watermark')),
+                         'repeat', 'watermark', 'low_quality')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
                                              'effect_idea')),
     'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
@@ -569,6 +571,14 @@ def measure(pdir, timeline, tiles, quiet=False):
                     f"as {pid} at {fmt_ts(a0)}", 'another moment of the source, or another clip', [it.get('plan'), pid])
                 break
         seen.append((key, s0, s1, a, it.get('plan')))
+    from . import lowquality                             # EK-018: a clip the library calls low quality
+    for it, why, given in lowquality.placed(timeline):
+        a, b = _span(it, fps)
+        add('low_quality', a, b, f"a low-quality clip at {fmt_ts(a)}: {it.get('plan')} ({why})" +
+            ('; from his own link' if given else ''),
+            'his own link: keep it, unless the same moment is found in better quality' if given else
+            f"the same moment in better quality: broll --again {it.get('plan')}; keep this one only if nothing better is found",
+            [it.get('plan')])
     # a film's title without its clip
     pol = load_json(Path(pdir) / 'polish.json', {}) or {}
     kind_of = {x.get('id'): x.get('kind') for x in pol.get('text') or []}

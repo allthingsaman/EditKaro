@@ -66,6 +66,7 @@ NOT_A_SURNAME = WEAK_NAME_WORDS | STOP | {'baby', 'kid', 'teen', 'adult', 'evil'
 TITLES_SHOWN = 3         # EK-018: the library's own videos named for a place by their titles, at most this many
 TITLE_NOISE = {'official', 'trailer', 'teaser', 'movie', 'full', 'best', 'edit', 'pack', 'scenes', 'moments', 'clips', 'hindi',
                'season', 'episode', 'part', 'marvel', 'studios', 'theaters', 'shows', 'walks', 'looks', 'face', 'facing', 'behind'}
+TITLE_KINDS = {'trailer', 'teaser', 'official', 'season', 'episode', 'finale'}   # ... these count in the place's own film ("the trailer")
 _words_cache = {}
 
 
@@ -405,7 +406,8 @@ def notes_of(aid):
 def keep_judge_notes(pdir, judged, finds):
     """The judges' answers (judge-NN.json, already read) -> `about` and `looked` in the library. A judge may write
     "looked": [{"item", "c", "why"}] and "about": [{"c" or "source", "text"}]; with none of that, an item it picked
-    nothing for (`pick: null` and a why) puts its why on the library video candidates shown for it. -> how many notes."""
+    nothing for (`pick: null` and a why) puts its why on the library video candidates shown for it. EK-018: an `about` with
+    "low": "filmed in a cinema hall" marks that source as low quality (no number sees it). -> how many notes."""
     n = 0
     project = Path(pdir).name
     by_c = {}
@@ -427,6 +429,9 @@ def keep_judge_notes(pdir, judged, finds):
                 aid = c['asset'] if c else (ref if ':' in ref else None)
                 if aid and note_about(aid, x.get('text'), 'judge', project):
                     n += 1
+                if aid and isinstance(x.get('low'), str) and x['low'].strip():
+                    from . import lowquality
+                    n += lowquality.set_mark(aid, True, x['low'], by='a judge')
             for p in d.get('picks') or []:
                 iid = p.get('item')
                 if p.get('pick') or iid in told or not p.get('why'):
@@ -665,7 +670,7 @@ class Snapshot:
                 if not here & in_films.get(a, set()):
                     out |= {_norm(x) for x in [self.subjects[a]['name']] + self.subjects[a]['aliases']}
             own = [ch, actor] + ss.variants(ch, {}) + me['aliases'] + (mine['aliases'] if mine else [])
-            out -= {_norm(x) for x in own}
+            out -= {_norm(x) for x in own} | {''}              # ('': a name in Devanagari letters)
         self._roles[key] = frozenset(out)
         return self._roles[key]
 
@@ -741,9 +746,9 @@ class Snapshot:
 
     def by_title(self, item, names, films=(), skip=(), n=TITLES_SHOWN):
         """EK-018: the library's own videos whose title names this place's film or person and shares a word with what it
-        asks for, or names both: [{'asset', 'title', 'official'}], best first (an edit searched the internet for four
-        scenes that were in the library under their titles, never mapped). Only what is on this computer; a low-quality
-        one never."""
+        asks for ("the trailer" too, in the place's own film), or names both, or is an official video of the film:
+        [{'asset', 'title', 'official'}], best first (19 clips of one edit came from videos the library had already,
+        never mapped, and were searched on the internet again). Only what is on this computer; a low-quality one never."""
         from . import assets
         film, year = place_film(item)
         roles = self.other_roles(item)
@@ -751,19 +756,22 @@ class Snapshot:
         mine = {w for x in own + [film or ''] for w in _tokens(x)}
         asked = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])
                          + [str(q) for q in (item.get('search') or [])])
-        want = set(_tokens(asked, mine)) - TITLE_NOISE
+        want = set(_tokens(asked, mine))
+        want, kinds = want - TITLE_NOISE - TITLE_KINDS, want & TITLE_KINDS
+        exact = bool(film) and _titled(item.get('what') or '', film)      # the place says its film: only that film's videos
         got = []
         for v in self.videos:
             if v['id'] in skip or v['status'] != 'ok' or self.is_low(v['id']):
                 continue
             of_film = bool(film) and _titled(v['title'], film, year)
             of_them = any(_titled(v['title'], x) for x in own)
-            if not (of_film or of_them):
+            if not (of_film or (of_them and not exact)):
                 continue
-            words = len(want & set(_tokens(v['title'], mine)))
-            if not words and not (of_film and of_them):
+            has = set(_tokens(v['title'], mine))
+            words = len(want & has) + (len(kinds & has) if of_film else 0)
+            if not words and not (of_film and (of_them or v['official'])):
                 continue
-            got.append((words + of_film + of_them, v['official'], v))
+            got.append((words + 2 * of_film + of_them, v['official'], v))
         got.sort(key=lambda x: (-x[0], not x[1]))
         out = []
         for _, _, v in got:
@@ -1136,6 +1144,7 @@ def find_for(item, extra):
     cands = research.map_candidates({**item, 'look_for': texts}, pool, names, extra.get('playful', True),
                                     extra.get('taken'), n=SHOWN,
                                     adjust=adjuster(snap, names, films, extra.get('rivals') or ((), ())))
+    cands = [c for c in cands if not c.get('low')]      # EK-018: never a low-quality one before the internet was searched
     if not cands:
         return None
     for k, c in enumerate(cands, 1):

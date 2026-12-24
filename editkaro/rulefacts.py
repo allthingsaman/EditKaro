@@ -58,7 +58,7 @@ for _step, _kinds in (
         ('cut', 'cut_too_much cut_too_little retake_left fumble_left join_heard cut_in_word audio_cut'),
         ('research', 'search_too_broad search_too_narrow search_wrong_site place_weak place_empty'),
         ('judge', 'logo_or_other_film watermark black_or_empty repeat clip_wrong_moment clip_late clip_removed '
-                  'clip_swapped clip_moved source_wanted'),
+                  'clip_swapped clip_moved source_wanted low_quality'),
         ('polish', 'random_zoom zoom_removed zoom_changed sound_changed sound_too_much too_many_sounds music_too_loud '
                    'text_changed text_over_face text_cut_off title_without_clip effect_idea nothing_new pacing_slow '
                    'opening_changed caption_wrong slow_start hook_spoils')):

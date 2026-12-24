@@ -22,6 +22,7 @@ from pathlib import Path
 from .common import settings
 
 TITLE_AT_MOST = 70
+PLACED_MOST = 10            # low-quality clips named to the critic, the worst first
 
 
 def on():
@@ -180,6 +181,31 @@ def better_found(pdir, picks=None):
             lines.append(f"{iid}: a better copy, \"{str(titles.get(c['asset']) or c['asset'])[:TITLE_AT_MOST]}\", instead of "
                          f"the library's \"{str(titles.get(m['asset']) or m['asset'])[:TITLE_AT_MOST]}\" ({m.get('why')})")
     return lines
+
+
+def _badness(why):
+    """The worst first: said by someone or by its title, then small, then soft, then a watermark."""
+    m = re.match(r'only (\d+)p', why)
+    return (1, int(m[1])) if m else (2, 0) if why.startswith('a soft') else (3, 0) if why.startswith('a watermark') else (0, 0)
+
+
+def placed(timeline, most=PLACED_MOST):
+    """For the critic: the edit's clips from low-quality sources, the worst first, each source once, at most `most` ->
+    [(V2 item, why, his own link?)]. Pictures and his own files are not in it. [] when the library can't be read."""
+    from . import assets
+    try:
+        low = grades()
+    except Exception:                                  # (no library, or a test: the critic goes on without this fact)
+        return []
+    out, seen = [], set()
+    for it in sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']):
+        m = timeline['media'][it['media']]
+        aid = m.get('asset')
+        if it.get('still') or m.get('kind') == 'still' or aid not in low or aid in seen:
+            continue
+        seen.add(aid)
+        out.append((it, low[aid], bool(assets.asset(aid).get('given'))))
+    return sorted(out, key=lambda x: _badness(x[1]))[:most]
 
 
 # ---------------------------------------------------------------- the list
