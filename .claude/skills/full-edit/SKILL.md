@@ -222,6 +222,10 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 ## 4. B-roll, polish, the critic, export and qa, the storyboard, Resolve
 1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
    the clip found (or a purple "still needed" card).
+   **EK-017 phase 2, no waiting for the sharp clips:** after the judges, `broll <project> --place --draft` (the search's small
+   copies stand in), then `broll <project> --sharp` **in the background** while polish and the critic (steps 2-3) run. A
+   `--place` after a fix: with `--draft` too while `--sharp` still runs. Before step 4: `--sharp` once more, until it says every clip
+   is its sharp one. "Soft" or "low quality" about a stand-in is no finding.
    **His list, at once (2.1.0, the owner):** no third search for a place still needed. Right after `--place`, while
    polish and the critic run, tell him in a few lines what you want (`todo.md`: what, where, how long, one line
    each). His files: into `output/<project>/mine/` named after the place (two of his GIFs for one place: join them
@@ -293,7 +297,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      "enough, show me": `critic <project> --stop`.
    - Nothing to tell him yet: the storyboard page shows the score and his list at the top ("I'm not sure about
      these", by beat).
-4. **Export and qa, before he sees it (2.1.0, vision 009):** after the critic's last round (or after polish, with no
+4. **Export and qa, before he sees it (2.1.0, vision 009):** `broll <project> --sharp` first (every clip its sharp one); after the critic's last round (or after polish, with no
    critic), the edit-video skill's step 4 checks, on the edit he is about to see: `python run.py export <project>`
    (the Resolve files; never the edit copies here: on Linux they wait for his yes after the storyboard), `python run.py
    qa <project>`, `qa <project> --listen` once (a heavy job: alone), and the caption check (`captions <project>`,

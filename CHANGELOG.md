@@ -16,6 +16,19 @@
     `broll <project> --steps` says it without searching. On the numbers of the last two searches: 50 min said, 52 min
     real; 2 h 45 min said for the big one, 4 h 15 min real with the refusals.
   - **The way back:** settings `"download_pace_s": 0` for no pace. The rest are fixes and have no switch.
+- **Fewer downloads for the same clips** (EK-017 phase 2). Your last edit's search fetched about 413 videos for 131 places; the
+  same search now fetches about 283.
+  - **A place stops at its first clear match.** Its videos come one at a time, the best title first. "Search P6 again" still looks
+    at every video.
+  - **A scene known by its title** ("Ram meets Hanuman scene", short, with the film's name) is fetched alone, and the judge sees
+    every shot of it when no moment is clear by itself.
+  - **The next videos come while the graphics card looks at this one,** so the wait of 6 seconds between two videos is
+    mostly hidden.
+  - **Polish and the critic start sooner:** `broll <project> --place --draft` lays the small copies of the search on the timeline
+    at once, `--sharp` fetches the sharp clips meanwhile and puts them in their places. The storyboard says so while one is
+    left, and nothing goes to Resolve before the sharp ones are there.
+  - **The way back:** settings `"stop_at_clear_match": false`, `"scene_links": false`, `"downloads_at_once": 1`; `--place` without
+    `--draft` works as before.
 - **Your review as defaults, phase 1: the picture** (EK-019). What the owner asked for in the review of his last edit, so he
   never has to say it again:
   - **No strict share for the face.** "There is no strict rule for that. If in video the references and b-roll is required,

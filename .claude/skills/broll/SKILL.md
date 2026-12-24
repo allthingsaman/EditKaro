@@ -165,6 +165,10 @@ a heavy job: still not while a transcription or render runs. Settings `"download
 Refused ("too many requests", its sign-in check): YouTube rests (1, 2, then 5 min), and the search goes on with the other
 places, other sites, GIFs and the library. The refused videos are tried again at the end, or as soon as a new login file
 is there, and their places are searched again. A refused video is never "gone". `--place` waits the rest out instead.
+**Fewer videos (EK-017 phase 2):** a place takes one video at a time, the best title first, and stops at its first clear match
+(`"stop_at_clear_match"`); a video whose title names the exact scene is fetched alone (`"scene_links"`), and the judge gets every
+shot of it when no moment is clear. A place stopped too early (the judge turned its clips down, or he wants another): `--again
+P6` looks at every video. The next videos are fetched while the card looks at this one.
 For every item, **the ladder** (1.2.0, the owner: "the first option is YouTube official source or fan made edits or
 anything. Then GIF is an easy way out"): his links (`sources`), official trailers and scenes on YouTube; nothing clear
 yet: fan edits and scene packs of the character or actor (`subject.who`; other creators' reviews and reactions are
@@ -273,6 +277,10 @@ python run.py resolve <project>       # opens Resolve; the EditKaro button build
 ```
 A saved video (`render`: clean.mp4 and preview.mp4 with the B-roll and purple cards) only when the owner asks for one
 ("save the video", "render it": the edit-video skill, step 4).
+**In a full edit, polish without waiting (EK-017 phase 2):** `broll <project> --place --draft` lays the search's small copies on V2
+at once (the same seconds), then **in the background** `broll <project> --sharp` fetches the sharp clips and puts them in their
+places, while polish and the critic work. Before `export`: `--sharp` once more (seconds when all are there); it names a clip it
+could not fetch. `export`, `render` and `resolve` refuse while a small copy is left.
 After a change to the clean cut (`keep`, `remove`, `cut`): `broll <project> --place` again (no new search).
 **The edges of every clip (EK-020; settings `"clip_edges": false` = off).** `--place` checks the first and last 0.45 s of
 every clip and moves or shortens the ones that start or end on a flash of another shot or a black frame by itself.

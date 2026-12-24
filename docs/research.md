@@ -1699,3 +1699,21 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   place on. A video took 24.6 seconds (6.4 to fetch, 18.2 to look through its pictures), the estimate said 25.1. The
   whole search took 65 minutes instead of the 20 it said, because the empty copy fetched 122 videos again that the real
   library has on disk; 32 were really new (36 expected).
+
+## Fewer downloads for the same clips (2026-12-24, EK-017 phase 2)
+
+- **When may a place stop?** The rules were played over the search of the last edit: 87 places with videos of their own, 270 such
+  videos, 13 clips chosen by the judge from them.
+
+  | Rule | Videos | Chosen clips no longer fetched |
+  |---|---|---|
+  | every video, as before | 270 | 0 |
+  | stop at the first clear match, at least one of its own | 190 | 2 |
+  | and a scene known by its title fetched alone | 140 | 4, mostly the same scene in another upload |
+
+- With the pools of people and films that makes about 283 videos instead of 413 for the 131 places: 2.2 a place.
+- **Decided:** both rules, each with its own switch, and every video again for a place he asks to search again.
+- **Downloads beside the pictures:** most of a video's time is the graphics card looking through its pictures (18 of 25 seconds). A
+  download needs the network, not the card, so the next one runs meanwhile. Tested with
+  made-up downloads only: the real check (24 December) met a YouTube that wanted a login, so the time saved is still to be
+  measured on the next real search.

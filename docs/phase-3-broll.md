@@ -536,7 +536,24 @@ the login was used for every video until YouTube ended it, and refused links wer
 **How long it takes (EK-017, `editkaro/estimate.py`).** The search prints it at the start, corrects it every
 10 places (or 10 minutes) by its own speed, and says at the end how far off the first number was. `--steps` prints it
 without searching. It is places x videos a place x (seconds a video + pictures x seconds a picture), as measured in your
-last 3 searches; before the first measured one, the numbers of 23 December 2026: 3 videos a place, 25 s a video.
+last 3 searches; before the first measured one, the numbers of 23 December 2026: 3 videos a place (2.2 when a place stops at a
+clear match), 25 s a video.
+
+**Fewer downloads (EK-017 phase 2, `searchsteps.py`, `broll.py`, `downloads.py`, `standins.py`).**
+- **A place stops at its first clear match** (`"stop_at_clear_match"`). Its videos come one at a time, the best title first.
+  A clear match (in this video, in your links or in the pool of its person or film) ends the place, and the rest is never
+  fetched. At least one video of its own is looked at even when the pool looks clear. A place you search again by name
+  (`--again P6`) still looks at every video.
+- **A scene known by its title** (`"scene_links"`): for an exact scene, a title that names everyone who must be seen, the film
+  and the word "scene", in a video of at most 5.5 minutes, is as good as a hit. Only that video is fetched. When no moment of it
+  is clear by itself, the judge gets every shot of it on a sheet.
+- **Downloads beside the pictures:** while the graphics card looks through one video, the next ones are fetched: the other
+  results of the same step, and the pools of the next two people or films. They keep the pace of 6 seconds. A place
+  that stops early takes the ones not started yet back. `"downloads_at_once": 1` = one after the other, as before.
+- **`--place --draft`, then `--sharp`:** the small copies the search left stand in for the sharp clips, at the same seconds,
+  so polish and the critic start at once. `--sharp` fetches the sharp ones meanwhile and puts them in place; nothing else in
+  the timeline changes. The storyboard and the critic's packet say how many are small copies; `export`, `render` and
+  `resolve` refuse while one is left.
 
 **The edges of every clip (EK-020, `editkaro/clipedges.py`).** The search finds its shots on a small copy of a video,
 and a place in the edit is often a little longer than the judge's trim, so a clip could start or end on a flash of

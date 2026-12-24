@@ -46,6 +46,17 @@ YouTube videos in 65 minutes, never two within 6 seconds, no refusal, no login u
 - [ ] 👀 **If YouTube refuses:** you hear it at once, one time, with the steps. The search goes on, and the refused videos are
   tried again by themselves.
 
+## EK-017, phase 2: fewer downloads (your next video)
+
+How Claude tested it: the new rules played over your last edit's search (131 places): about 283 videos instead of 413, and
+9 of the 13 clips chosen from those videos still found, the others mostly as the same scene in another upload. A real
+search of 20 places was started on 24 Dec and stopped: YouTube refused its first video (it wants a login now, and both
+login files are empty). The warning and its steps came at once, and the search went on to another site.
+- [ ] 👀 **The search's time:** about 100 places under 2 hours. Claude tells you the first number and how far off it was.
+- [ ] 👀 **The clips are as good as before.** A place where a better video was there but not looked at: tell Claude "search
+  Beat 7 again", it then looks at every video.
+- [ ] 👀 **The final storyboard says nothing about small copies.** If its top line does, the sharp clips are still on their way.
+
 ## EK-020, phase 1: the fixes from your film review (your next video)
 
 How Claude tested it: a test for each of the 13 fixes, the storyboard and the Resolve files built on a copy of your last
