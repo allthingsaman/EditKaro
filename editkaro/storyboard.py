@@ -880,6 +880,10 @@ def write_page(pdir, timeline, bs, d, first=False):
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, "
                     + ('then the TV break, ' if co.get('break') else '') + 'then the video from the start')
+    from .pictures import face_line
+    share = face_line(timeline)
+    if share:                                           # EK-019: a number, no rule: he says so when it is too much
+        head.append(f'<b>Your face and the clips:</b> {html.escape(share)}')
     if not first:
         from .firstboard import differences
         diff = differences(pdir, timeline)

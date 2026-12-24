@@ -70,7 +70,7 @@ When you describe a scene, that scene. When you name someone, their picture: in 
 moment first, then her films. As long as your words about it, with the film's title on screen only while its clip
 plays. Helpers look for footage the way you would: your own links
 first, then official videos, fan edits, scene packs and GIFs, from YouTube and beyond (Dailymotion, the Internet
-Archive, GIPHY, KLIPY, Tumblr, a GIF on any page). Your face stays the main picture, about 60 % of the time.
+Archive, GIPHY, KLIPY, Tumblr, a GIF on any page). As many clips as your words need, full screen; your face stays for the jokes and what you mean.
 
 ### 🔠 Words behind your head
 

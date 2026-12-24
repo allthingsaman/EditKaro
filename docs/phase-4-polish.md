@@ -156,7 +156,7 @@ L103  5:21.3-5:24.9  "VFX dekh ke toh main hi confuse ho gaya."            G3 5:
      "text": "3.5 / 5", "kind": "number", "why": "the rating"}
   ],
   "pip": [
-    {"plan": "P31", "layout": "side", "corner": "auto"},
+    {"plan": "P31", "layout": "side", "corner": "auto", "asked": true},
     {"plan": "P40", "layout": "split", "with": "P41", "why": "old and new version of the same scene"}
   ],
   "transitions": [
@@ -174,7 +174,7 @@ L103  5:21.3-5:24.9  "VFX dekh ke toh main hi confuse ho gaya."            G3 5:
 | `zooms` | moments that deserve a punch-in (emphasis, punchline, a turn); code adds the routine ones (jump cuts, slow drifts) |
 | `sfx` | mood sounds on jokes, reveals and shocks; code adds the routine whooshes on B-roll entries |
 | `text` | each pop-up: its exact text and spelling, its kind (`film_title`, `character_name`, `number`, `quote`, `other`) |
-| `pip` | which B-roll items show as a box beside your face (`side`) or side by side (`split`) |
+| `pip` | which B-roll items show as a box beside your face (`side`) or side by side (`split`); EK-019: only where you asked for it (`"asked": true`), else they stay full screen |
 | `transitions` | the few places that get more than a plain cut |
 | `brand`, `voice_cleanup` | switch the logo, outro and voice cleanup on or off for this video |
 | `effects` (1.1.3) | a small animation over the picture, on its own track (V5): see 3.15 |

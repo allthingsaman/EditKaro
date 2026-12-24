@@ -66,6 +66,7 @@ import numpy as np
 from .broll import anchor_kept, find_words, word_kept, word_span
 from .common import (CACHE, ROOT, die, film_of, fmt_ts, has_devanagari, load_json, name_by_content, named_by_content, probe,
                      project_dir, rate, save_json, settings)
+from .pictures import small_by_polish
 
 SR = 48000
 AUDIO_EXTS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac')
@@ -591,9 +592,12 @@ def check(pdir, quiet=False):
             notes.append(f"section {s.get('name') or k + 1}: no music in the mood \"{s['music']}\" "
                          f"(add tracks to {folder('music')}/{s['music']}/): no music there")
     v2 = {it.get('plan') for it in timeline['tracks'].get('V2') or []}
+    was_side = {it.get('plan') for it in timeline['tracks'].get('V2') or [] if it.get('side_by') == 'polish'}
     for p in plan.get('pip') or []:
         if p.get('plan') not in v2:
             notes.append(f"pip {p.get('plan')}: not on V2 (not placed): skipped")
+        elif not small_by_polish(p, was_side):          # EK-019: B-roll is full screen
+            notes.append(f"pip {p.get('plan')}: stays full screen (he asked for a box beside his face? \"asked\": true on it)")
     for tr in plan.get('transitions') or []:
         if (tr.get('at') or {}).get('line') not in lines:
             problems.append(f"transition at {(tr.get('at') or {}).get('line')}: that line doesn't exist")
@@ -1460,6 +1464,7 @@ def build(pdir, quiet=False):
     timeline.pop('voice_levels', None)
     timeline['media'] = {k: m for k, m in timeline['media'].items() if not m.get('polish')}
     timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'polish']
+    was_side = {it.get('plan') for it in timeline['tracks'].get('V2') or [] if it.get('side_by') == 'polish'}
     for it in timeline['tracks'].get('V2') or []:
         if it.get('still_media'):
             it['media'] = it.pop('still_media')
@@ -1498,7 +1503,7 @@ def build(pdir, quiet=False):
     # 0. side pictures (a box beside your face): first, so a punch-in beside one is not taken for hidden
     for p in plan.get('pip') or []:
         it = next((x for x in v2s if x.get('plan') == p.get('plan')), None)
-        if not it:
+        if not it or not small_by_polish(p, was_side):  # EK-019: full screen, unless he asked for a box
             continue
         piece = next((q for q in timeline['tracks']['V1'] if q['rec_f'] <= it['rec_f'] < q['rec_f'] + q['len_f']), None)
         face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None

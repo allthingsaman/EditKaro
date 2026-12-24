@@ -47,7 +47,7 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
  "sfx": [{"id": "S01", "anchor": {"line": "L18", "say": "jabda"}, "mood": "shock", "why": "jaw drop"}],
  "text": [{"id": "T01", "anchor": {"line": "L2", "say": "marriage story"}, "text": "Marriage Story (2019)",
            "kind": "film_title", "why": "first mention"}],
- "pip": [{"plan": "P19", "layout": "side"}],
+ "pip": [],
  "transitions": [{"at": {"line": "L64", "edge": "start"}, "kind": "dip_to_black", "why": "a new part begins"}],
  "brand": {"logo": true, "outro": true},
  "notes": ""}
@@ -77,7 +77,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **sections**: the big parts of the video, each with a music mood or `null`. Follow the card: if its channels have
   music under less than 10 % of the speech, use `null` almost everywhere (perhaps the intro or the outro only). A mood
   with no tracks simply plays nothing.
-- **pip**: a B-roll picture better shown in a box beside the face (a portrait, a document) than full screen.
+- **pip**: a B-roll picture in a box beside the face, only where he asked for one: `{"plan": "P19", "layout": "side",
+  "asked": true}`. Without `"asked"` it stays full screen (EK-019).
 - **transitions**: rare: a `dip_to_black` only where a big new part begins.
 - **brand**: `false` switches the logo or outro off for this video.
 - **effects** (1.1.3, only when the owner asks for one, or a clear love/simp moment he leaves to you): an animation

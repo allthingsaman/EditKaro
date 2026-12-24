@@ -390,7 +390,7 @@ python run.py broll <project> --turned-down     # 2.1.0: places whose library mo
 python run.py broll <project> --look P14        # 1.2.0: no new search; the judge looks through every shot of P14's
                                                 #   best official (or your linked) video: "it IS in that trailer"
 python run.py broll <project> --place    # the chosen pieces at full quality on V2, markers, todo.md, credits.md
-                                         #   (1.2.0: NOTE face first: a minute over 60 % clips, 10 s of clips in a row)
+                                         #   and how much of the video your face is on screen (a number, no rule)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
 python run.py broll --library [--clean]  # the asset library (as `library`); remove expired / over-the-limit items
@@ -509,9 +509,11 @@ After a change to the clean cut, `broll <project> --place` puts everything back 
 A B-roll is at least 1 s long, but trailers cut fast: when the right shot is shorter (or the plan asks for a quick
 burst), it goes in as a flash, down to 0.4 s (1.1.0; settings `broll_flash`).
 A clip or photo of another shape (a portrait photo, a trailer with black bars) is shown whole over a blurred copy of
-itself, never with your face or black bars around it (1.1.0; settings `broll_fit`). Where your face and hands tell
-the joke, the plan can put small pictures in a corner instead (`"layout": "corner"`, `"corner": "top-left"`): you
-keep talking, the picture sits beside you. Or a **ring of photos** (1.1.1, `"layout": "ring"`): small photos appear one
+itself, never with your face or black bars around it (1.1.0; settings `broll_fit`).
+**B-roll is full screen, and as much as your words need** (EK-019). There is no share of your face to keep to: `--place` and
+the storyboard only tell you the number ("your face is on screen 54 % of the video"), and you say if it is too much or too
+little. A joke keeps your face; its picture comes right after the line. Want a small picture beside you somewhere? Say
+"Beat 7: small, in the corner" (`"asked": true` on that place): you keep talking, the picture sits beside you. Or a **ring of photos** (1.1.1, `"layout": "ring"`): small photos appear one
 after another from the top-left corner, down the left side, along the bottom and up to the top-right corner, and stay,
 so your face ends up framed by them (in Resolve: one see-through picture per photo added, on V2).
 A clip that shows what you explain stays for the whole explanation, not just a second or two (1.1.1): a clip from one
@@ -792,7 +794,7 @@ it is made. After you said yes to the short plan, Claude plans where each pictur
 card there, saying what it will show) and the finishing touches on top, and `storyboard <project> --first` shows the
 whole plan, beat by beat, before anything is searched or downloaded (`storyboard/pre-broll-storyboard.html`, called
 "<your video's name>: storyboard before B-roll"): the cold open and the TV beep, every purple card (a clip full
-screen, a box beside you, a small picture in a corner, a ring or a pile of photos), the zooms, words on screen,
+screen; a small picture, a ring or a pile of photos where you asked for one), the zooms, words on screen,
 effects, moving graphics and sounds as they will look, blue for a GIF, and under each picture every line you say (so
 you can fix a word written wrong). For a ring or a pile of photos, name the people you want in its box, or leave it
 to Claude. Answer on the page as above (or in the chat: "Beat 4: keep my face", "Beat 9: a pile of photos", "Beat 12:
@@ -883,6 +885,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
 | `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words) |
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
+| `face_share_rule` | `false` | EK-019: `true` brings back the old rule about your face (about 60 % of the video, at most about 60 % clips in any minute): notes when the clips are placed, and the critic counts a long run of clips as a problem. `false`: how much your face is on screen is only a number |
+| `corner_pictures` | `false` | EK-019: B-roll is full screen; a small picture beside your face only where you ask for one. `true`: small pictures are planned again on jokes and gestures (as before) |
 | `keep_action` | `true` | 2.1.0: when you stop talking but something happens on screen (you walk out of the frame, hold something up, lean to the camera), `takes` lists it as an ACTION with a small picture (`takes-actions/A1.jpg`), and the cut keeps it instead of trimming it as silence, when it ends the video or comes after the goodbye. Only long pauses (2 s or more) are looked at, and only when about a third of the picture changes, so thinking and moving your head do not count. An action in the middle of the talk is listed but kept only if you say so (`keep_pauses`). Not wanted: `"trim_actions": ["A1"]` in `cut.json`. `false`: pauses are trimmed as before, whatever happens on screen |
 | `takes_other_words` | `true` | 2.1.0: the takes list also finds a sentence you broke off and started again in new words (it stops on a joining word like "se", "ke", "and"), the same idea said again in nearly the same words within a minute, a phrase of 3-4 words said twice in a row, and a stray word said alone before a line that has it again. The last one stays. `false`: only what 2.0.0 found (the check on a removal's first words stays on) |
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |

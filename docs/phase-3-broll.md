@@ -271,7 +271,7 @@ are split into parts of about 20 minutes (with a little overlap), one per planne
 | `lag` | seconds from the first anchor word to the picture (negative = before); the card's target if left out |
 | `position` | inserts only: `before` or `after` the anchor line |
 | `dur`, `dur_range` | the wished length, and what is acceptable |
-| `layout` | `full` (B-roll fills the frame), `side` (a smaller picture beside your face) or `corner` (1.1.0: a small picture, 30 % of the frame, in a corner, for funny lines and gestures where your face must stay; `corner`: `top-right` (default), `top-left`, `bottom-right`, `bottom-left`) |
+| `layout` | `full` (B-roll fills the frame), `side` (a smaller picture beside your face) or `corner` (1.1.0: a small picture, 30 % of the frame, in a corner, where you ask for one: `"asked": true`, else `--check` makes it full screen, EK-019; `corner`: `top-right` (default), `top-left`, `bottom-right`, `bottom-left`) |
 | `sound` | `off` (default: your voice continues) or `on` (inserts only) |
 | `kind` | `movie_clip`, `still`, `poster`, `stock`, `art`, `screenshot`, `text_card` |
 | `what` | what the viewer should see, in plain words; this is what the judge checks against |
@@ -1052,7 +1052,8 @@ results are fingerprinted and scored; the sheet shows the best 8.
   shows four pictures across that whole stretch on the judge's sheet, and the judge gives a trim of about that length
   where every picture fits. `broll --check` NOTEs a clip under 60 % of its explanation (the time to its line's end
   or the next clip, when that is 2.5 s or more).
-- **Corner pictures** (`layout: corner`, 1.1.0) may sit inside a stretch where your face must stay (they don't cover
+- **Corner pictures** (`layout: corner`, 1.1.0; since EK-019 only with `"asked": true` on the item or settings
+  `corner_pictures`, else `broll --check` turns them full screen) may sit inside a stretch where your face must stay (they don't cover
   it); several in a row alternate corners where your hands aren't.
 - **A ring of photos** (`layout: ring`, `ring: "R1"`, 1.1.1): the ring's items, in the order they appear, get boxes
   around the frame's edge (`broll.ring_boxes`: a photo in each corner, the rest shared out by each side's length, as

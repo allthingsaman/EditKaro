@@ -35,7 +35,7 @@ LEGACY = ('plan', 'research', 'polish', 'critic')        # the steps that had a 
 
 # what the critic can see in pictures and facts (its fixed list, and the kinds only code measures)
 CRITIC_SEES = set('''wrong_subject black_or_empty card_left text_over_face text_cut_off face_on_punchline logo_or_other_film
-hook_spoils mood_mismatch repeat face_gone clip_too_short watermark title_without_clip retake_left slow_start random_zoom
+hook_spoils mood_mismatch unrelated_clip repeat face_gone clip_too_short watermark title_without_clip retake_left slow_start random_zoom
 sound_too_much effect_idea cut_in_word too_many_sounds music_too_loud nothing_new fumble_left join_heard too_much_broll
 face_hidden_long clip_too_long layout_wanted low_quality'''.split())
 
@@ -186,7 +186,9 @@ def check_again(pdir):
         if e.__class__.__name__ == 'NotInTests':
             raise
         return []
-    seen = sorted(((v, n, k) for k, v, n in rows if k in CRITIC_SEES and v >= CHECK_MIN_VIDEOS), reverse=True)[:CHECK_KINDS]
+    from .pictures import share_rule
+    sees = CRITIC_SEES if share_rule() else CRITIC_SEES - {'face_gone'}      # EK-019: no fault by itself any more
+    seen = sorted(((v, n, k) for k, v, n in rows if k in sees and v >= CHECK_MIN_VIDEOS), reverse=True)[:CHECK_KINDS]
     if not seen:
         return []
     return [f'CHECK AGAIN (the kinds of mistake that came up most in your last {len(last)} videos of this kind; look for '

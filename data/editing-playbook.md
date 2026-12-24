@@ -80,8 +80,8 @@ the numbers below apply.
     "Ramayan" to "Ravan" (his word on it: "this full line should contain the same length of clip"). Only when the name is the whole point does the clip come on the name alone. Read the whole sentence first;
     never react to a keyword.
 10a. **Every character, person or film he names gets a picture** (the owner, 2026-12-12: "if we are talking about any
-    specific character name in the video, we should add a B-roll for that"): the first time, at least a short clip or
-    a corner picture (on a joke line), even when the line moves on quickly; later mentions only where they explain
+    specific character name in the video, we should add a B-roll for that"): the first time, at least a short clip
+    (on a joke line right after the punchline), even when the line moves on quickly; later mentions only where they explain
     something. A name with nothing findable gets a purple card, never a skip.
 10b. **Two kinds of clip** (the owner's "Type A" and "Type B", 2026-12-12). Ask two questions before every clip:
     - **Is he describing a specific event, action or scene?** ("Hanuman burns Lanka with his tail", "Hanuman flies
@@ -101,17 +101,20 @@ the numbers below apply.
     under ~1 s unless it is a deliberate flash. **A clip on an explanation lasts the whole explanation** (the owner,
     2026-12-12, twice: a 5 s explanation got a 2 s clip): match the clip to the explaining words (`until`), with a
     stretch that shows it the whole time: a scene, a source that stays on the same thing, or a chain of shots of it.
-12a. **Face first** (the owner, 2026-12-12: "my talking-head footage should remain the primary visual ... B-roll is
-    supposed to support my narration, not completely replace my presence on screen"). His accepted edit, after one
-    version with too many clips and one with too few ("a little bit less than that, a little bit more than now"):
-    his face on screen about 60 % of the video (clips 40 %), at most about 55-60 % clips in its busiest minute, no
-    run of clips over about 8 s; the face comes back between clips. `broll --place` NOTEs a minute over 60 %, a run
-    over 10 s, a face under 50 %. Liking one kind of clip (behind-the-scenes) is never a reason to cover a whole
-    explanation with it.
+12a. **As much B-roll as the video needs, full screen, to the end.** No strict share for the face (the owner,
+    2026-12-23: "There is no strict rule for that. If in video the references and b-roll is required, we should use
+    that"; editing guides name anything from 20 to 70 % B-roll and agree only that a clip supports the words). A review
+    or a story full of scenes may be mostly clips; a podcast or a sincere talk may need none. The share is a number to
+    look at (`broll --place`, the storyboard), never a reason to leave a picture out; a clip that has nothing to do with
+    the words is the fault, not a long run of clips that fit. (Settings `"face_share_rule": true`: the earlier rule, his
+    face about 60 % and at most about 60 % clips in a minute.)
+    - **Full screen** ("Use full screen for that. That would make video look more premium"): a small picture beside the
+      face, a ring or a pile of photos only when he asks for it.
+    - **To the end** ("You used less b-roll as we are going to the end of the video"): the last part gets pictures like
+      the first; it is where a plan runs dry, not where the words do.
 12. **Keep the face** for emotion, jokes' punchlines, strong opinions said to camera, and the verdict. Also where he
     talks with his hands and his expressions carry the joke (the owner: "removing my face reduces the impact"): a
-    picture there goes small, in a corner beside his head and away from his hands (`"layout": "corner"`), never full
-    screen. A clip of another shape (portrait, square, black bars) is shown whole over a blurred copy of itself,
+    picture there comes right after the line, full screen, or not at all. A clip of another shape (portrait, square, black bars) is shown whole over a blurred copy of itself,
     never cropped and never with his face or black bars around it (export does this: settings `broll_fit`).
 13. Let real B-roll keep its own sound quietly under the voice (15-20 dB below); voice continues over it (L-cut), and
     comes back a few frames before the face returns (J-cut).
@@ -191,7 +194,7 @@ the numbers below apply.
     on the first word after the punchline, so it plays in the beat and the punchline's last words stay clear; a shock
     or a reveal on its own word. One sound per gag. Only whooshes and risers build up into their word (`"align": "peak"`, rule 25). Test:
     take half of them out; if it's as funny, they weren't needed.
-34. **Sarcasm and asides keep the face:** a corner picture, a quick zoom or a deadpan hold, not a full-screen clip.
+34. **Sarcasm and asides keep the face:** a quick zoom or a deadpan hold, no clip on the line (one right after it at most).
     A "contradiction cut" (he says "I'd never ...", the next picture shows it happening) when that footage exists.
     Never explain a joke with text.
 35. **Lists and rankings ("my top 5"):** item 1 (or a tease of the best) inside the first 30 s; every item opens the

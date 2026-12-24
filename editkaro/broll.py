@@ -377,6 +377,9 @@ def plan_input(pdir, quiet=False):
     from .look import line_for_planners
     from .brief import marks_line, plan_lines
     from .reader import line_marks
+    from .pictures import rule_lines
+    for row in rule_lines():                            # EK-019: only with settings "face_share_rule": true
+        head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
     for k, row in enumerate(plan_lines(pdir)):          # 1.3.0: the plan he approved, before everything else
@@ -553,6 +556,8 @@ ABOUT_HIM = re.compile(r"\bthe owner\b|^\s*(?:his|he)\b", re.I)       # words ab
 
 def check_plan(pdir, quiet=False):
     """Checks plan.json and resolves every anchor to words and a clean time. -> (plan, problems)."""
+    from . import pictures
+    small = pictures.small_before(load_json(pdir / 'plan.json', {}))     # (before the parts are joined again)
     plan = merge_parts(pdir) or load_json(pdir / 'plan.json')
     if not plan:
         die('no plan.json yet: the planner helpers write it (see broll --plan)')
@@ -562,6 +567,7 @@ def check_plan(pdir, quiet=False):
     from .common import genre_of
     _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     problems, seen = [], set()
+    turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
     for it in plan.get('items', []):
         iid = it.get('id', '?')
         if iid in seen:
@@ -621,6 +627,12 @@ def check_plan(pdir, quiet=False):
     # two must-have items on top of each other
     ones = sorted((it for it in plan['items'] if it.get('priority') == 1 and 'at' in it), key=lambda x: x['at'])
     notes = list(notes_need)                     # (not problems: placing resolves them, the report lists them)
+    try:
+        from .reader import line_marks
+        marks = line_marks(pdir)
+    except Exception:
+        marks = {}
+    notes += pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
         if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
             notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: the second may not fit")
@@ -2404,7 +2416,7 @@ FACE_MIN = 0.5              # ... and his face on at least this much of the whol
 
 def face_first(timeline):
     """NOTEs where clips take over from the face: a minute mostly clips, a long run of clips, a video mostly clips.
-    -> [str] (nothing is changed or blocked)."""
+    -> [str] (nothing is changed or blocked). EK-019: asked only with settings "face_share_rule": true."""
     fps = rate(timeline['fps'])
     total = float(Fraction(timeline['frames']) / fps)
     full = sorted((float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
@@ -2726,7 +2738,10 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
-        for note in face_first(timeline):
+        from . import pictures
+        if pictures.face_line(timeline):                # EK-019: a number, no rule ("There is no strict rule for that")
+            print(f'   {pictures.face_line(timeline)}')
+        for note in face_first(timeline) if pictures.share_rule() else []:
             print(f'   NOTE face first: {note}')
         if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3')) or timeline.get('zooms'):
             print(f'-> the finishing touches were laid on the old B-roll: python run.py polish {pdir.name} --build')

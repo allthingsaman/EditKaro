@@ -48,7 +48,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "this video, 0:45-1:20: copy its motion graphics" (a link, or a video on his computer) | 2.0.0: `python run.py refclip <project> <link or file> --from 0:45 --to 1:20 --notes "<his words>"` (after the project exists; in the background: it downloads only that stretch; add `--mine` when he says it is his own video). It prints the notes; Gemini watched it unless the notes say "not described yet": then look at its sheet (`refclip/R1/sheet-1.jpg`, a few pictures) and write `refclip/R1/claude.json` (the same keys: summary, copy, graphics, text_style, colours, sounds, music, pace, layout, transitions, cannot), then `refclip <project> --check R1`. The plan's `reference` says what the edit copies |
 | "use its colours" | `python run.py colours <project> --pick reference --this-video` (2.0.0; without `--this-video`: for the brand, only when he says so) |
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
-| "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45) |
+| "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45): only when he says so; there is no share to keep to by itself (EK-019) |
+| "small pictures beside me" / "Beat 7: small, in the corner" | `"asked": true` with `"layout": "corner"` on those places in plan.json (`"asked": true` on a `pip` in polish.json); for every video: settings `"corner_pictures": true` |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
 | "no music", "no sound effects", "no clips on my jokes", "B-roll only where I name someone" | the plan's `direction` (music none, sfx none, broll less) and `how` |
 | "no blur" | `python run.py blur <project> --off` |
@@ -95,7 +96,6 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
  "direction": {"name": "Lively fan review", "what": "short pauses, the trailer's scenes when you describe them, the names on screen, music only at the start and the end",
                "pace": "tight", "zooms": "card", "text": "card", "sfx": "few", "music": "intro_outro", "broll": "card"},
  "opening": {"kind": "cold_open", "from": "L88", "to": "L90", "what": "open with your boldest line about the war scene, then your real start"},
- "face_share": 0.6,
  "how": ["When you describe a scene (Hanuman's leap): that exact scene from the trailer.",
          "When you introduce an actor: a calm clip of them in the film, their name on screen.",
          "Your jokes keep your face: a zoom on the punchline, a small sound after it."],
@@ -119,7 +119,9 @@ ending", "Funny moments, parody and lists" and the section for this kind of vide
   "to": "L88"}, {"from": "L40", "to": "L40", "say": "<the exact words to play, a piece of the line>"}]` instead of
   `from`/`to`, in the order they play: as many as the opening needs; 3-40 s, a longer video up to 8 % of it (at most
   90 s).
-- `face_share`: his preference, else the kind of video's (a talking head about 0.6).
+- `face_share`: **leave it out** unless he asked for more of his face or more clips (EK-019; the owner: "There is no strict
+  rule for that. If in video the references and b-roll is required, we should use that"). B-roll goes where his words need
+  it, full screen, to the end of the video; the share it came to is a number on the storyboard.
 - `how`: 1-5 short points: what each kind of line gets (the reader's marks), in his words.
 - `sources`: per person or film, where the clips will come from (his links first, then what you know of their films
   and shows, official, fan edits, GIFs), one line each.
@@ -175,8 +177,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    `broll <project> --check`). Its input starts with THE PLAN and every line's `{mark}`: the planner follows them (a
    `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
 3. **The sketch:** `python run.py broll <project> --sketch` (seconds, no search): every planned picture as a purple
-   card in its place (what it will show, how long, where: full screen, beside him, a corner, a ring or a pile of
-   photos), laid out by the same rules as the clips will be; GIF slots as blue markers.
+   card in its place (what it will show, how long, where: full screen; a corner, a ring or a pile of photos
+   only when he asked), laid out by the same rules as the clips will be; GIF slots as blue markers.
 4. **The finishing plan, on top of it:** the `polish` skill, steps 1-3 up to `polish <project> --build` (zooms, words
    on screen, sounds, music, the plan's effects, moving graphics, the logo, the outro). `pip` works on the cards (they
    carry the plan's ids). Not `export`, `render` or `resolve`: they refuse a sketch.
@@ -260,8 +262,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      fresh helper on `critic/r1/second-input.txt`, then `--check` again. Two critics agree (or code measured it), or
      it goes to his list.
    - **Fix** each TO FIX line at its ids only, as the storyboard skill's change table does: another candidate, or
-     the trim in `picks.json` ("in"/"out": "start P12 1 s later"), `"removed_by_you": true`, a small picture beside
-     him (the item's `layout`), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
+     the trim in `picks.json` ("in"/"out": "start P12 1 s later"), `"removed_by_you": true`, the clip after the
+     line (its anchor), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
      Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
      praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
    - **The score and the 9.5 rule (2.0.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the

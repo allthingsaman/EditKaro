@@ -68,8 +68,8 @@ counting on fingers: those come from your eyes on the pictures, as before.
   - `setup` / `punchline`: a joke. The punchline is the line (or the words) the joke lands on: the face stays there.
     Mark a joke only when it is one: a smile, a wink, a laugh, a cheeky word, the rhythm of setup and payoff. Not
     every playful line is a joke; a whole video of punchlines is a wrong reading.
-  - `sarcasm`: a cheeky aside, mock-serious, saying the opposite → his face, a small picture or meme, never a
-    full-screen clip over it.
+  - `sarcasm`: a cheeky aside, mock-serious, saying the opposite → his face, no clip on the line (a
+    funny one right after it at most).
   - `sincere`: heartfelt or serious, said with a straight face → his face, nothing on top.
   - `explanation`: explains something that can be shown (how a power works, what happened) → a clip for the whole
     explanation, showing what he says.

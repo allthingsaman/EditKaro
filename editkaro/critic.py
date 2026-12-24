@@ -52,6 +52,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
+from .pictures import rule_lines, share_rule
 
 TW, TH = 320, 180                 # a picture on the sheet (a vertical video: 180 x 320)
 LABEL_H = 48                      # the time and the words under it
@@ -89,7 +90,9 @@ KINDS = {
     'hook_spoils': ('must', 'the opening gives away the ending the video builds to'),
     'mood_mismatch': ('should', 'a clip\'s mood against the line (grim under a joke, silly under a sincere line)'),
     'repeat': ('should', 'the same shot twice, or two very similar clips in a row'),
-    'face_gone': ('should', 'his face gone for more than about 10 s, or clips taking over a minute'),
+    'face_gone': ('should', 'his face gone for more than about 10 s, or clips taking over a minute'),   # EK-019: only
+    #                                                                       with settings "face_share_rule": true
+    'unrelated_clip': ('should', 'a full-screen clip that has nothing to do with what he says there'),      # EK-019
     'clip_too_short': ('should', 'a clip much shorter than its explanation, or a described scene with no picture'),
     'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
@@ -119,7 +122,7 @@ AREAS = {
     'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
     'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
-                         'repeat', 'watermark', 'low_quality')),
+                         'unrelated_clip', 'repeat', 'watermark', 'low_quality')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
                                              'effect_idea')),
     'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
@@ -496,9 +499,11 @@ def measure(pdir, timeline, tiles, quiet=False):
         return [it.get('plan') for it in tr.get('V2') or [] if (not only_full or it.get('layout', 'full') == 'full')
                 and _span(it, fps)[0] < b and _span(it, fps)[1] > a]
 
-    # his face: long runs of clips, a minute mostly clips, the whole video (as broll.face_first measures)
+    # his face: long runs of clips, a minute mostly clips, the whole video (as broll.face_first measures). EK-019: no
+    # fault by itself any more ("There is no strict rule for that"), unless settings "face_share_rule" is true
+    rule = share_rule()
     runs, cur = [], None
-    for a, b in full:
+    for a, b in full if rule else []:
         if cur and a - cur[1] < 0.8:
             cur[1] = max(cur[1], b)
         else:
@@ -514,7 +519,7 @@ def measure(pdir, timeline, tiles, quiet=False):
                 plans_in(a, b, True))
     win = broll.FACE_WINDOW_S
     busy = []
-    for k in range(int(max(0.0, total - win) / 5) + 1):
+    for k in range(int(max(0.0, total - win) / 5) + 1 if rule else 0):
         a = k * 5.0
         if total - a >= win / 2 and cover(full, a, a + win) > broll.CLIPS_MAX * min(win, total - a):
             if busy and a <= busy[-1][1]:
@@ -526,7 +531,7 @@ def measure(pdir, timeline, tiles, quiet=False):
             f'should be the main picture: at most about {broll.CLIPS_MAX:.0%} clips in any minute)',
             'turn one or two of these clips into small pictures beside him, or shorten them', [])
     share = 1 - cover(full, 0.0, total) / total if total else 1.0
-    if share < broll.FACE_MIN:
+    if rule and share < broll.FACE_MIN:
         add('face_gone', 0.0, total, f'his face is on screen {share:.0%} of the video (at least about '
             f'{broll.FACE_MIN:.0%})', 'fewer or shorter full-screen clips; small pictures beside him on jokes', [])
     # purple cards and empty GIF slots
@@ -547,8 +552,8 @@ def measure(pdir, timeline, tiles, quiet=False):
             c = cover(full, a, b)
             if c > COVER_SHARE * (b - a):
                 add('face_on_punchline', a, b, f'L{n} is a {mark} ({fmt_ts(a)}-{fmt_ts(b)}) and a full-screen clip '
-                    f'covers his face for {c:.1f} of its {b - a:.1f} s', 'a small picture beside him instead, or the clip '
-                    'only after the line', plans_in(a, b, True))
+                    f'covers his face for {c:.1f} of its {b - a:.1f} s', 'the clip only after the line, or no clip there',
+                    plans_in(a, b, True))
         if mark in ('scene', 'explanation') and b - a >= EXPLAIN_MIN_S:
             c = cover(allv2, a, b)
             if c < SHORT_SHARE * (b - a):
@@ -842,7 +847,9 @@ def head_lines(pdir, timeline, tiles, rnd):
         out.append(f"OPENING: the video starts at {op.get('line')} (the warm-up before it is cut)")
     else:
         out.append('OPENING: as recorded')
-    out.append('HIS FACE ON SCREEN, EACH MINUTE (code): ' + ' | '.join(face_per_minute(timeline)))
+    out.append('HIS FACE ON SCREEN, EACH MINUTE (code' + ('' if share_rule() else '; a number, no rule: a long run of clips '
+               'that fit his words is fine') + '): ' + ' | '.join(face_per_minute(timeline)))
+    out += rule_lines()
     return out
 
 
@@ -1171,6 +1178,10 @@ def merge(pdir, quiet=False):
         probs += _check_review(doc, packet, rel)
         reviews.append((rel, doc))
     second = load_json(d / 'second.json', None)
+    if not share_rule():                                  # EK-019: how long his face is away is no fault by itself
+        for doc in [doc for _, doc in reviews] + [second]:
+            if isinstance(doc, dict):
+                doc['problems'] = [x for x in doc.get('problems') or [] if x.get('kind') != 'face_gone']
     if second is not None:
         probs += _check_review(second, load_json(d / 'second-packet.json', {}) or {}, 'second.json')
     if probs:

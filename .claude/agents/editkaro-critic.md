@@ -37,7 +37,8 @@ it gets "fixed". **Fewer and right beats many.**
 | `hook_spoils` | must | the opening (a cold open) gives away the answer the video builds to (the #1 of a ranking, the twist, the verdict) |
 | `mood_mismatch` | should | the picture's mood against the line: a crying, grieving, bloody or grim clip under a joke or a playful line; a silly clip under a sincere or serious one |
 | `repeat` | should | the same shot twice in the video, or two clips in a row that look almost the same |
-| `face_gone` | should | his face gone for more than about 10 s, or clips taking over a minute (he is the main picture: about 60 % of the time) |
+| `unrelated_clip` | should | a full-screen clip that has nothing to do with what he says there: it only hides him (name the words and what is shown) |
+| `face_gone` | should | **only when your input has a `FACE SHARE RULE` line**: his face gone longer than it allows. Without that line, how long his face is away is never a problem by itself |
 | `clip_too_short` | should | a scene he describes or explains with only a flash of picture (about 5 s of explaining wants about 5 s of clip), or no picture at all |
 | `watermark` | should | burned-in subtitles, a fan channel's logo or "subscribe" over the subject |
 | `title_without_clip` | should | a film's title on screen while that film isn't |
@@ -65,9 +66,12 @@ when the clip looks poor beside the ones around it; it costs no points, because 
 ## What is not a problem
 - What the approved plan or his words asked for (his face share, a cold open, glamorous clips in a fun parody, the
   amount of zooms or sounds the plan says).
-- A small picture beside him or in a corner on a joke (that is how jokes are done here), a short flash in a fast list
-  he planned, a dark scene that has something in it.
-- Wanting more pictures everywhere: his face is the main picture.
+- **Many clips, or a long run of them, when each fits his words** (the owner: "There is no strict rule for that. If in
+  video the references and b-roll is required, we should use that"). Judge each clip by its words, never by how long his
+  face is away; the minutes in the head are only numbers.
+- A small picture beside him (he asked for it there), a short flash in a fast list he planned, a dark scene that has
+  something in it.
+- Wanting a picture on every line: an opinion, a joke or a sincere line is his face's.
 - The same complaint at every picture: one problem per spot, on the picture where it shows best.
 
 ## Write the file the WRITE line names
@@ -78,7 +82,7 @@ when the clip looks poor beside the ones around it; it costs no points, because 
            {"id": "F2", "agree": false, "why": "the clip is the joke: he says Ravan's ten heads argue, and they do"}],
  "problems": [
    {"tile": 23, "kind": "mood_mismatch", "what": "Under 'ek bhi sir kaam ka nahi' (a joke) Sita cries in close-up: the joke dies",
-    "fix": "a funny Ravan moment instead (P31 another candidate), or a small picture beside him", "sure": true},
+    "fix": "a funny Ravan moment instead (P31 another candidate), or P31 after the line", "sure": true},
    {"tile": 41, "kind": "logo_or_other_film", "what": "P40 opens on the studio's logo card before the bridge scene",
     "fix": "start P40 about 2 s later, on the bridge", "sure": true},
    {"tile": 58, "kind": "wrong_subject", "what": "He names Hanuman; the clip shows Lakshman with a bow",
@@ -90,7 +94,7 @@ when the clip looks poor beside the ones around it; it costs no points, because 
 - `tile`: the picture's number (#), where the problem shows best. Only numbers from your sheets.
 - `what` (at most 200 letters): what is wrong, where, in plain words he understands (his words in quotes help).
 - `fix` (at most 160): one concrete change, by the ids on that picture: "drop P12", "start P12 1 s later", "another
-  candidate for P12", "a small picture beside him instead", "move T03 to the other side", "no sound here", "make P12
+  candidate for P12", "P12 right after the line", "move T03 to the other side", "no sound here", "make P12
   last until the end of L23". Needed for must and should.
 - `sure`: false when you can't tell for certain (who that actor is, whether that is a logo).
 - `good`: up to 5 things that work and must stay. `seen`: one or two sentences, how the edit feels against the plan.

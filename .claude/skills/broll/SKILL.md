@@ -37,8 +37,10 @@ per sentence (the planner) and contact sheets (the judge).
   `broll --check` says it first). Don't copy references into plan.json by hand any more.
   For items already planned, add `"sources"` to them in plan.json yourself and search those items again
   (`--again P7,P8`). How he searches and judges quality: `docs/knowledge/broll-research.md`.
-- **Corner pictures (1.1.0):** where his face and hands tell the joke, the planner uses `"layout": "corner"`
-  (small, in a corner; his face stays). Plan several in a row in alternating corners, away from his hands.
+- **B-roll is full screen (EK-019;** the owner: "Use full screen for that. That would make video look more premium"**).**
+  `broll --check` turns a small picture (`"layout": "corner"`) full screen and says which; on a joke or a sincere line it
+  also says that the clip would hide his face: put it right after the line, or leave it out. He asked for a small one
+  ("Beat 7: small, in the corner")? `"asked": true` on that item. Settings `"corner_pictures": true`: as before.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video), `giphy` (1.2.0: GIFs when no video has the moment; developers.giphy.com, "Create an API key", free,
   100 searches an hour). Without them those sources are skipped. A service may have several keys (a list in the
@@ -46,8 +48,8 @@ per sentence (the planner) and contact sheets (the judge).
 
 **The owner's rules for clips (1.2.0, the playbook's 10a-10c and 12a):** every character or person he names gets a
 picture; a described event gets that exact scene, a person he only introduces gets footage in the video's mood
-(playful video: smiling, fun, behind-the-scenes); his face stays the main picture (about 60 %); a clip starts and ends
-on its subject (no studio logo). The planner and the judges have these rules.
+(playful video: smiling, fun, behind-the-scenes); as much B-roll as the words need, full screen, to the end of the
+video (no share of his face to keep to); a clip starts and ends on its subject (no studio logo). The planner and the judges have these rules.
 
 ## 1. Plan
 ```
@@ -256,8 +258,8 @@ Read its lines: `NOTE the same shot twice: P3 (0:47.5) and P160 (15:21.2)`: choo
 mend: the same. Look once at `broll/all-clips-01.jpg` ... (first, middle, last picture of every clip) before you report.
 
 ## 5. Report (short, plain words)
-How many placed, the `NOTE face first` lines it printed (a minute mostly clips, a long run of clips: bring his face
-back; his rule: the face stays the main picture, about 60 %), how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
+How many placed, how much of the video his face is on screen (a number it prints, no rule: he says when it is too much or
+too little; `NOTE face first` lines come only with settings `"face_share_rule": true`), how many still needed (purple), GIF slots (blue), the must-haves not found, and where:
 `preview.mp4`, `todo.md`, `credits.md`. For each one still needed, `todo.md` names the file to drop into `mine/`
 (then `broll --place`) and, for a film, a person or a GIF slot, ready search links (YouTube, GIPHY, X, Google
 Images: he finds the rarest clips himself; his link back to you, `--again`); for things and places (never a real

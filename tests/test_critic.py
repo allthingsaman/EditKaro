@@ -110,7 +110,7 @@ class TheFacts(unittest.TestCase):
             self.assertTrue((pdir / 'critic' / 'r1' / 'sheet-01.jpg').exists())
             facts = json.loads((pdir / 'critic' / 'r1' / 'facts.json').read_text(encoding='utf-8'))['facts']
             kinds = {f['kind'] for f in facts}
-            for want in ('face_on_punchline', 'clip_too_short', 'face_gone', 'repeat', 'black_or_empty', 'card_left',
+            for want in ('face_on_punchline', 'clip_too_short', 'repeat', 'black_or_empty', 'card_left',
                          'title_without_clip', 'text_over_face', 'text_cut_off'):
                 self.assertIn(want, kinds)
             rep = next(f for f in facts if f['kind'] == 'repeat')
@@ -118,6 +118,25 @@ class TheFacts(unittest.TestCase):
             blk = [f for f in facts if f['kind'] == 'black_or_empty']
             self.assertEqual([f['ids'] for f in blk], [['P6']])     # once, the black clip only (a test pattern is not)
             self.assertEqual([f['ids'] for f in facts if f['kind'] == 'text_over_face'], [['T1'], ['P8']])
+            # EK-019: 12 s of clips in a row is no fault by itself ("There is no strict rule for that"), unless the
+            # setting brings the rule back; a critic who says so anyway is not heard, one who names a clip that has
+            # nothing to do with the words is
+            self.assertNotIn('face_gone', kinds)
+            r1 = pdir / 'critic' / 'r1'
+            tiles = json.loads((r1 / 'tiles.json').read_text(encoding='utf-8'))['tiles']
+            near = min(tiles, key=lambda x: abs(x['t'] - 32.0))['n']
+            (r1 / 'review.json').write_text(json.dumps({'facts': [], 'problems': [
+                {'tile': near, 'kind': k, 'what': 'his face is away', 'fix': 'drop P3'} for k in ('face_gone', 'unrelated_clip')]}))
+            for rule, want in ((False, []), (True, ['face_gone'])):
+                with mock.patch.object(cr, 'share_rule', return_value=rule), mock.patch('builtins.print'), \
+                        mock.patch.object(cr, 'rounds_cfg', return_value=(9.5, 3)):
+                    self.assertEqual(cr.merge(pdir), 0)
+                fx = json.loads((pdir / 'critic' / 'fixes.json').read_text(encoding='utf-8'))
+                said = {f['kind'] for f in fx['fix'] + fx['pending'] + fx['for_you'] if 'critic' in f['by'] and 'fact' not in f}
+                self.assertEqual(said, {'unrelated_clip', *want})
+            with mock.patch.object(cr, 'share_rule', return_value=True), mock.patch('editkaro.assets.index', return_value=index), \
+                    mock.patch.object(cr, '_face_box', face_in_the_middle), mock.patch('builtins.print'):
+                self.assertIn('face_gone', {f['kind'] for f in cr.measure(pdir, tl, tiles, True)})
 
 
 class ChangedGraphics(unittest.TestCase):

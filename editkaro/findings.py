@@ -43,6 +43,7 @@ KINDS = {
     'mood_mismatch': "a clip's mood against the line",
     'repeat': 'the same shot twice',
     'face_gone': 'his face gone too long',
+    'unrelated_clip': 'a clip that has nothing to do with his words',
     'clip_too_short': 'a clip much shorter than its explanation',
     'watermark': 'a watermark or subtitles over the subject',
     'title_without_clip': "a film's title on screen without its clip",
