@@ -41,6 +41,10 @@ per sentence (the planner) and contact sheets (the judge).
   `broll --check` turns a small picture (`"layout": "corner"`) full screen and says which; on a joke or a sincere line it
   also says that the clip would hide his face: put it right after the line, or leave it out. He asked for a small one
   ("Beat 7: small, in the corner")? `"asked": true` on that item. Settings `"corner_pictures": true`: as before.
+- **B-roll to the end (EK-019;** the owner: "You used less b-roll as we are going to the end of the video"**).** `--check` and
+  `--place` count the pictures in each quarter of the video. `NOTE the end is thin`: read the lines after that time
+  yourself and plan the missing ones (a film, a person, a scene he names), before the search; after `--place` it can also
+  mean that nothing was found there: say so to him.
 - Free keys (optional, `~/.cache/editkaro/keys.json`): `tmdb` (film stills and posters), `pexels` or `pixabay`
   (stock video), `giphy` (1.2.0: GIFs when no video has the moment; developers.giphy.com, "Create an API key", free,
   100 searches an hour). Without them those sources are skipped. A service may have several keys (a list in the

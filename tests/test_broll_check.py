@@ -178,5 +178,38 @@ class NoStrictShare(unittest.TestCase):
         self.assertIn('unrelated_clip', lessons.CRITIC_SEES)
 
 
+class BrollToTheEnd(unittest.TestCase):
+    """The owner: "You used less b-roll as we are going to the end of the video." """
+
+    def test_a_thin_last_quarter_is_named(self):
+        times = [5, 10, 15, 20, 30, 35, 40, 45, 55, 60, 65, 90]                       # 4, 4, 3 and 1 in 100 s
+        self.assertEqual(pictures.quarters(times, 100.0), [4, 4, 3, 1])
+        count, note = pictures.quarter_lines(times, 100.0)
+        self.assertEqual(count, 'pictures planned in each quarter of the video: 4, 4, 3, 1')
+        self.assertIn('NOTE the end is thin: 1 of 12 pictures after 1:15', note)
+        self.assertEqual(len(pictures.quarter_lines(times + [92], 100.0)), 1)         # 2 of 13: half the average is 1.6
+        self.assertEqual(len(pictures.quarter_lines([5, 30, 55], 100.0)), 1)          # a few pictures: nothing to say
+        self.assertEqual(pictures.quarter_lines([], 100.0), [])
+
+    def test_a_ring_counts_once_and_what_is_not_shown_does_not(self):
+        ring = [item(f'P{k}', 'L2', 'Hanuman', layout='ring', ring='R1', at=8.0 + k) for k in range(5)]
+        rest = [item('P8', 'L4', 'yuddh', at=20.0), item('P9', 'L4', 'yuddh', at=21.0, dropped='cut'),
+                {'id': 'K1', 'type': 'keep_face', 'at': 25.0}, {'id': 'G1', 'type': 'gif_slot', 'at': 26.0}]
+        self.assertEqual(pictures.picture_times(ring + rest), [8.0, 20.0])
+
+    def test_the_check_counts_and_the_planner_is_told(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdir = project(d, [item(f'P{k}', 'L1', 'Ramayan') for k in range(4)] + [item(f'Q{k}', 'L3', 'sota') for k in range(4)])
+            _, said, problems = check(pdir)
+            self.assertEqual(problems, [])
+            self.assertIn('in each quarter of the video: 4, 4, 0, 0', said)
+            self.assertIn('NOTE the end is thin: 0 of 8', said)
+            with mock.patch('editkaro.facecheck.check', return_value={'stretches': []}), redirect_stdout(io.StringIO()):
+                broll.plan_input(pdir)
+            text = (pdir / 'broll' / 'plan-input.txt').read_text(encoding='utf-8')
+            self.assertIn('TO THE END: the video is 0:31.0 long; its last quarter starts at 0:23', text)
+            self.assertIn('the plan before had 4, 4, 0, 0', text)
+
+
 if __name__ == '__main__':
     unittest.main()

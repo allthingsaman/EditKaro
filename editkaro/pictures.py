@@ -7,10 +7,13 @@
   * B-roll is full screen: "Use full screen for that. That would make video look more premium." A small picture beside his
     face (a corner, a box) stays small only when he asked for it: "asked": true on the place (full_screen, called by
     `broll --check`; polish.json's "pip" the same). Settings "corner_pictures": true = as before.
+  * B-roll to the end: "You used less b-roll as we are going to the end of the video." The planners are told where the
+    quarters of the video are, `broll --check` and `--place` count the pictures in each, and a last quarter with under
+    half the average gets a NOTE (to_the_end, quarters, quarter_lines).
 """
 from fractions import Fraction
 
-from .common import rate, settings
+from .common import fmt_ts, rate, settings
 
 RULE = ('FACE SHARE RULE (his setting): his face on screen about 60 % of the video; at most about 60 % full-screen clips in '
         'any minute; no run of clips over about 8 s: his face comes back between them.')
@@ -104,3 +107,56 @@ def full_screen_notes(items, turned, marks=None):
 def small_by_polish(p, was_side=()):
     """May polish.json's "pip" entry p put its clip in a box beside his face? Only when he asked, or it already was."""
     return corner_pictures() or bool(p.get('asked')) or p.get('plan') in was_side
+
+
+# ---------------------------------------------------------------- B-roll to the end of the video
+
+THIN = 0.5                                       # the last quarter: under this much of the average is thin
+FEW = 8                                          # ... in a video with at least this many pictures
+
+
+def picture_times(items):
+    """When the plan's pictures come (seconds in the clean video): a ring of photos once, no GIF slots."""
+    out, rings = [], set()
+    for it in items:
+        if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('removed_by_you') \
+                or it.get('at') is None:
+            continue
+        ring = it.get('layout') == 'ring' and (it.get('ring') or 'R1')
+        if ring in rings:
+            continue
+        if ring:
+            rings.add(ring)
+        out.append(float(it['at']))
+    return out
+
+
+def quarters(times, total):
+    """How many of them start in each quarter of the video: [n, n, n, n]."""
+    n = [0, 0, 0, 0]
+    for t in times:
+        n[min(3, max(0, int(4 * t / total)))] += 1
+    return n
+
+
+def quarter_lines(times, total, what='planned'):
+    """[the count for each quarter, and a NOTE when the last one is thin] for `broll --check` and `--place`."""
+    if not times or not total or total <= 0:
+        return []
+    n = quarters(times, total)
+    out = [f"pictures {what} in each quarter of the video: {', '.join(map(str, n))}"]
+    if sum(n) >= FEW and n[3] < THIN * sum(n) / 4:
+        out.append(f"NOTE the end is thin: {n[3]} of {sum(n)} pictures after {fmt_ts(total * 3 / 4)}, under half the average of a "
+                   'quarter. He wants B-roll to the end: every film, person and scene he names there gets its picture (not his '
+                   'verdict or goodbye)')
+    return out
+
+
+def to_the_end(total, items=()):
+    """The planners' line: where the last quarter starts, and what a plan before had in each quarter."""
+    if not total or total <= 0:
+        return []
+    n = quarters(picture_times(items), total)
+    return [f'TO THE END: the video is {fmt_ts(total)} long; its last quarter starts at {fmt_ts(total * 3 / 4)}. Plan pictures there '
+            'as fully as in the first ("You used less b-roll as we are going to the end of the video")'
+            + (f"; the plan before had {', '.join(map(str, n))} in the four quarters" if sum(n) else '')]

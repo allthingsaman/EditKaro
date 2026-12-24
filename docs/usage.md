@@ -512,7 +512,8 @@ A clip or photo of another shape (a portrait photo, a trailer with black bars) i
 itself, never with your face or black bars around it (1.1.0; settings `broll_fit`).
 **B-roll is full screen, and as much as your words need** (EK-019). There is no share of your face to keep to: `--place` and
 the storyboard only tell you the number ("your face is on screen 54 % of the video"), and you say if it is too much or too
-little. A joke keeps your face; its picture comes right after the line. Want a small picture beside you somewhere? Say
+little. The end of the video gets pictures like the start: `--check` and `--place` count them in each quarter and say when the
+last one is thin. A joke keeps your face; its picture comes right after the line. Want a small picture beside you somewhere? Say
 "Beat 7: small, in the corner" (`"asked": true` on that place): you keep talking, the picture sits beside you. Or a **ring of photos** (1.1.1, `"layout": "ring"`): small photos appear one
 after another from the top-left corner, down the left side, along the bottom and up to the top-right corner, and stay,
 so your face ends up framed by them (in Resolve: one see-through picture per photo added, on V2).

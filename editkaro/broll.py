@@ -377,8 +377,9 @@ def plan_input(pdir, quiet=False):
     from .look import line_for_planners
     from .brief import marks_line, plan_lines
     from .reader import line_marks
-    from .pictures import rule_lines
-    for row in rule_lines():                            # EK-019: only with settings "face_share_rule": true
+    from .pictures import rule_lines, to_the_end
+    before = (load_json(pdir / 'plan.json', {}) or {}).get('items') or []
+    for row in to_the_end(float(timeline.get('duration') or 0), before) + rule_lines():     # EK-019
         head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
@@ -676,6 +677,8 @@ def check_plan(pdir, quiet=False):
             print('   PROBLEM ' + p)
         for n in notes:
             print('   NOTE ' + n)
+        for ln in pictures.quarter_lines(pictures.picture_times(plan['items']), float(timeline.get('duration') or 0)):
+            print('   ' + ln)
         if not problems:
             print(f'   the plan is good. next: python run.py broll {pdir.name}   (the search; long, in the background)')
     return plan, problems
@@ -2741,6 +2744,10 @@ def place(pdir, quiet=False):
         from . import pictures
         if pictures.face_line(timeline):                # EK-019: a number, no rule ("There is no strict rule for that")
             print(f'   {pictures.face_line(timeline)}')
+        on_v2 = {it.get('plan') for it in timeline['tracks']['V2']}
+        for ln in pictures.quarter_lines(pictures.picture_times([it for it in plan['items'] if it['id'] in on_v2]), total,
+                                         'placed'):
+            print('   ' + ln)
         for note in face_first(timeline) if pictures.share_rule() else []:
             print(f'   NOTE face first: {note}')
         if any(timeline['tracks'].get(k) for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3')) or timeline.get('zooms'):

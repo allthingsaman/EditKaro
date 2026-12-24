@@ -42,6 +42,7 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
   `{sarcasm}` his face stays (no picture on the line; a funny clip comes right after it, as the reaction); `{sincere}`
   his face, nothing on top; `{explanation}` a clip as long as the explanation, showing what he says; `{list_item}` the
   number; `{shows}` what he holds up stays in the picture. A line without a mark is plain: decide as usual;
+- `TO THE END`: how long the video is and where its last quarter starts (rule 19);
 - `LINES`: `L101  5:12.4-5:16.0 | 20:31.4  "the sentence"` (clean time | raw time).
 
 Write `plan.json` (or the part file named in the input's last line), in this format:
@@ -162,6 +163,9 @@ The rules:
     full of scenes may be mostly clips; a line that is only his opinion needs none. Every clip shows what he says there:
     a liked kind of footage (behind-the-scenes of an actress) is never a reason to fill a stretch. Only a `FACE SHARE
     RULE` line in your input (his setting) sets an amount.
+    **To the end** ("You used less b-roll as we are going to the end of the video"): read the last lines as carefully as the
+    first; every film, person and scene he names after the `TO THE END` time gets its picture like the ones before it. His
+    verdict and his goodbye stay his face. `broll --check` counts the pictures in each quarter and NOTEs a thin end.
 20. **Jokes and references:** a joke about a character gets a short funny clip of them (Kumbhkaran snoring
     through the drums on a joke about his sleep); a well-known moment he refers to gets that moment, short ("Lanka jal
     gayi": Lanka burning); a GIF in `mine/` or a GIF slot when no video has it.
