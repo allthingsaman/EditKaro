@@ -1062,7 +1062,7 @@ def search_item(item, film, extra=None, project=None):
                 c['video'] = src['video']
         cands = given_first(cands, given_ids, mine)
     cands, status = low_last(cands, status, low, is_low, given_ids)
-    cands = cands[:6]
+    cands = small_gifs_last(cands, given_ids)[:6]
     for k, c in enumerate(cands, 1):
         c['c'] = f'C{k}'
         if c['asset'] in given_ids:
@@ -1114,6 +1114,42 @@ def low_last(cands, status, low, is_low, given_ids=()):
     if not low or (status == 'strong' and fine and not cands[0].get('low')):
         return fine, status
     return fine[:SHEET_SHOWN - 1] + low[:1] + fine[SHEET_SHOWN - 1:], 'weak'
+
+
+GIF_MIN_H = 480            # EK-019: a GIF with fewer lines is small: soft and blocky when it fills the screen
+
+
+def is_gif(c):
+    return bool(c.get('gif')) or str(c.get('asset', '')).startswith(('giphy:', 'tumblr:', 'klipy:'))
+
+
+def is_video(c):
+    """A video of the place on the judge's sheet: no picture, no GIF, no low-quality library clip, no whole source."""
+    return not (c.get('still') or c.get('whole') or c.get('low') or is_gif(c))
+
+
+def small_gifs_last(cands, given_ids=()):
+    """EK-019, the owner's review (a GIF of 270 lines filled the screen while a video of the same moment was on the sheet):
+    each GIF under GIF_MIN_H lines is marked ('small': its lines) and comes after the videos the judge sees, before a
+    low-quality library clip. The owner's own links are not touched."""
+    from . import assets
+    for c in cands:
+        if is_gif(c) and c['asset'] not in given_ids:
+            h = (c.get('q') or {}).get('height') or (assets.height_of(c['video']) if c.get('video') else None)
+            if h and int(h) < GIF_MIN_H:
+                c['small'] = int(h)
+    top = sorted(cands[:SHEET_SHOWN], key=lambda c: 2 if c.get('low') else 1 if c.get('small') else 0)
+    return top + cands[SHEET_SHOWN:]
+
+
+def small_gif_problem(item, c, cands, p):
+    """EK-019: why this answer of a judge can't go full screen: a small GIF, with a video on the sheet, and no word on why
+    no video shows the moment ("no_video"). '' = fine: a small picture he asked for, a ring, no video there."""
+    if not c.get('small') or p.get('by') == 'you' or item.get('asked') or item.get('layout') in ('corner', 'ring') \
+            or str(p.get('no_video') or '').strip():
+        return ''
+    videos = [x['c'] for x in cands if is_video(x)]
+    return f"a small GIF ({c['small']} lines) can't fill the screen while a video is there ({', '.join(videos)})" if videos else ''
 
 
 RANK = {'none': 0, 'weak': 1, 'strong': 2}
@@ -2137,6 +2173,9 @@ def verdict(item, find, picks):
         return {'state': 'rejected', 'why': p.get('why', '')}
     out = {'cand': c, 'in': p.get('in', c.get('in', 0.0)), 'out': p.get('out', c.get('out', item.get('dur', 3.0))),
            'why': p.get('why', '')}
+    small = small_gif_problem(item, c, cands, p)
+    if small:                                           # EK-019: it waits in candidates.otio; --place says what to do
+        return {**out, 'state': 'unsure', 'why': small, 'small_gif': True}
     return {**out, 'state': 'unsure' if p.get('sure') is False else 'pick'}
 
 
@@ -2547,7 +2586,8 @@ def place(pdir, quiet=False):
             if v['state'] in ('unsure', 'unjudged'):
                 todo_weak.append(iid)
                 guess[iid] = v
-                reasons[iid] = (f'A likely match waits in the "candidates" timeline (the judge wasn\'t sure: {v["why"]})'
+                reasons[iid] = (f'A GIF waits in the "candidates" timeline: {v["why"]}' if v.get('small_gif') else
+                                f'A likely match waits in the "candidates" timeline (the judge wasn\'t sure: {v["why"]})'
                                 if v['state'] == 'unsure' else 'Only a weak match: my best guess is in the "candidates" timeline')
             else:
                 todo_missing.append(iid)
@@ -2758,6 +2798,9 @@ def place(pdir, quiet=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
+        for iid in sorted(i for i, v in guess.items() if v.get('small_gif')):      # EK-019
+            print(f"   NOTE {iid}: {guess[iid]['why']}. A purple card for now: look at its sheet and change its pick in "
+                  'broll/judge-NN.json: the video, or "no_video": "<why no video there shows it>" next to the GIF')
         from . import pictures
         if pictures.face_line(timeline):                # EK-019: a number, no rule ("There is no strict rule for that")
             print(f'   {pictures.face_line(timeline)}')
@@ -2872,7 +2915,7 @@ def credit_kind(c, a_ix):
 
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
-    if c.get('gif') or str(c.get('asset', '')).startswith(('giphy:', 'tumblr:', 'klipy:')):
+    if is_gif(c):
         site = c.get('site') or 'GIPHY'
         kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official, fan-made" if _fan(c) else "NOT official"}'
     if c.get('given'):
@@ -2888,7 +2931,9 @@ def _quality(c, ix):
     q = {**(a.get('quality') or {}), **(c.get('q') or {})}
     q['height'] = q.get('height') or a.get('height')
     w = words(q)
-    return (f' | {w}' if w else '') + (f" | LOW QUALITY, from your library ({c['low']}): only if nothing better" if c.get('low') else '')
+    small = f" | SMALL GIF ({c['small']} lines): only when no video here shows the moment; then say why in \"no_video\"" \
+        if c.get('small') else ''
+    return (f' | {w}' if w else '') + small + (f" | LOW QUALITY, from your library ({c['low']}): only if nothing better" if c.get('low') else '')
 
 
 def write_credits(pdir, credits):

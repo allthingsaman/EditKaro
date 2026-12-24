@@ -283,5 +283,73 @@ class TheLookHeNames(unittest.TestCase):
         self.assertTrue(libraryfirst.good({'clip_kind': 'mood', 'need': {}}, cand))
 
 
+class NoSmallGifFullScreen(unittest.TestCase):
+    """A GIF of 270 lines filled the screen while a video of the same moment was on the judge's sheet."""
+
+    GIF = {'asset': 'giphy:g1', 'title': 'GIF on GIPHY: Hanuman', 'video': 'g.mp4', 'in': 0.0, 'out': 2.0, 'shot': [0, 2],
+           'at': 0.0, 'z': 4.0, 'gif': True, 'q': {'height': 270}}
+    CLIP = {'asset': 'yt:v1', 'title': 'Hanuman on the roofs', 'video': 'v.mp4', 'in': 4.0, 'out': 6.0, 'shot': [3, 7],
+            'at': 5.0, 'z': 2.0}
+    HALL = {**CLIP, 'asset': 'yt:hall', 'low': 'filmed in a cinema hall'}
+    PHOTO = {'asset': 'tmdb:1', 'still': True, 'file': 'p.jpg', 'z': 1.0}
+
+    def sheet(self, *cands, given=()):
+        out = broll.small_gifs_last([dict(c) for c in cands], given)
+        return [{**c, 'c': f'C{k}'} for k, c in enumerate(out, 1)]
+
+    def test_it_comes_after_the_videos_and_says_its_size(self):
+        cands = self.sheet(self.HALL, self.GIF, self.CLIP)
+        self.assertEqual([c['asset'] for c in cands], ['yt:v1', 'giphy:g1', 'yt:hall'])
+        self.assertEqual([c.get('small') for c in cands], [None, 270, None])
+        self.assertIn('SMALL GIF (270 lines): only when no video here shows the moment', broll._quality(cands[1], {}))
+        big = self.sheet({**self.GIF, 'q': {'height': 480}}, self.CLIP)
+        self.assertEqual([c['asset'] for c in big], ['giphy:g1', 'yt:v1'])                  # a good one: as before
+        self.assertNotIn('small', big[0])
+        self.assertNotIn('small', self.sheet(self.GIF, self.CLIP, given=['giphy:g1'])[0])   # his own link: as he gave it
+        with mock.patch('editkaro.assets.height_of', return_value=360):                     # a page's GIF: measured
+            self.assertEqual(self.sheet({**self.GIF, 'q': None}, self.CLIP)[1]['small'], 360)
+
+    def say(self, cands, it=None, **pick):
+        return broll.verdict({'id': 'P1', 'dur': 2.0, **(it or {})}, {'candidates': cands},
+                             {'picks': [{'item': 'P1', 'sure': True, **pick}], 'quick_check': {'ok': [], 'reject': []}})
+
+    def test_never_full_screen_while_a_video_is_there(self):
+        cands = self.sheet(self.GIF, self.CLIP)
+        v = self.say(cands, pick='C2')
+        self.assertEqual((v['state'], v['cand']['asset'], v['small_gif']), ('unsure', 'giphy:g1', True))
+        self.assertIn("a small GIF (270 lines) can't fill the screen while a video is there (C1)", v['why'])
+        self.assertEqual(self.say(cands, pick='C1')['state'], 'pick')
+        self.assertEqual(self.say(cands, pick='C2', no_video='C1 shows him from behind')['state'], 'pick')
+        self.assertEqual(self.say(cands, pick='C2', no_video=' ')['state'], 'unsure')       # an empty reason is none
+
+    def test_where_it_may_stay(self):
+        cands = self.sheet(self.GIF, self.CLIP)
+        self.assertEqual(self.say(cands, {'layout': 'corner', 'asked': True}, pick='C2')['state'], 'pick')
+        self.assertEqual(self.say(cands, {'layout': 'ring'}, pick='C2')['state'], 'pick')
+        self.assertEqual(self.say(cands, pick='C2', by='you')['state'], 'pick')              # he chose it in the studio
+        for others in ((self.PHOTO,), (self.HALL,), ({**self.CLIP, 'whole': True},), ()):   # no video of it: the GIF goes in
+            cands = self.sheet(self.GIF, *others)
+            gif = next(c['c'] for c in cands if c.get('small'))
+            self.assertEqual(self.say(cands, pick=gif)['state'], 'pick', others)
+        old = [{**self.GIF, 'c': 'C1'}, {**self.CLIP, 'c': 'C2'}]                            # an edit searched before this
+        self.assertEqual(self.say(old, pick='C1')['state'], 'pick')
+
+    def test_placing_leaves_a_purple_card_and_says_what_to_do(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdir = project(d, [item('P1', 'L2', 'Hanuman')])
+            (pdir / 'broll' / 'finds.json').write_text(json.dumps({'P1': {
+                'status': 'weak', 'tried': [], 'candidates': self.sheet(self.GIF, self.CLIP)}}), encoding='utf-8')
+            (pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
+                {'item': 'P1', 'pick': 'C2', 'sure': True, 'why': 'his leap'}]}), encoding='utf-8')
+            out = io.StringIO()
+            with mock.patch('editkaro.assets.library', return_value=Path(d) / 'lib'),                     mock.patch('editkaro.broll.settings', return_value={'style': 'none-such'}), redirect_stdout(out):
+                tl = broll.place(pdir)
+            self.assertEqual(tl['tracks']['V2'], [])
+            self.assertEqual([(m['id'], m['color']) for m in tl['markers'] if m.get('by') == 'broll'], [('P1', 'purple')])
+            self.assertIn("NOTE P1: a small GIF (270 lines) can't fill the screen while a video is there (C1)", out.getvalue())
+            self.assertIn('broll/judge-NN.json: the video, or "no_video"', out.getvalue())
+            self.assertIn('a small GIF (270 lines)', (pdir / 'todo.md').read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

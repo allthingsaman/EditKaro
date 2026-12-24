@@ -578,6 +578,11 @@ video in the size of a photo. So:
   a reaction, gets GIFs (GIPHY today) on the judge's sheet beside the YouTube clips, and the judge picks the better
   one. An exact scene or event still tries videos first. Settings `"gif_alongside": false` = GIFs only after the
   videos, as before.
+- **A small GIF never fills the screen while a video is there (EK-019).** A GIF of 270 lines filled the screen in one edit
+  although a video of the same moment was on the sheet. Now a GIF under 480 lines comes after the videos on the judge's
+  sheet, marked with its size. The judge may take it only when no video there shows the moment, and must say why
+  (`"no_video"`); without that reason it is not placed: a purple card, the GIF in the "candidates" timeline, and a line at
+  `--place`. A small picture you asked for, and your own links and files, are never touched. No switch: it is a fix.
 - Other video sites: see the part below (phase 3).
 
 **More GIF sources and the GIF hunt (2.1.0, vision 012, phase 2).** A place the videos did not fill tries these, in the

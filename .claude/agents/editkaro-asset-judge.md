@@ -118,6 +118,10 @@ the line is missing.
 **Low quality last (EK-018):** a candidate marked `LOW QUALITY, from your library (<why>): only if nothing better` is a poor
    copy (small, soft, a watermark, filmed in a cinema hall). Pick any other candidate that shows the right thing before it;
    pick it only when none does, and say so in `why`.
+**A small GIF never fills the screen while a video is there (EK-019):** a candidate marked `SMALL GIF (270 lines)` looks soft
+   and blocky full screen. Pick the video that shows the moment, also when the GIF shows it a little better. Only when no
+   video on the sheet shows it, pick the GIF and add `"no_video": "<what the videos show instead>"` to that pick; without
+   it the GIF is not placed.
 **IN YOUR LIBRARY, by title (EK-018):** these W sources are in the library already, and their titles name this place's film
    or person. When one has a WHOLE sheet, look through it for this moment first.
 5. Write `judge-NN.json` next to it (`judge-look-NN.txt` -> `judge-look-NN.json`: its answers replace the earlier
@@ -128,6 +132,7 @@ the line is missing.
    {"item": "P12", "pick": "C1", "sure": true, "why": "Batman walking in the rain, clear"},
    {"item": "P13", "pick": "C2", "in": 62.1, "out": 65.1, "sure": true, "why": "the throne room, a better trim"},
    {"item": "P22", "pick": null, "why": "C1 may be Hanuman but the face is hidden"},
+   {"item": "P23", "pick": "C3", "sure": true, "why": "the wink, a small GIF", "no_video": "C1 and C2 show him from behind"},
    {"item": "P24", "pick": "W3", "in": 41.2, "out": 45.0, "sure": true, "why": "W3: Hanuman bowing to Ram, a calm close-up"}],
  "quick_check": {"ok": ["P15", "P16"], "reject": [{"item": "P21", "why": "shows the wrong character"}]},
  "maps": [{"source": "W3", "stretches": [

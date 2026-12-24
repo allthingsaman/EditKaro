@@ -245,6 +245,10 @@ it by itself with the `giphy` key; without one, or when its GIFs miss: on the we
 version, at least 480p; look at its frames before using it). Put it in
 `output/<project>/mine/<item>.gif` (it loops for the whole explanation), tell the owner where it came from and its
 size, and run `--place`. A GIF is mostly 480p: soft full screen in a 4K video, so say so.
+**A small GIF (EK-019):** a found GIF under 480 lines never fills the screen while a video is on the judge's sheet: it comes
+after the videos, marked `SMALL GIF (270 lines)`, and the judge may pick it only with `"no_video": "<why>"`. Without that,
+`--place` leaves a purple card and says so (`NOTE P8: a small GIF ...`): look at the sheet, then in its `judge-NN.json`
+take the video or write the `no_video` reason, and place again.
 
 ## 4. Place, export, check, hand to Resolve
 ```
