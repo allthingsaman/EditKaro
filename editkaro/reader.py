@@ -27,7 +27,6 @@ import argparse
 import hashlib
 import shutil
 import subprocess
-import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -265,12 +264,15 @@ def where_clean(timeline, clean):
     return None
 
 
-def grab(path, at, out):
-    """One frame of a file at `at` seconds, GRAB_H high, into `out` (kept: a second run reuses it)."""
-    if out.exists():
-        return out
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0.0, at):.3f}', '-i', str(path), '-frames:v', '1',
-                    '-vf', f'scale=-2:{GRAB_H}', '-q:v', '3', str(out)], capture_output=True)
+def grab(path, at, out, lines=0):
+    """One frame of a file at `at` seconds, GRAB_H high, into `out` (kept: a second run reuses it). lines: the video's
+    height, when known (EK-016: a frame of a big recording is unpacked on the graphics card)."""
+    from .card import one_picture
+    for read, vf in [] if out.exists() else [*one_picture(path, lines), ([], '')]:
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', *read, '-ss', f'{max(0.0, at):.3f}', '-i', str(path),
+                            '-frames:v', '1', '-vf', f'{vf}scale=-2:{GRAB_H}', '-q:v', '3', str(out)], capture_output=True)
+        if r.returncode == 0 and out.exists():
+            break
     return out
 
 
@@ -317,40 +319,29 @@ def make(pdir, quiet=False):
     sounds = load_json(pdir / 'sounds.json', {}) or {}
     mk = marks(facts, words, sounds)
     total = float(timeline['duration'])
-    from . import card, gestures                         # 1.6.0: your hands 10 times a second, your face 5
-    d = read_dir(pdir)
-    frames = d / 'frames'
-    frames.mkdir(exist_ok=True)
-
-    def jobs_of(pics):
-        out = []
-        for label, kind, raw, clean, n in pics:
-            where = where_raw(timeline, raw) if raw is not None else where_clean(timeline, clean)
-            if where:
-                key = hashlib.md5(f'{where[0]}|{where[1]:.2f}'.encode()).hexdigest()[:12]
-                out.append((label, kind, clean, n, *where, frames / f'{key}.jpg'))
-        return out
-
-    def grab_all(jobs, workers):
-        with ThreadPoolExecutor(workers) as ex:
-            list(ex.map(lambda j: grab(j[4], j[5], j[6]), jobs))
-    laughs = sounds.get('laughter') or []
-    early = None
-    if gestures.on(pdir) and card.at_once() > 1:        # EK-016 phase 4: the pictures of the lines are taken while your
-        early = threading.Thread(target=grab_all, daemon=True,      # hands are looked at; a gesture's own picture after it
-                                 args=(jobs_of(picture_times(facts, words, total, laughs, [])), 2))
-        early.start()
+    from . import gestures                               # 1.6.0: your hands 10 times a second, your face 5
     seen = gestures.ensure(pdir, quiet=quiet)
-    if early:
-        early.join()
     found = gestures.moments(seen) if seen else []
     for n, ms in gestures.marks_for(found, [(f['n'], f['a'], f['b']) for f in facts]).items():
         mk.setdefault(n, []).extend(ms)
-    pics = picture_times(facts, words, total, laughs, [m for m in found if m['kind'] not in gestures.FACES])
-    jobs = jobs_of(pics)
+    pics = picture_times(facts, words, total, sounds.get('laughter') or [],
+                         [m for m in found if m['kind'] not in gestures.FACES])
+    d = read_dir(pdir)
+    frames = d / 'frames'
+    frames.mkdir(exist_ok=True)
+    jobs = []
+    for label, kind, raw, clean, n in pics:
+        where = where_raw(timeline, raw) if raw is not None else where_clean(timeline, clean)
+        if not where:
+            continue
+        path, at = where
+        key = hashlib.md5(f'{path}|{at:.2f}'.encode()).hexdigest()[:12]
+        jobs.append((label, kind, clean, n, path, at, frames / f'{key}.jpg'))
     if not quiet:
         print(f'-> {len(jobs)} pictures of you ({len(rows)} lines) ...', flush=True)
-    grab_all(jobs, WORKERS)
+    lines = {m['path']: int(m.get('height') or 0) for m in timeline['media'].values() if m.get('kind') == 'raw'}
+    with ThreadPoolExecutor(WORKERS) as ex:
+        list(ex.map(lambda j: grab(j[4], j[5], j[6], lines.get(j[4], 0)), jobs))
     font = font_for('L100 0:00', 15)
     per = COLS * ROWS
     sheets, on_sheet, face_of = [], {}, {}

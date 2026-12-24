@@ -38,7 +38,7 @@ from . import card as hw
 from .common import load_json, project_dir, save_json
 
 GESTURES_V = 1
-SECONDS_PER_S = 0.4               # about this long per second of recording (5.5 minutes: about 2 minutes)
+SECONDS_PER_S = 0.2               # about this long per second of recording (5.5 minutes: about 2 minutes)
 SAMPLE_FPS = 10.0                 # your hands, this often (a heart with both hands can last half a second, the fingers
 EXPR_EVERY = 2                    # touching 0.2 s); your expression every 2nd picture (5 a second; ClipKaro reads 3)
 GRAB_H = 720                      # frames are read at this height

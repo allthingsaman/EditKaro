@@ -200,29 +200,42 @@ def with_look(timeline, folder, enc_args=None):
     tl = copy.deepcopy(timeline)
     tl_fps = rate(tl['fps'])
     n = 0
-    for name in ('V1', 'V2'):
-        for k, it in enumerate(tl['tracks'].get(name) or []):
-            if not it.get('cold_open') or it.get('placeholder'):
-                continue
-            m = tl['media'][it['media']]
-            src, a, b, fps, _ = (picture_for if name == 'V1' else media_for)(tl, it, False)
-            ln = float(Fraction(int(it['len_f'])) / tl_fps)
-            if m.get('kind') == 'still' or Path(src).suffix.lower() in PICTURES:
-                got = {'path': str(_copy_still(src, folder)), 'kind': 'still'}
-            else:
-                f = tl_fps if name == 'V1' else fps
-                out = _copy_video(src, float(a), float(a) + ln + 2 / float(f), f, folder, enc_args)
-                if not out:
+
+    def clips():
+        """(track, number, clip, its media, where it is a video: what _copy_video needs, else None)"""
+        for name in ('V1', 'V2'):
+            for k, it in enumerate(tl['tracks'].get(name) or []):
+                if not it.get('cold_open') or it.get('placeholder'):
                     continue
-                got = {'path': str(out), 'fps': f'{f.numerator}/{f.denominator}', 'offset': None,
-                       'duration': round(ln + 2 / float(f), 4)}
-            if name == 'V1':                            # the picture only: its sound (A1) stays the recording's
-                it['picture'] = {**got, 'from': it['src_in']}
-            else:
-                mid = f"bw-{it['media']}-{k}"
-                tl['media'][mid] = {**m, **got, 'edit_copy': None}
-                if m.get('kind') != 'still':
-                    it['src_in'], it['src_out'] = 0.0, round(ln, 6)
-                it['media'] = mid
-            n += 1
+                m = tl['media'][it['media']]
+                src, a, _, fps, _ = (picture_for if name == 'V1' else media_for)(tl, it, False)
+                ln = float(Fraction(int(it['len_f'])) / tl_fps)
+                if m.get('kind') == 'still' or Path(src).suffix.lower() in PICTURES:
+                    yield name, k, it, m, src, ln, None
+                else:
+                    f = tl_fps if name == 'V1' else fps
+                    yield name, k, it, m, src, ln, (str(src), float(a), float(a) + ln + 2 / float(f), f)
+    # EK-016: the videos first, three at a time (each one once); then every clip takes its own
+    from . import card
+    all_clips = list(clips())
+    todo = list(dict.fromkeys(c[-1] for c in all_clips if c[-1]))
+    made = dict(zip(todo, card.together(lambda j: _copy_video(*j, folder, enc_args), todo, min(3, card.at_once()))))
+    for name, k, it, m, src, ln, job in all_clips:
+        if not job:
+            got = {'path': str(_copy_still(src, folder)), 'kind': 'still'}
+        else:
+            f, out = job[-1], made[job]
+            if not out:
+                continue
+            got = {'path': str(out), 'fps': f'{f.numerator}/{f.denominator}', 'offset': None,
+                   'duration': round(ln + 2 / float(f), 4)}
+        if name == 'V1':                                # the picture only: its sound (A1) stays the recording's
+            it['picture'] = {**got, 'from': it['src_in']}
+        else:
+            mid = f"bw-{it['media']}-{k}"
+            tl['media'][mid] = {**m, **got, 'edit_copy': None}
+            if m.get('kind') != 'still':
+                it['src_in'], it['src_out'] = 0.0, round(ln, 6)
+            it['media'] = mid
+        n += 1
     return tl, n

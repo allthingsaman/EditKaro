@@ -29,6 +29,7 @@ FASTER = 1.3                # a model moves to the card when it is at least this
 CARD_FROM = 1080            # a small video's height from which the card writes it (phase 3, measured)
 SAME = 0.002                # ... and its answers differ by at most this share of the largest one
 _USED, _READS, _WRITES = set(), {}, {}
+_asking = threading.Lock()
 
 
 # ---------------------------------------------------------------- the card itself
@@ -416,8 +417,31 @@ def sampled(job, src, fps, w, h):
     bit for bit; a 4K 60 fps recording is read 30-60 % faster). Tried once a file; else as before."""
     plain = f'fps={fps},scale={w}:{h}'
     read = ffmpeg_args(job, src)['read']
-    if not read or not allowed('video_gpu'):
+    pix = stays(src, read) if read and allowed('video_gpu') else None
+    if not pix:
         return read, plain
+    return [*read, '-hwaccel_output_format', 'cuda'], f'fps={fps},hwdownload,format={pix},scale={w}:{h}'
+
+
+ONE_FROM = 1440             # lines: from here up one picture of a recording is quicker on the card (12 of a 4K recording, four
+                            # at once: 4.4 s on the processor, 1.8 on the card); a small clip's isn't
+
+
+def one_picture(src, lines):
+    """[(arguments before "-i", the start of the "-vf" filter)] for one picture of a big recording read on the card, or []
+    (a small one, no card, "video_gpu": false): the storyboard's and the critic's pictures of him."""
+    if lines < ONE_FROM or not allowed('video_gpu'):
+        used('stills', False)
+        return []
+    with _asking:                                       # (several at once: the file is tried by the first one)
+        read = ffmpeg_args('stills', src)['read']
+        pix = stays(src, read) if read else None
+    return [([*read, '-hwaccel_output_format', 'cuda'], f'hwdownload,format={pix},')] if pix else []
+
+
+def stays(src, read):
+    """How this file's pictures come back from the card's memory ('nv12' 8-bit, 'p010le' 10-bit), or None when they can't
+    stay there. Tried once a file."""
     key = f'{src}|stay'
     if key not in _READS:
         _READS[key] = None
@@ -427,10 +451,7 @@ def sampled(job, src, fps, w, h):
             if r.returncode == 0 and not r.stderr.strip():
                 _READS[key] = pix
                 break
-    pix = _READS[key]
-    if not pix:
-        return read, plain
-    return [*read, '-hwaccel_output_format', 'cuda'], f'fps={fps},hwdownload,format={pix},scale={w}:{h}'
+    return _READS[key]
 
 
 def writes(encoder):
@@ -486,8 +507,8 @@ JOBS = {
                'setting': 'video_gpu'},
     'fit': {'name': 'B-roll of another shape over its blur', 'in': 'export',
             'why': 'the blur is the work, not the writing: no faster there; 3 clips at once instead'},
-    'stills': {'name': 'the pictures of every beat', 'in': 'storyboard, critic',
-               'why': 'single pictures: starting the card takes longer than reading one; 4 at once instead'},
+    'stills': {'name': 'the pictures of every beat (of a 4K recording)', 'in': 'storyboard, critic', 'read': True,
+               'setting': 'video_gpu'},
     'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }

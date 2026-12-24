@@ -503,15 +503,18 @@ def beats(pdir, timeline):
 
 # ---------------------------------------------------------------- the stills (Pillow: no render)
 
-def _grab(path, t, w):
-    """One frame of a video at t seconds, w pixels wide, as a Pillow image (or None)."""
+def _grab(path, t, w, lines=0):
+    """One frame of a video at t seconds, w pixels wide, as a Pillow image (or None). lines: the video's height, when known
+    (EK-016: a frame of a big recording is unpacked on the graphics card; the same frame)."""
     from io import BytesIO
     from PIL import Image
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, t):.3f}', '-i', str(path), '-frames:v', '1',
-                        '-vf', f'scale={w}:-2', '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True)
-    if r.returncode != 0 or not r.stdout:
-        return None
-    return Image.open(BytesIO(r.stdout)).convert('RGB')
+    from .card import one_picture
+    for read, vf in [*one_picture(path, lines), ([], '')]:                  # (the last one: the processor, as before)
+        r = subprocess.run(['ffmpeg', '-v', 'error', *read, '-ss', f'{max(0.0, t):.3f}', '-i', str(path), '-frames:v', '1',
+                            '-vf', f'{vf}scale={w}:-2', '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True)
+        if r.returncode == 0 and r.stdout:
+            return Image.open(BytesIO(r.stdout)).convert('RGB')
+    return None
 
 
 def _fit(img, W, H, blur_bg=True):
@@ -543,30 +546,34 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
 
     def covers(it):
         return it['rec_f'] <= f < it['rec_f'] + it['len_f']
-    v1 = next((it for it in timeline['tracks']['V1'] if covers(it)), None)
-    base = None
-    if v1:
-        if '_blur' not in cache:                        # 1.2.0: the background blurred in the stills too
-            from .bgblur import attach
-            cache['_blur'] = attach(pdir, timeline)
-        from .bgblur import source_of
-        m = timeline['media'][v1['media']]
-        at = v1['src_in'] + (t - float(Fraction(v1['rec_f']) / fps))
-        src, at = source_of(m, at)
-        base = _grab(src, at, W)
-    img = base.resize((W, H)) if base else Image.new('RGB', (W, H), (40, 40, 48))
-    z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
-    if z:
-        cw, ch = W / z['scale'], H / z['scale']
-        x0 = min(max(0.0, z['cx'] * W - cw / 2), W - cw)
-        y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
-        img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
+    if '_blur' not in cache:                            # 1.2.0: the background blurred in the stills too
+        from .bgblur import attach
+        cache['_blur'] = attach(pdir, timeline)
+
+    def of_you():
+        """Your own frame at this moment, zoomed if a punch-in covers it."""
+        v1 = next((it for it in timeline['tracks']['V1'] if covers(it)), None)
+        base = None
+        if v1:
+            from .bgblur import source_of
+            m = timeline['media'][v1['media']]
+            at = v1['src_in'] + (t - float(Fraction(v1['rec_f']) / fps))
+            src, at = source_of(m, at)
+            base = _grab(src, at, W, int(m.get('height') or 0))
+        img = base.resize((W, H)) if base else Image.new('RGB', (W, H), (40, 40, 48))
+        z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
+        if z:
+            cw, ch = W / z['scale'], H / z['scale']
+            x0 = min(max(0.0, z['cx'] * W - cw / 2), W - cw)
+            y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
+            img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
+        return img
     look = None
     if front:                                           # the teaser look: the opening in black and white, its label
         from .teaser import black_and_white, grey, look_of
         look = look_of(timeline)
     if base_only:
-        return img
+        return of_you()
     ring_end = {}                                       # 2.1.0: a ring's (a pile's) photos stay to its end, as in
     for it in timeline['tracks'].get('V2') or []:      # the edit (fit.with_rings): all those landed so far are drawn
         if it.get('ring'):
@@ -577,6 +584,7 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
         if it.get('ring'):
             return it['rec_f'] <= f < ring_end[(it['ring'], bool(it.get('cold_open')))]
         return covers(it)
+    over = []                                           # what lies over you now: [(clip, its picture, its box or None)]
     for it in sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f']):
         if not shows(it):
             continue
@@ -599,10 +607,17 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
         box = it.get('box') if it.get('layout') in ('side', 'corner', 'ring') else None
         if front and it.get('box_cold_open'):
             box = it['box_cold_open']
-        if box and box.get('band'):                     # a vertical video's band (0.9.0)
+        over.append((it, pic, box))
+    # EK-016: a full-screen clip (or a purple card) hides you, so your own (4K) frame is only unpacked when none does
+    whole = max((k for k, (_, _, box) in enumerate(over) if not box), default=None)
+    card = any(mk.get('by') == 'broll' and mk['color'] == 'purple' and
+               mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)) for mk in timeline['markers'])
+    img = _fit(over[whole][1], W, H) if whole is not None else Image.new('RGB', (W, H)) if card else of_you()
+    for it, pic, box in over[0 if whole is None else whole + 1:]:
+        if box.get('band'):                     # a vertical video's band (0.9.0)
             bh = max(2, int(H * box['h']))
             img.paste(_fit(pic, W, bh), (0, int(H * box['cy'] - bh / 2)))
-        elif box:
+        else:
             bw, bh = int(W * box.get('w', box['scale'])), int(H * box.get('h', box['scale']))
             small = _fit(pic, bw - 4, bh - 4)
             framed = Image.new('RGB', (bw, bh), (255, 255, 255))
@@ -613,8 +628,6 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                           framed)
             else:
                 img.paste(framed, (int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)))
-        else:
-            img = _fit(pic, W, H)
     for mk in timeline['markers']:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
                 mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):

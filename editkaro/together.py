@@ -10,6 +10,7 @@ graphics card's memory, or more memory than the computer has free, wait for each
 is free). settings "steps_together": false = one after the other, as before.
 """
 import argparse
+import os
 import subprocess
 import sys
 import tempfile
@@ -62,8 +63,11 @@ def run(pdir, names, cfg=None, start=None, wait_s=0.2):
     now, ram = card.state(), free_memory_gb()
 
     def begin(name, out):
+        # beside a step that needs the card's memory the others keep off it (a few 4K pictures could fill it up)
+        alone_on_it = any(STEPS[n]['card_mb'] for n in names) and not STEPS[name]['card_mb'] and not alone
+        env = {**os.environ, 'EDITKARO_CARD': 'off'} if alone_on_it else None
         return subprocess.Popen([sys.executable, str(ROOT / 'run.py'), name.split()[0], str(pdir), *name.split()[1:]],
-                                cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                                cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     start = start or begin
     left, running, codes, t0 = list(names), {}, {}, time.time()
     print(f"-> {', '.join(names)}: " + ('one after the other (settings "steps_together" is false)' if alone

@@ -470,6 +470,42 @@ class TheVideoJobs(unittest.TestCase):
             with mock.patch.object(card, 'writes', return_value=False):
                 self.assertEqual(card.x264_or_card('pieces', 2160)[1], 'libx264')
 
+    def test_one_picture_of_a_big_recording_is_read_on_the_card(self):
+        with mock.patch.dict(os.environ, {'EDITKARO_CARD': ''}), mock.patch.object(card, 'settings', return_value={}), \
+                mock.patch.object(card, '_USED', set()), mock.patch.object(card, 'reads', return_value=['-hwaccel', 'cuda']), \
+                mock.patch.object(card, 'stays', return_value='nv12') as stays:
+            (read, vf), = card.one_picture('ram.mp4', 2160)
+            self.assertEqual((read, vf), (['-hwaccel', 'cuda', '-hwaccel_output_format', 'cuda'], 'hwdownload,format=nv12,'))
+            self.assertEqual(card.one_picture('ram.mp4', 1080), [])                 # quicker on the processor
+            self.assertEqual(card.one_picture('ram.mp4', 0), [])                    # a size nobody knows
+            stays.return_value = None                                               # its pictures can't stay on the card
+            self.assertEqual(card.one_picture('ram.mp4', 2160), [])
+            stays.return_value = 'nv12'
+            with mock.patch.object(card, 'settings', return_value={'video_gpu': False}):
+                self.assertEqual(card.one_picture('ram.mp4', 2160), [])
+
+    def test_your_own_frame_is_only_read_when_nothing_hides_it(self):
+        from PIL import Image
+        from editkaro import storyboard as sb
+        clip = {'media': 'c', 'src_in': 2.0, 'src_out': 4.0, 'rec_f': 30, 'len_f': 60, 'layout': 'full'}
+        tl = {'fps': '30/1', 'width': 1920, 'height': 1080, 'zooms': [], 'markers': [],
+              'media': {'c': {'path': 'forest.mp4', 'kind': 'asset'}, 'r': {'path': 'ram.mp4', 'kind': 'raw', 'height': 2160}},
+              'tracks': {'V1': [{'media': 'r', 'src_in': 0.0, 'rec_f': 0, 'len_f': 300}], 'V2': [clip]}}
+        colour, asked = {'ram.mp4': (10, 200, 10), 'forest.mp4': (200, 50, 50)}, []
+
+        def grab(path, t, w, lines=0):
+            asked.append((str(path), lines))
+            return Image.new('RGB', (64, 36), colour[str(path)])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sb, '_grab', grab), \
+                mock.patch('editkaro.fit.as_shown', side_effect=lambda pic, *_: pic):
+            look = lambda t: (asked.clear(), sb.still(Path(d), tl, t).getpixel((5, 5)), list(asked))[1:]      # noqa: E731
+            self.assertEqual(look(0.5), ((10, 200, 10), [('ram.mp4', 2160)]))
+            self.assertEqual(look(1.5), ((200, 50, 50), [('forest.mp4', 0)]))
+            clip.update(layout='corner', box={'cx': 0.5, 'cy': 0.5, 'scale': 0.3})                 # a small one hides nothing
+            self.assertEqual(look(1.5), ((10, 200, 10), [('forest.mp4', 0), ('ram.mp4', 2160)]))
+            tl['markers'] = [{'by': 'broll', 'color': 'purple', 'frame': 150, 'dur': 2.0, 'id': 'P2', 'what': 'the bridge'}]
+            self.assertEqual(look(5.5), ((76, 29, 149), []))                        # a purple card covers all of it
+
     def test_clips_of_another_shape_are_made_three_at_a_time_each_once(self):
         from editkaro import fit
         folder = tempfile.TemporaryDirectory()
@@ -530,7 +566,7 @@ class TheList(unittest.TestCase):
         self.assertIn('not tried here yet', rows['palm'][1])
         self.assertEqual([k for k, (on, _) in rows.items() if on],
                          ['speech', 'pictures', 'words', 'outline', 'blur-video', 'recording', 'save-video', 'upload-video', 'teaser',
-                          'pieces', 'polish-video'])
+                          'pieces', 'stills', 'polish-video'])
         self.assertEqual(self.rows({'video_gpu': False})['pieces'], (False, 'settings "video_gpu" is false'))
         rows = self.rows({'vision_gpu': False, 'device': 'cpu', 'encoder': 'x264'})
         self.assertEqual(rows['pictures'], (False, 'settings "vision_gpu" is false'))

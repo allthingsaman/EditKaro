@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -107,7 +108,10 @@ QUIET = {'HYPERFRAMES_NO_TELEMETRY': '1', 'DO_NOT_TRACK': '1', 'HYPERFRAMES_NO_U
          'HYPERFRAMES_NO_AUTO_INSTALL': '1', 'HYPERFRAMES_NO_OPTIONAL_INSTALL': '1',
          'HYPERFRAMES_NO_CAPTURE_DOTENV': '1'}
 RENDER_TIMEOUT = 900            # seconds for one graphic (a 4 s 4K graphic takes about a minute)
-AT_ONCE, AT_ONCE_GB = 3, 4.0    # graphics drawn at a time (EK-016), when at least this much memory is free (GB)
+AT_ONCE, AT_ONCE_GB = 3, 4.0    # graphics worked on at a time (EK-016), when at least this much memory is free (GB)
+SEE_THROUGH_Q = '1'             # the see-through videos' quality, fixed (EK-016): left to choose, the writer tries many for
+                                # each block and ends up here anyway (the same picture, 18 s -> 4 s for 3 s of 4K)
+_drawing = threading.Lock()     # ... but only one is drawn at a time: the engine uses every core by itself
 LEAVE_S = 0.4                   # every page's exit starts at most this long before its end
 CUT_VERSION = 1                 # of the way the hole shaped like him is cut in the words behind his head
 BEHIND_MIN_CONTRAST = 3.0       # big words read at this contrast (WCAG, large text); the first colour that has it:
@@ -265,8 +269,8 @@ def to_mov(frames_dir, first, fps):
     out = Path(frames_dir).with_suffix('.mov')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fr.numerator}/{fr.denominator}',
                     '-start_number', str(first), '-i', str(Path(frames_dir) / 'frame_%06d.png'), '-c:v', 'prores_ks',
-                    '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', str(out)],
-                   check=True)
+                    '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-qscale:v',
+                    SEE_THROUGH_Q, '-vendor', 'apl0', str(out)], check=True)
     return str(out)
 
 
@@ -281,9 +285,10 @@ def render(page_dir, frames_dir=None, mov=True):
     frames_dir = Path(frames_dir or page_dir.with_name(page_dir.name + '-frames'))
     shutil.rmtree(frames_dir, ignore_errors=True)
     t = time.time()
-    r = subprocess.run([node(), str(cli()), 'render', '--format', 'png-sequence', '--output', str(frames_dir)],
-                       cwd=str(page_dir), env=env(), capture_output=True, text=True, encoding='utf-8', errors='replace',
-                       timeout=RENDER_TIMEOUT)
+    with _drawing:
+        r = subprocess.run([node(), str(cli()), 'render', '--format', 'png-sequence', '--output', str(frames_dir)],
+                           cwd=str(page_dir), env=env(), capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=RENDER_TIMEOUT)
     pics = sorted(frames_dir.glob('frame_*.png')) if frames_dir.is_dir() else []
     if r.returncode or not pics:
         tail = '\n'.join((r.stdout + r.stderr).strip().splitlines()[-8:])
@@ -709,8 +714,8 @@ def input_line(pdir=None):
 
 
 def drawn_together(jobs, quiet=False):
-    """EK-016 phase 4: the graphics drawn AT_ONCE at a time (each is a small web page drawn frame by frame, then written as a
-    video: most of it on one core). jobs: [(id, kind, make or make_held, its arguments)] -> what each gave, in order.
+    """EK-016 phase 4: a graphic is a small web page drawn frame by frame (that uses every core, so one at a time: three at
+    once took as long as one by one), then written as a video, which goes on while the next one is drawn. jobs: [(id, kind, make or make_held, its arguments)] -> what each gave, in order.
     "steps_together": false, little memory free, or two with the same id (the same folder): one by one."""
     from .style import free_memory_gb
     from . import card

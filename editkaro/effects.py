@@ -294,7 +294,7 @@ def render(kind, out_dir, W, H, fps, at, dur=DUR_DEFAULT, size=1.0, mov=True, ca
         out = pics.with_suffix('.mov')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fr.numerator}/{fr.denominator}', '-i',
                         str(pics / 'f_%04d.png'), '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le',
-                        '-alpha_bits', '16', '-vendor', 'apl0', str(out)], check=True)
+                        '-alpha_bits', '16', '-qscale:v', '1', '-vendor', 'apl0', str(out)], check=True)
         got['mov'] = str(out)
     (out_dir / 'made.json').write_text(json.dumps({'sig': sig, 'got': got}), encoding='utf-8')
     return got
