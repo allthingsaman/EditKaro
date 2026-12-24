@@ -76,6 +76,12 @@ DEFAULT_SETTINGS = {
                                  # place: a better copy is searched first, it comes last; false = as before
     'library_meaning': True,     # 2.1.0 (vision 010 phase 5): the library's moments found by meaning too, not only by their
                                  # words (a 53 MB model, downloaded once); false = words alone, as before
+    'models_gpu': True,          # EK-016 phase 2: the small models (hands, expression, sounds, voice cleaner) on the graphics
+                                 # card where they are faster there (each tried once on this computer); false = the processor
+    'video_gpu': True,           # EK-016 phase 3: the video jobs (reading your recording, writing clips) on the graphics card
+                                 # where they are faster there; false = as before
+    'steps_together': True,      # EK-016: several pictures or sounds looked at together on the processor's cores, and steps that
+                                 # don't need each other side by side; false = one after the other, as before
     'vision_gpu': True,          # 2.1.2: the picture model and the text reader of the B-roll search on the graphics card
                                  # (Windows; much faster, and better matches); false = on the processor, as before
     'cookies_file': '',          # 1.0.0: your YouTube login for its sign-in check ('' = a *cookies*.txt in the

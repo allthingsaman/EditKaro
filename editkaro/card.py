@@ -3,7 +3,9 @@ doesn't. Every step asks here instead of finding out by itself:
 
     session(path, key, want_card)   a model, on the card when it is wanted and can, else on the processor
     ffmpeg_args(job, src)           what ffmpeg gets so that a video job reads and writes on the card
-    free()                          is the card free now (its memory in use below a limit)
+    free()                          is the card free now (its memory in use, and how hard it works, below a limit)
+    model(path, key, exam)          EK-016 phase 2: a model that tries itself on this card once (as fast? the same answers?)
+    together(fn, items)             the same work on many pictures: several at once on the processor's cores, in order
     used(key, on_card)              one fact for the stopwatch (run.py, `python run.py timing <project>`)
     listing()                       every model and video job with "card" or "processor" and why (`python run.py gpu`)
 
@@ -14,11 +16,18 @@ processor, always: the card only makes things faster.
 import os
 import subprocess
 import sys
+import threading
+import time
+from pathlib import Path
 
-from .common import clock, settings
+from .common import CACHE, clock, load_json, save_json, settings
 
 PARTS = {'DmlExecutionProvider': 'DirectML', 'CUDAExecutionProvider': 'CUDA'}      # onnxruntime's parts for a card
 FREE_SHARE = 0.5            # the card is free while at most this share of its memory is in use (Resolve open: 1-3 GB)
+FREE_BUSY = 60              # ... and while it works at most this hard (%): a game can keep it at 99 % with little memory
+FASTER = 1.3                # a model moves to the card when it is at least this many times as fast there
+CARD_FROM = 1080            # a small video's height from which the card writes it (phase 3, measured)
+SAME = 0.002                # ... and its answers differ by at most this share of the largest one
 _USED, _READS, _WRITES = set(), {}, {}
 
 
@@ -38,10 +47,27 @@ def state():
 
 
 def free(now=None):
-    """Is the card free: at most FREE_SHARE of its memory in use. A card that can't be asked counts as free (a step
-    that then fails on it goes to the processor)."""
+    """Is the card free: at most FREE_SHARE of its memory in use, and not kept busy by another program (a game). A card
+    that can't be asked counts as free (a step that then fails on it goes to the processor)."""
     now = state() if now is None else now
-    return not now or now['used_mb'] <= FREE_SHARE * now['total_mb']
+    return not now or (now['used_mb'] <= FREE_SHARE * now['total_mb'] and now.get('busy', 0) <= FREE_BUSY)
+
+
+def room(need_mb, now=None):
+    """Is there room on the card for jobs that need this much memory together (EK-016 phase 4: the planner)? A tenth stays
+    free: what a job needs grows a little while it runs. A card that can't be asked: no."""
+    now = state() if now is None else now
+    return bool(now) and need_mb <= 0.9 * now['total_mb'] - now['used_mb']
+
+
+def settled():
+    """state() for a step that is about to ask free(): the card's "busy" is measured over the last second, so a step that
+    just ended (our own) still shows; asked again once then."""
+    now = state()
+    if now and now['busy'] > FREE_BUSY:
+        time.sleep(1.2)
+        now = state()
+    return now
 
 
 def allowed(setting, cfg=None):
@@ -107,6 +133,272 @@ def session(path, key, want_card=True, options=None, trial=None, if_free=True):
     return s
 
 
+# ---------------------------------------------------------------- a model that tries itself (EK-016 phase 2)
+# A small model is not always faster on a card (every question travels there and back), and that depends on the card and
+# the processor. So each of these models is tried once on this computer, the first time it runs while the card is free:
+# the same made-up questions on both, the time and the answers compared. What came out is kept in card.json (made again
+# with another card, driver, onnxruntime or model file); `python run.py gpu` shows it, `gpu --try` does it now.
+
+def card_file():
+    return CACHE / 'card.json'
+
+
+def _sign(path, ort, now):
+    """What a try belongs to: this card, its driver, this onnxruntime, this model file."""
+    now = now or {}
+    return [now.get('name', '?'), now.get('driver', '?'), str(getattr(ort, '__version__', '?')), Path(path).stat().st_size]
+
+
+def verdict(key, sign=None):
+    """What came out when this model was tried here, or None (never tried; or on another card or driver)."""
+    v = (load_json(card_file(), {}) or {}).get(key)
+    return v if v and (sign is None or v.get('sign') == sign) else None
+
+
+def add_on_here():
+    """The card's part of onnxruntime is on this computer already (a small model never downloads it by itself)."""
+    from . import bgblur
+    return os.name != 'nt' or (bgblur.GPU_DIR / 'onnxruntime' / 'capi' / 'DirectML.dll').exists()
+
+
+class OnCard:
+    """A model on the card for a step that asks several questions at once: DirectML takes one at a time, and two models
+    asked in the same moment ended Python without a word (24 Dec 2026), so all of them share one turn. When the card stops,
+    that question and all after it go to the processor."""
+    on_gpu = True
+    _turn = threading.Lock()                        # one for every model on the card
+
+    def __init__(self, session, key, processor):
+        self._card, self._key, self._make, self._cpu = session, key, processor, None
+
+    def __getattr__(self, name):                    # get_inputs, get_outputs, get_modelmeta
+        return getattr(self._card, name)
+
+    def run(self, names, feed):
+        with OnCard._turn:
+            if self.on_gpu:
+                try:
+                    return self._card.run(names, feed)
+                except Exception as e:
+                    print(f'   ! the graphics card stopped in "{name_of(self._key)}" ({type(e).__name__}): the processor '
+                          'goes on', flush=True)
+                    self.on_gpu = False
+            if self._cpu is None:
+                self._cpu = self._make()
+        return self._cpu.run(names, feed)
+
+
+def _timed(exam, s):
+    """(the answers, seconds) of an exam: once to warm up, then the better of two."""
+    exam(s)
+    best, got = None, None
+    for _ in range(2):
+        t = time.perf_counter()
+        got = [a for a in exam(s)]
+        dt = time.perf_counter() - t
+        best = dt if best is None else min(best, dt)
+    return got, best
+
+
+def apart(a, b):
+    """How far two lists of answers are from each other: the largest difference as a share of the largest value."""
+    import numpy as np
+    worst = 0.0
+    for x, y in zip(a, b):
+        x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+        if x.shape != y.shape or not np.isfinite(y).all():
+            return 1.0
+        if x.size:
+            worst = max(worst, float(np.abs(x - y).max()) / max(1e-6, float(np.abs(x).max())))
+    return worst
+
+
+def try_out(ort, part, path, key, exam, processor, sign):
+    """One model tried on both (processor: its session there) -> its line for card.json: {'on', 'why', 'ms': [processor, card], 'apart', 'sign'}."""
+    print(f'   trying "{name_of(key)}" on the graphics card (once) ...', flush=True)
+    v = {'on': False, 'why': 'the card refused it', 'sign': sign, 'when': time.strftime('%Y-%m-%d')}
+    want, slow = _timed(exam, processor)
+    s = try_card(ort, path, f'the model for "{name_of(key)}"', part)
+    if s is not None:
+        s.on_gpu = True
+        try:
+            got, fast = _timed(exam, s)
+            v['ms'], v['apart'] = [round(slow * 1000), round(fast * 1000)], round(apart(want, got), 6)
+            if v['apart'] > SAME:
+                v['why'] = f"its answers come out different there ({v['apart']:.1%})"
+            elif fast * FASTER > slow:
+                v['why'] = f"not faster there: {v['ms'][1]} ms, the processor {v['ms'][0]}"
+            else:
+                v.update(on=True, why=f"{v['ms'][1]} ms, the processor {v['ms'][0]}")
+        except Exception as e:
+            v['why'] = f'the card stopped in it ({type(e).__name__})'
+    book = load_json(card_file(), {}) or {}
+    book[key] = v
+    card_file().parent.mkdir(parents=True, exist_ok=True)
+    save_json(card_file(), book)
+    print(f"   -> {'the graphics card' if v['on'] else 'the processor'} ({v['why']})", flush=True)
+    return v
+
+
+def model(path, key, exam, options=None, again=False):
+    """A model's session on the card or on the processor, whichever was better when it was tried here ("models_gpu":
+    false = the processor, as before). exam(session) -> its answers to made-up questions, asked the way the step does it.
+    While another program uses the card: the processor, and nothing is tried."""
+    def processor(note=True):
+        import onnxruntime as ort
+        s = ort.InferenceSession(str(path), options(ort) if options else ort.SessionOptions(),
+                                 providers=['CPUExecutionProvider'])
+        s.on_gpu = False
+        if note:
+            used(key, False)
+        return s
+    part = provider() if allowed('models_gpu') and add_on_here() else None
+    now = settled() if part else None
+    if part is None or not free(now):
+        return processor()
+    import onnxruntime as ort
+    sign = _sign(path, ort, now)
+    v = None if again else verdict(key, sign)
+    if v is None:
+        v = try_out(ort, part, path, key, exam, processor(note=False), sign)
+    s = try_card(ort, path, f'the model for "{name_of(key)}"', part) if v['on'] else None
+    if s is None:
+        return processor()
+    used(key, True)
+    return OnCard(s, key, processor)
+
+
+def openers():
+    """{key: opens this model, tried again} of every model that tries itself (`gpu --try`). Only the ones whose file is
+    here: nothing is downloaded for a list."""
+    from . import sound, vision, voice
+    out = {k: (lambda k=k: vision.open_small(k, again=True)) for k in vision.SMALL_MODELS if vision.here(k)}
+    if sound.MODEL_PATH.exists():
+        out['sounds'] = lambda: sound.open_model(again=True)
+    if (CACHE / 'models' / f'{voice.MODEL}.onnx').exists():
+        out['voice'] = lambda: voice.open_model(again=True)
+    return out
+
+
+def try_all():
+    """Every model that tries itself, tried now. False when it can't be done now, with why."""
+    now = settled()
+    why = ('settings "models_gpu" is false' if not allowed('models_gpu') else
+           'the card\'s add-on is not here yet: the first blur or B-roll search installs it' if not add_on_here() else
+           'another program uses the graphics card now (a game, DaVinci Resolve): close it, then try again'
+           if not free(now) else '')
+    if why:
+        print(f'! nothing tried: {why}')
+        return False
+    for open_it in openers().values():
+        open_it()
+    return True
+
+
+def picture_exam(count=12):
+    """The exam of a model that looks at one picture at a time: made-up pictures, several at once as the step does."""
+    def exam(s):
+        import numpy as np
+        i = s.get_inputs()[0]
+        rng = np.random.default_rng(7)
+        shape = [d if isinstance(d, int) and d > 0 else 1 for d in i.shape]
+        xs = [rng.random(shape, np.float32) for _ in range(count)]
+        ask = (lambda x: s.run(None, {i.name: x}))
+        return [a for got in (map(ask, xs) if s.on_gpu else together(ask, xs)) for a in got]
+    return exam
+
+
+# ---------------------------------------------------------------- several at once
+
+def at_once(cfg=None):
+    """How many pictures a step looks at together: up to 4, always leaving cores for the rest ("steps_together": false:
+    one)."""
+    cfg = settings() if cfg is None else cfg
+    return 1 if cfg.get('steps_together', True) is False else max(1, min(4, (os.cpu_count() or 4) // 2 - 1))
+
+
+def together(fn, items, workers=None):
+    """fn(item) of every item, in order, several at once (onnxruntime, OpenCV and ffmpeg let go of Python while they
+    work, so threads are enough). Each item is worked on alone, so the answers are the same as one after the other. At most
+    twice as many items as workers are read ahead: pictures are big."""
+    n = at_once() if workers is None else workers
+    if n <= 1:
+        yield from map(fn, items)
+        return
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+    waiting = deque()
+    with ThreadPoolExecutor(n) as pool:
+        try:
+            for x in items:
+                waiting.append(pool.submit(fn, x))
+                if len(waiting) >= 2 * n:
+                    yield waiting.popleft().result()
+            while waiting:
+                yield waiting.popleft().result()
+        finally:
+            for f in waiting:
+                f.cancel()
+
+
+def ahead(streams, keep=30, two=None):
+    """Every item of every stream (functions that give an iterator), in order; while one is worked on, the next one is
+    opened already (its ffmpeg needs half a second before the first picture). At most `keep` items of each wait."""
+    streams = list(streams)
+    if not (at_once() > 1 if two is None else two):
+        for f in streams:
+            yield from f()
+        return
+    import queue
+    stop, end = threading.Event(), object()
+
+    def read(f, q):
+        def put(x):
+            while not stop.is_set():
+                try:
+                    q.put(x, timeout=0.2)
+                    return True
+                except queue.Full:
+                    pass
+            return False
+        it = f()
+        try:
+            for x in it:
+                if not put((x, None)):
+                    break
+            put((end, None))
+        except Exception as e:
+            put((end, e))
+        finally:
+            if hasattr(it, 'close'):
+                it.close()                              # (ends its ffmpeg)
+
+    def start(f):
+        q = queue.Queue(keep)
+        t = threading.Thread(target=read, args=(f, q), daemon=True)
+        t.start()
+        return q, t
+    running = [start(f) for f in streams[:2]]
+    left = streams[2:]
+    try:
+        while running:
+            q, _ = running[0]
+            while True:
+                x, e = q.get()
+                if x is end:
+                    break
+                yield x
+            if e:
+                raise e
+            running.pop(0)
+            if left:
+                running.append(start(left.pop(0)))
+    finally:
+        stop.set()
+        for _, t in running:
+            t.join(5)
+
+
 # ---------------------------------------------------------------- the video jobs (ffmpeg)
 
 def reads(src):
@@ -116,6 +408,29 @@ def reads(src):
                            capture_output=True)
         _READS[str(src)] = ['-hwaccel', 'cuda'] if r.returncode == 0 and not r.stderr.strip() else []
     return list(_READS[str(src)])
+
+
+def sampled(job, src, fps, w, h):
+    """(arguments before "-i", the "-vf" filter) of a job that looks at `fps` pictures a second of a recording, w x h big.
+    EK-016 phase 3: on the card the pictures nobody looks at stay there; only the wanted ones come over (the same pictures,
+    bit for bit; a 4K 60 fps recording is read 30-60 % faster). Tried once a file; else as before."""
+    plain = f'fps={fps},scale={w}:{h}'
+    read = ffmpeg_args(job, src)['read']
+    if not read or not allowed('video_gpu'):
+        return read, plain
+    key = f'{src}|stay'
+    if key not in _READS:
+        _READS[key] = None
+        for pix in ('nv12', 'p010le'):                  # 8-bit and 10-bit recordings
+            r = subprocess.run(['ffmpeg', '-v', 'error', *read, '-hwaccel_output_format', 'cuda', '-i', str(src), '-vf',
+                                f'hwdownload,format={pix}', '-frames:v', '2', '-f', 'null', '-'], capture_output=True)
+            if r.returncode == 0 and not r.stderr.strip():
+                _READS[key] = pix
+                break
+    pix = _READS[key]
+    if not pix:
+        return read, plain
+    return [*read, '-hwaccel_output_format', 'cuda'], f'fps={fps},hwdownload,format={pix},scale={w}:{h}'
 
 
 def writes(encoder):
@@ -139,24 +454,25 @@ def ffmpeg_args(job, src=None):
 # ---------------------------------------------------------------- the list (`python run.py gpu`)
 
 NOT_MOVED = 'not moved to the card yet'
+SMALL_NUMBERS = 'an 8-bit model: the card\'s part (DirectML) can\'t run it; milliseconds here'
 # key (as the stopwatch keeps it): the name in plain words, the commands that use it, and either the setting of a step that
-# is on the card ("card") or why the processor does it ("why")
+# is on the card ("card"; "tries": it tries itself here once, model()) or why the processor does it ("why")
 MODELS = {
     'speech': {'name': 'speech to text', 'in': 'transcribe, qa --listen', 'card': 'device'},
     'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search', 'card': 'vision_gpu'},
     'words': {'name': 'words on a picture', 'in': 'the B-roll search', 'card': 'vision_gpu'},
     'outline': {'name': 'you apart from the room', 'in': 'blur, words behind you', 'card': 'background_blur_gpu'},
-    'siglip-text': {'name': 'a description to match pictures', 'in': 'the B-roll search', 'why': NOT_MOVED},
-    'meaning': {'name': 'the library by meaning', 'in': 'the B-roll search', 'why': NOT_MOVED},
-    'voice': {'name': 'the voice cleaned', 'in': 'voice, export, qa', 'why': NOT_MOVED},
-    'sounds': {'name': 'laughs, claps and music', 'in': 'transcribe, style, refclip', 'why': NOT_MOVED},
-    'palm': {'name': 'where your hands are', 'in': 'gestures, read', 'why': NOT_MOVED},
-    'hand': {'name': 'the shape of your hands', 'in': 'gestures, read', 'why': NOT_MOVED},
-    'expressions': {'name': 'your expression', 'in': 'gestures, read', 'why': NOT_MOVED},
+    'siglip-text': {'name': 'a description to match pictures', 'in': 'the B-roll search', 'why': SMALL_NUMBERS},
+    'meaning': {'name': 'the library by meaning', 'in': 'the B-roll search', 'why': SMALL_NUMBERS},
+    'voice': {'name': 'the voice cleaned', 'in': 'voice, export, qa', 'card': 'models_gpu', 'tries': True},
+    'sounds': {'name': 'laughs, claps and music', 'in': 'transcribe, style, refclip', 'card': 'models_gpu', 'tries': True},
+    'palm': {'name': 'where your hands are', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
+    'hand': {'name': 'the shape of your hands', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
+    'expressions': {'name': 'your expression', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
     'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},
-    'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': NOT_MOVED},
+    'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': 'only the style card uses it, once a video'},
 }
 JOBS = {
     'blur-video': {'name': 'the copy with the room blurred', 'in': 'blur', 'read': True, 'write': 'hevc_nvenc'},
@@ -164,11 +480,15 @@ JOBS = {
     'save-video': {'name': 'a saved video', 'in': 'render', 'write': 'h264_nvenc'},
     'upload-video': {'name': 'the video you upload', 'in': 'final', 'write': 'h264_nvenc'},
     'teaser': {'name': 'the black-and-white opening', 'in': 'export', 'write': 'h264_nvenc'},
-    'search-copies': {'name': 'found videos read for their pictures', 'in': 'the B-roll search', 'why': NOT_MOVED},
-    'pieces': {'name': 'B-roll pieces cut out', 'in': 'the B-roll downloads', 'why': NOT_MOVED},
-    'fit': {'name': 'B-roll of another shape over its blur', 'in': 'export', 'why': NOT_MOVED},
-    'stills': {'name': 'the pictures of every beat', 'in': 'storyboard, critic', 'why': NOT_MOVED},
-    'polish-video': {'name': 'effects, held pictures and preview', 'in': 'polish', 'why': NOT_MOVED},
+    'search-copies': {'name': 'found videos read for their pictures', 'in': 'the B-roll search',
+                      'why': 'small files: the processor reads one in seconds'},
+    'pieces': {'name': 'B-roll pieces cut out (1080 lines and up)', 'in': 'the B-roll downloads', 'write': 'h264_nvenc',
+               'setting': 'video_gpu'},
+    'fit': {'name': 'B-roll of another shape over its blur', 'in': 'export',
+            'why': 'the blur is the work, not the writing: no faster there; 3 clips at once instead'},
+    'stills': {'name': 'the pictures of every beat', 'in': 'storyboard, critic',
+               'why': 'single pictures: starting the card takes longer than reading one; 4 at once instead'},
+    'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 
@@ -178,12 +498,13 @@ def name_of(key):
     return (MODELS.get(key) or JOBS.get(key) or {'name': key})['name']
 
 
-def _add_on_state(setting, cfg):
-    """(True, '') when the models of this setting go to the card through the add-on, else (False, why)."""
+def _add_on_state(setting, cfg, linux=False):
+    """(True, '') when the models of this setting go to the card through the add-on, else (False, why). linux: they can
+    there too (an onnxruntime with NVIDIA's part)."""
     if not allowed(setting, cfg):
         return False, f'settings "{setting}" is false' if cfg.get(setting, True) is False else 'switched off for the tests'
     if os.name != 'nt':
-        return False, 'on the card on Windows only, so far'
+        return (True, '') if linux else (False, 'on the card on Windows only, so far')
     from . import bgblur
     if not (bgblur.GPU_DIR / 'onnxruntime' / 'capi' / 'DirectML.dll').exists():
         return False, 'the add-on is not here yet (25 MB): the first blur or B-roll search installs it'
@@ -217,6 +538,13 @@ def listing(cfg=None, tried=_tried):
             on = gpu.pick_device(asked) == 'cuda'
             out.append(('model', key, on, '' if on else 'settings "device" is "cpu"' if asked == 'cpu'
                         else 'no NVIDIA card (or no driver) found'))
+        elif m.get('tries'):
+            on, why = _add_on_state(m['card'], cfg, linux=True)
+            if on:
+                v = verdict(key)
+                on, why = (v['on'], v['why']) if v else \
+                    (False, 'not tried here yet: the first time it runs while the card is free, or  gpu --try')
+            out.append(('model', key, on, why))
         else:
             on, why = _add_on_state(m['card'], cfg)
             if on:
@@ -231,10 +559,23 @@ def listing(cfg=None, tried=_tried):
             continue
         on = writes(j['write']) if j.get('write') else reads_at_all()
         why = '' if on else 'this ffmpeg or this card has no part for it (NVIDIA only)'
+        if on and j.get('setting') and not allowed(j['setting'], cfg):
+            on, why = False, f"settings \"{j['setting']}\" is false" if cfg.get(j['setting'], True) is False else 'switched off for the tests'
         if key == 'save-video' and str(cfg.get('encoder', 'auto')) == 'x264':
             on, why = False, 'settings "encoder" is "x264"'
         out.append(('video', key, on, why))
     return out
+
+
+def x264_or_card(job, height, crf=18, extra=()):
+    """The ffmpeg arguments of a small video EditKaro writes for itself (a piece of a clip, a held picture): the card's
+    encoder where it was measured at least FASTER as fast (EK-016 phase 3: from 1080 lines up; below, starting the card
+    costs what it saves), looking the same (SSIM); else the processor's, as before ("video_gpu": false)."""
+    if height and height >= CARD_FROM and allowed('video_gpu') and ffmpeg_args(job)['write']:
+        return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-tune', 'hq', '-rc', 'vbr', '-cq', str(crf + 3), '-b:v', '0',
+                '-spatial-aq', '1', '-pix_fmt', 'yuv420p']
+    used(job, False)
+    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), *extra]
 
 
 def reads_at_all():
@@ -250,7 +591,7 @@ def print_listing(rows=None, now=None):
     if now:
         gb = f"{now['used_mb'] / 1024:.1f} of {now['total_mb'] / 1024:.0f} GB in use"
         print(f"-> the graphics card: {now['name']} (driver {now['driver']}), {gb}: "
-              + ('free' if free(now) else 'busy (close DaVinci Resolve or a game to free it)'))
+              + ('free' if free(now) else f"busy, {now.get('busy', 0)} % (close DaVinci Resolve or a game to free it)"))
     else:
         print('-> the graphics card: no NVIDIA card found')
     for kind, title in (('model', 'Models'), ('video', 'Video jobs')):

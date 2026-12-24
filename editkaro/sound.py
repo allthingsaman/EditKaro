@@ -28,6 +28,7 @@ SOUNDS_V = 1
 SR = 16000
 BLOCK = 60.0                 # seconds of audio read at a time
 YAMNET_URL = 'https://huggingface.co/audiomagic/yamnet-onnx/resolve/main/yamnet.onnx'
+MODEL_PATH = CACHE / 'models' / YAMNET_URL.rsplit('/', 1)[1]
 YAMNET_HOP, YAMNET_WIN = 0.48, 0.96   # YAMNet scores 0.96 s windows every 0.48 s
 
 # YAMNet class numbers (checked against yamnet_class_map.csv, 2026-11-17)
@@ -101,31 +102,55 @@ def spans(times, scores, level, min_len, gap=0.5):
             for a, b, s in out if b - a >= min_len]
 
 
+def _exam(s):
+    """EK-016: the made-up sound YAMNet is tried with on the processor and on the card (card.model): 4 blocks."""
+    import numpy as np
+    rng = np.random.default_rng(7)
+    t = np.arange(int(BLOCK * SR)) / SR
+    xs = [(0.2 * np.sin(2 * np.pi * (200 + 90 * k) * t) * (np.sin(2 * np.pi * t) > 0) + rng.normal(0, 0.03, len(t)))
+          .astype(np.float32) for k in range(4)]
+
+    def ask(x):
+        return s.run(None, {'waveform': x})[0]
+    return list(map(ask, xs) if s.on_gpu else hw.together(ask, xs))
+
+
+def open_model(again=False):
+    """YAMNet where it is faster on this computer (card.model), or None when it can't be had."""
+    def options(ort):
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
+        return opts
+    path = model_file()
+    return hw.model(path, 'sounds', _exam, options, again) if path else None
+
+
+def _rows(yam, wav):
+    """(second, YAMNet's 521 scores) every YAMNET_HOP seconds; EK-016: several blocks of the sound at once (each block is
+    scored alone, so the scores are the same)."""
+    def ask(b):
+        return b[0], yam.run(None, {'waveform': b[1]})[0]
+    for t0, rows in hw.together(ask, (b for b in blocks(wav) if len(b[1]) >= int(YAMNET_WIN * SR))):
+        for i, row in enumerate(rows):
+            yield t0 + i * YAMNET_HOP, row
+
+
 def scan(wav, quiet=False):
     """The sound events of a 16 kHz mono wav (see the module docstring)."""
     out = {'v': SOUNDS_V, 'model': False, 'clap': [], 'cough': [], 'laughter': [], 'noise': [], 'music': []}
-    path = model_file()
-    if not path:
+    yam = open_model()
+    if yam is None:
         if not quiet:
             print('   (sound events skipped: the YAMNet model could not be downloaded)')
         return out
-    import onnxruntime as ort
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
-    yam = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
-    hw.used('sounds', False)
     times, score = [], {k: [] for k in ('clap', 'cough', 'laughter', 'music')}
     noise = {k: [] for k in CLASSES['noise']}
-    for t0, x in blocks(wav):
-        if len(x) < int(YAMNET_WIN * SR):
-            continue
-        rows = yam.run(None, {'waveform': x})[0]
-        for i, row in enumerate(rows):
-            times.append(t0 + i * YAMNET_HOP)
-            for k in score:
-                score[k].append(float(row[CLASSES[k]].max()))
-            for k, cls in CLASSES['noise'].items():
-                noise[k].append(float(row[cls].max()))
+    for t, row in _rows(yam, wav):
+        times.append(t)
+        for k in score:
+            score[k].append(float(row[CLASSES[k]].max()))
+        for k, cls in CLASSES['noise'].items():
+            noise[k].append(float(row[cls].max()))
     out['model'] = True
     musical = [m >= 0.30 for m in score['music']]
     for k in ('clap', 'cough', 'laughter'):
@@ -144,23 +169,14 @@ def class_scores(wav, kinds):
     voice). kinds: {name: [class numbers]}. -> (times, {name: numpy array}), or (None, None) without the model.
     A time is the start of YAMNet's 0.96 s window."""
     import numpy as np
-    path = model_file()
-    if not path:
+    yam = open_model()
+    if yam is None:
         return None, None
-    import onnxruntime as ort
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
-    yam = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
-    hw.used('sounds', False)
     times, score = [], {k: [] for k in kinds}
-    for t0, x in blocks(wav):
-        if len(x) < int(YAMNET_WIN * SR):
-            continue
-        rows = yam.run(None, {'waveform': x})[0]
-        for i, row in enumerate(rows):
-            times.append(t0 + i * YAMNET_HOP)
-            for k, cls in kinds.items():
-                score[k].append(float(row[cls].max()))
+    for t, row in _rows(yam, wav):
+        times.append(t)
+        for k, cls in kinds.items():
+            score[k].append(float(row[cls].max()))
     return np.array(times, np.float32), {k: np.array(v, np.float32) for k, v in score.items()}
 
 

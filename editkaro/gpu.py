@@ -7,6 +7,7 @@ can't be used, `transcribe` says why and carries on with the CPU.
 
     python run.py gpu                    # every model and video job: card or processor, and why (EK-016, card.py), then
                                          # the self-test with the tiny model
+    python run.py gpu --try              # EK-016: the small models tried on this card now (once by themselves otherwise)
     python run.py gpu tiny               # the self-test alone (install.py runs it)
     python run.py gpu large-v3-turbo     # ... with the real transcription model (needs ~2 GB of VRAM)
 """
@@ -136,6 +137,11 @@ def selftest(model_name='tiny'):
 
 
 if __name__ == '__main__':
+    if '--try' in sys.argv:
+        from .card import print_listing, try_all
+        ok = try_all()
+        print_listing()
+        sys.exit(0 if ok else 1)
     if len(sys.argv) < 2:
         from .card import print_listing
         print_listing()

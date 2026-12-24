@@ -52,9 +52,9 @@ def grab(path, a, b):
         return
     w = GRAB_W // 2 * 2
     h = max(2, int(round(H * w / W / 2)) * 2)
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hw.ffmpeg_args('recording', path)['read'], '-ss', f'{a:.3f}',
-                          '-t', f'{b - a:.3f}', '-i', str(path),
-                          '-an', '-vf', f'fps={FPS},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
+    read, vf = hw.sampled('recording', path, FPS, w, h)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', *read, '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(path),
+                          '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size, n = w * h * 3, 0
     try:

@@ -16,6 +16,7 @@ Research and versions: docs/research.md (section 10).
 """
 import json
 import os
+import threading
 import time
 import urllib.request
 
@@ -149,16 +150,35 @@ def print_model():
     return (_pictures() or (None, SMALL))[1] if card() else SMALL
 
 
+SMALL_MODELS = ('palm', 'hand', 'expressions')     # EK-016: one picture at a time, many times: card.model() chooses where
+
+
+def here(name):
+    """This model's file is on the computer already."""
+    return (MODELS_DIR / MODELS[name][1]).exists()
+
+
+def _options(ort):
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
+    return opts
+
+
+def open_small(name, again=False):
+    """A small model where it is faster on this computer: the processor or the card."""
+    return hw.model(model_file(name), name, hw.picture_exam(), _options, again)
+
+
 def _session(name):
+    if name in SMALL_MODELS and name not in _LOADED and model_file(name) is not None:
+        _LOADED[name] = open_small(name)
     if name not in _LOADED:
         path = model_file(name)
         if path is None:
             _LOADED[name] = None
         else:
             ort = _ort()
-            opts = ort.SessionOptions()
-            opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 4) - 1))
-            _LOADED[name] = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
+            _LOADED[name] = ort.InferenceSession(str(path), _options(ort), providers=['CPUExecutionProvider'])
             hw.used('pictures' if name == 'siglip-vision' else name, False)
     return _LOADED[name]
 
@@ -167,12 +187,15 @@ def _session(name):
 
 def faces(img, min_h=FACE_MIN):
     """The faces in a BGR picture: [(cx, cy, h, row)] with the centre and height as shares of the picture, biggest
-    first; `row` is YuNet's own result (needed for the fingerprint)."""
+    first; `row` is YuNet's own result (needed for the fingerprint). Each thread has a finder of its own (EK-016: one can
+    look at only one picture at a time)."""
     import cv2
-    if 'yunet' not in _LOADED:
+    me = threading.current_thread()
+    key = 'yunet' if me is threading.main_thread() else f'yunet-{me.ident}'
+    if key not in _LOADED:
         path = model_file('yunet')
-        _LOADED['yunet'] = cv2.FaceDetectorYN.create(str(path), '', (320, 320), 0.6, 0.3, 5000) if path else None
-    det = _LOADED['yunet']
+        _LOADED[key] = cv2.FaceDetectorYN.create(str(path), '', (320, 320), 0.6, 0.3, 5000) if path else None
+    det = _LOADED[key]
     if det is None:
         return []
     hw.used('faces', False)

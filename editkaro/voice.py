@@ -128,14 +128,32 @@ def istft(spec, n, hop, win):
     return y[n // 2:len(y) - n // 2].astype(np.float32)
 
 
+def _exam(s):
+    """EK-016: the made-up sound the cleaner is tried with on the processor and on the card (card.model): 2 s, step after
+    step with its memory carried on, as it really runs."""
+    rng = np.random.default_rng(7)
+    t = np.arange(2 * SR) / SR
+    x = 0.2 * np.sin(2 * np.pi * 180 * t) * (np.sin(2 * np.pi * 1.5 * t) > 0) + rng.normal(0, 0.03, len(t))
+    return [_clean(s, x.astype(np.float32))]
+
+
+def open_model(again=False, quiet=True):
+    """The voice cleaner where it is faster on this computer (card.model). Never cut in pieces for several cores at once: it
+    remembers the sound of the last minute, and a piece started 20 s early still came out different (docs/research.md)."""
+    def options(ort):
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 1
+        opts.inter_op_num_threads = 1
+        return opts
+    return hw.model(model_file(quiet), 'voice', _exam, options, again)
+
+
 def denoise(x, limit_db=None, quiet=True):
     """48 kHz mono float32 in, cleaned out (the same length)."""
-    import onnxruntime as ort
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 1
-    opts.inter_op_num_threads = 1
-    sess = ort.InferenceSession(str(model_file(quiet)), sess_options=opts, providers=['CPUExecutionProvider'])
-    hw.used('voice', False)
+    return _clean(open_model(quiet=quiet), x, limit_db, quiet)
+
+
+def _clean(sess, x, limit_db=None, quiet=True):
     meta = sess.get_modelmeta().custom_metadata_map
     state = np.zeros(int(meta['state_size']), np.float32)
     ne, ns = int(meta['erb_norm_state_size']), int(meta['spec_norm_state_size'])

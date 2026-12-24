@@ -3,6 +3,8 @@ the card, and its list (`python run.py gpu`). No card is needed here: fakes stan
 import os
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 from pathlib import Path
@@ -216,6 +218,7 @@ class OnePlaceForTheCard(unittest.TestCase):
     def test_is_the_card_free(self):
         self.assertTrue(card.free(QUIET))
         self.assertFalse(card.free(BUSY))
+        self.assertFalse(card.free({**QUIET, 'busy': 97}))                       # a game with little memory in use
         with mock.patch.object(card.subprocess, 'run', side_effect=FileNotFoundError):    # no NVIDIA card: nothing to ask
             self.assertIsNone(card.state())
             self.assertTrue(card.free())
@@ -231,12 +234,272 @@ class OnePlaceForTheCard(unittest.TestCase):
             self.assertEqual(card.ffmpeg_args('recording', 'a.mp4'), {'read': ['-hwaccel', 'cuda'], 'write': None})
             self.assertEqual(card.ffmpeg_args('fit', 'a.mp4'), {'read': [], 'write': None})      # not moved yet
             self.assertEqual(run.call_count, 2)                                  # tried once a file and an encoder
+        with ffmpeg(True), mock.patch.dict(os.environ, {'EDITKARO_CARD': ''}), \
+                mock.patch.object(card, 'settings', return_value={}):
+            read, vf = card.sampled('recording', 'a.mp4', 10, 1280, 720)         # the pictures nobody looks at stay there
+            self.assertEqual(read, ['-hwaccel', 'cuda', '-hwaccel_output_format', 'cuda'])
+            self.assertEqual(vf, 'fps=10,hwdownload,format=nv12,scale=1280:720')
+            with mock.patch.object(card, 'settings', return_value={'video_gpu': False}):
+                self.assertEqual(card.sampled('recording', 'a.mp4', 10, 1280, 720),
+                                 (['-hwaccel', 'cuda'], 'fps=10,scale=1280:720'))
         card._READS.clear()
         card._WRITES.clear()
         with ffmpeg(False):
+            self.assertEqual(card.sampled('recording', 'a.mp4', 10, 1280, 720), ([], 'fps=10,scale=1280:720'))
             self.assertEqual(card.ffmpeg_args('blur-video', 'a.mp4'), {'read': [], 'write': None})
             with mock.patch.object(render, '_ENCODER', {}), mock.patch.dict(os.environ, {'EDITKARO_ENCODER': ''}):
                 self.assertEqual(render.video_encoder('auto')[1], 'libx264')
+
+
+def two_places(slow=0.0, fast=0.0, off=0.0, stops_after=None, have=(DML, CPU), fails=()):
+    """An onnxruntime whose model needs `slow` seconds a question on the processor and `fast` on the card, where its
+    answers are `off` higher; `stops_after`: the card stops after so many questions."""
+    ort = fake_ort(have, fails)
+
+    class Sess(ort.InferenceSession):
+        asked = 0
+
+        def get_inputs(self):
+            return [types.SimpleNamespace(name='x', shape=[1, 4, 4, 3])]
+
+        def run(self, names, feed):
+            on_card = self.providers[0] != CPU
+            if on_card:
+                Sess.asked += 1
+                if stops_after is not None and Sess.asked > stops_after:
+                    raise RuntimeError('887A0006 The GPU will not respond')
+            time.sleep(fast if on_card else slow)
+            return [np.array([float(np.sum(feed['x'])) * (1 + (off if on_card else 0))], np.float32)]
+    ort.InferenceSession = Sess
+    ort.__version__ = '1.0'
+    return ort
+
+
+class TriesItself(unittest.TestCase):
+    """EK-016 phase 2: a small model is tried once on this computer's card, and stays where it was better."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.file = self.folder / 'm.onnx'
+        self.file.write_bytes(b'12345')
+        for p in (mock.patch.object(card, '_USED', set()), mock.patch.dict(os.environ, {'EDITKARO_CARD': ''}),
+                  mock.patch.object(card, 'card_file', return_value=self.folder / 'card.json'),
+                  mock.patch.object(card, 'add_on_here', return_value=True)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def open(self, ort, now=QUIET, cfg=None, again=False):
+        card._USED.clear()
+        with mock.patch.dict(sys.modules, {'onnxruntime': ort}), mock.patch.object(card, 'state', return_value=now), \
+                mock.patch.object(bgblur, 'gpu_ready', return_value=True), \
+                mock.patch.object(gpu, 'enable_nvidia_libs'), mock.patch.object(card, 'clock') as clock, \
+                mock.patch.object(card, 'settings', return_value=cfg or {}), mock.patch('builtins.print') as said:
+            s = card.model(self.file, 'palm', card.picture_exam(4), again=again)
+            answer = s.run(None, {'x': np.ones((1, 4, 4, 3), np.float32)})[0][0]
+        self.said = ' '.join(str(c.args[0]) for c in said.call_args_list if c.args)
+        self.noted = [c.kwargs for c in clock.call_args_list]
+        return s, answer
+
+    def test_faster_with_the_same_answers_moves_and_is_tried_only_once(self):
+        ort = two_places(slow=0.02, fast=0.0)
+        s, answer = self.open(ort)
+        self.assertTrue(s.on_gpu)
+        self.assertEqual(answer, 48)
+        self.assertEqual(self.noted, [{'card': 'palm'}])                         # (the try itself is not a use)
+        v = card.verdict('palm')
+        self.assertTrue(v['on'] and v['ms'][1] < v['ms'][0] and v['apart'] == 0)
+        self.assertIn('trying', self.said)
+        s, _ = self.open(ort)
+        self.assertTrue(s.on_gpu)
+        self.assertNotIn('trying', self.said)
+        self.open(ort, now={**QUIET, 'driver': '2'})                             # another driver: tried again
+        self.assertIn('trying', self.said)
+
+    def test_slower_or_different_or_refused_stays_on_the_processor_with_the_reason(self):
+        for ort, why in ((two_places(slow=0.0, fast=0.01), 'not faster there'),
+                         (two_places(slow=0.02, off=0.05), 'come out different'),
+                         (two_places(slow=0.02, fails=[DML]), 'refused'),
+                         (two_places(slow=0.02, stops_after=2), 'stopped in it')):
+            s, answer = self.open(ort, again=True)
+            self.assertFalse(s.on_gpu)
+            self.assertEqual(answer, 48)
+            self.assertEqual(self.noted, [{'processor': 'palm'}])
+            self.assertIn(why, card.verdict('palm')['why'])
+
+    def test_a_busy_card_or_the_way_back_tries_nothing(self):
+        ort = two_places(slow=0.02)
+        for now, cfg in ((BUSY, {}), ({**QUIET, 'busy': 97}, {}), (QUIET, {'models_gpu': False})):
+            s, _ = self.open(ort, now, cfg)
+            self.assertFalse(s.on_gpu)
+            self.assertIsNone(card.verdict('palm'))
+        self.open(ort)                                                           # known now: a busy card still means the
+        self.assertFalse(self.open(ort, BUSY)[0].on_gpu)                         # processor, for this run only
+        self.assertTrue(self.open(ort)[0].on_gpu)
+
+    def test_a_card_that_stops_in_the_middle_the_processor_goes_on(self):
+        ort = two_places(slow=0.02)
+        s, _ = self.open(ort)
+        with mock.patch.dict(sys.modules, {'onnxruntime': ort}), mock.patch.object(card, 'clock') as clock, \
+                mock.patch('builtins.print') as said:
+            with mock.patch.object(s._card, 'run', side_effect=RuntimeError('removed')):
+                got = [s.run(None, {'x': np.full((1, 4, 4, 3), k, np.float32)})[0][0] for k in range(3)]
+        self.assertEqual(got, [0, 48, 96])                                       # nothing lost
+        self.assertFalse(s.on_gpu)
+        self.assertEqual(said.call_count, 1)
+        self.assertEqual(clock.call_args.kwargs, {'processor': 'palm'})
+
+    def test_all_models_on_the_card_share_one_turn(self):
+        """Two asked in the same moment ended Python (24 Dec 2026)."""
+        now, most, lock = [0], [0], threading.Lock()
+
+        def slow(names, feed):
+            with lock:
+                now[0] += 1
+                most[0] = max(most[0], now[0])
+            time.sleep(0.003)
+            with lock:
+                now[0] -= 1
+            return [1]
+        both = [card.OnCard(types.SimpleNamespace(run=slow), k, None) for k in ('palm', 'expressions')]
+        list(card.together(lambda k: both[k % 2].run(None, {}), range(16), workers=4))
+        self.assertEqual(most, [1])
+
+    def test_the_card_still_warm_from_our_own_step_is_asked_again(self):
+        with mock.patch.object(card, 'state', side_effect=[{**QUIET, 'busy': 95}, QUIET]), \
+                mock.patch.object(card.time, 'sleep') as slept:
+            self.assertTrue(card.free(card.settled()))
+        self.assertEqual(slept.call_count, 1)
+
+    def test_linux_goes_through_nvidias_part(self):
+        ort = two_places(slow=0.02, have=(CUDA, CPU))
+        with mock.patch.object(card, 'os', types.SimpleNamespace(name='posix', environ=os.environ, cpu_count=os.cpu_count)), \
+                mock.patch.object(card, 'sys', types.SimpleNamespace(platform='linux')):
+            s, _ = self.open(ort)
+        self.assertTrue(s.on_gpu)
+        self.assertEqual(s.providers[0], CUDA)
+
+    def test_try_now_says_why_it_cannot(self):
+        with mock.patch.object(card, 'state', return_value=BUSY), mock.patch('builtins.print') as said, \
+                mock.patch.object(card, 'settings', return_value={}):
+            self.assertFalse(card.try_all())
+        self.assertIn('another program uses the graphics card', said.call_args.args[0])
+        opened = []
+        with mock.patch.object(card, 'state', return_value=QUIET), mock.patch.object(card, 'settings', return_value={}), \
+                mock.patch.object(card, 'openers', return_value={'palm': lambda: opened.append('palm')}):
+            self.assertTrue(card.try_all())
+        self.assertEqual(opened, ['palm'])
+
+    def test_how_far_apart_two_answers_are(self):
+        self.assertEqual(card.apart([[1, 2, 100]], [[1, 2, 100]]), 0)
+        self.assertAlmostEqual(card.apart([[1, 2, 100]], [[1, 3, 100]]), 0.01)
+        self.assertEqual(card.apart([[1, 2]], [[1, float('nan')]]), 1.0)
+        self.assertEqual(card.apart([[1, 2]], [[1, 2, 3]]), 1.0)
+
+
+class SeveralAtOnce(unittest.TestCase):
+    def test_in_order_and_never_far_ahead(self):
+        ahead, done = [], []
+
+        def items():
+            for k in range(40):
+                ahead.append(k)
+                yield k
+
+        def work(k):
+            time.sleep(0.002 * (k % 3))
+            return k * k
+        for r in card.together(work, items(), workers=3):
+            done.append(r)
+            self.assertLessEqual(len(ahead) - len(done), 6)
+        self.assertEqual(done, [k * k for k in range(40)])
+
+    def test_the_next_stretch_is_opened_while_one_is_worked_on(self):
+        opened, closed = [], []
+
+        def stream(n):
+            def it():
+                opened.append(n)
+                try:
+                    for k in range(5):
+                        yield n, k
+                finally:
+                    closed.append(n)
+            return it
+        got = []
+        for x in card.ahead([stream(n) for n in range(4)], two=True):
+            got.append(x)
+            time.sleep(0.005)
+            self.assertLessEqual(len(opened), x[0] + 2)                          # one ahead, never all of them
+        self.assertEqual(got, [(n, k) for n in range(4) for k in range(5)])
+        self.assertEqual(list(card.ahead([stream(n) for n in range(4)], two=False)), got)
+
+        def breaks():
+            yield 1
+            raise OSError('cut off')
+        with self.assertRaises(OSError):
+            list(card.ahead([breaks], two=True))
+        closed.clear()
+        it = card.ahead([stream(8), stream(9)], keep=1, two=True)                # left early: every ffmpeg ends
+        next(it)
+        it.close()
+        self.assertEqual(sorted(closed), [8, 9])
+
+    def test_one_by_one_when_switched_off_and_an_error_comes_out(self):
+        me = threading.get_ident()
+        self.assertEqual(set(card.together(lambda k: threading.get_ident(), range(5), workers=1)), {me})
+        self.assertEqual(card.at_once({'steps_together': False}), 1)
+        self.assertIn(card.at_once({}), (1, 2, 3, 4))
+        with self.assertRaises(ZeroDivisionError):
+            list(card.together(lambda k: 1 / (k - 3), range(9), workers=3))
+
+
+class TheVideoJobs(unittest.TestCase):
+    """EK-016 phase 3."""
+
+    def test_the_card_writes_from_1080_lines_up_when_it_may(self):
+        with mock.patch.dict(os.environ, {'EDITKARO_CARD': ''}), mock.patch.object(card, 'writes', return_value=True), \
+                mock.patch.object(card, 'settings', return_value={}), mock.patch.object(card, '_USED', set()):
+            self.assertEqual(card.x264_or_card('pieces', 1080)[1], 'h264_nvenc')
+            self.assertEqual(card.x264_or_card('pieces', 720), ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18'])
+            self.assertEqual(card.x264_or_card('pieces', 0)[1], 'libx264')                       # a size nobody knows
+            self.assertEqual(card.x264_or_card('polish-video', 720, 16, ('-tune', 'stillimage'))[-3:], ['16', '-tune', 'stillimage'])
+            with mock.patch.object(card, 'settings', return_value={'video_gpu': False}):
+                self.assertEqual(card.x264_or_card('pieces', 2160)[1], 'libx264')
+            with mock.patch.object(card, 'writes', return_value=False):
+                self.assertEqual(card.x264_or_card('pieces', 2160)[1], 'libx264')
+
+    def test_clips_of_another_shape_are_made_three_at_a_time_each_once(self):
+        from editkaro import fit
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        media, items = {}, []
+        for k in range(6):
+            p = Path(folder.name) / f'{k}.mp4'
+            p.touch()
+            media[f'm{k}'] = {'path': str(p), 'fps': '30/1'}
+            items += [{'media': f'm{k}', 'src_in': 0.0, 'src_out': 2.0, 'layout': 'full'}] * 2          # each used twice
+        items += [{'media': 'm0', 'src_in': 5.0, 'src_out': 6.0, 'ring': 1}, {'media': 'm1', 'src_in': 5.0, 'src_out': 6.0,
+                  'box': {'scale': 0.3}, 'layout': 'corner'}, {'media': 'gone', 'src_in': 0.0, 'src_out': 1.0}]
+        now, most, made, lock = [0], [0], [], threading.Lock()
+
+        def fake(src, a, b, *rest):
+            with lock:
+                now[0] += 1
+                most[0] = max(most[0], now[0])
+                made.append((src, a, b))
+            time.sleep(0.01)
+            with lock:
+                now[0] -= 1
+        tl = {'width': 1920, 'height': 1080, 'media': media, 'tracks': {'V2': items}}
+        with mock.patch.object(fit, 'fit_video', side_effect=fake), mock.patch.object(card, 'at_once', return_value=4):
+            fit._made_together(tl, folder.name, 'blur')
+        self.assertEqual(sorted(made), sorted((media[f'm{k}']['path'], 0.0, 2.0) for k in range(6)))
+        self.assertIn(most[0], (2, 3))
+        with mock.patch.object(fit, 'fit_video') as f, mock.patch.object(card, 'at_once', return_value=1):
+            fit._made_together(tl, folder.name, 'blur')                          # the way back: with_fitted makes them
+        f.assert_not_called()
 
 
 class TheList(unittest.TestCase):
@@ -251,6 +514,7 @@ class TheList(unittest.TestCase):
             dll.touch()
         with mock.patch.object(card, 'os', types.SimpleNamespace(name=system, environ={})), \
                 mock.patch.object(bgblur, 'GPU_DIR', Path(folder.name)), \
+                mock.patch.object(card, 'card_file', return_value=Path(folder.name) / 'card.json'), \
                 mock.patch.object(gpu, 'cuda_device_count', return_value=int(cuda)), \
                 mock.patch.object(card, 'writes', return_value=works), mock.patch.object(card, 'reads_at_all', return_value=works):
             return {key: (on, why) for _, key, on, why in card.listing(cfg or {}, tried)}
@@ -263,8 +527,11 @@ class TheList(unittest.TestCase):
 
     def test_the_card_and_the_ways_back(self):
         rows = self.rows()
+        self.assertIn('not tried here yet', rows['palm'][1])
         self.assertEqual([k for k, (on, _) in rows.items() if on],
-                         ['speech', 'pictures', 'words', 'outline', 'blur-video', 'recording', 'save-video', 'upload-video', 'teaser'])
+                         ['speech', 'pictures', 'words', 'outline', 'blur-video', 'recording', 'save-video', 'upload-video', 'teaser',
+                          'pieces', 'polish-video'])
+        self.assertEqual(self.rows({'video_gpu': False})['pieces'], (False, 'settings "video_gpu" is false'))
         rows = self.rows({'vision_gpu': False, 'device': 'cpu', 'encoder': 'x264'})
         self.assertEqual(rows['pictures'], (False, 'settings "vision_gpu" is false'))
         self.assertEqual(rows['speech'], (False, 'settings "device" is "cpu"'))
@@ -277,7 +544,7 @@ class TheList(unittest.TestCase):
         import re
         known = set(card.MODELS) | set(card.JOBS)
         for f in Path(card.__file__).parent.glob('*.py'):
-            for key in re.findall(r"hw\.(?:used|ffmpeg_args)\('([a-z0-9-]+)'", f.read_text(encoding='utf-8')):
+            for key in re.findall(r"hw\.(?:used|ffmpeg_args|model)\((?:[^,()]+(?:\([^()]*\))?, )?'([a-z0-9-]+)'", f.read_text(encoding='utf-8')):
                 self.assertIn(key, known, f.name)
         for key in ('siglip-text', 'palm', 'hand', 'expressions'):                               # vision._session's names
             self.assertIn(key, known)

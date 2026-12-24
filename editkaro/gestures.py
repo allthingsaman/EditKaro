@@ -420,9 +420,9 @@ def frames(path, a, b, fps=SAMPLE_FPS):
         return
     k = min(1.0, GRAB_H / H)
     w, h = int(W * k) // 2 * 2, int(H * k) // 2 * 2
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', *hw.ffmpeg_args('recording', path)['read'], '-ss', f'{a:.3f}',
-                          '-t', f'{b - a:.3f}', '-i', str(path),
-                          '-an', '-vf', f'fps={fps},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
+    read, vf = hw.sampled('recording', path, fps, w, h)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', *read, '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(path),
+                          '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     size, n = w * h * 3, 0
     try:
@@ -470,7 +470,8 @@ def measure(pdir, quiet=False, again=False):
         {x['key']: x for x in old.get('pieces') or []}
     ps = pieces(timeline)
     todo = [p for p in ps if _key(p[0], p[1], p[2]) not in have]
-    if todo and _session('palm') is None and _session('expressions') is None:
+    if todo and [_session(k) for k in ('palm', 'hand', 'expressions')] == [None] * 3:     # (all three opened here,
+                                                                                          # before the threads)
         if not quiet:
             print('   (your face and hands skipped: the models could not be downloaded)')
         return None
@@ -481,16 +482,24 @@ def measure(pdir, quiet=False, again=False):
               f'(about {max(1, round(total * SECONDS_PER_S / 60))} min) ...', flush=True)
     done, last = 0.0, time.time()
     for src, a, b, _ in todo:
-        got, ar = [], 16 / 9
+        have[_key(src, a, b)] = {'key': _key(src, a, b), 'ar': round(16 / 9, 4), 'samples': []}
+
+    def one(x):                                         # one picture (EK-016: several at once, the answers the same)
+        key, k, t, img = x
+        s = look(img, expression=k % EXPR_EVERY == 0)
+        s['f'] = round(t, 2)
+        return key, t, s, img.shape[1] / img.shape[0]
+
+    def pictures(src, a, b):
         for k, (t, img) in enumerate(frames(src, a, b)):
-            s = look(img, expression=k % EXPR_EVERY == 0)
-            s['f'] = round(t, 2)
-            got.append(s)
-            ar = img.shape[1] / img.shape[0]
-        have[_key(src, a, b)] = {'key': _key(src, a, b), 'ar': round(ar, 4), 'samples': got}
-        done += b - a
+            yield _key(src, a, b), k, t, img
+    streams = [(lambda p=p: pictures(*p[:3])) for p in todo]
+    for key, t, s, ar in hw.together(one, hw.ahead(streams)):
+        have[key]['samples'].append(s)
+        have[key]['ar'] = round(ar, 4)
+        done += 1 / SAMPLE_FPS
         if not quiet and time.time() - last > 30:
-            print(f'   your face and hands: {done / total:.0%}', flush=True)
+            print(f'   your face and hands: {min(1.0, done / total):.0%}', flush=True)
             last = time.time()
     keep = [have[_key(p[0], p[1], p[2])] for p in ps if _key(p[0], p[1], p[2]) in have]
     if todo or len(keep) != len(old.get('pieces') or []):
