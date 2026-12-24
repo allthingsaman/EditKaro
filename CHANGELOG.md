@@ -19,7 +19,25 @@
   - **His face in the middle, by itself** (built before, `center_face`) is now in the skills and the playbook.
   - Edits he has already seen keep their small pictures and their plain opening. **The way back:** settings
     `"face_share_rule": true`, `"corner_pictures": true`, `"teaser_look": "none"`. The look and the small GIF are fixes and
-    have no switch. Phase 2, the words (one thought said twice, times in his own recording, "aa"), comes next.
+    have no switch.
+- **Your review as defaults, phase 2: the words** (EK-019).
+  - **One thought, one line.** "Sometimes the similar word doesn't repeat, I completely change the whole sentence." `takes`
+    now also offers a thought said again in other words within a minute and a half: code guesses from the meaning, and the
+    take-decider helper reads the lines that stay once. They come as M groups (`takes <project> --by-meaning`); the last one
+    stays. Nothing goes by itself: a removal needs a reason, one take always stays, and the same words about two different
+    things both stay ("you are becoming too harsh on cuts"). On a copy of the last edit (24 minutes, 15 repeats found by hand): 6 were
+    offered before, 7 with code's guesses, 12 with the reading; 18 of the reader's 23 thoughts are cut in the final edit
+    too, 5 are still said twice in it (one marked "not sure"). The reading cost one helper about 3 and a half minutes and
+    59,000 tokens (its thinking included).
+    **The way back:** settings `"retakes_by_meaning": false`.
+  - **Times in his own recording.** The plan, its questions and every skill say "1:41 in your 3:13 video", a time he can play;
+    before, it was the cut's time. It also holds after `move` and with several recordings.
+  - **A question is asked once.** Every question of a video is written down with his answer
+    (`python run.py questions <project>`, `output/<project>/questions.json`); the plan's check refuses one he has already
+    seen, also when he passed over it.
+  - **"aa" is a word.** "Hanuman aa raha hai" keeps its "aa"; only one held for half a second or more, or "aaa", is a filler
+    sound.
+  - The last three are fixes and have no switch.
 - **The B-roll library gives its best, and only the right person** (EK-018). The owner: "your first priority should be find
   the same b-roll with better quality ... And if not, then you could use that from b-roll library". In his last edit the
   library covered 10 places, 8 of them with the wrong clip.

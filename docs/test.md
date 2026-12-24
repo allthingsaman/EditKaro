@@ -63,6 +63,19 @@ their look.
 - [ ] 👀 **No blocky GIF fills the screen.** When a small GIF was the judge's choice though a video was there, `--place` says so.
 - [ ] 🧪 **Ask for a small picture** once ("Beat 7: small, in the corner"): only that one is small.
 
+## EK-019, phase 2: your review as defaults, the words (your next video)
+
+How Claude tested it: 25 new tests on made-up Ramayan lines, the full test run, and the search for repeated thoughts on a copy
+of your last edit's recording (24 minutes; the edit itself was not touched): it offers 12 of the 15 repeats that were found
+by hand in that edit, and misses 3. No real edit was made with these rules yet.
+- [ ] 👀 **A thought you said twice in other words** is there once, the last one. `review.md` lists what went under "the same
+  thought said again in other words", with the reason.
+- [ ] 👀 **Nothing you meant is gone:** the same words about two different things are both still there. "Keep #12" brings a
+  line back; tell Claude which cut was too harsh.
+- [ ] 👀 **The plan's times** are the ones in the recording you gave: open it and play that second.
+- [ ] 👀 **No question comes twice,** also one you did not answer. `python run.py questions <project>` lists them all.
+- [ ] 👂 **"aa raha hai"** keeps its "aa".
+
 ## EK-018: the library gives its best (your next video)
 
 How Claude tested it: 40 new tests with made-up clips, and the dry run on copies of your library and your last plan: the old

@@ -1650,3 +1650,31 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   (https://support.google.com/youtube/answer/3046484).
 - **Decided:** a grade from what is measured already, no new model and no new download; strict names in code; the library's own
   titles searched before the internet.
+
+## A thought said again in other words (2026-12-24, EK-019 phase 2)
+
+- **A newer model for the meaning of a Hinglish sentence?** None found that is small and better. The one already installed
+  (indic-e5-small, 58 MB) was trained on Hindi, Hinglish in Roman letters and English
+  ([its page](https://huggingface.co/cidcodes/indic-e5-small)). A smaller one is only a base, not trained to compare sentences
+  ([InDIM-small](https://huggingface.co/CobuildX-AI/InDIM-small)). EmbeddingGemma 2 (October 2026, 271 million numbers) is several
+  times bigger ([Google](https://ai.google.dev/gemma/docs/embeddinggemma)) and gives no Hinglish result; it was **not**
+  downloaded or tested.
+- **No published bar** for "the same thought" was found, so it was measured on the owner's last long recording (24 minutes),
+  where 15 repeated thoughts had been found by hand:
+
+| Way | Found of the 15 |
+|---|---|
+| the model alone, its best 60 pairs | 5 |
+| the word groups `takes` had already | 6 |
+| ... and code's guesses (a short list: 7 offers) | 7 |
+| **... and one reading by a helper (23 offers)** | **12** |
+
+- **Are the other offers real?** The final cut of that edit, which the owner has seen, also says 18 of the 23 only once. The
+  other 5 are still said twice in it; the helper itself marked one as "not sure".
+- **The cost of the reading:** one helper, 3 minutes 24 seconds, about 59,000 tokens with its instructions and thinking (the
+  page itself is about 5,300).
+
+- **Why the model alone is not enough:** two sentences about the same subject are close in meaning too, and the subtle
+  repeats share no word. A reader sees at once that a thought came twice.
+- **Decided:** code's guesses with a high bar (few and nearly all real) and one reading of the lines that stay. Everything
+  stays an offer.
