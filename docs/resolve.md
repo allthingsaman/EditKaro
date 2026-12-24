@@ -273,13 +273,18 @@ written inside it, because Resolve may let scripts read no file. If it isn't in 
 2. Open the menu **Workspace → Scripts → EditKaro** (on any page). You don't need to make a project first.
 3. Wait a few seconds. The button (0.11.0):
    - **makes a project named after your video** (the project you had open is saved and left as it was). Clicking
-     again later opens that same project and adds new timelines next to the old ones; files already in it are not
-     brought in twice;
+     again later opens that same project and adds new timelines next to the old ones ("v1 my edit (2)"); files already in
+     it are not brought in twice. A project you named yourself counts too, in small or capital letters (EK-020).
+     `resolve` tells you beforehand which project it opens and what the new timelines are called;
    - builds **"v0 EditKaro - don't touch"**: the edit exactly as EditKaro made it, your "save point";
    - makes a copy, **"v1 my edit"**, and opens it. **Edit v1.** Before a big change, right-click your timeline in the
      media pool → Duplicate Timeline and name it v2: if you go too far, the older one is still there;
    - fills in the **Deliver page**: where your export goes (`output/<project>/final/`) and its name
-     (`<project>-final`), in the best format your Resolve can make (8.2).
+     (`<project>-final`), in the best format your Resolve can make (8.2). **Look at "Estimated File Size" there before you
+     export** (EK-020): `resolve` and the Console say how big the file should be. Much bigger means Resolve did not take the
+     quality. Set it there: Video, **Rate Control**: a variable or constant bitrate, then **Bitrate** (4K at 60: 68000 Kb/s,
+     or your own `"export_kbps"`). In versions before 21 it is Quality, "Restrict to". A script can't set it for sure: with an
+     NVIDIA card, Resolve 21 keeps those two boxes to itself and says nothing.
 4. In both timelines:
    - **V1 "You"**: your clips; the **punch-ins** are set in the Inspector (Zoom and Position), so you can change
      or remove any of them;

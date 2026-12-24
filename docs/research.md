@@ -1417,6 +1417,20 @@ better upload quality, bigger files), kept in his private `settings.local.json`.
 Resolve takes `VideoQuality` as a number and whether it makes it constant or variable; the button logs what Resolve
 says and he checks the Deliver page (`docs/test.md`, "Windows and Resolve fixes").
 
+**It is not taken (24 Dec 2026, EK-020 phase 2; Resolve 21.2.1, Windows, an NVIDIA card).** After the button, the Deliver page
+said "36.7 GB" for 16 minutes: about 300 Mb/s where 80 were asked. Resolve keeps each export's settings in its project
+folder (`Batch Renders/*.xml`). Read there: the old data rate (`h264_datarate`) is 0, and the NVIDIA encoder has a list of
+its own (`encoder_command_param_map`: rate control, bitrate, preset). Resolve's scripting notes of that version
+(27 Nov 2026) name no setting for it, and no way to read the quality back (`GetRenderSettings` is not in them).
+- **A preset file** with the right values could be loaded by a script (`ImportRenderPreset`, `LoadRenderPreset`), but its format
+  isn't written down anywhere, and a wrong one could change other settings without a word. Not done.
+- **So:** the button still asks, and then says plainly what to set and which file size to look for. `resolve` prints the same,
+  and `final` says so when an export has more than 1.5 times the rate asked for.
+
+**"Project 2" and "project 3" (the same day).** Resolve's project folder on Windows can't hold two names that differ only in
+capitals, and `LoadProject` wants the exact name. A project the owner had named with a capital letter could so be neither made
+nor opened. The button now looks through the list of projects for the name in any capitals.
+
 ## 30. The B-roll library's memory: SQLite (010, 16 Dec 2026)
 **The problem.** Everything the B-roll search learned lived in JSON files: `index.json` (771 sources, 652 KB, read
 whole and written whole on every change), a `map.json` next to each mapped source, the shots in `frames.json`. A

@@ -135,6 +135,42 @@ def resolve_running():
         return False
 
 
+def projects_folder():
+    """Where this computer's Resolve keeps its projects (its own local library: a folder with a Project.db per project)."""
+    if sys.platform.startswith('win'):
+        base = Path(os.environ.get('APPDATA') or Path.home() / 'AppData/Roaming') / 'Blackmagic Design/DaVinci Resolve/Support'
+    elif sys.platform == 'darwin':
+        base = Path.home() / 'Library/Application Support/Blackmagic Design/DaVinci Resolve'
+    else:
+        base = Path.home() / '.local/share/DaVinciResolve'
+    return base / 'Resolve Project Library' / 'Resolve Projects' / 'Users' / 'guest' / 'Projects'
+
+
+def in_resolve(name, folder=None):
+    """EK-020: (the project of this name as Resolve writes it, whatever its capitals; its timelines), or (None, []) when
+    there is none or it can't be read (a cloud or network library). Only looked at, never changed."""
+    import sqlite3
+    try:
+        d = next((p for p in Path(folder or projects_folder()).iterdir() if p.name.lower() == str(name).lower()), None)
+        if d is None:
+            return None, []
+        con = sqlite3.connect((d / 'Project.db').resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
+        try:
+            return d.name, [r[0] for r in con.execute('SELECT Name FROM Sm2Timeline') if r[0]]
+        finally:
+            con.close()
+    except (OSError, sqlite3.Error):
+        return None, []
+
+
+def next_names(timelines):
+    """The two timelines the button makes next to these: "... (2)" when the first are there, as the button counts."""
+    n = 1
+    while (BASE_TIMELINE if n == 1 else f'{BASE_TIMELINE} ({n})') in timelines:
+        n += 1
+    return (BASE_TIMELINE, WORK_TIMELINE) if n == 1 else (f'{BASE_TIMELINE} ({n})', f'{WORK_TIMELINE} ({n})')
+
+
 def launch_command(app):
     """How to start Resolve here: on Linux the desktop launcher (yours may start it on the NVIDIA card, as the
     owner's does), else the program itself, with NVIDIA's PRIME switch when an NVIDIA card is there."""
@@ -380,12 +416,18 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
     print(('-> DaVinci Resolve is starting.' if launch_it and not running else
            '-> DaVinci Resolve is already open.' if running else '-> Start DaVinci Resolve.')
           + ' Then: Workspace > Scripts > EditKaro (any page).')
-    print(f'   It makes the project "{plan["project"]}" with the timelines "{BASE_TIMELINE}" and "{WORK_TIMELINE}" '
-          '(edit v1; duplicate it before a big change), and sets the Deliver page to save in')
+    there, lines = in_resolve(plan['project'])           # EK-020: the names as they will be, not as the first time
+    base, work = next_names(lines)
+    print(f'   It ' + (f'opens your project "{there}"' if there else f'makes the project "{plan["project"]}"') +
+          f' {"and adds" if there else "with"} the timelines "{base}" and "{work}" '
+          f'(edit "{work}"; duplicate it before a big change), and sets the Deliver page to save in')
     print(f'   {d["dir"]} as {d["name"]}: an MP4 where your Resolve makes one, else {first_big["label"]} '
           f'({first_big["size"]}; {d["free"]}), which  python run.py final {pdir.name}  turns into the MP4.')
     if d.get('mp4_size'):
-        print(f'   The MP4 you export: {d["mp4_size"]} (the button sets that quality; settings "export_kbps").')
+        print(f'   The MP4 you export: {d["mp4_size"]} (settings "export_kbps"). Look at "Estimated File Size" on the Deliver '
+              'page before you export:')
+        print(f'   much more = this Resolve did not take the quality; set it there: Video > Rate Control: a bitrate one, '
+              f'Bitrate: {d["kbps"]} Kb/s.')
     if d.get('warning'):
         print(f'   ! {d["warning"]}')
     if running and script:

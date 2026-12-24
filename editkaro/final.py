@@ -288,6 +288,23 @@ def make_upload(pdir, export, info=None, quiet=False):
     return upload
 
 
+TOO_BIG = 1.5              # an export this many times over the rate asked for: Resolve did not take it (EK-020)
+
+
+def rate_line(info, size, asked):
+    """EK-020: one line when Resolve saved the MP4 much bigger than asked (settings "export_kbps"): its Deliver page did not take
+    the quality. '' when it did, when nothing was asked, or for the big in-between formats (`final` makes the MP4)."""
+    seconds = float(info.get('duration') or 0)
+    if asked <= 0 or seconds <= 0 or (info.get('codec') or '').lower() not in MP4_VIDEO:
+        return ''
+    kbps = size * 8 / 1000 / seconds
+    if kbps <= TOO_BIG * asked:
+        return ''
+    return (f'   ! your export has {kbps / 1000:.0f} Mb/s, {asked / 1000:g} were asked: Resolve did not take the quality, so the '
+            f'file is {kbps / asked:.1f} times as big (the picture is fine). Next time on the Deliver page: Video > Rate '
+            f'Control: a bitrate one, Bitrate: {asked} Kb/s')
+
+
 def finish(pdir, file=None, quiet=False):
     pdir = Path(pdir)
     project = load_json(pdir / 'project.json', {}) or {}
@@ -307,6 +324,12 @@ def finish(pdir, file=None, quiet=False):
     ok, info = ready(export)
     if not ok:
         die(f'{export} is {info}: wait until Resolve has finished, then run it again')
+    if not quiet:
+        from .handoff import export_kbps
+        ln = rate_line(info, export.stat().st_size,
+                       export_kbps(info.get('width') or 1920, info.get('height') or 1080, info.get('fps') or 30))
+        if ln:
+            print(ln)
     upload = make_upload(pdir, export, info, quiet=quiet)
     if not quiet:
         print('-> checking the finished video (loudness, peaks, black picture) ...', flush=True)

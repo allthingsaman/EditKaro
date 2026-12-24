@@ -414,6 +414,41 @@ class WindowsResolveFixes(unittest.TestCase):
                 self.assertEqual(dv['kbps'], 80000)
                 self.assertIn('Mb/s', dv['mp4_size'])
 
+    def _library(self, d, name, timelines):
+        import sqlite3
+        p = Path(d) / name
+        p.mkdir()
+        con = sqlite3.connect(p / 'Project.db')
+        con.execute('CREATE TABLE Sm2Timeline (Name TEXT)')
+        con.executemany('INSERT INTO Sm2Timeline VALUES (?)', [(t,) for t in timelines])
+        con.commit()
+        con.close()
+
+    def test_the_real_names_in_resolve(self):
+        """EK-020: `resolve` said "it makes the project ..." when it was there already."""
+        first = (handoff.BASE_TIMELINE, handoff.WORK_TIMELINE)
+        with tempfile.TemporaryDirectory() as d:
+            self._library(d, 'Lanka-Review', [*first, 'my own'])
+            (Path(d) / 'ayodhya').mkdir()                                       # a project without its file
+            self.assertEqual(handoff.in_resolve('lanka-review', d), ('Lanka-Review', [*first, 'my own']))
+            self.assertEqual(handoff.in_resolve('ayodhya', d), (None, []))
+            self.assertEqual(handoff.in_resolve('panchvati', d), (None, []))
+            self.assertEqual(handoff.in_resolve('x', Path(d) / 'nowhere'), (None, []))
+        self.assertEqual(handoff.next_names([]), first)
+        self.assertEqual(handoff.next_names([*first]), (f'{first[0]} (2)', f'{first[1]} (2)'))
+        self.assertEqual(handoff.next_names([*first, f'{first[0]} (2)']), (f'{first[0]} (3)', f'{first[1]} (3)'))
+
+    def test_an_export_much_bigger_than_asked(self):
+        from editkaro import final
+        info = {'duration': 100.0, 'codec': 'h264'}
+        self.assertEqual(final.rate_line(info, 1_000_000_000, 80000), '')        # 80 Mb/s, as asked
+        self.assertEqual(final.rate_line(info, 1_280_000_000, 80000), '')        # 102: the owner's own choice there
+        ln = final.rate_line(info, 3_750_000_000, 80000)                         # 300: Resolve did not take it
+        self.assertIn('300 Mb/s, 80 were asked', ln)
+        self.assertIn('Rate Control', ln)
+        self.assertEqual(final.rate_line(info, 3_750_000_000, 0), '')
+        self.assertEqual(final.rate_line({**info, 'codec': 'prores'}, 3_750_000_000, 80000), '')
+
     def test_the_button_asks_for_the_quality(self):
         text = (ROOT / 'editkaro' / 'resolve_build.lua').read_text(encoding='utf-8')
         self.assertIn('VideoQuality = kbps', text)

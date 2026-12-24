@@ -47,12 +47,20 @@ def pick_project(pm, plan):
     """0.11.0: the project named after the video: made the first time, opened again later; the open one if neither."""
     cur = pm.GetCurrentProject()
     want = plan.get('project')
-    if not want or (cur and cur.GetName() == want):
+
+    def same(name):                                         # EK-020: Windows: "Lanka" and "lanka" are one project
+        return str(name or '').lower() == str(want).lower()
+    if not want or (cur and same(cur.GetName())):
         return cur
     try:
         pm.SaveProject()                                    # the project you had open keeps your work
     except Exception:
         pass
+    for name in call(pm, 'GetProjectListInCurrentFolder') or []:
+        p = pm.LoadProject(name) if same(name) else None
+        if p:
+            say('opened your project "%s" (the new timelines go next to the old ones)' % name)
+            return p
     p = pm.CreateProject(want)
     if p:
         say('made the project "%s"' % want)
@@ -62,6 +70,8 @@ def pick_project(pm, plan):
         say('opened the project "%s" (made by an earlier click; the new timelines go next to the old ones)' % want)
         return p
     for n in range(2, 10):
+        if cur and cur.GetName() == '%s %d' % (want, n):
+            return cur                                      # (made by an earlier run for the same reason)
         p = pm.CreateProject('%s %d' % (want, n))
         if p:
             say('made the project "%s %d"' % (want, n))
@@ -131,12 +141,13 @@ def set_deliver(project, d):
             if any(n in key for n in want['codec']) and project.SetCurrentRenderFormatAndCodec(want['ext'], cname):
                 project.SetRenderSettings({'SelectAllFrames': True, 'TargetDir': d['dir'], 'CustomName': d['name']})
                 if (d.get('kbps') or 0) > 0 and not want.get('then_mp4'):      # 2.1.0: the MP4's quality
-                    try:
-                        ok = project.SetRenderSettings({'VideoQuality': int(d['kbps'])})
-                        say('Deliver page quality asked for: %s Kb/s%s' % (d['kbps'], '' if ok is not False else
-                                                                          ' (this Resolve did not accept it)'))
-                    except Exception as e:
-                        say('! could not set the quality (%s): set it on the Deliver page yourself' % e)
+                    call(project, 'SetRenderSettings', {'VideoQuality': int(d['kbps'])})
+                    got = call(project, 'GetRenderSettings') or {}         # (EK-020: version 21 has no way to read it back)
+                    if got.get('VideoQuality') == int(d['kbps']):
+                        say('Deliver page quality: %s Kb/s' % d['kbps'])
+                    else:
+                        say('! check the quality yourself on the Deliver page: Video > Rate Control: a variable or constant '
+                            'bitrate, Bitrate: %s Kb/s; "Estimated File Size": %s' % (d['kbps'], d.get('mp4_size') or '?'))
                 say('Deliver page set: %s (%s, %s), saved as %s in %s' % (want['label'], cdesc, want.get('size', ''),
                                                                           d['name'], d['dir']))
                 if want.get('then_mp4'):

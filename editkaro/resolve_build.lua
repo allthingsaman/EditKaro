@@ -25,10 +25,29 @@ local COLORS = {red = "Red", yellow = "Yellow", blue = "Blue", purple = "Purple"
 local LOG = string.gsub(POINTER, "resolve%-latest%.setting$", "resolve-build.log")
 local said = {}
 
+-- the log, for when the Console is shut: as plain text where this Resolve lets a script write (io), else Fusion's own
+-- file format, also with / slashes (EK-020: Resolve 21.2.1 on Windows wrote none of the later builds' logs)
+local function write_log()
+  if io and io.open then
+    local ok, done = pcall(function()
+      local f = io.open(LOG, "wb")
+      if not f then return false end
+      f:write(table.concat(said, "\n") .. "\n")
+      f:close()
+      return true
+    end)
+    if ok and done then return end
+  end
+  if bmd and bmd.writefile then
+    local ok, done = pcall(bmd.writefile, LOG, {said = said})
+    if not (ok and done ~= false) then pcall(bmd.writefile, (string.gsub(LOG, "\\", "/")), {said = said}) end
+  end
+end
+
 local function say(msg)
   print("[EditKaro] " .. msg)
   said[#said + 1] = ((os and os.date) and os.date("%H:%M:%S ") or "") .. msg
-  if bmd and bmd.writefile then pcall(bmd.writefile, LOG, {said = said}) end   -- the log, for when the Console is shut
+  write_log()
 end
 
 local function read_table(path)
@@ -92,12 +111,34 @@ local function load_plan(path)
 end
 
 -- 0.11.0: the project named after the video: made the first time, opened again later; the open one if neither works
+-- EK-020: the same name in other capitals is the same project. Windows says so too ("Lanka-Review" and
+-- "lanka-review" can't both be there), but Resolve opens a project only by its exact name: the button could neither
+-- make nor open it, and made "... 2" and "... 3" next to it
+local function same_name(a, b)
+  return a ~= nil and b ~= nil and string.lower(tostring(a)) == string.lower(tostring(b))
+end
+
 local function pick_project(pm, plan)
   local cur = pm:GetCurrentProject()
   local want = plan.project
   if not want then return cur end
-  if cur and cur:GetName() == want then return cur end
+  if cur and same_name(cur:GetName(), want) then
+    say('building in the open project "' .. tostring(cur:GetName()) .. '"')
+    return cur
+  end
   pcall(function() pm:SaveProject() end)                  -- the project you had open keeps your work
+  local ok, list = pcall(function() return pm:GetProjectListInCurrentFolder() end)
+  if ok and type(list) == "table" then
+    for _, name in pairs(list) do
+      if type(name) == "string" and same_name(name, want) then
+        local p = pm:LoadProject(name)
+        if p then
+          say('opened your project "' .. name .. '" (the new timelines go next to the old ones)')
+          return p
+        end
+      end
+    end
+  end
   local p = pm:CreateProject(want)
   if p then
     say('made the project "' .. want .. '"')
@@ -110,6 +151,7 @@ local function pick_project(pm, plan)
   end
   for n = 2, 9 do
     local name = string.format("%s %d", want, n)
+    if cur and same_name(cur:GetName(), name) then return cur end    -- (made by an earlier click for the same reason)
     p = pm:CreateProject(name)
     if p then
       say('made the project "' .. name .. '"')
@@ -158,21 +200,25 @@ local function folder_named(root, name)
 end
 
 -- 2.1.0: the MP4's quality (Kb/s) on the Deliver page, from settings "export_kbps" (0 = leave it to Resolve). Resolve's
--- scripting asks for a number in "VideoQuality" (0 = automatic); a version that refuses is logged, never a stop
+-- scripting asks for a number in "VideoQuality" (0 = automatic); a version that refuses is logged, never a stop.
+-- EK-020: with an NVIDIA card, version 21 keeps its own "Rate Control" and "Bitrate", which no script setting reaches, and
+-- it answers "done" all the same (the owner's export: 300 Mb/s where 80 were asked). A script can't read the quality back
+-- either (21.2.1 has no GetRenderSettings). So: ask, read back where it can, and else say what to set and how to see it
 local function set_quality(project, d, want)
   local kbps = tonumber(d.kbps) or 0
   if kbps <= 0 or want.then_mp4 then return end
-  local ok, res = pcall(function() return project:SetRenderSettings({VideoQuality = kbps}) end)
-  if not ok then
-    say("! could not set the quality (" .. tostring(res) .. "): set it on the Deliver page yourself")
-  elseif res == false then
-    say("! this Resolve did not accept a quality of " .. kbps .. " Kb/s: set it on the Deliver page yourself")
-  else
-    say("Deliver page quality asked for: " .. kbps .. " Kb/s " .. (d.mp4_size and ("(" .. d.mp4_size .. ")") or "") ..
-        " - check the Quality box on the Deliver page")
+  pcall(function() return project:SetRenderSettings({VideoQuality = kbps}) end)
+  local ok, got = pcall(function() return project:GetRenderSettings() end)
+  if ok and type(got) == "table" and tonumber(got.VideoQuality) == kbps then
+    say("Deliver page quality: " .. kbps .. " Kb/s" .. (d.mp4_size and (" (" .. d.mp4_size .. ")") or ""))
+    return
   end
-  local ok2, got = pcall(function() return project:GetRenderSettings() end)
-  if ok2 and type(got) == "table" and got.VideoQuality ~= nil then say("Resolve now says: quality " .. tostring(got.VideoQuality)) end
+  say("! CHECK THE QUALITY YOURSELF on the Deliver page: this Resolve lets no script set it for sure")
+  say("!   Video > Rate Control: a variable or constant bitrate, then Bitrate: " .. kbps .. " Kb/s (older versions: Quality "
+      .. "> Restrict to)")
+  if d.mp4_size then
+    say('!   "Estimated File Size" there should then be ' .. d.mp4_size .. "; much more = the bitrate is not set")
+  end
 end
 
 -- 0.11.0: the Deliver page saves where EditKaro looks for your export (python run.py final), in the best format this

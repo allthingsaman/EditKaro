@@ -193,7 +193,9 @@ fixed before his yes; after it, `qa` again only when his answers changed the edi
 - **Resolve:** that it is open (or how to open it), the one click (Workspace > Scripts > EditKaro), the two timelines
   (edit "v1 my edit"; duplicate it before a big change, like a save point), and the list `resolve` printed of what is
   left for him (each purple card with its time and what goes there);
-- **the export:** on the Deliver page the folder and name are already set: "Add to Render Queue", then "Render All".
+- **the export:** on the Deliver page the folder and name are already set. Tell him the file size `resolve` printed: "Estimated File
+  Size" there should be near it; much more = Video > Rate Control: a bitrate one, Bitrate: the number `resolve` printed
+  (EK-020). Then "Add to Render Queue", "Render All".
   On the free Resolve on Linux it saves a big file (no MP4): EditKaro makes the MP4 from it afterwards;
 - the files: `review.md`, the captions (`resolve/captions.srt`; in Resolve File > Import > Subtitle; for YouTube:
   Subtitles > Upload file), and a saved video only if he asked for one;

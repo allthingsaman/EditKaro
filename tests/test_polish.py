@@ -633,8 +633,11 @@ class FakeResolve:
                 fake.saved += 1
                 return True
 
-            def CreateProject(self, name):
-                if name in fake.projects:
+            def GetProjectListInCurrentFolder(self):
+                return list(fake.projects)
+
+            def CreateProject(self, name):                  # (as on Windows: other capitals are the same name)
+                if name.lower() in [p.lower() for p in fake.projects]:
                     return None
                 fake.projects.append(name)
                 fake.current = name
@@ -789,8 +792,13 @@ local project = {GetName = function() return current end,
                  SetRenderSettings = function(self, d) for k, v in pairs(d) do log.render[k] = v end return true end}
 local pm = {GetCurrentProject = function() return project end,
             SaveProject = function() log.saved = (log.saved or 0) + 1 return true end,
-            CreateProject = function(self, name)
-              if projects[name] then return nil end
+            GetProjectListInCurrentFolder = function()
+              local out = {}
+              for name in pairs(projects) do out[#out + 1] = name end
+              return out
+            end,
+            CreateProject = function(self, name)          -- (as on Windows: other capitals are the same name)
+              for have in pairs(projects) do if string.lower(have) == string.lower(name) then return nil end end
               projects[name] = true
               current = name
               log.made = name
@@ -1004,6 +1012,70 @@ class OneClickScript(unittest.TestCase):
                 self.assertEqual(lines['IMPORTED'], ['1'])                                  # one file, imported once
                 self.assertEqual(lines['DELIVER'][0], want)
                 self.assertEqual(lines['DELIVER'][1:], [str((d / 'final').resolve()), f'{d.name}-final', 'true'])
+
+    def test_a_project_you_named_yourself_in_other_capitals(self):
+        """EK-020: the owner's own project "Lanka-Review" was there; the button looked for the name in small letters,
+        could neither make it (Windows: the same name) nor open it (Resolve: another name), and made "... 2" and "... 3"."""
+        from editkaro import resolve_build
+        with tempfile.TemporaryDirectory() as d:
+            plan = self._plan(d)
+            fake = FakeResolve(projects=('Untitled Project', 'My-Video'))
+            for _ in range(2):
+                self.assertTrue(resolve_build.build(fake, plan))
+                self.assertEqual(fake.current, 'My-Video')
+            self.assertEqual(fake.projects, ['Untitled Project', 'My-Video'])     # no "my-video 2"
+            self.assertEqual(fake.tl['My-Video'][2:], ["v0 EditKaro - don't touch (2)", 'v1 my edit (2)'])
+            if not FUSCRIPT:
+                self.skipTest('no fuscript (DaVinci Resolve not installed here)')
+            import subprocess
+            d = Path(d)
+            with mock.patch('editkaro.common.CACHE', d):
+                (d / 'EditKaro.lua').write_text(export.lua_script(plan), encoding='utf-8')
+            (d / 'harness.lua').write_text(
+                LUA_FAKE_RESOLVE.replace('{COUNTED}', 'true').replace('{SCRIPT}', str(d / 'EditKaro.lua'))
+                .replace('rawset(_G, "EDITKARO_PLAN", [==[{PLAN}]==])', 'rawset(_G, "bmd", nil)')
+                .replace('{RUNS}', '2').replace('{FORMATS}', LUA_BOTH)
+                .replace('{["Test project"] = true}', '{["Test project"] = true, ["My-Video"] = true}'))
+            r = subprocess.run([FUSCRIPT, '-l', 'lua', str(d / 'harness.lua')], capture_output=True, text=True, timeout=60)
+        lines = {ln.split('\t')[0]: ln.split('\t')[1:] for ln in r.stdout.splitlines() if '\t' in ln}
+        self.assertEqual(lines['PROJECT'], ['nil', 'My-Video', 'My-Video'], r.stdout + r.stderr)
+        self.assertEqual(lines['TIMELINES'][0], "v0 EditKaro - don't touch|v0 EditKaro - don't touch (2)")
+        self.assertIn('opened your project "My-Video"', r.stdout)
+        self.assertIn('building in the open project "My-Video"', r.stdout)
+        # the quality: this Resolve can't be asked what it took, so it says what to look at
+        self.assertIn('CHECK THE QUALITY YOURSELF', r.stdout)
+        self.assertIn('Bitrate: 8000 Kb/s', r.stdout)
+        self.assertIn('"Estimated File Size" there should then be about 60.0 MB', r.stdout)
+
+    def test_a_resolve_that_says_which_quality_it_took(self):
+        from editkaro import resolve_build
+        with tempfile.TemporaryDirectory() as d:
+            plan, fake = self._plan(d), FakeResolve()
+            for answer, want in ((8000, 'Deliver page quality: 8000 Kb/s'), (0, 'check the quality yourself')):
+                proj = fake.pm.GetCurrentProject()
+                type(proj).GetRenderSettings = lambda self: {'VideoQuality': answer}
+                with mock.patch.object(resolve_build, 'say') as said:
+                    resolve_build.set_deliver(proj, plan['deliver'])
+                self.assertTrue(any(want in c.args[0] for c in said.call_args_list), said.call_args_list)
+
+    def test_the_log_is_written_the_way_this_resolve_can(self):
+        """EK-020: plain Lua's io where it is there; else Fusion's writer, with / slashes when the path is refused."""
+        import subprocess
+        if not FUSCRIPT:
+            self.skipTest('no fuscript (DaVinci Resolve not installed here)')
+        src = (ROOT / 'editkaro' / 'resolve_build.lua').read_text(encoding='utf-8')
+        body = src[src.index('local function write_log()'):src.index('local function read_table')]
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'io.lua').write_text(f'local LOG = [==[{d / "a.log"}]==]\nlocal said = {{}}\n{body}\nsay("one") say("two")', encoding='utf-8')
+            (d / 'no-io.lua').write_text(
+                'local LOG = [==[C:\\x\\b.log]==]\nlocal said = {}\nlocal io = nil\nlocal bmd = {writefile = function(p, t) '
+                'print("WROTE " .. p .. " " .. #t.said) if string.find(p, "\\\\") then return false end return true end}\n'
+                + body + '\nsay("one")', encoding='utf-8')
+            a, b = [subprocess.run([FUSCRIPT, '-l', 'lua', str(d / f)], capture_output=True, text=True, timeout=60) for f in ('io.lua', 'no-io.lua')]
+            text = (d / 'a.log').read_text(encoding='utf-8') if (d / 'a.log').exists() else a.stdout + a.stderr
+        self.assertEqual([ln.split(' ', 1)[1] for ln in text.splitlines()], ['one', 'two'])
+        self.assertIn('WROTE C:/x/b.log 1', b.stdout, b.stdout + b.stderr)
 
     def test_deliver_by_free_space(self):
         """The big export formats are offered only when they and the MP4 made from them fit; else the smallest, with
