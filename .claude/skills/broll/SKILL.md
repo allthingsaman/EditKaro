@@ -21,7 +21,9 @@ per sentence (the planner) and contact sheets (the judge).
   `python run.py look <project>` and read `look/sheet-*.jpg` (with `look/index.txt`) before planning, and tell the
   planner helpers to read them too.
 - **The film being reviewed:** `project.json` → `"film": {"title": "...", "year": 2026}`. If the transcript doesn't
-  make it clear, ask the owner once, then write it into project.json.
+  make it clear, ask the owner once (every question goes through `python run.py questions <project> --ask "..."`, with
+  `--line L63` when it is about a moment: it gives the time in his own recording and says when it was asked already),
+  then write it into project.json.
 - The style card (`styles/movie-review/style.json`): used when present; without it, built-in defaults (say so).
 - **A file YOU make for `mine/`** (a crop, a join of two clips): always write where it came from next to it, in
   `mine/P8.source.txt` (its link; a title when the library doesn't know the link), so `credits.md` stays right.

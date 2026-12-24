@@ -666,6 +666,48 @@ def part_zero(src):
     return float(src.get('offset', 0.0)) - float(src.get('in', 0.0))
 
 
+def own_clock(t):
+    """A time as a video player shows it: 1:41, 1:02:05 (never a tenth, never rounded up)."""
+    m, s = divmod(int(max(0.0, t) + 1e-3), 60)
+    h, m = divmod(m, 60)
+    return f'{h}:{m:02d}:{s:02d}' if h else f'{m}:{s:02d}'
+
+
+def _own_name(src):
+    return src.get('name') or Path(str(src.get('path') or '')).name
+
+
+def _own_length(src):
+    return own_clock(float(src.get('file_duration') or float(src.get('in', 0.0)) + float(src.get('duration', 0.0))))
+
+
+def own_files(sources):
+    """The names of his own recordings behind the parts (after `move` one file is many parts)."""
+    return list(dict.fromkeys(_own_name(s) for s in sources))
+
+
+def own_time(sources, t):
+    """EK-019: (the part, its file's own second) at second t of the recording."""
+    src = next((s for s in reversed(sources) if t >= float(s.get('offset', 0.0)) - 1e-6), sources[0])
+    return src, max(0.0, t - part_zero(src))
+
+
+def own_video(sources, src):
+    """A recording as the owner knows it, by its length: "your 3:13 video" (two of one length: the file's name too)."""
+    length = _own_length(src)
+    twin = {_own_name(s) for s in sources if _own_length(s) == length} != {_own_name(src)}
+    return f'your {length} video' + (f' ({_own_name(src)})' if twin else '')
+
+
+def own_where(sources, t):
+    """EK-019 (the owner: "ask with the time in my own recording"): second t of the recording as a time he can play in
+    the file he gave: "1:41 in your 3:13 video"."""
+    if not sources:
+        return own_clock(t)
+    src, at = own_time(sources, t)
+    return f'{own_clock(at)} in {own_video(sources, src)}'
+
+
 def fmt_ts(t):
     m, s = divmod(round(max(0.0, t), 1), 60)      # rounded first: 119.97 s is 2:00.0, never 1:60.0
     h, m = divmod(int(m), 60)

@@ -290,10 +290,10 @@ class Downstream(unittest.TestCase):
         self.assertNotIn('laughing', line)                                   # faces have no "where" for effects
         info = {3: {'a': 10.0}}
         with mock.patch('editkaro.gestures.found', return_value=MOMENTS), mock.patch.object(br, '_at', return_value='0:10'):
-            notes = br.effect_notes(None, {'effects': []}, info)
+            notes = br.effect_notes(Path('nowhere'), {'effects': []}, [], info)
             self.assertEqual(len(notes), 1)
             self.assertIn('hands: heart 0.6 s at L3 (0:10): an effect (hearts) there?', notes[0])
-            self.assertEqual(br.effect_notes(None, {'effects': [{'line': 'L3', 'what': 'hearts'}]}, info), [])
+            self.assertEqual(br.effect_notes(Path('nowhere'), {'effects': [{'line': 'L3', 'what': 'hearts'}]}, [], info), [])
 
     def test_the_reader_gets_a_picture_at_each_gesture(self):
         words = [{'w': 'a', 's': 0.0, 'e': 4.0}, {'w': 'b', 's': 9.0, 'e': 12.0}]

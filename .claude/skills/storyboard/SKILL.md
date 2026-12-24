@@ -39,7 +39,8 @@ for a 30-minute video). Follow `data/editing-playbook.md` ("Opening, middle, end
 ```
 python run.py storyboard <project> --check      # until no PROBLEM
 ```
-Then ask the owner **two questions in one AskUserQuestion call** (direction; opening), your recommendation first, each
+Then ask the owner **two questions in one AskUserQuestion call** (direction; opening; each through `python run.py
+questions <project> --ask` first: a question is asked once per video), your recommendation first, each
 option's `what` as its description (quote the cold open's words). With the answer:
 ```
 python run.py storyboard <project> --pick D1 O2

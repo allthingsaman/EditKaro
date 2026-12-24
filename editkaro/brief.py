@@ -22,7 +22,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from .common import die, load_json, project_dir, save_json
+from .common import die, load_json, own_clock, own_files, own_time, own_video, own_where, project_dir, save_json
+from . import questions
 from .teaser import plan_line
 
 MOODS = ('funny', 'playful', 'serious', 'emotional', 'informative', 'inspiring', 'angry', 'calm', 'hype')
@@ -34,7 +35,7 @@ LIMITS = {'understood': 260, 'direction': 170, 'opening': 130, 'how': 160, 'effe
           'reference': 200}
 MAX_EFFECTS = 4
 SHOWN_SOURCES = 6                 # more are kept for the planners, and named in one line
-MAX_MESSAGE = 2200
+MAX_MESSAGE = 2500                # 2200 before EK-019: "in your 18:11 video" at every question
 # words an editor uses that a creator shouldn't have to learn (the plan is in plain words)
 JARGON = ('density', 'visual language', 'narrative', 'hierarchy', 'cadence', 'a-roll', 'j-cut', 'l-cut', 'montage',
           'b-roll ratio', 'cutaway', 'insert shot', 'coverage')
@@ -153,18 +154,31 @@ def check(pdir, brief=None, quiet=False):
         problems.append('"reference" is missing: he gave a reference clip (python run.py refclip '
                         f'{Path(pdir).name}): say in a sentence what this edit copies from it')
     short(brief.get('reference'), LIMITS['reference'], '"reference"')
+    if not (brief.get('approved') and brief.get('approved_sig') == sig(brief)):      # EK-019: a question is asked once
+        for text, t in _questions(brief, words, info):
+            old = questions.find(pdir, text, t)
+            if old and old.get('replied'):
+                problems.append(f'"{text}": {questions.asked_line(old)} (take it out of the plan)')
     look = plan_line(pdir, brief.get('opening'))
-    if not problems and len(message(brief, words, info, look)) > MAX_MESSAGE:
-        problems.append(f'the plan is {len(message(brief, words, info, look))} letters: at most {MAX_MESSAGE} (about 15 lines), '
+    size = 0 if problems else len(message(brief, words, info, look, _sources(pdir)))
+    if size > MAX_MESSAGE:
+        problems.append(f'the plan is {size} letters: at most {MAX_MESSAGE} (about 15 lines), '
                         'please: fewer, shorter points')
     if not quiet:
         for p in problems:
             print(f'PROBLEM {p}')
-        for n in effect_notes(pdir, brief, info):
+        for n in effect_notes(pdir, brief, words, info):
             print(f'NOTE {n}')
         for n in hook_end_warnings(brief, words, info):
             print(f'WARN {n}')
     return brief, problems, words, info
+
+
+def _questions(brief, words, info):
+    """What the plan asks him: [(the question, its second in the recording or None)]."""
+    return ([(str(u['question']), words[info[_num(u.get('line'))][0]]['s']) for u in brief.get('unsure') or []
+             if u.get('question') and _num(u.get('line')) in info]
+            + [(str(q['q']), None) for q in brief.get('questions') or [] if q.get('q')])
 
 
 def _bad_end(words, info, n, k=None):
@@ -213,27 +227,36 @@ def hook_end_warnings(brief, words, info):
     return out
 
 
-def effect_notes(pdir, brief, info):
+def effect_notes(pdir, brief, words, info):
     """1.6.0: a heart with his hands, a hand on his chest that code saw and the plan has no effect for: offered (a
     NOTE, never a problem: the reader and the owner decide)."""
     from .gestures import EFFECT_FOR, found, label
     planned = {_num(e.get('line')) for e in brief.get('effects') or []}
-    out = []
+    out, sources = [], _sources(pdir)
     for m in found(pdir):
         if m['kind'] in EFFECT_FOR and not planned & set(m.get('lines') or []):
             line = f"L{m['line']}"
-            out.append(f"code saw {label(m)} at {line} ({_at(info, line)}): an effect ({EFFECT_FOR[m['kind']]}) "
+            out.append(f"code saw {label(m)} at {line} ({_at(words, info, line, sources)}): an effect ({EFFECT_FOR[m['kind']]}) "
                        "there? The plan has none")
     return out
 
 
-def _at(info, line_id):
-    """A line's clean time as the owner reads it: 1:05 (no tenths)."""
+def _sources(pdir):
+    return (load_json(Path(pdir) / 'project.json', {}) or {}).get('sources') or []
+
+
+def _at(words, info, line_id, sources=(), full=False):
+    """EK-019: where a line is in the owner's own recording (never the cut's time, which he can't play): 1:05, and with
+    more than one recording, or `full` (a question), "1:05 in your 3:13 video"."""
     n = _num(line_id)
     if n not in info:
         return '?'
-    t = int(info[n][2])
-    return f'{t // 60}:{t % 60:02d}'
+    t = words[info[n][0]]['s']
+    if not sources:
+        return own_clock(t)
+    if full or len(own_files(sources)) > 1:
+        return own_where(sources, t)
+    return own_clock(own_time(sources, t)[1])
 
 
 def _quote(words, info, line_id, n_words=7, say=None):
@@ -248,8 +271,14 @@ def _quote(words, info, line_id, n_words=7, say=None):
     return '"' + ' '.join(ws) + (' ...' if k1 - k0 + 1 > n_words else '') + '"'
 
 
-def message(brief, words, info, look=''):
-    """The plan as the owner reads it: about 15 lines, Markdown. look: the line about a cold open's look (teaser.plan_line)."""
+def message(brief, words, info, look='', sources=()):
+    """The plan as the owner reads it: about 15 lines, Markdown. look: the line about a cold open's look (teaser.plan_line).
+    sources: his recordings: every time is a time in them (EK-019)."""
+    short_times = []
+
+    def at(line, full=False):
+        short_times.extend([] if full else [line])
+        return _at(words, info, line, sources, full)
     d = brief.get('direction') or {}
     o = brief.get('opening') or {}
     L = [f"**What I understood:** {brief['understood'].strip()}", '', '**How I\'ll edit it:**']
@@ -257,16 +286,16 @@ def message(brief, words, info, look=''):
         from .storyboard import hook_parts, hook_span
         parts = hook_parts(o)
         if len(parts) == 1:
-            L.append(f"- Opening: {o.get('what')} ({_quote(words, info, parts[0].get('from'))}, from {_at(info, parts[0].get('from'))})")
+            L.append(f"- Opening: {o.get('what')} ({_quote(words, info, parts[0].get('from'))}, from {at(parts[0].get('from'))})")
         else:                                           # several hook lines: how long together, then each, in order
             spans = [hook_span(p, info, words) for p in parts if _num(p.get('from')) in info]
             secs = sum(s[3] - s[2] for s in spans if s)
             L.append(f"- Opening: {o.get('what')} ({len(parts)} lines, about {secs:.0f} s, then the beep):")
-            L += [f"  {k}. {_quote(words, info, p.get('from'), say=p.get('say'))} ({_at(info, p.get('from'))})"
+            L += [f"  {k}. {_quote(words, info, p.get('from'), say=p.get('say'))} ({at(p.get('from'))})"
                   for k, p in enumerate(parts, 1)]
         L += [look] if look else []
     elif o.get('kind') == 'start_at':
-        L.append(f"- Opening: {o.get('what')} (from {_at(info, o.get('line'))})")
+        L.append(f"- Opening: {o.get('what')} (from {at(o.get('line'))})")
     else:
         L.append(f"- Opening: {o.get('what') or 'as you recorded it'}")
     L.append(f"- {d.get('name')}: {d.get('what')}")
@@ -277,7 +306,7 @@ def message(brief, words, info, look=''):
         L.append(f"- From your reference clip: {brief['reference'].strip()}")
     fx = brief.get('effects') or []
     if fx:
-        L.append('- Effects: ' + '; '.join(f"{e['what']} at {_at(info, e['line'])}" + (f" ({e['why']})" if e.get('why') else '')
+        L.append('- Effects: ' + '; '.join(f"{e['what']} at {at(e['line'])}" + (f" ({e['why']})" if e.get('why') else '')
                                           for e in fx))
     src = brief.get('sources') or []
     if src:
@@ -286,8 +315,10 @@ def message(brief, words, info, look=''):
             L.append('- and ' + ', '.join(s['who'] for s in src[SHOWN_SOURCES:]) + ' (the same way)')
     un = brief.get('unsure') or []
     if un:
-        L += ['', "**I'm not sure about:**"] + [f"- {_at(info, u['line'])} {_quote(words, info, u['line'])}: {u['question']}"
+        L += ['', "**I'm not sure about:**"] + [f"- {at(u['line'], full=True)} {_quote(words, info, u['line'])}: {u['question']}"
                                                   for u in un]
+    if short_times and len(own_files(sources)) == 1:
+        L += ['', f'(The times are in {own_video(sources, sources[0])}.)']
     return '\n'.join(L)
 
 
@@ -374,20 +405,32 @@ def main():
         raise SystemExit(1)
     if a.approve:
         apply(pdir, brief, words, info, a.note)
+        for text, t in _questions(brief, words, info):   # also when the plan was shown without --check before it
+            questions.note(pdir, text, t, 'plan')
+        done = questions.reply(pdir, a.note)
+        if done:
+            print(f"-> his answer is kept with {', '.join(done)}: never ask that again")
         print(f"-> approved: direction \"{brief['direction']['name']}\", opening: {brief['opening'].get('what')}")
         print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish')
         return
-    text = message(brief, words, info, plan_line(pdir, brief.get('opening')))
+    text = message(brief, words, info, plan_line(pdir, brief.get('opening')), _sources(pdir))
     (pdir / 'read').mkdir(exist_ok=True)
     (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
     print(text)
+    for q, t in _questions(brief, words, info):          # EK-019: written down, so none is asked a second time
+        questions.note(pdir, q, t, 'plan')
     print('\n-> the plan is fine. Show it to the owner as it is, then ask "Does this plan look right?" '
           '(Yes, start editing / Change something)' + (f" and the {len(brief.get('questions') or [])} question(s) in "
                                                        'brief.json' if brief.get('questions') else '') + '.')
+    if _questions(brief, words, info):
+        print(f'   When he wants a change, first:  python run.py questions {pdir.name} --reply "<his words>"  (his yes: '
+              '--approve --note keeps them). A question he has seen is not asked again, also when he passed over it.')
     if brief.get('approved') and brief.get('approved_sig') != sig(brief):
         print('   (it changed after his yes: tell him what changed and ask again)')
     from .screentext import ask_line                     # 2.0.0: once, then kept
-    if ask_line(pdir):
+    lang = 'Which language for the words on screen (pop-ups and graphics)?'
+    if ask_line(pdir) and not (questions.find(pdir, lang) or {}).get('replied'):
+        questions.note(pdir, lang, None, 'plan')
         print(ask_line(pdir))
 
 

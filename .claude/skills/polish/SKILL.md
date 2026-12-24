@@ -20,7 +20,7 @@ files). Claude never watches video: it reads `polish/polish-input.txt` (one line
   folder lacks gets EditKaro's simple built-in sound; `python run.py sounds` shows the folder and each mood's count).
 - **The brand (1.0.0)**: which logo, outro and fonts this video gets. `python run.py brand <project>` says it and why.
   With several brands (one folder per channel, as ClipKaro keeps them) and none chosen, the video gets **no** logo or
-  outro, never a guessed one: ask the owner once which channel it is for, then `python run.py brand <project> <name>`.
+  outro, never a guessed one: ask the owner once (`python run.py questions <project> --ask "..."`) which channel it is for, then `python run.py brand <project> <name>`.
   His usual one can go in `settings.local.json` `"brand"` (private, wins over settings.json). The brand also goes to
   PostKaro with the post kit, so it posts to the matching accounts.
 - **The colours (2.0.0)**: the pop-ups are drawn in the brand's colours (`colours.json` in its folder: background,

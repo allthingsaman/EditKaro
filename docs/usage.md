@@ -636,6 +636,7 @@ python run.py brief <project> --approve --note "theek hai, start karo"   # your 
 python run.py brief <project> --status         # no plan / written / approved / changed after your yes
 python run.py brief <project> --screen-text hinglish   # 2.0.0: your words on screen: english / hinglish / hindi (kept
                                                        # for every video; --this-video for this one only)
+python run.py questions <project>              # every question asked about this video, with your answers
 ```
 **read** looks at your own recording: one picture of you for every line you say (your face and hands, cropped from
 the frame, at the line's loudest word; a long line one more every 5 s; a laugh its own; one every 20 s where no line
@@ -664,6 +665,11 @@ before the B-roll search, the downloads and the polish (the expensive part). You
 opening (as `storyboard --pick` did) and keeps your words; the B-roll planner and polish then read **THE PLAN** and each
 line's `{mark}` first. A plan changed after your yes counts again only after a new yes. Settings `"plan_first": false`
 (or "no plan, just edit"): the directions and openings below, as before.
+**The times are the ones in your own recording** (EK-019): "1:41 in your 3:13 video", so you can open the file you gave
+and play that second (before, it was the time in the cut, which you could not play).
+**questions**: a question is asked once per video. Each one is written down in `output/<project>/questions.json` with
+your answer; the plan and every skill look there first. A question you passed over is not asked again either: Claude
+decides, and says what it chose. `python run.py questions <project>` lists them.
 
 ### refclip: a moment of another video to copy from (2.0.0)
 ```

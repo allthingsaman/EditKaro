@@ -63,7 +63,10 @@ It prints the number of groups and the size of `takes.txt` in tokens.
 **A part recorded again (1.1.0).** With several files, the top of `takes.txt` may say `[AFTER THE GOODBYE]` (a new
 file recorded after his goodbye line) or `[RECORDED AGAIN?]` (a later file says earlier lines again). That is usually
 a passage he re-recorded to replace an old one. Read the new file's lines and the old passage, find by meaning where it
-belongs (it may be reworded, so similar words alone can mislead), and ask him in one line if unsure. Then, **before
+belongs (it may be reworded, so similar words alone can mislead), and ask him in one line if unsure (every question
+goes through `python3 run.py questions <project> --ask "..." --line L104`: it gives the time in his own recording, "1:41
+in your 3:13 video", and says when it was asked already; his reply: `--reply "<his words>"`; passed over = decide
+yourself). Then, **before
 writing cut.json**, move the new lines right after the old ones: `python3 run.py move <project> L104-L118 --after L25`
 (or `--before L20` for a new opening line; `--list` shows the order; `--undo` puts it back). The recording is cut in
 the pauses, nothing is transcribed again and `takes` runs again, so the old and new takes now sit side by side as
@@ -73,7 +76,7 @@ last take wins, but an old line said only there stays (never lose what he said).
 **The names, right after `takes` (2.1.0; settings `"names_check": "start"`, the default; `"end"` = only the check in
 step 4).** Run `python3 run.py captions <project> --names` (no cut needed): every name and number with its times,
 grouped. Read it like a viewer; if something is written wrong (a name's spelling or capital, a number as digits), ask
-him once, in one line with the list: "Any of these written wrong?", then fix each with `python3 run.py fixword <project>
+him once (`questions --ask`, as above), in one line with the list: "Any of these written wrong?", then fix each with `python3 run.py fixword <project>
 "wrong" "right" --at <second>` before the plans exist, so nothing built later points at a word that changes. Nothing
 wrong or unsure of a name: leave it and say so; ask nothing if the list is clean. Step 4's check stays (it then finds
 little). `broll --check` also NOTEs a person or character with no picture planned.
@@ -172,7 +175,8 @@ fixed before his yes; after it, `qa` again only when his answers changed the edi
 
 ## 5. Report to the owner (short, plain words)
 - raw length -> clean length, and what was removed (counts by kind), from the top of `review.md`;
-- the **unsure** items (yellow markers) and the "please check by watching" list, with the edit's times;
+- the **unsure** items (yellow markers) and the "please check by watching" list, with the edit's times (he looks
+  at them in Resolve); a question about one goes through `questions --ask --line` (the time in his own recording), once;
 - **Resolve:** that it is open (or how to open it), the one click (Workspace > Scripts > EditKaro), the two timelines
   (edit "v1 my edit"; duplicate it before a big change, like a save point), and the list `resolve` printed of what is
   left for him (each purple card with its time and what goes there);

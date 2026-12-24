@@ -34,6 +34,14 @@ the wrap-up its lines become vision tasks (the studio skill's learning round). *
 (a crash with no way around): ask him in one line, "EditKaro has a bug here: fix it now (about N minutes) or go around
 it?", and do what he says (a fix now gets its own test and commit, and a line in `later.md` saying it was fixed).
 
+**A question is asked once, with the time in his own recording (EK-019, all the way through, in every skill):** before
+you ask him anything, `python run.py questions <project>` (what was asked in this video, his answers). A new one goes
+through it: `questions <project> --ask "sarcasm or praise?" --line L63 --stage plan` prints how to ask it ("At 1:41 in
+your 3:13 video ("wah, kya VFX hai"): sarcasm or praise?": he can play that; the cut's or the edit's time he can't), or
+`ALREADY ASKED` with his words: then don't ask. When he replies: `questions <project> --reply "<his words>"`. A question
+he passed over is done too: decide yourself, say in one line what you chose. (`brief --check` writes the plan's
+questions down by itself and `brief --approve --note` keeps his answer.)
+
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
 `output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:
@@ -147,7 +155,8 @@ room) and read `colours/choices.png`. With several brands and none named for thi
 words on screen (pop-ups and graphics)?" (**English** / **Hinglish in Roman letters** / **Hindi in Devanagari
 letters**, the one it recommends first) to the same call. His answer: `brief <project> --screen-text
 english|hinglish|hindi` (kept in settings.local.json: never asked again). No answer: the guess from the recording,
-asked again next time.
+asked
+again with his next video, never twice in this one.
 Show the printed message **as it is**, then ask in ONE AskUserQuestion call: "Does this plan look right?" (**Yes, start
 editing** (Recommended) / **Change something**: he types what) plus `questions`, if any, plus (when asked for above)
 "Your colours for the text and graphics?" (**From your logo** / **From your room** / **EditKaro's own (yellow)**, each
@@ -155,12 +164,13 @@ with its codes, and the picture's full path so he can open it) and the words' la
 call: the plan, the colours, the language, then `questions` (decide the rest yourself and say it in `unsure`). His
 colours answer: `colours <project> --pick
 logo|room|editkaro` (after `brand <project> <name>` when he named the channel): kept for the brand, never asked again
-for it. No answer: EditKaro's own, asked again next time. His plan answer:
+for it. No answer: EditKaro's own, asked again with his next video. The colours, the channel and any other question that
+is not in brief.json go through `questions --ask` first (above). His plan answer:
 
 | He says | You do |
 |---|---|
 | "yes", "yes, start", "theek hai, start karo", "you decide" | `python run.py brief <project> --approve --note "<his words>"`, then `python run.py cut <project>` (the opening is part of the cut) |
-| "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips", "use this for Sita: https://..." | change brief.json (and `references`), `brief --check`; a small change: say in one line what changed, then `--approve --note "<his words>"`; a big one (another mood or opening): show the plan again and ask again |
+| "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips", "use this for Sita: https://..." | `questions <project> --reply "<his words>"`, then change brief.json (and `references`; an `unsure` or a question he has now seen comes out: `--check` refuses it), `brief --check`; a small change: say in one line what changed, then `--approve --note "<his words>"`; a big one (another mood or opening): show the plan again and ask again |
 | "always do this" | offer it for his preferences (`CLAUDE.local.md`), in his words |
 
 Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
@@ -284,7 +294,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    qa <project>`, `qa <project> --listen` once (a heavy job: alone), and the caption check (`captions <project>`,
    `fixword`, then `export` again). A FAIL is fixed before the storyboard (it says how; then `broll --place` /
    `polish --build` if B-roll or polish changed, and `qa` again), so his yes is for an edit that already passed. qa's
-   "check" lines and anything still unsure go in the message that sends the page (one line each, with the edit's time).
+   "check" lines go in the message that sends the page (one line each, with their beat); anything you still have to ask
+   him goes there too, once, through `questions --ask --line` (the time in his own recording).
 5. **The final storyboard:** the `storyboard` skill, sections 2-3 (`storyboard <project>`, then `storyboard
    <project> --open` in the background, as in 3b; "approved", "Beat 7: no zoom", "just open it"). In your message,
    name the critic's score and its list in a line or two (how many, the serious ones); under 9.5, say so plainly and

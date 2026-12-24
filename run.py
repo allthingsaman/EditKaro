@@ -10,6 +10,7 @@
     python run.py read <project>               a full edit: pictures of you line by line, for the reader (1.3.0; --check)
     python run.py gestures <project>           your face and hands: what code saw you do (1.6.0; read runs it)
     python run.py brief <project> --check      the plan you approve before a full edit (1.3.0; --approve)
+    python run.py questions <project>          the questions asked about this video, each once, with your answers (EK-019)
     python run.py refclip <project> <link> --from 0:45 --to 1:20 --notes "..."   a moment to copy from (2.0.0)
     python run.py style <niche> --add <channel>   the style card: how your favourite channels edit (Phase 2)
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
@@ -87,6 +88,7 @@ COMMANDS = {
     'read': 'editkaro.reader',
     'gestures': 'editkaro.gestures',
     'brief': 'editkaro.brief',
+    'questions': 'editkaro.questions',  # EK-019
     'refclip': 'editkaro.refclip',  # 2.0.0
     'critic': 'editkaro.critic',
     'look': 'editkaro.look',
@@ -102,7 +104,7 @@ COMMANDS = {
 }
 # commands that share one module get their own name as the first argument
 SUBCOMMAND = {'keep', 'remove'}
-NOT_TIMED = {'timing', 'gpu', 'test'}       # they are no step of an edit
+NOT_TIMED = {'timing', 'gpu', 'test', 'questions'}       # they are no step of an edit
 
 
 def with_nvidia_libs(env):
