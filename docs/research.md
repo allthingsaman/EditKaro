@@ -1731,3 +1731,20 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   download needs the network, not the card, so the next one runs meanwhile. Tested with
   made-up downloads only: the real check (24 December) met a YouTube that wanted a login, so the time saved is still to be
   measured on the next real search.
+
+## Putting a talk in order by topic (2026-12-24, EK-021)
+
+- **How editors do it:** a "paper edit": the transcript is read, the good lines are sorted by subject, and the story is laid out on
+  paper before anything is cut ([one editor's way](https://blog.frame.io/2023/10/16/premiere-pro-text-based-editing/),
+  [a guide with a template](https://rev.com/blog/how-to-edit-videos-using-transcription)). Our offer is that paper: a short list first, the
+  cut after his yes.
+- **Who names the topics, a small model or a reader?** Grouping sentences by closeness in meaning is a good cheap baseline, and big
+  language models do better on spoken text, with mistakes left
+  ([a comparison](https://www.mdpi.com/2076-3417/15/19/10849), [grouping by meaning](https://arxiv.org/abs/2407.12028)). Nothing was
+  found on moving a later thought back to its topic. Our own test for "the same thought" (above) says the same: the small model alone
+  found 5 of 15. So the reader, which reads every line anyway, names the topics; code does the rest.
+- **Tested on the last long recording** (24 minutes, three later parts, ordered by hand on 22 December): one helper, 2 minutes 16
+  seconds, about 56,000 tokens with its instructions. Its order agrees 95.5 % with the one made by hand (two lines picked at random play in the
+  same order in both; the recorded order: 92.2 %). It brought the same later thoughts to their topics and put the parts recorded after
+  the goodbye in nearly the same places. What it needed: to be asked for the playing order too, or the film's ending came in the middle.
+- **The decisions go along:** the edit's 74 take decisions and 43 other cuts moved with 23 pieces: the same 3,540 words stayed.

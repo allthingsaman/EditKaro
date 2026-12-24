@@ -97,6 +97,10 @@ They are big: Claude tells you the size and your free space and asks first:
   search, the downloads) starts before your yes. Don't want the plan? Say **"no plan, just edit"**: then two quick
   choices, the **direction** and the **opening** (as recorded, a stronger first line, or a **cold open**: a strong line
   from later plays first).
+- **Story order** (only when you ask): you talked about topic 1, then 2, then 1 again, or recorded the video in several parts?
+  Say **"put it in story order"** with your request. The plan then shows, in a few lines, which topic plays when and which later
+  thoughts join it, and can open with 3 to 6 short lines like a trailer. After your yes the video plays in that order, with every
+  line you kept. **"Use the recorded order"** puts it back. Nobody asked? Then your order is never touched.
 - **Your hands and face** (1.6.0): while it looks at you, code also watches your hands and face, 10 times a second:
   a heart you make with both hands (even a quick one), fists crossed on your chest, a thumbs up, a hand resting on your
   heart, a hand on your face, a laugh, a big smile. The plan offers an effect where you made a heart or put a hand on

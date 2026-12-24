@@ -73,6 +73,14 @@ the pauses, nothing is transcribed again and `takes` runs again, so the old and 
 retakes. Line numbers change: read `takes.txt` again. Decide line by line as a critic: the owner's rule is that the
 last take wins, but an old line said only there stays (never lose what he said).
 
+**Story order (EK-021): only when he asks** ("put it in a better order", "arrange it by topic", "story order"; settings `"arrange":
+true` = offer it every time). Never offer or do it by yourself. After the clean cut (step 3): `python3 run.py arrange <project>`: it names
+the text for one `editkaro-video-reader` helper ("Topics only. Input: ..."), then prints his list. Look at the `CHECK` lines first (a line
+that says "as I said before" or "one more thing" where it no longer fits: take those words out in cut.json, or change arrange.json's
+`"order"`), run it again, and show him the list as it is. His yes: `arrange <project> --approve --note "<his words>"` (the cut is made
+again by itself; line numbers change; a `LOOK` line names a thought now said twice close together). "Recorded order": `arrange
+<project> --undo`. A passage recorded again to replace an old one is still `move`, before the takes are decided.
+
 **The same thought in other words (EK-019, the owner: "sometimes the similar word doesn't repeat, I completely change the
 whole sentence").** `takes` compares words; for these it ends with "to read once ...: takes-meaning/read-01.txt". After any
 `move`, once per video:

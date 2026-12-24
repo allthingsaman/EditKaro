@@ -791,3 +791,11 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **The list:** `python run.py gpu`. Does it name your card, and are the reasons in the last column clear?
 - [ ] 🧪 **Your next edit:** when it is done, ask "where did the time go?" (`python run.py timing <project>`). Do the minutes match
   what you remember? This table is what the next phases (more on the card, steps side by side) are measured against.
+
+## Story order (EK-021)
+- [x] ✅ **On a copy of a real 24-minute recording in four parts:** the offer came close to the order made by hand; after the yes every kept word was
+  still there; `--undo` gave back exactly the same clips.
+- [ ] 🧪 **On your next video recorded in parts:** say "put it in story order" with your request. Is the list in the plan short and clear? Would you
+  have chosen the same order?
+- [ ] 👀 **The joins, by ear:** after your yes, listen to the places where a later thought starts. Does the voice jump (another day, another room)?
+- [ ] 👀 **A video you did not ask it for** keeps your order.

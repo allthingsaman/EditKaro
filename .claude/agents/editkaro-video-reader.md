@@ -97,6 +97,36 @@ counting on fingers: those come from your eyes on the pictures, as before.
   scene, a name the transcript may have wrong, an actor when it's unclear which one. Never ask what you can decide.
 - **notes**: anything else the editor should know (a long tangent, a part that drags, a mistake left in that he
   calls intentional, an instruction he said while recording).
+- **topics**: only when the input asks for them (below).
+
+## Topics: only when asked
+Only when the input has a `STORY ORDER` line, or is `read/topics-input.txt` ("TOPICS ONLY": text, no sheets, no marks; write
+nothing but the topics and the story). He wants his video put in order by topic; you say what the topics are, code makes the order, he
+says yes to it. Never write topics when nobody asked.
+```json
+"topics": [
+  {"name": "The film in short", "lines": ["L1-L9"], "role": "start"},
+  {"name": "Hanuman", "lines": ["L10-L24", "L61-L66"], "strength": 3, "best": {"line": "L20", "say": "yeh scene akela hi paisa vasool hai"},
+   "late": [{"lines": "L61-L66", "after": "L24", "why": "comes back to Hanuman's voice after the songs"}]},
+  {"name": "The verdict", "lines": ["L70-L74"], "role": "end"}],
+"story": ["The film in short", "Hanuman", "The verdict"]
+```
+- Every line of the input is in exactly one topic; the topics in the order he first talks about them. **5-12 topics** for a
+  10-20 minute video: what a viewer would call a chapter ("The war", "The songs"), not every example in it.
+- A topic is what he is talking **about**, not a word he uses: an example from Hanuman's scene inside "The VFX" is VFX.
+- `late`: lines about a topic he had left already (he came back to it, or recorded them later in another file). `after`:
+  the line they add to (the end of the point they continue; leave it out when they simply come last in the topic). A short
+  comparison or a call-back that only works where he said it is **not** late: leave it in the topic around it.
+- Keep a sentence, a joke, and a question with its answer in one piece. Unsure where a line belongs: the topic of the line before it.
+- `role`: `"start"` for the hello and what the video is; `"end"` for the last verdict, the ask to subscribe and the goodbye.
+  A verdict recorded before other parts were added still belongs to the end.
+- `story`: every topic's name once, in the order they should **play** (leave it out when the order he talked in is the best
+  one). Move a topic only for a reason a viewer would feel: a part recorded after the goodbye goes next to the topics like
+  it; what the film's ending and the next film are about comes near the end, small mentions before it; the strongest topic can
+  come right after the start when nothing in it needs what he explains earlier.
+- `strength` 1-3: how much a viewer who hasn't started yet would want this topic (3: at most two topics). `best`: the one
+  short line (2-8 seconds, clear on its own, no ending given away) that would sell the topic in a trailer; `say`: the exact
+  words when only a piece of the line is good, copied as they are written.
 
 ## Your part of a long video
 A part's input says which part it is. Mark only the lines in your part (the 20 s over each edge are there for

@@ -62,6 +62,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "use its colours" | `python run.py colours <project> --pick reference --this-video` (2.0.0; without `--this-video`: for the brand, only when he says so) |
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "no black and white in the hook" / "make the hook black and white with COMING UP" | `"look": {"style": "none"}` / `{"style": "bw", "label": "COMING UP"}` on the plan's `opening` (EK-019: a video over 10 minutes gets it by itself, and the plan says so; settings `"teaser_look": "none"` for every video) |
+| "put it in story order" / "arrange it by topic" / "put the later parts where they belong" (EK-021; never by yourself) | project.json `"arrange": true` before `read`; step 2b. "Use the recorded order": `arrange <project> --undo` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45): only when he says so; there is no share to keep to by itself (EK-019) |
 | "small pictures beside me" / "Beat 7: small, in the corner" | `"asked": true` with `"layout": "corner"` on those places in plan.json (`"asked": true` on a `pip` in polish.json); for every video: settings `"corner_pictures": true` |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
@@ -100,6 +101,20 @@ If the helper type isn't available yet: a general helper with "You are the EditK
 ```
 python run.py read <project> --check     # joins the parts; until no PROBLEM; prints a short summary
 ```
+
+## 2b. Story order (EK-021): only when he asked for it
+project.json `"arrange": true` (or settings): the reader names the topics too. Then
+```
+python run.py arrange <project>          # arrange.json and his list; nothing changes
+```
+A long video (several parts), or asked after the reading: it writes `read/topics-input.txt` (text only) for one more
+`editkaro-video-reader` helper ("Topics only. Input: ..."); run it again after that. Read the lines for you: a `CHECK` line says "as I
+said before", "one more thing" or "but" where it may no longer fit: change arrange.json's `"order"` (keep that line where it was), or
+note the words to take out in cut.json after his yes. `"opening"` there is 3-6 short lines, a trailer: when it is the best opening,
+use it as the plan's `opening`. Run the command again after a change (it checks). The plan message shows the list by itself. After his
+yes: `brief --approve`, then **`python run.py arrange <project> --approve --note "<his words>"`** (every decision goes along, the cut
+is made again, line numbers change; brief.json and reader.json are renumbered), then go on with step 3's last lines. He says yes to
+the plan but not to the order: leave it out. A `LOOK` line: a thought now said twice close together: decide it in cut.json.
 
 ## 3. The plan, and his yes (before anything expensive)
 Read `read/reader.json` (small), his wishes, `CLAUDE.local.md`, and `data/editing-playbook.md`: "Opening, middle,

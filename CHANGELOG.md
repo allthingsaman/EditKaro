@@ -39,6 +39,14 @@
     `--allow` adds EditKaro's own folders to this computer's permission file. `install.py` does it, and so does the move to
     another drive. The full edit checks before a long stretch alone.
   - The button's log is written again on Resolve 21.2.1 for Windows, when that version lets a script write at all.
+- **Story order: your video by topic, only when you ask** (EK-021). The owner: "If I talk on topic 1, then 2, then 3, then again something
+  related to topic 1, that should be with topic 1", and "sometimes user don't want AI to rearrange".
+  - `python run.py arrange <project>` offers the order as a short list: which topic plays when, which later thoughts join it, and an
+    opening of 3 to 6 short lines like a trailer. `--approve` plays it, `--undo` gives the recorded order back.
+  - Every take decision goes along, and the same words are checked afterwards; when they are not the same, everything is put back. On a
+    copy of the last edit (24 minutes, 23 pieces in another order) all 3,540 kept words came through.
+  - A sentence is never split, and lines like "as I said before" that would point the wrong way are listed.
+  - Off by default (settings `"arrange": false`): no edit is ever rearranged without the ask and the yes.
 - **Your review as defaults, phase 1: the picture** (EK-019). What the owner asked for in the review of his last edit, so he
   never has to say it again:
   - **No strict share for the face.** "There is no strict rule for that. If in video the references and b-roll is required,

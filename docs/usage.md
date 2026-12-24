@@ -32,6 +32,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
+| "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
@@ -323,6 +324,27 @@ AGAIN?]` (a later file says the same lines again).
 - Move before the takes are decided: a `cut.json` that already exists no longer fits (`--force` keeps it aside as
   `cut.before-move-<time>.json`).
 - In Resolve each stretch is a clip of your original file, so a moved part plays from the right place in it.
+
+### arrange: "Story order", your video by topic (only when you ask)
+Say it with your request ("put it in a better order", "story order") or later, before the B-roll. For a talk where a
+thought about the first topic comes at the end, or a video recorded in several parts.
+```
+python run.py arrange <project>            # the offer: a short list, nothing changes
+python run.py arrange <project> --approve  # your yes: it plays in that order, the cut is made again
+python run.py arrange <project> --undo     # back to the order you recorded
+```
+- **What you get:** the lines of a topic play together, a later thought right after the lines it adds to. The opening can be 3 to
+  6 short lines from different topics, like a trailer, before your TV beep.
+- **You see it first:** at most 12 lines, in the plan before the edit: which topic plays when, what joins it from elsewhere (with the
+  time in your own recording), and the opening's lines. Without your yes nothing is ever moved.
+- **How:** the helper that reads your lines names the topics. Code makes the order: every line you kept plays once, no
+  sentence is split, and your take decisions go along. It checks that exactly the same words are in the video afterwards; if not,
+  everything is put back. Your files are never changed.
+- **Lines that no longer fit** ("as I said before", "one more thing", "the last point") are listed, so Claude can take the words out
+  or leave the line where it was. The words it looks for: `data/order_words.txt`; add your own.
+- Line numbers change after your yes (Claude renumbers the plan and the reader's marks). A B-roll plan or a finishing plan made for the
+  other order no longer fits: `--force` puts them aside.
+- `output/<project>/arrange.json` holds the offer. The storyboard says at the top that the video was arranged.
 
 ### qa: the automatic check
 ```
@@ -915,6 +937,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `teaser_min_s` | `600` | how long a video must be for that, in seconds (600 = 10 minutes) |
 | `keep_action` | `true` | 2.1.0: when you stop talking but something happens on screen (you walk out of the frame, hold something up, lean to the camera), `takes` lists it as an ACTION with a small picture (`takes-actions/A1.jpg`), and the cut keeps it instead of trimming it as silence, when it ends the video or comes after the goodbye. Only long pauses (2 s or more) are looked at, and only when about a third of the picture changes, so thinking and moving your head do not count. An action in the middle of the talk is listed but kept only if you say so (`keep_pauses`). Not wanted: `"trim_actions": ["A1"]` in `cut.json`. `false`: pauses are trimmed as before, whatever happens on screen |
 | `retakes_by_meaning` | `true` | EK-019: the takes list also offers a thought you said again in other words within a minute and a half ("Ravan ko koi haraa nahin sakta" ... "us se jeetna naamumkin hai"): code guesses from the meaning, and a helper reads your lines once (24 minutes of video: about 3 and a half minutes and 59,000 tokens). The last one stays; nothing goes by itself, and the same words about two different things both stay. `false`: only repeated words, as before |
+| `arrange` | `false` | EK-021, "Story order": `true` = every full edit's plan also offers your video put in order by topic (your yes is always needed). `false`: only when you ask for it |
 | `takes_other_words` | `true` | 2.1.0: the takes list also finds a sentence you broke off and started again in new words (it stops on a joining word like "se", "ke", "and"), the same idea said again in nearly the same words within a minute, a phrase of 3-4 words said twice in a row, and a stray word said alone before a line that has it again. The last one stays. `false`: only what 2.0.0 found (the check on a removal's first words stays on) |
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |
 | `jump_zoom_resolve` | `true` | 0.12.1: the jump zoom in the Resolve timeline too (an Inspector zoom you can change); `false`: plain cuts there (as before) |
