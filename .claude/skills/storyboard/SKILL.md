@@ -94,6 +94,8 @@ of working").
 | "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
+| "Beat 7: small, in the corner" | that B-roll item in plan.json: `"asked": true, "layout": "corner"` (EK-019: B-roll is full screen unless he asks) |
+| "the hook in colour" / "no COMING UP" | cut.json opening: `"look": {"style": "none"}`, then `cut`, `broll --place`, `polish --build` |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |
 | "Beat 3: the text should say ..." | that text in polish.json |
 | "Beat 9: a pile of photos" / "photos until the screen is covered" | the ring's items in plan.json: `"layout": "ring"`, `"ring": "R1"`, `"ring_style": "pile"` (2.1.0: tilted photos piling up; `"cover"`: a straight wall, only when he asks for rows or a grid) |

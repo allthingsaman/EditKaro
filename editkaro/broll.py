@@ -1148,7 +1148,8 @@ def small_gif_problem(item, c, cands, p):
     if not c.get('small') or p.get('by') == 'you' or item.get('asked') or item.get('layout') in ('corner', 'ring') \
             or str(p.get('no_video') or '').strip():
         return ''
-    videos = [x['c'] for x in cands if is_video(x)]
+    sheet = [x for x in cands if not x.get('whole')][:SHEET_SHOWN]            # what the judge saw
+    videos = [x['c'] for x in sheet if is_video(x)]
     return f"a small GIF ({c['small']} lines) can't fill the screen while a video is there ({', '.join(videos)})" if videos else ''
 
 

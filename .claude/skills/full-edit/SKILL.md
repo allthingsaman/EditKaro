@@ -164,7 +164,8 @@ for it. No answer: EditKaro's own, asked again next time. His plan answer:
 | "always do this" | offer it for his preferences (`CLAUDE.local.md`), in his words |
 
 Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
-wanted, run `blur` in the background when no other heavy job runs, before `export`.
+wanted, run `blur` in the background when no other heavy job runs, before `export`. His face is put in the middle of the
+picture by code when he sat a little to one side (settings `"center_face"`): never ask him about it.
 
 ## 3b. The storyboard before B-roll: the whole plan, his yes (2.1.0, before any search)
 He sees the whole edit as planned, beat by beat, before anything is searched: where each picture goes (a purple card

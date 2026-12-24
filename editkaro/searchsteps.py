@@ -107,7 +107,8 @@ _IN_A_LOOK = re.compile(r"\b((?:[\w'-]+ ){1,2})(?:[vw]aa?l[aei] )(" + _DRESS + r
 _NO_LOOK = set("""is us ye yeh wo woh vo voh uss iss jo ek apna apne apni uska uske uski iska iske iski unka unke unki
 inka inke inki mera mere meri the a an his her their this that new old
 naya naye nayi purana purane purani same full pura poora poore wala wale waale wali vaala vaale vaali kya kis kaise bhi hi toh to
-in aur ya phir different har first own aapne humne hamne maine unhone usne hamen mujhe chaahe chahe bhale ho hai mein main se ka ke ki
+in aur ya phir different har first next last second final own film films movie movies trailer part
+aapne humne hamne maine unhone usne hamen mujhe chaahe chahe bhale ho hai mein main se ka ke ki
 ko""".split())
 
 
@@ -124,6 +125,8 @@ def named_look(text, one=False):
         return ''
     for m in _IN_A_LOOK.finditer(_clean(left)):
         said, dress = [g for g in m.groups() if g]
+        if dress[:1].isupper() and dress.lower().startswith('av'):        # "in the film Avatar": a title, not a look
+            continue
         words = [w for w in said.split() if w.lower() not in _NO_LOOK]
         if words:
             out.append(' '.join(words + [dress]))

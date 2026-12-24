@@ -55,7 +55,9 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 - **Anchors** are `{line, say}`: the exact words as written in that line (code finds them; never seconds).
 - **zooms** (punch-ins): the words that land hardest: the thesis, a turn ("lekin", "but"), a punchline, a bold take,
   a reveal. About the card's rate (e.g. 1.1 a minute; never more than its upper range). Code cuts in on the first
-  word and holds to the end of the sentence (1-5 s), at the card's zoom, centred on the face.
+  word and holds to the end of the sentence (1-5 s), at the card's zoom, centred on the face. The rest of the video is
+  centred too, by `--build` itself (settings `"center_face"`, EK-019): never a zoom to move him to the middle, and
+  never a question about it; its line says how many stretches it moved.
 - **text**: a film's **title and year** on its first mention (spelled as officially written; the year from
   `plan.json`'s subject, else your knowledge, else leave it out); a person's name and what they are ("Aarti Bajaj,
   film editor") on first mention; numbers (box office, a rating) and very short quotes. About the card's rate; at

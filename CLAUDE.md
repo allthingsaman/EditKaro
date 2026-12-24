@@ -32,7 +32,7 @@ open, a ring and a wall of photos, clips as long as the words about them, effect
 heartbeat), his voice down at the end, a song played whole and heard, the background behind him blurred, on the
 graphics card); **1.2.0 the second stable version** (2026-12-12, the owner's ask: "grasp all the learning from this
 session"): his rules from that edit in the playbook (10a-10c, 12a, 19, 25a, 27a), the planner, the judge and the
-skills (every named character a picture; Type A/B clips; face first, about 60 %; change only where he points), and
+skills (every named character a picture; Type A/B clips; face first, about 60 % (no rule any more since EK-019); change only where he points), and
 the logic: a busy room blurred by default (`blur --check`), `broll --place` NOTEs where clips take over from his face,
 a saved video and the storyboard show the blur; **1.3.0 the editor that understands, phase 1** (the owner's plan,
 `docs/plans/editor-that-understands.md`): the reader (`read`: a picture of him per line, marks code measures, the
@@ -70,7 +70,7 @@ checked, a gone video only by the site's own words; phase 3: the library first (
 `learn --progress`; vision 010 phase 4: each clip's story kept (line, layout, why, approved, replaced, removed, in the final edit), `library --history`, patterns of 3 shown as hints, never rules, `"history_hints"`; vision 010 phase 5: the library's moments found by meaning too (`meaning.py`, indic-e5-small, 58 MB once; only the order of moments that fit, and a scene in other words to the judge, never covering; `"library_meaning"`); vision 009, a faster full edit: `export`, `qa` and the
 caption check before the final storyboard, EditKaro's own fixes wait in `output/<project>/later.md` during an edit,
 3 B-roll downloads at a time with a back-off (`downloads.py`, `"downloads_at_once"`), the researchers' links checked
-at once (`"check_links"`), effects and the held last frame kept between polish builds (`"rebuild_all"`)). EK-016 phase 1 (23 Dec 2026, on `develop`): the stopwatch (`timing`: every command's time, card or processor, in `output/<project>/timing.jsonl`), `gpu` lists what runs on the graphics card and why not, `card.py` the one place a step asks for the card. EK-018 (24 Dec 2026, on `develop`): low-quality library clips never cover a place (`library --low`, `lowquality.py`, `"library_low_last"`), a place is covered only by the right person in the right film, and the library's own videos are found by their titles. The test was made on 2.0.0 (15 Dec, project `fresh-test`, a fresh window; his review became vision 001-008).
+at once (`"check_links"`), effects and the held last frame kept between polish builds (`"rebuild_all"`)). EK-016 phase 1 (23 Dec 2026, on `develop`): the stopwatch (`timing`: every command's time, card or processor, in `output/<project>/timing.jsonl`), `gpu` lists what runs on the graphics card and why not, `card.py` the one place a step asks for the card. EK-018 (24 Dec 2026, on `develop`): low-quality library clips never cover a place (`library --low`, `lowquality.py`, `"library_low_last"`), a place is covered only by the right person in the right film, and the library's own videos are found by their titles. EK-019 phase 1 (24 Dec 2026, on `develop`): his review's picture rules as defaults (`pictures.py`, `teaser.py`; `"face_share_rule"`, `"corner_pictures"`, `"teaser_look"`; `need.look`, `no_video`); phase 2, the words, comes next. The test was made on 2.0.0 (15 Dec, project `fresh-test`, a fresh window; his review became vision 001-008).
 Next: his next new video on 2.1.0 (the first with the library, the faster search and the meaning search); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
@@ -160,9 +160,13 @@ and it adds a line there in your words (making the file the first time). Example
 dosto'", "keep pauses shorter", "my videos are in Hinglish", "I finish my edits in DaVinci Resolve on Windows".
 
 **What EditKaro already knows** (its defaults for everyone, learned from its first creator's edits: the playbook's
-rules 8, 10-12a, 17, 19, 25a and 27a, the B-roll planner and judge): a repeated line keeps its last take, and a fumble
+rules 8, 10-12a, 17, 19, 25a, 27a and 27b, the B-roll planner and judge): a repeated line keeps its last take, and a fumble
 called intentional stays; every named character or person gets a picture; a described scene gets that exact scene, a
-person only introduced gets footage in the video's mood; a clip lasts as long as its explanation; the face stays the
-main picture (about 60 %), small pictures beside it on jokes; the search goes the creator's links, official videos,
+person only introduced gets footage in the video's mood; a clip lasts as long as its explanation; **(EK-019, his review
+of 23 Dec 2026)** as much B-roll as the words need, to the end of the video, with no strict share for the face; B-roll
+is full screen, a small picture only where he asks for one; a look he names (clean-shaven, a costume) is what the
+picture shows; a small GIF never fills the screen when a video of the moment exists; a hook in a video over 10
+minutes looks like a teaser (black and white, "COMING UP") until the TV beep; the face sits in the middle of the picture
+by itself; the search goes the creator's links, official videos,
 fan edits and scene packs, then GIFs; a clip starts and ends on its subject; a film's title shows only with its clip;
 a busy room behind the speaker is blurred; a song at the end is heard; a change touches only the part pointed at.

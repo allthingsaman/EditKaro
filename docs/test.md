@@ -49,6 +49,20 @@ edit (the same length, only the mended clips changed), and the new graphics draw
 - [ ] 🧪 **A post on X with only pictures** can't be fetched: X keeps them closed. Right-click the picture, "Copy image
   address", and give Claude that link, or save the picture into `mine/`.
 
+## EK-019, phase 1: your review as defaults, the picture (your next video)
+
+How Claude tested it: 25 new tests on made-up Ramayan plans, the full test run, and the look finder read over your two real
+transcripts (nothing changed in them). No real edit was made with these rules yet. Edits you have seen already keep
+their look.
+- [ ] 👀 **Before B-roll, the first storyboard:** every picture is full screen, and the last part of the video has pictures
+  too. The top line says how much of the video shows your face: a number for you, not a rule.
+- [ ] 👀 **The hook of a video over 10 minutes** is black and white with "COMING UP" until the TV beep, without asking. A
+  shorter video's hook stays in colour. "No black and white in the hook" turns it off for one video.
+- [ ] 🧪 **Say a look** ("clean shaven look mein", "uska sadhu vaala look") in your next video: the picture there shows that
+  look, or a purple card waits.
+- [ ] 👀 **No blocky GIF fills the screen.** When a small GIF was the judge's choice though a video was there, `--place` says so.
+- [ ] 🧪 **Ask for a small picture** once ("Beat 7: small, in the corner"): only that one is small.
+
 ## EK-018: the library gives its best (your next video)
 
 How Claude tested it: 40 new tests with made-up clips, and the dry run on copies of your library and your last plan: the old
@@ -265,7 +279,7 @@ In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.
 - [ ] 🧪 **Your next video:** after the clean cut, Claude measures the room (`blur --check`) and blurs it if it isn't
   plain, without asking (say "no blur" when you don't want it). Every character you name gets a picture, the exact
   scene when you describe one, a cheerful clip when you only introduce someone (in a fun video), and your face stays
-  on screen about 60 % of the time. Note where it gets one of these wrong.
+  on screen about 60 % of the time (no rule any more since 23 December 2026, EK-019). Note where it gets one of these wrong.
 - [ ] 🧪 **The B-roll researcher, your next video** (first make the free GIPHY key: developers.giphy.com, "Create an
   API key", then put it in `~/.cache/editkaro/keys.json` as `"giphy": "..."`, or give it to Claude): where no
   official clip has a character's moment, a fan edit or scene pack of that character comes next, then a GIF. Note

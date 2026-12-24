@@ -124,6 +124,10 @@ run `python3 run.py blur <project>` before `export` (a heavy job: background, al
 for 6 minutes of 4K on the graphics card; `--test` first on a new room, and show him the stills). His talking clips
 only. He says "no blur" / "don't blur this one": `blur <project> --off` (that video), or settings `"background_blur":
 "off"` (always). After `keep` brings a clip back, `blur` again makes only the new stretch.
+**His face in the middle, by itself (EK-019, the owner: "from next time on I didn't have to tell you, because these are
+basic knowledge of editing"):** `export` moves the picture when he sat a little to one side (settings `"center_face"`);
+nothing to do and nothing to ask. In Resolve it is the clip's Zoom and Position. "Leave the picture as I recorded it":
+`"center_face": false`.
 
 Fix any FAIL (it says how) before handing it over. For the version the owner will finish or post, also run
 `python3 run.py qa <project> --listen` once (every join heard again by the speech model; with a saved video also the

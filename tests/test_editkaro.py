@@ -736,6 +736,9 @@ class StyleSounds(unittest.TestCase):
         self.assertAlmostEqual(audio['music_under_speech'], 5 / 14, delta=0.1)
 
     def test_separation_only_when_switched_on(self):
+        import platform
+        platform.system()                      # asked now: on a busy computer Python asks Windows with a command,
+        #                                        which the test below forbids
         from unittest import mock
         from editkaro import style
         with tempfile.TemporaryDirectory() as d, \

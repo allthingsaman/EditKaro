@@ -223,7 +223,8 @@ class TheLookHeNames(unittest.TestCase):
                            ('Ravan in his monk costume, smiling', 'monk costume'), ('unmasked, laughing', 'without the mask'),
                            ('a bearded king with a long moustache', 'bearded, with a moustache')):
             self.assertEqual(ss.named_look(said), look, said)
-        for said in ('is look mein', 'naye avatar mein', 'look at this, he looks good', 'much better in the palace', '',
+        for said in ('is look mein', 'naye avatar mein', 'a scene in the film Avatar', 'Cameron ki Avatar mein',
+                     'uske first look mein', 'in the next trailer look', 'look at this, he looks good', 'much better in the palace', '',
                      'beard nahi, clean shave achha hai'):                      # the last: opposites, the planner decides
             self.assertEqual(ss.named_look(said), '', said)
 
@@ -331,6 +332,9 @@ class NoSmallGifFullScreen(unittest.TestCase):
             cands = self.sheet(self.GIF, *others)
             gif = next(c['c'] for c in cands if c.get('small'))
             self.assertEqual(self.say(cands, pick=gif)['state'], 'pick', others)
+        cands = self.sheet(self.GIF, self.PHOTO, self.PHOTO, self.PHOTO, self.CLIP)          # a video the judge never saw
+        gif = next(c['c'] for c in cands if c.get('small'))
+        self.assertEqual(self.say(cands, pick=gif)['state'], 'pick')
         old = [{**self.GIF, 'c': 'C1'}, {**self.CLIP, 'c': 'C2'}]                            # an edit searched before this
         self.assertEqual(self.say(old, pick='C1')['state'], 'pick')
 
@@ -342,7 +346,8 @@ class NoSmallGifFullScreen(unittest.TestCase):
             (pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
                 {'item': 'P1', 'pick': 'C2', 'sure': True, 'why': 'his leap'}]}), encoding='utf-8')
             out = io.StringIO()
-            with mock.patch('editkaro.assets.library', return_value=Path(d) / 'lib'),                     mock.patch('editkaro.broll.settings', return_value={'style': 'none-such'}), redirect_stdout(out):
+            with mock.patch('editkaro.assets.library', return_value=Path(d) / 'lib'), \
+                    mock.patch('editkaro.broll.settings', return_value={'style': 'none-such'}), redirect_stdout(out):
                 tl = broll.place(pdir)
             self.assertEqual(tl['tracks']['V2'], [])
             self.assertEqual([(m['id'], m['color']) for m in tl['markers'] if m.get('by') == 'broll'], [('P1', 'purple')])

@@ -180,6 +180,9 @@ the numbers below apply.
     purely plain, then we should apply the blur filter by default, and only when the user asks not to, we don't"):
     `blur --check` measures the room; only his talking clips, never B-roll or a shot with no one in front of the
     camera; his edges, hair and hands stay sharp. A plain wall stays as it is.
+27b. **His face in the middle of the picture, by itself** (the owner, 2026-12-23: "these are basic knowledge of editing"):
+    a recording a little to one side is moved by code (settings `"center_face"`), one small steady zoom for the whole
+    recording. Never ask him about it. Clearly at the side the whole time is on purpose, and stays.
 28. **Phone footage:** HDR (HLG / HDR10+) must be tone-mapped to SDR Rec.709, Samsung Log converted with Samsung's LUT
     or a Colour Space Transform, variable frame rate made constant. Free Resolve can't remove noise or flicker (Studio
     only): that happens before Resolve, or not at all.

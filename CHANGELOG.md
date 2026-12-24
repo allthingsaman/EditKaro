@@ -1,6 +1,25 @@
 # Changelog
 
 ## Next (on `develop`)
+- **Your review as defaults, phase 1: the picture** (EK-019). What the owner asked for in the review of his last edit, so he
+  never has to say it again:
+  - **No strict share for the face.** "There is no strict rule for that. If in video the references and b-roll is required,
+    we should use that." The helpers no longer read "at most about 60 % clips"; `--place` and the storyboard show the share
+    as a number. The critic marks a clip that does not fit the words, not a long run of clips.
+  - **B-roll is full screen.** "That would make video look more premium." A small picture stays small only where he asked
+    for one (`"asked": true`); `broll --check` turns the others full screen and says which.
+  - **B-roll to the end.** The planner is told where the last quarter starts, and `--check` and `--place` count the pictures
+    in each quarter and say when the last one is thin.
+  - **The hook looks like a teaser by itself** in a video over 10 minutes: black and white, "COMING UP", until the TV beep.
+    The plan says so before his yes.
+  - **A look he names is what the picture shows.** "Clean shaven look mein" is written into the place's need, searched
+    for, and the judge must see it; a library clip covers the place only when it shows that look.
+  - **A GIF under 480 lines never fills the screen while a video of the moment is on the judge's sheet.** The judge needs a
+    reason (`"no_video"`); without one there is a purple card and a line at `--place`.
+  - **His face in the middle, by itself** (built before, `center_face`) is now in the skills and the playbook.
+  - Edits he has already seen keep their small pictures and their plain opening. **The way back:** settings
+    `"face_share_rule": true`, `"corner_pictures": true`, `"teaser_look": "none"`. The look and the small GIF are fixes and
+    have no switch. Phase 2, the words (one thought said twice, times in his own recording, "aa"), comes next.
 - **The B-roll library gives its best, and only the right person** (EK-018). The owner: "your first priority should be find
   the same b-roll with better quality ... And if not, then you could use that from b-roll library". In his last edit the
   library covered 10 places, 8 of them with the wrong clip.
