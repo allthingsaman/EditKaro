@@ -406,6 +406,9 @@ python run.py library --space            # 010 phase 2: the space by kind (360p 
 python run.py library --clean [--yes]    # 010 phase 2: lists what could be deleted to free space; --yes deletes exactly
                                          #   that list (only after you said yes; never a record)
 python run.py library --keep <source>    # 010 phase 2: never delete this source's files (--unkeep: as before)
+python run.py library --low              # EK-018: the low-quality sources, with why, and the better copies found
+python run.py library --low <source> --why "filmed in a cinema"   # mark one yourself: its name (yt:...), some words of its
+                                         #   title, or its link (--not-low <source>: never call it low)
 python run.py library --searches [--person NAME]   # 011 phase 5: the B-roll searches that worked and failed, by person
 python run.py library --history <video or person>  # 010 phase 4: where each clip went (line, layout, why) and what happened
                                          #   to it (approved, replaced or removed by you, flagged, kept in your final edit)
@@ -459,6 +462,18 @@ the research exactly as before (every person researched, the library only as a p
 what they mean (2.1.0): a line in other words or in Hinglish ("Ram aur Sita ka pyaar") still finds "a romantic moment
 in the garden"; the closest in meaning comes first among the moments that fit, and the judge's line says `meaning 0.62`.
 `"library_meaning": false` = words alone.
+
+**The library gives its best (EK-018).** A low-quality library clip never takes a place by itself: a better copy of the
+same moment is searched first, official uploads first. Only when nothing better is found does the low one go to the
+judge, as the last candidate, marked "LOW QUALITY ... only if nothing better". Low means: a picture under 480 lines, a
+soft one, another channel's watermark, or filmed in a cinema hall. The first three are measured. A cinema recording is
+known from its title, from the judge who saw it, or from you: `python run.py library --low <source> --why "filmed in a
+cinema"` (a link works too, even before the clip is in the library). `library --low` lists them all, and which better
+copy was found for each. Nothing is deleted. Your own link for this video keeps its place: you chose it. When a
+low-quality clip still ends up in the edit, the critic is told. `"library_low_last": false` = as before.
+A place also counts as covered only when the moment is surely that person: the full name, or the character in the right
+film. One shared first name, or another role of the same actor, is not enough. And before the internet is searched, the
+library's own videos whose titles name the place's film or person are looked through ("IN YOUR LIBRARY, by title").
 
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting

@@ -221,7 +221,9 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    person whose places all have a good library moment gets no researcher, a covered place goes to the judge with library
    moments and no internet search, and after the judges `broll <project> --turned-down` searches at once the places whose
    library moments they turned down (then judges for the new sheets). `broll <project> --research --dry` lists what the
-   library covers without running anything. `"library_first": false` = as before. Its moments are also ordered by
+   library covers without running anything. `"library_first": false` = as before. EK-018: a low-quality library clip never
+   covers a place (a better copy is searched first); when he gives clips filmed in a cinema hall, mark them with `python
+   run.py library --low <link> --why "filmed in a cinema"`. Its moments are also ordered by
    meaning (vision 010 phase 5; the first search fetches a 58 MB model once; `"library_meaning": false` = words alone).
    **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place

@@ -1,6 +1,23 @@
 # Changelog
 
 ## Next (on `develop`)
+- **The B-roll library gives its best, and only the right person** (EK-018). The owner: "your first priority should be find
+  the same b-roll with better quality ... And if not, then you could use that from b-roll library". In his last edit the
+  library covered 10 places, 8 of them with the wrong clip.
+  - **Low quality comes last.** A library clip under 480 lines, soft, with another channel's watermark or filmed in a cinema
+    hall never covers a place: a better copy of the same moment is searched first, official uploads first, and the low one
+    is the last on the judge's sheet, marked. `--place` says which better copy was found, and the library remembers it.
+  - **`python run.py library --low`** lists the low-quality sources with why; `--low <source> --why "filmed in a cinema"`
+    marks one by hand (its name, words of its title, or a link), `--not-low` takes it back. The judge can mark one too: no
+    program can see that a clip was filmed in a cinema. Nothing is deleted.
+  - **The right person:** a place is covered only by the full name, or by the character in the right film. One shared first
+    name, or another role of the same actor, is not enough. This is a fix and has no switch.
+  - **The library's own titles first:** videos that were downloaded once but never looked through are found by their titles
+    and shown to the judge. 19 clips of that edit came from such videos; 16 would now reach the judge from the library.
+  - **The critic is told** when a low-quality clip is still in the edit (it costs no points).
+  - On a copy of that edit's library: 2 of 142 places covered, both right (before: 10, 8 of them wrong). 40 new tests. The
+    database gets one new column and one table; an older EditKaro still reads it. **The way back:** settings
+    `"library_low_last": false`.
 - **13 fixes from the owner's film review edit** (EK-020 phase 1). What went wrong inside EditKaro during that edit, each with
   a test that failed before and passes now. Nothing here changes how an edit is meant to look:
   - **The storyboard shows what the edit will show:** a moving graphic once it is complete (a rating read "3/10" halfway

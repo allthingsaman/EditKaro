@@ -857,7 +857,7 @@ for the search: for every place the order is **the library, then the internet, t
 3. **You.** The purple card and `todo.md`, as before.
 
 **What counts as "a good moment".** A moment whose `who` names the person (the whole name, another spelling, or the
-actor or character linked to them; a name with a colour or a title in it, like "Mighty Thor", must match whole), that
+actor or character linked to them; the exact rule is under "The right person" below), that is not low quality, that
 passes the same fit as the maps always had (the video's mood: never crying under a playful video; close or wide; not
 marked bad), is at least 60 % as long as the line (shorter than the line goes down a little), and scores enough: for a
 mood the person in the video's mood (a light moment under a light video), for an exact scene two matching words of what
@@ -867,6 +867,36 @@ a crowd: it is shown to the judge but never counts as covering one person. The w
 Another actor's version of the same character (a source titled with the other actress's name, not this one's) is left
 out. What happened before moves a moment down by half a point and says so on the judge's line: used in one of your last
 3 videos, or a judge passed it over before ("looked": the reason). Nothing is ever hidden because of it.
+
+**The right person, and low quality last (EK-018, `editkaro/lowquality.py`).** In one real edit the library covered 10
+places, 8 of them with the wrong clip: one shared first name was enough, or another role of the same actor, or the right
+character in the wrong film. Now:
+
+- **A moment is of a person when it names them whole.** One shared word (a surname, a first name) counts only when the
+  source's title names the person whole or a film they are in, and never when the word next to it is somebody else's
+  name ("Ram Kumar" is not "Ram Gopal"). Another role of the same actor counts only in the place's own film.
+- **A place is covered only for sure:** by the full name (on screen or in the title), or by the character together with
+  the film. When the plan names the film in what to show, only that film covers it.
+- **Every source has a grade** (`quality.grade`): `low` is a best picture under 480 lines, a soft one, a channel's
+  watermark on an upload that is not official (an official upload has its own logo: no reason to look elsewhere), or a
+  title that says it was filmed off a screen; `good` is 720 lines or more, sharp and clean; the rest is `ok`. GIFs and
+  pictures are not graded (small by nature, and they never cover a place). A mark wins
+  over the numbers: yours (`library --low`, `--not-low`), then the judge's (`"low": "filmed in a cinema hall"` in its
+  `about`). A source nobody measured yet is measured the moment it would cover a place.
+- **A low moment never covers.** The place is searched as usual, with one more search made of the low clip's own words
+  ("Hanuman Ramayan leaps ocean scene"), official uploads first, and the researcher is asked for the same moment in
+  better quality. A clear better clip: the low one is left out. Nothing clear: it is the last of the four on the sheet.
+- **The better copy is remembered** (table `better_copies`): `--place` says "P2: a better copy, ..., instead of ...",
+  `library --low` lists it. The low moment is not offered there again; for an exact scene, not in any later video either
+  (unless the better one disappears).
+- **The library's own titles first** (`by_title`): videos in the library that were never mapped have no moments, so the
+  library step did not see them. Now a video whose title names the place's film or person and shares a word with the
+  place joins the subject's pool (at most 6 a subject), is searched by picture, and the judge reads "IN YOUR LIBRARY, by
+  title: W5 ...". No Gemini minutes are spent on them.
+
+`--research --dry` says for each place "better quality searched first; ...", "not covered: no good library moment ("..."
+in the library is another person, or another film's)", and which titles are looked through. **Switch:**
+`"library_low_last": false` (low clips count like any other). The rule about names has no switch: it is a fix.
 
 **Everything known about a source is kept**, used or not (`about`: what it is, its vibe, who is in it, its quality;
 `looked`: what was seen and not picked, and why). The judge may write both in its answer (`"about"`, `"looked"`); when it

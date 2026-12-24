@@ -119,6 +119,11 @@ new sheets for those places only: start judges for the new `judge-NN.txt`, then 
 `--place` says the judges turned library moments down: a place the library could not fill must still get the normal
 search. A library source gone from the internet with nothing left here is never offered; `--place` notes which source
 replaced it.
+**Its best clips, and the right person (EK-018; `"library_low_last": false` = low clips count like any other).** A
+low-quality library clip (under 480 lines, soft, another channel's watermark, filmed in a cinema hall) never covers a place:
+a better copy is searched first, and it comes last on the judge's sheet, marked. When he says a clip is poor or came from a
+cinema hall, mark it at once: `python run.py library --low <source, title or link> --why "filmed in a cinema"` (`--not-low`
+takes it back; `library --low` lists them). When `--place` prints "a better copy, ..., instead of ...", tell him in one line.
 **By meaning too (2.1.0, vision 010 phase 5; `"library_meaning": false` = words alone).** The library moments that fit
 are ordered half by points, half by closeness in meaning (`editkaro/meaning.py`, a 58 MB model fetched once); a scene
 described in other words can reach the judge `(by meaning alone)` but never covers a place, so its internet search runs.

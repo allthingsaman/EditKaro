@@ -1637,3 +1637,16 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
   part works with the plain onnxruntime 1.30 ([report](https://github.com/microsoft/WindowsML/issues/22)).
 - The 8-bit models (the search by meaning, the picture model's text half) don't suit DirectML (see the section above): they
   need a full or half-precision file on the card, or stay on the processor.
+
+## Low quality in the library, and the right person (2026-12-24, EK-018)
+
+- **Can a program see that a clip was filmed in a cinema hall?** Not well enough without a trained model. The geometry of a
+  picture filmed off a screen can be measured, but about one clean clip in three is called filmed too
+  (https://farid.berkeley.edu/downloads/publications/ih08.pdf, https://link.springer.com/10.1186/s13640-015-0096-z). So
+  code uses the title's words, and the rest is a mark: by the owner, or by the judge, who looks at the pictures anyway.
+- **A watermark measured in a corner is no proof of a poor clip:** on the owner's library it was also found on 16 official
+  uploads (their own logos and title cards). So it makes only an unofficial upload low.
+- **Official uploads:** a channel's verified mark and `data/official_channels.txt` are still the best signs
+  (https://support.google.com/youtube/answer/3046484).
+- **Decided:** a grade from what is measured already, no new model and no new download; strict names in code; the library's own
+  titles searched before the internet.

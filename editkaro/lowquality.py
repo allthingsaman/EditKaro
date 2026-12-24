@@ -106,15 +106,26 @@ def mark(name, why=None, low=True):
     return aid
 
 
+def grade(aid, rec, raw):
+    """quality.grade() of a library source, with its kept mark (the column `low`). GIFs and pictures are small by nature and
+    never cover a place: only a mark makes one of them low."""
+    from . import quality
+    from .libraryfirst import NO_MOMENTS
+    m = _mark(raw)
+    if aid.startswith(NO_MOMENTS) and not (m and m.get('low')):
+        return 'ok', ''
+    return quality.grade(rec, m)
+
+
 def grades(con=None):
     """{id: why} of every low-quality source of the library."""
-    from . import library, quality
+    from . import library
     if con is None:
         with library.connect() as c:
             return grades(c)
     out = {}
     for aid, low, data in con.execute('SELECT id, low, data FROM sources'):
-        g, why = quality.grade(json.loads(data or '{}'), _mark(low))
+        g, why = grade(aid, json.loads(data or '{}'), low)
         if g == 'low':
             out[aid] = why
     return out
@@ -132,7 +143,7 @@ def measure(aid):
             rec = assets.asset(aid)
     with library.connect() as con:
         row = con.execute('SELECT low FROM sources WHERE id = ?', (aid,)).fetchone()
-    g, why = quality.grade(rec, _mark(row[0]) if row else None)
+    g, why = grade(aid, rec, row[0] if row else None)
     return why if g == 'low' else ''
 
 
@@ -212,20 +223,20 @@ def placed(timeline, most=PLACED_MOST):
 
 def listing():
     """`library --low`: the low-quality sources, marked ones first, with why, and which better copies were found."""
-    from . import library, quality
+    from . import library
     with library.connect() as con:
         rows = con.execute('SELECT id, title, low, data, (SELECT COUNT(*) FROM moments m WHERE m.source = s.id AND '
                            'm.latest = 1) FROM sources s ORDER BY rowid').fetchall()
         better = replaced(con)
         titles = {r[0]: r[1] for r in rows}
     said, found, cleared, unmeasured = [], [], [], 0
-    for aid, title, raw, data, n in rows:
+    for aid, title, raw, data, n in sorted(rows, key=lambda r: -r[4]):      # the ones with moments first
         rec, m = json.loads(data or '{}'), _mark(raw)
         if m and m.get('low') is False:
             cleared.append(aid)
         if aid.startswith(('yt:', 'dm:', 'ia:', 'x:')) and rec.get('folder') and 'quality' not in rec:
             unmeasured += 1
-        g, why = quality.grade(rec, m)
+        g, why = grade(aid, rec, raw)
         if g != 'low':
             continue
         by = f" (marked by {m['by']}, {m.get('date') or '?'})" if m else ' (measured)'

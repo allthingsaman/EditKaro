@@ -110,6 +110,11 @@ Lanka's court, not Ravan falling in the war. **A trim starts and ends on the sub
    that scene). Give a clear `why` when you pick **none** of them: the place then
    goes to the internet search right away, and your reason is kept so a later video does not offer it for the same kind
    of place again. Never pick a library moment only because it came first.
+**Low quality last (EK-018):** a candidate marked `LOW QUALITY, from your library (<why>): only if nothing better` is a poor
+   copy (small, soft, a watermark, filmed in a cinema hall). Pick any other candidate that shows the right thing before it;
+   pick it only when none does, and say so in `why`.
+**IN YOUR LIBRARY, by title (EK-018):** these W sources are in the library already, and their titles name this place's film
+   or person. When one has a WHOLE sheet, look through it for this moment first.
 5. Write `judge-NN.json` next to it (`judge-look-NN.txt` -> `judge-look-NN.json`: its answers replace the earlier
    ones about those items):
 
@@ -131,7 +136,9 @@ Two optional notes for the library (2.1.0), kept for every later video: `"about"
 the court scenes, warm and playful, sharp, no logo"}]` (what a whole source you looked through is: its vibe, who is in it,
 its quality) and `"looked": [{"item": "P12", "c": "C2", "why": "the wrong person: Lakshman, not Hanuman"}]` (why you
 passed over one candidate; with none, a `why` on a `pick: null` is kept on the library moments you saw). Short, plain,
-true; never a guess from a face.
+true; never a guess from a face. **EK-018:** when a source you saw is filmed off a screen (a cinema hall: slanted edges, heads
+or seats in front, washed-out or flickering colours), add `"low": "filmed in a cinema hall"` to its `about` note, also when
+you did not pick it: `{"c": "C2", "text": "the leap scene, shaky", "low": "filmed in a cinema hall"}`. No program can see it.
 
 Reply in at most 3 lines: how many picked, how many none, how many sources mapped, anything odd (a wrong film among
 the results).

@@ -458,12 +458,12 @@ class Snapshot:
         self.subjects, self.links, self.fts = {}, [], False
         self._ranks, self._mvec, self._sims = {}, {}, {}
         self._them, self._roles, self.others = {}, {}, {}
-        from . import lowquality, quality
+        from . import lowquality
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
         with library.connect() as con:
             for aid, title, official, folder, status, low, data in con.execute(
                     'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
-                g, why = quality.grade(json.loads(data or '{}'), lowquality._mark(low)) if self.low_last else ('ok', '')
+                g, why = lowquality.grade(aid, json.loads(data or '{}'), low) if self.low_last else ('ok', '')
                 if g == 'low':
                     self.low[aid] = why
                 if folder and title and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title)

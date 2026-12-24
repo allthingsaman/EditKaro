@@ -114,6 +114,14 @@ class TheMarks(LowBase):
             self.say(library.main)
         self.assertNotIn('yt:hall', lowquality.grades())
 
+    def test_a_small_gif_or_picture_is_not_low_unless_marked(self):
+        library.remember('giphy:bow', {'source': 'giphy', 'title': 'Hanuman bows', 'height': 270})
+        self.assertNotIn('giphy:bow', self.snap().low)
+        self.assertNotIn('giphy:bow', lowquality.grades())
+        self.assertNotIn('giphy:bow', lowquality.listing())
+        self.say(lowquality.mark, 'giphy:bow', 'filmed in a cinema')
+        self.assertIn('giphy:bow', self.snap().low)
+
     def test_a_database_of_before_gets_the_mark_column_and_the_table(self):
         import sqlite3
         con = sqlite3.connect(':memory:')

@@ -49,7 +49,9 @@ moment> gif", look through the pages. Each place line gives WHO, the NEED, GIF W
    **not** cover. Research only what is missing: give links, searches and `items` for the places listed as NOT covered,
    repeat no search from the earlier research, and use fewer web searches when the library already has much. Your
    answer is kept in the library for every later video, so write `works`, `notes` and `not_found` for a later reader too.
-   A person whose places the library covers entirely is not sent to you at all.
+   A person whose places the library covers entirely is not sent to you at all. A line "only a low-quality copy in the
+   library" (EK-018) names places whose moment is known but looks poor: find that same moment in better quality, an
+   official upload first, and give its link `for` that place.
    **2.1.0, searches remembered (vision 011 phase 5):** up to 4 lines a person, `SEARCH THAT WORKED (site, kind of need,
    clips used): "..."` and `DON'T SEARCH AGAIN (site, kind, results, none naming them): "..."`. The searches that
    worked are tried first by code (it still runs its own specific search after); the ones not to run again are never
