@@ -402,6 +402,13 @@ class HowLongItTakes(SearchBase):
         self.assertEqual(broll.search_time(self.pdir, json.loads((self.pdir / 'plan.json').read_text(encoding='utf-8'))),
                          '-> the search: every place is searched already')
 
+    def test_his_own_files_and_the_gifs_are_no_internet_places(self):
+        plan = json.loads((self.pdir / 'plan.json').read_text(encoding='utf-8'))
+        plan['items'][0]['type'] = 'gif_slot'
+        (self.pdir / 'mine').mkdir()
+        (self.pdir / 'mine' / 'P2.mp4').write_bytes(b'x')
+        self.assertIn('for 10 places on the internet, and 1 without the internet', broll.search_time(self.pdir, plan))
+
     def test_what_was_measured_goes_to_the_stopwatch(self):
         facts = []
         with mock.patch.object(estimate, 'clock', lambda **f: facts.append(f['counts'])):

@@ -1694,3 +1694,8 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
 - **Were good links marked gone in the last search?** Checked on 24 December: all 31 links the library calls gone really are gone,
   private or closed. The loss was in the search itself: a refused link was skipped and never tried again.
 - **Decided:** a pace, a rest that stops only YouTube, a line of refused videos tried again at the end, the login per video.
+- **Measured with a real search** (24 December, 12 places on the internet, an empty copy of the library): 154 YouTube videos in
+  65 minutes without a login, the smallest gap 6.0 seconds, no refusal. The search before the pace was refused from its 5th
+  place on. A video took 24.6 seconds (6.4 to fetch, 18.2 to look through its pictures), the estimate said 25.1. The
+  whole search took 65 minutes instead of the 20 it said, because the empty copy fetched 122 videos again that the real
+  library has on disk; 32 were really new (36 expected).

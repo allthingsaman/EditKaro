@@ -177,8 +177,8 @@ watermark's corner: the judge reads it; a soft or marked source ranks a little b
 `broll/finds.json`, contact sheets and `broll/judge-NN.txt`; an exact scene not clearly found also gets a sheet of
 **every shot** of its best official or linked video (at most 5.5 minutes), so the judge finds a moment the matching
 missed. **Tell the owner how long:** the search prints it first (`-> the search: about 1 h 10 min for 57 places ...`;
-`broll <project> --steps` prints the same without searching), corrects it every 10 places, and says at the end how far
-off it was. Give him that number, never one of your own.
+`broll <project> --steps` prints the same without searching), corrects it every 10 places or 10
+minutes, and says at the end how far off it was. Give him that number, never one of your own.
 **With the research (1.5.0):** each subject gets a pool first: sources mapped for an earlier video (the asset
 library), then the researcher's links (YouTube, X posts, GIPHY GIFs, other video pages), then its YouTube searches
 (at most 6 new sources for "variety", 3 for "exact", 2 for "brief"). Every pool source gets a **map** (each stretch:

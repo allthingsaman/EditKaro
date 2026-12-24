@@ -1661,10 +1661,10 @@ def search_all(pdir, quiet=False, again=None):
             searched.add(it['id'])
         return bool(got)
 
-    new, quick = _work(pdir, todo, finds, ext, redo, only)
+    new, quick, files = _work(pdir, todo, finds, ext, redo, only)
     changed, searched = bool(new), set()
-    run = estimate.Running(len(new) - len(quick), len(quick))
-    if not quiet and new:
+    run = estimate.Running(len(new - files) - len(quick), len(quick))
+    if not quiet and new - files:
         said = youtube.look_at_login()
         print('\n'.join([estimate.first_line(run.places, run.quick, run.s)] + ([said] if said else [])), flush=True)
     assets.keep_searches(True)
@@ -1680,7 +1680,7 @@ def search_all(pdir, quiet=False, again=None):
             if not quiet:
                 print(f"-> {n}/{len(todo)} {it['id']} {it.get('what') or it.get('describe')}", flush=True)
             search_place(it)
-            if run.place(it['id'] in quick) and not quiet:
+            if it['id'] not in files and run.place(it['id'] in quick) and not quiet:
                 print(run.line(videos_waiting()), flush=True)
         for _ in range(LINE_ROUNDS):
             if not waiting() or not (the_line() or youtube.resting()):      # (nothing came and nothing to wait for)
@@ -1688,8 +1688,10 @@ def search_all(pdir, quiet=False, again=None):
     finally:
         assets.keep_searches(False)
     changed = changed or bool(searched)
-    if new and not quiet:
-        print(run.finish(), flush=True)
+    if new - files:
+        said = run.finish()
+        if not quiet:
+            print(said, flush=True)
     left = waiting()                                        # (still refused: kept in finds.json for the next search)
     if left and not quiet:
         print(line_left(left, [it['id'] for it in todo if (finds.get(it['id']) or {}).get('refused')], pdir.name), flush=True)
@@ -1718,14 +1720,16 @@ def _to_search(it, f, ext, redo):
 
 
 def _work(pdir, todo, finds, ext, redo, only):
-    """({the places the search will search}, {the ones of them that need no video from the internet: your file, a GIF, a
-    place the library covers})."""
+    """({the places the search will search}, {the ones of them that need no video from the internet: a GIF, a place the
+    library covers}, {the ones with your own file: a moment each, no part of the estimate})."""
     new = {it['id'] for it in todo if _to_search(it, finds.get(it['id']), ext, redo)}
     by_id = your_files(pdir)['by_id']
-    quick = {it['id'] for it in todo if it['id'] in new and (
-        it.get('type') == 'gif_slot' or it['id'] in by_id or (it.get('mine') and (pdir / YOURS / str(it['mine'])).exists())
+    files = {it['id'] for it in todo if it['id'] in new and (
+        it['id'] in by_id or (it.get('mine') and (pdir / YOURS / str(it['mine'])).exists()))}
+    quick = {it['id'] for it in todo if it['id'] in new - files and (
+        it.get('type') == 'gif_slot'
         or (it['id'] in only and it['id'] not in redo and not (finds.get(it['id']) or {}).get('library_turned_down')))}
-    return new, quick
+    return new, quick, files
 
 
 def search_time(pdir, plan):
@@ -1740,11 +1744,11 @@ def search_time(pdir, plan):
             links = effective_sources(it, project) or it.get('sources')
             todo.append({**it, 'sources': links} if links else {k: v for k, v in it.items() if k != 'sources'})
     covered = deep and libraryfirst.on() and (research.rdir(pdir) / libraryfirst.COVER_FILE).exists()
-    new, quick = _work(pdir, todo, finds, research.extras(pdir) if deep else {}, set(),
-                       libraryfirst.library_only_ids(pdir) if covered else set())
-    if not new:
+    new, quick, files = _work(pdir, todo, finds, research.extras(pdir) if deep else {}, set(),
+                              libraryfirst.library_only_ids(pdir) if covered else set())
+    if not new - files:
         return '-> the search: every place is searched already'
-    return estimate.first_line(len(new) - len(quick), len(quick))
+    return estimate.first_line(len(new - files) - len(quick), len(quick))
 
 
 def line_left(left, places, name):

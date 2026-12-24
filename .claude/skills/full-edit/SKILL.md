@@ -243,8 +243,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place
    left empty says why on its card and in `todo.md`.
-   **EK-017:** the search prints how long it will take (and again every 10 places): give him that number. Watch its output
-   for a line starting with `!!` (Monitor). `!! YOUTUBE NEEDS A NEW LOGIN FILE`: tell him at once, with the steps it prints
+   **EK-017:** the search prints how long it will take (and again every 10 places or 10 minutes): give him
+   that number. Watch its output for a line starting with `!!` (Monitor). `!! YOUTUBE NEEDS A NEW LOGIN FILE`: tell him at once, with the steps it prints
    and "paste the path here"; then `python run.py login "<path>"`. The search goes on meanwhile and tries the refused videos
    again by itself (the broll skill, step 2).
    **The GIF hunt (2.1.0, vision 012 phase 2):** after the search, before the judges (the broll skill, step 2b):

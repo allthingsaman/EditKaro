@@ -141,6 +141,24 @@ class TheEstimate(unittest.TestCase):
         with mock.patch.object(estimate, 'clock'):
             self.assertRegex(run.finish(), r'the first estimate was 2 h 05 min')
 
+    def test_quick_places_say_nothing_about_the_ones_on_the_internet(self):
+        """The real check of 24 Dec 2026: 40 quick places in 4 minutes, then 5 minutes for each place on the internet, and
+        it said "17 min left" for the last time with 45 to go."""
+        now = [1000.0]
+        with mock.patch.object(estimate.time, 'monotonic', lambda: now[0]):
+            run = estimate.Running(12, 48, {**estimate.FIRST, 'from': 'x'})
+            for _ in range(40):
+                now[0] += 6
+                run.place(quick=True)
+            self.assertAlmostEqual(run.left() / 60, 12 * run.one / 60 + 0.8, delta=0.5)       # (nothing learned yet)
+            said = []
+            for _ in range(6):
+                now[0] += 300
+                said.append(run.place())
+            self.assertEqual(said, [False, True, False, True, False, True])     # 10 minutes: a line, whatever the count
+            self.assertGreater(run.left(), 6 * 200)
+            self.assertLess(run.left(), 6 * 300 + 60)
+
     def test_times_as_people_say_them(self):
         self.assertEqual([estimate.about(x) for x in (20, 60, 12 * 60, 29 * 60, 33 * 60, 59 * 60, 3600, 100 * 60)],
                          ['under a minute', '1 min', '12 min', '29 min', '35 min', '1 h', '1 h', '1 h 40 min'])

@@ -1,5 +1,5 @@
 """How long a B-roll search takes, said honestly (EK-017): at its start, in `broll <project> --steps`, and every 10 places
-while it runs.
+(or 10 minutes) while it runs.
 
     places on the internet  x  videos a place  x  (seconds a video + pictures a video x seconds a picture)
                             +  what a place takes besides (its searches, GIFs, maps)
@@ -17,11 +17,13 @@ from pathlib import Path
 from .common import clock
 
 EVERY = 10                  # places between two lines about the time left
+EVERY_S = 600.0             # and at least one line in this many seconds (a subject with many videos takes minutes)
 SEARCHES = 3                # the last searches whose numbers count
 MIN_VIDEOS = 10             # a search with fewer new videos says little about the speed
 FIRST = {'videos_a_place': 3.0, 'pictures_a_video': 340.0, 'video_s': 5.7, 'picture_s': 0.057, 'place_s': 0.0}
-QUICK_S = 6.0               # a place that needs no video from the internet (the library, your file, a GIF)
-WEIGHT = 10                 # the first estimate weighs as much as this many places of the running search
+QUICK_S = 6.0               # a place that needs no video from the internet (the library, a GIF)
+WEIGHT = 10                 # the first estimate weighs as much as this many places of the running search ...
+WEIGHT_SHARE = 0.25         # ... but at most this share of all its places: a small search trusts its own speed sooner
 
 _lock = threading.Lock()
 _counts = {'videos': 0, 'pictures': 0}
@@ -105,7 +107,7 @@ def about(sec):
 def first_line(places, quick=0, s=None):
     """What `--steps` and the start of a search say."""
     s = s or speeds()
-    rest = f', and {quick} without the internet (the library, your files, GIFs)' if quick else ''
+    rest = f', and {quick} without the internet (the library, GIFs)' if quick else ''
     if not places:
         return f'-> the search: {about(seconds(0, quick, s))}: nothing to download{rest}'
     n = places * s['videos_a_place']
@@ -120,32 +122,42 @@ class Running:
     def __init__(self, places, quick=0, s=None):
         self.s = s or speeds()
         self.one = place_seconds(self.s)
-        self.share = QUICK_S / self.one if self.one else 1.0          # a quick place counts as this much of a place
         self.places, self.quick = places, quick
         self.done = self.quick_done = 0
         self.first = seconds(places, quick, self.s)
-        self.t0 = time.monotonic()
+        self.t0 = self.last = self.said = time.monotonic()
+        self.quick_s = 0.0                                             # the seconds the quick ones took
         start()
 
     def place(self, quick=False):
         """A place is done -> is it time for a line?"""
+        now = time.monotonic()
         if quick:
             self.quick_done += 1
+            self.quick_s += now - self.last
         else:
             self.done += 1
+        self.last = now
         n = self.done + self.quick_done
-        return n % EVERY == 0 and n < self.places + self.quick
+        if n >= self.places + self.quick or (n % EVERY and now - self.said < EVERY_S):
+            return False
+        self.said = now
+        return True
 
     def elapsed(self):
         return time.monotonic() - self.t0
 
     def left(self, waiting=0):
         """Seconds left: the places to do at a speed between the first estimate's and this search's own (the more places
-        done, the more its own), and the videos in the line."""
-        did = self.done + self.quick_done * self.share
-        a_place = (self.one * WEIGHT + self.elapsed()) / (WEIGHT + did)
-        todo = max(0, self.places - self.done) + max(0, self.quick - self.quick_done) * self.share
-        return todo * a_place + waiting * (self.s['video_s'] + self.s['pictures_a_video'] * self.s['picture_s'])
+        done, the more its own; the quick ones apart: forty of them say nothing about one on the internet), and the videos
+        in the line."""
+        def speed(first, took, done, of):
+            w = max(1.0, min(WEIGHT, of * WEIGHT_SHARE))
+            return (first * w + took) / (w + done)
+        a_place = speed(self.one, self.elapsed() - self.quick_s, self.done, self.places)
+        a_quick = speed(QUICK_S, self.quick_s, self.quick_done, self.quick)
+        return (max(0, self.places - self.done) * a_place + max(0, self.quick - self.quick_done) * a_quick
+                + waiting * (self.s['video_s'] + self.s['pictures_a_video'] * self.s['picture_s']))
 
     def line(self, waiting=0):
         n = self.done + self.quick_done

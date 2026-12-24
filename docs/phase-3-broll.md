@@ -533,10 +533,10 @@ the login was used for every video until YouTube ended it, and refused links wer
 - **An age check** is about the video, not about us: that video waits for a login, YouTube is not rested for it.
 - `--place` has nothing else to do meanwhile, so it waits: up to 3 rests, then the place stays open and `todo.md` says why.
 
-**How long it takes (EK-017, `editkaro/estimate.py`).** The search prints it at the start, corrects it every 10 places by its
-own speed, and says at the end how far off the first number was. `--steps` prints it without searching. It is places x
-videos a place x (seconds a video + pictures x seconds a picture), as measured in your last 3 searches; before the first
-measured one, the numbers of 23 December 2026: 3 videos a place, 25 s a video.
+**How long it takes (EK-017, `editkaro/estimate.py`).** The search prints it at the start, corrects it every
+10 places (or 10 minutes) by its own speed, and says at the end how far off the first number was. `--steps` prints it
+without searching. It is places x videos a place x (seconds a video + pictures x seconds a picture), as measured in your
+last 3 searches; before the first measured one, the numbers of 23 December 2026: 3 videos a place, 25 s a video.
 
 **The edges of every clip (EK-020, `editkaro/clipedges.py`).** The search finds its shots on a small copy of a video,
 and a place in the edit is often a little longer than the judge's trim, so a clip could start or end on a flash of
