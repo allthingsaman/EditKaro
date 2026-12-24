@@ -136,6 +136,20 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
   whether to make the upload video (`final <project>`), then post it, then clean up. **The clean-up is always asked first**
   (`cleanup <project>` lists it; `--keep-edit` / `--all` with `--yes` only after his yes; settings `"cleanup"` is the
   choice you suggest). The edit-video skill, step 7.
+- **When YouTube asks for a login, ask him so he can't miss it (the owner, 2026-12-24).** For every command that fetches
+  from YouTube (B-roll, a style card, his links, a reference clip, a recording given as a link): on
+  `!! YOUTUBE NEEDS A NEW LOGIN FILE`, "confirm you're not a bot" or "did not accept the login", send at once a message
+  of its own, never a line inside a progress update:
+  - the heading `## 🔑 YouTube needs your login (2 minutes)`, one sentence on what happened, the numbered steps the command
+    printed, and as the last line the question: "Paste the path of the new file here?" Also a push notification when
+    you have that tool (no file names or paths in it).
+  - Go on with everything that doesn't need it. Use the question box (AskUserQuestion: **I'll make it now** / **Go on
+    without it**) only when nothing else is left to do, or when he is there anyway (the plan): it stops the work until
+    he answers.
+  - His path: `python run.py login "<path>"`. "Same place" / "it's in Downloads": the newest `www.youtube.com_cookies*.txt`
+    where his last one was. Never print, read out or commit what is in the file.
+  - Before a long search: `python run.py login` (a second). Ask only when a file is there with no login left in it. No file
+    at all: don't ask, most videos need none. Ask once, not again and again.
 - **Posting (0.13.0):** after `final`, offer the posting texts and the Instagram teaser: the long video goes to
   YouTube and his Facebook Page (`post <project>` -> PostKaro's "Post it" link); Instagram gets a short vertical
   teaser made by ClipKaro from the finished video, posted by PostKaro after the YouTube video with its link. The

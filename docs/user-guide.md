@@ -272,6 +272,10 @@ Sometimes YouTube asks a computer to prove it is a person ("Sign in to confirm y
 your YouTube login, saved as a small file. Claude tells you when, and the work goes on meanwhile: other places, other
 sites, GIFs and your library. The videos YouTube refused are tried again when the new file is there, and at the end.
 
+**Do I need this every time? No.** Most videos need no login at all. One file keeps working until YouTube ends that
+login (nobody can say how long: days or weeks); then you make a new one the same way. Claude watches for it and asks you:
+before a long search, when it sees that no login is left in your file, or in the middle of one, when YouTube asks.
+
 **Making the file (about 2 minutes):**
 1. Once: add the extension **Get cookies.txt LOCALLY** to your browser. Open its details page (right-click its icon →
    Manage extension) and switch on **Allow in Incognito**.
@@ -288,8 +292,9 @@ A private window you close stays as it was.
 - `python run.py login` says whether the file still has a login in it. It never shows what is in the file.
 - Your login is sent only for a video that asks for it, so most downloads never use it. EditKaro works with a copy: your
   file stays as you exported it.
-- YouTube doesn't like many downloads with one login and can limit an account. That is why EditKaro uses it so little.
-- The file is never put on GitHub. Keep it private: it opens your YouTube account.
+- YouTube doesn't like many downloads with one login and can limit an account. That is why EditKaro uses it so little. A
+  second Google account, only for this, is the safer choice.
+- The file is never put on GitHub. Keep it as safe as a password: it opens your YouTube account.
 - Already made one for ClipKaro? EditKaro uses that one too (ClipKaro's folder, next to EditKaro).
 - If YouTube asks again later, it has ended that login: make a new file the same way.
 - "Too many requests" is something else: nothing for you to do. EditKaro lets YouTube rest and comes back by itself.

@@ -431,6 +431,27 @@ class WhatTheOwnerReads(unittest.TestCase):
             self.assertTrue(re.search(r'YOUTUBE NEEDS A NEW LOGIN FILE', text), name)
             self.assertIn('python run.py login', text)
 
+    def test_claude_asks_for_the_login_so_nobody_misses_it(self):
+        from editkaro.common import ROOT
+        rule = (ROOT / 'CLAUDE.md').read_text(encoding='utf-8').split('**When YouTube asks for a login')[1].split('\n- **')[0]
+        self.assertIn('AskUserQuestion', rule)
+        self.assertIn('Never print', rule)
+        skills = [(ROOT / '.claude' / 'skills' / n / 'SKILL.md').read_text(encoding='utf-8')
+                  for n in ('broll', 'full-edit', 'style-card')]
+        for text in [rule, *skills]:                       # the same words everywhere: a heading he sees, then a question
+            self.assertIn('🔑 YouTube needs your login', text)
+            self.assertIn('Paste the path of the new file here?', text)
+            self.assertIn('YOUTUBE NEEDS A NEW LOGIN FILE', text)
+        self.assertIn('YOUTUBE NEEDS A NEW LOGIN FILE', youtube.login_warning(None))
+
+    def test_the_readme_says_when_and_how(self):
+        from editkaro.common import ROOT
+        text = (ROOT / 'README.md').read_text(encoding='utf-8')
+        part = text.split('When YouTube asks you to sign in')[1].split('\n## ')[0]
+        for words in ("You don't do this for every edit", 'incognito', 'robots.txt', youtube.NEW_NAME,
+                      'python run.py login', 'as safe as a password', 'user-guide.md#youtube-asks-you-to-sign-in'):
+            self.assertIn(words, part)
+
 
 if __name__ == '__main__':
     unittest.main()

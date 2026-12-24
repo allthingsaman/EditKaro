@@ -32,9 +32,10 @@ Per video: a 480p download, the words (the speech model on the GPU, in its own p
 shot, faces and the host, a first sort of each shot (SigLIP 2), text on screen, zooms, sound effects at cuts,
 music. About 3-6 minutes per 10-minute video. It skips what is done; `--redo shots` / `--redo words` repeats.
 Tell the owner how long it will take. Don't run other heavy jobs meanwhile (14 GB laptop).
-A download stopped by YouTube's sign-in check (`!! YOUTUBE NEEDS A NEW LOGIN FILE`): give the owner the steps it prints
-(docs/user-guide.md, "YouTube asks you to sign in"); he pastes the path, `python run.py login "<path>"` puts the file in
-place, then run it again (it skips what is done).
+A download stopped by YouTube's sign-in check (`!! YOUTUBE NEEDS A NEW LOGIN FILE`): ask the owner in a message of its own he
+can't miss (CLAUDE.md, "When YouTube asks for a login"): `## 🔑 YouTube needs your login (2 minutes)`, the steps it prints
+(docs/user-guide.md, "YouTube asks you to sign in"), last the question "Paste the path of the new file here?". Then `python
+run.py login "<path>"` puts the file in place; run the step again (it skips what is done).
 
 ## 4. Claude reads (helpers)
 For each `styles/<niche>/work/<id>/input.txt` without a `labels.json`, start one **`editkaro-style-analyst`**

@@ -195,10 +195,13 @@ gets the map's best stretches among its candidates, and the pool's sources as `W
 An interrupted search goes on where it stopped; a search with nothing new keeps the judges' answers.
 **The login warning (EK-017; the owner: "when YouTube start refusing ... show me some warning ... so I can give you the
 new set of cookies"):** run the search in the background and watch its output for a line starting with `!!` (Monitor), so
-he hears of it while it runs, not after. `!! YOUTUBE NEEDS A NEW LOGIN FILE`: tell him at once: what happened, which file,
-the numbered steps it prints, "paste the path here". Don't stop the search. When he gives a path: `python run.py login
-"<path>"` checks it (names of its entries only; never print or read out its values) and puts it in place; the running
-search finds it by itself. `!! YOUTUBE REFUSES FOR NOW`: one line to him, nothing for him to do. A line `! no login is left
+he hears of it while it runs, not after. `!! YOUTUBE NEEDS A NEW LOGIN FILE`: ask him at once, in a message of its own he
+can't miss (CLAUDE.md, "When YouTube asks for a login"): the heading `## 🔑 YouTube needs your login (2 minutes)`, what
+happened, which file, the numbered steps it prints, and last the question "Paste the path of the new file here?"; a push
+notification too when you have that tool. Don't stop the search, and no question box while it runs (it would hold the
+other work). When the search is over and videos are still refused, ask with AskUserQuestion: **I'll make it now** / **Go
+on without them**. When he gives a path: `python run.py login "<path>"` checks it (names of its entries only; never print
+or read out its values) and puts it in place; the running search finds it by itself. `!! YOUTUBE REFUSES FOR NOW`: one line to him, nothing for him to do. A line `! no login is left
 in your YouTube login file` at the start: tell him a new one now saves time later. At the end `YouTube still refuses N
 videos for N places`: tell him, go on with the judges, and run `broll <project>` again in an hour or after a new login
 file: it tries just these.

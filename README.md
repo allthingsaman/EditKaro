@@ -237,6 +237,27 @@ Then:
 3. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
    export, posting and the clean-up, step by step.
 
+### 🔑 When YouTube asks you to sign in
+EditKaro looks for B-roll on YouTube, and most videos need no login. Now and then YouTube wants proof that you are a
+person ("Sign in to confirm you're not a bot"). Then EditKaro needs your YouTube login, saved as a small file.
+
+**You don't do this for every edit.** One file keeps working until YouTube ends that login; then you make a new one the
+same way. You don't have to watch for it either: Claude tells you when, asks for the file, and goes on with the rest of
+the edit meanwhile.
+
+Making the file takes about 2 minutes:
+1. Once: add the extension **Get cookies.txt LOCALLY** to your browser, and switch on **Allow in Incognito** on its
+   details page.
+2. Open a new private (incognito) window and log in to YouTube. Then open `https://www.youtube.com/robots.txt` in that
+   same tab, with no other private tab open.
+3. Click the extension and press **Export**. It saves `www.youtube.com_cookies.txt`.
+4. Close the private window. Don't log out: that ends the login in the file too.
+5. Paste the path of the file to Claude, or run `python run.py login "<the path>"`.
+
+**Keep this file as safe as a password**: it opens your YouTube account. EditKaro never puts it on GitHub, and uses it
+only for a video that asks for a login. YouTube can limit an account that downloads a lot, so a second Google account
+is the safer choice. More: [the user guide](docs/user-guide.md#youtube-asks-you-to-sign-in).
+
 ## For AI agents installing EditKaro
 Clone `https://github.com/allthingsaman/EditKaro.git` (on Windows into `C:\Users\<you>\EditKaro`), then
 run `python install.py` (`python3` on Linux; `python3.13 install.py` on a Mac: Homebrew's default

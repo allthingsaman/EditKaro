@@ -15,6 +15,9 @@ Built from the owner's full edit of a film review (22-23 December) and his revie
     a login is still in your file.
   - **The login is used only for a video that asks for it**, and as a copy: the download tool writes the file back, and a good
     file lost its login that way. The steps now use a private window, so the file lives longer.
+  - **Claude asks you for it so you can't miss it**: a message of its own with the steps and a question, in every step that
+    fetches from YouTube, while the rest of the edit goes on. At the plan, when you are there anyway, it looks whether
+    a login is left in your file. The README and the user guide say when you need one (not for every edit) and how.
   - **An honest time at the start**, corrected every 10 places or 10 minutes, and how far off it was at the end.
     `broll <project> --steps` says it without searching. On the numbers of the last two searches: 50 min said, 52 min
     real; 2 h 45 min said for the big one, 4 h 15 min real with the refusals.

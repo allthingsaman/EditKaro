@@ -33,6 +33,8 @@ one cut.json.
 - Never commit or upload anything in `output/` or the owner's footage.
 - Hindi, Hinglish and English only.
 - Ask before changing how something that works behaves; research before choosing a library.
+- YouTube asks for a login (`!! YOUTUBE NEEDS A NEW LOGIN FILE`): ask the owner at once, in a message of its own, with the
+  steps it prints; then `python run.py login "<the path>"`. Never show or commit what is in that file.
 - Run the tests after changing code: `python run.py test` (and `--full`).
 
 Docs: `docs/README.md` (start there), `docs/architecture.md` (how the code works).

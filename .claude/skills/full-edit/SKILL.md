@@ -172,6 +172,10 @@ python run.py brief <project> --check    # until no PROBLEM; it prints the plan 
 "EditKaro" (his brand has no colours yet), run `python run.py colours <project> --suggest` (seconds: his logo and his
 room) and read `colours/choices.png`. With several brands and none named for this video, the brand is asked first
 (the polish skill, step 0): put "Which channel is this video for?" in the same call.
+**His YouTube login, while he is here:** `python run.py login` (a second). Only when a file is there and no login is left in
+it: "No login is left in your YouTube file. Make a new one now, so the B-roll search doesn't wait for you later?" (**I'll
+make it now** / **Go on without it**) in the same call, with the steps it prints above the plan; with 4 questions already, as
+a line under the plan. No file at all: don't ask, most videos need none.
 **The words' language (2.0.0), once:** when `brief --check` ends with an ASK ONCE line, add "Which language for the
 words on screen (pop-ups and graphics)?" (**English** / **Hinglish in Roman letters** / **Hindi in Devanagari
 letters**, the one it recommends first) to the same call. His answer: `brief <project> --screen-text
@@ -268,9 +272,10 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place
    left empty says why on its card and in `todo.md`.
    **EK-017:** the search prints how long it will take (and again every 10 places or 10 minutes): give him
-   that number. Watch its output for a line starting with `!!` (Monitor). `!! YOUTUBE NEEDS A NEW LOGIN FILE`: tell him at once, with the steps it prints
-   and "paste the path here"; then `python run.py login "<path>"`. The search goes on meanwhile and tries the refused videos
-   again by itself (the broll skill, step 2).
+   that number. Watch its output for a line starting with `!!` (Monitor). `!! YOUTUBE NEEDS A NEW LOGIN FILE`: ask him at
+   once in a message of its own he can't miss (`## 🔑 YouTube needs your login (2 minutes)`, the steps it prints, last the
+   question "Paste the path of the new file here?"); then `python run.py login "<path>"`. The search goes on meanwhile and
+   tries the refused videos again by itself (the broll skill, step 2; CLAUDE.md, "When YouTube asks for a login").
    **The GIF hunt (2.1.0, vision 012 phase 2):** after the search, before the judges (the broll skill, step 2b):
    `broll <project> --hunt`; when it writes `broll/hunt/hunt-NN.txt` (places still empty), one
    `editkaro-broll-researcher` helper per file (all at once: at most 2 web searches a place, 10 a video), `--hunt
