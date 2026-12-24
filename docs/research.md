@@ -1652,6 +1652,39 @@ Measured on the owner's laptop (Ryzen 5 5600H, RTX 3050 4 GB, onnxruntime-direct
 - The 8-bit models (the search by meaning, the picture model's text half) don't suit DirectML (see the section above): they
   need a full or half-precision file on the card, or stay on the processor.
 
+## The graphics card and steps side by side: measured (2026-12-24, EK-016 phases 2 to 4)
+Measured on the owner's laptop (Windows 11, an entry-level RTX 3050 with 4 GB, 6 cores) on a copy of his last edit: a 16-minute
+video in 4K 60 fps. The old and the new code did the same steps on the same files, one after the other.
+
+| Step | Before | Now |
+|---|---|---|
+| `read` (hands, face, a picture per line) | 6 min 13 s | 3 min 39 s |
+| `export` (142 clips over their blur, the black-and-white opening) | 4 min 52 s | 3 min 04 s |
+| the last checks: `qa --listen`, the storyboard, the captions | 6 min 28 s | 4 min 31 s |
+| `critic` (395 pictures of the edit) | 4 min 09 s | 2 min 12 s |
+| **together** | **21 min 42 s** | **13 min 26 s** (38 % less) |
+| three moving graphics drawn | 2 min 06 s | 1 min 18 s |
+| `qa --listen` again, nothing changed at the joins | 4 min 09 s | 2 s |
+
+- **Still DirectML** ([its page](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html), read again on 24 Dec): one
+  question at a time per model, and here two models asked at the same moment crashed Python. So all models share one turn on the card.
+- **A small model is not always faster on the card.** A picture for the hand finder: 45 ms on the processor, 21 on the card; the expression 96
+  and 62; the sound check 467 and 259. But the hand's shape: 21 and 19, and the voice cleaner 1.1 s and 1.8 s: these two stay on the
+  processor. The bar is 1.3 times as fast with the same answers, and every computer tries it for itself.
+- **The voice cleaner can't be cut into pieces** to use more cores: even with 20 seconds of run-up the pieces came out different (the
+  difference only 24 to 28 dB below his voice). It stays whole.
+- **Reading a 4K recording:** the card unpacked it before too, but every picture was copied over, also the ones nobody looks at.
+  Keeping them on the card and copying only the wanted ones: 30 to 60 % faster, the same pictures bit for bit.
+- **Single pictures of a 4K recording:** 12 of them, four at a time: 4.4 s on the processor, 1.8 s on the card. The spec expected no gain
+  there; that is true for small files (they stay on the processor).
+- **The biggest saving was not the card:** the storyboard and the critic unpacked his 4K frame for every picture, also under a clip that
+  covers it completely. Skipping it: the storyboard's 205 pictures went from 139 s to 29 s, every one the same.
+- **Writing on the card** needs a higher quality number for the same picture (NVENC's cq = x264's crf + 3 here), and its files are 1.5 to
+  3.7 times as big. Worth it from 1080 lines up (a 4K piece: 5.5 s to 3.2 s), not below.
+- **ProRes with a see-through part:** left alone, the writer tries many qualities for every block and nearly always ends at the best one.
+  Told to take that one: 18.4 s to 4.3 s for 3 seconds of 4K, the same pictures bit for bit.
+- **Moving graphics don't gain from several at once:** the drawing already uses every core (one by one 126 s, three at once 113 s).
+
 ## Low quality in the library, and the right person (2026-12-24, EK-018)
 
 - **Can a program see that a clip was filmed in a cinema hall?** Not well enough without a trained model. The geometry of a

@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from editkaro import assets, downloads, library, youtube  # noqa: E402
+from editkaro import together  # noqa: E402
 from editkaro.common import ROOT  # noqa: E402
 
 SKILLS = ROOT / '.claude' / 'skills'
@@ -35,7 +36,8 @@ class ExportAndQaBeforeTheFinalStoryboard(unittest.TestCase):
         text = skill('full-edit')
         part = text.split('## 4.')[1].split('## Never')[0]
         export_at = part.index('python run.py export <project>')
-        qa_at = part.index('qa <project>`')
+        qa_at = part.index('together <project>`')       # (EK-016: qa --listen, the captions and the pictures at once)
+        self.assertIn('qa --listen', together.USUAL)
         board_at = part.index('**The final storyboard:**')
         resolve_at = part.index('**Resolve:**')
         self.assertLess(export_at, board_at)

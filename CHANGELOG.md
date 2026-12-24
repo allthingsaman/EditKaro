@@ -120,6 +120,21 @@
   - **The cut and the critic:** a stumble already cut is no longer called "still in" (18 instead of 25 flagged on that edit); a
     part split inside a sentence leaves no 0.25 s piece.
   - **Learning:** a test's or a demo's project never reaches his findings; `learn <name> --forget` takes a made-up one out.
+- **A faster edit: the graphics card does more, and steps run side by side** (EK-016 phases 2 to 4). On a copy of the last edit the
+  reader, the export, the last checks and the critic took 21 min 42 s before and 13 min 26 s now: 38 % less, with the same results.
+  - **Small models try themselves on the card, once:** finding your hands, your expression and the sound check moved there (1.5 to 2 times
+    as fast); the hand's shape and the voice cleaner stayed on the processor, because the card was not faster. `python run.py gpu` shows
+    the times, `gpu --try` tries again. A game or Resolve on the card: the processor does them.
+  - **Your 4K recording is read faster:** pictures nobody looks at stay on the card. Your hands and face on a 16-minute edit: 7 min
+    before, 2 min 42 s now.
+  - **Nothing hidden is drawn:** no 4K frame of you is unpacked under a full-screen clip. The storyboard's pictures: 139 s before, 29 s now.
+  - **A moving graphic's video** is written four times as fast, B-roll pieces of 1080 lines and up are written on the card, clips over their
+    blur and black-and-white clips are made three at a time.
+  - **`python run.py together <project>`** runs `qa --listen`, the storyboard and the caption check at the same time, when they fit
+    into the memory.
+  - **A join is heard once:** `qa --listen` again after a small change listens only to the joins that changed (4 min 09 s before,
+    2 s when nothing changed).
+  - **The way back:** settings `"models_gpu": false`, `"video_gpu": false`, `"steps_together": false`.
 - **A stopwatch for every edit, and a list of what runs on the graphics card** (EK-016 phase 1). The owner: "we are going
   to use graphic card at all the places where it can be used, because we want to optimize the time duration for the
   edit". First the measuring, so each later gain can be proved:

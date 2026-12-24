@@ -792,6 +792,15 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **Your next edit:** when it is done, ask "where did the time go?" (`python run.py timing <project>`). Do the minutes match
   what you remember? This table is what the next phases (more on the card, steps side by side) are measured against.
 
+## The graphics card and steps side by side (EK-016 phases 2 to 4)
+- [x] ✅ **On a copy of your last edit, the old and the new code:** the reader, the export, the last checks and the critic took 21 min 42 s before and
+  13 min 26 s now (38 % less). The 242 pictures of you, the storyboard's 205, the critic's 395, the 12 black-and-white clips and the Resolve
+  timeline came out the same, bit for bit; your hands and face the same in all 7,031 pictures compared.
+- [ ] 🧪 **Your next edit from start to end:** ask "where did the time go?" (`python run.py timing <project>`) and compare with the 4 to 5 hours of
+  before.
+- [ ] 👀 **The laptop while it works:** several things run at once now. Too hot or too loud? Say so: settings `"steps_together": false`.
+- [ ] 👀 **A game or Resolve open during an edit:** EditKaro should leave the card alone and only be slower.
+
 ## Story order (EK-021)
 - [x] ✅ **On a copy of a real 24-minute recording in four parts:** the offer came close to the order made by hand; after the yes every kept word was
   still there; `--undo` gave back exactly the same clips.

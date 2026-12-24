@@ -321,8 +321,9 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    critic), the edit-video skill's step 4 checks, on the edit he is about to see: `python run.py export <project>`
    (the Resolve files; never the edit copies here: on Linux they wait for his yes after the storyboard), then **`python run.py
    together <project>`** (EK-016: `qa --listen`, the caption check and the final storyboard's pictures at the same time, never next
-   to another heavy job; it prints each one's result). A misheard word: `fixword`, then `export` and `storyboard` again. A FAIL is fixed before the storyboard (it says how; then `broll --place` /
-   `polish --build` if B-roll or polish changed, then `export` and `together` again; `--steps "qa, storyboard"` when the cut is the same), so his yes is for an edit that already passed. qa's
+   to another heavy job; it prints each one's result). A misheard word: `fixword`, then `export` and `storyboard` again.
+   A FAIL is fixed before the storyboard (it says how; then `broll --place` / `polish --build` if B-roll or polish changed,
+   then `export` and `together` again: joins heard before are not heard twice), so his yes is for an edit that already passed. qa's
    "check" lines go in the message that sends the page (one line each, with their beat); anything you still have to ask
    him goes there too, once, through `questions --ask --line` (the time in his own recording).
 5. **The final storyboard:** the `storyboard` skill, sections 2-3 (its pictures are already made by step 4, else `storyboard <project>`; then

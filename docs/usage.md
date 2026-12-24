@@ -932,6 +932,9 @@ your computer has free. Steps that change the edit (`cut`, `broll --place`, `pol
 **A join is heard once (EK-016).** `qa --listen` remembers what each join sounded like. After a change only the joins around it are
 heard again, wherever the rest moved to (settings `"rebuild_all": true`: all of them).
 
+**Nothing hidden is drawn (EK-016).** The storyboard and the critic no longer unpack your 4K frame when a full-screen clip or a
+purple card covers it. A moving graphic's see-through video is written about four times as fast, with the same pictures.
+
 ## settings.json
 Your defaults. Change a value, save, and the next command uses it.
 
@@ -985,8 +988,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
-| `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
-| `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), the reader's pictures taken while your hands are looked at, and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |
+| `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), single pictures of a 4K recording for the storyboard, the critic and the reader are read there too, and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
+| `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |
 | `vision_gpu` | `true` | 2.1.2: on Windows the B-roll search looks at the pictures and reads the text on them with the graphics card: about 4 times as fast, and it finds the right moment more often (the full-quality model fits there). Without a card, or when it stops, the processor does it by itself; `false`: always the processor, as before |
 | `voice_clean` | `"auto"` | 0.10.0: a recording measured as noisy gets its voice cleaned; `"always"`: every recording; `"off"`: never (as before) |
 | `voice_clean_below_db` | `15` | 0.10.0: `auto` counts a recording as noisy when your voice is less than this many dB above the background |
