@@ -198,9 +198,10 @@ def move_audio(pdir, old, new):
     tmp.replace(wav)
 
 
-def reorder(pdir, project, new, note):
+def reorder(pdir, project, new, note, actions=None):
     """Puts the recording in the order of `new` (parts as stretches of files, covering the same seconds of the same
-    files as now): project.json, the transcript, the sound for transcription, the sound events; then `takes` again."""
+    files as now): project.json, the transcript, the sound for transcription, the sound events; then `takes` again
+    (actions: the actions in the pauses at their new times, else the pauses are looked at again)."""
     from .transcribe import write_transcript
     old = project['sources']
     covered = lambda segs: sorted((s['path'], round(file_range(s)[0], 3), round(file_range(s)[1], 3))  # noqa: E731
@@ -223,7 +224,7 @@ def reorder(pdir, project, new, note):
         save_json(pdir / 'sounds.json', move_sounds(sounds, where))
     write_transcript(pdir, words, project)
     from . import takes
-    takes.run(pdir, quiet=True)
+    takes.run(pdir, quiet=True, actions=actions)
     return words
 
 
@@ -315,6 +316,7 @@ def main():
         if not project.get('recorded_order'):
             die('nothing was moved: the recording plays in the order it was recorded')
         check_cut(pdir, a.force)
+        project.pop('arranged', None)                   # "Story order" goes with it (arrange --undo keeps the decisions)
         new = with_offsets(merge([dict(s) for s in project['recorded_order']]))
         reorder(pdir, project, new, None)
         print('-> back in recording order')

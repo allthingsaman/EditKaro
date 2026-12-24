@@ -1079,7 +1079,8 @@ def write(pdir, project, data):
     return tokens, parts
 
 
-def run(pdir, quiet=False, embed=None):
+def run(pdir, quiet=False, embed=None, actions=None):
+    """actions: the actions with no words when they are known already (EK-021: the same pauses in another order)."""
     project = load_json(pdir / 'project.json', {}) or {}
     words = load_json(pdir / 'transcript' / 'words.json')
     lines = load_json(pdir / 'transcript' / 'sentences.json')
@@ -1108,7 +1109,7 @@ def run(pdir, quiet=False, embed=None):
     data = {'v': TAKES_V, 'groups': groups, 'counts': counts, 'lines': len(lines),
             'max_pause': cfg.get('max_pause', 0.6), 'pauses': pause_info(words, cfg, sounds),
             'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late,
-            'actions': find_actions(pdir, project, words, lines, cfg), 'thoughts': again}
+            'actions': find_actions(pdir, project, words, lines, cfg) if actions is None else actions, 'thoughts': again}
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
     data['groups'] = groups + data.pop('thoughts')       # one list for `cut`; the M groups last

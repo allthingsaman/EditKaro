@@ -590,15 +590,8 @@ def load_all(pdir):
     return project, words, takes
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('project')
-    ap.add_argument('--check', action='store_true', help='only check cut.json, build nothing')
-    ap.add_argument('--merge', action='store_true', help="join the helper agents' takes-parts/part-NN.json first")
-    a = ap.parse_args()
-    pdir = project_dir(a.project)
-    if a.merge:
-        merge_parts(pdir)
+def run(pdir, only_check=False):
+    """Check cut.json and (unless only_check) build timeline.json and review.md."""
     project, words, takes = load_all(pdir)
     cfg = settings()
     cut, errors = load_cut(pdir)
@@ -617,7 +610,7 @@ def main():
     if errors:
         print(f'-> {len(errors)} problem(s): fix cut.json, then run  python run.py cut {pdir.name} --check  again')
         sys.exit(1)
-    if a.check:
+    if only_check:
         print('-> cut.json is fine. next: python run.py cut ' + pdir.name)
         return
     timeline, numbered = build(pdir, project, words, takes, cut, cfg, removals)
@@ -639,6 +632,18 @@ def main():
           f"{s['pieces']} pieces, {len(timeline['markers'])} marker(s)")
     print(f"-> {pdir / 'timeline.json'}\n-> {path}")
     print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('project')
+    ap.add_argument('--check', action='store_true', help='only check cut.json, build nothing')
+    ap.add_argument('--merge', action='store_true', help="join the helper agents' takes-parts/part-NN.json first")
+    a = ap.parse_args()
+    pdir = project_dir(a.project)
+    if a.merge:
+        merge_parts(pdir)
+    run(pdir, a.check)
 
 
 if __name__ == '__main__':

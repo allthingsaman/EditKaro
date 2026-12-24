@@ -376,6 +376,8 @@ def make(pdir, quiet=False):
     if references_line(project):
         head.append(references_line(project))
     head += instruction_lines(spoken_instructions(pdir, timeline), ('show', 'note', 'zoom', 'text', 'sound', 'music'))
+    from . import arrange                                # EK-021: he asked for his video by topic: the reader names them
+    story = arrange.asked(pdir) and not arrange.arranged(pdir)
     laughs = len(sounds.get('laughter') or [])
     head.append(f"SOUND: {laughs} laugh(s) heard" + ('' if sounds.get('model') else ' (no sound model: laughs not measured)')
                 + f"; {len(sounds.get('music') or [])} stretch(es) of music")
@@ -397,7 +399,7 @@ def make(pdir, quiet=False):
         'line\'s strongest moment, b/c = later in a long line, blue = a laugh, pink = a gesture code saw, grey = the clock, no line): ' + \
         '; '.join(f"{k}: {v[0]}..{v[-1]}" for k, v in on_sheet.items())
     if total <= PART_MIN * 60 * 1.3:
-        body = head + [sheet_list, '', 'LINES (clean time)'] + [row(f) for f in facts]
+        body = head + ([arrange.ASK_LINE] if story else []) + [sheet_list, '', 'LINES (clean time)'] + [row(f) for f in facts]
         out.write_text('\n'.join(body) + '\nWRITE: output/' + pdir.name + '/read/reader.json\n', encoding='utf-8')
         n_parts = 1
     else:
@@ -423,6 +425,8 @@ def make(pdir, quiet=False):
         print(f'-> reader input: {out if n_parts == 1 else parts} ({n_parts} part(s))')
         print('next: one editkaro-video-reader helper per part (all at once), then  '
               f'python run.py read {pdir.name} --check')
+        if story and n_parts > 1:
+            print(f'      story order: the topics need the whole video at once: after that  python run.py arrange {pdir.name}')
     return n_parts
 
 
@@ -504,6 +508,9 @@ def check(pdir, quiet=False):
         line_ok(u.get('line'), 'unsure')
         if not str(u.get('question') or '').strip():
             problems.append(f"unsure {u.get('line')}: the question is missing")
+    if doc.get('topics'):
+        from .arrange import check_topics, with_story
+        problems += check_topics(with_story(doc['topics'], doc.get('story')), set(info))
     if not quiet:
         for p in problems:
             print(f'PROBLEM {p}')
@@ -525,6 +532,9 @@ def check(pdir, quiet=False):
                 print(f"GESTURE {g.get('line')}: {g.get('what')} -> {g.get('effect', '?')}")
             for u in doc.get('unsure') or []:
                 print(f"UNSURE {u.get('line')}: {u.get('question')}")
+            from .arrange import arranged, asked
+            if asked(pdir) and not arranged(pdir):
+                print(f'STORY ORDER (he asked for it): first  python run.py arrange {pdir.name}  (the plan shows its list)')
             print(f'-> fine. Next: write output/{pdir.name}/brief.json (the full-edit skill), then  '
                   f'python run.py brief {pdir.name} --check')
     return doc, problems

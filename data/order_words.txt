@@ -1,0 +1,75 @@
+# Words that tie a line to its place in the video ("as I said before", "one more thing", "the last point"). When `arrange`
+# (Story order) moves lines, a line with one of these may no longer be true where it plays: EditKaro lists it, Claude decides.
+# One phrase a line, Hinglish or English, any spelling: "<kind>: <phrase>". `#` starts a comment.
+#   back:   points at something said earlier
+#   late:   says it comes late ("I forgot to say")
+#   place:  counts or names its own place in the video
+#   answer: a first word that answers the line before it (looked at only where a line has a new neighbour)
+
+back: as i said
+back: like i said
+back: as i told
+back: i already said
+back: i already told
+back: i told you
+back: said earlier
+back: jaise maine bola
+back: jaise maine kaha
+back: jaise maine bataya
+back: jaisa maine bola
+back: jaisa maine kaha
+back: jaisa maine bataya
+back: jaise ki maine
+back: jaisa ki maine
+back: maine pehle bola
+back: maine pehle kaha
+back: maine pehle bataya
+back: maine pehle hi
+back: pehle bhi bola
+back: pehle bhi bataya
+back: pehle hi bata
+back: abhi maine bola
+back: abhi maine bataya
+back: abhi bataya
+back: abhi bola
+
+late: ek aur baat
+late: ek aur cheez
+late: ek aur chiz
+late: ek baat aur
+late: one more thing
+late: i forgot
+late: main bhool gaya
+late: bolna bhool
+late: batana bhool
+late: going back to
+late: coming back to
+late: wapas aate hain
+
+place: first point
+place: second point
+place: third point
+place: next point
+place: last point
+place: pehla point
+place: doosra point
+place: teesra point
+place: agla point
+place: aakhri point
+place: aakhri baat
+place: number one
+place: number two
+place: number three
+place: sabse pehle
+
+answer: but
+answer: lekin
+answer: magar
+answer: kyunki
+answer: because
+answer: isliye
+answer: isi liye
+answer: warna
+answer: that's why
+answer: matlab
+answer: yaani

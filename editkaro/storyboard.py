@@ -886,6 +886,9 @@ def write_page(pdir, timeline, bs, d, first=False):
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, "
                     + ('then the TV break, ' if co.get('break') else '') + 'then the video from the start')
+    from .arrange import story_line
+    if story_line(pdir):                                # EK-021: he asked for his video by topic
+        head.append(f'<b>Story order:</b> {html.escape(story_line(pdir))}')
     from .pictures import face_line
     share = face_line(timeline)
     if share:                                           # EK-019: a number, no rule: he says so when it is too much

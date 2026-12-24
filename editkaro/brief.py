@@ -271,9 +271,9 @@ def _quote(words, info, line_id, n_words=7, say=None):
     return '"' + ' '.join(ws) + (' ...' if k1 - k0 + 1 > n_words else '') + '"'
 
 
-def message(brief, words, info, look='', sources=()):
+def message(brief, words, info, look='', sources=(), story=()):
     """The plan as the owner reads it: about 15 lines, Markdown. look: the line about a cold open's look (teaser.plan_line).
-    sources: his recordings: every time is a time in them (EK-019)."""
+    sources: his recordings: every time is a time in them (EK-019). story: the offered story order (arrange.plan_lines)."""
     short_times = []
 
     def at(line, full=False):
@@ -308,6 +308,8 @@ def message(brief, words, info, look='', sources=()):
     if fx:
         L.append('- Effects: ' + '; '.join(f"{e['what']} at {at(e['line'])}" + (f" ({e['why']})" if e.get('why') else '')
                                           for e in fx))
+    if story:
+        L += ['', *story]
     src = brief.get('sources') or []
     if src:
         L += ['', "**Where I'll look for clips:**"] + [f"- {s['who']}: {s['where']}" for s in src[:SHOWN_SOURCES]]
@@ -413,7 +415,8 @@ def main():
         print(f"-> approved: direction \"{brief['direction']['name']}\", opening: {brief['opening'].get('what')}")
         print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish')
         return
-    text = message(brief, words, info, plan_line(pdir, brief.get('opening')), _sources(pdir))
+    from .arrange import plan_lines as story_lines       # EK-021: the offered story order, when he asked for it
+    text = message(brief, words, info, plan_line(pdir, brief.get('opening')), _sources(pdir), story_lines(pdir))
     (pdir / 'read').mkdir(exist_ok=True)
     (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
     print(text)

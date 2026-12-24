@@ -35,6 +35,7 @@
     python run.py keep <project> 4,12          bring back removals #4 and #12 (then cut, render, export)
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
     python run.py move <project> L104-L118 --after L25   play lines somewhere else (a part recorded again later; 1.1.0)
+    python run.py arrange <project>            "Story order": the video by topic, only when you ask (EK-021; --approve, --undo)
     python run.py qa <project>                 automatic checks of the result
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
@@ -80,6 +81,7 @@ COMMANDS = {
     'find': 'editkaro.find',
     'fixword': 'editkaro.fixword',
     'move': 'editkaro.move',
+    'arrange': 'editkaro.arrange',  # EK-021
     'gpu': 'editkaro.gpu',
     'timing': 'editkaro.timing',
     'style': 'editkaro.style',
