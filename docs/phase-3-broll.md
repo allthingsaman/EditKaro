@@ -751,12 +751,20 @@ and looks at what comes back, like a person who knows what they want, instead of
 | `doing` | what happens (empty for an introduction) | `the war, facing each other` |
 | `in` | where it most likely is: a film, a show, an ad, an interview | `Ramayan (1987)` |
 | `mood`, `nice`, `free` | the feeling; what helps but is never needed; how far it may stray | `epic`, `["close-up"]`, `any moment of their battle` |
+| `look` | (EK-019) the look he names: only when his words name one | `clean-shaven`, `sadhu look`, `without the mask` |
 
 The planner writes it (the planner's file says how). Where it did not, `broll --check` makes it from what the plan
 already says: the reader's mark of the line (a scene, an introduction, a joke), `clip_kind`, `subject.who` (the
 character and the actor), `what` (the second person: "Ram and Ravan", "Batman fighting Superman") and `also_ok`. The
 researcher may sharpen it for a place (`items.<id>.need`). The planner's own need wins over code's guess; the
 researcher's over both, field by field. A badly made need (a wrong `kind`, `must` not a list) is a PROBLEM in the check.
+
+**A look you name is what the picture shows (EK-019).** You said "clean shaven look mein" and got a bearded picture. So a
+look in your words ("clean shaven look mein", "sadhu vaala look", "bina daadhi ke", "in his monk costume") is written into
+the place's need, searched for, and printed for the judge (`THE LOOK: ...`), who may only pick a picture that shows it.
+Such a place never goes to the quick check, and a library moment covers it only when its words name that look. When two
+pictures stand on one line, or a line names two looks ("not with the beard, clean shaven"), code does not guess: the
+planner writes the look. This is a fix and has no switch.
 
 **The steps** (the search stops at the first that gives enough; at most `search_steps_max`, 6, YouTube searches a place):
 

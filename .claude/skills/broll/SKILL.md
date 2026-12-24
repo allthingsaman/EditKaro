@@ -140,7 +140,9 @@ Nothing to do: the judge reads `meaning 0.62` as a hint for the order only.
 where it wrote one, else made by code from the reader's mark, `clip_kind`, `subject.who`, `what` and `also_ok`.
 `python run.py broll <project> --steps` lists each place's need and its search steps (no search): look at it when a
 place's `must` is wrong (a person missing from it makes the search look for the wrong names), and change `need` in
-`plan.json` (the planner's own wins over code's guess). A badly made need is a PROBLEM.
+`plan.json` (the planner's own wins over code's guess). A badly made need is a PROBLEM. **A look he names (EK-019)** is the
+need's `look` ("clean-shaven", "in his monk costume"): the search asks for it and the judge must see it. Read the places
+whose line names a look: missing there (two places on the line, or two looks in it) = write `need.look` yourself.
 
 ## 2. Search (long: in the background, one heavy job at a time)
 ```

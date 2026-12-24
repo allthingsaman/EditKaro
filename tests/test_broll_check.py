@@ -12,10 +12,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import broll, critic, pictures, polish  # noqa: E402
+from editkaro import broll, critic, libraryfirst, pictures, polish, searchsteps as ss  # noqa: E402
 from tests.test_storyboard import line  # noqa: E402
 
 LINES = ['aaj hum baat karenge Ramayan ki', 'Hanuman ne poori Lanka jala di', 'Kumbhkaran toh bas sota rehta hai',
@@ -209,6 +211,76 @@ class BrollToTheEnd(unittest.TestCase):
             text = (pdir / 'broll' / 'plan-input.txt').read_text(encoding='utf-8')
             self.assertIn('TO THE END: the video is 0:31.0 long; its last quarter starts at 0:23', text)
             self.assertIn('the plan before had 4, 4, 0, 0', text)
+
+
+class TheLookHeNames(unittest.TestCase):
+    """The owner on a bearded picture under "clean shaven look mein": the look he names is what the picture shows."""
+
+    def test_the_words_that_name_a_look(self):
+        for said, look in (('Ram clean shave look mein kitne achhe lagte hain', 'clean-shaven'),
+                           ('bina daadhi wala Ram', 'clean-shaven'), ('uski dadhi ke bina', 'clean-shaven'),
+                           ('क्लीन शेव वाला राम', 'clean-shaven'), ('Hanuman ka vo sadhu vaala look', 'sadhu look'),
+                           ('Ravan in his monk costume, smiling', 'monk costume'), ('unmasked, laughing', 'without the mask'),
+                           ('a bearded king with a long moustache', 'bearded, with a moustache')):
+            self.assertEqual(ss.named_look(said), look, said)
+        for said in ('is look mein', 'naye avatar mein', 'look at this, he looks good', 'much better in the palace', '',
+                     'beard nahi, clean shave achha hai'):                      # the last: opposites, the planner decides
+            self.assertEqual(ss.named_look(said), '', said)
+
+    def test_two_looks_in_one_line_are_the_planners(self):
+        said = 'uska sadhu vaala look ho ya raja vaala look'
+        self.assertEqual(ss.named_look(said), 'sadhu look, raja look')
+        self.assertEqual(ss.named_look(said, one=True), '')
+
+    def test_the_need_gets_it_from_the_line_when_one_place_is_on_it(self):
+        lines = LINES[:3] + ['Ram clean shave look mein aur Ravan ka yuddh'] + LINES[4:]
+        with tempfile.TemporaryDirectory() as d:
+            pdir = project(d, [item('P1', 'L2', 'Hanuman'), item('P2', 'L4', 'Ram', what='Ram smiling in the court')], lines=lines)
+            items, _, problems = check(pdir)
+            self.assertEqual(problems, [])
+            self.assertNotIn('look', items['P1']['need'])
+            self.assertEqual(items['P2']['need']['look'], 'clean-shaven')
+            self.assertIn('the look: clean-shaven', ss.need_line(items['P2']['need']))
+        with tempfile.TemporaryDirectory() as d:                                # two places on it: whose look is it?
+            pdir = project(d, [item('P1', 'L4', 'Ravan', what='Ravan on his chariot'),
+                               item('P2', 'L4', 'Ram', what='Ram, clean-shaven, in the court')], lines=lines)
+            items, _, _ = check(pdir)
+            self.assertNotIn('look', items['P1']['need'])
+            self.assertEqual(items['P2']['need']['look'], 'clean-shaven')       # its own words name it
+        self.assertEqual(ss.check_need({'kind': 'mood', 'must': ['Ram'], 'look': 'clean-shaven'}), [])
+        self.assertIn('need.look', ss.check_need({'kind': 'mood', 'must': ['Ram'], 'look': ['x']})[0])
+
+    def test_it_is_searched_for(self):
+        need = {'kind': 'mood', 'must': ['Ram'], 'doing': '', 'in': 'Ramayan (1987)', 'mood': '', 'nice': []}
+        self.assertNotIn('long hair', str(ss.Ladder(dict(need)).preview()))
+        self.assertIn('Ram Ramayan 1987 long hair', str(ss.Ladder({**need, 'look': 'with long hair'}).preview()))
+
+    def test_the_judge_is_told_and_no_quick_check(self):
+        cand = {'c': 'C1', 'asset': 'yt:ram', 'title': 'Ramayan 1987: Ram', 'official': True, 'video': 'v', 'in': 1.0, 'out': 3.0,
+                'shot': [0.0, 4.0], 'at': 2.0, 'z': 5.0}
+        it = item('P2', 'L4', 'Ram', at=20.0, need={'kind': 'mood', 'must': ['Ram'], 'look': 'clean-shaven'})
+        cell = lambda c, want: np.zeros((broll.TH + 24, broll.CW, 3), np.uint8)  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(broll, '_cand_cell', cell), \
+                mock.patch('editkaro.assets.library', return_value=Path(d) / 'lib'):
+            _, lines = broll._choose_block('P2', it, {'status': 'strong', 'candidates': [cand]}, {'assets': {}}, Path(d))
+            self.assertTrue([x for x in lines if x.startswith('  THE LOOK: clean-shaven.')], lines)
+            for look, sheet in ((True, 'choose'), (False, 'quick')):
+                pdir = project(d + ('/a' if look else '/b'), [it if look else {**it, 'need': {'kind': 'mood', 'must': ['Ram']}}])
+                plan = json.loads((pdir / 'plan.json').read_text(encoding='utf-8'))
+                with redirect_stdout(io.StringIO()):
+                    broll.sheets(pdir, plan, {'P2': {'status': 'strong', 'candidates': [dict(cand)]}})
+                text = (pdir / 'broll' / 'judge-01.txt').read_text(encoding='utf-8')
+                self.assertEqual('THE LOOK' in text, look, sheet)
+
+    def test_a_library_moment_covers_it_only_when_it_shows_that_look(self):
+        it = {'clip_kind': 'mood', 'need': {'look': 'clean-shaven'}}
+        cand = {'total': 5.0, 'film_ok': True, 's': {'who': 'Ram', 'what': 'smiles, bearded, in the forest'}}
+        self.assertFalse(libraryfirst.good(it, cand))
+        cand['s']['what'] = 'smiles, clean-shaven, in the court'
+        self.assertTrue(libraryfirst.good(it, cand))
+        cand['s']['what'] = 'smiles in the court'                               # the words do not say: the search runs
+        self.assertFalse(libraryfirst.good(it, cand))
+        self.assertTrue(libraryfirst.good({'clip_kind': 'mood', 'need': {}}, cand))
 
 
 if __name__ == '__main__':

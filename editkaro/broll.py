@@ -528,6 +528,14 @@ def need_notes(pdir, plan, problems):
     except Exception:
         pass
     film = film_of(plan, load_json(pdir / 'project.json', {}))
+    said, on_line = {}, {}                              # EK-019: a look the line names, when one place is on the line
+    words = load_json(pdir / 'transcript' / 'words.json') or []
+    for ln in load_json(pdir / 'transcript' / 'sentences.json') or []:
+        said[ln['n']] = ' '.join(w['w'] for w in words[ln['i0']:ln['i1'] + 1])
+    for it in plan.get('items', []):
+        if it.get('type') in ('broll', 'insert', 'face_cover') and not it.get('dropped'):
+            k = str((it.get('anchor') or {}).get('line', '')).lstrip('Ll')
+            on_line[k] = on_line.get(k, 0) + 1
     made = 0
     for it in plan.get('items', []):
         if it.get('type') not in ('broll', 'insert', 'face_cover') or it.get('dropped') or it.get('mine'):
@@ -545,7 +553,7 @@ def need_notes(pdir, plan, problems):
         except ValueError:
             n = None
         mark = (marks.get(n) or (None,))[0]
-        need = ss.derive_need(it, film, mark=mark)
+        need = ss.derive_need(it, film, mark=mark, said=said.get(n, '') if on_line.get(str(n)) == 1 else '')
         it['need'] = need
         made += need['by'] == 'code'
     return [f'{made} place{"s" if made != 1 else ""} got their need from code (who, doing what, where); the planner\'s '
@@ -1761,6 +1769,11 @@ def kept_answers(pdir, keep_ids):
     return out
 
 
+def look_of(it, f=None):
+    """EK-019: the look a place asks for ("clean-shaven"), or ''."""
+    return str((it.get('need') or {}).get('look') or ((f or {}).get('need') or {}).get('look') or '')
+
+
 def _choose_block(iid, it, f, ix, d, shown_w=None):
     """One item on a judge's sheet: (its row of candidates as a picture, its lines for judge-NN.txt). 1.2.0: an exact
     scene not clearly found also gets the whole of its best official (or linked) source, every shot (look_harder)."""
@@ -1785,6 +1798,10 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
                 'every frame between them showing it; the sheet shows four frames across that stretch)'
                 if until else '')
              + ('; (matched on the looser description)' if f.get('loose') else '')]
+    look = look_of(it, f)
+    if look:                                    # EK-019: he names a look: the picture shows that look
+        lines.append(f'  THE LOOK: {look}. He names it: only a picture that shows it will do (the same person in another look '
+                     'is wrong)')
     for c in shown:
         run = stretch(c, want)
         where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
@@ -1955,7 +1972,7 @@ def sheets(pdir, plan, finds, searched=None):
     finds = {i: f for i, f in finds.items() if not (f['candidates'] and f['candidates'][0].get('yours'))}  # yours: no judge
     choose = [i for i, f in finds.items() if f['candidates'] and i not in answered and not (f['status'] == 'strong'
               and f['candidates'][0].get('official') and not f['candidates'][0].get('given')   # a link: always seen
-              and not f.get('loose') and items.get(i, {}).get('sure', True)
+              and not f.get('loose') and items.get(i, {}).get('sure', True) and not look_of(items.get(i, {}), f)   # EK-019
               and not stretch(f['candidates'][0], items.get(i, {}).get('dur')))]   # 1.1.2: a long clip: its stretch is seen
     quick = [i for i, f in finds.items() if f['candidates'] and i not in choose and i not in answered]
     names, units = [], []

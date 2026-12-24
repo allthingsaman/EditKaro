@@ -49,6 +49,11 @@ grim one under it. Read what the words mean: "Ravan in his peak form" is Ravan o
 Lanka's court, not Ravan falling in the war. **A trim starts and ends on the subject:** no studio logo or title card
 (a studio's name on black), no other film's shot at its edges (trim past them, else choose another).
 
+**A look he names (EK-019):** an item with a `THE LOOK` line ("clean-shaven", "in his monk costume") needs a picture that
+shows that look, clearly. The right person in another look (with a beard, in another costume, from another film) is a wrong
+picture there: `null`, and say in `why` which look the candidates show. The same when `what` or his words name a look and
+the line is missing.
+
 1. Read your `judge-NN.txt` in full. For each item it gives: its id, the time, what the viewer should see (`what`),
    what else is acceptable (`also_ok`, or "only the exact moment"), what the owner says there, the length, and its
    candidates: C1, C2 ... with the source title, whether the source is official, the time in the source, how

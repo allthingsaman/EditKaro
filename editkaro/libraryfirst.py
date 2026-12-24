@@ -938,6 +938,11 @@ def good(item, cand, any_quality=False):
         return False                                    # the internet search still runs)
     if not cand.get('sure', True) or (cand.get('low') and not any_quality):
         return False
+    look = (item.get('need') or {}).get('look')         # EK-019: a look he names: only a moment whose words show that look
+    if look:
+        from .searchsteps import shows_look
+        if not shows_look(look, ' '.join([cand['s'].get('who') or '', cand['s'].get('what') or ''])):
+            return False
     from .library import WHO_SPLIT
     if len([x for x in WHO_SPLIT.split(cand['s'].get('who') or '') if x.strip()]) > CROWD:
         return False                                   # a shot of a crowd is no moment of one person

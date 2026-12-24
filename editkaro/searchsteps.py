@@ -84,6 +84,62 @@ def load_words(path=None):
     return out
 
 
+# ---------------------------------------------------------------- the look he names (EK-019)
+
+# "the clean-shaven look" got bearded pictures in his review: a look the line names is part of the place's need
+# ("look"), searched for, and the judge must see it. Hinglish as he says it; "without a beard" is clean-shaven.
+_HAIR = r'(?:beard|daa?dh[iy])'
+LOOKS = (
+    ('clean-shaven', r'clean[- ]?shav(?:e|ed|en)\b|\bbeardless\b|\b(?:without|no|bina)(?: (?:a|the|his))? ' + _HAIR + r'\b|\b'
+                     + _HAIR + r' ke bina\b|क्लीन ?शेव|बिना दाढ़ी'),
+    ('without the mask', r'\bunmasked\b|\b(?:without|bina)(?: (?:a|the|his|her))? mask\b|\bmask ke bina\b'),
+    ('bearded', r'\bbearded\b|\b' + _HAIR + r'\b|दाढ़ी'),
+    ('with a moustache', r'\bmou?stache[sd]?\b|\bmoo(?:n)?chh?e?n?\b|मूं?छ'),
+    ('bald', r'\bbald\b|\btakla\b|गंजा'),
+    ('long hair', r'\blong[- ]hair(?:ed)?\b|\blamb[ei] baal\b|लंबे बाल'),
+    ('short hair', r'\bshort[- ]hair(?:ed)?\b|\bchh?ote baal\b|छोटे बाल'),
+)
+LOOKS = tuple((name, re.compile(rx, re.I)) for name, rx in LOOKS)
+_DRESS = r'(?:look|avatar|avtaa?r|getup|costume|outfit|uniform|armou?r)'
+_IN_A_LOOK = re.compile(r"\b((?:[\w'-]+ ){1,2})(?:[vw]aa?l[aei] )(" + _DRESS + r")\b|"          # "sadhu vaala look"
+                        r"\b((?:[\w'-]+ ){1,2})(" + _DRESS + r") (?:mein|main|me|में)\b|"
+                        r"\bin (?:his|her|the|a|an|their) ((?:[\w'-]+ ){1,3})(" + _DRESS + r")\b", re.I)
+_NO_LOOK = set("""is us ye yeh wo woh vo voh uss iss jo ek apna apne apni uska uske uski iska iske iski unka unke unki
+inka inke inki mera mere meri the a an his her their this that new old
+naya naye nayi purana purane purani same full pura poora poore wala wale waale wali vaala vaale vaali kya kis kaise bhi hi toh to
+in aur ya phir different har first own aapne humne hamne maine unhone usne hamen mujhe chaahe chahe bhale ho hai mein main se ka ke ki
+ko""".split())
+
+
+def named_look(text, one=False):
+    """The look some words name ("clean shaven look mein" -> "clean-shaven"; "uska sadhu vaala look" -> "sadhu look"; "in his
+    monk costume" -> "monk costume"), or ''. Two opposite ones ("beard mein nahi, clean shave mein"), or with one=True (a
+    spoken line) any two: '' (the planner decides, code does not guess)."""
+    left, out = _clean(text), []
+    for name, rx in LOOKS:
+        if rx.search(left):
+            out.append(name)
+            left = rx.sub(' . ', left)                 # the dot: "Ram clean shave look mein" is no "Ram look"
+    if 'clean-shaven' in out and 'bearded' in out:
+        return ''
+    for m in _IN_A_LOOK.finditer(_clean(left)):
+        said, dress = [g for g in m.groups() if g]
+        words = [w for w in said.split() if w.lower() not in _NO_LOOK]
+        if words:
+            out.append(' '.join(words + [dress]))
+    out = list(dict.fromkeys(out))
+    return '' if one and len(out) > 1 else ', '.join(out[:2])
+
+
+def shows_look(look, text):
+    """Do these words (a library moment's description) name that look?"""
+    known = {name for name, _ in LOOKS}
+    there = named_look(text)
+    low = _clean(text).lower()
+    return all(p in there if p in known else all(w in low for w in p.lower().split() if len(w) > 3)
+               for p in [x.strip() for x in str(look or '').split(',')] if p)
+
+
 # ---------------------------------------------------------------- the need
 
 def _clean(x):
@@ -110,6 +166,8 @@ def check_need(need):
         out.append('need.must is a list of 0-4 names (who must be seen)')
     if need.get('nice') is not None and not isinstance(need.get('nice'), list):
         out.append('need.nice is a list')
+    if need.get('look') is not None and (not isinstance(need['look'], str) or len(need['look']) > 80):
+        out.append('need.look is a few words: the look he names ("clean-shaven")')
     return out
 
 
@@ -145,7 +203,7 @@ def _overlay(need, src, by):
     """The fields a planner or a researcher wrote, over the need made by code."""
     if not isinstance(src, dict):
         return need
-    for k in ('kind', 'must', 'doing', 'in', 'mood', 'nice', 'free', 'aka', 'also'):
+    for k in ('kind', 'must', 'doing', 'in', 'look', 'mood', 'nice', 'free', 'aka', 'also'):
         if src.get(k) in (None, '', [], {}):
             continue
         if k == 'kind' and src[k] not in KINDS:
@@ -157,11 +215,12 @@ def _overlay(need, src, by):
     return need
 
 
-def derive_need(item, film=None, mark=None, extra=None, fresh=True):
+def derive_need(item, film=None, mark=None, extra=None, fresh=True, said=''):
     """The need of a place, from what the plan already says: the reader's mark of its line, `clip_kind`, `subject.who`,
     `what`, `also_ok`. The planner's own `need` wins where it wrote one; the researcher's `need` (extra['need'])
     sharpens it. -> need dict with "by": "code" | "planner" | "researcher". fresh=False: a need already saved on the
-    place (by `broll --check`) is kept instead of made again (the search uses this)."""
+    place (by `broll --check`) is kept instead of made again (the search uses this). said: the line's words, for a look
+    it names (EK-019)."""
     from .broll import who_of
     extra = extra or {}
     stored = item.get('need') if isinstance(item.get('need'), dict) and not check_need(item.get('need')) else None
@@ -214,6 +273,9 @@ def derive_need(item, film=None, mark=None, extra=None, fresh=True):
     need = OrderedDict(kind=kind, must=must[:4], doing=doing,
                        **{'in': f'{title} ({year})' if title and year else (title or '')},
                        mood=_clean(extra.get('mood') or ''), nice=nice, free=_clean(item.get('also_ok') or ''))
+    look = named_look(item.get('what')) or named_look(said, one=True)
+    if look:
+        need['look'] = look
     if aka:
         need['aka'] = aka
     if also:
@@ -230,6 +292,8 @@ def need_line(need):
         bits.append(need['doing'])
     if need.get('in'):
         bits.append('in ' + need['in'])
+    if need.get('look'):
+        bits.append('the look: ' + need['look'])
     if need.get('mood'):
         bits.append('mood: ' + need['mood'])
     return f"{need.get('kind')}: " + ', '.join(bits)
@@ -378,6 +442,9 @@ class Ladder:
         mood_word = ((self.W.get(f'mood.{mood}') or [mood])[0]) if mood and need.get('kind') != 'exact' else ''
         self.parts = {'names': names_, 'film': film or '', 'year': year or '', 'kind': kind_word,
                       'extra': doing[:1] if need.get('kind') == 'exact' else ([mood_word] if mood_word else [])}
+        look = re.sub(r'\b(?:with|the|a)\b ?', '', _clean(need.get('look')).split(',')[0]).strip()
+        if look:                                 # EK-019: the look he names, the first detail to go when it finds nothing
+            self.parts['extra'] = self.parts['extra'] + [look]
         self.add = (doing[1:] + [w for w in need.get('nice') or []] + list(self.W.get('broaden.words') or []))
         self.worked, self.drops, self.adds = list(worked), 0, 0
         self.stages = self._stages(own, fan, names)

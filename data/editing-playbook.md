@@ -95,6 +95,8 @@ the numbers below apply.
     - **A joke about someone gets a funny clip of them** (a joke about Kumbhkaran's sleep: a short clip of him snoring
       through the drums beaten to wake him), and **a reference to a well-known moment gets that moment** ("Lanka jal
       gayi": Lanka burning), short.
+    - **A look he names is part of the picture** (the owner, 2026-12-23): "clean shaven look mein" needs the clean-shaven
+      look, a costume that costume; the same person in another look is the wrong picture.
 10c. **A clip starts and ends on its subject:** no studio logo or title card (a studio's name on black), no shot of another
     film or character at its edges; trim inside the scene (the owner, 2026-12-12).
 11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never

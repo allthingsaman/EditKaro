@@ -194,6 +194,9 @@ The rules:
     - `must`: every person or character who must be seen, at most 4, as the titles of videos name them ("Ram", not
       "the king"); the character first, then the one he is with. Leave a person out when the clip may be of the
       other alone;
+    - `look` (EK-019): **when he names a look, write it**: "clean-shaven", "with the long hair", "in his monk costume",
+      "without the mask" (he says "clean shaven look mein", and a bearded picture is wrong). Say it in `what` and
+      `look_for` too ("a clean-shaven man with long black hair"). Leave it out when he names none;
     - `doing`: what happens, a few words; empty for an introduction. `in`: the film or show with its year, where it
       most likely is (an ad, an interview: say so). `mood`: the video's and the line's mood in a word. `nice`: what
       helps and is never needed ("close-up", "4k"). `free`: how far it may stray and still count (your `also_ok`).
