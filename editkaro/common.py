@@ -61,6 +61,8 @@ DEFAULT_SETTINGS = {
                                  # downloads folder; what was learned about every clip, kept when its files go)
     'library_first': True,       # 2.1.0 (vision 010 phase 3): the B-roll library is asked first; a person whose places it covers
                                  # needs no web research; false = the research as before
+    'library_low_last': True,    # EK-018: a low-quality library clip (small, soft, a watermark, filmed in a cinema) never covers a
+                                 # place: a better copy is searched first, it comes last; false = as before
     'library_meaning': True,     # 2.1.0 (vision 010 phase 5): the library's moments found by meaning too, not only by their
                                  # words (a 53 MB model, downloaded once); false = words alone, as before
     'vision_gpu': True,          # 2.1.2: the picture model and the text reader of the B-roll search on the graphics card

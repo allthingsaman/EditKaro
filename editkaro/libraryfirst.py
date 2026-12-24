@@ -21,8 +21,18 @@ suggests: the judge looks at the pictures and decides.
 A person whose places all have a good fit skips the researchers (settings "library_first": false = as before).
 Names are matched as whole words and by the kind of subject: "Ram" the character is looked for in who is on screen,
 never in the words of what happens ("RAM" the memory), a film's name only in a source's title.
+
+EK-018, the right person and the better copy (an edit's library covered 8 of 10 places with the wrong clip):
+  - a moment is of a person when it names them whole; one shared first or last name counts only in that person's film
+    (or when the title names them whole), and never when it is somebody else's name ("Ram Kumar" is not "Ram Gopal");
+  - another role of the same actor is not this character, except in the place's own film;
+  - a place is covered only by the full name, or by the character together with the film; and by that film when the plan
+    names it in what to show;
+  - a low-quality moment (lowquality.py) never covers: a better copy is searched first, the low one comes last;
+  - before the internet, the library's own titles that name the place's film or person are looked through (by_title).
 """
 import datetime
+import functools
 import json
 import re
 from pathlib import Path
@@ -52,6 +62,10 @@ NO_MOMENTS = ('giphy:', 'tumblr:', 'klipy:', 'wikimedia:', 'tmdb:')
 WEAK_NAME_WORDS = {'black', 'white', 'red', 'blue', 'green', 'dark', 'mighty', 'scarlet', 'captain', 'iron', 'little', 'big',
                    'great', 'super', 'golden', 'silver', 'agent', 'doctor', 'lady', 'king', 'queen', 'prince', 'princess',
                    'lord', 'young', 'old', 'miss', 'mister', 'professor'}   # a colour or a title is no name (a "black tank top")
+NOT_A_SURNAME = WEAK_NAME_WORDS | STOP | {'baby', 'kid', 'teen', 'adult', 'evil', 'human', 'real', 'fake', 'dr', 'mr', 'mrs', 'ms'}
+TITLES_SHOWN = 3         # EK-018: the library's own videos named for a place by their titles, at most this many
+TITLE_NOISE = {'official', 'trailer', 'teaser', 'movie', 'full', 'best', 'edit', 'pack', 'scenes', 'moments', 'clips', 'hindi',
+               'season', 'episode', 'part', 'marvel', 'studios', 'theaters', 'shows', 'walks', 'looks', 'face', 'facing', 'behind'}
 _words_cache = {}
 
 
@@ -69,19 +83,79 @@ def _today():
     return datetime.date.today().isoformat()
 
 
-def names_moment(who, name):
-    """A moment's `who` names this person: the whole name, an alias, or one telling word of it (a surname or a first
-    name; not a colour or a title: "Black" in "a black tank top" names nobody)."""
+@functools.lru_cache(maxsize=200_000)
+def _whole(who, name):
+    """`who` names this person whole: the name's words in order, or all of them in one part of it ("Devi Sita" for
+    "Sita Devi")."""
     from .assets import names_it
-    if not who or not name:
-        return False
     if names_it(who, name):
         return True
+    words = set(_norm(name).split())
+    return len(words) > 1 and any(words <= set(_norm(part).split()) for part in _people(who))
+
+
+def _people(who):
+    """The parts of a map's `who` that each name one person ("Ram, Sita (in the forest)" -> Ram | Sita | in the forest)."""
+    from .library import WHO_SPLIT
+    return [p for part in WHO_SPLIT.split(who or '') for p in re.split(r'[()\[\]]', part) if p.strip()]
+
+
+@functools.lru_cache(maxsize=200_000)
+def _shares_a_name(who, name):
+    """One telling word of the name is in `who` (a first name, a surname; not a colour or a title), and it is not part of
+    somebody else's name: the word beside it is no other name ("Ram Kumar" shares "Ram" with "Ram Gopal" and is not him)."""
     words = _norm(name).split()
     if any(w in WEAK_NAME_WORDS for w in words):       # "Mighty Thor" is not "Thor", "Black Widow" is not a black top:
         return False                                   # a name with a colour or a title in it must match whole
+    telling = {w for w in words if len(w) >= 4}
+
+    def another_name(tok):
+        w = (_norm(tok).split() or [''])[0]
+        return tok[:1].isupper() and bool(w) and w not in words and w not in NOT_A_SURNAME
+    for part in _people(who):
+        toks = re.findall(r"[^\W\d_][^\s,]*", part)
+        for i, t in enumerate(toks):
+            if (_norm(t).split() or [''])[0] in telling and \
+                    not any(another_name(toks[j]) for j in (i - 1, i + 1) if 0 <= j < len(toks)):
+                return True
+    return False
+
+
+def names_moment(who, name, title='', films=()):
+    """A moment's `who` names this person: the whole name (or an alias, asked for by itself); or one telling word of it, a
+    surname or a first name, when the source's title names the person whole or a film they are in (EK-018: a shared
+    first name alone put another person on the screen)."""
+    if not who or not name:
+        return False
+    if _whole(who, name):
+        return True
+    return _shares_a_name(who, name) and (_titled(title, name) or any(_titled(title, f) for f in films if f))
+
+
+@functools.lru_cache(maxsize=200_000)
+def _titled(title, name, year=None):
+    """A source's title names this film or person (assets.names_it, remembered: the same titles are asked for every place)."""
+    from .assets import names_it
+    return bool(title) and bool(name) and bool(names_it(title, name, year))
+
+
+def place_film(item):
+    """(title, year) of the film a place names, or (None, None)."""
+    from .broll import _film_of
+    return _film_of(item, None)
+
+
+def in_its_film(item, title):
+    """The source's title names the place's own film (a place without a film: False)."""
+    film, year = place_film(item)
+    return bool(film) and _titled(title, film, year)
+
+
+@functools.lru_cache(maxsize=200_000)
+def _shares_word(who, name):
+    """Loosely the same name (one telling word in common): how a moment was matched before EK-018, for the dry run's words."""
     have = set(_norm(who).split())
-    return any(w in have for w in words if len(w) >= 4)
+    return any(w in have for w in _norm(name).split() if len(w) >= 4 and w not in WEAK_NAME_WORDS)
 
 
 def _slug(s):
@@ -378,7 +452,19 @@ class Snapshot:
         self.moments, self.sources, self.recent, self.used = [], {}, [], {}
         self.subjects, self.links, self.fts = {}, [], False
         self._ranks, self._mvec, self._sims = {}, {}, {}
+        self._them, self._roles, self.others = {}, {}, {}
+        from . import lowquality, quality
+        self.low_last, self.low, self.videos = lowquality.on(), {}, []
         with library.connect() as con:
+            for aid, title, official, folder, status, low, data in con.execute(
+                    'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
+                g, why = quality.grade(json.loads(data or '{}'), lowquality._mark(low)) if self.low_last else ('ok', '')
+                if g == 'low':
+                    self.low[aid] = why
+                if folder and title and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title)
+                    self.videos.append({'id': aid, 'title': title, 'official': bool(official), 'folder': folder,
+                                        'status': status or 'ok'})
+            self.better = lowquality.replaced(con) if self.low_last else {}
             for r in con.execute('SELECT id, kind, name, aliases FROM subjects'):
                 self.subjects[r[0]] = {'id': r[0], 'kind': r[1], 'name': r[2], 'aliases': json.loads(r[3] or '[]')}
             self.links = con.execute('SELECT a, how, b FROM subject_links').fetchall()
@@ -467,14 +553,16 @@ class Snapshot:
             print(f'   ! the search by meaning is left out ({type(e).__name__}: {str(e)[:120]}): words alone', flush=True)
             self._mvec = {}
 
-    def meanings_for(self, item, names):
+    def meanings_for(self, item, names, films=()):
         """010 phase 5: {moment id: cosine} of the moments that name these people, to this place's words; {} without
         the search by meaning."""
         key = (item.get('id'), item.get('what'))
         if key in self._sims or not self._mvec:
             return self._sims.get(key, {})
         from . import meaning
-        named = [m['id'] for m in self.moments if m['id'] in self._mvec and any(names_moment(m['s']['who'], x) for x in names)]
+        them = self._asks(item, names, films)
+        named = [m['id'] for m in self.moments if m['id'] in self._mvec and m['s']['who']
+                 and them(m['s']['who'], self.sources[m['source']]['title'])]
         text = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])).strip()
         q = meaning.embed([text], 'query') if named and text else None
         self._sims[key] = {mid: float(self._mvec[mid] @ q[0]) for mid in named} if q is not None else {}
@@ -553,6 +641,139 @@ class Snapshot:
                         others += [p['name']] + p['aliases']
         return others, mine
 
+    def other_roles(self, item):
+        """EK-018: the names of the other characters this place's actor plays, normalised: the actor's Ravan is not his
+        Vibhishan. Two characters of one actor in the same film are one person under two names, so they stay."""
+        from . import searchsteps as ss
+        from .broll import who_of
+        ch, actor = who_of(item)
+        key = (ch, actor)
+        if key in self._roles:
+            return self._roles[key]
+        out = set()
+        me = self._find(actor, ('person',)) if ch and actor else None
+        if me:
+            mine = self._find(ch, ('character',))
+            in_films = {}
+            for a, how, b in self.links:
+                if how == 'in':
+                    in_films.setdefault(a, set()).add(b)
+            here = in_films.get(mine['id'], set()) if mine else set()
+            for a, how, b in self.links:
+                if how != 'played_by' or b != me['id'] or a not in self.subjects or (mine and a == mine['id']):
+                    continue
+                if not here & in_films.get(a, set()):
+                    out |= {_norm(x) for x in [self.subjects[a]['name']] + self.subjects[a]['aliases']}
+            own = [ch, actor] + ss.variants(ch, {}) + me['aliases'] + (mine['aliases'] if mine else [])
+            out -= {_norm(x) for x in own}
+        self._roles[key] = frozenset(out)
+        return self._roles[key]
+
+    def is_them(self, item, who, title, names, films=()):
+        """This moment shows the place's person (names_moment for each of their names); another role of the actor only in
+        the place's own film."""
+        return bool(who) and self._asks(item, names, films)(who, title)
+
+    def _asks(self, item, names, films=()):
+        """is_them() for one place: f(who, title) -> bool, every answer remembered (places that ask for the same person in
+        the same film share them: a plan has 140 places, a library thousands of moments)."""
+        roles = self.other_roles(item)
+        key = (roles, place_film(item) if roles else None, tuple(names), tuple(films))
+        if key not in self._them:
+            memo, mine = {}, [x for x in names if x and _norm(x) not in roles]
+            others = [x for x in names if x and _norm(x) in roles]
+
+            def ask(who, title):
+                k = (who, title)
+                if k not in memo:
+                    memo[k] = any(names_moment(who, x, title, films) for x in mine) or \
+                        any(_whole(who, x) for x in others) and in_its_film(item, title)
+                return memo[k]
+            self._them[key] = ask
+        return self._them[key]
+
+    def sure_of(self, item, s, title, films=()):
+        """EK-018: enough to cover a place without looking further: the person's full name (on screen or in the title), or
+        the character together with the film (a character's one name, "Hanuman", is played by many). A place that says
+        its film in what to show also needs that film."""
+        from .broll import who_of
+        ch, actor = who_of(item)
+        film, _year = place_film(item)
+        who, here = s.get('who') or '', in_its_film(item, title)
+        if film and _titled(item.get('what') or '', film) and not here:
+            return False
+        if actor and (_whole(who, actor) or _titled(title, actor)):
+            return True
+        if ch and len(_norm(ch).split()) > 1 and _whole(who, ch):
+            return True
+        return here or (not film and any(_titled(title, f) for f in films if f)) or not (ch or actor)
+
+    # ---- EK-018: low quality last, and the library's own titles
+
+    def is_low(self, aid):
+        """Why this source is low quality ('' when it isn't, or with settings "library_low_last": false)."""
+        return self.low.get(aid, '')
+
+    def measured(self, aid):
+        """is_low(), after measuring a source nobody measured yet (once; it is about to cover a place)."""
+        if self.low_last and aid not in self.low:
+            from . import library, lowquality
+            try:
+                why = lowquality.measure(aid)
+            except library.NotInTests:
+                raise
+            except Exception:
+                why = ''                                  # (a file that can't be read: as if it was never measured)
+            if why:
+                self.low[aid] = why
+        return self.is_low(aid)
+
+    def better_copy(self, aid, a, item):
+        """The source that was chosen instead of this low-quality moment, when it is not to be offered here again: at this
+        very place, or (an exact scene) anywhere, as long as the better one can still be had. None = offer it."""
+        if not self.is_low(aid):
+            return None
+        for b in self.better.get((aid, round(float(a), 2)), []):
+            here = b['project'] == self.project and b['item'] == item.get('id')
+            if (here or b['scene']) and (b['better'] not in self.sources or self.usable(b['better'])[0]):
+                return b['better']
+        return None
+
+    def by_title(self, item, names, films=(), skip=(), n=TITLES_SHOWN):
+        """EK-018: the library's own videos whose title names this place's film or person and shares a word with what it
+        asks for, or names both: [{'asset', 'title', 'official'}], best first (an edit searched the internet for four
+        scenes that were in the library under their titles, never mapped). Only what is on this computer; a low-quality
+        one never."""
+        from . import assets
+        film, year = place_film(item)
+        roles = self.other_roles(item)
+        own = [x for x in names if x and _norm(x) not in roles]
+        mine = {w for x in own + [film or ''] for w in _tokens(x)}
+        asked = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])
+                         + [str(q) for q in (item.get('search') or [])])
+        want = set(_tokens(asked, mine)) - TITLE_NOISE
+        got = []
+        for v in self.videos:
+            if v['id'] in skip or v['status'] != 'ok' or self.is_low(v['id']):
+                continue
+            of_film = bool(film) and _titled(v['title'], film, year)
+            of_them = any(_titled(v['title'], x) for x in own)
+            if not (of_film or of_them):
+                continue
+            words = len(want & set(_tokens(v['title'], mine)))
+            if not words and not (of_film and of_them):
+                continue
+            got.append((words + of_film + of_them, v['official'], v))
+        got.sort(key=lambda x: (-x[0], not x[1]))
+        out = []
+        for _, _, v in got:
+            folder = assets.library() / v['folder']
+            if (folder / 'search.mp4').exists() or (folder / 'video.mp4').exists():
+                out.append({'asset': v['id'], 'title': v['title'], 'official': v['official']})
+                if len(out) >= n:
+                    break
+        return out
+
     # ---- a moment's place in the ranking
 
     def usable(self, aid):
@@ -617,26 +838,30 @@ class Snapshot:
         moments that pass are ordered by their points (words, mood, used before ...) and by their meaning together
         (Reciprocal Rank Fusion: each order has an equal say; 'meaning' in each); the points, and so whether a place
         counts as covered, stay as before. An exact scene in other words: the person's closest moment in meaning
-        (MEANING_RESCUE) still goes to the judge ('meaning_only': never covering the place)."""
+        (MEANING_RESCUE) still goes to the judge ('meaning_only': never covering the place). EK-018: a low-quality moment
+        ('low': why) comes after all the others, one of them past the first n; a moment that shares a name and is somebody
+        else's is left out (its words in self.others, for the dry run)."""
         from . import research
         from .assets import names_it
         taken = taken if taken is not None else set()
         out, gone = [], []
         other_actors, my_actors = rivals
         film = str((item.get('subject') or {}).get('title') or '')
-        sims = self.meanings_for(item, names)
+        sims, them = self.meanings_for(item, names, films), self._asks(item, names, films)
         for m in self.moments:
             aid, s = m['source'], m['s']
-            if not any(names_moment(s['who'], x) for x in names):
-                continue
             title = self.sources[aid]['title']
+            if not s['who'] or not them(s['who'], title):
+                if s['who'] and item.get('id') not in self.others and any(_shares_word(s['who'], x) for x in names if x):
+                    self.others[item.get('id')] = s['who']
+                continue
             if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
                 continue                                  # another actress's Jean Grey: not this place's
             fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, playful)
-            alone = fit is None and self.by_meaning_alone(item, names, aid, s, title)
+            alone = fit is None and self.by_meaning_alone(item, names, aid, s, title, films)
             if alone:
                 fit = 1.0                                 # 010 phase 5: that scene in other words
-            if fit is None:
+            if fit is None or self.better_copy(aid, s['a'], item):
                 continue
             pts, note = self.moment_bonus(aid, s, item, names, m['id'], films)
             if pts is None:
@@ -650,11 +875,12 @@ class Snapshot:
             out.append({'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
                         'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
                         'film_ok': not film or bool(names_it(title, film)), 'meaning': sims.get(m['id']),
-                        'meaning_only': alone})
+                        'meaning_only': alone, 'sure': self.sure_of(item, s, title, films), 'low': self.is_low(aid)})
         out.sort(key=lambda x: -x['total'])
         if sims:
             out = join_meaning(out, lambda c: c['meaning'], lambda c: c['total'])
-        return out[:n], gone
+        low = [c for c in out if c['low']]
+        return [c for c in out if not c['low']][:n] + low[:1], gone
 
     def mid_at(self, aid, a):
         """The moment id of a source's stretch that starts at a (a map's stretch -> the library's moment)."""
@@ -662,15 +888,15 @@ class Snapshot:
             self._mid_index = {(m['source'], round(float(m['s']['a']), 2)): m['id'] for m in self.moments}
         return self._mid_index.get((aid, round(float(a), 2)))
 
-    def meaning_at(self, item, names, aid, a):
+    def meaning_at(self, item, names, aid, a, films=()):
         mid = self.mid_at(aid, a)
-        return self.meanings_for(item, names).get(mid) if mid is not None else None
+        return self.meanings_for(item, names, films).get(mid) if mid is not None else None
 
-    def by_meaning_alone(self, item, names, aid, s, title=''):
+    def by_meaning_alone(self, item, names, aid, s, title='', films=()):
         """010 phase 5: this stretch is the person's closest moment in meaning to an exact scene whose words it doesn't
         share (MEANING_RESCUE): it still goes to the judge, never covering the place."""
         from . import research
-        sims = self.meanings_for(item, names)
+        sims = self.meanings_for(item, names, films)
         if not sims or item.get('clip_kind') != 'scene' or s.get('bad'):
             return False
         mid = self.mid_at(aid, s['a'])
@@ -696,11 +922,14 @@ def join_meaning(entries, meaning_of, points_of):
     return out
 
 
-def good(item, cand):
+def good(item, cand, any_quality=False):
     """A library moment that fits well enough to skip the internet for this place: a scene of a named film must come
-    from that film (the title names it); a mood only has to be the person, in the video's mood."""
+    from that film (the title names it); a mood only has to be the person, in the video's mood. EK-018: surely this person
+    (Snapshot.sure_of), and never a low-quality one (any_quality=True: would it, if it looked better?)."""
     if not cand or cand.get('meaning_only'):            # (010 phase 5: found by its meaning alone: the judge sees it,
         return False                                    # the internet search still runs)
+    if not cand.get('sure', True) or (cand.get('low') and not any_quality):
+        return False
     from .library import WHO_SPLIT
     if len([x for x in WHO_SPLIT.split(cand['s'].get('who') or '') if x.strip()]) > CROWD:
         return False                                   # a shot of a crowd is no moment of one person
@@ -709,9 +938,24 @@ def good(item, cand):
     return cand['total'] >= GOOD_MOOD
 
 
+def best_and_low(snap, item, top, taken=()):
+    """(the best of these moments that covers the place, or None; the low-quality one that would have, when none does).
+    EK-018: a source nobody measured yet is measured before it covers anything."""
+    low = None
+    for c in top:                                             # a different moment for each place
+        if (c['asset'], c['a']) in taken or not good(item, c, any_quality=True):
+            continue
+        c['low'] = c['low'] or snap.measured(c['asset'])
+        if not c['low']:
+            return c, None
+        low = low or c
+    return None, low
+
+
 def cover(pdir, snap=None):
     """What the library covers of a plan: {subject key: {'show', 'places': {id: {'best': a moment or None, 'good': bool,
-    'gone': [source ids]}}, 'covered': every place has a good moment, a different one each}}."""
+    'gone': [source ids], 'low': the low-quality moment that would have fitted, or None, 'titles': the library's own
+    videos named for it by their titles}}, 'covered': every place has a good moment, a different one each}}."""
     from . import research
     snap = snap or Snapshot(Path(pdir).name, pdir)
     light = research.playful(pdir)
@@ -721,11 +965,13 @@ def cover(pdir, snap=None):
         taken, places = set(), {}
         for it in sorted(g['items'], key=lambda x: float(x.get('at', 0) or 0)):
             top, gone = snap.rank(it, names, films, light, taken, n=SHOWN * 2, rivals=snap.rivals(g))
-            best = next((c for c in top if (c['asset'], c['a']) not in taken and good(it, c)), None)   # a different moment
-            if best:                                                                                  # for each place
+            best, low = best_and_low(snap, it, top, taken)
+            if best:
                 taken.add((best['asset'], best['a']))
-            places[it['id']] = {'best': best, 'good': best is not None, 'top': top[:SHOWN], 'gone': gone}
-        out[g['key']] = {'show': g['show'], 'places': places, 'names': names,
+            places[it['id']] = {'best': best, 'good': best is not None, 'top': top[:SHOWN], 'gone': gone,
+                                'low': low,
+                                'titles': [] if best else snap.by_title(it, names, films)}
+        out[g['key']] = {'show': g['show'], 'places': places, 'names': names, 'films': films,
                          'covered': bool(places) and all(p['good'] for p in places.values())}
     return out
 
@@ -758,9 +1004,13 @@ def library_lines(pdir, g, cov, snap):
                    + (f"; not found then: {str(d['not_found'])[:120]}" if d.get('not_found') else ''))
     from . import queries                  # 011 phase 5: the searches that worked and the ones not to run again (4 lines at most)
     out += queries.researcher_lines(list(g['names']) + list(names), skip_project_of(pdir))
-    srcs = {}
+    srcs, who_asks = {}, {}
+    for it in g.get('items') or [{}]:                      # (one place for each person and film asked for)
+        who_asks.setdefault(json.dumps(it.get('subject'), sort_keys=True), it)
+    who_asks = list(who_asks.values())
     for m in snap.moments:
-        if any(_mentions(m['s']['who'], x) for x in names):
+        title = snap.sources[m['source']]['title']
+        if any(snap.is_them(it, m['s']['who'], title, names, cov.get('films') or ()) for it in who_asks):
             srcs.setdefault(m['source'], []).append(m['s'])
     if srcs:
         moods = Counter(s['mood'] for ss_ in srcs.values() for s in ss_)
@@ -783,12 +1033,11 @@ def library_lines(pdir, g, cov, snap):
                    f"{_fmt(best['a'])}-{_fmt(best['b'])}, {best['s']['mood']})")
     if left and (done or srcs):
         out.append(f"    NOT covered, search the web only for these: {', '.join(left)}")
-    return out[:18]
-
-
-def _mentions(text, name):
-    from .research import mentions
-    return mentions(text, name)
+    low = [(i, p['low']) for i, p in cov['places'].items() if p.get('low')]
+    if low:
+        out.append('    only a low-quality copy in the library, find the same moment in better quality, official uploads '
+                   'first: ' + '; '.join(f"{i} ({c['s']['what'][:60]})" for i, c in low[:4]))
+    return out[:19]
 
 
 def skipped(pdir, snap=None):
@@ -854,20 +1103,22 @@ def adjuster(snap, item_names, films, rivals=((), ())):
     def adjust(aid, s, item):
         if aid not in snap.sources:
             return 0.0, ''
-        if not any(names_moment(s.get('who'), x) for x in item_names):
-            return None, 'not named'
         title = snap.sources[aid]['title']
+        if not snap.is_them(item, s.get('who'), title, item_names, films):
+            return None, 'not named'
+        if snap.better_copy(aid, s['a'], item):
+            return None, 'a better copy was found'
         if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
             return None, 'another actor'
         return snap.moment_bonus(aid, s, item, item_names, None, films)
 
     def meaning(aid, s, item):                        # 010 phase 5: for research.map_candidates
-        return snap.meaning_at(item, item_names, aid, s['a']) if aid in snap.sources else None
+        return snap.meaning_at(item, item_names, aid, s['a'], films) if aid in snap.sources else None
 
     def alone(aid, s, item):
-        return aid in snap.sources and any(names_moment(s.get('who'), x) for x in item_names) and \
-            snap.by_meaning_alone(item, item_names, aid, s, snap.sources[aid]['title'])
-    adjust.meaning, adjust.alone = meaning, alone
+        return aid in snap.sources and snap.is_them(item, s.get('who'), snap.sources[aid]['title'], item_names, films) and \
+            snap.by_meaning_alone(item, item_names, aid, s, snap.sources[aid]['title'], films)
+    adjust.meaning, adjust.alone, adjust.low = meaning, alone, snap.is_low
     return adjust
 
 
@@ -993,7 +1244,7 @@ def dry_run(pdir, say=None):
     subs = {g['key']: g for g in research.subjects(pdir)}
     all_items = [it for g in subs.values() for it in g['items']]
     left_items = []
-    n_skip = 0
+    n_skip = n_low = 0
     for key, v in cov.items():
         g = subs[key]
         tag = 'skips the web research: every place has a library moment' if v['covered'] and on() else \
@@ -1007,8 +1258,19 @@ def dry_run(pdir, say=None):
                     f"({b['s']['mood']}, fit {b['total']})" + (f"; {b['note']}" if b['note'] else ''))
             else:
                 left_items.append(it)
+                head = f"    {it['id']} {str(it.get('what') or '')[:50]}: "
                 gone = f" (the library's {', '.join(p['gone'][:2])} is gone from the internet)" if p['gone'] else ''
-                say(f"    {it['id']} {str(it.get('what') or '')[:50]}: no good library moment{gone}: searched on the internet")
+                other = snap.others.get(it['id']) if not p['top'] and not gone else None
+                other = f" (\"{other[:40]}\" in the library is another person, or another film's)" if other else ''
+                if p.get('low') and on():
+                    n_low += 1
+                    say(f"{head}better quality searched first; the library's \"{p['low']['title'][:48]}\" "
+                        f"{_fmt(p['low']['a'])}-{_fmt(p['low']['b'])} comes last (low quality: {p['low']['low']})")
+                else:
+                    say(f'{head}not covered: no good library moment{gone}{other}: searched on the internet')
+                if p.get('titles') and on():
+                    say('        in the library by title, looked through first: '
+                        + ', '.join(f"\"{t['title'][:60]}\"" for t in p['titles']))
         n_skip += 1 if (v['covered'] and on()) else 0
     helpers_before = -(-len(subs) // research.PER_HELPER)
     researched = [k for k, v in cov.items() if not (v['covered'] and on())]
@@ -1017,9 +1279,10 @@ def dry_run(pdir, say=None):
     web_after = len(researched) * (research.SEARCHES_MAX + 4) + _planned_searches(pdir, left_items if on() else all_items)
     nums = {'places': len(all_items), 'covered': len(all_items) - len(left_items) if on() else 0, 'subjects': len(subs),
             'skipped': n_skip, 'helpers_before': helpers_before, 'helpers_after': helpers_after,
-            'searches_before': web_before, 'searches_after': web_after}
+            'searches_before': web_before, 'searches_after': web_after, 'low': n_low}
     say(f"-> {nums['covered']} of {nums['places']} place(s) have a library moment (the judge decides); "
-        f"{n_skip} of {nums['subjects']} subject(s) skip the web research")
+        f"{n_skip} of {nums['subjects']} subject(s) skip the web research"
+        + (f'; {n_low} place(s) have only a low-quality one: a better copy is searched first' if n_low else ''))
     say(f"-> researcher helpers: {helpers_before} before, {helpers_after} now; internet searches planned (at most): "
         f"{web_before} before, {web_after} now")
     return nums

@@ -15,6 +15,7 @@ API keys live in a private file outside git: ~/.cache/editkaro/keys.json ({"tmdb
 from several accounts), a list in the order of use: when one's free limit is used up, it rests and the next is used.
 """
 import datetime
+import functools
 import hashlib
 import json
 import os
@@ -150,17 +151,28 @@ FUZZY_FROM = 12               # names this long may differ a little in spelling 
 
 
 def _norm(s):
+    return _norm_text(s or '')
+
+
+@functools.lru_cache(maxsize=100_000)
+def _norm_text(s):
     import unicodedata
-    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower().replace('&', ' and ')
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower().replace('&', ' and ')
     s = re.sub(r'\bversus\b', 'vs', s)
     return ' '.join(re.sub(r'[^a-z0-9]+', ' ', s).split())
+
+
+def _close(a, b, least=0.85):
+    """The two are spelled nearly the same (difflib's ratio; its two quick upper limits first: the same answer, sooner)."""
+    import difflib
+    m = difflib.SequenceMatcher(None, a, b)
+    return m.real_quick_ratio() >= least and m.quick_ratio() >= least and m.ratio() >= least
 
 
 def names_it(title, name, year=None):
     """True when a video's or picture's title names this film or person: the name's words in order (a leading "the"
     may be missing; a long name may differ a little in spelling), not as the end of a longer title ("The War of the
     Roses" does not name "The Roses"), and no other year in it (a 1989 upload is not the 2025 film)."""
-    import difflib
     t, n = _norm(title).split(), _norm(name).split()
     found = bool(n) and DEVANAGARI.search(title or '') and _names_by_sound(title, name)
     if not found and (not t or not n):
@@ -170,7 +182,7 @@ def names_it(title, name, year=None):
         k, want = len(nm), ' '.join(nm)
         for i in range(len(t) - k + 1):
             win = ' '.join(t[i:i + k])
-            same = win == want or (len(want) >= FUZZY_FROM and difflib.SequenceMatcher(None, win, want).ratio() >= 0.85)
+            same = win == want or (len(want) >= FUZZY_FROM and _close(win, want))
             if same and not (i and t[i - 1] in ('of', 'the') and nm[0] != 'the'):
                 found = True
                 break

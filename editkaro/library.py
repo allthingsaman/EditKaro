@@ -11,6 +11,9 @@ online, kept in one database for every later video.
     python run.py library --clean [--yes] what could be deleted to free space (--yes: delete it; never a record)
     python run.py library --keep <source> never delete this source's files (--unkeep undoes it)
     python run.py library --searches [--person NAME]   the searches that worked and failed, by person (011 phase 5)
+    python run.py library --low           the low-quality sources, with why, and the better copies found (EK-018)
+    python run.py library --low <source> --why "filmed in a cinema"    mark one by hand (its name, title or link)
+    python run.py library --not-low <source>    never call this source low quality, whatever was measured
 
 What is kept: each source's record (where it came from, its title, licence, height, quality ...), the moments mapped
 inside it (seconds, who, what happens, the mood, close or wide: its map), its shots, and where each project used it.
@@ -46,7 +49,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 8                        # 8: 010 phase 5, the moments' meanings
+SCHEMA = 9                        # 9: EK-018, low-quality marks and the better copies found; 8: the moments' meanings
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -299,6 +302,21 @@ CREATE TABLE IF NOT EXISTS meanings (
     sig TEXT NOT NULL,
     vec BLOB NOT NULL                    -- 384 numbers, float16
 );
+-- EK-018 (editkaro/lowquality.py): a better clip was chosen where a low-quality moment of the library would have fitted.
+-- scene = 1: the place asked for that exact scene, so the low moment is not offered for it again in any video;
+-- 0 (a mood): only not at that place again
+CREATE TABLE IF NOT EXISTS better_copies (
+    low TEXT NOT NULL,                   -- the low-quality source, and the start of its moment
+    start_s REAL NOT NULL,
+    better TEXT NOT NULL,                -- the source chosen instead, and its seconds
+    better_in REAL,
+    better_out REAL,
+    scene INTEGER NOT NULL DEFAULT 0,
+    project TEXT NOT NULL,
+    item TEXT NOT NULL,
+    date TEXT,
+    PRIMARY KEY (low, start_s, project, item)
+);
 """
 
 
@@ -364,7 +382,8 @@ def _schema(con):
     con.executescript(TABLES)
     have = {r[1] for r in con.execute('PRAGMA table_info(sources)')}      # a database of phase 1 (schema 2) gets the new
     for name, ddl in (('gone_checked', 'TEXT'), ('kept', 'INTEGER NOT NULL DEFAULT 0'),       # columns of phase 2 and
-                      ('about', 'TEXT'), ('looked', 'TEXT')):                                  # of phase 3 (about, looked)
+                      ('about', 'TEXT'), ('looked', 'TEXT'),                                   # of phase 3 (about, looked)
+                      ('low', 'TEXT')):                    # EK-018: a mark by hand or by a judge, {'low', 'why', 'by', 'date'}
         if name not in have:
             con.execute(f'ALTER TABLE sources ADD COLUMN {name} {ddl}')
     for table, cols in USES_COLUMNS:                                      # 010 phase 4: a use's story, and a finding's link
@@ -973,7 +992,20 @@ def main():
     ap.add_argument('--searches', action='store_true', help='011 phase 5: the searches that worked and failed, by person')
     ap.add_argument('--person', metavar='NAME', help='with --searches: only this person')
     ap.add_argument('--history', metavar='NAME', help='010 phase 4: the story of a video, or of a person\'s clips, use by use')
+    ap.add_argument('--low', nargs='?', const='', metavar='SOURCE',
+                    help='EK-018: the low-quality sources, with why; with a source (its name, title or link): mark it')
+    ap.add_argument('--why', metavar='WORDS', help='with --low SOURCE: why ("filmed in a cinema")')
+    ap.add_argument('--not-low', dest='not_low', metavar='SOURCE', help='never call this source low quality')
     a = ap.parse_args()
+    if a.low is not None or a.not_low:
+        from . import lowquality
+        if a.not_low:
+            lowquality.mark(a.not_low, low=False)
+        elif a.low:
+            lowquality.mark(a.low, a.why)
+        else:
+            print(lowquality.listing())
+        return
     if a.history:
         from . import usestory
         print(usestory.history(a.history))

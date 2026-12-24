@@ -10,7 +10,11 @@ Measured once per source on its small search copy (360p) and kept in the asset l
   doesn't: it is low on every dark film);
 - `mark`: a channel's watermark or logo: edges that stay in one place, in a corner, while the pictures change around
   them (black bars cut away first). Never removed or hidden: only named, so the judge can prefer a clean clip.
+
+EK-018: grade(): good, ok or low, from those numbers, the title and a mark by hand (`library --low <source>`) or by the
+judge, who sees what no number tells: a clip filmed in a cinema hall. A low clip of the library never covers a place.
 """
+import re
 from pathlib import Path
 
 import numpy as np
@@ -136,3 +140,35 @@ def rank_key(q):
     """Sorting a list of right-looking candidates: soft, marked and low ones after the clean, sharp, high ones."""
     q = q or {}
     return (bool(q.get('soft')), bool(q.get('mark')), -(q.get('height') or 0) if (q.get('height') or 0) < 720 else 0)
+
+
+# ---------------------------------------------------------------- EK-018: good, ok or low
+
+LOW_HEIGHT = 480            # a source whose best picture is smaller than this is low
+GOOD_HEIGHT = 720           # ... and a good one has at least this
+FILMED = re.compile(r'\b(?:hd ?cam|cam ?rip|hd ?ts|tele ?sync|pre ?dvd|hall print|'
+                    r'(?:theatre|theater|cinema)(?: hall)? (?:print|response|reaction|recording|copy|leak(?:ed)?))\b', re.I)
+
+
+def grade(rec, mark=None):
+    """('good' | 'ok' | 'low', why) of a source's record (the library's: height, quality, official, title).
+    mark: what was said about it by hand or by a judge ({'low': True or False, 'why'}): it wins over the numbers.
+    Low: a picture under 480 lines, a soft one, a channel's mark on an upload that is not official (an official upload's
+    own logo is no reason to look elsewhere: official uploads are what is looked for first), or a title that says it was
+    filmed off a screen. Good: 720 lines or more, sharp, no mark. Anything between, or not measured yet: ok."""
+    rec, q = rec or {}, (rec or {}).get('quality') or {}
+    height = rec.get('height') if isinstance(rec.get('height'), (int, float)) else None
+    if mark and mark.get('low'):
+        return 'low', mark.get('why') or 'marked low quality'
+    if not (mark and mark.get('low') is False):
+        if FILMED.search(rec.get('title') or ''):
+            return 'low', 'its title says it was filmed off a screen'
+        if height and height < LOW_HEIGHT:
+            return 'low', f'only {int(height)}p'
+        if q.get('soft'):
+            return 'low', 'a soft picture (old or blown up)'
+        if q.get('mark') and not rec.get('official'):
+            return 'low', f"a watermark {q['mark']}"
+    if height and height >= GOOD_HEIGHT and q.get('detail') is not None and not q.get('soft') and not q.get('mark'):
+        return 'good', ''
+    return 'ok', ''
