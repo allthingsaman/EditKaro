@@ -200,7 +200,7 @@ class TheComparison(unittest.TestCase):
             p.start()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

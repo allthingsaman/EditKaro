@@ -68,7 +68,7 @@ class Base(unittest.TestCase):
             p.start()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 
@@ -755,7 +755,7 @@ class LibraryFirstBase(unittest.TestCase):
             (0.0, 5.0, 'Hanuman', 'Hanuman burning Lanka with his tail', 'action', 'wide')])
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

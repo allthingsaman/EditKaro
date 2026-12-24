@@ -31,7 +31,7 @@ class Lessons(unittest.TestCase):
         self.gaming = self.video('ramayan-game', 'gaming', 'We play the Ramayan game today.')
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

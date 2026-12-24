@@ -157,7 +157,7 @@ class SignInCheck(unittest.TestCase):
 
     def tearDown(self):
         youtube.reset()
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

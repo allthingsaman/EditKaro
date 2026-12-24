@@ -34,7 +34,7 @@ class Base(unittest.TestCase):
         self.make()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 
@@ -279,7 +279,7 @@ class Rules(unittest.TestCase):
         self.n = 0
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

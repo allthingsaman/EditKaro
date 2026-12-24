@@ -45,7 +45,7 @@ class Base(unittest.TestCase):
         (self.pdir / 'broll').mkdir(parents=True)
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 
@@ -242,7 +242,7 @@ class InTheSteps(Base):
         try:
             return broll.search_item(dict(WAR), {}, project=project), calls
         finally:
-            for p in patches:
+            for p in reversed(patches):
                 p.stop()
     def test_the_search_runs_what_worked_first_and_never_what_failed(self):
         self.put_row('video-a', 'Ram Ravan yudh Ramayan fan edit', picked=1, used=1)

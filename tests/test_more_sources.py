@@ -102,7 +102,7 @@ class Files(unittest.TestCase):
         tiny_gif(self.gif)
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 
@@ -255,7 +255,7 @@ class Alongside(unittest.TestCase):
         try:
             return broll.search_item(item, {}), calls
         finally:
-            for p in patches:
+            for p in reversed(patches):
                 p.stop()
 
     def test_a_clear_clip_for_a_short_place_still_goes_to_the_judge_with_a_gif(self):
@@ -319,7 +319,7 @@ class Keyed:
         self.data = self.gif.read_bytes()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         self.tmp.cleanup()
 

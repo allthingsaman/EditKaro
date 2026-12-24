@@ -35,7 +35,7 @@ class ThePace(unittest.TestCase):
         downloads.reset()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):
             p.stop()
         downloads.reset()
 

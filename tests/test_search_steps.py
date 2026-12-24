@@ -256,7 +256,7 @@ class InTheSearch(unittest.TestCase):
         try:
             return broll.search_item(dict(item), {}), fetched
         finally:
-            for p in patches:
+            for p in reversed(patches):
                 p.stop()
 
     def test_the_steps_are_kept_with_the_find(self):
@@ -311,7 +311,7 @@ class InTheSearch(unittest.TestCase):
         try:
             broll.search_item(item, {})
         finally:
-            for p in patches:
+            for p in reversed(patches):
                 p.stop()
         for i, q in enumerate(asked):
             self.assertFalse(ss.near_repeat(q, asked[:i]), q)
