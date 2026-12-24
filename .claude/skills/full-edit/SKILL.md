@@ -42,6 +42,11 @@ your 3:13 video ("wah, kya VFX hai"): sarcasm or praise?": he can play that; the
 he passed over is done too: decide yourself, say in one line what you chose. (`brief --check` writes the plan's
 questions down by itself and `brief --approve --note` keeps his answer.)
 
+**Before a long stretch without him (EK-020):** `python run.py access` once, right after the project is made (a second; quiet
+when all is well). It names a folder where a helper would stop at a permission question nobody sees while he is away. Ask him
+once, before he leaves: "May I allow EditKaro's own folders, so no helper has to stop?", and on his yes `access --allow`.
+Never add any other folder with it.
+
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
 `output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:

@@ -868,6 +868,7 @@ python run.py sounds [starter]                      # 1.0.0: the sound effects f
 python run.py gpu                                   # what runs on the graphics card, what doesn't and why; then a speech test on it
 python run.py timing <project>                      # where the time of an edit went, step by step (--all: every run)
 python run.py login ["<file>"]                      # EK-017: your YouTube login file: is a login in it? With a file: check it, put it in place
+python run.py access [--allow]                      # EK-020: may Claude's helpers save their answers without a permission question? --allow: add EditKaro's folders
 python run.py test [--full]                         # EditKaro's own tests
 ```
 

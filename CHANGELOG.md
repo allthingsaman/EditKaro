@@ -29,6 +29,16 @@
     left, and nothing goes to Resolve before the sharp ones are there.
   - **The way back:** settings `"stop_at_clear_match": false`, `"scene_links": false`, `"downloads_at_once": 1`; `--place` without
     `--draft` works as before.
+- **Resolve and the helpers** (EK-020 phase 2).
+  - **A second build stays in your project.** The button made "my video 2" and "my video 3" when you had named the project
+    yourself with a capital letter. Now it opens yours and adds "v1 my edit (2)". `resolve` prints the real names.
+  - **The export's quality, said plainly.** Resolve 21 with an NVIDIA card does not take the bitrate from a script (an export
+    came out four times as big as asked). The button and `resolve` now say what to set on the Deliver page and which "Estimated
+    File Size" to look for, and `final` says so when an export is much bigger than asked.
+  - **No helper waits at a permission question while you are away.** `python run.py access` finds the folder it would stop at, and
+    `--allow` adds EditKaro's own folders to this computer's permission file. `install.py` does it, and so does the move to
+    another drive. The full edit checks before a long stretch alone.
+  - The button's log is written again on Resolve 21.2.1 for Windows, when that version lets a script write at all.
 - **Your review as defaults, phase 1: the picture** (EK-019). What the owner asked for in the review of his last edit, so he
   never has to say it again:
   - **No strict share for the face.** "There is no strict rule for that. If in video the references and b-roll is required,

@@ -233,6 +233,7 @@ installed):
 [ok] rapidocr (text on screen)
 [!] DaVinci Resolve is not installed. EditKaro hands every edit to it: download the free DaVinci Resolve for Windows
     and run its installer ...
+[ok] Claude's helpers may save their answers in EditKaro's own folders (output, styles)
 [ok] sound effects: 33 free starter sounds downloaded into C:\Users\you\EditKaro\sounds
 [ok] moving graphics engine
 -> PostKaro (the posting app, optional) is not installed. ... say "install PostKaro" in Claude Code to add it
@@ -273,7 +274,8 @@ Ask Claude Code: **"move EditKaro's material to D:"**. It moves the B-roll libra
 (`output/`) and your recordings into one folder there (for example `D:\EditKaro`), checks that every file arrived
 before deleting anything, and leaves a link at each old place (a Windows "junction"). Your edits, DaVinci Resolve and
 EditKaro go on as before, and new downloads land on the other drive by themselves; nothing in the library's memory
-changes (it names its files from its own folder). Your exports follow too: Resolve's Deliver page is set to the
+changes (it names its files from its own folder). Then it runs `python run.py access --allow`: Claude's helpers may save their
+answers in the new place too, so no edit waits at a permission question while you are away. Your exports follow too: Resolve's Deliver page is set to the
 project's `final` folder inside `output/`.
 - Instead of links: the environment variables `EDITKARO_CACHE` and `EDITKARO_OUTPUT` point EditKaro at other folders.
   Projects made before still name the old place, so move them with links anyway.

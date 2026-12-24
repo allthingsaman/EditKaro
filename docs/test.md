@@ -57,6 +57,17 @@ login files are empty). The warning and its steps came at once, and the search w
   Beat 7 again", it then looks at every video.
 - [ ] 👀 **The final storyboard says nothing about small copies.** If its top line does, the sharp clips are still on their way.
 
+## EK-020, phase 2: Resolve and the helpers (your next edit in Resolve)
+
+How Claude tested it: the button run by Resolve's own script engine against a stand-in Resolve (your project's name in other
+capitals, two clicks), and the names read from your real project list. The real Resolve was not opened for it.
+- [ ] 🧪 **Click the button twice for one video:** one project, with "v1 my edit" and "v1 my edit (2)". The names are the ones
+  `resolve` printed.
+- [ ] 🧪 **The Deliver page:** is "Estimated File Size" near the size `resolve` said? If it is much bigger: Video > Rate Control: a
+  bitrate one, then the Bitrate `resolve` printed. Tell Claude what the boxes are called in your version, and whether the size
+  was right without touching them.
+- [ ] 👀 **A long edit alone:** no permission question about a folder of EditKaro stops it.
+
 ## EK-020, phase 1: the fixes from your film review (your next video)
 
 How Claude tested it: a test for each of the 13 fixes, the storyboard and the Resolve files built on a copy of your last

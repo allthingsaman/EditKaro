@@ -313,6 +313,11 @@ def main():
     if PY.exists():
         subprocess.run([str(PY), '-m', 'editkaro.handoff', '--setup'], cwd=ROOT, env=hf_env(), check=False)
 
+    # EK-020: Claude's helpers save their answers in output/ and styles/ (also when those are links to another drive): allowed
+    # in .claude/settings.local.json, so a long edit never waits at a permission question while you are away
+    if PY.exists():
+        subprocess.run([str(PY), '-m', 'editkaro.access', '--setup'], cwd=ROOT, env=hf_env(), check=False)
+
     # 1.0.0: sound effects by mood. ClipKaro's next to EditKaro are shared; else the free starter set (Mixkit, the
     # same 33 sounds ClipKaro uses) comes into sounds/, straight from Mixkit (its terms don't allow them on GitHub)
     if PY.exists() and '--no-sounds' not in sys.argv:

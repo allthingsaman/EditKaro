@@ -17,6 +17,7 @@
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
     python run.py library                      the B-roll library: what it holds, the space, what is missing (010; --to-json)
     python run.py login ["<file>"]             your YouTube login file: is a login in it, put a new one in its place (EK-017)
+    python run.py access                       may Claude's helpers save their answers without a permission question (EK-020)
     python run.py polish <project>             zooms, text, sounds, music, moving graphics (Phase 4; the polish skill)
     python run.py critic <project>             a full edit: a fresh critic checks pictures of the edit before you (1.4.0)
     python run.py storyboard <project> --check   a still of every beat, to approve before Resolve (0.7.0)
@@ -85,6 +86,7 @@ COMMANDS = {
     'broll': 'editkaro.broll',
     'library': 'editkaro.library',  # 010
     'login': 'editkaro.youtube',  # EK-017
+    'access': 'editkaro.access',  # EK-020
     'polish': 'editkaro.polish',
     'studio': 'editkaro.studio',
     'storyboard': 'editkaro.storyboard',

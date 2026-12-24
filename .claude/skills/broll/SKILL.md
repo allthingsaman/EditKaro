@@ -237,6 +237,8 @@ answers stay): start judges only for the new files. A place the hunt found nothi
 more web searches than the numbers allow: they are the owner's Claude usage.
 
 ## 3. Judge
+**First, when he is about to leave you alone with it (EK-020):** `python run.py access`. When it names a folder, a helper would
+stop there at a permission question: ask him now, and on his yes `python run.py access --allow`.
 One **`editkaro-asset-judge`** helper per `broll/judge-NN.txt`, all at once (prompt: its path). Each writes
 `broll/judge-NN.json`. **Never lower the bar:** a wrong film or character is worse than a purple marker.
 1.5.0: a researched subject's places come in one file (`SUBJECT ...` at its top) with its unmapped sources shown
