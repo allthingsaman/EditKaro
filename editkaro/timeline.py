@@ -14,7 +14,7 @@ import bisect
 from fractions import Fraction
 from pathlib import Path
 
-from .common import FILLERS, norm_token, part_zero, rate
+from .common import is_filler, norm_token, part_zero, rate
 
 # ---- every threshold of the clean cut, in one place ----
 PAD_IN_SHARE = 0.6     # air kept before the next word = this share of "pad" (0.15 s for pad 0.25): a breath
@@ -33,10 +33,6 @@ INSIDE = 0.12          # an edge this far inside a kept word counts as cutting i
 def pads(cfg):
     pad = float(cfg.get('pad', 0.25))
     return pad, round(pad * PAD_IN_SHARE, 3)
-
-
-def is_filler(w):
-    return norm_token(w['w']) in FILLERS
 
 
 def overlap(a, b, c, d):

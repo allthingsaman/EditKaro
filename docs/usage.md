@@ -887,7 +887,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `device` | `"auto"` | `auto` (NVIDIA if usable), `cuda` or `cpu` |
 | `max_pause` | `0.6` | pauses longer than this (seconds) are shortened (1.1.0: also around a removed clap or cough; a lone "to" / "so" / "aur" left between a removed take and a pause of 1 s or more goes with the take, numbered so `keep` brings it back) |
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
-| `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words) |
+| `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words). "aa" ("aa raha hai") is a word since EK-019; only a drawn-out "aaa" (half a second) is a sound |
 | `retake_window` | `180` | a line said again within this many seconds counts as a possible retake |
 | `face_share_rule` | `false` | EK-019: `true` brings back the old rule about your face (about 60 % of the video, at most about 60 % clips in any minute): notes when the clips are placed, and the critic counts a long run of clips as a problem. `false`: how much your face is on screen is only a number |
 | `corner_pictures` | `false` | EK-019: B-roll is full screen; a small picture beside your face only where you ask for one. `true`: small pictures are planned again on jokes and gestures (as before) |

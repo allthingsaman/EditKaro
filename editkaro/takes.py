@@ -28,7 +28,7 @@ import math
 import re
 from pathlib import Path
 
-from .common import (DATA, FILLERS, ROOT, die, fmt_ts, has_devanagari, is_sentence_end, load_json, norm_token, project_dir,
+from .common import (DATA, ROOT, die, fmt_ts, has_devanagari, is_filler, is_sentence_end, load_json, norm_token, project_dir,
                      preferences_block, save_json, settings, sound_key)
 from . import timeline as tl
 
@@ -211,7 +211,7 @@ def keyed(words):
     out = []
     for w in words:
         t = norm_token(w['w'])
-        out.append('' if (not t or t in FILLERS) else sound_key(t))
+        out.append('' if (not t or is_filler(w)) else sound_key(t))
     return out
 
 

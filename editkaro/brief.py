@@ -170,11 +170,11 @@ def check(pdir, brief=None, quiet=False):
 def _bad_end(words, info, n, k=None):
     """(k: the word it ends on, when a hook plays only a piece of the line.) 2.1.0: why line n is a poor place for a hook to end, or '': its last word is a filler ("umm"), or, with no
     sentence end after it, a joining word ("toh", "ke") or a sentence that goes on into the next line."""
-    from .common import FILLERS, is_sentence_end, norm_token
+    from .common import is_filler, is_sentence_end
     from .takes import load_joining, loose
     w = words[info[n][1] if k is None else k]['w']
     shown = w.strip().strip('.,?!।')
-    if norm_token(w) in FILLERS or w.strip().rstrip('.,?!।') in FILLERS:
+    if is_filler(words[info[n][1] if k is None else k]):
         return f'a filler ("{shown}")'
     if is_sentence_end(w):                                  # a full stop, a ? or a danda: his sentence is finished
         return ''

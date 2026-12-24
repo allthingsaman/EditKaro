@@ -31,7 +31,7 @@ import sys
 from datetime import datetime
 from fractions import Fraction
 
-from .common import (FILLERS, die, fmt_ts, is_sentence_end, load_json, norm_token, project_dir, rate, rate_str, save_json, settings,
+from .common import (die, fmt_ts, is_filler, is_sentence_end, load_json, norm_token, project_dir, rate, rate_str, save_json, settings,
                      sound_key)
 from . import timeline as tl
 
@@ -207,7 +207,7 @@ def must_cover(words, idx, cues):
     for i in idx:
         w = words[i]
         t = norm_token(w['w'])
-        if not t or t in FILLERS or w.get('unsure') or w.get('p', 1.0) < 0.3:
+        if not t or is_filler(w) or w.get('unsure') or w.get('p', 1.0) < 0.3:
             continue
         k = sound_key(t)
         if k and k not in cues:

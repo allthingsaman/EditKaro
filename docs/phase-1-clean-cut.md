@@ -197,7 +197,8 @@ which is less error-prone; ranges still work.
    Both are numbered removals ("dead air"), so `keep` can bring them back.
 4. **Pauses**: a pause over `max_pause` (0.6 s) between kept words becomes 0.25 s + 0.15 s = 0.4 s,
    but only when that saves at least 0.3 s (a jump for less looks like a glitch). "um"/"uh" between two
-   words are cut out with the pause (`cut_fillers`); "matlab", "toh", "like" are real words and never
+   words are cut out with the pause (`cut_fillers`); "aa" ("maja aa raha hai") is a word, and only a drawn-out "aaa"
+   (0.5 s and more, EK-019) a sound; "matlab", "toh", "like" are real words and never
    dropped by the code. Never across a laugh, never in a `keep_pauses` range. A pause cut that would
    leave a piece shorter than 0.7 s is given up (it would flicker).
 5. Pieces never cross the join of two files.

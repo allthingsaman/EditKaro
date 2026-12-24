@@ -56,7 +56,8 @@ the numbers below apply.
 5. **Keep a pause that does a job** (`keep_pauses` in cut.json): before a reveal or punchline, after a big claim, a
    question left hanging, a feeling, after a dense explanation. 0.5-1.5 s, never cut to nothing.
 6. **Remove most "um / uh", not all**: only where there is clean silence on both sides; keep one glued to the next word
-   or a visible "thinking" moment. Hinglish "matlab / basically / toh / na" are words, not fillers, unless clearly
+   or a visible "thinking" moment. Hindi "aa" ("aa raha hai") is a word, never an "uhh".
+   Hinglish "matlab / basically / toh / na" are words, not fillers, unless clearly
    empty.
 7. **Keep the breath before a sentence**; lower a loud breath rather than delete it.
 8. **A line said twice: keep the last complete, fluent take** (right about 95 % of the time); choose an earlier take

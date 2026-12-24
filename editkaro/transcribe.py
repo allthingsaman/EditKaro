@@ -627,11 +627,11 @@ def stretched_words(audio, words):
 
 def _content(ws):
     """The words that carry something: no fillers ("um", "uh") and no word said twice in a row ("I I")."""
-    from .common import FILLERS
+    from .common import is_filler
     out = []
     for w in ws:
         t = norm_token(w['w'])
-        if t and t not in FILLERS and (not out or out[-1] != t):
+        if t and not is_filler(w) and (not out or out[-1] != t):
             out.append(t)
     return out
 

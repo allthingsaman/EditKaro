@@ -195,8 +195,12 @@ DEFAULT_SETTINGS = {
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").
 # Hinglish "matlab", "toh", "na", "like", "basically" are NOT here: they are real words most of the time,
 # and EditKaro never drops a real word by itself (Claude may, in cut.json, with a reason).
-FILLERS = {'um', 'uh', 'umm', 'uhh', 'uhm', 'hmm', 'hm', 'mm', 'er', 'erm', 'ah', 'aa', 'aah',
-           'उम्म', 'उम', 'अं', 'हम्म', 'उह', 'उंह', 'आ', 'अ'}
+FILLERS = {'um', 'uh', 'umm', 'uhh', 'uhm', 'hmm', 'hm', 'mm', 'er', 'erm', 'ah', 'aah',
+           'उम्म', 'उम', 'अं', 'हम्म', 'उह', 'उंह', 'अ'}
+# "aa" (आ) is the word "come" ("aa raha hai", "maja aa gaya"), said in 0.02-0.24 s in the owner's recordings; only held this
+# long is it the sound "aaa" (EK-019: it was cut out of his sentences)
+COME = {'aa', 'आ'}
+AA_HELD_S = 0.5
 SENT_END = '.?!।॥'                 # sentence ends, incl. the Hindi danda
 _CLOSERS = '"\'”’)]»'
 
@@ -346,6 +350,17 @@ def norm_token(text):
     spelling for nukta letters (ज़ = ज). 'करेंगे।' -> 'करेंगे', 'Business,' -> 'business'."""
     t = unicodedata.normalize('NFC', text or '').lower().replace('़', '')
     return ''.join(c for c in t if unicodedata.category(c)[0] in 'LMN' or c in "$%'")
+
+
+def is_filler(word, seconds=None):
+    """Is this a filler sound ("um", "uh", a drawn-out "aaa") and no word? word: a word of words.json (its length is known)
+    or its text (seconds: how long it was, when known)."""
+    if isinstance(word, dict):
+        word, seconds = word['w'], (word['e'] - word['s'] if 'e' in word and 's' in word else None)
+    t = norm_token(word)
+    if t in COME:
+        return seconds is not None and seconds >= AA_HELD_S
+    return t in FILLERS or bool(re.fullmatch('a{3,}h*', t))
 
 
 def slugify(text, maxlen=50):
