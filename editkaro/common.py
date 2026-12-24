@@ -41,6 +41,7 @@ DEFAULT_SETTINGS = {
                                  # UP") until the TV beep, in a video longer than teaser_min_s; "none" = plain, as before
     'teaser_min_s': 600,         # ... seconds (10 minutes)
     'keep_action': True,         # 2.1.0: an action with no words (you walk out, hold something up) is listed with a picture, and the cut keeps it when it ends the video or comes after the goodbye (false: such pauses are trimmed as before)
+    'retakes_by_meaning': True,  # EK-019: `takes` also offers a thought said again in other words within 90 s (the M groups: a guess by code and one reading; false: only repeated words)
     'takes_other_words': True,   # 2.1.0: `takes` also finds a sentence broken off and said in new words, the same idea said again, a phrase said twice, a stray word (false: only what 2.0.0 found)
     'jump_zoom': True,           # a subtle zoom-in on every other piece hides the jumps (on: the
                                  # owner's choice, 2026-11-17)

@@ -81,8 +81,14 @@ python run.py transcribe <project> [--again] [--lang hinglish] [--model large-v3
 ### takes: find the problems
 ```
 python run.py takes <project>
+python run.py takes <project> --by-meaning     # only the thoughts you said again in other words, after the reading
 ```
 Writes `takes.txt` (what Claude reads) and `takes.json`. For long recordings also `takes-parts/`.
+**The same thought in other words** (EK-019): when you are not happy with a line and say the whole thing again in new
+words, no word repeats, so comparing words finds nothing. `takes` now also compares meanings and writes the lines that stay
+so far into `takes-meaning/read-01.txt`; Claude (or a helper) reads them once, like a viewer, and names the thoughts that
+come twice. The last one stays. Nothing goes by itself, and the same words about two different things both stay. "Keep
+#12" brings one back, as always. Settings `"retakes_by_meaning": false` turns it off.
 With several files it also points at a file recorded after the goodbye, or one that says earlier lines again: a part
 you recorded again, which `move` puts in its place (1.1.0).
 
@@ -900,6 +906,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `teaser_look` | `"bw"` | EK-019: a cold open (lines from later first) looks like a teaser, black and white with "COMING UP" (Hindi words on screen: "आगे देखिए"), until the TV beep, when the video is longer than `teaser_min_s`. `"none"`: plain, as before |
 | `teaser_min_s` | `600` | how long a video must be for that, in seconds (600 = 10 minutes) |
 | `keep_action` | `true` | 2.1.0: when you stop talking but something happens on screen (you walk out of the frame, hold something up, lean to the camera), `takes` lists it as an ACTION with a small picture (`takes-actions/A1.jpg`), and the cut keeps it instead of trimming it as silence, when it ends the video or comes after the goodbye. Only long pauses (2 s or more) are looked at, and only when about a third of the picture changes, so thinking and moving your head do not count. An action in the middle of the talk is listed but kept only if you say so (`keep_pauses`). Not wanted: `"trim_actions": ["A1"]` in `cut.json`. `false`: pauses are trimmed as before, whatever happens on screen |
+| `retakes_by_meaning` | `true` | EK-019: the takes list also offers a thought you said again in other words within a minute and a half ("Ravan ko koi haraa nahin sakta" ... "us se jeetna naamumkin hai"): code guesses from the meaning, and a helper reads your lines once (24 minutes of video: about 3 and a half minutes and 59,000 tokens). The last one stays; nothing goes by itself, and the same words about two different things both stay. `false`: only repeated words, as before |
 | `takes_other_words` | `true` | 2.1.0: the takes list also finds a sentence you broke off and started again in new words (it stops on a joining word like "se", "ke", "and"), the same idea said again in nearly the same words within a minute, a phrase of 3-4 words said twice in a row, and a stray word said alone before a line that has it again. The last one stays. `false`: only what 2.0.0 found (the check on a removal's first words stays on) |
 | `jump_zoom` | `true` (your choice) | every other piece 8 % closer, hiding the jumps (clean.mp4, and 0.12.1 the Resolve timeline) |
 | `jump_zoom_resolve` | `true` | 0.12.1: the jump zoom in the Resolve timeline too (an Inspector zoom you can change); `false`: plain cuts there (as before) |

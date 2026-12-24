@@ -4,6 +4,7 @@
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
     python run.py takes <project>              find the retakes, restarts, fumbles, cues and dead air
+    python run.py takes <project> --by-meaning the thoughts said again in other words, after the reading (EK-019)
        (Claude reads takes.txt and writes cut.json, as the edit-video skill says)
     python run.py cut <project> --check        check cut.json: prints problems, cuts nothing
     python run.py cut <project>                build timeline.json and review.md

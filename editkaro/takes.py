@@ -11,6 +11,7 @@ Finds, from the words and the sound events (nothing is cut here):
   INSTRUCTION   you telling your editor what to do ("yahan zoom karo", "Cursor ki website yahan dikhana",
            "put a text here"; data/edit_cues.txt): cut out, and passed on to the B-roll and polish planners
   UNCLEAR  a run of words the speech model was unsure of (mumbled, noise)
+  THOUGHT  the same thought again in other words (EK-019, editkaro/thoughts.py): the M groups, an offer; --by-meaning
   HEAD / TAIL   the first and last lines (setup chatter like "recording on hai?") and the dead air
 Long pauses are not listed one by one: `cut` shortens them by itself; only the count and the total
 are given.
@@ -776,7 +777,7 @@ def take_notes(words, keys, span, nxt_word, cues, sounds):
 # ---------------------------------------------------------------- building the groups
 
 PRIORITY = {'RETAKE': 0, 'RESTART': 1, 'BROKEN': 2, 'SAID_AGAIN': 3, 'CUE': 4, 'FUMBLE': 5, 'UNCLEAR': 6, 'INSTRUCTION': 7}
-TAKE_KINDS = ('RETAKE', 'RESTART', 'BROKEN', 'SAID_AGAIN')      # groups of takes A, B, C ...: the last one stays
+TAKE_KINDS = ('RETAKE', 'RESTART', 'BROKEN', 'SAID_AGAIN', 'THOUGHT')      # groups of takes A, B, C ...: the last one stays
 
 
 def going(g):
@@ -1034,9 +1035,15 @@ def est_tokens(text):
     return int((len(text) - dev) / 4 + dev / 1.5)
 
 
+def thought_text(data):
+    """The M groups at the end of takes.txt ([] when there are none)."""
+    from . import thoughts
+    return [*thoughts.INTRO, '', '\n\n'.join(thoughts.text(g) for g in data['thoughts'])] if data.get('thoughts') else []
+
+
 def write(pdir, project, data):
     body = [group_text(g) for g in data['groups']]
-    text = '\n'.join(header(project, data) + ['\n\n'.join(body), ''])
+    text = '\n'.join(header(project, data) + ['\n\n'.join(body), ''] + thought_text(data) + [''])
     (pdir / 'takes.txt').write_text(text, encoding='utf-8')
     parts_dir = pdir / 'takes-parts'
     for old in parts_dir.glob('part-*.txt') if parts_dir.exists() else []:
@@ -1047,8 +1054,9 @@ def write(pdir, project, data):
         where = pdir.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         where = pdir.resolve().as_posix()
-    if tokens > TOKEN_CAP and len(body) > 1:
-        n = math.ceil(tokens / TOKEN_CAP)
+    to_share = tokens - est_tokens('\n'.join(thought_text(data)))     # the M groups are no helper's: Claude decides them
+    if to_share > TOKEN_CAP and len(body) > 1:
+        n = math.ceil(to_share / TOKEN_CAP)
         per = math.ceil(len(body) / n)
         parts_dir.mkdir(exist_ok=True)
         for k in range(n):
@@ -1071,7 +1079,7 @@ def write(pdir, project, data):
     return tokens, parts
 
 
-def run(pdir, quiet=False):
+def run(pdir, quiet=False, embed=None):
     project = load_json(pdir / 'project.json', {}) or {}
     words = load_json(pdir / 'transcript' / 'words.json')
     lines = load_json(pdir / 'transcript' / 'sentences.json')
@@ -1087,15 +1095,24 @@ def run(pdir, quiet=False):
         pass
     groups, keys = build(pdir, project, words, lines, sounds, cfg, audio)
     counts = {k: sum(1 for g in groups if g['kind'] == k) for k in PRIORITY}
+    from . import thoughts
+    again, problems, reading, to_read = [], [], None, []
+    if thoughts.on(cfg):                                 # EK-019: the same thought in other words
+        embed = embed or thoughts.embedder()
+        again, gone, reading, problems = thoughts.build(pdir, project, words, lines, keys, groups, sounds, audio, embed)
+        if not thoughts.fresh(reading, project, lines):
+            to_read = thoughts.write_reading(pdir, project, words, lines, gone, again, est_tokens)
     total = project.get('duration') or words[-1]['e']
     far = far_retakes(words, lines, keys, project.get('sources') or [], float(cfg.get('retake_window', 180)))
     late = after_goodbye(lines, project.get('sources') or [], far)
     data = {'v': TAKES_V, 'groups': groups, 'counts': counts, 'lines': len(lines),
             'max_pause': cfg.get('max_pause', 0.6), 'pauses': pause_info(words, cfg, sounds),
             'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late,
-            'actions': find_actions(pdir, project, words, lines, cfg)}
+            'actions': find_actions(pdir, project, words, lines, cfg), 'thoughts': again}
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
+    data['groups'] = groups + data.pop('thoughts')       # one list for `cut`; the M groups last
+    data['to_read'] = [name for name, _ in to_read]
     save_json(pdir / 'takes.json', data)
     if not quiet:
         print(f"-> {len(groups)} group(s)" + (': ' + ', '.join(f'{v} {k.lower()}' for k, v in counts.items() if v) if groups else ': nothing to decide'))
@@ -1104,6 +1121,15 @@ def run(pdir, quiet=False):
         if parts:
             print(f"   long: also split into {len(parts)} parts for helper agents: "
                   + ', '.join(f"takes-parts/{p['name']}.txt ({p['groups'][0]}-{p['groups'][-1]})" for p in parts))
+        if again:
+            print(f"   {len(again)} thought(s) said again in other words, maybe: the M groups at the end of takes.txt"
+                  + ('' if to_read else ' (the reading is in them)'))
+        for p in problems:
+            print(f'   ! {p}')
+        if to_read:
+            print(f"   to read once for thoughts said twice: takes-meaning/{', '.join(n for n, _ in to_read)} (about "
+                  f"{sum(t for _, t in to_read)} tokens), then  python run.py takes {pdir.name} --by-meaning"
+                  + ('' if embed else '   (the meaning model could not be loaded: only the reading finds them)'))
         for f in far:
             print(f"   ! {far_text(pdir.name, f)}")
         for f in late:
@@ -1142,8 +1168,19 @@ def late_text(name, f):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
+    ap.add_argument('--by-meaning', action='store_true', help='EK-019: only the thoughts said again in other words (the M '
+                    'groups), with what the reading of takes-meaning/read-NN.txt found')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    if a.by_meaning:
+        from . import thoughts
+        if not thoughts.on(settings()):
+            die('settings "retakes_by_meaning" is false: thoughts said again in other words are not looked for')
+        data = run(pdir)
+        again = [g for g in data['groups'] if g['kind'] == 'THOUGHT']
+        print('\n' + ('\n'.join([*thoughts.INTRO, '', '\n\n'.join(thoughts.text(g) for g in again)]) if again else
+                      '-> no thought said twice in other words'))
+        return
     run(pdir)
     print(f"-> {pdir / 'takes.txt'}")
     print(f'next: Claude reads takes.txt and writes cut.json; then  python run.py cut {pdir.name} --check')

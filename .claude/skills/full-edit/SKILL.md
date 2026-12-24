@@ -73,7 +73,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
 ## 1. The clean cut
-The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, cut.json, `cut --check`, `cut`.
+The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, the reading for thoughts said twice
+(`takes --by-meaning`, EK-019), cut.json, `cut --check`, `cut`.
 Not `export` or `resolve` yet.
 Then the names (2.1.0): `python run.py captions <project> --names`, the edit-video skill's step after `takes`: fix wrong
 names and numbers with `fixword` before the reader and the plans (settings `"names_check": "end"` skips it).

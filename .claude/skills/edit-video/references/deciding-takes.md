@@ -1,7 +1,7 @@
 # Deciding the takes (rules for Claude and the take-decider helpers)
 
 You read `takes.txt` (or one `takes-parts/part-NN.txt`) and write decisions in the cut.json format.
-Every group gets exactly one decision. The code then checks it (`cut --check`) and builds the cut.
+Every G group gets exactly one decision (an M group may be left out: it stays whole). The code then checks it (`cut --check`) and builds the cut.
 
 ## The rules, in order of importance
 1. **Keep every line said only once.** Never remove words that are not said again (nearly the same)
@@ -48,6 +48,16 @@ together with the chatter between them (it is already inside the earlier take's 
 again within a minute): like a RETAKE, the new one stays: `"keep": ["B"]`. Keep both (`"keep": "all"`, `"sure":
 false`) when A says something B does not, or it was said twice on purpose (a list, a joke, a fumble he called
 intentional). A stray word or a phrase said twice arrives as a FUMBLE: remove X.
+
+**THOUGHT** (the M groups, EK-019: one thought said again in other words, up to a minute and a half later; `takes --by-meaning`
+shows them). One thought, one line: the last one stays (`"keep": ["B"]`), an earlier one only when it says more or lands better.
+- Read the words around each take first. **The same words about two different things are two thoughts: keep all** ("wo bahut
+  taakatvar hai" about Ravan, then about Kumbhakaran). So are a point and its example, a question and its answer, a list, a
+  joke, a callback. The owner: "you are becoming too harsh on cuts".
+- What stays must still make sense without the piece that goes: the line after it may answer it ("isliye ...").
+- `reason` is required: what both say, and which line says it. No `said_once_ok` needed while one take stays; exact ranges
+  (`"remove": [[a, b]]`) need it as always.
+- Code's guess is often right, not always; "found by reading" is a helper's opinion: you decide. A group left out stays whole.
 
 **FUMBLE** (a stutter "ki ki ki", "is movie is movie", a cut-off word "Lan- Lanka"): option X is the
 extra copy.

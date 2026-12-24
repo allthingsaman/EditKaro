@@ -9,7 +9,8 @@
 """
 from .common import fmt_ts, part_zero
 
-KIND_NAMES = {'retake': 'repeated lines (retakes)', 'restart': 'restarted sentences', 'fumble': 'fumbles and stutters',
+KIND_NAMES = {'retake': 'repeated lines (retakes)', 'thought': 'the same thought said again in other words',
+              'restart': 'restarted sentences', 'fumble': 'fumbles and stutters',
               'cue': 'talking to yourself', 'unclear': 'unclear mumbles', 'extra': 'other removals (setup chatter ...)',
               'manual': 'removed by hand', 'dead air': 'dead air at the start or end',
               'lone word': 'a lone "to"/"so" left by a removed take'}

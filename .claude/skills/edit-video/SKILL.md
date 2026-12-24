@@ -73,6 +73,19 @@ the pauses, nothing is transcribed again and `takes` runs again, so the old and 
 retakes. Line numbers change: read `takes.txt` again. Decide line by line as a critic: the owner's rule is that the
 last take wins, but an old line said only there stays (never lose what he said).
 
+**The same thought in other words (EK-019, the owner: "sometimes the similar word doesn't repeat, I completely change the
+whole sentence").** `takes` compares words; for these it ends with "to read once ...: takes-meaning/read-01.txt". After any
+`move`, once per video:
+- **up to ~2k tokens** (about 6-8 minutes): read that file yourself and write `read-01.json` next to it, by the part "The same
+  thought again" of `.claude/agents/editkaro-take-decider.md`;
+- **longer:** start one **`editkaro-take-decider`** helper per `read-NN.txt`, all at once (together with the `takes-parts`
+  helpers), each with only its file: "a takes-meaning file: follow 'The same thought again'".
+Then `python3 run.py takes <project> --by-meaning`: only the M groups, each take with the words around it. You decide them in
+cut.json like the others (after `cut --merge`, when there are parts; joining keeps them): one thought, one line, so the last
+one stays (`{"group": "M49", "keep": ["B"], "reason": "both say nobody could beat Ravan; L52 says it whole", "sure": true}`).
+**Not too harsh:** the same words about two different things, a point and its example, a joke or a callback: leave them
+(`"keep": "all"`, or leave the group out). Unsure: keep all, `"sure": false`. Settings `"retakes_by_meaning": false`: skip this.
+
 **The names, right after `takes` (2.1.0; settings `"names_check": "start"`, the default; `"end"` = only the check in
 step 4).** Run `python3 run.py captions <project> --names` (no cut needed): every name and number with its times,
 grouped. Read it like a viewer; if something is written wrong (a name's spelling or capital, a number as digits), ask

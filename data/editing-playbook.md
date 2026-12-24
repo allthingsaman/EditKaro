@@ -67,6 +67,10 @@ the numbers below apply.
    first creator works this way). **A fumble the creator calls intentional stays** ("that was intentional", "maine
    jaan-boojh ke bola"): a joke may live in it. The cold open and every later use of that passage come from the cut,
    so they follow it.
+8a. **One thought, one line** (the owner, 2026-12-23: "sometimes the similar word doesn't repeat, I completely change the
+   whole sentence"): a thought said again in other words within a minute or two is a retake too; the last one stays, an
+   earlier one only when it says more or lands better. **The same words in two different contexts both stay** ("you are
+   becoming too harsh on cuts"): a point and its example, a callback, a joke, the same praise for two people. Unsure: keep.
 
 ### Jump cuts
 9. On YouTube talking heads jump cuts are fine if they look deliberate; in documentary or serious pieces, cover them.

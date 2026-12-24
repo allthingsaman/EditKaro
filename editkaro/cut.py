@@ -121,6 +121,15 @@ def removals_of(cut, takes, total):
         elif isinstance(keep, list) and g.get('takes'):
             items = [(lb, t['range']) for lb, t in g['takes'].items() if lb not in keep]
         kept_ranges = [t['range'] for lb, t in g.get('takes', {}).items() if isinstance(keep, list) and lb in keep]
+        again = None
+        if g['kind'] == 'THOUGHT' and items:
+            # EK-019: other words, so "said again" can't be counted: Claude read both, says why, and one of them stays
+            gone = {lb for lb, _ in items if lb}
+            stay = [t for lb, t in g['takes'].items() if lb not in gone]
+            if not (d.get('reason') or '').strip():
+                errors.append(f'{gid}: give a reason (which take says it, and what)')
+            if stay and gone:
+                again = f"the same thought is said at {fmt_ts(stay[-1]['range'][0])}"
         for lb, r in items:
             for kr in kept_ranges:
                 ov = tl.overlap(r[0], r[1], kr[0], kr[1])
@@ -129,13 +138,17 @@ def removals_of(cut, takes, total):
                                   'remove only the takes that go')
             out.append({'range': [float(r[0]), float(r[1])], 'kind': g['kind'].lower(), 'group': gid, 'label': lb,
                         'reason': d.get('reason', ''), 'sure': bool(d.get('sure', True)),
-                        'edge_ok': d.get('edge_ok'),
-                        'said_once_ok': d.get('said_once_ok') or ('an instruction to the editor'
+                        'edge_ok': d.get('edge_ok') or (again if lb else None),
+                        'said_once_ok': d.get('said_once_ok') or (again if lb else None) or ('an instruction to the editor'
                                                                    if g['kind'] == 'INSTRUCTION' and lb == 'X' else None)})
         if not items and d.get('sure') is False:
             out.append({'range': list(g['range']), 'kind': 'unsure-kept', 'group': gid, 'label': None,
                         'reason': d.get('reason', ''), 'sure': False, 'keep_only': True})
-    missing = [gid for gid in groups if gid not in decided]
+    left = [gid for gid, g in groups.items() if gid not in decided and g['kind'] == 'THOUGHT']
+    if left:                                             # an offer, never a must: an old cut.json still builds
+        warns.append(f"{len(left)} thought(s) maybe said twice, not decided: {', '.join(left[:15])}{' ...' if len(left) > 15 else ''}"
+                     ' (they stay whole)')
+    missing = [gid for gid in groups if gid not in decided and gid not in left]
     if missing:
         errors.append(f'{len(missing)} group(s) not decided: {", ".join(missing[:15])}'
                       + (' ...' if len(missing) > 15 else '') + ' (decide every group; "keep": "all" leaves one as it is)')
@@ -560,6 +573,7 @@ def merge_parts(pdir):
     if old:
         out['restored'] = old.get('restored') or []
         out['manual_removals'] = old.get('manual_removals') or []
+        out['decisions'] += [d for d in old.get('decisions') or [] if str(d.get('group')).startswith('M')]   # no helper has these
         shutil.copy2(pdir / 'cut.json', pdir / 'cut.before-merge.json')
     save_json(pdir / 'cut.json', out)
     print(f'-> joined {len(files)} part(s) into cut.json: {len(out["decisions"])} decision(s)')
