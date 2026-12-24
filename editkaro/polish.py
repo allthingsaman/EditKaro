@@ -1884,10 +1884,11 @@ def hold_clip(timeline, folder, n_frames):
         x0 = min(max(0.0, float(z['cx']) * W - cw / 2), W - cw)
         y0 = min(max(0.0, float(z['cy']) * H - ch / 2), H - ch)
         img.crop((int(round(x0)), int(round(y0)), int(round(x0 + cw)), int(round(y0 + ch)))).resize((W, H), Image.LANCZOS).save(png)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', f'{fps.numerator}/{fps.denominator}',
-                    '-i', str(png), '-frames:v', str(int(n_frames)), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16',
-                    '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-r', f'{fps.numerator}/{fps.denominator}', str(out)],
-                   check=True)
+    from . import card                                  # EK-016: the picture opened once, not for every frame (the same
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fps.numerator}/{fps.denominator}', '-i', str(png),
+                    '-vf', 'format=yuv420p,loop=loop=-1:size=1', '-frames:v', str(int(n_frames)),      # frames, bit for bit)
+                    *card.x264_or_card('polish-video', H, 16, ('-tune', 'stillimage', '-pix_fmt', 'yuv420p')),
+                    '-r', f'{fps.numerator}/{fps.denominator}', str(out)], check=True)
     save_json(folder / 'hold.json', {'sig': sig})
     return out
 

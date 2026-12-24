@@ -1013,11 +1013,18 @@ def build(pdir, quiet=False, first=False):
     from .fit import measure                            # EK-020: the clips without their black bars, as export makes them
     measure(timeline, Path(pdir) / 'resolve' / 'fit')
     cache = {}
-    for k, (b, t) in enumerate(zip(bs, still_times(timeline, bs)), 1):
+    todo = list(zip(bs, still_times(timeline, bs)))
+    if todo:                                            # the blur map and the overlays: once, before the threads
+        still(pdir, timeline, todo[0][1], cache)
+
+    def one(x):                                         # EK-016: several stills at once, as the critic draws them
+        b, t = x
         img = still(pdir, timeline, t, cache, front='cold_open' in b['ids'])
         if 'tv_break' in b['ids']:
             img = tv_still(timeline, img.width, img.height)
         img.save(sd / f"B{b['n']:03d}.jpg", quality=82)
+    from . import card
+    for k, _ in enumerate(card.together(one, todo), 1):
         if not quiet and k % 20 == 0:
             print(f'   {k}/{len(bs)}', flush=True)
     write_page(pdir, timeline, bs, d, first)

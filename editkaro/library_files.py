@@ -413,8 +413,11 @@ def whole_file(folder):
 
 def cut_piece(src, out, lo, hi):
     """Case B: a piece cut from a whole file with ffmpeg (no download). -> out, or None."""
+    from . import card
+    from .fit import size_of
+    size = size_of(src)
     r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{lo:.2f}', '-i', str(src), '-t', f'{hi - lo:.2f}',
-                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-c:a', 'aac', str(out)],
+                        *card.x264_or_card('pieces', size[1] if size else 0), '-c:a', 'aac', str(out)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     return Path(out) if r.returncode == 0 and Path(out).exists() and Path(out).stat().st_size else None
 

@@ -261,6 +261,25 @@ def crop_bars(src, a, b, folder, fps=None):
     return out, w, h
 
 
+def _made_together(tl, folder, how):
+    """EK-016 phase 3: the full-screen clips of another shape made 3 at a time (the blur keeps one core busy, not all);
+    with_fitted() then finds each one made. "steps_together": false: one by one there, as before."""
+    from . import card
+    todo = {}
+    for it in tl['tracks'].get('V2') or []:
+        m = tl['media'].get(it['media']) or {}
+        p = Path(m.get('path') or '')
+        if (it.get('overlay') or it.get('ring') or it.get('placeholder') or it.get('box') or m.get('edit_copy')
+                or it.get('layout', 'full') != 'full' or m.get('kind') == 'still' or p.suffix.lower() in PICTURE_EXT
+                or not it.get('src_out') or not p.is_file()):
+            continue
+        a, b = float(it['src_in']), float(it['src_out'])
+        todo.setdefault((str(p), f'{a:.3f}', f'{b:.3f}'), (m['path'], a, b, rate(m['fps']) if m.get('fps') else None))
+    if len(todo) > 1 and card.at_once() > 1:
+        list(card.together(lambda x: fit_video(x[0], x[1], x[2], tl['width'], tl['height'], folder, how, x[3]),
+                           todo.values(), workers=min(3, card.at_once())))
+
+
 def with_fitted(timeline, folder):
     """A copy of the timeline whose full-screen V2 pictures that don't fill the frame point at their fitted files:
     (timeline, how many). Clips in a box (beside your face, in a corner) only lose their black bars; the purple cards
@@ -272,6 +291,7 @@ def with_fitted(timeline, folder):
     W, H = tl['width'], tl['height']
     tl_fps = rate(tl['fps'])
     n = 0
+    _made_together(tl, folder, how)
     for k, it in enumerate(tl['tracks'].get('V2') or []):
         boxed = bool(it.get('box')) and it.get('layout') in ('side', 'corner')
         if it.get('overlay') or it.get('ring'):         # (1.1.1: a ring's steps are frame-sized see-through pictures)
