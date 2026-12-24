@@ -65,6 +65,11 @@ review of it as eight tasks (001-008); the storyboard before B-roll; the B-roll 
 first and finds by meaning (010); learning from every video and smarter searches (011); GIFs and clips beyond YouTube
 (012); a faster full edit (009); a README you can see (013). Every task with its result: [vision](../vision/README.md).
 
+**2.2.0 (24 Dec 2026), the fifth stable version: a faster edit, and your film review as defaults.** Six tasks from your full edit of a film
+review: the graphics card and steps side by side (EK-016), a B-roll search that keeps going when YouTube refuses (EK-017), the
+library's best quality and the right person (EK-018), your picture and word rules (EK-019), 16 fixes (EK-020) and story order, only when you
+ask (EK-021). Next: your next video from start to end, measured with `timing`.
+
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
 most valuable first, each as its own version with tests and docs:

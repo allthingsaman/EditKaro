@@ -3,6 +3,8 @@ step, one feature at a time (B-roll, the words behind him, the blur, effects on 
 
     .venv/Scripts/python.exe docs/media/make_demos.py              (every GIF; needs the project on this laptop)
     .venv/Scripts/python.exe docs/media/make_demos.py blur broll   (only these)
+    .venv/Scripts/python.exe docs/media/make_demos.py --project <name> teaser film-review    (24 Dec 2026, for 2.2.0: from the
+                                                                    owner's film review, the video the README links to)
 
 The layout and the GIF settings (ffmpeg only: drawtext, palettegen) are copied from ClipKaro's docs/media/make_demos.py,
 the owner's other repo. The footage is the owner's own video (project PROJECT in output/), shown with his yes: only
@@ -278,6 +280,28 @@ def cold_open(edit):
     g.make('cold-open')
 
 
+def teaser(edit):
+    """2.2.0: the opening as a teaser: his strongest lines in black and white, the TV beep, the real start in colour."""
+    before, length = 3.6, 9.4                           # seconds of the opening shown before the beep, and of the GIF
+    beep = edit.shift - edit.t['cold_open']['break']['duration']             # the timeline's start is where the beep ends
+    first = edit.v1[0]
+    g = Gif(length)
+    g.panel([(edit.media(first['media']), 0.0, length)], 'L')
+    g.panel([(edit.final, beep - before, length)], 'R')
+    g.text('The opening, like a teaser', LX, 14, 26, 'white', 'm')
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text('your recording starts here', LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text("EditKaro's opening", RX + 70, 54, 16, MUTED, 'p')
+    y, white = PY + PH + 14, 'white'
+    g.text('An empty chair, then you sit down', LX, y, 16, white, 'p', (0, length))
+    g.text('Your strongest lines, black and white', RX, y, 16, white, 'p', (0, before))
+    g.text('the TV beep', RX, y, 16, white, 'p', (before, before + 1))
+    g.text('then your real start, in colour', RX, y, 16, white, 'p', (before + 1, length))
+    g.text("Real output: the owner's raw recording and his finished video", LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('teaser')
+
+
 CHROME = next((p for p in (r'C:\Program Files\Google\Chrome\Application\chrome.exe',
                             r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
                             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome',
@@ -373,11 +397,16 @@ def how_it_works():
 
 
 def main():
-    edit = Edit()
+    names, project = sys.argv[1:], PROJECT
+    if names[:1] == ['--project']:
+        project, names = names[1], names[2:]
+    edit = Edit(project)
     print(f'the finished video runs {edit.shift} s ahead of the timeline')
     todo = demos(edit)
+    todo.update({'teaser': lambda: teaser(edit), 'film-review': lambda: before_after(edit, 'film-review', [
+        (406.3, 416.6, 'Every name gets its film', 'Full screen while you talk about it; back to you for your opinion')])})
     todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works})
-    for name in sys.argv[1:] or list(todo):
+    for name in names or [n for n in todo if n not in ('teaser', 'film-review')]:
         todo[name]()
 
 

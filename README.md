@@ -9,7 +9,7 @@ Record one long take, mistakes and all. EditKaro cuts the retakes, finds the B-r
 and sounds, and hands you the edit in DaVinci Resolve.</p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.1-orange.svg" alt="Version 2.1.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.2.0-orange.svg" alt="Version 2.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/python-3.10--3.13-blue.svg" alt="Python 3.10 to 3.13"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="Windows, macOS and Linux"></a>
@@ -20,6 +20,9 @@ and sounds, and hands you the edit in DaVinci Resolve.</p>
   <img src="docs/media/hero.gif" width="800" alt="Before and after, six moments one after another. Left: the owner's raw recording, a man in a red Spider-Man t-shirt talking in a busy room. Right: the finished video at the same moments: Kate Bishop drawing her bow on a bridge, big green words behind his head, hearts when he makes a heart with his hands, a pile of photos around him, the room behind him blurred, and a like button.">
 </p>
 <p align="center"><sub>Real output, not mock-ups: the owner's raw recording on the left, his finished video on the right, at the same moments.</sub></p>
+
+<p align="center"><b>▶️ <a href="https://youtu.be/uxtYpiOfihA">Watch a whole video edited with EditKaro</a></b><br>
+<sub>A film review on the owner's own channel, in Hinglish: 24 minutes recorded, this 16-minute video out.</sub></p>
 
 *"Edit karo" is Hinglish for "edit it".* Made for creators who talk to the camera, in Hindi, Hinglish or English.
 
@@ -33,16 +36,16 @@ you:  edit the whole video: C:\Users\me\Videos\ramayana raw.mp4
 ```
 Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
-> 🆕 **New in 2.1:** you see the whole edit before a single clip is searched; a B-roll library that remembers every
-> clip and moment it has seen; searches that learn what works; GIFs and clips from beyond YouTube; and lessons from
-> every video. [What's new](CHANGELOG.md).
+> 🆕 **New in 2.2:** a faster edit (the graphics card does more, and the checks run side by side); a B-roll search that
+> keeps going when YouTube refuses; an opening that looks like a teaser, in black and white; your video in story order,
+> when you ask; and a thought said twice in other words is found too. [What's new](CHANGELOG.md).
 
 > 💡 **Use it smartly:** [BE-SMART-USER.md](BE-SMART-USER.md) shows how to record so the edit is easy, which request
 > fits which video (the clean cut or the full edit), what to type, and how to save your Claude plan, disk and memory.
 
 ## See it work
 
-Every picture below is **real EditKaro output** from the owner's own video: his raw recording on the left, his
+Every picture below is **real EditKaro output** from the owner's own videos: his raw recording on the left, his
 finished video on the right, playing in step. The GIFs are silent: the labels say what happens.
 
 ### ✂️ The clean cut: the last take stays
@@ -56,7 +59,10 @@ recorded, 55 cuts, a 5 min 52 s finished video.
 - **It never loses what you said.** A line said only once is removed only with a written reason; when it isn't
   sure, it keeps the line and asks you to check.
 - **It finds retakes the way you make them:** a line said again, a passage said again, a sentence stopped halfway,
-  "ki ki ki", "ek baar phir se". It compares words by their sound, so "kya" and "क्या" match.
+  "ki ki ki", "ek baar phir se". It compares words by their sound, so "kya" and "क्या" match. The same thought said again
+  in other words is offered too.
+- **Story order, when you ask:** talked about topic 1, then 2, then 1 again? Say "put it in story order": you get a short list
+  of what would play when, and nothing moves before your yes.
 - **Every cut is clean:** between words, never inside one, with a tiny sound fade. Long pauses are shortened, not
   removed. "keep #12" brings any cut back.
 
@@ -64,6 +70,10 @@ recorded, 55 cuts, a 5 min 52 s finished video.
 
 <p align="center">
   <img src="docs/media/broll.gif" width="800" alt="Left: the owner talking. Right: his face, then Hailee Steinfeld in a music video with a '#5 Kate Bishop' badge, back to his face with the badge, then Hawkeye drawing his bow on a rooftop with the title 'The Avengers (2012)'.">
+</p>
+
+<p align="center">
+  <img src="docs/media/film-review.gif" width="800" alt="Left: the owner talking to the camera in his film review. Right: the same moments: full-screen clips of the heroes he names, then his face with a '#1 Thor' badge, then a scene from Thor (2011) with its title.">
 </p>
 
 When you describe a scene, that scene. When you name someone, their picture: in a fun list, her most glamorous
@@ -123,6 +133,13 @@ clicked, a number badge for each pick in your list, name tags, title cards, a to
 
 The video opens on your best moment from later, then a TV beep, then your real start. Or it starts as recorded, or
 on a stronger line: the plan asks you first.
+
+<p align="center">
+  <img src="docs/media/teaser.gif" width="800" alt="Left: the raw recording from its first second: an empty chair, then the owner walks in and sits down. Right: the finished video opens in black and white with a COMING UP label at the top left while he says his strongest lines, then TV colour bars, then the first film clip and his real start in full colour.">
+</p>
+
+In a video over 10 minutes the opening looks like a teaser by itself: your strongest lines in black and white, with
+"COMING UP" in the corner, until the beep.
 
 ### 🟪 You see the edit before it is made
 
@@ -226,6 +243,9 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
+- **2.2.0** (24 Dec 2026): a faster edit (the graphics card, steps side by side, `timing`); a B-roll search with a steady pace and
+  fewer downloads; story order on request; the owner's review as defaults (full-screen B-roll, the teaser opening, a thought
+  said twice, times in your own recording); clips that start and end on their subject.
 - **2.1.0-2.1.1** (17 Dec 2026): you see the edit before it is made; the B-roll library that remembers and finds by meaning;
   searches and lessons that learn from every video; GIFs and clips beyond YouTube; a faster edit (3 downloads at a
   time, the checks before your yes).

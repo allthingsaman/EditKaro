@@ -1,6 +1,9 @@
 # Changelog
 
-## Next (on `develop`)
+## 2.2.0 (2026-12-24): a faster edit, and your film review as defaults
+Built from the owner's full edit of a film review (22-23 December) and his review of it. Nothing to install again: `git pull`, then
+`python install.py` once (it adds EditKaro's folders to the permission file, so no helper waits at a question).
+
 - **A B-roll search that keeps going when YouTube refuses** (EK-017 phase 1). The last big search took 4 h 15 min for 131
   places, about an hour and a half of it because of YouTube's refusals. The owner: "we need to find some alternate".
   - **A steady pace:** one YouTube video starts every 6 seconds, instead of bursts and long stops.
