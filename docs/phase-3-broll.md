@@ -841,7 +841,7 @@ planner writes the look. This is a fix and has no switch.
   Latin and Hindi letters, the words that change nothing). Add your own; a missing line falls back to the built-in one.
 - **The way back:** settings `"search_steps": false` gives the searches exactly as before 2.1.0 (the planner's searches
   and the trailers, 3 at most, then fan edits and GIFs). `"search_steps_max"` is the cap.
-- **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see vision/done/011-learning-and-smart-search
+- **Checked on real YouTube (titles only, no downloads), 17 Dec 2026:** see Vishwakarma-HQ (EditKaro/tasks/done/011-learning-and-smart-search)
   (task.md, "Result", phase 4).
 
 ### 3.4c Searches remembered (2.1.0, vision 011 phase 5)
@@ -986,11 +986,11 @@ of the library works out every moment's meaning (about 20 seconds for 2,700 mome
 (`meanings`); later searches take no time, and a moment whose words change gets a new meaning. `python run.py library`
 says how many moments have theirs. **Checked on 60 made-up requests** (Ramayan and Mahabharat, in other words and in
 Hinglish; the 30 that decided were written before the final version was run): the right moment first 18 -> 23 of 30,
-among the 3 shown 22 -> 26, no request worse, no place covered that should not be (vision/done/010-broll-library/task.md,
+among the 3 shown 22 -> 26, no request worse, no place covered that should not be (Vishwakarma-HQ (EditKaro/tasks/done/010-broll-library/task.md),
 "Result", phase 5). **Switch:** `"library_meaning": false` gives words alone, as before.
 
 **Checked on a copy of the owner's library and a copy of the test video's plan, with no downloads and no judges:** see
-vision/done/010-broll-library/task.md, "Result", phase 3.
+Vishwakarma-HQ (EditKaro/tasks/done/010-broll-library/task.md), "Result", phase 3.
 
 ### 3.5 Finding the moment inside a long source
 

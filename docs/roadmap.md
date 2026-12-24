@@ -63,7 +63,7 @@ changes on it become rules.
 **2.1.0 (17 Dec 2026), the fourth stable version: you see the edit before it is made.** The test (15 Dec) and your
 review of it as eight tasks (001-008); the storyboard before B-roll; the B-roll library that remembers, is asked
 first and finds by meaning (010); learning from every video and smarter searches (011); GIFs and clips beyond YouTube
-(012); a faster full edit (009); a README you can see (013). Every task with its result: [vision](../vision/README.md).
+(012); a faster full edit (009); a README you can see (013). Every task with its result: [Vishwakarma-HQ](https://github.com/allthingsaman/Vishwakarma-HQ/tree/main/EditKaro) (EK-001 to EK-014).
 
 **2.2.0 (24 Dec 2026), the fifth stable version: a faster edit, and your film review as defaults.** Six tasks from your full edit of a film
 review: the graphics card and steps side by side (EK-016), a B-roll search that keeps going when YouTube refuses (EK-017), the

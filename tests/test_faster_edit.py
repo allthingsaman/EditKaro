@@ -69,10 +69,12 @@ class OnlyThisVideosFilesDuringAnEdit(unittest.TestCase):
         self.assertIn('output/<project>/later.md', board)
         self.assertRegex(board.split('## Never')[1], r'`later\.md`')
 
-    def test_the_wrap_up_offers_later_md_as_vision_tasks(self):
+    def test_the_wrap_up_offers_later_md_as_tasks(self):
+        # Since 2026-12-18 a yes makes a task in Vishwakarma-HQ (it was a vision task in this repo before).
         studio = skill('studio')
         self.assertIn('output/<project>/later.md', studio)
-        self.assertIn('a new vision task', studio)
+        self.assertIn('a new task in Vishwakarma-HQ', studio)
+        self.assertIn('../Vishwakarma-HQ/EditKaro/tasks/pending/', studio)
         self.assertIn('later.md', skill('edit-video').split('## 7.')[1].split('## 8.')[0])
 
 

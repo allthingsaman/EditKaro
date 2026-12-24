@@ -254,7 +254,7 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
   (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
 - **EditKaro's own fixes, noted during the edit (2.1.0, vision 009):** when `output/<project>/later.md` has open lines,
-  offer them after the rules, one line each, as vision tasks (the studio skill's learning round, step 7).
+  offer them after the rules, one line each, as new tasks in Vishwakarma-HQ (the studio skill's learning round, step 7).
 - **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with
   sizes (it deletes nothing). Show him the short version and suggest settings.json `"cleanup"` (default
   `keep_edit`): "Clean up, keep the edit: frees 25 GB (edit copies 19 GB, the saved videos, Resolve's export, B-roll

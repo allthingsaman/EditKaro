@@ -166,6 +166,18 @@ section, never rewritten, so the history stays readable.
 - **2.1.0 released (17 Dec):** "merge develop into main and make a new release", after every task was done; `develop`
   goes to GitHub too, to show how the product is built.
 
+## 2026-12-18: the tasks move to Vishwakarma-HQ
+- **One home for all six projects' tasks:** your idea, "go with your picks". Tasks and specs of ClipKaro, PostKaro,
+  EditKaro, DesignKaro, Vidur and Tulika AI now live in Vishwakarma-HQ (`../Vishwakarma-HQ` next to this folder, and
+  on GitHub), which is also the link you give when you show Vishwakarma to people.
+- **EditKaro's tasks 001-014 moved there unchanged** as EK-001 to EK-014; `vision/` keeps a page pointing there. The
+  way of working stays the same, plus one step in every spec: research again before building ("Step 0").
+
+## 2026-12-24: 2.2.0
+- **All open phases in one go, then the release:** "go ahead the next phase as soon as you completed the phase", with Claude's recommended
+  choice at every step; then, after a look, "yes, merge develop into main and tag 2.2.0". The demo in the README is your own finished
+  film review on YouTube; the old GIFs stay, two new ones came with it.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

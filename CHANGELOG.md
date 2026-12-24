@@ -183,6 +183,10 @@ Built from the owner's full edit of a film review (22-23 December) and his revie
   (`cold_open.parts`), the preview, the captions, the Resolve files, a storyboard beat per line, and the critic's input. A
   line with a word cut out is left out and named. An opening of one line works, and is stored, exactly as before.
   Tests: `tests/test_hook_lines.py` and the small video from start to end.
+- **The tasks moved to Vishwakarma-HQ** (18 Dec 2026), the home of all six Vishwakarma projects. Tasks 001-014 went
+  there unchanged as EK-001 to EK-014, and new tasks start there (CLAUDE.md, "New work starts in Vishwakarma-HQ").
+  `vision/` keeps one page that points there; the studio and edit-video skills offer EditKaro's own fixes as tasks
+  there; the docs test now checks that `vision/` stays a pointer.
 
 ## 2.1.1 (2026-12-17): EditKaro's material on another drive
 - **Moved to D:, with links left behind** (vision 014). The owner's C drive had 19 GB free: the B-roll library
