@@ -26,8 +26,8 @@
     videos you already have. A match comes first from now on. Never "the same character": the same shot, or nothing.
   - **Nothing is deleted.** The old clip keeps its file, its record and its story. `--clearer --undo`, `--not-same <source>`.
   - **Your links keep their names:** what you gave a link for is kept with it. `library --who <link> "Hanuman (Dara Singh) in Ramayan (1987)"`.
-  - **"Official" is now our own list only** for these steps: a channel with YouTube's tick and "official" in its title is not enough. Eight
-    more studio channels are in `data/official_channels.txt`, and 17 have their id.
+  - **"Official" is now our own list only** for these steps: a channel with YouTube's tick and "official" in its title is not enough. Ten
+    more studio channels are in `data/official_channels.txt`, and 19 have their id.
   - **On copies of a real library and its last plan:** 37 titles checked in 10 to 15 seconds. 203 moments from 13 unofficial videos turned
     out to be in an official video as well.
   - **The way back:** settings `"library_fresh": false`, `"library_climb": false`. "Quick B-roll" checks nothing.

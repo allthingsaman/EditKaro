@@ -749,7 +749,8 @@ INFO_TIMEOUT = 60            # seconds for one look at a video's page (no downlo
 
 def video_info(site, key):
     """One look at a video's page, nothing downloaded: {'title', 'channel', 'height', 'duration'} (None where the site
-    gives nothing), its width when known (EK-024: a Short is taller than wide), or {'error': yt-dlp's words} when it could not be read. 2.1.0 (vision 009): may be fetched ahead."""
+    gives nothing), its width when known (EK-024: a Short is taller than wide), or {'error': yt-dlp's words} when it could
+    not be read. 2.1.0 (vision 009): may be fetched ahead."""
     from . import downloads
     ahead, got = downloads.ready('video_info', site, key)
     if ahead:

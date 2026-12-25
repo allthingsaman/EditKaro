@@ -483,7 +483,7 @@ class Snapshot:
         self.tree, self._places, self._far, self._asked = None, {}, {}, (None, None)     # EK-023: the branches (librarytree.py)
         from . import librarytree, linknames, lowquality
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
-        self.climb, self.steps = lowquality.climb_on(), {}         # EK-024: how far each source is from the official one
+        self.climb, self.steps, self.heights = lowquality.climb_on(), {}, {}      # EK-024: how far each source is from the official one
         with library.connect() as con:
             for aid, title, official, folder, status, low, data in con.execute(
                     'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
@@ -491,7 +491,7 @@ class Snapshot:
                 g, why = lowquality.grade(aid, rec, low) if self.low_last else ('ok', '')
                 if g == 'low':
                     self.low[aid] = why
-                self.steps[aid] = lowquality.step(aid, rec, low)
+                self.steps[aid], self.heights[aid] = lowquality.step(aid, rec, low), rec.get('height')
                 names = linknames.known_title(title, rec)
                 if folder and names and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title, or a
                     self.videos.append({'id': aid, 'title': names, 'official': bool(official), 'folder': folder,    # name)
@@ -826,11 +826,15 @@ class Snapshot:
         """The source that was chosen instead of this low-quality moment, when it is not to be offered here again: at this
         very place, or (surely the same scene) anywhere, as long as the better one can still be had. None = offer it. EK-024: a
         clear moment too, when an official video of the library shows the very same pictures (sameshot.py)."""
+        from . import lowquality
         low = self.is_low(aid)
         for b in self.better.get((aid, round(float(a), 2)), []) if low or self.climb else []:
             if not low and b.get('how') != 'same pictures' or b.get('how') == 'same pictures' and not self.climb:
                 continue
             here = b['project'] == self.project and b['item'] == item.get('id')
+            if b.get('how') == 'same pictures' and (self.is_low(b['better']) or not lowquality.not_smaller(
+                    self.heights.get(b['better']), self.heights.get(aid))):
+                continue                                          # (measured since: it is no clearer than the old one)
             if (here or b['scene']) and (b['better'] not in self.sources or self.usable(b['better'])[0]):
                 return b['better']
         return None

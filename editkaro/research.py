@@ -698,7 +698,7 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         taken, light = set(), playful(pdir)
         for it in sorted(places, key=lambda x: float(x.get('at', 0) or 0)):
             top, _gone = snap.rank(it, names, films, light, taken, rivals=snap.rivals(g))
-            ids += [c['asset'] for c in top if c['asset'] not in ids]
+            ids += list(dict.fromkeys(c['asset'] for c in top if c['asset'] not in ids))       # (two moments of one video: once)
             best, _low = libraryfirst.best_and_low(snap, it, top)
             if best:
                 taken.add((best['asset'], best['a']))

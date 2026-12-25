@@ -56,6 +56,12 @@ def official(aid, rec):
     return bool(rec.get('official'))
 
 
+def not_smaller(new, old):
+    """(their best heights, None = not known yet) An official video is no clearer copy when it is surely small (under 720
+    lines) and the old clip is bigger."""
+    return not (new and new < 700 and new < (old or 0))
+
+
 def step(aid, rec, raw=None):
     """EK-024: how far a source is on the way to the clearest official one: 0 to 3 (STEPS). raw: its kept mark."""
     from . import quality

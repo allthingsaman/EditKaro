@@ -3169,7 +3169,7 @@ def credit_kind(c, a_ix):
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
     if c.get('fresh'):                          # EK-024: beside the library's clips
-        kind = f"{c['fresh']} ({kind})"
+        return f"{c['fresh']} ({kind})"
     if is_gif(c):
         site = c.get('site') or 'GIPHY'
         kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official, fan-made" if _fan(c) else "NOT official"}'

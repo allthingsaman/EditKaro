@@ -122,7 +122,8 @@ def look(aids=None):
         for new, got in there[mine[0]]:
             n = len(got[1])
             hits, k = close[:, k:k + n].any(axis=1), k + n
-            if hits.sum() < LEAST - 1 or not _related(tree, src, new):          # (most pairs end here)
+            if hits.sum() < LEAST - 1 or not _related(tree, src, new) or not lowquality.not_smaller(
+                    recs[new][0].get('height'), recs[src][0].get('height')):
                 continue
             for _src, a, b, who, what, mood, shot in moments:
                 same, key = compare(mine, got, a, b), (src, round(a, 2))

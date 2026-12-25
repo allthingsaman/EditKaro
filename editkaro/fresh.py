@@ -51,7 +51,8 @@ NAME_NOISE = set('doctor captain black white green golden king queen lord lady m
 KINDS = {'clip': 3, 'trailer': 2, 'teaser': 2, 'featurette': 1, 'behind the scenes': 1}     # the best for B-roll first
 NOT_FOOTAGE = re.compile(r'#shorts?\b|\b(?:red carpet|world premiere|interview|podcast|quiz|unboxing|asmr|giveaway|soundtrack|'
                          r'original score|lyric(?:al|s)?|livestream|live stream|full (?:movie|episode)|reacts?|reaction|behind the mic|tickets?|'
-                         r'box office)\b|#1 (?:movie|film)|\bnow (?:playing|showing|streaming)\b', re.I)
+                         r'box office|conversation|sits? down|talks? about|on (?:joining|playing|working|becoming)|acting|press (?:tour|conference)|'
+                         r'panel|cast (?:plays?|answers?|on|talks?))\b|\bq ?& ?a\b|#1 (?:movie|film)\b', re.I)
 
 
 class NoAnswer(RuntimeError):
@@ -336,13 +337,19 @@ def usable(v):
 
 # ---------------------------------------------------------------- does a new video belong to a place?
 
+def names_him(title, name):
+    """The title names this person or character: "Unleashing the Red Hulk", "the wrath of Ravan" too (names_it's rule about
+    "the" and "of" is for the names of films: "The War of the Roses" is not "The Roses")."""
+    from .assets import names_it
+    return names_it(title, name) or names_it(re.sub(r'\b(?:the|of)\b', ' ', str(title or ''), flags=re.I), name)
+
+
 def fits(item, v, title, new=False):
     """How well a new official video of a place's own title fits the place: 0 not at all; it names the character or the actor
     ("The Rage of Ravan": one telling word of the name will do, the film is known), or shares a telling word with what the
     place asks for; a new trailer or teaser of a title that is not old fits a little. A title that is only a slogan
     ("Stronger together") is an advert full of writing: one word shared is not enough."""
     from . import searchsteps as ss
-    from .assets import names_it
     from .broll import who_of
     from .libraryfirst import TITLE_KINDS, TITLE_NOISE, _tokens
     names = [n for x in who_of(item) if x for n in ss.variants(x, item.get('need') if isinstance(item.get('need'), dict) else {})]
@@ -350,7 +357,7 @@ def fits(item, v, title, new=False):
     asked = set(_tokens(' '.join([str(item.get('what') or ''), str(item.get('also_ok') or '')] + [str(x) for x in item.get('look_for') or []]
                                  + [str(q) for q in item.get('search') or []]), own))
     words = len((asked - TITLE_NOISE - TITLE_KINDS) & set(_tokens(v['title'], own)))
-    them = any(names_it(v['title'], n) for n in names)
+    them = any(names_him(v['title'], n) for n in names)
     trailer = kind_of(v['title']) in ('trailer', 'teaser')
     part = not them and any(len(w) > 3 and w not in NAME_NOISE for w in
                             {w for x in names for w in _tokens(x)} & set(_tokens(v['title'], set(_tokens(title)))))
@@ -411,8 +418,9 @@ def check(titles, tree, everything=False, dry=False):
         known = [v for v in old.get('found') or [] if f"yt:{v['id']}" not in have]
         released = (g or {}).get('released') or old.get('released')
         if g:
-            ids = {v['id'] for v in g['videos']}
-            known = sorted(g['videos'] + [v for v in known if v['id'] not in ids], key=lambda v: v['date'], reverse=True)[:KEPT]
+            ids, gone = {v['id'] for v in g['videos']}, {v['id']: v['out'] for v in known if v.get('out')}
+            known = sorted([{**v, **({'out': gone[v['id']]} if v['id'] in gone else {})} for v in g['videos']]
+                           + [v for v in known if v['id'] not in ids], key=lambda v: v['date'], reverse=True)[:KEPT]
             out['official'][t['id']] = g['official']
             if g['heard']:
                 out['checked'].append(t['id'])
@@ -423,7 +431,7 @@ def check(titles, tree, everything=False, dry=False):
                 out['silent' if g['asked'] else 'nobody'].append(t['id'])
         if (next_day(released, t['year'], today) - today).days <= _days('fresh_days_new', DAYS_NEW):
             out['new'].add(t['id'])
-        out['found'][t['id']] = known
+        out['found'][t['id']] = [v for v in known if not v.get('out')]
     if keep and not dry:
         with library.connect(write=True) as con:
             _keep(con, keep)
@@ -431,7 +439,8 @@ def check(titles, tree, everything=False, dry=False):
 
 
 def _words_of(v):
-    return f"\"{v['title'][:70]}\" ({said_date(v['date'])}{', ' + v['channel'] if v.get('channel') else ''})"
+    more = ', '.join(x for x in (said_date(v['date']) if v.get('date') else '', v.get('channel')) if x)
+    return f"\"{v['title'][:70]}\"" + (f' ({more})' if more else '')
 
 
 def for_plan(pdir, items, snap, covered=(), everything=False, dry=False, say=None):
@@ -509,37 +518,44 @@ def official_query(g):
 
 
 def climb(pdir, items, snap, covered, official, taken=(), dry=False):
-    """An official clip searched for the covered characters whose best one is not: TMDB's official list first (no page asked),
-    else one YouTube search, official results that name them only. What it finds is fetched and judged like a newer video. What
-    was searched is written in `climbs`."""
+    """An official clip searched for the covered characters whose best one is not: TMDB's clips and trailers that name the
+    character first (no page asked), else one YouTube search, results of official channels that name it only, else what is left
+    of TMDB's (a featurette: often more talk than film; one that names only the actor is an interview). What it finds is fetched
+    and judged like a newer video. What was searched is written in `climbs`."""
     from . import assets, library, youtube
     from .lowquality import STEPS
     out = []
     for g in climbing([it for it in items if it['id'] in covered], snap, Path(pdir).name)[:CLIMBS_MOST]:
-        names, vids, q = [n for n in (g['name'], g['actor']) if n], [], ''
+        names, vids, q = [n for n in (g['name'],) if n] or [g['actor']], [], ''
         if g['title'] not in official and snap.tree and g['title'] in snap.tree.titles:
             key = title_of(snap.tree, g['title'])['tmdb']             # (a title that was not due: one question, no page)
             try:
                 official[g['title']] = tmdb_videos(key)[1] if key else []
             except NoAnswer:
                 official[g['title']] = []
-        for v in official.get(g['title']) or []:                   # TMDB's: named, footage, and really an official channel's
-            if len(vids) < PER_TITLE and v['id'] not in taken and v['kind'] in KINDS and usable(v) \
-                    and any(assets.names_it(v['title'], n) for n in names):
+        listed = sorted((v for v in official.get(g['title']) or [] if v['id'] not in taken and v['kind'] in KINDS and usable(v)
+                         and any(names_him(v['title'], n) for n in names)), key=lambda v: -KINDS[v['kind']])
+
+        def really(vs):                                               # TMDB's, when an official channel put it out
+            for v in vs:
                 try:
                     by = None if dry else who_posted(v['id'])
                 except NoAnswer:
                     by = None
-                if dry or by and assets.is_official(by[1], by[0]):
+                if len(vids) < PER_TITLE and (dry or by and assets.is_official(by[1], by[0])):
                     vids.append({**v, **({'title': by[0], 'channel': by[1]} if by else {})})
+        really([v for v in listed if KINDS[v['kind']] > 1])
         if not vids and not dry:
             q = official_query(g)
             if youtube.resting():                                    # (nothing asked, nothing written: the next video asks)
                 continue
             for h in assets.youtube_search(q):
-                if len(vids) < PER_TITLE and h['official'] and h['id'] not in taken and any(assets.names_it(h['title'], n) for n in names) \
-                        and (not g['film'] or not _another(snap, h['title'], g['title'])):
+                if len(vids) < PER_TITLE and assets.is_official(h.get('channel'), None, channel_id=h.get('channel_id')) \
+                        and h['id'] not in taken and usable(h) and any(names_him(h['title'], n) for n in names) \
+                        and (h.get('duration') or 0) <= LONGEST_S and (not g['film'] or not _another(snap, h['title'], g['title'])):
                     vids.append({**{k: h.get(k) for k in ('id', 'title', 'channel', 'channel_id', 'duration')}, 'date': '', 'kind': kind_of(h['title'])})
+        if not vids and not dry:
+            really([v for v in listed if KINDS[v['kind']] == 1])
         ids = [it['id'] for it in g['items']]
         if not dry:
             with library.connect(write=True) as con:
@@ -621,20 +637,24 @@ def run(pdir, items, snap, covered, everything=False, dry=False, quiet=False):
 
 def pool(pdir, ids, film, seen, quiet=False):
     """The new videos for these places as sources of their subject's pool, fetched at the steady pace: [source with 'fresh' (its
-    mark) and 'for']. A video whose page says it is a Short or longer than LONGEST_S is left out for good."""
-    from . import assets, broll, downloads
+    mark) and 'for']. A video that is a Short, longer than LONGEST_S or not shown in this country is left out for good."""
+    from . import assets, broll, downloads, library_files
     want = [(a, m) for a, m in marks(pdir).items() if set(m['for']) & set(ids)]
     downloads.prefetch([downloads.job(assets.video_info, 'yt', a[3:], group=a) for a, _ in want if not assets.asset(a).get('height')])
-    ok, gone = [], []
+    ok, gone = [], {}
     for aid, m in want:
         known = assets.asset(aid)
         if not known.get('height'):
             look = assets.video_info('yt', aid[3:])
-            if look.get('title') is None:
-                continue                                     # (refused or gone: the library's clips are there)
             tall = look.get('width') and look.get('height') and look['height'] > look['width']
-            if tall or (look.get('duration') or 0) > LONGEST_S:
-                gone.append(aid[3:])
+            why = 'a Short, or too long' if tall or (look.get('duration') or 0) > LONGEST_S else ''
+            if look.get('title') is None:                    # (refused or gone: the library's clips are there)
+                why = 'not shown in your country, or taken down' if library_files.classify(look.get('error'))[0] == 'gone' else None
+            if why != '' and not quiet:
+                print(f"   newer official footage: {_words_of(m)}: left out, {why or 'could not be read now (asked again next time)'}", flush=True)
+            if why:
+                gone[aid[3:]] = why
+            if why != '':
                 continue
             m = {**m, 'height': look.get('height') or m.get('height'), 'duration': look.get('duration'),
                  'channel': m.get('channel') or look.get('channel')}
@@ -656,9 +676,20 @@ def pool(pdir, ids, film, seen, quiet=False):
     if gone:
         doc = load(pdir)
         for v in doc.get('videos') or []:
-            v.update({'out': 'a Short, or too long'} if v['id'] in gone else {})
+            v.update({'out': gone[v['id']]} if v['id'] in gone else {})
         save_json(path_of(pdir), doc)
+        _leave_out(gone)
     return out
+
+
+def _leave_out(gone):
+    """These videos ({id: why}) are never offered again, in no video of his: noted in their titles' checks."""
+    from . import library
+    with library.connect(write=True) as con:
+        for r in checks(con).values():
+            if any(v['id'] in gone for v in r['found']):
+                r['found'] = [{**v, **({'out': gone[v['id']]} if v['id'] in gone else {})} for v in r['found']]
+                _keep(con, [r])
 
 
 def words(m):
@@ -682,7 +713,7 @@ def report(name=None, dry=False):
         print(f'-> {len(rows)} title(s) checked for newer official footage:')
         for r in sorted(rows.values(), key=lambda r: r['next'] or ''):
             print(f"   {r['name']}: last checked {said_date(r['last'])}, next {said_date(r['next'])}"
-                  + (f", {len(r['found'])} official video(s) your library does not have" if r['found'] else ''))
+                  + (f", {n} official video(s) your library does not have" if (n := sum(not v.get('out') for v in r['found'])) else ''))
         return list(rows.values())
     m = re.fullmatch(r'(.+?)\s*\((\d{4})\)', name.strip())
     sid = tree.find_title(m[1], int(m[2])) if m else tree.find_title(name)
@@ -768,7 +799,7 @@ def now(pdir, dry=False):
         print(f'-> {n} video(s) would be fetched' + (f'; the search adds them to {len({i for v in doc["videos"] for i in v["for"]})} '
                                                      'place(s)' if n else '') + ' (nothing written, nothing fetched)')
         return False
-    if finds and not doc.get('videos'):
+    if finds and not any(not v.get('out') for v in doc.get('videos') or []):
         print('-> nothing new for the places of this video: its clips stay as they are')
         return False
     return True

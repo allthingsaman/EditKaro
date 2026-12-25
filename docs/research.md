@@ -1924,5 +1924,9 @@ before that 114. Worked out, not timed.
   the 29 pairs of videos was the same shot; three began or ended on a title card, which the last rule now leaves out. With our own
   list for "official" 21 pairs stay: 203 moments. It takes 13 seconds for the whole library, on the processor (one multiplication
   of two tables: the card would not save anything).
+- **Tried for real, small (a copy of the library, 25 Dec 2026):** the check of 37 titles took 10 to 15 seconds. For the newest film one
+  new official video fitted a place, but its page said "not available in your country": it is noted and never offered again. For a
+  character with only other channels' copies, TMDB's list had only interviews; one search on YouTube brought the studio's own video of
+  him, 2.6 MB, and it stood on the judge's sheet beside the library's three.
 - **Which new videos are worth fetching?** Of 12 new official videos of the newest film 11 were adverts ("Stronger and better together.").
   One word shared with a place is not enough for a title that says nothing else; a character's name is.

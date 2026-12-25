@@ -202,7 +202,7 @@ class TheCheck(FreshBase):
                              fresh.fits(tl._item('P3', 3, 'vibe', who='Hanuman (Dara Singh)', what='Hanuman'), v, 'Ramayan'), want, name)
         ravan = tl._item('P4', 4, 'vibe', who='King Ravan (Arvind Trivedi)', what='his throne')          # one telling word of a name
         self.assertEqual([fresh.fits(ravan, {'title': t, 'kind': 'teaser'}, 'Ramayan') for t in ('The Rage of Ravan', 'A King is Born')], [2, 0])
-        for name in ('The #1 movie in India', 'Get your tickets now', 'Now playing | Official Trailer'):
+        for name in ('The #1 movie in India', 'Get your tickets now', 'A Conversation with Dara Singh', 'Dara Singh on playing Hanuman'):
             self.assertFalse(fresh.usable({'title': name, 'kind': 'trailer'}), name)
 
     def test_a_game_is_asked_of_its_studio_alone_and_a_title_with_nobody_to_ask_says_so(self):
@@ -282,7 +282,7 @@ class TheSearch(FreshBase):
         shown = [c for c in f['candidates'] if not c.get('whole')][:broll.SHEET_SHOWN]
         self.assertEqual((shown[0]['asset'], shown[0]['library']), ('yt:leap', True))
         new = next(c for c in shown if c['asset'] == 'yt:new10000000')
-        self.assertEqual(broll._source_kind(new), 'found by the researcher (NEW, out 10 Jun 2030 (official))')
+        self.assertEqual(broll._source_kind(new), 'NEW, out 10 Jun 2030 (official)')
         self.assertIn('yt:new10000000', [c['asset'] for c in f['candidates'] if c.get('whole')])       # ... and shown whole
         self.assertNotIn('yt:new10000000', [c['asset'] for c in finds['P2']['candidates']])           # Ravan's place: not his
         self.assertEqual(self.fetched, ['new10000000'])
@@ -323,12 +323,48 @@ class TheSearch(FreshBase):
         self.search()
         self.assertEqual((self.fetched, fresh.marks(self.pdir)), ([], {}))
 
+    def test_a_video_not_shown_in_his_country_is_said_and_never_offered_again(self):
+        self.looked = {'error': 'ERROR: [youtube] new1: The uploader has not made this video available in your country'}
+        _, text = self.search()
+        self.assertIn('left out, not shown in your country', text)
+        self.assertEqual((self.fetched, fresh.marks(self.pdir)), ([], {}))
+        self.run_(everything=True)                                                         # asked again, and still known
+        self.assertEqual(fresh.marks(self.pdir), {})
+        self.assertEqual(self.row()['found'][0]['out'], 'not shown in your country, or taken down')
+
     def test_a_refused_video_leaves_the_librarys_clips(self):
-        self.looked = {'error': 'Sign in to confirm you are not a bot'}
-        finds, _ = self.search()
+        self.looked = {'error': "Sign in to confirm you're not a bot"}
+        finds, text = self.search()
+        self.assertIn('could not be read now', text)
+        self.assertEqual(self.run_(everything=True)[0]['videos'][0]['id'], 'new10000000')  # the next time it is there again
         self.assertEqual(self.fetched, [])
         self.assertTrue(finds['P1']['library_only'])
         self.assertEqual(finds['P1']['candidates'][0]['asset'], 'yt:leap')
+
+
+class AnOfficialClip(FreshBase):
+    """The climb: what is taken for a character without an official clip."""
+
+    def climb(self, *listed):
+        self.source('yt:fan', 'Ramayan (1987) Jatayu fan pack', [(0.0, 6.0, 'Jatayu', 'Jatayu flies over the forest', 'action', 'wide')])
+        item = tl._item('P7', 7, 'vibe', who='Jatayu (Bhushan Lakhandri)', what='Jatayu flying')
+        self.plan(item)
+        rows = [{'id': i, 'title': t, 'date': '2029-01-01', 'kind': k, 'height': 1080} for i, t, k in listed]
+        with library.connect(write=True) as con:
+            con.execute('DELETE FROM climbs')
+        got = fresh.climb(self.pdir, [item], self.snap('proj'), {'P7'}, {'film:ramayan-1987': rows})
+        return got[0]['found'], self.searches.call_count
+
+    def test_a_clip_that_names_him_first_then_a_search_then_a_featurette_never_the_actor(self):
+        talk = ('t', 'Bhushan Lakhandri on the wings', 'featurette')
+        making = ('m', 'Introducing Jatayu Featurette', 'featurette')
+        self.assertEqual(self.climb(talk, making, ('c', 'Jatayu fights Ravan', 'clip')), (['c'], 0))     # no search needed
+        self.hits = [{'id': 'h1', 'title': 'Jatayu | Ramayan (1987)', 'channel': 'Ticked Trailers', 'official': True, 'duration': 60.0},
+                     {'id': 'h2', 'title': 'Unleashing the Jatayu | Ramayan (1987)', 'channel': 'Ramayan Studio', 'official': True, 'duration': 60.0}]
+        self.assertEqual(self.climb(talk, making), (['h2'], 1))                                          # our own list, not the tick
+        self.hits = []
+        self.assertEqual(self.climb(talk, making), (['m'], 2))
+        self.assertEqual(self.climb(talk), ([], 3))
 
 
 class TheSameShot(FreshBase):
@@ -407,6 +443,19 @@ class TheSameShot(FreshBase):
         self.assertEqual(sameshot.look(['yt:off']), [])
         library.remember('yt:off', {'channel': 'Ramayan Studio'})
         self.assertEqual(len(sameshot.look(['yt:off'])), 1)
+
+    def test_a_small_official_copy_is_not_clearer(self):
+        self.official()
+        library.remember('yt:pack', {'height': 1080})
+        got = sameshot.look(['yt:off'])                                                     # (its size is not known yet)
+        sameshot.link(got)
+        item = tl._item('P1', 1, 'vibe', what='Hanuman bows to Ram')
+        self.assertEqual(self.snap().better_copy('yt:pack', 0.0, item), 'yt:off')
+        library.remember('yt:off', {'height': 480})                                        # measured since
+        self.assertIsNone(self.snap().better_copy('yt:pack', 0.0, item))
+        self.assertEqual(sameshot.look(['yt:off']), [])
+        library.remember('yt:off', {'height': 798})                                        # a wide picture: 1920 x 798
+        self.assertEqual(self.snap().better_copy('yt:pack', 0.0, item), 'yt:off')
 
     def test_a_title_card_cut_in_between_is_not_the_same_stretch(self):
         self.official()
