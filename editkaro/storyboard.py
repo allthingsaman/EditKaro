@@ -784,12 +784,15 @@ ul { margin: 6px 0 6px; padding: 0 12px 0 30px; }
 .script { margin: 4px 12px 8px; padding: 6px 8px; border-left: 3px solid var(--line); max-height: 11em; overflow: auto; font-size: 14px; }
 .script p { margin: 2px 0; } .script .ln { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 .script .co { color: var(--muted); font-style: italic; }
-textarea { box-sizing: border-box; width: calc(100% - 24px); margin: auto 12px 12px; min-height: 52px; font: inherit; color: var(--fg);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.ask { margin: 0 12px 4px; font-size: 13px; display: flex; gap: 8px; align-items: center; } .ask.first { margin-top: auto; }
+.ask label { font-weight: 600; } .ask small { color: var(--muted); font-weight: 400; } .ask .quick { margin-left: auto; padding: 2px 9px; font-size: 13px; }
+.ask .quick.on { background: #0f766e; border-color: #0f766e; color: #fff; }
+textarea { box-sizing: border-box; width: calc(100% - 24px); margin: 0 12px 10px; min-height: 56px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; resize: vertical; }
 textarea:not(:placeholder-shown), .src:not(:placeholder-shown) { border-color: var(--accent); }
-.src { box-sizing: border-box; width: calc(100% - 24px); margin: -4px 12px 12px; font: inherit; font-size: 13px; color: var(--fg);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
-.src.proof { border: 2px solid #0f766e; font-size: 15px; } .bad { color: #dc2626; margin: -6px 12px 12px; font-size: 14px; } .bad:empty { display: none; }
+.src { box-sizing: border-box; width: calc(100% - 24px); margin: 0 12px 12px; font: inherit; font-size: 14px; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.src.proof { border-color: #0f766e; } .bad { color: #dc2626; margin: -6px 12px 12px; font-size: 14px; } .bad:empty { display: none; }
 .all { max-width: 1200px; margin: 0 auto; padding: 0 16px; } .all textarea { width: 100%; margin: 6px 0 0; min-height: 80px; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px;
   display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -839,7 +842,15 @@ function keep() {
   }
   count();
 })();
-boxes.concat(links, [general]).forEach(t => t.addEventListener('input', keep));
+const quick = [...document.querySelectorAll('.quick')];          // one click writes (or takes back) that answer in the feedback box
+const lit = () => quick.forEach(b => b.classList.toggle('on', boxes.find(t => t.dataset.n === b.dataset.for).value.includes(b.dataset.say)));
+quick.forEach(b => b.addEventListener('click', () => {
+  const t = boxes.find(x => x.dataset.n === b.dataset.for), say = b.dataset.say;
+  t.value = (t.value.includes(say) ? t.value.replace(say, '') : say + ' ' + t.value).trim();
+  keep(); lit();
+}));
+boxes.concat(links, [general]).forEach(t => t.addEventListener('input', () => { keep(); lit(); }));
+lit();
 async function send(approve) {
   const c = collect();
   if (approve && !c.replies.length && !c.general.trim() && !confirm('Go ahead with this plan as it is?')) return;
@@ -879,12 +890,20 @@ def _json_in_html(obj):
     return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
 
 
-def _source_box(b, plan):
-    """EK-025: the second box of a beat: a link, or the path of a file on this computer (proof.check_source checks it)."""
-    from .proof import BOX_HELP, box_hint
-    kind, hint = box_hint(b['ids'], any((plan.get(i) or {}).get('type') not in (None, 'keep_face') for i in b['ids']))
-    return (f'<input class="src {kind}" type="text" data-src="{b["n"]}" placeholder="{html.escape(hint)}" title="{html.escape(BOX_HELP)}" '
-            f'spellcheck="false" autocomplete="off"><p class="bad" id="bad{b["n"]}"></p>')
+def _answer_boxes(b, plan, hint):
+    """The two boxes of a beat, each with its name over it (the owner, 25 Dec 2026: on a proof card he saw only the link's):
+    his feedback, always; and (EK-025) a link, or the path of a file on this computer (proof.check_source checks it). On a
+    proof card "No proof here" is one click (proof.take_answers does it by itself)."""
+    from .proof import BOX_HELP, NO_PROOF, PROOF_FEEDBACK, box_hint
+    n = b['n']
+    kind, name, link = box_hint(b['ids'], any((plan.get(i) or {}).get('type') not in (None, 'keep_face') for i in b['ids']))
+    proof = kind == 'proof'
+    return (f'<div class="ask first"><label for="say{n}">Your feedback</label>'
+            + (f'<button type="button" class="quick" data-for="{n}" data-say="{html.escape(NO_PROOF)}">No proof here</button>' if proof else '')
+            + f'</div>\n<textarea data-n="{n}" id="say{n}" placeholder="{html.escape(PROOF_FEEDBACK if proof else hint)}"></textarea>'
+            f'\n<div class="ask"><label for="src{n}">{html.escape(name)}</label> <small>{"empty: I look for it myself" if proof else "optional"}</small></div>'
+            f'<input class="src {kind}" id="src{n}" type="text" data-src="{n}" placeholder="{html.escape(link)}" title="{html.escape(BOX_HELP)}" '
+            f'spellcheck="false" autocomplete="off"><p class="bad" id="bad{n}"></p>')
 
 
 def write_page(pdir, timeline, bs, d, first=False):
@@ -917,8 +936,7 @@ def write_page(pdir, timeline, bs, d, first=False):
             f'<article id="b{b["n"]}"><img src="{stills}/B{b["n"]:03d}.jpg" alt="Beat {b["n"]}" loading="lazy" '
             f'style="aspect-ratio: {aspect}">\n<div class="meta"><b>Beat {b["n"]}</b> <span>{where}</span></div>\n'
             f'<ul>{items}</ul>' + (f'<div class="script">{script}</div>' if script else '')
-            + f'\n<textarea data-n="{b["n"]}" placeholder="{html.escape(hint)}"></textarea>'
-            + _source_box(b, plan) + '</article>')
+            + '\n' + _answer_boxes(b, plan, hint) + '</article>')
     head = []
     if first:
         head.append('<div class="how"><p><b>What this is:</b> my whole plan for this video, before I search for a single '

@@ -283,11 +283,24 @@ def beat_words(pdir, it, plan_item):
     return None
 
 
+NO_PROOF = 'No proof here: my face stays.'              # what the button on a proof card writes in the feedback box
+PROOF_FEEDBACK = 'Leave empty if it is fine. A change? "no proof here", "show another page", "mark the line about 1987"'
+
+
 def box_hint(ids, b_roll):
-    """(which kind of box, what it says when empty) for one beat. ids: the beat's; b_roll: a picture is planned there."""
+    """(which kind of box, its name, what it says when empty) for the link box of one beat. ids: the beat's; b_roll: a
+    picture is planned there."""
     if any(ID.match(str(i)) for i in ids):
-        return 'proof', "Paste the link, or a file's path (PDF, picture)"
-    return 'own', "Found one yourself? Its link, or a file's path" if b_roll else "A link or a file's path for this moment"
+        return 'proof', 'The page that proves it', "Paste the link, or a file's path (PDF, picture)"
+    return 'own', 'Your link or file', "Found one yourself? Its link, or a file's path" if b_roll else "A link, or a file's path, for this moment"
+
+
+def no_proof(pdir, r):
+    """The proof card of an answer that says "no proof ..." and gives no link: its id, else None."""
+    if r.get('source') or not re.match(r'\W*no proof\b', str(r.get('reply') or ''), re.I):
+        return None
+    doc = load(pdir)
+    return next((i for i in r.get('ids') or [] if ID.match(str(i)) and entry(doc, i)), None)
 
 
 BOX_HELP = ('A web address (https://...), or the whole path of a file on this computer: a PDF, a picture or a video (in the '
@@ -301,8 +314,9 @@ def page_note(bs):
         return ''
     return (f'<p><span class="chip" style="background:#{GREEN[0]:02x}{GREEN[1]:02x}{GREEN[2]:02x}">Green cards</span> are facts '
             f'you state ({n}): I show the real page that proves each one, with its line highlighted, the site and the date. '
-            'Paste the link in its box when you have it (an article, a government page, a PDF on this computer); an empty box '
-            'means I look for it myself. A page that is blocked or behind a paywall is never shown: I tell you.</p>')
+            'Have the link (an article, a government page, a PDF on this computer)? Paste it in the lower box; an empty box '
+            'means I look for it myself. <b>No proof wanted there?</b> Press "No proof here", or write what you want in the feedback '
+            'box. A page that is blocked or behind a paywall is never shown: I tell you.</p>')
 
 
 # ---------------------------------------------------------------- what he pastes
@@ -434,9 +448,14 @@ def give(pdir, ids, source):
 
 def take_answers(pdir, rec, quiet=False):
     """The links and files of his answers (storyboard/first-replies.json, after he pressed a button), each put where it
-    belongs. -> the lines said."""
+    belongs; "no proof here" on a proof card takes the card out. -> the lines said."""
     out = []
     for r in (rec or {}).get('replies') or []:
+        pid = no_proof(pdir, r)
+        if pid:
+            change(pdir, pid, skip=True)
+            out.append(f"Beat {r.get('n')}: {pid}: no proof card there, your face stays (python run.py broll {Path(pdir).name} --check "
+                       'takes it out of the plan)')
         if not r.get('source'):
             continue
         said = give(pdir, r.get('ids') or [], r['source'])

@@ -192,6 +192,29 @@ class OnTheStoryboard(unittest.TestCase):
         self.assertIn('Green cards', self.page)
         self.assertIn('never shown: I tell you', self.page)
 
+    def test_every_beat_has_a_feedback_box_and_a_proof_card_a_no_proof_button(self):
+        self.assertEqual(self.page.count('<textarea data-n='), len(self.bs))         # his feedback, at the proof cards too ...
+        self.assertEqual(self.page.count('>Your feedback</label>'), len(self.bs))    # ... and by its name (he had missed it)
+        card = self.page.split(f'<article id="b{self.beat("PR1")["n"]}">')[1].split('</article>')[0]
+        for words in ('>Your feedback</label>', '<textarea', '>No proof here</button>', '>The page that proves it</label>', '<input'):
+            self.assertIn(words, card)
+        self.assertLess(card.index('<textarea'), card.index('<input'))
+        self.assertEqual(self.page.count('>No proof here</button>'), 2)              # only where a proof is planned
+        self.assertEqual(self.page.count('>Your link or file</label>'), len(self.bs) - 2)
+
+    def test_no_proof_here_takes_the_card_out(self):
+        def say(iid, reply, source=None):
+            b = self.beat(iid)
+            with mock.patch('builtins.print'):
+                return proof.take_answers(self.pdir, {'replies': [{'n': b['n'], 'ids': b['ids'], 'reply': reply, **({'source': source} if source else {})}]})
+        self.assertEqual(say('PR1', 'show another page'), [])                        # any other words: Claude's to do
+        self.assertEqual(say('P1', proof.NO_PROOF), [])                              # no proof card at that beat
+        self.assertEqual(len(say('PR1', proof.NO_PROOF)), 1)
+        self.assertTrue(proof.entry(proof.load(self.pdir), 'PR1')['skip'])
+        say('PR2', 'no proof card, please', 'https://example.org/x')                 # words and a link: the link is kept, he is asked
+        self.assertNotIn('skip', proof.entry(proof.load(self.pdir), 'PR2'))
+        self.assertNotIn('PR1', [it['id'] for it in check(self.pdir)[0]['items']])
+
     def test_a_link_for_a_fact_a_link_for_a_place_and_a_file(self):
         photo = Path(self.d.name) / 'hanuman.png'
         photo.write_bytes(b'\x89PNG....')
