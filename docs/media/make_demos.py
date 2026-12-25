@@ -13,12 +13,14 @@ happens. The finished video is the one he exported from DaVinci Resolve (final/*
 in the raw recording comes from timeline.json, and the shift between the two (anything he added in Resolve before the
 edit's start) is measured by matching their sound.
 
-    storyboard (also makes critic.png), how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window.
+    storyboard, critic, how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window. storyboard goes
+    online (the real page of its proof card).
     proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
 SQLite (a copy of ~/.cache/editkaro/library.db opened read-only with -R, so the real one is never touched; the
-moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar.
+moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar. Since
+25 Dec 2026 the README shows library-map.png first, and these two under "For the curious".
 resolve-face.jpg and resolve-broll.jpg: the owner's own screenshots of his edit of this video in DaVinci Resolve 21
 (the Deliver page), the Windows taskbar cropped off.
 """
@@ -34,6 +36,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
 PROJECT = 'fresh-test'
 FONTS = ROOT / 'assets' / 'fonts'
 W, H = 800, 362                     # the GIF (GitHub shows a README about 830 px wide)
@@ -347,16 +350,67 @@ def labelled(parts, name, width=860):
     print(f'{name}.png: {canvas.width}x{canvas.height}')
 
 
-def storyboards(edit):
-    """The same two beats on both storyboard pages: purple cards before any search, the clips found after."""
-    sb = edit.dir / 'storyboard'
-    first = page_shot(sb / 'pre-broll-storyboard.html', 860, 3200).crop((0, 1628, 860, 2198))
-    final = page_shot(sb / 'storyboard.html', 860, 3200)
+def ramayana(tmp, seconds=6.0):
+    """The real page of the made-up review's fact (Wikipedia's page of the Ramayana, CC BY-SA), as a moving clip. Goes online."""
+    from fractions import Fraction
+    from editkaro import capture, proofclip
+    rec = capture.take('https://en.wikipedia.org/wiki/Ramayana', 'consists of nearly 24,000 shlokas', tmp / 'page', 1920, 1080)
+    if rec.get('problem') or not rec.get('found'):
+        sys.exit('proof: ' + '\n'.join(capture.told(rec)))
+    return proofclip.make(rec, tmp / 'page', 1920, 1080, Fraction(30), seconds)
+
+
+PROOF_CARD = {'id': 'PR1', 'type': 'proof', 'dur': 6.0, 'claim': 'the Ramayan has 24,000 verses',
+              'proof': 'a page that gives the number of verses'}
+
+
+def storyboards():
+    """Two beats on both storyboard pages, drawn by today's code: a purple card of the owner's video and the clip that was
+    found for it; a made-up review's green proof card (his video states no such fact) and the real page. With an example answer
+    in each kind of box."""
+    from PIL import Image
+    from editkaro import firstboard, storyboard as sb
+    src, tmp = ROOT / 'output' / PROJECT / 'storyboard', Path(tempfile.mkdtemp(prefix='editkaro-board-'))
+    timeline = json.loads((ROOT / 'output' / PROJECT / 'timeline.json').read_text(encoding='utf-8'))
+    clip, parts = ramayana(tmp), []
+    say = 'The Ramayan has 24,000 verses, and I read every one of them.'
+    for first in (True, False):
+        pdir = tmp / ('first' if first else 'last')
+        page, _, made, stills, _ = sb.page_paths(pdir, first)
+        (page.parent / stills).mkdir(parents=True)
+        (pdir / 'project.json').write_text('{}', encoding='utf-8')
+        card = dict(PROOF_CARD, layout='full')
+        (pdir / 'plan.json').write_text(json.dumps({'items': [{'id': 'P2', 'type': 'movie_clip'}, card]}), encoding='utf-8')
+        beat = next(b for b in json.loads((src / made.name).read_text(encoding='utf-8'))['beats'] if 'P2' in b['ids'])
+        shutil.copy(src / stills / f"B{beat['n']:03d}.jpg", page.parent / stills / 'B001.jpg')
+        if first:
+            firstboard.card_png(card, tmp / 'card.png')
+            Image.open(tmp / 'card.png').convert('RGB').save(page.parent / stills / 'B002.jpg', quality=90)
+            what = [f"Proof card PR1: you say \"{card['claim']}\". I will show {card['proof']}, with that line highlighted (full screen, 6.0 s)."]
+        else:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '4.5', '-i', str(clip), '-frames:v', '1', '-q:v', '3',
+                            str(page.parent / stills / 'B002.jpg')], check=True)
+            what = ['The real page: Wikipedia (full screen).']
+        beats = [dict(beat, n=1), {'n': 2, 't': 41.2, 'what': what, 'ids': ['PR1'], 'line': 'L14', 'script': [['L14', say]]}]
+        sb.write_page(pdir, timeline, beats, page.parent, first)
+        s = page.read_text(encoding='utf-8').replace('</style>', 'header, .bar, .all { display: none; } body { margin: 0; }</style>', 1)
+        answers = {'say1': 'the last duel, blue and red sabers', 'src2': 'https://en.wikipedia.org/wiki/Ramayana'} if first else {}
+        s = s.replace('</body>', f'<script>for (const [k, v] of Object.entries({json.dumps(answers)})) document.getElementById(k).value = v;'
+                                 '</script></body>')
+        page.write_text(s, encoding='utf-8')
+        im = page_shot(page, 860, 900)
+        ink = np.asarray(im.convert('L')).astype(int)                    # cut below the last card
+        parts.append(im.crop((0, 0, 860, int(np.where(np.abs(ink - ink[-1, 0]).max(axis=1) > 6)[0][-1]) + 14)))
     labelled([('1. Before any search: the storyboard before B-roll',
-               'Purple cards say what each picture will be; every line you say is under it; a box to answer.', first),
+               'Purple: a clip to find. Green: a fact to prove. Your feedback, or your own link, under any beat.', parts[0]),
               ('2. After the search: the final storyboard',
-               'The clips found, in the same places, for your yes before DaVinci Resolve.',
-               final.crop((0, 2388, 860, 2918)))], 'storyboard')
+               'The clip found and the real page, in the same places, for your yes before DaVinci Resolve.', parts[1])], 'storyboard')
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def critic(edit):
+    """The critic's score and list, from the head of the final storyboard."""
+    final = page_shot(edit.dir / 'storyboard' / 'storyboard.html', 860, 3200)
     labelled([('The critic looked before you',
                'Its score out of 10, and what it is not sure about, beat by beat, with a fix for each.',
                final.crop((0, 396, 860, 790)))], 'critic')
@@ -364,17 +418,11 @@ def storyboards(edit):
 
 def proof():
     """EK-025: a fact of a made-up review: its green card on the storyboard before B-roll, then the real page as it plays
-    in the video (Wikipedia's page of the Ramayana, CC BY-SA). No footage and no project needed; it goes online."""
-    from fractions import Fraction
-    sys.path.insert(0, str(ROOT))
-    from editkaro import capture, firstboard, proofclip
-    seconds, tmp = 6.0, Path(tempfile.mkdtemp(prefix='editkaro-proof-'))
-    rec = capture.take('https://en.wikipedia.org/wiki/Ramayana', 'consists of nearly 24,000 shlokas', tmp / 'page', 1920, 1080)
-    if rec.get('problem') or not rec.get('found'):
-        sys.exit('proof: ' + '\n'.join(capture.told(rec)))
-    clip = proofclip.make(rec, tmp / 'page', 1920, 1080, Fraction(30), seconds)
-    card = firstboard.card_png({'id': 'PR1', 'type': 'proof', 'dur': seconds, 'claim': 'the Ramayan has 24,000 verses',
-                                'proof': 'a page that gives the number of verses'}, tmp / 'card.png')
+    in the video. No footage and no project needed; it goes online."""
+    from editkaro import firstboard
+    seconds, tmp = PROOF_CARD['dur'], Path(tempfile.mkdtemp(prefix='editkaro-proof-'))
+    clip = ramayana(tmp, seconds)
+    card = firstboard.card_png(PROOF_CARD, tmp / 'card.png')
     g = Gif(seconds)
     i = g.input(card, length=seconds, image=True)
     g.chains.append(f'[{i}:v]fps={FPS},scale={PW}:{PH}:flags=lanczos,setsar=1,format=yuv420p[L]')
@@ -516,13 +564,15 @@ def main():
         return proof()
     if names == ['library-map']:                         # (nor does this one)
         return library_map()
+    if names == ['storyboard']:                          # (only its pages, not the finished video)
+        return storyboards()
     edit = Edit(project)
     print(f'the finished video runs {edit.shift} s ahead of the timeline')
     todo = demos(edit)
     todo.update({'teaser': lambda: teaser(edit), 'film-review': lambda: before_after(edit, 'film-review', [
         (406.3, 416.6, 'Every name gets its film', 'Full screen while you talk about it; back to you for your opinion')])})
-    todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works, 'proof': proof})
-    for name in names or [n for n in todo if n not in ('teaser', 'film-review', 'proof')]:
+    todo.update({'storyboard': storyboards, 'critic': lambda: critic(edit), 'how-it-works': how_it_works, 'proof': proof})
+    for name in names or [n for n in todo if n not in ('teaser', 'film-review', 'proof', 'storyboard')]:
         todo[name]()
 
 

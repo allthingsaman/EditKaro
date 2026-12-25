@@ -170,12 +170,15 @@ In a video over 10 minutes the opening looks like a teaser by itself: your stron
 ### 🟪 You see the edit before it is made
 
 <p align="center">
-  <img src="docs/media/storyboard.png" width="800" alt="Two parts of the storyboard pages for the same two beats. Top, before any search: two purple cards saying what each picture will be (Obi-Wan and Darth Vader in their lightsaber duel; Batman and the Joker face to face), with the lines the owner says and a box to answer under each. Bottom, after the search: the same two beats with the clips found.">
+  <img src="docs/media/storyboard.png" width="800" alt="Two parts of the storyboard pages for the same two beats. Top, before any search: a purple card for a clip to find (Obi-Wan and Darth Vader in their lightsaber duel) and a green card for a fact to prove (the Ramayan has 24,000 verses), each with the line the owner says, a box 'Your feedback' and a box for his own link or file; the green card also has a button 'No proof here'. Bottom, after the search: the duel's clip and the real Wikipedia page with 'consists of nearly 24,000 shlokas' marked, in the same places.">
 </p>
 
 Before a single clip is searched, the storyboard before B-roll shows every beat: a purple card where each picture
-will go, what it will show, and every line you say under it. Write under any beat ("Beat 7: keep my face") and
-press one button. After the search, the final storyboard shows the real clips in the same places, for your yes
+will go, a green one where a fact gets its proof, and every line you say under it. Under each beat are two boxes:
+- **Your feedback:** "keep my face", "show the last duel".
+- **Your link or file:** you know the right clip or page? Paste it. Empty: EditKaro looks for it itself.
+
+Press one button and it goes on. After the search, the final storyboard shows the real clips and pages in the same places, for your yes
 before DaVinci Resolve.
 
 ### 🟩 Proof, from the real page
@@ -205,7 +208,7 @@ beat.
 ### 📚 A B-roll library that remembers
 
 <p align="center">
-  <img src="docs/media/library.png" width="800" alt="The library database open in DB Browser for SQLite, the moments table: 2,666 moments, each with its clip, start and end, who is in it, what happens (Darth Vader walks down a ship ramp, Obi-Wan Kenobi ignites his blue lightsaber ...), the mood (dark, calm, fight) and the shot (wide, medium, close).">
+  <img src="docs/media/library-map.png" width="800" alt="How the B-roll library works. You say a line; the library is asked first, on the right shelf. A good clip there: no internet search, only a quick look for newer official videos. Nothing or a poor copy: the internet search, your links first, then official videos, fan edits, GIFs. A judge looks at the pictures, the clip goes into your video and back into the library. Below, the shelves: type, franchise, title, who. And which clip wins: the right person, film and scene first; then official, then a clear fan edit, a poor copy last.">
 </p>
 
 Every clip found, every moment in it (who, what happens, the mood, the shot), every place it was used and every
@@ -213,15 +216,14 @@ search that worked or failed, in one SQLite database on your computer. The next 
 already knows needs no new search. Deleting downloads frees space but never forgets what was learned.
 `python run.py library` shows what it holds.
 
-<p align="center">
-  <img src="docs/media/library-map.png" width="800" alt="How the B-roll library works. You say a line; the library is asked first, on the right shelf. A good clip there: no internet search, only a quick look for newer official videos. Nothing or a poor copy: the internet search, your links first, then official videos, fan edits, GIFs. A judge looks at the pictures, the clip goes into your video and back into the library. Below, the shelves: type, franchise, title, who. And which clip wins: the right person, film and scene first; then official, then a clear fan edit, a poor copy last.">
-</p>
-
 It is sorted like shelves (movies, anime, games, then the franchise, the title, the character), looks for newer official videos by itself, and
 takes a poor copy last. The whole story on one page: [docs/library.md](docs/library.md).
 
 <details>
-<summary>The library's tables</summary>
+<summary>For the curious: the database behind it</summary>
+<p align="center">
+  <img src="docs/media/library.png" width="800" alt="The library database open in DB Browser for SQLite, the moments table: 2,666 moments, each with its clip, start and end, who is in it, what happens (Darth Vader walks down a ship ramp, Obi-Wan Kenobi ignites his blue lightsaber ...), the mood (dark, calm, fight) and the shot (wide, medium, close).">
+</p>
 <p align="center">
   <img src="docs/media/library-tables.png" width="800" alt="The library database's structure in DB Browser for SQLite: 19 tables, among them sources, moments, uses, files, subjects, research, queries, findings and progress, with the indexes.">
 </p>
