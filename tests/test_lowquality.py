@@ -347,7 +347,8 @@ class TheClimb(LowBase):
 
     def setUp(self):
         super().setUp()
-        for p in (mock.patch.object(fresh, 'settings', lambda: self.cfg), mock.patch.object(assets, 'youtube_search', self.youtube)):
+        for p in (mock.patch.dict('os.environ', {'EDITKARO_FRESH': ''}), mock.patch.object(fresh, 'settings', lambda: self.cfg),
+                  mock.patch.object(assets, 'youtube_search', self.youtube)):
             p.start()
             self.addCleanup(p.stop)
         self.hits, self.asked = [], []

@@ -25,6 +25,7 @@ def switch_off():
     os.environ.setdefault('EDITKARO_PACE', 'off')               # EK-017: no seconds between two (made-up) videos
     os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
+    os.environ.setdefault('EDITKARO_FRESH', 'off')              # EK-024: no search for newer footage (it goes online)
     os.environ.setdefault('EDITKARO_GAMECAM', 'off')            # EK-028: ingest never asks the picture model "is it a game?"
 
 

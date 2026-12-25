@@ -23,6 +23,7 @@ word of it, goes anywhere: only a film's name or number, as in any search.
 """
 import datetime
 import json
+import os
 import re
 import time
 import urllib.error
@@ -60,6 +61,8 @@ class NoAnswer(RuntimeError):
 
 
 def _on(name, pdir=None):
+    if os.environ.get('EDITKARO_FRESH') == 'off':       # the tests: never online, unless one brings its own stand-ins
+        return False
     project = load_json(Path(pdir) / 'project.json', {}) or {} if pdir else {}
     return settings().get(name, True) is not False and project.get(name) is not False
 

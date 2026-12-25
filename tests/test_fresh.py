@@ -70,7 +70,8 @@ class FreshBase(tt.TreeBase):
         self.web = Web()
         listed = mock.MagicMock(side_effect=lambda q, **k: [dict(h) for h in self.hits])
         self.hits, self.searches = [], listed
-        for p in (mock.patch.object(tt.lt, '_ask', self.web), mock.patch.object(fresh, '_get', self.web.get),
+        for p in (mock.patch.dict('os.environ', {'EDITKARO_FRESH': ''}), mock.patch.object(tt.lt, '_ask', self.web),
+                  mock.patch.object(fresh, '_get', self.web.get),
                   mock.patch.object(fresh, 'settings', lambda: self.cfg), mock.patch.object(lowquality, 'settings', lambda: self.cfg),
                   mock.patch.object(fresh, '_today', lambda: TODAY), mock.patch.object(assets, 'official_list', lambda: CHANNELS),
                   mock.patch.object(assets, 'youtube_search', listed), mock.patch.object(youtube, 'resting', lambda: False)):
