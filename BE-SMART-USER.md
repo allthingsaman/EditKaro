@@ -21,6 +21,7 @@ A clean recording needs less fixing, less deciding, less usage.
 | Say your edit wishes **while recording**: "yahan zoom karo", "yahan meri website dikhana", "screen pe likh dena 50 crore", "ye part hata dena" | Claude doesn't have to guess: the words are cut out and the wish is done. |
 | Record in a quiet place, mic close | No voice cleanup needed (it's automatic when noisy, but clean sound is always better). |
 | **Streaming or recording a game? Record your voice and the game on separate sound tracks** (your recording program's settings: the mic on track 2, the game on track 1), and the webcam as its own file too when you can | One mixed sound can't be taken apart: the game can't be made quieter under your words, and a small webcam gets soft when it is shown large. EditKaro edits the mixed one today; separate files are the next step. |
+| **Two recordings at once (a tutorial, a podcast)? Clap once at the start**, and let the screen recorder record your microphone too. For a podcast: a microphone for each person | Both are lined up by their sound, for sure and in seconds; and who talks is clear without a question |
 | HDR and Log off on the phone (unless you'll grade colour) | No washed-out picture to fix. |
 | Keep the recording files where they are until the video is posted | EditKaro and Resolve read them there. |
 

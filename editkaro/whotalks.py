@@ -563,7 +563,7 @@ def views(rows, laughs, at_once, faces, timeline, names, fps, base):
     from .twoviews import HOLD_S, frames_of, settle, spans as there
     open_f = int(OPEN_S * fps)
     for a, b, n in ((0, open_f, 6), (total - open_f, total, 7)) if total > 5 * open_f else ():
-        if sum(y - x for x, y, _ in there(base, a, b, fps)) > 0.98 * OPEN_S:        # (both cameras were running there)
+        if sum(y - x for x, y, _ in there(base, a, b, fps)) > (b - a - 0.5) / fps:      # (both cameras were running all that time)
             what[a:b] = n
     edges = [0, *(np.flatnonzero(np.diff(what)) + 1).tolist(), total]
     out = [{'f0': a, 'f1': b, 'view': {1: 'first', 2: 'second'}.get(int(what[a]), 'both'), 'why': why[int(what[a])], 'strong': int(what[a]) in (3, 6, 7)}
