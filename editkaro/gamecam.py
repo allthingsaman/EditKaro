@@ -276,14 +276,18 @@ def looks(frames, cam, ask=None):
     return float(np.mean([max(s, key=s.get) == 'game' for s in got]))
 
 
-def decide(frames, find=None, ask=None):
-    """{'gaming': True | False | None (maybe), 'webcam': box or False, 'why': a few words}."""
+def decide(frames, find=None, ask=None, stream=False):
+    """{'gaming': True | False | None (maybe), 'webcam': box or False, 'why': a few words}. stream (EK-030): he said it is a live stream:
+    a webcam with a border over a picture that moves is enough (his own stream of 20 Dec: a new game looks so real that the picture
+    model called 1 picture of 24 a game)."""
     cam, how = find_webcam(frames, find)
     if how == 'you' or len(frames) < 6:
         return {'gaming': False, 'webcam': False, 'why': 'you fill the picture'}
     moves = changes(frames, cam)
     if moves < MOVES:
         return {'gaming': False, 'webcam': False, 'why': 'the picture around you stands still'}
+    if stream and cam:
+        return {'gaming': True, 'webcam': cam, 'why': 'a live stream with your webcam over it'}
     share = looks(frames, cam, ask)
     if share is None:
         return {'gaming': None, 'webcam': cam or False, 'why': 'the picture model is missing'}
@@ -340,7 +344,7 @@ def look(pdir, quiet=False, find=None, ask=None):
         die('no recording in this project yet')
     src = max(srcs, key=lambda s: float(s['duration']))
     frames = pictures(src['path'], float(src['duration']), start=float(src.get('in') or 0.0))
-    got = decide(frames, find, ask)
+    got = decide(frames, find, ask, bool(pj.get('stream_whole')))
     pj = load_json(path, {}) or {}
     pj['gamecam'] = {'gaming': got['gaming'], 'why': got['why']}
     if got['gaming'] and pj.get('genre') in (None, 'gaming'):

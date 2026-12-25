@@ -212,6 +212,11 @@ DEFAULT_SETTINGS = {
                                  # gets soft when it is larger)
     'gaming_quiet_s': 8,         # a ride or walk where nothing is said and nothing happens for longer than this many
                                  # seconds loses its middle (2 s stay at each end); a larger number cuts less
+    # EK-030 (a video made from a whole stream)
+    'gaming_pace': 'auto',       # "tight": every gap from 1.5 s on where nothing is said and nothing happens goes; "calm": only
+                                 # the long ones; auto: tight for a video made with `stream`, else calm
+    'gaming_face_moves': 'auto',  # how your face gets large: auto (the picture glides, jumps or creeps to your webcam, by the
+                                 # moment), "large" (always the big face in the middle, as before)
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)

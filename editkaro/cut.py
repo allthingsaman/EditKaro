@@ -400,7 +400,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
             regions.append([a, b, len(active) - 1])
-    pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p, acts)
+    pauses = gamecut.pauses(takes, protect + keep_p) if game else tl.pause_cuts(words, gone, regions, cfg, protect, keep_p, acts)
     final = tl.drop_slivers(tl.merge_cuts([[a, b, 'removal'] for a, b, _ in regions]) + pauses, total)
     pauses = [c for c in final if c[2] in ('pause', 'filler')]
     cuts = tl.merge_cuts(final)
@@ -660,6 +660,10 @@ def run(pdir, only_check=False):
     if project.get('target_minutes') or project.get('shortened'):
         from .shorten import after_cut                  # EK-027: he asked for a length
         for ln in after_cut(pdir, project, timeline):
+            print(ln)
+    if project.get('stream'):
+        from .stream import after_cut as as_long         # EK-030: a video made from a whole stream
+        for ln in as_long(project, timeline):
             print(ln)
     print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
 

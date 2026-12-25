@@ -24,6 +24,7 @@ Writes output/<project>/project.json and audio16k.wav.
 """
 import argparse
 import hashlib
+import re
 import subprocess
 import time
 from datetime import datetime
@@ -116,6 +117,8 @@ def download(url, pdir, piece=None):
     print('-> downloading ' + (f'{own_clock(piece[0])} to {own_clock(piece[1])} of the video' if piece else 'the video')
           + ' (max 1080p) ...', flush=True)
     only = ['--download-sections', f'*{piece[0]:.2f}-{piece[1]:.2f}'] if piece else []
+    if not piece and re.search(r'twitch\.tv/|kick\.com/', url):       # EK-030: a whole stream comes in thousands of small pieces
+        only += ['-N', '6']
     r = run('--no-playlist', '-f', 'bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b',
             *only, '--merge-output-format', 'mp4', '-o', str(src / f'{name}.%(ext)s'), url, timeout=None, tell=False)
     if r.returncode != 0 or not got():

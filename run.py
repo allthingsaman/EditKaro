@@ -3,6 +3,8 @@
 
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
     python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
+    python run.py stream "<link or file>" --to 10   the best parts of a whole live stream as one video: a list first (EK-030;
+                                               --open, --approve, --undo)
     python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)
     python run.py sample                       no recording ready? the sample that comes with EditKaro (EK-026; --check, --pictures)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
@@ -75,6 +77,7 @@ PY = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'
 COMMANDS = {
     'ingest': 'editkaro.ingest',
     'gamecam': 'editkaro.gamecam',  # EK-028
+    'stream': 'editkaro.stream',  # EK-030
     'transcribe': 'editkaro.transcribe',
     'takes': 'editkaro.takes',
     'cut': 'editkaro.cut',

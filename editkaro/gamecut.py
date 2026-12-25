@@ -18,6 +18,11 @@ goes); what isn't answered is done as the list says. Every stretch cut is a numb
 
 Game and voice are one sound, so a cut looks for a quiet moment of the game near its edge and fades a little longer
 (SOFT_OUT, SOFT_IN): an explosion or music isn't chopped.
+
+A video made from a whole stream (EK-030, stream.py) is cut **tight** (settings "gaming_pace"): there the same emptiness goes from
+TIGHT_S on, so a scene of three minutes plays in one or two, as in the edited videos of the big gaming channels (13 cuts a minute
+measured). The short gaps are not on the list, `cut` takes them out like pauses ("game": "pauses"); what the helper that read the
+stream marked as a middle nobody would miss is on it ("middle"). "calm" = as above, for every gaming video.
 """
 import bisect
 import re
@@ -53,14 +58,20 @@ TASK_NEW_S = 3.0                  # not speech: only its first seconds stay
 EDGE_LOOK = 0.75                  # a cut edge moves up to this far to a quieter moment of the game
 SOFT_OUT, SOFT_IN = 0.25, 0.15    # the fades at every cut of a gaming video (kept off his words)
 PER_SHEET, CELLS = 8, 8
+# EK-030: the tight pace
+TIGHT_S = 1.5                     # nothing said and nothing happening for longer than this goes ...
+TIGHT_BEFORE, TIGHT_AFTER = 0.2, 0.35     # ... up to this close to his words
+TIGHT_STAY = (0.4, 0.4)           # ... and of a long empty stretch only this much stays at its ends
 
 KIND_NAMES = {'break screen': 'break screens', 'loading': 'loading screens', 'menu': 'menus and maps left open',
-              'travel': 'long rides with nothing in them', 'quiet': 'stretches where nothing happens'}
+              'travel': 'long rides with nothing in them', 'quiet': 'stretches where nothing happens',
+              'middle': 'middles of scenes nobody would miss'}
 WHY = {'break screen': 'a break screen: you are not there',
        'loading': 'a black or frozen picture, and nothing is said',
        'menu': 'a menu or the map stays open, and nothing is said',
        'travel': 'a long ride or walk: nothing is said and nothing happens (its start and end stay)',
-       'quiet': 'nothing is said and nothing happens for long (its start and end stay)'}
+       'quiet': 'nothing is said and nothing happens for long (its start and end stay)',
+       'middle': 'the middle of a scene: what comes before and after it makes sense without it'}
 
 
 # ---------------------------------------------------------------- what is on the screen
@@ -128,9 +139,12 @@ def breaks(scan):
 
 # ---------------------------------------------------------------- the stretches
 
-def held(scan, words, reactions=()):
-    """[(a, b, why)] of everything that stays: words, the story, tasks, bursts, fails, reactions."""
-    out = [(w['s'] - WORD_BEFORE, w['e'] + WORD_AFTER, 'words') for w in words]
+def held(scan, words, reactions=(), tight=False):
+    """[(a, b, why)] of everything that stays: words, the story, tasks, bursts, fails, reactions (tight: a fight too)."""
+    before, after = (TIGHT_BEFORE, TIGHT_AFTER) if tight else (WORD_BEFORE, WORD_AFTER)
+    out = [(w['s'] - before, w['e'] + after, 'words') for w in words]
+    if tight:
+        out += [(t - 1.0, t + 1.0, 'fight') for t, sh, _ in scan['shows'] if sh.get('fight', 0) >= FIGHT_ON]
     story, tasks = screen_lines(scan['shows'])
     out += [(t - STORY_BEFORE, t + STORY_AFTER, 'story') for t, _ in story]
     out += [(t - 1.0, t + TASK_NEW_S, 'task') for t, _ in tasks]
@@ -166,8 +180,15 @@ def runs_of(flags, a, step):
     return out
 
 
-def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S):
-    """The Q list: [{'range': what goes, 'whole': the empty stretch, 'kind'}] in time order."""
+def tight_gaps(scan, words, total, reactions=(), taken=()):
+    """[[a, b]] of the short empty stretches of a tightly cut video, TIGHT_S and longer, off what the Q list takes."""
+    gaps = [(a, b) for a, b in empties(held(scan, words, reactions, True) + [(x, y, '') for x, y in taken], total) if b - a >= TIGHT_S]
+    return [r for r in (quiet_edges(scan, [a, b], (a, b)) for a, b in gaps) if r[1] - r[0] >= LEAST]
+
+
+def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S, tight=False, middles=()):
+    """The Q list: [{'range': what goes, 'whole': the empty stretch, 'kind'}] in time order. middles (EK-030): [(a, b, what
+    happens there)] the helper that read the stream would leave out."""
     fps = scan['fps']
     change, dark = np.array(scan['change']), np.array(scan['dark'])
     shows = scan['shows']
@@ -182,7 +203,12 @@ def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S):
     for a, b in gone:                                   # a break screen: all of it, but never his words
         for x, y in empties([s for s in talk if s[1] > a and s[0] < b] + [(0.0, a, ''), (b, total, '')], total):
             add('break screen', x, y, (a, b))
-    for a, b in empties(held(scan, words, reactions) + [(x, y, '') for x, y in gone], total):
+    for a, b, what in middles:
+        add('middle', a, b, (a, b))
+        if out and out[-1]['kind'] == 'middle' and out[-1]['whole'] == [round(a, 2), round(b, 2)]:
+            out[-1]['what'] = what
+    stay = TIGHT_STAY if tight else STAY
+    for a, b in empties(held(scan, words, reactions, tight) + [(x, y, '') for x, y in gone], total):
         if b - a < STILL_S:
             continue
         i0, i1 = int(np.ceil(a * fps)), int(b * fps)
@@ -209,14 +235,15 @@ def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S):
                 continue
             near = [shows[k][1] for k in at if x <= ts[k] <= y]
             ride, fight = (float(np.mean([sh.get(k, 0) for sh in near])) if near else 0.0 for k in ('travel', 'fight'))
-            if ride < TRAVEL_ON and (y - x < quiet_s * QUIET_MORE or fight >= FIGHT_ON):
+            if ride < TRAVEL_ON and (y - x < quiet_s * (1.0 if tight else QUIET_MORE) or fight >= FIGHT_ON):
                 continue
             # (at the very start and end of the recording nobody leaves or arrives: less stays)
-            add('travel' if ride >= TRAVEL_ON else 'quiet', x + (STAY[0] if x > 0.3 else 0.0),
-                y - (STAY[1] if y < total - 0.3 else 0.0), (x, y))
+            add('travel' if ride >= TRAVEL_ON else 'quiet', x + (stay[0] if x > 0.3 else 0.0),
+                y - (stay[1] if y < total - 0.3 else 0.0), (x, y))
     out.sort(key=lambda q: q['range'][0])
     for q in out:
-        q['range'] = quiet_edges(scan, q['range'], q['whole'])
+        if q['kind'] != 'middle':                       # (a middle ends where its helper said: `cut` keeps the words whole)
+            q['range'] = quiet_edges(scan, q['range'], q['whole'])
     for n, q in enumerate(out, 1):
         q['id'] = f'Q{n}'
     return [q for q in out if q['range'][1] - q['range'][0] >= 0.5]
@@ -249,6 +276,12 @@ def quiet_s(cfg):
         return QUIET_S
 
 
+def pace(project, cfg):
+    """'tight' for a video made from a stream (EK-030), else 'calm'; settings "gaming_pace": "tight" or "calm" for every one."""
+    v = str(cfg.get('gaming_pace', 'auto') or 'auto').lower()
+    return v if v in ('tight', 'calm') else 'tight' if (project.get('stream') or {}).get('from') else 'calm'
+
+
 def for_takes(pdir, project, words, cfg, quiet=False):
     """`takes`' call: the Q list with its pictures ({'list': [...], 'fails': [...], 'v': 1}), or None for every other
     video. A game that can't be looked at gives an empty list: then nothing is cut for being quiet."""
@@ -261,10 +294,11 @@ def for_takes(pdir, project, words, cfg, quiet=False):
     total = float(project['duration'])
     from .gaming import reactions
     rs = reactions(pdir, project)
-    qs = stretches(scan, words, total, rs, quiet_s(cfg))
+    tight = pace(project, cfg) == 'tight'
+    qs = stretches(scan, words, total, rs, quiet_s(cfg), tight, (project.get('stream') or {}).get('middles') or () if tight else ())
     for q in qs:
         a, b = q['range']
-        q['sure'] = q['kind'] in ('loading', 'break screen', 'menu')
+        q['sure'] = q['kind'] in ('loading', 'break screen', 'menu', 'middle')
         q['said'] = [' '.join(w['w'] for w in words if a - 12 < w['e'] <= a + 0.3)[-60:],
                      ' '.join(w['w'] for w in words if b - 0.3 <= w['s'] < b + 12)[:60]]
         q['where'] = own_where(project.get('sources') or [], a)
@@ -272,7 +306,8 @@ def for_takes(pdir, project, words, cfg, quiet=False):
     sheets(pdir, project, qs)
     return {'v': 1, 'list': qs, 'fails': [[round(a, 1), round(b, 1), t] for a, b, t in fails(scan)],
             'reactions': [[r['a'], r['b'], r['kind']] for r in rs],
-            'story': len(story), 'tasks': [[round(t, 1), ln] for t, ln in tasks][:20]}
+            'story': len(story), 'tasks': [[round(t, 1), ln] for t, ln in tasks][:20],
+            **({'pace': 'tight', 'pauses': tight_gaps(scan, words, total, rs, [q['whole'] for q in qs])} if tight else {})}
 
 
 def sheets(pdir, project, qs):
@@ -327,6 +362,10 @@ def text(data, name='PROJECT'):
         rows.append('# HIS REACTIONS (they stay): ' + ', '.join(f'{k} {fmt_ts(a)}' for a, _, k in g['reactions']))
     if g.get('story'):
         rows.append('# The game\'s characters talk where he is quiet (read from the subtitles): that stays too.')
+    if g.get('pace') == 'tight':
+        gaps = g.get('pauses') or []
+        rows.append(f"# TIGHT (a video made from a stream): {len(gaps)} short gaps, {fmt_ts(sum(b - a for a, b in gaps))} together, where nothing "
+                    'is said and nothing happens go by themselves; "keep_pauses": [[from, to]] in cut.json keeps one.')
     if not g['list']:
         return rows + ['# QUIET STRETCHES: none. Nothing is cut for being quiet.', '']
     secs = sum(q['range'][1] - q['range'][0] for q in g['list'])
@@ -337,6 +376,7 @@ def text(data, name='PROJECT'):
     for q in g['list']:
         a, b = q['range']
         rows.append(f"{q['id']} {q['kind']} [{a:.2f}-{b:.2f}] {b - a:.0f} s ({q['where']})  {q.get('sheet', '')}"
+                    + (f"  {q['what']}" if q.get('what') else '') +
                     f"\n   he says before: \"{q['said'][0]}\"   after: \"{q['said'][1]}\"")
     return rows + ['']
 
@@ -383,6 +423,12 @@ def removals(takes, cut):
                     'reason': WHY[q['kind']], 'sure': bool(q.get('sure', True)) or q['id'] in said,
                     'said_once_ok': None if v == 'cut' else 'chosen by hand ("game" in cut.json)', 'game': True})
     return out
+
+
+def pauses(takes, keep=()):
+    """The short gaps of a tightly cut video, as `cut` takes pauses out: [[a, b, 'pause']], off what is kept on purpose."""
+    return [[float(a), float(b), 'pause'] for a, b in ((takes or {}).get('game') or {}).get('pauses') or []
+            if not any(x < b and a < y for x, y in keep)]
 
 
 def settings_for(cfg):
