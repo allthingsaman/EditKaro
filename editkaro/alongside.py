@@ -777,6 +777,9 @@ def go_on(pdir, a, listen):
     if tog and tog['kind'] == 'tutorial':
         from . import screenlook
         screenlook.run(pdir, tog['second'])
+    elif tog:
+        from . import whotalks
+        whotalks.run(pdir, load_json(pdir / 'project.json'))
     if listen and not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)

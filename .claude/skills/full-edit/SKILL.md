@@ -83,6 +83,18 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "Beat 7: https://..." / a path to his own picture or PDF (EK-025) | `python run.py proof <project> --link "Beat 7" "<link or path>"` (his answers from the page do this by themselves; `--final`: a beat of the final storyboard) |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
+## 0a. Two recordings at once (EK-029)
+A tutorial (his camera and his screen) or a podcast (a camera for each person): `pair` instead of `ingest` (the edit-video skill, step 1). Below
+stays the same path, with these differences:
+- **The views are code's:** `cut` chooses them, `polish --build` again with the reader's marks (a joke, a sincere line: his face). Never lay his
+  screen or the other camera as B-roll. The kind of video is `tutorial` or `podcast`: follow that section of the playbook.
+- **B-roll:** in a tutorial only where his face is full screen (the plan's input says when) and the thing isn't on his screen; in a podcast few.
+- **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
+  name for each person the first time they are seen.
+- **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
+- **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
+  (`views <project> --show` or `--corner`).
+
 ## 0b. A gaming video (EK-028)
 `ingest` says `-> a gaming video: ...` when the recording is a game with his webcam in it (the edit-video skill, step 1; not right:
 `gamecam <project> --normal` or `--box`). Everything below stays the same path, with these differences:

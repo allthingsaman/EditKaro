@@ -13,6 +13,7 @@ from editkaro import alongside as al
 from editkaro import screenlook as sl
 from editkaro import seen, sidebyside, storyboard
 from editkaro import twoviews as tv
+from editkaro import whotalks as wt
 from editkaro.arrange import order_words
 from editkaro.common import ROOT, load_json, save_json
 
@@ -375,6 +376,168 @@ class HisWords(Base):
         self.assertNotEqual(storyboard.sig(tl), storyboard.sig({**tl, 'together': {**tl['together'], 'views': []}}))
         self.assertEqual(tv.on_screen(tl, 30)[0], ['his face, full screen'])
         self.assertIsNone(tv.on_screen({'tracks': {}}, 30))
+
+
+class WhoTalks(unittest.TestCase):
+    """A made-up talk: the mouths, the voices and the microphones follow a known order of turns."""
+
+    def talk(self, n=3000, seed=3, voices=True, mics=False):
+        rng = np.random.default_rng(seed)
+        truth, k, w = np.zeros(n, int), 0, 1
+        while k < n:
+            m = int(rng.uniform(25, 150))
+            truth[k:k + m], w, k = w, 3 - w, k + m
+        talk = rng.random(n // 10).repeat(10) > 0.12
+
+        def mouth(who):                                 # (a listener laughs and chews too)
+            idle = rng.gamma(1.5, 0.5, n) + (rng.random(n // 50).repeat(50) > 0.85) * rng.gamma(2, 1.0, n)
+            return (idle + np.where((truth == who) & talk, rng.gamma(2, 1.2, n), 0)).astype(np.float32)
+        shape = np.array([[np.sin(j / 3 + s) * 3 for j in range(wt.BANDS)] for s in (0, 0.6 if voices else 0)])[truth - 1]
+        e = np.full((n, 2), -90.0, np.float32)
+        if mics:
+            e = np.where(talk[:, None], np.stack([np.where(truth == 1, -20, -34), np.where(truth == 2, -26, -40)], 1), -60) + rng.normal(0, 2, (n, 2))
+        got = {'m1': mouth(1), 'm2': mouth(2), 'b': (shape + rng.normal(0, 6, (n, wt.BANDS))).astype(np.float32), 'mics': e,
+               'loud': np.where(talk, -20, -60).astype(np.float32), 'faces': np.array([1.0, 0.9])}
+        return got, truth, talk
+
+    def test_from_the_mouths_and_the_voices(self):
+        for seed in (3, 8, 11):
+            got, truth, talk = self.talk(seed=seed)
+            who, _, _, how = wt.who_talks(got, [])
+            self.assertGreater(np.mean(who[talk] == truth[talk]), 0.93)
+            self.assertIn('voice', how)
+
+    def test_two_voices_alike(self):
+        """The voices teach nothing: they don't count, the mouths alone still do most of it."""
+        got, truth, talk = self.talk(voices=False)
+        who, _, _, how = wt.who_talks(got, [])
+        self.assertEqual(how, 'whose mouth moves')
+        self.assertGreater(np.mean(who[talk] == truth[talk]), 0.8)
+
+    def test_a_microphone_each(self):
+        got, truth, talk = self.talk(mics=True)
+        got['faces'] = np.array([0.0, 0.0])                                  # (no face needed)
+        who, _, both, how = wt.who_talks(got, [])
+        self.assertGreater(np.mean(who[talk] == truth[talk]), 0.93)
+        self.assertEqual(how, 'each has a microphone')
+        self.assertLess(both.mean(), 0.1)
+
+    def test_nobody_can_tell(self):
+        got, _, _ = self.talk()
+        got['faces'] = np.array([1.0, 0.1])
+        self.assertIsNone(wt.who_talks(got, []))
+
+    def test_a_haan_changes_nothing(self):
+        yes = wt.listens_only(TABLE)
+        for text in ('haan', 'haan haan bilkul', 'yeah right', 'हाँ सही है', 'Okay.'):
+            self.assertTrue(yes(text.split()), text)
+        for text in ('haan lekin Ravan', 'right side par'):
+            self.assertFalse(yes(text.split()), text)
+        who = np.ones(400, int)
+        talk = np.ones(400, bool)
+        who[100:120] = 2                                # two seconds: "haan bilkul"
+        who[200:209] = 2                                # under a second: anything
+        who[300:400] = 2
+        words = [{'w': 'haan', 's': 10.2, 'e': 10.6}, {'w': 'bilkul', 's': 10.8, 'e': 11.6}, {'w': 'Ravan', 's': 20.1, 'e': 20.6}]
+        self.assertEqual(wt.turns(who, talk, words, yes), [(0.0, 30.0, 1), (30.0, 40.0, 2)])
+        words[1]['w'] = 'Ravan'                         # a real answer
+        self.assertEqual(len(wt.turns(who, talk, words, yes)), 4)
+
+    def test_a_head_that_moves_is_no_mouth(self):
+        rng = np.random.default_rng(1)
+        a = rng.uniform(0, 255, (360, 640)).astype(np.float32)
+        a = (a + np.roll(a, 1, 1) + np.roll(a, 1, 0)) / 3
+        box = (200, 100, 120, 150)
+        head = np.roll(a, 3, 1)
+        lips = a.copy()
+        lips[200:240, 230:290] = np.roll(a, 3, 1)[200:240, 230:290]
+        self.assertGreater(wt.mouth(a, lips, box), 3 * wt.mouth(a, head, box))
+
+
+class Podcast(Base):
+    def lay(self, tl, pj, rows, laughs=(), at_once=(), faces=((), ()), **answers):
+        def cells(pdir, timeline, tog, base, fps):
+            return wt.views(rows, laughs, at_once, faces, timeline, ['Ram', 'Laxman'], fps, base)
+        if answers:
+            save_json(self.pdir / 'views.json', answers)
+        with mock.patch.object(wt, 'cells', side_effect=cells), mock.patch.object(tv, 'face_of', return_value=(0.5, 0.4, 0.3)):
+            al.lay(self.pdir, pj, tl)
+        return tl['together']['views']
+
+    def talk(self, seconds=90):
+        return project([(0.0, seconds * 30)], 'podcast', names=['Ram', 'Laxman'])
+
+    def test_who_talks_is_seen(self):
+        tl, pj = self.talk()
+        got = self.lay(tl, pj, [(0, 20, 1), (20, 50, 2), (50, 90, 1)])
+        self.assertEqual([c['view'] for c in got], ['both', 'first', 'second', 'first', 'both'])
+        self.assertEqual(got[2]['f0'], round(20.25 * 30))                    # a little after the voice
+        self.assertEqual(got[2]['why'], 'Laxman talks')
+        self.assertEqual(tv.words_for(tl, got[2]), 'Laxman, full screen')
+        half = next(it for it in tl['tracks']['O1'] if it.get('box'))
+        self.assertAlmostEqual(sidebyside.seen_at(half['box'], CAM, W, H)[0], 0.5, places=3)
+        self.assertTrue(all(it['enabled'] for it in tl['tracks']['O2']))     # the first camera's half: only where both are seen
+        self.assertEqual(sum(it['len_f'] for it in tl['tracks']['O2']), 8 * 30)
+
+    def test_both_when_both_laugh_or_talk(self):
+        tl, pj = self.talk()
+        got = self.lay(tl, pj, [(0, 90, 1)], laughs=[(30, 34)], at_once=[(60, 63)])
+        both = [(c['f0'] // 30, c['why']) for c in got if c['view'] == 'both']
+        self.assertEqual(both, [(0, 'the start: both of them'), (29, 'both laugh'), (60, 'both talk at once'), (86, 'the end: both of them')])
+
+    def test_quick_answers(self):
+        tl, pj = self.talk()
+        rows = [(0, 40, 1)] + [(40 + 2 * k, 42 + 2 * k, 2 - k % 2) for k in range(6)] + [(52, 90, 2)]
+        got = self.lay(tl, pj, rows)
+        self.assertEqual(tv.view_at(tl, 45 * 30)['why'], 'they answer each other quickly')
+        self.assertTrue(all(c['f1'] - c['f0'] >= 3 * 30 for c in got))
+
+    def test_never_shorter_than_two_seconds(self):
+        rng = np.random.default_rng(2)
+        for _ in range(8):
+            rows, t = [], 0.0
+            while t < 120:
+                n = float(rng.uniform(1.2, 9))
+                rows.append((t, t + n, 1 + len(rows) % 2))
+                t += n
+            tl, pj = self.talk(120)
+            faces = [[(float(rng.uniform(5, 115)), 0.8, 'laughs') for _ in range(4)] for _ in range(2)]
+            got = self.lay(tl, pj, rows, laughs=[(a, a + 1.5) for a in rng.uniform(5, 110, 3)], faces=faces)
+            self.assertGreaterEqual(min(c['f1'] - c['f0'] for c in got), 2 * 30)
+            self.assertEqual([c['f1'] for c in got[:-1]], [c['f0'] for c in got[1:]])
+
+    def test_the_listener_only_when_their_face_says_a_lot(self):
+        tl, pj = self.talk()
+        got = self.lay(tl, pj, [(0, 60, 1), (60, 90, 2)], faces=((), [(30.0, 0.6, 'laughs'), (36.0, 0.4, 'laughs'), (70.0, 0.9, 'laughs')]))
+        c = [c for c in got if 'while' in c['why']]
+        self.assertEqual([(x['view'], x['why']) for x in c], [('second', 'Laxman laughs while Ram talks')])
+        self.assertAlmostEqual((c[0]['f1'] - c[0]['f0']) / 30, 2.4, places=1)
+        look = np.zeros((900, 2))
+        look[:, 0] = 0.7                                                     # someone who smiles all the time
+        self.assertEqual(wt.looks(look), [])
+        look[:, 0] = 0.1
+        look[400:412, 0] = 0.95
+        (t, _, word), = wt.looks(look)
+        self.assertTrue(40 <= t <= 41.2 and word == 'laughs')
+
+    def test_show_the_guest(self):
+        tl, pj = self.talk()
+        rows = [(0, 90, 1)]
+        self.lay(tl, pj, rows)
+        tv.tell(self.pdir, tl, tv.view_named('the guest', tl), 30.0, 36.0)
+        self.lay(tl, pj, rows)
+        c = tv.view_at(tl, 32 * 30)
+        self.assertEqual((c['view'], c['why'], c['f0'], c['f1']), ('second', 'you asked for it', 900, 1080))
+        shown = [it for it in tl['tracks']['O1'] if it['enabled'] and it['rec_f'] == 900]
+        self.assertEqual(shown[0]['len_f'], 180)
+
+    def test_the_words_for_the_helpers(self):
+        tl, pj = self.talk()
+        self.lay(tl, pj, [(0, 90, 1)])
+        for rows in (tv.reader_lines(tl), tv.broll_lines(tl), tv.polish_lines(tl), tv.critic_lines(tl)):
+            self.assertTrue(rows and 'TWO RECORDINGS' in rows[0])
+            self.assertEqual(tv.reader_lines({'tracks': {}}), [])
+        self.assertIn('Ram', tv.on_screen(tl, 300)[0][0])
 
 
 @unittest.skipUnless(FFMPEG, 'ffmpeg is not installed')

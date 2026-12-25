@@ -49,6 +49,9 @@ it gets "fixed". **Fewer and right beats many.**
 | `missed_reaction` | should | **a gaming video only**: his webcam shows a real laugh, shock or both fists up, and his face stayed small. Fine where the input says "right to stay small" |
 | `action_cut` | must | **a gaming video only**: the picture jumps in the middle of a fight, a fail (its title and the seconds before it) or a line of the game's characters |
 | `quiet_left` | should | **a gaming video only**: more than about 15 s where nothing happens in the game and he says nothing |
+| `private_seen` | must | **only with two recordings** (your input has a `TWO RECORDINGS AT ONCE` line): an e-mail address, a phone number, a key, a password, a one-time code or a message from a program that can be read on his screen. Fine where the input says he said so |
+| `wrong_view` | should | **only with two recordings**: he explains something on his screen and it is not shown, his screen stands still for long while he only talks, or one person talks for long and the other one is shown (a look of 2 seconds at the listener is fine) |
+| `covers_work` | should | **only with two recordings**: he in the corner, a pop-up or a graphic hides what he points at on the screen |
 | `random_zoom` | could | a punch-in on a line that doesn't land anything |
 | `sound_too_much` | could | a sound that may be too much (on every line, louder than the moment) |
 | `effect_idea` | could | a place where an effect would help (hearts on a "forever", a heartbeat on a crush) |

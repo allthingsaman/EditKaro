@@ -177,6 +177,12 @@ small in a corner. Your face is large in the opening, for a joke, an opinion, th
 screen. A view stays at least about three seconds. The corner is the one your screen needs least, and it stays the same; when no corner is
 free, the screen is shown alone. While you work in one part of the screen the picture goes closer there (125 to 160 %), slowly in and out.
 
+**A podcast.** Whoever talks is seen. A short "haan" or "right" doesn't change the picture, the change comes a little after the voice, and no
+view is shorter than about two seconds. Both are seen side by side at the start, at the end, and when both laugh or talk at once. Now and
+then, at a strong laugh or a surprised face, the one who listens is seen for a moment. Who talks: the louder microphone when each person
+has one; with one microphone for both, whose mouth moves, together with the voices. When even that isn't clear, both stay side by side for
+the whole video, and EditKaro says so.
+
 **What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
 screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
 file of its own, so the text isn't in it). The storyboard lists each one (E1, E2 ...): "leave E2 visible" when it is fine. EditKaro writes

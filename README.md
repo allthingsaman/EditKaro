@@ -151,6 +151,18 @@ is a game and where your webcam sits, and edits it as a gaming video:
 - **The game comes closer** on the thing you point at with your words, and "Attempt 2" shows when you try again after a fail.
 - **In DaVinci Resolve every large face is a clip of its own:** move it, make it smaller, or delete it.
 
+### 🖥️ Two recordings at once: a tutorial or a podcast
+
+"These two belong together: `<camera>`, `<screen>`" (or two cameras). EditKaro lines them up by their sound, cuts both at the same moments,
+and chooses what the viewer sees:
+- **A tutorial:** your screen while you work or point at something ("yahan click karo"), with you small in a free corner; your face large in
+  the opening, for a joke, an opinion and the goodbye. The screen comes closer where you work.
+- **Nothing private is readable:** e-mail addresses, keys, phone numbers and messages that pop up on your screen are blurred by themselves, and
+  the storyboard lists each one.
+- **A podcast:** whoever talks, both side by side when both laugh or talk, and now and then the one who listens. A short "haan" changes nothing.
+- **It never guesses.** Two recordings that don't belong together: EditKaro says so and asks for one moment that is in both.
+- **In DaVinci Resolve** both recordings lie one above the other for the whole video: press D on a clip to show the other view.
+
 ### 📺 A cold open, then a TV beep
 
 <p align="center">

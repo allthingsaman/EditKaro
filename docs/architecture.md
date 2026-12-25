@@ -22,6 +22,7 @@ For Claude, other AI helpers, and anyone reading the code. The owner's guide is
 raw video(s)
   ✅ ingest       probe, order the parts, VFR check, 16 kHz sound            -> project.json, audio16k.wav
      gamecam      (EK-028) a game with a webcam? where?                       -> project.json "genre", "webcam"
+     alongside    (EK-029) a second recording? lined up by the sound           -> project.json "together", alongside/
   ✅ transcribe   words with times, sound events, tidy                         -> transcript/, sounds.json
   ✅ takes        candidate problems: retakes, restarts, fumbles, cues, dead air -> takes.json, takes.txt
   ✅ (Claude)     which take stays, what goes, and why                         -> cut.json
@@ -66,6 +67,13 @@ EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as 
 "rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
 `"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
 piece). `common.own_where` says times in the whole stream.
+
+EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
+"sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
+whose sound the video plays when it isn't its own (`alongside/together.wav`). `alongside/`: `screen.npz` (what moves on the screen, 5 times a second in
+48 x 27 blocks), `private.json` (what nobody should read: the kind, the first letters, where and when), `talk.npz` (a podcast: mouths, looks and
+voices 10 times a second), `faces.json`, `closer/` (stretches that go closer or are blurred). `views.json`: what he said about the views, by the
+moments of the first recording.
 
 ### transcript/words.json
 `[{"w": "Ravan", "s": 192.4, "e": 192.71, "p": 0.97, "part": 0}, {"w": "nahi", ..., "unsure": true}, ...]`
@@ -167,6 +175,11 @@ A1 and the markers.
 | blue | GIF slot | Phase 3 |
 | purple | B-roll still needed | Phase 3 |
 
+- **Two recordings at once (EK-029):** `"together": {"kind", "names", "views": [{"id": "W1", "f0", "f1", "view": "first" | "second" | "corner" | "both",
+  "corner", "why", "yours"}], "closer": [{"id": "C1", "f0", "f1", "x", "y", "w"}], "private": [{"id": "E1", "kind", "text", "f0", "f1", "blurred"}]}`. Tracks: `O1` the
+  second recording for the whole edit (`"enabled": false`: there, not seen), `O2` the first one in a corner or half of the picture (`"box"` with
+  `"crop"`), `OA` its sound, off. `twoviews.lay` makes them again on every `cut` and `polish --build` (then with the reader's marks). In Resolve they
+  are V2, V3 and A2: `export.lanes` says which track gets which number.
 - **A gaming video (EK-028)** has `"gaming": {"webcam": {box} | null}`: every step that would look for his face, zoom, blur or clean the voice by
   itself asks this first. `takes.json` has `"game"`: `list` (the Q stretches: id, range, whole, kind, sheet), `fails`, `reactions`, `story`, `tasks`; cut.json
   `"game"` answers them. What was measured is in `game/scan.json` (4 times a second: how much the game changes, how dark, how much the webcam moves,
@@ -194,6 +207,11 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
 | `gaming.py` | (EK-028) his reactions (a laugh, a shock, a start with the head, after a fail, both hands up), what the game shows in the edit's times | new |
 | `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
+| `alongside.py` | (EK-029) two recordings lined up by their sound (sound prints over the whole length, a line through them, then sample by sample at three places), refused when not sure; whose sound; the second one's tracks; `pair` | new |
+| `twoviews.py` | (EK-029) which of the two is seen and why: a tutorial's views, the corner, closer, what he said (`views.json`); the storyboard's, the critic's and the helpers' words for them; `views` | new |
+| `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else the mouths, which teach the two voices), "haan" ignored, both, the listener's look | the mouth from `speakers.face_activity` |
+| `screenlook.py` | (EK-029) what happens on a screen recording and where, and what nobody should read (the proof cards' text reader) | new |
+| `sidebyside.py` | (EK-029) two recordings in one picture: boxes, closer, the blur, the stills, the saved video | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |

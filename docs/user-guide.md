@@ -74,6 +74,15 @@ fight or a fail stays even when you say nothing, and only loading, open menus, b
 three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
 at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
+**Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong
+together: `<camera>`, `<screen>`". EditKaro lines them up by their sound and cuts both at the same moments. In a tutorial your screen is seen while
+you work or point at something, with you small in a corner, and your face for the opening, a joke, an opinion and the goodbye; e-mail addresses,
+keys and messages on your screen are blurred by themselves. In a podcast the one who talks is seen, both when both laugh.
+- **Before you record:** clap once at the start where both recordings hear it, and let the screen recorder record your microphone too.
+  For a podcast, a microphone for each person is best; with one for both EditKaro watches whose mouth moves, so both faces must be seen well.
+- **When it can't line them up** it says why and asks for one moment that is in both: "0:42 in the camera is 0:12 on the screen".
+- **On the storyboard** every change of view is a beat with its reason. "Beat 4: show my face", "Beat 9: show the guest", "both there".
+
 What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
 opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
 behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur" (or "blur
@@ -246,6 +255,8 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
+| "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
+| "Beat 4: show my face" · "Beat 9: show the guest" · "leave E2 visible" | two recordings: another view there; something on your screen stays readable |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |

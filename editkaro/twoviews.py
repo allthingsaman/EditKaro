@@ -196,7 +196,7 @@ def joined(rows):
     out = []
     for c in rows:
         p = out[-1] if out else None
-        if p and p['view'] == c['view'] and p.get('corner') == c.get('corner') and bool(p.get('yours')) == bool(c.get('yours')):
+        if p and p['view'] == c['view'] and p.get('corner') == c.get('corner') and kept(p) == kept(c):
             p['f1'] = c['f1']
             p['strong'] = p.get('strong') or c.get('strong')
         else:
@@ -204,19 +204,24 @@ def joined(rows):
     return out
 
 
-def settle(rows, least, soft=None):
+def kept(c):
+    """A view that stays as it is: he asked for it, or it is the listener's short look (whotalks)."""
+    return bool(c.get('yours') or c.get('fixed'))
+
+
+def settle(rows, least):
     """No view shorter than `least` frames (one he asked for stays as it is): one that matters takes the time from its
     neighbour, any other goes into it."""
     rows = joined([c for c in rows if c['f1'] > c['f0']])
     while len(rows) > 1:
-        short = [k for k, c in enumerate(rows) if not c.get('yours') and c['f1'] - c['f0'] < least]
+        short = [k for k, c in enumerate(rows) if not kept(c) and c['f1'] - c['f0'] < least]
         if not short:
             break
         k = min(short, key=lambda i: rows[i]['f1'] - rows[i]['f0'])
         c, moved = rows[k], False
         need = least - (c['f1'] - c['f0'])
         for j in (k + 1, k - 1) if c.get('strong') else ():
-            if 0 <= j < len(rows) and not rows[j].get('yours') and rows[j]['f1'] - rows[j]['f0'] - need >= least:
+            if 0 <= j < len(rows) and not kept(rows[j]) and rows[j]['f1'] - rows[j]['f0'] - need >= least:
                 if j > k:
                     c['f1'] += need
                     rows[j]['f0'] += need
@@ -227,7 +232,7 @@ def settle(rows, least, soft=None):
                 break
         if not moved:
             near = [j for j in (k - 1, k + 1) if 0 <= j < len(rows)]
-            j = max(near, key=lambda i: (not rows[i].get('yours'), rows[i]['f1'] - rows[i]['f0']))
+            j = max(near, key=lambda i: (not kept(rows[i]), rows[i]['f1'] - rows[i]['f0']))
             if j < k:
                 rows[j]['f1'] = c['f1']
             else:
@@ -499,6 +504,7 @@ def lay(pdir, project, timeline, quiet=True):
     for k, c in enumerate(rows, 1):
         c['id'] = f'W{k}'
         c.pop('strong', None)
+        c.pop('fixed', None)
     note['views'] = rows
     # closer to where he works
     zs, keys = [], []
@@ -740,13 +746,13 @@ def critic_lines(timeline):
     if not tog or not tog.get('views'):
         return []
     if tog['kind'] == 'tutorial':
-        L = ['A TUTORIAL FROM TWO RECORDINGS: his camera and his screen. Right: his screen while he works or points at it, he small in a corner '
+        L = ['TWO RECORDINGS AT ONCE: a tutorial: his camera and his screen. Right: his screen while he works or points at it, he small in a corner '
              'that hides nothing, the picture closer where he works; his face full screen for the opening, opinions, jokes and the goodbye. '
              'Look for wrong_view (he explains something on the screen and it is not shown, or his screen stands still for long while '
              'he only talks), covers_work (he in the corner, a pop-up or a graphic hides what he points at) and private_seen (an e-mail '
              'address, a key, a phone number or a message that can be read: always a must).']
     else:
-        L = [f"A TALK FROM TWO RECORDINGS: {tog['names'][0]} and {tog['names'][1]}. Right: whoever talks is seen, both side by side when both talk "
+        L = [f"TWO RECORDINGS AT ONCE: a talk between {tog['names'][0]} and {tog['names'][1]}. Right: whoever talks is seen, both side by side when both talk "
              'or laugh, now and then the one who listens. Look for wrong_view (someone talks for long and the other one is shown).']
     left = [p for p in tog.get('private') or [] if not p['blurred']]
     if left:

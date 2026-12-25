@@ -70,6 +70,15 @@ picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `g
 webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
 in `references/deciding-takes.md`.
 
+**Two recordings at once (EK-029):** "these two belong together: <camera>, <screen>", "a podcast: <his camera>, <the guest's>" → instead of
+`ingest`: `python run.py pair "<camera>" "<screen>" [--kind tutorial|podcast] [--names "Ram, Sita"]` (the names: the first recording's person first;
+ask for them once in a podcast, they are used on the storyboard). It lines both up by their sound and says how sure it is: pass that on in
+one line. **`!! I could not line up`:** never guess and never go on; ask him for one moment that is in both ("the clap: when in the camera, when
+on the screen?"), then `pair <project> --same "0:42=0:12"`. Then takes, cut.json and `cut` as with any video: the words are the first
+recording's, and both are cut together. `cut` chooses the views and prints nothing you must answer; `python run.py views <project>` lists
+them. **Read its E list** (what was found private on his screen: blurred by itself) and tell him in one line; "leave E2 visible" →
+`views <project> --leave E2`. "Show my face at 1:20" → `views <project> --show "1:20-1:26=me"`.
+
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
 **The kind of video:** while it transcribes (or from the first lines of `takes.txt`), decide what kind of video this

@@ -294,6 +294,13 @@ written inside it, because Resolve may let scripts read no file. If it isn't in 
    - **A1 "Voice"** (the cleaned voice when your recording was noisy and Resolve reads your original files, linked to
      its picture), **A2 "Music"** (already lowered under your voice), **A3 "Sound effects"**;
    - every marker with its colour, note and length.
+
+   **Two recordings at once (EK-029):** the second recording gets tracks of its own right above yours, so everything else sits two higher:
+   V1 your camera (or the first person), **V2 your screen** (or the second person), **V3 you in the corner** (or the first person's half),
+   then B-roll, text, logo, effects, graphics. The view that isn't shown is there too, switched off: select the clip and press **D** (Enable
+   Clip) to show it or to hide it. The corner's place and size are in the Inspector (Zoom, Position, Cropping). A2 is the second
+   recording's own sound, switched off; music and effects are on A3 and A4. A stretch of your screen that goes closer or has something
+   blurred is a small file of its own: the text isn't in it, so nobody can take the blur off there.
 5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers"), what this
    Resolve can save, and anything it couldn't place.
 
