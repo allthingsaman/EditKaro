@@ -600,14 +600,15 @@ def _tracks(pdir, timeline, tog, rows, zs, keys, hide, boxes, face1, m1, m2, W, 
                 if x['blurred']:
                     cuts |= {fa, fb}
                     places.append((fa, fb, a, b, box))
-                c = next((c for c in rows if c['f0'] < fb and fa < c['f1'] and c['view'] != 'first'), None)
-                if c:
-                    fa = max(fa, c['f0'])
-                    last = next((t for t in told if t['id'] == x['id'] and fa - t['f1'] < fps), None)
+                for c in rows:                          # told only where the screen is seen
+                    u, v = max(fa, c['f0']), min(fb, c['f1'])
+                    if v <= u or c['view'] == 'first':
+                        continue
+                    last = next((t for t in told if t['id'] == x['id'] and u - t['f1'] < fps), None)
                     if last:
-                        last['f1'] = max(last['f1'], fb)
+                        last['f1'] = max(last['f1'], v)
                     else:
-                        told.append({'id': x['id'], 'kind': x['kind'], 'text': x['text'], 'f0': fa, 'f1': fb, 'blurred': x['blurred']})
+                        told.append({'id': x['id'], 'kind': x['kind'], 'text': x['text'], 'f0': u, 'f1': v, 'blurred': x['blurred']})
 
     def cell(f):
         return next(c for c in rows if c['f0'] <= f < c['f1'])
