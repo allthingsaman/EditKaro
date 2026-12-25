@@ -294,6 +294,16 @@ class TheBetterCopy(LowBase):
             {'item': 'P2', 'pick': pick, 'sure': True, 'why': 'the leap', **({'same_scene': True} if same else {})}]}), encoding='utf-8')
         return lowquality.better_found(self.pdir)
 
+    def test_a_better_copy_is_listed_once_however_many_moments_it_shows(self):
+        self.judge('C1')
+        with library.connect() as con:
+            for at in (1.0, 4.0, 7.0):
+                con.execute("INSERT INTO better_copies (low, start_s, better, project, item, how) VALUES "
+                            "('yt:hall', ?, 'yt:official', '*', '*', 'same pictures')", (at,))
+        said = lowquality.listing()
+        self.assertEqual(said.count('(the same pictures'), 1)
+        self.assertIn('(the same pictures, 3 moments)', said)
+
     def test_the_library_says_what_replaced_it_and_does_not_offer_the_scene_again(self):
         lines = self.judge('C1')
         self.assertIn('P2: a better copy, "Ramayan official", instead of the library\'s "Ramayan (1987) Hanuman leap" (only 278p)',

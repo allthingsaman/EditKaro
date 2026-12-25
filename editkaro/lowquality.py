@@ -347,10 +347,13 @@ def listing():
         name = str(title or (f'your link: {names}' if names else rec.get('url')) or '').strip()[:TITLE_AT_MOST]
         lines = [f'  {aid}  "{name}"  {why}{by}' + (f', {n} moment(s)' if n else '')
                  + (f', step {step(aid, rec, raw)}' if climb_on() else '')]
+        copies = {}                                     # one line a copy, however many of its moments it shows
         for (low, _a), found_ in better.items():
-            if low == aid:
-                lines += [f"      a better copy was found: {b['better']} \"{str(titles.get(b['better']) or '')[:50]}\" "
-                          + ('(the same pictures)' if b['item'] == '*' else f"({b['item']} of {b['project']})") for b in found_]
+            for b in found_ if low == aid else ():
+                k = (b['better'], '(the same pictures' if b['item'] == '*' else f"({b['item']} of {b['project']}")
+                copies[k] = copies.get(k, 0) + 1
+        lines += [f"      a better copy was found: {to} \"{str(titles.get(to) or '')[:50]}\" {how}"
+                  + (f', {times} moments)' if times > 1 else ')') for (to, how), times in copies.items()]
         (said if m else found).append('\n'.join(lines))
     out = [f"-> {len(said) + len(found)} low-quality source(s) in the B-roll library: a better copy is searched first, they "
            'come last' + ('' if on() else ' (settings "library_low_last" is false: they count like any other now)')]
