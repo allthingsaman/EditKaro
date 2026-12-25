@@ -163,6 +163,8 @@ work on, zooms and side pictures set in the Inspector, the Deliver page set), or
 black: green markers) and list what `resolve` printed as left for him.
 
 ## Never
+- Put anything over a page that proves a fact (EK-025: `PR1` ... on V2): no pop-up, no graphic, no name tag while it is on; the page's own
+  line, its source and its date must be read (`polish --check` names what lies over it). No sound on the marker either.
 - Put music under the whole video when the card's channels don't; add sounds to every sentence; zoom on every line.
 - Use music or sounds the owner hasn't put in their folders (no downloads in this phase).
 - Read the whole transcript or watch video yourself: the input file is enough.

@@ -41,7 +41,9 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
   for the whole line; `{intro: ...}` a clip in the video's mood, the name on screen; `{setup}` / `{punchline}` / 
   `{sarcasm}` his face stays (no picture on the line; a funny clip comes right after it, as the reaction); `{sincere}`
   his face, nothing on top; `{explanation}` a clip as long as the explanation, showing what he says; `{list_item}` the
-  number; `{shows}` what he holds up stays in the picture. A line without a mark is plain: decide as usual;
+  number; `{shows}` what he holds up stays in the picture; `{fact: ...}` the page that proves it is shown there: **plan
+  nothing on that line** (code adds the place itself, `PR1`, `PR2`: never write those). A line without a mark is plain:
+  decide as usual;
 - `TO THE END`: how long the video is and where its last quarter starts (rule 19);
 - `LINES`: `L101  5:12.4-5:16.0 | 20:31.4  "the sentence"` (clean time | raw time).
 

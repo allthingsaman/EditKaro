@@ -139,6 +139,16 @@ They are big: Claude tells you the size and your free space and asks first:
   under each picture every line you say (tell Claude if a word is written wrong). Write in the box under any beat you
   want changed (for a pile of photos: the people you want), then press **Send my changes** or **Looks good, go
   ahead**. Nothing is searched before you say go ahead.
+- **Green cards: proof for a fact you state** (EK-025). You say "the Ramayan has 24,000 verses": that page shows a green card at the
+  line, with a box. Paste the link that proves it (an article, a government page), or the path of a PDF or a picture on this
+  computer. Leave it empty and Claude looks for the source. **Every other beat has the same box** for a clip or a picture you found
+  yourself. Opinions get no card, and a video without facts looks as before. "Beat 7: no proof" takes one out; "no proof cards" for
+  the whole video.
+- **What happens with it:** the real page comes on screen while you say the fact, runs down to the sentence and marks it, with the site's name
+  and the date always there. Is your number not the one on the page? You are shown both first, and you decide; your words are never changed.
+  A page that is blocked, paid or asks for a login is never shown and never gone around: your face stays, and the final storyboard says
+  why. **You can read it yourself?** Save it as a PDF (Ctrl+P, "Save as PDF") and give the file's path. A photo of a form works too.
+- **One page by hand:** `python run.py capture "<link or file>" --quote "<the words on it>"`.
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same
   way, or say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.

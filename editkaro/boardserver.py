@@ -56,8 +56,19 @@ def pick_port(pdir, first):
         return s.getsockname()[1]
 
 
-def clean_answers(body, beats):
-    """His answers, checked: {'approve', 'general', 'replies': [{n, reply}]}; or raises ValueError with why."""
+class BadSource(ValueError):
+    """EK-025: a link or a path that can't be used: the beat, and why in simple words (the page shows it there)."""
+
+    def __init__(self, n, wrong):
+        super().__init__(f'beat {n}: {wrong}')
+        self.n, self.wrong = n, wrong
+
+
+def clean_answers(body, beats, draft=False):
+    """His answers, checked: {'approve', 'general', 'replies': [{n, reply, source?}]}; or raises ValueError with why.
+    source (EK-025): a web address, or the path of a PDF, picture or video that is there (proof.check_source); while he
+    still types (draft) it is only kept."""
+    from .proof import MOST_SOURCE, check_source
     if not isinstance(body, dict):
         raise ValueError('not an object')
     approve = body.get('approve', False)
@@ -76,8 +87,15 @@ def clean_answers(body, beats):
             raise ValueError(f"no beat {r['n']}")
         if len(r['reply']) > MAX_REPLY:
             raise ValueError(f"beat {r['n']}: too long")
-        if r['reply'].strip():
-            out.append({'n': r['n'], 'reply': r['reply'].strip()})
+        source = r.get('source') or ''
+        if not isinstance(source, str) or len(source) > MOST_SOURCE:
+            raise ValueError(f"beat {r['n']}: the link is too long")
+        if source.strip() and not draft:
+            source, wrong = check_source(source)
+            if wrong:
+                raise BadSource(r['n'], wrong)
+        if r['reply'].strip() or source.strip():
+            out.append({'n': r['n'], 'reply': r['reply'].strip(), **({'source': source.strip()} if source.strip() else {})})
     return {'approve': approve, 'general': general.strip(), 'replies': out}
 
 
@@ -107,7 +125,8 @@ class Board:
                'page': 'first' if self.first else 'last', 'sig': self.made.get('sig'),
                'approve': answers['approve'], 'general': answers['general'],
                'replies': [{'n': r['n'], 't': beats[r['n']].get('t'), 'line': beats[r['n']].get('line'),
-                            'ids': beats[r['n']].get('ids'), 'what': beats[r['n']].get('what'), 'reply': r['reply']}
+                            'ids': beats[r['n']].get('ids'), 'what': beats[r['n']].get('what'), 'reply': r['reply'],
+                            **({'source': r['source']} if r.get('source') else {})}
                            for r in answers['replies']]}
         save_json(self.out, rec)
         with open(self.out.parent / 'answers-history.jsonl', 'a', encoding='utf-8') as f:   # every send kept
@@ -200,7 +219,10 @@ def handler(board):
                 body = json.loads(self.rfile.read(n).decode('utf-8'))
                 if u.path == '/draft':
                     body = {**(body if isinstance(body, dict) else {}), 'approve': False}
-                answers = clean_answers(body, board.made.get('beats') or [])
+                answers = clean_answers(body, board.made.get('beats') or [], draft=u.path == '/draft')
+            except BadSource as e:
+                return self._send(422, json.dumps({'n': e.n, 'wrong': e.wrong}, ensure_ascii=False).encode('utf-8'),
+                                  'application/json; charset=utf-8')
             except (ValueError, UnicodeDecodeError) as e:
                 return self._send(400, f'not saved: {e}'.encode())
             if u.path == '/draft':                      # kept as he types
@@ -242,4 +264,7 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S, board=None, 
         return None
     print('SUBMITTED')
     print(answer() if answer else replies_text(pdir, first), flush=True)
+    if not answer:
+        from .proof import take_answers                 # EK-025: his links and files, each put where it belongs
+        take_answers(pdir, load_json(board.out))
     return load_json(board.out)

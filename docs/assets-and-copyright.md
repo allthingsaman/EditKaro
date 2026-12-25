@@ -40,6 +40,7 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 | 3 | **Stills: Wikimedia Commons** | public-domain and openly licensed art and photos (for example Raja Ravi Varma's Ramayana paintings, which are old enough to be public domain) | Wikimedia's API | none |
 | 4 | **Generic visuals: Pexels and Pixabay** | stock videos and photos of everyday things ("rain on a window", "a crowd in a cinema") | their APIs | a free key for each |
 | 5 | **Your own meme and GIF folder** | reaction memes and GIFs, sorted by emotion | read from your folder | none |
+| — | **Pages that prove a fact you state** (EK-025) | a picture of the open web page, PDF or photo you give, or one that a helper finds: the page as it is, one or two sentences marked | a browser without a window, with no login and no cookies | none |
 | — | **Music and sound effects** (Phase 4) | only from your own folders (`music/<mood>/`, `sounds/<mood>/`) | read from your folders | none |
 
 **Which YouTube videos count as official:** the studios', streaming services' and music labels' own channels, and
@@ -106,6 +107,21 @@ for each key the first time it needs it.
   therefore against YouTube's terms, even though it is common among reviewers. This was your decision
   (decision 3 in `decisions.md`); EditKaro keeps the downloads small (low resolution for searching, then
   only the short pieces it uses, at full quality) and never re-uploads whole videos.
+
+### 3.1b Articles, official pages and documents shown as proof (EK-025)
+
+- **Who owns them:** the newspaper or the writer. Many government pages may be used freely with their source named; an article may not.
+- **Why a short look is usually fine:** India's law (Copyright Act, section 52) and the USA's fair use both allow showing a part of a work
+  to comment on it or report on it. Neither gives a number of words that is always safe. What counts: only the part your point needs, your
+  own words about it, and the source named.
+- **What EditKaro does:** one or two sentences are marked, the page is on screen a few seconds, the source, its date and the day it was captured
+  stay on screen the whole time, and the link goes into `credits.md` with a "Sources" list for your description. A quote longer
+  than 320 letters gets a note, never a stop.
+- **What it never does:** draw, rebuild or complete an article, a headline or a number; go around a paywall, a login, a robot check or a
+  cookie wall; use a copy of a blocked page from somewhere else. A page like that is not shown, and you are told.
+- **Something you photographed or saved yourself** (a form, a letter, a page you pay for): look at it once before the video goes out. No
+  phone number, ID number, address or name of a private person should be readable. A page you pay for: its terms may not allow
+  showing it, you decide.
 
 ### 3.2 TMDB (posters, backdrops, stills)
 

@@ -41,12 +41,17 @@ def card_png(it, path, portrait=False):
     from . import textdraw
     from .polish import font_for
     W, H = (CARD_W * 3 // 4, CARD_W) if portrait else (CARD_W, CARD_W * 9 // 16)
-    img = Image.new('RGB', (W, H), PURPLE)
-    d = ImageDraw.Draw(img)
-    d.rectangle([6, 6, W - 7, H - 7], outline=(196, 181, 253), width=4)
+    colour, soft = PURPLE, (233, 213, 255)
     head = f"{it['id']} · to find" + ('' if it.get('layout') == 'ring' else f", about {float(it.get('dur') or 0):.0f} s")
-    textdraw.text(img, (W // 2, int(H * 0.16)), head, font_for(head, W // 18), (233, 213, 255), anchor='mm')
     what = str(it.get('what') or it.get('describe') or '').strip()
+    if it.get('type') == 'proof':                       # EK-025: a proof card, in its own colour
+        from .proof import card_words
+        (colour, head, what), soft = card_words(it), (204, 251, 241)
+    img = Image.new('RGB', (W, H), colour)
+    d = ImageDraw.Draw(img)
+    d.rectangle([6, 6, W - 7, H - 7], outline=tuple(min(255, c + 120) for c in colour) if colour != PURPLE
+                else (196, 181, 253), width=4)
+    textdraw.text(img, (W // 2, int(H * 0.16)), head, font_for(head, W // 18), soft, anchor='mm')
     top, bottom = int(H * 0.32), int(H * 0.93)           # the words fit between the head and the card's edge
     for size in range(W // (13 if portrait else 17), W // 40 - 1, -2):
         f = font_for(what, size)
@@ -249,8 +254,8 @@ def differences(pdir, timeline):
     out = []
     for iid, n in sorted(was.items(), key=lambda kv: (kv[1], kv[0])):
         it = plan.get(iid) or {}
-        if it.get('type') in ('keep_face', 'gif_slot'):
-            continue
+        if it.get('type') in ('keep_face', 'gif_slot') or (it.get('type') == 'proof' and not it.get('removed_by_you')):
+            continue                                    # (a proof card without its page: proofpages.final_note says why)
         what = str(it.get('what') or it.get('describe') or '').strip()[:70]
         if (marks.get(iid) or {}).get('color') == 'purple':
             out.append((n, f'{iid} ({what}): no good clip found yet, a purple card (todo.md says what to drop in)'))
@@ -274,8 +279,9 @@ def replies_text(pdir, first=True):
            + ('LOOKS GOOD (go ahead)' if r.get('approve') else 'changes')]
     if (r.get('general') or '').strip():
         out.append(f"ALL: {r['general'].strip()}")
+    from .proof import replies_note
     for x in r.get('replies') or []:
-        if (x.get('reply') or '').strip():
+        if (x.get('reply') or '').strip() or x.get('source'):
             out.append(f"Beat {x.get('n')} {fmt_ts(float(x.get('t') or 0))} {x.get('line') or ''} "
-                       f"[{', '.join(x.get('ids') or [])}]: {x['reply'].strip()}")
+                       f"[{', '.join(x.get('ids') or [])}]: {str(x.get('reply') or '').strip()}{replies_note(x)}")
     return '\n'.join(out)

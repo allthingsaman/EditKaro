@@ -66,6 +66,7 @@ MARKS = {
     'list_item': 'an item of a list or ranking ("number 3: the war scene"): the number on screen (a rank graphic)',
     'shows': 'shows something to the camera (a phone, a poster): the face and the thing stay in the picture',
     'cta': 'asks to like, subscribe or comment: the face, with the subscribe / like button graphic',
+    'fact': 'states a fact a page can prove: code shows that page there (a proof card, PR1 ...): no clip, no graphic, no pop-up',
 }
 NEEDS = ('scene', 'mood', 'picture')
 PART_MIN = 15.0                   # a part for one reader: 15 minutes of the clean cut (and 20 s over the edge)
@@ -380,6 +381,8 @@ def make(pdir, quiet=False):
     if references_line(project):
         head.append(references_line(project))
     head += instruction_lines(spoken_instructions(pdir, timeline), ('show', 'note', 'zoom', 'text', 'sound', 'music'))
+    from . import proof                                  # EK-025
+    head += [proof.reader_line(pdir)] if proof.reader_line(pdir) else []
     from . import arrange                                # EK-021: he asked for his video by topic: the reader names them
     story = arrange.asked(pdir) and not arrange.arranged(pdir)
     laughs = len(sounds.get('laughter') or [])
@@ -449,8 +452,9 @@ def merge_parts(pdir):
         if d.get('video'):
             doc['video'].append(d['video'])
         for x in d.get('lines') or []:
-            if x.get('line') not in seen:
-                seen.add(x.get('line'))
+            key = (x.get('line'), x.get('mark') == 'fact')      # (EK-025: a line may be a fact and something else too)
+            if key not in seen:
+                seen.add(key)
                 doc['lines'].append(x)
         for s in d.get('subjects') or []:
             key = str(s.get('name', '')).lower()
@@ -508,6 +512,8 @@ def check(pdir, quiet=False):
                 problems.append(f"{s.get('name')} {m.get('line')}: need must be one of {', '.join(NEEDS)}")
     for g in doc.get('gestures') or []:
         line_ok(g.get('line'), 'gesture')
+    from . import proof                                 # EK-025: the facts a page can prove
+    problems += proof.problems_of(doc)
     for u in doc.get('unsure') or []:
         line_ok(u.get('line'), 'unsure')
         if not str(u.get('question') or '').strip():
@@ -534,6 +540,8 @@ def check(pdir, quiet=False):
                       + f": {len(ms)} moment(s): " + ', '.join(f"{m.get('line')} {m.get('need')}" for m in ms[:6]))
             for g in doc.get('gestures') or []:
                 print(f"GESTURE {g.get('line')}: {g.get('what')} -> {g.get('effect', '?')}")
+            for row in proof.summary_lines(doc, pdir):
+                print(row)
             for u in doc.get('unsure') or []:
                 print(f"UNSURE {u.get('line')}: {u.get('question')}")
             from .arrange import arranged, asked
@@ -549,19 +557,22 @@ def check(pdir, quiet=False):
 
 def line_marks(pdir):
     """{line number: (mark, note)}: the reader's marks, with the approved plan's changes over them (1.3.0)."""
+    from . import proof
     doc = load_json(Path(pdir) / 'read' / 'reader.json', {}) or {}
     out = {}
     for x in doc.get('lines') or []:
         n = _num(x.get('line'))
+        if x.get('mark') == 'fact' and (n in out or not proof.on(pdir)):      # (EK-025: a line's other mark is said first)
+            continue
         if n is not None and x.get('mark') in MARKS:
-            out[n] = (x['mark'], x.get('note') or '')
+            out[n] = (x['mark'], x.get('note') or x.get('claim') or '')
     brief = load_json(Path(pdir) / 'brief.json', {}) or {}
     for x in brief.get('marks') or []:
         n = _num(x.get('line'))
         if n is None:
             continue
         if x.get('mark') in MARKS:
-            out[n] = (x['mark'], x.get('note') or '')
+            out[n] = (x['mark'], x.get('note') or x.get('claim') or '')
         elif x.get('mark') in (None, '', 'none', 'plain'):
             out.pop(n, None)
     return out

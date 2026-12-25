@@ -9,6 +9,7 @@ yt-dlp[default]>=2025.10.0   # only for testing with public YouTube videos (Unli
 opencv-python>=4.10          # frames, faces (YuNet, SFace), contact sheets (Apache 2.0)
 scenedetect>=0.7.3           # finding every cut (BSD-3-Clause)
 Pillow>=10                   # pictures (MIT-CMU)
+pypdfium2>=5.16              # the pages of a PDF, and where its words are (EK-025; Apache 2.0 / BSD-3-Clause)
 tokenizers>=0.20             # the image-text model's word list (Apache 2.0)
 demucs-onnx>=0.3.4           # separating the voice from music and effects (MIT; ONNX, no PyTorch)
 # rapidocr (text on screen) is installed by install.py without its own dependencies; these are its needs:

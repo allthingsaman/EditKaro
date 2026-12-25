@@ -609,6 +609,8 @@ def check(pdir, quiet=False):
     notes += more[1]
     if total and timeline.get('fps'):
         notes += still_notes(change_times(timeline, plan), total, float(cfg.get('still_note_s', STILL_NOTE_S) or 0))
+    from .proofpages import over_a_page                 # EK-025
+    notes += over_a_page(timeline, plan)
     from .screentext import check as check_text
     more = check_text(plan, pdir)
     problems += more[0]

@@ -32,6 +32,28 @@
   - TMDB and Wikidata are asked which franchise a title belongs to (only titles are sent). A TMDB answer is forgotten after 6 months
     and asked again, as its terms say.
   - **The way back:** `python run.py library --tree --undo`, or settings `"library_tree": false`.
+- **Proof cards: a box on the storyboard for every fact you state** (EK-025 phase 1). The owner: "some movies cross this much in that
+  days": he wants the page that proves it on screen, and a place to paste its link.
+  - **EditKaro notices the facts by itself:** a number, a date, a record, a law, "they said ...". Never an opinion. About one a
+    minute, the strongest first. Each gets a **green card** on the storyboard before B-roll: what you say, and what would prove it.
+  - **A box at every beat** for a link or a file of yours (right-click the file, "Copy as path"). On a green card it is the proof; on
+    any other beat your link is looked at first for that place only, your picture or video goes in as it is, and a PDF becomes a
+    page on screen. Only web addresses and files that are there are taken; a wrong one is said at its box, nothing you typed is lost.
+  - In the chat: "Beat 7: https://...", "Beat 7: no proof", "no proof cards". `python run.py proof <project>` lists the facts.
+  - **The way back:** settings `"proof_cards": false`. A video without facts is the same as before.
+- **The real page as a moving clip** (EK-025 phase 2). The page glides to its line, the picture moves closer, a marker goes over the
+  words, and the site and the date stay on screen the whole time.
+  - **No link from you?** After your "go ahead" one helper looks for all the open facts in one search, official sources first. A number
+    needs an official page or two that agree. Then Python opens each page itself: the words must be there, letter by letter.
+  - **Only what the page really says.** Nothing is redrawn or completed. Blocked, a login, a paywall, a robot check, a cookie question:
+    you are told, your face stays there, and nobody goes around it. Many sites refuse a visitor like EditKaro (it says honestly what it
+    is); save the page as a PDF and give that.
+  - **Your number and the page's differ?** You see both, on the storyboard too, and decide before anything is made. Your words stay.
+  - **Any page, any time:** `python run.py capture "<link or file>" --quote "<words on it>"`: a web page, a PDF, a picture. Words that
+    are not there: nothing is marked, and you see the nearest sentences.
+  - The sources go into `credits.md` for your video description. Nothing ever covers a page (no zoom, pop-up or caption on it), and
+    the critic checks each one. A page that proved something is remembered in the library.
+  - New to install: `pypdfium2` (reads PDFs; `python install.py` adds it).
 - **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
   got blur", and "wherever it can use graphic card, it should".
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now

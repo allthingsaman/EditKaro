@@ -1,6 +1,6 @@
 ---
 name: editkaro-video-reader
-description: Reads ONE EditKaro recording (or one part of a long one) before a full edit is planned: output/<project>/read/read-input.txt (or read/parts/read-part-NN.txt) plus its picture sheets (one picture of the owner per line), and writes read/reader.json: what the video is and its mood, a mark for each line that needs one (a scene he describes, someone he introduces, a joke's setup and punchline, sarcasm, a sincere moment ...), the openings worth offering, the people and films with what each moment needs, his gestures, and what is unclear. The full-edit skill starts one per part, all at once.
+description: Reads ONE EditKaro recording (or one part of a long one) before a full edit is planned: output/<project>/read/read-input.txt (or read/parts/read-part-NN.txt) plus its picture sheets (one picture of the owner per line), and writes read/reader.json: what the video is and its mood, a mark for each line that needs one (a scene he describes, someone he introduces, a joke's setup and punchline, sarcasm, a sincere moment, a fact that can be proved ...), the openings worth offering, the people and films with what each moment needs, his gestures, and what is unclear. The full-edit skill starts one per part, all at once.
 tools: Read, Write
 model: inherit
 ---
@@ -49,7 +49,9 @@ counting on fingers: those come from your eyes on the pictures, as before.
    {"line": "L12", "mark": "intro", "note": "Ranbir Kapoor as Ram"},
    {"line": "L57", "mark": "setup", "note": "the songs are long"},
    {"line": "L58", "mark": "punchline", "note": "'interval mein samosa le aana': the wink", "sure": true},
-   {"line": "L63", "mark": "sarcasm", "note": "'wah, kya VFX hai' with a straight face", "sure": false}],
+   {"line": "L63", "mark": "sarcasm", "note": "'wah, kya VFX hai' with a straight face", "sure": false},
+   {"line": "L70", "mark": "fact", "say": "Ramayan mein 24000 shlok hai", "claim": "The Ramayan has 24,000 verses",
+    "number": "24000", "proof": "an encyclopedia page that gives the number of verses", "strength": 3}],
  "hooks": [{"from": "L88", "to": "L90", "why": "his boldest line: the war scene beats every big film this year"}],
  "subjects": [
    {"name": "Ram", "actor": "Ranbir Kapoor", "kind": "character",
@@ -76,7 +78,20 @@ counting on fingers: those come from your eyes on the pictures, as before.
   - `list_item`: an item of a list or ranking ("number 3", "next", "aur last") → the number on screen.
   - `shows`: he holds something up to the camera → it stays in the picture.
   - `cta`: asks for a like, a subscribe, a comment.
+  - `fact`: he states something that can be checked: a number, a date, a record, a law, "they said ..." → the page that
+    proves it is shown there (below).
   Put the reason in `note` (short; quote his words when they decide it). `"sure": false` when unsure (default true).
+- **facts** (the mark `fact`, EK-025; an input line `FACTS: proof cards are off` = none): what a viewer could ask "is that
+  true?" about. An opinion is never a fact ("best film of the year"), nor is a joke, a guess, his own life ("I watched it
+  twice") or what everybody knows. About **one a minute**, the strongest ones; a video without any has none. Each needs:
+  - `claim`: the fact in one line, as **he** states it (his number, even if you think it is wrong: never correct it);
+  - `proof`: what page would prove it, in simple words ("the film's official box office post", "the law's own text on the
+    government site");
+  - `say`: the words of the line that say it, copied exactly as they are written;
+  - `number`: his number or date in digits, when there is one ("500 crore", "1987", "24%");
+  - `strength` 1-3: how much a viewer would want to see the proof (3: surprising, money, a law, something serious he
+    says about someone).
+  A line may have a second entry with `fact` besides its other mark (an `explanation` that states a number).
 - **hooks**: 1-3 stretches from later in the video (after the first 15 s, 3-40 s long, whole lines) that would make a
   good first few seconds: the funniest or boldest moment, a question the video answers, the title's promise. Never one
   that gives away the ending the video builds to (the #1 pick, the verdict). None stands out: `[]`.
