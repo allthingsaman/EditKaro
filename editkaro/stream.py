@@ -44,6 +44,8 @@ SNAP_S = 10.0                 # a scene's edge inside a sentence is moved to the
 LEAST_S = 6.0                 # a scene shorter than this is no scene
 JOIN_S = 2.0                  # two scenes this near are one stretch of the file: no cut for a breath
 OVER, UNDER = 1.08, 0.92      # the length is met between these shares of what he asked for
+CLOSER = 1.08                 # `cut` looks closer than the list and finds more that happens (his stream: 622 s said, 670 s played)
+BEEP_S = 1.0                  # the TV beep after the opening
 MANY = 1.25                   # "there are 14 good minutes": said when there is this much more than he asked for
 OPENING_MOST, OPENING_S = 4, (8.0, 30.0)
 LEFT_SHOWN = 6
@@ -137,7 +139,9 @@ class Whole:
     def plays(self, a, b, skip=()):
         from .gamecut import TIGHT_S
         from .streamscan import plays
-        return plays(a, b, self.words, self.look, TIGHT_S, [(x[0], x[1]) for x in skip])
+        skip = [(x[0], x[1]) for x in skip]
+        most = plays(a, b, [{'s': a, 'e': b}], {}, TIGHT_S, skip) if skip else b - a
+        return round(min(most, CLOSER * plays(a, b, self.words, self.look, TIGHT_S, skip)), 1)
 
 
 def live(total, gone):
@@ -471,14 +475,20 @@ def needs_of(n, by):
     return out
 
 
-def fit(rows, chosen, spare, target, must=(), free=()):
+def front(opening):
+    """How long the opening plays, the TV beep with it."""
+    return round(sum(seconds_of(x['to']) - seconds_of(x['at']) for x in opening) + BEEP_S, 1) if opening else 0.0
+
+
+def fit(rows, chosen, spare, target, must=(), free=(), before=0.0):
     """The ticked scenes so that the video is as long as asked: the weakest ones that nothing needs leave, then what the helper
-    would add next comes in with what it needs. free: {n: the needs it works without}. -> (ticked numbers, seconds)"""
+    would add next comes in with what it needs. free: {n: the needs it works without}; before: seconds of the opening.
+    -> (ticked numbers, seconds)"""
     by, take = {r['n']: r for r in rows}, set(chosen)
     free = dict(free)
 
     def length(some):
-        return sum(by[n]['secs'] for n in some)
+        return before + sum(by[n]['secs'] for n in some)
 
     def needed(n):
         return {m for x in take if x != n for m in needs_of(x, by) if m not in free.get(x, ())}
@@ -508,7 +518,8 @@ def make(w, rows, choice, target):
     asked = {number_of(x['id']): x for x in choice['scenes']}
     spare = [number_of(x) for x in choice.get('spare') or []]
     free = {n: {number_of(k) for k in (x.get('without') or {})} for n, x in asked.items()}
-    take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free)
+    take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free,
+                       front(choice.get('opening')))
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
             'why': str((asked.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
            for r in rows if r['kind'] != 'nothing']
@@ -530,7 +541,7 @@ def path_of(pdir):
 # ---------------------------------------------------------------- how he reads it
 
 def length_of(doc):
-    return sum(r['secs'] for r in doc['rows'] if r['take'])
+    return front(doc.get('opening')) + sum(r['secs'] for r in doc['rows'] if r['take'])
 
 
 def owner_lines(doc, total):
@@ -589,7 +600,7 @@ def write_page(pdir, doc, total):
     title = e(f"{doc['title']}: {own_clock(doc['target'])} from your stream")
     head = (f'<div class="how"><p>{e(doc["story"])}</p><p><b>Ticked scenes are in the video, in the order they happened.</b> Nothing is cut before '
             'you press the button. The dots say how strong a scene is.</p></div>')
-    info = _json_in_html({'now': 0, 'target': doc['target'], 'goal': doc['target'] * OVER})
+    info = _json_in_html({'now': front(doc.get('opening')), 'target': doc['target'], 'goal': doc['target'] * OVER})
     script = shorten.PAGE_SCRIPT.replace('Make it this short', 'Make this video')
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<meta name="ek" content=""><title>{title}</title><style>{PAGE_CSS}{shorten.PAGE_MORE}{PAGE_MORE}</style></head><body><header><h1>{title}</h1>\n'
@@ -708,7 +719,8 @@ def build(pdir, doc, name=None):
     middles = [[x, y, r[2]] for row in rows for r in row['skip'] if (x := there(r[0])) is not None and (y := there(r[1])) is not None and y > x]
     project = {k: p[k] for k in ('title', 'fps', 'width', 'height', 'vfr', 'language', 'asr_model', 'asr_device', 'verbatim', 'genre', 'webcam',
                                  'gaming', 'gamecam', 'wishes', 'brand') if k in p}
-    project.update(name=name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
+    # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
+    project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
                    stream={'from': pdir.name, 'to': doc['target'], 'title': doc['title'], 'story': doc['story'], 'middles': middles,
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],

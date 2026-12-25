@@ -35,13 +35,14 @@ Write the file the `WRITE` line names:
  "so_far": "the story of your part in two or three sentences, with the names of who is in it",
  "open": "what is still unfinished at the end of your part (empty when nothing is)",
  "scenes": [
-  {"from": "1:02:03", "to": "1:05:40", "what": "He steals the boat to save his friend, and the police blow it up",
-   "kind": "fail", "strength": 4, "why": "he is sure it works, one second before it explodes",
+  {"from": "1:02:03", "to": "1:05:40", "what": "You steal the boat to save your friend, and the police blow it up",
+   "kind": "fail", "strength": 4, "why": "you are sure it works, one second before it explodes",
    "needs": [2, "that his friend was shot at the shop"],
    "line": {"at": "1:04:51", "say": "arre yaar boat hi uda di"},
    "skip": [["1:03:10", "1:03:55", "swims to the boat, silent"]]}]}
 ```
 - `what`: one sentence he recognises at once, in simple English, at most 110 letters. `why`: what makes it good (or weak), a few words.
+  He reads both on his list: call him "you" ("You hide in a bush and ask if anyone can see you").
 - `kind`: `funny`, `fail` (it goes wrong), `win`, `tense`, `story` (a step the story needs), `talk`, `nothing`.
 - `strength`: 5 = people would send this to a friend (at most two or three in a part, often none); 4 = clearly good; 3 = good enough; 2 = only
   when the story needs it; 1 = nobody would miss it. Be strict: most of a stream is 1 or 2.
@@ -72,13 +73,13 @@ Your input has every scene of the stream. Choose what becomes the video, as an e
 Write the file the `WRITE` line names:
 ```json
 {"title": "at most 60 letters, plain words, true",
- "story": "one sentence: what he wants, what is in the way, how it ends",
+ "story": "one sentence, to him: what you want, what is in the way, how it ends",
  "scenes": [{"id": "S4", "why": "sets the plan up in 20 seconds", "must": true},
-            {"id": "S9", "why": "the boat explodes the moment he is sure", "without": {"S7": "he says himself what happened at the shop"}}],
+            {"id": "S9", "why": "the boat explodes the moment you are sure", "without": {"S7": "you say yourself what happened at the shop"}}],
  "spare": ["S12", "S6"],
  "opening": [{"id": "S9", "at": "1:04:51", "to": "1:04:55", "say": "arre yaar boat hi uda di"}],
  "left_out": [{"id": "S30", "why": "the best single joke, but from another game an hour later"}],
  "other": {"title": "...", "story": "...", "scenes": [], "spare": [], "opening": [], "left_out": []}}
 ```
-`why` is read by the owner on his list: simple English, a few words, about this scene. `must`: scenes the story falls apart without (few).
+`why` is read by the owner on his list: simple English, a few words, about this scene, and he is "you". `must`: scenes the story falls apart without (few).
 `other`: null when there is no second story. Write nothing but the file; answer with one line: the title and how long it plays.

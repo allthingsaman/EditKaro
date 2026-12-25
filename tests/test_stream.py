@@ -123,6 +123,10 @@ class TheMarks(unittest.TestCase):
         look = {'sounds': [[50.0, 52.0, 'shots', 0.9]], 'text': [], 'face': []}
         self.assertAlmostEqual(ss.plays(0, 60, words, look, 1.5), (14.35 - 9.8) + (42.35 - 39.8) + (53.5 - 49.0), 1)
         self.assertAlmostEqual(ss.plays(0, 60, words, look, 1.5, [(30, 60)]), 14.35 - 9.8, 1)
+        w = stream.Whole.__new__(stream.Whole)
+        w.words, w.look = words, look
+        self.assertAlmostEqual(w.plays(0, 60), stream.CLOSER * ss.plays(0, 60, words, look, 1.5), 0)     # (the cut finds a bit more that happens)
+        self.assertLessEqual(w.plays(9.8, 14.35), 14.35 - 9.8)                                          # never longer than the scene
 
 
 class TheReading(unittest.TestCase):
@@ -193,6 +197,15 @@ class TheLength(unittest.TestCase):
     def test_what_must_stay_stays(self):
         self.assertIn(1, stream.fit(self.rows(), [1, 2, 3, 4, 5], [], 300, must=[1])[0])
 
+    def test_the_opening_counts(self):
+        op = [{'at': '0:10', 'to': '0:14', 'say': 'a'}, {'at': '1:00', 'to': '1:05.5', 'say': 'b'}]
+        self.assertEqual((stream.front(op), stream.front([])), (4 + 5.5 + stream.BEEP_S, 0.0))
+        rows = self.rows()
+        plain, with_it = (stream.fit(rows, [2, 3, 5], [6, 1], 450, before=x)[1] for x in (0.0, 30.0))
+        self.assertLessEqual(with_it, 450 * stream.OVER)
+        self.assertEqual(stream.fit(rows, [2, 3, 5], [], 300, before=20.0), ({2, 3, 5}, 320.0))
+        self.assertEqual(plain, 450)
+
     def test_more_and_less_than_he_asked_for_is_said(self):
         rows = self.rows()
 
@@ -237,6 +250,7 @@ class TheVideo(unittest.TestCase):
         self.assertEqual(dst.name, 'lanka-stream-3min35')
         self.assertEqual([(s['path'], s['name']) for s in pj['sources']], [(str(self.tmp / 'whole.mp4'), 'whole.mp4')] * 3)    # (2 and 3 are one stretch)
         self.assertEqual((pj['genre'], pj['webcam']), ('gaming', self.project['webcam']))
+        self.assertEqual((pj['title'], pj['video_name']), ('The bridge', 'The bridge'))         # its own name in DaVinci Resolve, not the stream's
         self.assertAlmostEqual(sum(s['duration'] for s in pj['sources']), pj['duration'], 2)
         a, b = pj['sources'][0]['in'], pj['sources'][0]['in'] + pj['sources'][0]['duration']
         self.assertTrue(97 <= a <= 100 and 200 <= b <= 203, (a, b))
@@ -346,6 +360,8 @@ class TheTightCut(unittest.TestCase):
         qs = gamecut.stretches(self.scan(), self.words, 60.0, tight=True, middles=[[10.5, 15.5, 'talks about the weather']])
         self.assertEqual([(q['kind'], q.get('what')) for q in qs if q['kind'] == 'middle'], [('middle', 'talks about the weather')])
         self.assertEqual(len(gamecut.removals({'game': {'list': qs}}, {})), len(qs))
+        for r in gamecut.removals({'game': {'list': qs}}, {}):      # the words in it go with his yes to the list; a silent stretch may hold none
+            self.assertEqual(bool(r['said_once_ok'] and r.get('edge_ok')), r['kind'] == 'middle')
 
     def test_which_pace(self):
         s = {'stream': {'from': 'x'}}

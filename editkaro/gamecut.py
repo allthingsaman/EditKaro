@@ -411,6 +411,9 @@ def problems(takes, cut):
     return out
 
 
+LISTED = 'the middle of a scene, left out of the list you said yes to'
+
+
 def removals(takes, cut):
     """The quiet stretches that go, as removals for `cut`."""
     out, said = [], answers(cut)
@@ -421,8 +424,17 @@ def removals(takes, cut):
         a, b = q['range'] if v == 'cut' else v
         out.append({'range': [float(a), float(b)], 'kind': q['kind'], 'group': None, 'label': q['id'],
                     'reason': WHY[q['kind']], 'sure': bool(q.get('sure', True)) or q['id'] in said,
-                    'said_once_ok': None if v == 'cut' else 'chosen by hand ("game" in cut.json)', 'game': True})
+                    **why_words(q['kind'], v), 'game': True})
     return out
+
+
+def why_words(kind, answer):
+    """Words that go with a quiet stretch need a reason. A middle's was his yes to the list of scenes: its length counted without them."""
+    if answer != 'cut':
+        return {'said_once_ok': 'chosen by hand ("game" in cut.json)'}
+    if kind == 'middle':
+        return {'said_once_ok': LISTED, 'edge_ok': LISTED}
+    return {'said_once_ok': None}
 
 
 def pauses(takes, keep=()):
