@@ -155,8 +155,9 @@ makes only what is missing (`export` says so).
 
 **How it works.** An AI model (107 MB, downloaded once) finds you in every frame, hair and ears included; your camera doesn't
 move, so the empty wall behind you is learned from the moments you moved aside, and whatever touches your outline but
-matches that wall (an ornament by your neck) is cut away. Your outline is grown a little and softened, so your edges are
-never blurred. One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+matches that wall (an ornament by your neck) is cut away. Your outline is grown a little and softened, so your edges
+stay sharp. Not perfect yet: dark hair in front of something dark, or a raised arm, can lose a small piece (look at `EDGE.jpg`
+before you say yes; the better way is EK-022 phase 2). One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
 minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
 the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
 blur too.
