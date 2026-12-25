@@ -898,3 +898,17 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   Are both in the final storyboard, with the right line marked?
 - [ ] 👀 **The names behind the pages:** where you left the box empty, is the page EditKaro found a source you trust?
 - [ ] 🧪 **In Resolve:** the page clips on V2, nothing on top of them, and the sources in `credits.md`.
+
+## A live stream becomes a YouTube video (EK-030)
+- [x] ✅ **Your own stream of 20 December (2 h 34 min), from start to end:** fetched, its words written down, read by six helpers, 104 scenes, a
+  list of 15 with one story ("We Only Had to Pick Up One Bag"), cut to 10:33, your face large at five real reactions, saved as a video.
+  The list was approved by Claude for this test, because you were away.
+- [x] ✅ **Against a professional:** on a stream whose edited video exists, 79 % of what EditKaro chose the editor had used too (by chance it
+  would be 24 %), the same story and the same ending. Only words and sound were compared, not the pictures.
+- [ ] 👀 **The draft and its list:** `D:/EditKaro/review-26-dec/1-stream-to-video/`. Would you have chosen the same scenes? Is it funny? Do you miss one?
+- [ ] 👀 **How your face gets large:** the three short clips there (glide, jump, creep). Too fast, too slow, too large? One word changes it.
+- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 1.5 to 2 hours for a stream of
+  2.5 hours, most of it for writing down the words). Tick the scenes on the page.
+- [ ] 👀 **The storyboard of a gaming video:** the green "Make it large" button at a small smile.
+- [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
+  test.

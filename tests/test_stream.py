@@ -291,6 +291,12 @@ class TheVideo(unittest.TestCase):
         self.assertIn('1:40.0, 11:10 later: "the bridge falls"', stream.jump_line(project, tl)[0])
         self.assertEqual(stream.jump_line({'sources': src}, tl), [])                                    # a normal gaming video
 
+    def test_a_middle_never_cuts_a_line_in_two(self):       # "Now get your ..." and gone (the critic heard it in his first video)
+        lines = [{'s': 10.0, 'e': 12.0}, {'s': 20.0, 'e': 23.0}]
+        self.assertEqual(stream.whole_lines(11.5, 20.5, lines), (12.05, 19.95))         # most of both is outside: they stay whole
+        self.assertEqual(stream.whole_lines(10.2, 22.8, lines), (9.95, 23.05))          # most of both is inside: they go whole
+        self.assertEqual(stream.whole_lines(12.5, 19.0, lines), (12.5, 19.0))
+
     def test_undo_keeps_the_project_aside(self):
         dst, _ = quiet(stream.approve, self.p)
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):

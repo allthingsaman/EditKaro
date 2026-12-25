@@ -697,6 +697,17 @@ def stretches(rows, words, sources):
     return [tuple(x) for x in out]
 
 
+def whole_lines(a, b, lines):
+    """A middle that goes, a..b, never cuts a line in two: a line it holds the most of goes with it, another stays whole."""
+    for ln in lines:
+        s, e = ln['s'], ln['e']
+        if s < a < e:
+            a = s - 0.05 if e - a >= a - s else e + 0.05
+        if s < b < e:
+            b = e + 0.05 if b - s >= e - b else s - 0.05
+    return round(a, 3), round(b, 3)
+
+
 def build(pdir, doc, name=None):
     """The ticked scenes as a project of their own: parts of the same file, the words, the sound and the sounds taken from the
     stream's. -> its folder."""
@@ -737,7 +748,9 @@ def build(pdir, doc, name=None):
         save_json(dst / 'sounds.json', {k: v if not isinstance(v, list) else [
             [x, y, *ev[2:]] for ev in v if isinstance(ev, list) and len(ev) >= 2
             and (x := there(ev[0])) is not None and (y := there(ev[1])) is not None and y >= x] for k, v in sounds.items()})
-    middles = [[x, y, r[2]] for row in rows for r in row['skip'] if (x := there(r[0])) is not None and (y := there(r[1])) is not None and y > x]
+    lines = load_json(pdir / 'transcript' / 'sentences.json') or []
+    skips = [(max(row['a'], a), min(row['b'], b), r[2]) for row in rows for r in row['skip'] for a, b in [whole_lines(r[0], r[1], lines)]]
+    middles = [[x, y, what] for a, b, what in skips if (x := there(a)) is not None and (y := there(b)) is not None and y > x]
     project = {k: p[k] for k in ('title', 'fps', 'width', 'height', 'vfr', 'language', 'asr_model', 'asr_device', 'verbatim', 'genre', 'webcam',
                                  'gaming', 'gamecam', 'wishes', 'brand') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)

@@ -151,7 +151,7 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 - **faces: his face large, 1 to 3 seconds.** Look at `game/faces.jpg` first: a row per reaction (the game there, then his webcam from just
   before it to just after). Answer **every** one marked `?` with a movement (below) only when you see a real laugh, a shock or a cheer about what just
   happened in the game. Teeth while he talks, a cough, wiping his nose, looking at the chat: `"no"`. **A made-up reaction is worse than a
-  missed one**: unsure is no. The ones marked `no:` say why (another one is too close, his face would cover a line of the game's characters);
+  missed one**: unsure is no. Look where the thing itself happens, too: a move that pushes the shot, the fall or the hit out of the picture is no. The ones marked `no:` say why (another one is too close, his face would cover a line of the game's characters);
   leave them. `the game says meanwhile ...`: that line stays sharp in its place, so it is no reason for "no". Code keeps them to three a minute, 6 seconds apart, and off the fail's title for its first second.
 - **How it gets large (EK-030):** `"glide"`: the whole picture moves to his webcam in a third of a second and back (a laugh, a joke, a word to
   the viewers); `"jump"`: there in one picture and gone in one (a scream, a crash, rage); `"creep"`: slowly over 2 to 3 s, there when it happens
