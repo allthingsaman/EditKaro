@@ -122,6 +122,10 @@ def shown_pieces(timeline, only=True):
     media = shown['media']
     covers = join([it['rec_f'], it['rec_f'] + it['len_f']] for it in shown['tracks'].get('V2') or []
                   if only and hides(it, media.get(it.get('media')) or {}, W, H))
+    if only and shown.get('together'):                  # EK-029: the other recording alone in the picture
+        on = {tr: [[it['rec_f'], it['rec_f'] + it['len_f']] for it in shown['tracks'].get(tr) or [] if it.get('enabled') is not False
+                   and (tr == 'O2' or not it.get('box'))] for tr in ('O1', 'O2')}
+        covers = join([*covers, *without(on['O1'], on['O2'])])
     out = []
     for it in shown['tracks']['V1']:
         m = media.get(it.get('media')) or {}

@@ -1030,6 +1030,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     voices = {} if need else resolve_voices(pdir, timeline, quiet)   # 0.14.0: Resolve reads the originals: the cleaned voice
     from . import bgblur                                # 1.1.5: the talking clips' picture with the background blurred
     n_blur = bgblur.attach(pdir, timeline)
+    from . import sidebyside                            # EK-029: the screen closer, and what nobody should read
+    sidebyside.attach(pdir, timeline, quiet)
     blur_out = bgblur.missing(timeline) if n_blur else 0
     from .polish import routine_zooms                  # 2.1.2: without polish too, your face in the middle
     zooms = routine_zooms(pdir, timeline)

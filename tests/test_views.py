@@ -1,0 +1,439 @@
+"""EK-029, which of two recordings is seen: the screen while something happens there, the face for the rest, one steady corner,
+nothing private readable, and what he asks for stays. Made-up pictures and lines: the right answer is known."""
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+from editkaro import alongside as al
+from editkaro import screenlook as sl
+from editkaro import seen, sidebyside, storyboard
+from editkaro import twoviews as tv
+from editkaro.arrange import order_words
+from editkaro.common import ROOT, load_json, save_json
+
+FFMPEG = shutil.which('ffmpeg')
+TABLE = order_words(ROOT / 'data' / 'look_words.txt')
+W, H = 1920, 1080
+CAM = {'width': W, 'height': H}
+
+
+def screen(seconds, happens=(), ink=None):
+    """A Screen where in each (from, to, box) something small changes in every picture; a box of the whole width: a new page."""
+    n = int(seconds * sl.FPS)
+    ch = np.zeros((n, sl.ROWS, sl.COLS), bool)
+    for a, b, (x0, y0, x1, y1) in happens:
+        for k in range(int(a * sl.FPS), int(b * sl.FPS)):
+            ch[k, int(y0 * sl.ROWS):int(np.ceil(y1 * sl.ROWS)), int(x0 * sl.COLS):int(np.ceil(x1 * sl.COLS))] = True
+            if x1 - x0 < 0.9:                           # (somewhere else in the box each time, as a mouse and letters are)
+                ch[k] &= (np.indices((sl.ROWS, sl.COLS)).sum(axis=0) + k) % 4 == 0
+    rows = np.zeros((n // (2 * sl.FPS) + 1, sl.ROWS, sl.COLS), np.uint8)
+    for x0, y0, x1, y1 in ink or []:
+        rows[:, int(y0 * sl.ROWS):int(np.ceil(y1 * sl.ROWS)), int(x0 * sl.COLS):int(np.ceil(x1 * sl.COLS))] = 40
+    return sl.Screen({'ch': ch, 'ink': rows, 'keys': [0]})
+
+
+def project(pieces, kind='tutorial', shift=0.0, second=400.0, folder='C:/v', names=None, size=(W, H), beside=None):
+    """(timeline, project) with these pieces of the first recording [(second, frames)] at 30 pictures a second, both lined up."""
+    v1, f = [], 0
+    for s, n in pieces:
+        v1.append({'media': 'a', 'src_in': s, 'src_out': s + n / 30, 'rec_f': f, 'len_f': n, 'rec_in': f / 30, 'rec_range': [s, s + n / 30]})
+        f += n
+    tog = {'kind': kind, 'shift': shift, 'speed': 1.0, 'names': names,
+           'second': {'path': beside or f'{folder}/screen.mp4', 'name': 'screen.mp4', 'fps': '30/1', 'duration': second, 'width': size[0],
+                      'height': size[1], 'audio_tracks': 1}}
+    pj = {'sources': [{'path': f'{folder}/camera.mp4', 'name': 'camera.mp4'}], 'together': tog, 'fps': '30/1'}
+    tl = {'version': 1, 'fps': '30/1', 'width': size[0], 'height': size[1], 'frames': f, 'duration': f / 30, 'markers': [],
+          'media': {'a': {'path': f'{folder}/camera.mp4', 'fps': '30/1', 'duration': 400.0, 'kind': 'raw', 'width': size[0], 'height': size[1]}},
+          'tracks': {'V1': v1, 'A1': [dict(i) for i in v1], 'V2': [], 'V3': [], 'A2': [], 'A3': []}}
+    return tl, pj
+
+
+def lines(*rows):
+    """(words, units) from ("what is said", from, to): the lines of the clean cut without a transcript."""
+    words, us = [], []
+    for n, (text, a, b) in enumerate(rows, 1):
+        ws = []
+        for w in text.split():
+            ws.append(len(words))
+            words.append({'w': w, 's': a, 'e': b})
+        us.append({'n': n, 'ws': ws, 'a': a, 'b': b})
+    return words, us
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.pdir = Path(d.name) / 'p'
+        self.pdir.mkdir()
+
+    def lay(self, tl, pj, said, scr, marks=None, **answers):
+        """The views of a tutorial whose lines and screen are made up."""
+        save_json(self.pdir / 'project.json', pj)
+        if answers:
+            save_json(self.pdir / 'views.json', answers)
+        with mock.patch.object(tv, 'units', side_effect=lambda *a: said()), mock.patch.object(sl, 'load', return_value=scr), \
+                mock.patch.object(tv, 'face_of', return_value=(0.5, 0.4, 0.3)), \
+                mock.patch('editkaro.reader.line_marks', return_value=marks or {}):
+            al.lay(self.pdir, pj, tl)
+        return tl['together']['views']
+
+
+LESSON = lambda: lines(  # noqa: E731
+    ('Namaste dosto aaj hum Hanuman wali website banayenge', 0, 6),
+    ('Sabse pehle yahan login par click karo', 6, 11),
+    ('phir naam likho', 11, 16),
+    ('aur password bhi', 16, 22),
+    ('Mujhe lagta hai yeh sabse achhi website hai', 22, 30),
+    ('ab settings mein jao', 30, 36),
+    ('ho gaya', 36, 42),
+    ('Dhanyavaad milte hain agle video mein', 42, 48))
+WORK = [(6, 16, (0.1, 0.1, 0.35, 0.35)), (17, 21, (0.1, 0.5, 0.3, 0.6)), (30, 40, (0.5, 0.2, 0.8, 0.4))]
+
+
+class Tutorial(Base):
+    def test_what_is_seen_when(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        rows = self.lay(tl, pj, LESSON, screen(60, WORK))
+        fps = 30
+        self.assertEqual([(c['f0'] // fps, c['view']) for c in rows], [(0, 'first'), (6, 'corner'), (22, 'first'), (30, 'corner'), (42, 'first')])
+        self.assertEqual([c['why'] for c in rows][::2], ['the opening', 'you say what you think ("Mujhe lagta")', 'the goodbye'])
+        self.assertIn('click', rows[1]['why'])
+        self.assertEqual(rows[0]['f0'], 0)
+        self.assertEqual(rows[-1]['f1'], tl['frames'])
+
+    def test_hindi_and_english_words_too(self):
+        for text in ('यहाँ क्लिक करना है', 'now you can see here the menu', 'yaha pe dekh sakte ho'):
+            words, us = lines((text, 0, 4))
+            from editkaro.arrange import said
+            self.assertTrue(any(said(words, us[0]['ws'], TABLE, k) for k in ('show', 'point')), text)
+        words, us = lines(('har baar Ravan jeetna chahta tha lekin nahi jeeta', 0, 4))
+        self.assertFalse(any(said(words, us[0]['ws'], TABLE, k) for k in ('show', 'point', 'me')))
+
+    def test_a_joke_the_reader_marked(self):
+        """The reader's mark comes after the cut: the views laid again show the face there."""
+        tl, pj = project([(0.0, 48 * 30)])
+        calm = screen(60, [(6, 12, (0.1, 0.1, 0.3, 0.3)), (30, 40, (0.5, 0.2, 0.8, 0.4))])
+        self.lay(tl, pj, LESSON, calm)
+        before = tv.view_at(tl, 17 * 30)
+        rows = self.lay(tl, pj, LESSON, calm, marks={4: ('punchline', '')})
+        now = tv.view_at(tl, 17 * 30)
+        self.assertEqual(now['view'], 'first')
+        self.assertEqual(now['why'], 'a joke')
+        self.assertNotEqual(before.get('why'), 'a joke')
+        self.assertTrue(rows)
+
+    def test_no_view_is_shorter_than_three_seconds(self):
+        rng = np.random.default_rng(4)
+        for seed in range(6):
+            t, rows, happens = 0.0, [], []
+            while t < 170:
+                n = float(rng.uniform(0.6, 7))
+                rows.append((str(rng.choice(['click karo', 'mujhe lagta hai', 'aur phir', 'yahan dekho', 'Sita ne kaha'])), t, t + n))
+                if rng.random() < 0.4:
+                    x, y = rng.uniform(0, 0.7, 2)
+                    happens.append((t, t + n, (x, y, x + 0.2, y + 0.2)))
+                t += n
+            cuts, left = [], int(t * 30)
+            while left:
+                n = min(left, int(rng.integers(20, 300)))
+                cuts.append((sum(c[1] for c in cuts) / 30, n))
+                left -= n
+            tl, pj = project(cuts)
+            got = self.lay(tl, pj, lambda: lines(*rows), screen(t + 5, happens))
+            self.assertTrue(all(c['f1'] - c['f0'] >= tv.LEAST_S * 30 for c in got), [(c['f0'], c['f1'], c['view']) for c in got])
+            self.assertEqual([c['f1'] for c in got[:-1]], [c['f0'] for c in got[1:]])         # no gap, nothing twice
+
+    def test_the_corner_stays(self):
+        """He never jumps from corner to corner for a moment of work there; a corner that is worked in is not his."""
+        tl, pj = project([(0.0, 100 * 30)])
+        said = lambda: lines(('Namaste dosto', 0, 5), *[('click karo', 5 + 10 * k, 15 + 10 * k) for k in range(9)], ('Dhanyavaad', 95, 100))  # noqa: E731
+        low = (0.75, 0.7, 0.98, 0.95)
+        short = self.lay(tl, pj, said, screen(110, [(5, 95, (0.3, 0.1, 0.6, 0.4)), (40, 41, low)]))
+        self.assertEqual(len({c.get('corner') for c in short if c['view'] == 'corner'}), 1)
+        long = self.lay(tl, pj, said, screen(110, [(5, 95, low)]))
+        self.assertEqual({c.get('corner') for c in long if c['view'] == 'corner'}, {'bottom left'})
+
+    def test_no_corner_is_free(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        rows = self.lay(tl, pj, LESSON, screen(60, [(6, 40, (0.0, 0.0, 0.89, 1.0))], ink=[(0, 0, 1, 1)]))
+        self.assertIn('second', [c['view'] for c in rows])
+        self.assertIn('no corner is free', next(c['why'] for c in rows if c['view'] == 'second'))
+
+    def test_the_screen_was_not_recorded_there(self):
+        tl, pj = project([(0.0, 48 * 30)], shift=20.0)
+        rows = self.lay(tl, pj, LESSON, screen(60, [(0, 40, (0.1, 0.1, 0.35, 0.35))]))
+        self.assertTrue(all(c['view'] == 'first' for c in rows if c['f1'] <= 20 * 30))
+        for it in tl['tracks']['O1']:
+            self.assertGreaterEqual(it['src_in'], 0)
+
+    def test_auto_views_off(self):
+        """The way back: lined up, everything on its track, nothing chosen."""
+        tl, pj = project([(0.0, 48 * 30)])
+        from editkaro.common import settings
+        with mock.patch.object(tv, 'settings', return_value={**settings(), 'auto_views': False}):
+            rows = self.lay(tl, pj, LESSON, screen(60, WORK))
+        self.assertEqual([c['view'] for c in rows], ['first'])
+        self.assertTrue(all(it['enabled'] is False for tr in ('O1', 'OA') for it in tl['tracks'][tr]))
+        self.assertNotIn('O2', tl['tracks'])
+
+
+class OnTheTracks(Base):
+    def test_a_cut_hits_both(self):
+        """After the cut, in every view, both recordings show the same moment."""
+        tl, pj = project([(0.0, 300), (14.0, 400), (31.0, 500)], shift=-3.0)
+        self.lay(tl, pj, LESSON, screen(60, [(a + 3, b + 3, x) for a, b, x in WORK]))
+        for tr in ('O1', 'O2'):
+            self.assertEqual(sum(it['len_f'] for it in tl['tracks'][tr]), tl['frames'])
+        for f in range(5, tl['frames'], 37):
+            t = tv.raw_at(tl, f)
+            o1 = next(it for it in tl['tracks']['O1'] if it['rec_f'] <= f < it['rec_f'] + it['len_f'])
+            self.assertAlmostEqual(o1['src_in'] + (f - o1['rec_f']) / 30, t + 3.0, places=3)
+            o2 = next(it for it in tl['tracks']['O2'] if it['rec_f'] <= f < it['rec_f'] + it['len_f'])
+            self.assertAlmostEqual(o2['src_in'] + (f - o2['rec_f']) / 30, t, places=3)
+            view = tv.view_at(tl, f)['view']
+            self.assertEqual((o1['enabled'], o2['enabled']), {'first': (False, False), 'corner': (True, True), 'second': (True, False)}[view])
+
+    def test_the_corner_box(self):
+        for face in ((0.5, 0.4, 0.3), (0.2, 0.5, 0.12), (0.85, 0.3, 0.6), None):
+            for m in (CAM, {'width': 1080, 'height': 1920}, {'width': 1440, 'height': 1080}):
+                for corner in sidebyside.CORNERS:
+                    x0, y0, x1, y1 = sidebyside.seen_at(sidebyside.corner_box(face, m, W, H, corner), m, W, H)
+                    self.assertAlmostEqual(y1 - y0, sidebyside.CORNER_H, places=2)
+                    self.assertAlmostEqual((x1 - x0) * W / ((y1 - y0) * H), sidebyside.CORNER_SHAPE, delta=0.03)
+                    self.assertAlmostEqual(1 - x1 if 'right' in corner else x0, sidebyside.CORNER_IN * H / W, places=3)
+                    self.assertAlmostEqual(1 - y1 if 'bottom' in corner else y0, sidebyside.CORNER_IN, places=3)
+                for side, (a, b) in (('left', (0, 0.5)), ('right', (0.5, 1))):
+                    x0, y0, x1, y1 = sidebyside.seen_at(sidebyside.half_box(face, m, W, H, side), m, W, H)
+                    self.assertAlmostEqual(x0, a, places=3)
+                    self.assertAlmostEqual(x1, b, places=3)
+                    self.assertAlmostEqual(y1 - y0, 1.0, delta=0.01)
+
+    def test_the_blur_behind_him_only_where_he_is_seen(self):
+        """EK-022: the room is blurred only where the camera is seen: large or in the corner, not under the screen alone."""
+        tl, pj = project([(0.0, 48 * 30)])
+        self.lay(tl, pj, LESSON, screen(60, WORK), show=[{'a': 8.0, 'b': 14.0, 'view': 'second'}])
+        see = [s for _, _, spans in seen.shown_pieces(tl) for s in spans]
+        self.assertEqual(see, [[0, 240], [420, 1440]])
+
+
+class Closer(Base):
+    def test_where_he_works(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        zs = tl['together']['closer']
+        self.assertTrue(zs)
+        for z in zs:
+            self.assertTrue(1.25 <= 1 / z['w'] <= 1.61)
+            self.assertGreaterEqual(z['f1'] - z['f0'], 2 * 30)
+            self.assertEqual(tv.view_at(tl, z['f0'])['view'], 'corner')
+            self.assertTrue(z['w'] / 2 - 1e-6 <= z['x'] <= 1 - z['w'] / 2 + 1e-6 and z['w'] / 2 - 1e-6 <= z['y'] <= 1 - z['w'] / 2 + 1e-6)
+        inside = zs[0]                                  # the work of the first stretch is in the closer picture
+        self.assertLessEqual(inside['x'] - inside['w'] / 2, 0.1 + 0.03)
+        for it in tl['tracks']['O1']:                   # one smooth way: where one clip ends the next goes on
+            for z in zs:
+                if it['rec_f'] == z['f0'] and it['enabled']:
+                    self.assertIn('keys', it['closer'])
+
+    def test_not_under_him(self):
+        """What he works on in his own corner is moved away from him, or the picture stays whole."""
+        face = (0.75, 0.68, 0.98, 0.98)
+        for box in ((0.7, 0.7, 0.95, 0.9), (0.5, 0.5, 0.75, 0.75), (0.1, 0.1, 0.2, 0.2), (0.72, 0.1, 0.99, 0.5)):
+            got = tv._frame_for(box, face)
+            if not got:
+                continue
+            x, y, w = got
+            t = [(box[0] - x) / w + 0.5, (box[1] - y) / w + 0.5, (box[2] - x) / w + 0.5, (box[3] - y) / w + 0.5]
+            ix, iy = min(t[2], face[2]) - max(t[0], face[0]), min(t[3], face[3]) - max(t[1], face[1])
+            self.assertLessEqual(max(0, ix) * max(0, iy) / ((t[2] - t[0]) * (t[3] - t[1])), 0.051)
+        self.assertIsNone(tv._frame_for((0.85, 0.85, 0.99, 0.99), face))
+
+    def test_a_new_page_is_seen_whole(self):
+        got = tv.closer({'f0': 0, 'f1': 600, 'view': 'second'}, screen(20, [(1, 19, (0.2, 0.2, 0.4, 0.4)), (8, 8.4, (0, 0, 1, 1))]),
+                        [{'src_in': 0.0, 'rec_f': 0, 'len_f': 600}], 30.0, None)
+        self.assertEqual(len(got), 2)
+        self.assertLessEqual(got[0]['f1'], 9.5 * 30)
+        self.assertGreaterEqual(got[1]['f0'], 7.9 * 30)
+
+    def test_the_way_there_is_smooth(self):
+        keys = tv.path_keys([{'f0': 60, 'f1': 200, 'x': 0.4, 'y': 0.4, 'w': 0.7}, {'f0': 200, 'f1': 300, 'x': 0.6, 'y': 0.5, 'w': 0.7}],
+                            {'f0': 0, 'f1': 400}, 30.0)
+        ws = np.array([sidebyside.window(keys, f) for f in range(0, 400)])
+        self.assertLess(np.abs(np.diff(ws, axis=0)).max(), 0.035)
+        self.assertEqual(tuple(ws[30]), (0.5, 0.5, 1.0))
+        self.assertAlmostEqual(ws[120][2], 0.7)
+        self.assertTrue(((ws[:, 0] - ws[:, 2] / 2 > -1e-6) & (ws[:, 0] + ws[:, 2] / 2 < 1 + 1e-6)).all())
+
+
+class Private(Base):
+    def test_what_is_private(self):
+        box = (0.1, 0.1, 0.5, 0.14)
+        for text, kind in (('Signed in as laxman@ayodhya.example', 'email'), ('+91 98765 43210', 'phone'), ('4111 1111 1111 1111', 'card'),
+                           ('sk-live-Ab12Cd34Ef56Gh78', 'key'), ('Your OTP is 481 902', 'code'), ('API key: 9f8e7d6c5b4a', 'field'),
+                           ('a1b2c3d4e5f6a7b8c9d0e1f2', 'key')):
+            got = sl.private([(text, box)])
+            self.assertEqual([g[0] for g in got], [kind], text)
+            self.assertNotIn(text.split()[-1], got[0][1])                   # never written down whole
+        for text in ('Ramayan 1987, episode 42', 'Change password', 'Version 12.5.1', 'www.ayodhya.example/ram', 'Total 1,250.00',
+                     'Password ••••••••', '25 Dec 2026 10:45'):
+            self.assertEqual(sl.private([(text, box)]), [], text)
+        got = sl.private([('Phone', (0.1, 0.3, 0.2, 0.33)), ('Access token', (0.1, 0.5, 0.2, 0.53)), ('88h2k19s', (0.3, 0.5, 0.4, 0.53))])
+        self.assertEqual([(g[0], round(g[2][0], 1)) for g in got], [('field', 0.3)])
+
+    def test_how_long_it_stands_there(self):
+        """From the page that brought it to the page that took it away; a scroll in between: both places."""
+        scr = screen(30, [(5, 5.2, (0, 0, 1, 1)), (12, 12.2, (0, 0, 1, 1))])
+        scr.keys = [30]
+        got = sl.find(scr, lambda t: np.zeros((1080, 1920, 3), np.uint8), lambda img: [('ram@ayodhya.example', (0.1, 0.1, 0.4, 0.2))])
+        self.assertEqual(len(got), 1)
+        a, b, _ = got[0]['spots'][0]
+        self.assertAlmostEqual(a, 5.0 - sl.BEFORE_S, delta=0.25)
+        self.assertAlmostEqual(b, 12.0 + sl.BEFORE_S, delta=0.25)
+
+    def test_a_message_that_pops_up(self):
+        scr = screen(30)
+        spot = (0.72, 0.8, 0.98, 0.96)
+        for t in (10, 14):
+            scr.ch[t * sl.FPS, int(0.8 * sl.ROWS):int(np.ceil(0.96 * sl.ROWS)), int(0.72 * sl.COLS):int(np.ceil(0.98 * sl.COLS))] = True
+        scr = sl.Screen({'ch': scr.ch, 'ink': scr.ink, 'keys': [0]})
+        got = sl.messages(scr)
+        self.assertEqual(len(got), 1)
+        x0, y0, x1, y1 = got[0][2]
+        self.assertTrue(x0 <= spot[0] + 0.011 and y0 <= spot[1] and x1 >= spot[2] - 0.011 and y1 >= spot[3] - 0.02)
+        self.assertAlmostEqual(got[0][0], 10, delta=0.3)
+        self.assertGreaterEqual(got[0][1], 14)
+
+    def test_blurred_until_he_says_it_is_fine(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        (self.pdir / 'alongside').mkdir()
+        save_json(self.pdir / 'alongside' / 'private.json', {'items': [{'id': 'E1', 'kind': 'email', 'text': 'la...@ayodhya.example',
+                                                                         'spots': [[8.0, 12.0, [0.1, 0.1, 0.4, 0.2]], [24.0, 26.0, [0.1, 0.1, 0.4, 0.2]]]}]})
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        hidden = [it for it in tl['tracks']['O1'] if (it.get('closer') or {}).get('hide')]
+        self.assertEqual(sum(it['len_f'] for it in hidden), 6 * 30)          # (also where the screen is switched off: D shows it blurred)
+        self.assertEqual([(p['id'], p['f0'], p['f1'], p['blurred']) for p in tl['together']['private']], [('E1', 240, 360, True)])
+        self.assertTrue(any('blurred' in text and 'E1' in text for _, text, _ in tv.events(tl)))
+        self.lay(tl, pj, LESSON, screen(60, WORK), leave=['E1'])
+        self.assertFalse(any((it.get('closer') or {}).get('hide') for it in tl['tracks']['O1']))
+        self.assertEqual([p['blurred'] for p in tl['together']['private']], [False])
+
+    def test_nobody_can_read_it(self):
+        import cv2
+        img = np.full((1080, 1920, 3), 255, np.uint8)
+        cv2.putText(img, 'laxman@ayodhya', (200, 200), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 2)
+        got = sidebyside.shown(img, {'hide': [[1.0, 2.0, [0.09, 0.13, 0.45, 0.21]]]}, 1.5, CAM)
+        edges = lambda a: float(np.abs(np.diff(a.astype(int), axis=1)).max())  # noqa: E731
+        self.assertGreater(edges(img[140:226, 175:860]), 200)
+        self.assertLess(edges(got[140:226, 175:860]), 12)
+        self.assertTrue((sidebyside.shown(img, {'hide': [[1.0, 2.0, [0.09, 0.13, 0.45, 0.21]]]}, 3.0, CAM) == img).all())
+
+
+class HisWords(Base):
+    def test_what_he_asks_for_stays_through_a_new_cut(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        tv.tell(self.pdir, tl, tv.view_named('me', tl), 12.0, 15.0)
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        c = tv.view_at(tl, 13 * 30)
+        self.assertEqual((c['view'], c['f0'], c['f1'], c['yours']), ('first', 360, 450, True))
+        tl, pj = project([(4.0, 44 * 30)])                                   # four seconds of the start go
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        self.assertEqual((tv.view_at(tl, 9 * 30)['f0'], tv.view_at(tl, 9 * 30)['f1']), (240, 330))
+        tv.tell(self.pdir, tl, 'auto', 0.0, 44.0)
+        self.assertEqual(tv.answers(self.pdir)['show'], [])
+
+    def test_the_words(self):
+        tl = {'together': {'kind': 'podcast', 'names': ['Ram', 'Laxman']}}
+        for word, view in (('me', 'first'), ('the guest', 'second'), ('show the guest', 'second'), ('Laxman', 'second'), ('ram', 'first'),
+                           ('both', 'both'), ('auto', 'auto'), ('only-screen', 'second'), ('screen', 'screen')):
+            self.assertEqual(tv.view_named(word, tl), view, word)
+        with self.assertRaises(SystemExit):
+            tv.view_named('the sky', tl)
+
+    def test_by_beat(self):
+        """"Beat 3: keep my face": the storyboard's beat, by its own times."""
+        tl, pj = project([(0.0, 48 * 30)])
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        d = self.pdir / 'storyboard'
+        d.mkdir()
+        save_json(d / 'beats.json', {'beats': [{'n': 1, 't': 0.0, 'end': 6.0}, {'n': 2, 't': 6.0, 'end': 7.0}]})
+        self.assertEqual(tv.beat_span(self.pdir, tl, 2), (6.0, 8.0))         # (never shorter than two seconds)
+        with self.assertRaises(SystemExit):
+            tv.beat_span(self.pdir, tl, 9)
+
+    def test_every_beat_says_its_view(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        self.lay(tl, pj, LESSON, screen(60, WORK))
+        got = tv.with_views([{'t': 2.0, 'end': 9.0, 'what': ['Text T1'], 'ids': ['T1']}, {'t': 9.0, 'end': 20.0, 'what': ['x'], 'ids': []}], tl)
+        self.assertEqual(got[0]['view'], 'your face, full screen')
+        self.assertTrue(got[1]['what'][0].startswith('The view: your screen, you small in the corner (bottom'))
+        self.assertNotEqual(storyboard.sig(tl), storyboard.sig({**tl, 'together': {**tl['together'], 'views': []}}))
+        self.assertEqual(tv.on_screen(tl, 30)[0], ['his face, full screen'])
+        self.assertIsNone(tv.on_screen({'tracks': {}}, 30))
+
+
+@unittest.skipUnless(FFMPEG, 'ffmpeg is not installed')
+class ThePicture(Base):
+    """A small camera (red, its middle green) and a small screen (blue, a white place at the top left), drawn for real."""
+
+    def make(self, name, vf):
+        f = self.pdir / name
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'{vf}', '-t', '60', '-r', '30', '-c:v', 'libx264', '-preset', 'ultrafast',
+                        '-crf', '12', '-pix_fmt', 'yuv420p', str(f)], check=True)
+        return f
+
+    def test_saved_as_it_was_planned(self):
+        cam = self.make('camera.mp4', 'color=red:s=320x180:r=30,drawbox=130:40:60:80:lime:fill')
+        scr = self.make('screen.mp4', 'color=blue:s=320x180:r=30,drawbox=32:18:64:18:white:fill')
+        tl, pj = project([(0.0, 200), (8.0, 900)], folder=str(self.pdir).replace('\\', '/'), size=(320, 180), second=60.0)
+        (self.pdir / 'alongside').mkdir()
+        save_json(self.pdir / 'alongside' / 'private.json', {'items': [{'id': 'E1', 'kind': 'email', 'text': 'x', 'spots': [[14.0, 18.0, [0.05, 0.05, 0.5, 0.35]]]}]})
+        rows = self.lay(tl, pj, LESSON, screen(60, WORK))
+        self.assertIn('corner', {c['view'] for c in rows})
+        self.assertTrue(tl['together']['closer'])
+        with mock.patch.dict('os.environ', EDITKARO_CARD='off'):
+            self.assertGreater(sidebyside.attach(self.pdir, tl), 0)
+            work = self.pdir / 'w'
+            work.mkdir()
+            files = sidebyside.parts(self.pdir, tl, 320, 180, ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12'], work, [False, False], 1.0)
+        (work / 'l.txt').write_text(''.join(f"file '{f.name}'\n" for f in files), encoding='utf-8')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(work / 'l.txt'), '-c', 'copy', str(work / 'all.mp4')], check=True)
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(work / 'all.mp4'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+        got = np.frombuffer(r.stdout, np.uint8).reshape(-1, 180, 320, 3)
+        self.assertEqual(len(got), tl['frames'])
+        for f in range(4, tl['frames'], 29):
+            c, img = tv.view_at(tl, f), got[f].astype(int)
+            still = np.array(sidebyside.still(tl, f, f / 30, 320, 180, lambda: _pic(cam, 1.0), lambda m, s, w: _pic(m['path'], s))).astype(int)
+            self.assertLess(np.abs(img - still).mean(), 9, (f, c['view']))    # the storyboard shows what is saved
+            corner = img[150, 290]
+            if c['view'] == 'first':
+                self.assertGreater(img[90, 160][1], 200)
+                self.assertGreater(corner[0], 200)
+            elif c['view'] == 'corner' and c['corner'] == 'bottom right':
+                self.assertGreater(max(corner[0], corner[1]), 150)
+                self.assertGreater(img[90, 160][2], 150)
+        e = tl['together']['private'][0]
+        f = (e['f0'] + e['f1']) // 2                                         # the white place is no longer a clear box there
+        self.assertLess(got[f][:90, :170].astype(int).min(axis=2).max(), 190)
+
+    def test_blurred_or_not_made(self):
+        """A private place that cannot be blurred stops the export: it is never shown."""
+        tl, pj = project([(0.0, 300)], folder=str(self.pdir).replace('\\', '/'), size=(320, 180), second=60.0)
+        (self.pdir / 'screen.mp4').write_bytes(b'no video')
+        tl['media']['o1'] = {'path': str(self.pdir / 'screen.mp4'), 'width': 320, 'height': 180, 'fps': '30/1'}
+        tl['tracks']['O1'] = [{'media': 'o1', 'src_in': 0.0, 'rec_in': 0.0, 'rec_f': 0, 'len_f': 60, 'closer': {'hide': [[0, 2, [0, 0, 1, 1]]]}}]
+        with mock.patch.dict('os.environ', EDITKARO_CARD='off'), self.assertRaises(SystemExit):
+            sidebyside.attach(self.pdir, tl)
+
+
+def _pic(path, s):
+    return storyboard._grab(path, s, 320)
+
+
+if __name__ == '__main__':
+    unittest.main()

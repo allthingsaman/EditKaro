@@ -564,6 +564,10 @@ JOBS = {
                'setting': 'video_gpu'},
     'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'proof-page': {'name': 'the moving page of a proof card', 'in': 'proof, capture', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'screen': {'name': 'your screen recording looked at', 'in': 'pair', 'read': True, 'setting': 'video_gpu'},
+    'screen-closer': {'name': 'your screen closer, or with something blurred', 'in': 'views, export, render', 'read': True, 'write': 'h264_nvenc',
+                      'setting': 'video_gpu'},
+    'second-even': {'name': 'an even copy of the second recording', 'in': 'pair', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 

@@ -61,7 +61,8 @@ for _step, _kinds in (
                   'clip_swapped clip_moved source_wanted low_quality'),
         ('polish', 'random_zoom zoom_removed zoom_changed sound_changed sound_too_much too_many_sounds music_too_loud '
                    'text_changed text_over_face text_cut_off title_without_clip effect_idea nothing_new pacing_slow '
-                   'opening_changed caption_wrong slow_start hook_spoils made_up_reaction missed_reaction')):
+                   'opening_changed caption_wrong slow_start hook_spoils made_up_reaction missed_reaction '
+                   'private_seen wrong_view covers_work')):
     for _k in _kinds.split():
         KIND_STEP[_k] = _step
 SECTION_OF = {'cut': 'Clean cut', 'polish': 'Polish'}          # the others go under 'B-roll and GIFs'

@@ -683,7 +683,8 @@ def lay(pdir, project, timeline, quiet=True):
     timeline['tracks']['O1'] = [{**it, 'enabled': False} for it in twins(timeline, tog)]
     if tog['second'].get('audio_tracks'):
         timeline['tracks']['OA'] = [{**it, 'enabled': False} for it in twins(timeline, tog)]
-    return timeline
+    from .twoviews import lay as views
+    return views(pdir, project, timeline, quiet)
 
 
 def names_of(tog):
@@ -772,6 +773,10 @@ def hand_from(pj):
 
 
 def go_on(pdir, a, listen):
+    tog = together(pdir)
+    if tog and tog['kind'] == 'tutorial':
+        from . import screenlook
+        screenlook.run(pdir, tog['second'])
     if listen and not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)

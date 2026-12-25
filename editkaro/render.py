@@ -307,6 +307,10 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         if zooms is not None:
             timeline['zooms'] = zooms
     from .bgblur import attach, source_of
+    from . import alongside, sidebyside
+    two = bool(alongside.on(timeline))                  # EK-029: two recordings at once
+    if two:
+        sidebyside.attach(pdir, timeline, quiet)
     blurred = attach(pdir, timeline)                    # 1.2.0: the background blur shows in a saved video too
     W, H = timeline['width'], timeline['height']
     if size and H > size:
@@ -328,7 +332,16 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     zooms = zoom_flags(items, zoom_on and not polished)
     parts, done, last_print = [], 0, time.time()
     k = 0
-    for n, ch in enumerate(chunks(items, timeline)):
+
+    def tell(done):
+        nonlocal last_print
+        if not quiet and time.time() - last_print > 15:
+            print(f'   picture {done / max(1, timeline["frames"]):5.0%}  ({fmt_ts(done / float(tl_fps))} / {fmt_ts(duration)})',
+                  flush=True)
+            last_print = time.time()
+    if two:
+        parts = sidebyside.parts(pdir, timeline, W, H, enc_args, work, zooms, scale, tell)
+    for n, ch in enumerate(chunks(items, timeline)) if not two else ():
         src, at = source_of(timeline['media'][ch[0]['media']], ch[0]['src_in'], ch[-1]['src_out'])
         out = work / f'v{n:04d}.mp4'
         video_chunk(src, ch, zooms[k:k + len(ch)], tl_fps, W, H, scale, enc_args, out,
@@ -336,10 +349,7 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
         k += len(ch)
         parts.append(out)
         done += sum(it['len_f'] for it in ch)
-        if not quiet and time.time() - last_print > 15:
-            print(f'   picture {done / max(1, timeline["frames"]):5.0%}  ({fmt_ts(done / float(tl_fps))} / {fmt_ts(duration)})',
-                  flush=True)
-            last_print = time.time()
+        tell(done)
     lst = work / 'list.txt'
     lst.write_text(''.join(f"file '{p.name}'\n" for p in parts), encoding='utf-8')
     video = work / 'video.mp4'

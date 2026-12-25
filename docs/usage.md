@@ -157,6 +157,34 @@ one, and the other one is lower meanwhile. `--sound` changes it.
 **In DaVinci Resolve** your camera is on V1, the second recording on V2 right above it, everything else higher. What isn't shown is there
 too, switched off: select the clip and press **D** to show it. The second recording's own sound is on A2, switched off.
 
+### views: which of the two is seen (EK-029)
+
+```
+python run.py views <project>                       what is seen when, and why
+python run.py views <project> --beat 4 guest        that beat of the storyboard: me, screen, only-screen, guest, both, whole, auto
+python run.py views <project> --show "1:20-1:40=me" the same by the times of the edit
+python run.py views <project> --corner "top left"   you always in this corner ("auto": the freest one)
+python run.py views <project> --size 0.35           you larger in the corner (a share of the picture's height)
+python run.py views <project> --leave E2            something found on your screen stays readable (--blur E2: blurred again)
+python run.py views <project> --hide "1:20-1:30=0.6,0.1,0.3,0.1"   blur a place yourself: from the left, from the top, wide, high
+python run.py views <project> --auto                forget everything you said here
+```
+
+You don't need the command: say it to Claude ("Beat 4: show my face", "keep me in the top left corner", "leave E2 visible").
+
+**A tutorial.** Your screen is seen while something happens there or you point at it ("yahan click karo", "as you can see"), with you
+small in a corner. Your face is large in the opening, for a joke, an opinion, the goodbye, and while you talk and nothing happens on the
+screen. A view stays at least about three seconds. The corner is the one your screen needs least, and it stays the same; when no corner is
+free, the screen is shown alone. While you work in one part of the screen the picture goes closer there (125 to 160 %), slowly in and out.
+
+**What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
+screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
+file of its own, so the text isn't in it). The storyboard lists each one (E1, E2 ...): "leave E2 visible" when it is fine. EditKaro writes
+down only the first letters. Look yourself too: it reads the screen where a page changed, and a word it can't read is not found.
+
+What you say is kept in `views.json` by the moment of your recording, so it stays through a new cut. Settings `"auto_views": false`: no view
+is chosen (your camera is shown, the screen waits on its track); a blur stays a blur.
+
 A screen recording with pictures at uneven times (many screen recorders do that) is copied once with an even beat, because DaVinci Resolve
 drifts on such files.
 

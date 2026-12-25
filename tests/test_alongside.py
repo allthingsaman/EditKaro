@@ -148,7 +148,7 @@ def timeline(pieces, fps='30/1', together=None, second=100.0):
     tog = {'kind': 'tutorial', 'shift': 3.0, 'speed': 1.0, 'second': {
         'path': 'C:/v/screen.mp4', 'name': 'screen.mp4', 'fps': '60/1', 'duration': second, 'width': 2560, 'height': 1440,
         'audio_tracks': 1}, **(together or {})}
-    return al.lay(None, {'sources': [{'path': 'C:/v/camera.mp4'}], 'together': tog}, tl), tog
+    return al.lay(Path('C:/no/project'), {'sources': [{'path': 'C:/v/camera.mp4'}], 'together': tog}, tl), tog
 
 
 class CutTogether(unittest.TestCase):

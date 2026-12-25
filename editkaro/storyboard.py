@@ -331,7 +331,7 @@ def pick(pdir, d_id, o_id):
 def sig(timeline):
     """What the storyboard shows: the polish fingerprint (cut, B-roll, zooms, text, sound) and the cold open."""
     from .polish import polish_sig
-    extra = json.dumps({'co': timeline.get('cold_open'), 'mk': [(m.get('id'), m.get('frame')) for m in timeline['markers']
+    extra = json.dumps({**({'two': timeline['together']} if timeline.get('together') else {}), 'co': timeline.get('cold_open'), 'mk': [(m.get('id'), m.get('frame')) for m in timeline['markers']
                                                                if m.get('by') == 'broll']}, sort_keys=True)
     return hashlib.md5((polish_sig(timeline) + extra).encode()).hexdigest()[:16]
 
@@ -380,6 +380,8 @@ def events(pdir, timeline):
     from . import gameviews, proof                      # EK-028: the views of a gaming video, in rows of their own
     gaming = gameviews.on(timeline)
     out += gameviews.events(pdir, timeline) if gaming else []
+    from . import twoviews                              # EK-029: which of two recordings is seen
+    out += twoviews.events(timeline)
     for it in gameviews.broll_tracks(timeline).get('V2') or []:
         said = proof.beat_words(pdir, it, plan_items.get(it.get('plan')))
         if said:                                        # EK-025: a proof card, or the page that proves a fact
@@ -509,8 +511,8 @@ def beats(pdir, timeline):
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
                            if (x is r) or (b['t'] - 0.05 <= x[2] < nxt - 0.05)]
-    from .gameviews import with_views
-    return with_views(out, timeline)
+    from . import gameviews, twoviews
+    return twoviews.with_views(gameviews.with_views(out, timeline), timeline)
 
 
 # ---------------------------------------------------------------- the stills (Pillow: no render)
@@ -580,6 +582,13 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
             y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
             img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
         return img
+    if timeline.get('together'):                        # EK-029: the picture two recordings make together
+        from . import sidebyside
+        from .bgblur import source_of
+        alone = of_you
+
+        def of_you():
+            return sidebyside.still(timeline, f, t, W, H, alone, lambda m, s, w: _grab(*source_of(m, s), w, int(m.get('height') or 0)))
     look = None
     if front:                                           # the teaser look: the opening in black and white, its label
         from .teaser import black_and_white, grey, look_of

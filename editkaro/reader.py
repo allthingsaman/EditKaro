@@ -407,6 +407,8 @@ def make(pdir, quiet=False):
     head += [proof.reader_line(pdir)] if proof.reader_line(pdir) else []
     from . import arrange                                # EK-021: he asked for his video by topic: the reader names them
     story = arrange.asked(pdir) and not arrange.arranged(pdir)
+    from . import twoviews                               # EK-029
+    head += twoviews.reader_lines(timeline)
     if gaming:
         from .gaming import reader_lines
         head += reader_lines(pdir, timeline)

@@ -1,0 +1,170 @@
+# Two recordings at once (EK-029): the words that say which of the two should be seen. Hindi, Hinglish and English.
+# One phrase a line: "<kind>: <phrase>". `#` starts a comment. Spelling: "yahan", "yaha", "yahaan" count as one.
+#   show:  the screen is talked about: it is shown for the whole line
+#   point: points at something: the screen, when something happens there at that moment too
+#   me:    an opinion or a feeling: the face
+#   yes:   a podcast: only a sign of listening; the camera stays with whoever talks
+
+show: click
+show: right click
+show: double click
+show: button
+show: scroll
+show: select karo
+show: select kar
+show: type karo
+show: type kar
+show: enter dabao
+show: enter press
+show: drag
+show: copy paste
+show: menu
+show: dropdown
+show: checkbox
+show: tab open
+show: tab khol
+show: open karo
+show: open kar lo
+show: settings mein
+show: settings me
+show: setting mein
+show: screen par
+show: screen pe
+show: screen mein
+show: screen dekho
+show: on the screen
+show: on my screen
+show: on this page
+show: is page par
+show: is page pe
+show: as you can see
+show: you can see here
+show: dekh sakte ho
+show: dekh sakte hain
+show: dekh sakte hai
+show: dikh raha hai
+show: dikh rahi hai
+show: dikh rahe hain
+show: press this
+show: press the
+show: let me show you
+show: dikhata hoon
+show: dikhati hoon
+show: dikhata hun
+show: dikhati hun
+show: main dikhata
+show: aapko dikhata
+show: क्लिक
+show: बटन
+show: स्क्रॉल
+show: सेलेक्ट
+show: टाइप करो
+show: टाइप करना
+show: ओपन करो
+show: खोलो
+show: मेनू
+show: स्क्रीन पर
+show: स्क्रीन पे
+show: स्क्रीन देखो
+show: देख सकते
+show: दिख रहा
+show: दिख रही
+show: दिखाता हूँ
+show: दिखाती हूँ
+show: सेटिंग में
+show: सेटिंग्स में
+
+point: yahan
+point: yahan par
+point: yahan pe
+point: yahin
+point: idhar
+point: dekho
+point: dekhiye
+point: dekhna
+point: ye wala
+point: yeh wala
+point: is wale
+point: upar
+point: neeche
+point: left side
+point: right side
+point: here
+point: this one
+point: look at
+point: look here
+point: over here
+point: watch this
+point: यहाँ
+point: यहीं
+point: इधर
+point: देखो
+point: देखिए
+point: देखना
+point: ये वाला
+point: यह वाला
+point: ऊपर
+point: नीचे
+
+me: mujhe lagta
+me: mujhe lagti
+me: mere hisab se
+me: mere hisaab se
+me: meri raay
+me: sach bataun
+me: sach bolun
+me: sach kahun
+me: honestly
+me: i think
+me: i feel
+me: in my opinion
+me: personally
+me: mera favourite
+me: mera favorite
+me: मुझे लगता
+me: मेरे हिसाब से
+me: मेरी राय
+me: सच बताऊँ
+me: सच कहूँ
+
+yes: haan
+yes: haanji
+yes: haan ji
+yes: ji
+yes: ji haan
+yes: hmm
+yes: hm
+yes: mhm
+yes: achha
+yes: acha
+yes: ok
+yes: okay
+yes: right
+yes: sahi
+yes: sahi hai
+yes: sahi baat
+yes: bilkul
+yes: yes
+yes: yeah
+yes: yep
+yes: yup
+yes: true
+yes: exactly
+yes: sure
+yes: wow
+yes: oh
+yes: i see
+yes: uh huh
+yes: haan haan
+yes: haan bilkul
+yes: हाँ
+yes: हाँ जी
+yes: जी
+yes: जी हाँ
+yes: हम्म
+yes: अच्छा
+yes: ठीक है
+yes: सही
+yes: सही है
+yes: बिल्कुल
+yes: ओके
