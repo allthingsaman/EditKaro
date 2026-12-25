@@ -184,7 +184,7 @@ def _pictures(path, t, n, W, H, fps):
 def _tags(path):
     """The colour names written in the recording, for the clip made from it (without them a player could show another shade)."""
     r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space,color_primaries,color_transfer',
-                        '-of', 'json', str(path)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                        '-of', 'json', str(path)], capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL)
     got = ((json.loads(r.stdout or '{}').get('streams') or [{}])[0]) if r.returncode == 0 else {}
     return [x for flag, k in (('-colorspace', 'color_space'), ('-color_primaries', 'color_primaries'), ('-color_trc', 'color_transfer'))
             if got.get(k) and got[k] not in ('unknown', 'reserved', 'gbr') for x in (flag, got[k])]
