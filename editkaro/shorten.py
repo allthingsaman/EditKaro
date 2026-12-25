@@ -395,7 +395,7 @@ def after_move(pdir, good, line_map):
         save_json(Path(pdir) / 'project.json', project)
     v = whole(pdir)
     input_file(pdir, v, doc['target'])
-    save_json(path_of(pdir), {**doc, **({'sig': sig(v, reading, doc['target'])} if good else {})})
+    save_json(path_of(pdir), {**doc, **({'sig': sig(v, reading, doc['target']), 'before_yes': before_yes(pdir, v, reading)} if good else {})})
 
 
 # ---------------------------------------------------------------- the rules: what is never offered, what goes together
@@ -535,6 +535,14 @@ def sig(v, reading, target):
     return hashlib.md5(json.dumps([body, reading, target], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
 
 
+def before_yes(pdir, v, reading):
+    """What else the list hangs on until his yes: the reader's jokes, the lines that stay, the teaser's length. (After it only the lines, the
+    reading and the length count: "bring 5 back" is about the list he said yes to.)"""
+    from .reader import line_marks
+    marks = sorted((n, m[0]) for n, m in line_marks(pdir).items() if m[0] in ('setup', 'punchline'))
+    return hashlib.md5(json.dumps([marks, sorted(never(pdir, v, reading)), round(v['now'])]).encode()).hexdigest()[:12]
+
+
 def _mend(problems):
     for p in problems:
         print(f'PROBLEM {p}')
@@ -566,7 +574,7 @@ def make(pdir, v, reading, target, kept=(), taken=()):
         r.update(n=n, take=r in chosen, picked=r in chosen)     # picked: what code ticked, before he changed it
     return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(v, reading, target), 'target': target,
             'says': str(reading.get('short_version') or '').strip(), 'limit': length > goal, 'kept_by_him': list(kept),
-            'taken_by_him': list(taken),
+            'taken_by_him': list(taken), 'before_yes': before_yes(pdir, v, reading),
             'rows': chosen + costs + rest, 'notes': notes}
 
 
@@ -1151,7 +1159,7 @@ def offer(pdir, quiet=False):
     problems = check_reading(reading, v)
     if problems:
         _mend(problems)
-    if old and old.get('sig') == sig(v, reading, target):
+    if old and old.get('sig') == sig(v, reading, target) and (shortened(pdir) or old.get('before_yes') == before_yes(pdir, v, reading)):
         doc = old
     else:
         if old and old.get('rows') and not quiet:

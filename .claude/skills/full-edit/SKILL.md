@@ -63,6 +63,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "no black and white in the hook" / "make the hook black and white with COMING UP" | `"look": {"style": "none"}` / `{"style": "bw", "label": "COMING UP"}` on the plan's `opening` (EK-019: a video over 10 minutes gets it by itself, and the plan says so; settings `"teaser_look": "none"` for every video) |
 | "put it in story order" / "arrange it by topic" / "put the later parts where they belong" (EK-021; never by yourself) | project.json `"arrange": true` before `read`; step 2b. "Use the recorded order": `arrange <project> --undo` |
+| "make it 10 minutes" / "keep it under 8" / "10 minute mein" (EK-027; only a length for the finished video, in his own message; never by yourself) | after the clean cut: `python run.py shorten <project> --to 10`; step 2c. "The full length after all": `shorten <project> --no`, after his yes `--undo` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45): only when he says so; there is no share to keep to by itself (EK-019) |
 | "small pictures beside me" / "Beat 7: small, in the corner" | `"asked": true` with `"layout": "corner"` on those places in plan.json (`"asked": true` on a `pip` in polish.json); for every video: settings `"corner_pictures": true` |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
@@ -116,6 +117,28 @@ use it as the plan's `opening`. Run the command again after a change (it checks)
 yes: `brief --approve`, then **`python run.py arrange <project> --approve --note "<his words>"`** (every decision goes along, the cut
 is made again, line numbers change; brief.json and reader.json are renumbered), then go on with step 3's last lines. He says yes to
 the plan but not to the order: leave it out. A `LOOK` line: a thought now said twice close together: decide it in cut.json.
+
+## 2c. "Make it 10 minutes" (EK-027): only when he asked for a length
+Together with step 2 (its helper can run beside the reader's; after `read --check` run `shorten` again, so it knows the jokes):
+```
+python run.py shorten <project> --to 10    # says how long it is now; writes read/shorten-input.txt (text only)
+```
+Start one **`editkaro-video-reader`** helper ("Length only. Input: output/<project>/read/shorten-input.txt"), then
+`python run.py shorten <project>`: a `PROBLEM` is mended in read/shorten.json (by you). It prints his list, then lines for you:
+- **Read every join it prints** (the words before || the words after). Does the talk go on? A hole, a "but" with nothing before it, a
+  "second" without a first (`CHECK`): change that stretch's edges in read/shorten.json, or `--keep` that number, and run it again.
+- **Would you, as an editor, let this go?** A line he was proud of, the best joke, a wish of his: put it under `must_stay`.
+- "11:30 is the honest limit": say it as it is. Never talk him into losing a real point.
+
+The plan message shows the list by itself (`brief --check`). Or the page with a tick box a row, in the background:
+`python run.py shorten <project> --open`; it ends when he presses a button. **His answer:** "keep 2 and 5" -> `--approve --keep 2,5`;
+"take 12 too" -> `--approve --take 12`; "yes" -> `python run.py shorten <project> --approve --note "<his words>"`. No answer about the
+list, only about the plan: ask once; nothing goes without his yes (`broll` waits for it). When he also asked for story order: `brief
+--approve`, then `shorten --approve`, then `arrange --approve`.
+After it everything goes on with the short version. The full one stays: a second timeline in Resolve ("full version - only the
+mistakes out"), without B-roll. "Polish the full one too": `python run.py shorten <project> --full` makes a second project; tell him
+first what it costs (it prints it): the clips for the extra minutes, then polish, the critic and the storyboard once more.
+"Bring 5 back" later: `shorten <project> --approve --keep 5`, then `broll --check`, `--place` and `polish --build`.
 
 ## 3. The plan, and his yes (before anything expensive)
 Read `read/reader.json` (small), his wishes, `CLAUDE.local.md`, and `data/editing-playbook.md`: "Opening, middle,

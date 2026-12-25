@@ -81,6 +81,13 @@ that says "as I said before" or "one more thing" where it no longer fits: take t
 again by itself; line numbers change; a `LOOK` line names a thought now said twice close together). "Recorded order": `arrange
 <project> --undo`. A passage recorded again to replace an old one is still `move`, before the takes are decided.
 
+**"Make it 10 minutes" (EK-027): only when he asks for a length.** After the clean cut (step 4's `cut`), before `export`:
+`python3 run.py shorten <project> --to 10`, one `editkaro-video-reader` helper with the text it names ("Length only. Input: ..."), then
+`python3 run.py shorten <project>`. Read every join it prints for you, mend `PROBLEM`s in read/shorten.json, then show him the list as it
+is: what could go, the least important first, with the time in his recording and the length after it. His yes: `shorten <project>
+--approve --note "<his words>"` ("keep 2 and 5": with `--keep 2,5`; "take 9 too": `--take 9`). Nothing is cut before it. The full version
+stays (a second timeline in Resolve); back: `--undo`. "11:30 is the honest limit" is said as it is. More: the full-edit skill, step 2c.
+
 **The same thought in other words (EK-019, the owner: "sometimes the similar word doesn't repeat, I completely change the
 whole sentence").** `takes` compares words; for these it ends with "to read once ...: takes-meaning/read-01.txt". After any
 `move`, once per video:

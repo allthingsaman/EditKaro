@@ -102,6 +102,11 @@ They are big: Claude tells you the size and your free space and asks first:
   Say **"put it in story order"** with your request. The plan then shows, in a few lines, which topic plays when and which later
   thoughts join it, and can open with 3 to 6 short lines like a trailer. After your yes the video plays in that order, with every
   line you kept. **"Use the recorded order"** puts it back. Nobody asked? Then your order is never touched.
+- **"Make it 10 minutes"** (only when you ask): say the length with your request. With the plan you get a list of what could go, the least
+  important first: "The popcorn and the parking, 7:40 in your 22:10 video, not about the film, then it is 12:50". Say **"yes"**, or
+  **"keep 2 and 5"**, or tick the boxes on a page. Nothing leaves before that. If the length would cost you a real point, it says so:
+  "11:30 is the honest limit". The full version stays too, as a second timeline in Resolve; "polish the full one too" is possible and
+  takes extra time. **"The full length after all"** puts everything back.
 - **Your hands and face** (1.6.0): while it looks at you, code also watches your hands and face, 10 times a second:
   a heart you make with both hands (even a quick one), fists crossed on your chest, a thumbs up, a hand resting on your
   heart, a hand on your face, a laugh, a big smile. The plan offers an effect where you made a heart or put a hand on

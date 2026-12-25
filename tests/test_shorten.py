@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -68,7 +69,25 @@ def setUpModule():                                       # no video files here: 
     unittest.addModuleCleanup(p.stop)
 
 
+MADE = {}
+
+
 def make_project(d, reading=READING, target=None):
+    """The clean cut of the made-up review (built once, then copied)."""
+    if 'dir' not in MADE:
+        MADE['dir'] = tempfile.TemporaryDirectory()
+        unittest.addModuleCleanup(lambda: MADE.pop('dir').cleanup())
+        build_project(MADE['dir'].name)
+    pdir = Path(d) / 'ramayan'
+    shutil.copytree(Path(MADE['dir'].name) / 'ramayan', pdir)
+    if target:
+        save(pdir, 'project.json', {**load(pdir, 'project.json'), 'target_minutes': target})
+    if reading:
+        save(pdir, 'read/shorten.json', reading)
+    return pdir
+
+
+def build_project(d):
     pdir = Path(d) / 'ramayan'
     (pdir / 'transcript').mkdir(parents=True)
     src = {'width': 1280, 'height': 720, 'fps': '25/1', 'vfr': False, 'audio_tracks': 1}
@@ -83,8 +102,6 @@ def make_project(d, reading=READING, target=None):
         t = round(np.ceil(t) + 1.0, 3)
         sources.append({**src, 'path': str(Path(d) / f'{"AB"[k]}.mp4'), 'name': f'{"AB"[k]}.mp4', 'duration': t - start, 'offset': start})
     project = {'name': 'ramayan', 'title': 'ramayan', 'duration': t, 'fps': '25/1', 'width': 1280, 'height': 720, 'sources': sources}
-    if target:
-        project['target_minutes'] = target
     save(pdir, 'project.json', project)
     write_transcript(pdir, words, project)
     x = np.zeros(int(t * SR), np.int16)
@@ -97,9 +114,6 @@ def make_project(d, reading=READING, target=None):
                                           for g in load(pdir, 'takes.json')['groups']], 'extra_removals': [], 'keep_pauses': [], 'notes': ''})
     quiet(cutlib.run, pdir)
     save(pdir, 'read/reader.json', READER)
-    if reading:
-        save(pdir, 'read/shorten.json', reading)
-    return pdir
 
 
 def kept_lines(pdir, name='timeline.json'):
@@ -362,6 +376,18 @@ class ShortenHisAnswer(Base):
         self.assertEqual(kept_lines(pdir), list(range(1, 18)))
         run(pdir, '--approve')                            # (now it is the one that was shown)
         self.assertLess(len(kept_lines(pdir)), 17)
+
+    def test_the_jokes_and_the_opening_found_later_count(self):
+        """The length is read beside the reader: its jokes, and the plan's opening, come after the first list."""
+        pdir = make_project(self.d, target='0:30')
+        save(pdir, 'read/reader.json', {**READER, 'lines': []})
+        run(pdir)
+        self.assertTrue(self.rows(pdir)['Waking Kumbhakaran']['take'])
+        save(pdir, 'read/reader.json', READER)
+        self.assertIn('the list changed since he saw it', self.stops(pdir, '--approve'))
+        self.assertFalse(self.rows(pdir)['Waking Kumbhakaran']['take'])
+        save(pdir, 'brief.json', {'understood': 'x', 'opening': {'kind': 'cold_open', 'from': 'L15', 'to': 'L15', 'what': 'the palace'}})
+        self.assertRegex(self.stops(pdir), r"The palace of gold.*L15 can't go \(the teaser plays it\)")
 
     def test_a_later_change_reaches_the_full_version_too(self):
         pdir = make_project(self.d, target='0:50')
