@@ -1727,7 +1727,7 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   new official video fitted a place, but its page said "not available in your country": it is noted and never offered again. For a
   character with only other channels' copies, TMDB's list had only interviews; one search on YouTube brought the studio's own video of
   him, 2.6 MB, and it stood on the judge's sheet beside the library's three.
-- **Which new videos are worth fetching?** Of 12 new official videos of the newest film 11 were adverts ("Stronger and better together.").
+- **Which new videos are worth fetching?** Of 12 new official videos of the newest film 11 were adverts: a slogan and writing.
   One word shared with a place is not enough for a title that says nothing else; a character's name is.
 
 ## A thought said again in other words (2026-12-24, EK-019 phase 2)

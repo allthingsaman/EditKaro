@@ -340,7 +340,7 @@ def usable(v):
 # ---------------------------------------------------------------- does a new video belong to a place?
 
 def names_him(title, name):
-    """The title names this person or character: "Unleashing the Red Hulk", "the wrath of Ravan" too (names_it's rule about
+    """The title names this person or character: "Unleashing the Jatayu", "the wrath of Ravan" too (names_it's rule about
     "the" and "of" is for the names of films: "The War of the Roses" is not "The Roses")."""
     from .assets import names_it
     return names_it(title, name) or names_it(re.sub(r'\b(?:the|of)\b', ' ', str(title or ''), flags=re.I), name)
@@ -350,7 +350,7 @@ def fits(item, v, title, new=False):
     """How well a new official video of a place's own title fits the place: 0 not at all; it names the character or the actor
     ("The Rage of Ravan": one telling word of the name will do, the film is known), or shares a telling word with what the
     place asks for; a new trailer or teaser of a title that is not old fits a little. A title that is only a slogan
-    ("Stronger together") is an advert full of writing: one word shared is not enough."""
+    ("Leaps of joy") is an advert full of writing: one word shared is not enough."""
     from . import searchsteps as ss
     from .broll import who_of
     from .libraryfirst import TITLE_KINDS, TITLE_NOISE, _tokens
