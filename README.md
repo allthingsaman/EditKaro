@@ -237,6 +237,19 @@ Then:
 3. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
    export, posting and the clean-up, step by step.
 
+### 💾 How big it is, and what computer it needs
+| | Minimum (works, but slow) | Recommended |
+|---|---|---|
+| **EditKaro on your disk** | about 4.5 GB (no NVIDIA card) | about 8 GB (with an NVIDIA card) |
+| **Free space** | 20 GB, plus your videos | 100 GB |
+| **Graphics card** | none for EditKaro; DaVinci Resolve wants one with 2 GB | NVIDIA with 4 GB or more |
+| **Memory** | 8 GB (16 GB with DaVinci Resolve) | 16 GB |
+| **System** | Windows 10, macOS 13 (Apple Silicon) or 64-bit Linux | Windows 11, macOS 14 or a current Linux |
+
+EditKaro's own files are only 50 MB. The rest is what works on your computer: the models that write down what you say (3.2 GB),
+NVIDIA's files for them (1.9 GB), the other AI models (0.8 GB), and the video, graphics and Python tools (about 2 GB). On top come
+DaVinci Resolve (about 5 GB) and 2-3 GB for each full edit. Every number: [docs/requirements.md](docs/requirements.md).
+
 ### 🔑 When YouTube asks you to sign in
 EditKaro looks for B-roll on YouTube, and most videos need no login. Now and then YouTube wants proof that you are a
 person ("Sign in to confirm you're not a bot"). Then EditKaro needs your YouTube login, saved as a small file.

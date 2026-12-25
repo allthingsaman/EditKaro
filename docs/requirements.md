@@ -6,6 +6,8 @@ goes depends on your computer.
 
 **In short:**
 - ✅ **Recommended: an NVIDIA graphics card with 4 GB or more, 16 GB of memory, and 100 GB of free disk space.**
+- **EditKaro takes about 8 GB of your disk with an NVIDIA card, about 4.5 GB without one**, plus about 5 GB for DaVinci
+  Resolve and your videos. What is in it: [Disk space](#disk-space).
 - ⚠️ **Without an NVIDIA card:** EditKaro works, but writing down the words is slow (Hindi and Hinglish most of all),
   and DaVinci Resolve may be slow or refuse to start.
 - **Disk space matters more than you might think:** on Linux, the free DaVinci Resolve can't read phone videos, so
@@ -19,11 +21,12 @@ goes depends on your computer.
 | **Graphics card** | none for EditKaro itself (slow); DaVinci Resolve needs a graphics card with 2 GB or more | **NVIDIA with 4 GB+ of video memory** (GTX 16-series, RTX 20-series or newer) and an up-to-date driver |
 | **Memory (RAM)** | 8 GB (EditKaro alone) | 16 GB; 32 GB for DaVinci Resolve on Linux (Blackmagic's own minimum) |
 | **Processor (CPU)** | 64-bit, 4 cores | 8 cores or more |
-| **Free disk space** | 20 GB, plus room for your videos | **100 GB or more** (the edit copies, see below) |
+| **EditKaro on your disk** | about 4.5 GB (no NVIDIA card) | about 8 GB (with an NVIDIA card; the speech part is bigger and much faster) |
+| **Free disk space** | 20 GB, plus room for your videos | **100 GB or more** (your projects, the B-roll library, the edit copies, see below) |
 | **Python** | 3.10 | 3.12 or 3.13 ([installation.md](installation.md) explains 3.14 and 3.15) |
 | **ffmpeg** | with libx264, libass and DNxHR | ffmpeg 6 or 7 |
 | **DaVinci Resolve** | the free version, 20 or newer | the free version 21.2 (the one EditKaro is tested with) |
-| **Internet** | for the setup (2-4 GB, once) | also for B-roll: trailers, pictures and the asset judges |
+| **Internet** | for the setup (up to 4.5 GB, or 8 GB with an NVIDIA card, once; part of it comes with your first edits) | also for B-roll: trailers, pictures and the asset judges |
 | **Claude Code** | a Claude plan that includes Claude Code | the same; long videos with many B-roll items use the most |
 
 **Doesn't work on:** 32-bit computers, and Windows laptops with an ARM processor (like Snapdragon): the speech engine
@@ -54,13 +57,31 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 
 ## Disk space
 
+**EditKaro itself** (measured on Windows 11, December 2026, version 2.2.0, everything installed):
+
+| Part | With an NVIDIA card | Without |
+|---|---|---|
+| EditKaro's own files | 50 MB | 50 MB |
+| Speech models, which write down what you say (shared with ClipKaro) | 3.2 GB | 1.7 GB |
+| NVIDIA's files, so the speech model runs on the card | 1.9 GB | - |
+| Other AI models: the blur, faces and hands, the B-roll search, sounds, text on screen | 0.8 GB | 0.8 GB |
+| Python packages | 0.6 GB | 0.6 GB |
+| Video tools (ffmpeg) | 0.65 GB | 0.65 GB |
+| Moving graphics (Node.js, the engine and its browser) | 0.5 GB | 0.5 GB |
+| **Together** | **about 8 GB** | **about 4.5 GB** |
+
+You can leave out the moving graphics: `python install.py --no-graphics`. The AI models come one by one, the first time a step
+needs them.
+
+**What comes on top:**
+
 | What | How big |
 |---|---|
-| EditKaro's own folder (`.venv`) | about 1 GB, about 3 GB with an NVIDIA card |
-| Speech models (shared with ClipKaro) | 0.6-3 GB |
-| A project (`output/<name>/`): sound, transcript, previews | a few hundred MB per video |
+| DaVinci Resolve | about 5 GB |
+| A project (`output/<name>/`) | a clean cut: a few hundred MB; a full edit: 2-3 GB (measured: 2.2 GB for a 6-minute video, 2.7 GB for a 16-minute one) |
+| Your finished video | as big as you export it (measured in 4K: 3.6 GB for 6 minutes, 12.5 GB for 16 minutes; twice that while both the export and the upload copy are there). `python run.py cleanup <project>` lists what can go and asks first |
 | **Edit copies** for DaVinci Resolve on Linux (DNxHR SQ) | **about 30 GB per hour of 720p video, about 75 GB per hour of 1080p** (measured: 1.29 GB for 2 min 38 s at 720p; 6.3 GB estimated for 4 min 52 s at 1080p) |
-| The asset library (trailer pieces, pictures; `~/.cache/editkaro/assets`) | grows with use; `python run.py broll --library` shows it and can tidy it |
+| The B-roll library (trailer pieces, pictures; `~/.cache/editkaro/assets`) | grows with use (measured: 10 GB after a handful of full edits); `python run.py broll --library` shows it and can tidy it |
 
 Edit copies are only needed where Resolve can't read your video directly (the free version on Linux, and variable
 frame rate phone videos). On Windows and Mac, Resolve usually reads phone videos as they are. `export --estimate`

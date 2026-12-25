@@ -268,10 +268,12 @@ card everything runs on the processor. Close games and DaVinci Resolve before a 
 ## Where things are kept
 | What | Where | Size |
 |---|---|---|
-| EditKaro's private parts | `.venv` inside EditKaro | about 1 GB, about 3 GB with an NVIDIA card |
-| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 0.6-3 GB |
-| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | 16 MB and up |
-| Your projects | `output/` inside EditKaro | a few hundred MB per video (on Linux plus the edit copies: tens of GB per hour of video) |
+| EditKaro's private parts | `.venv` inside EditKaro | about 0.6 GB, about 2.5 GB with an NVIDIA card |
+| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 1.7 GB, 3.2 GB with an NVIDIA card |
+| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | about 1 GB, plus the library (it grows with use) |
+| Your projects | `output/` inside EditKaro | a few hundred MB for a clean cut, 2-3 GB for a full edit, plus your exported video (on Linux plus the edit copies: tens of GB per hour of video) |
+
+All parts and their sizes: [requirements.md](requirements.md#disk-space).
 
 ### Short of space? Another drive
 Ask Claude Code: **"move EditKaro's material to D:"**. It moves the B-roll library (`~/.cache/editkaro`), your projects
