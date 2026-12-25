@@ -45,7 +45,7 @@ it gets "fixed". **Fewer and right beats many.**
 | `retake_left` | should | he says the same sentence twice in a row (the LINES show it): a retake left in. **Fine** when he says it was on purpose, or repeats it for effect |
 | `slow_start` | should | the video takes long to get going: more than about 15-20 s of greeting, warm-up or housekeeping before its point or its hook (a cold open counts as getting going) |
 | `made_up_reaction` | must | **a gaming video only** (your input has a `GAMING VIDEO` line): his face large (F01 ...) while he only talks, looks away or wipes his face: no laugh, no shock, no cheer about what just happened in the game |
-| `missed_reaction` | should | **a gaming video only**: his webcam shows a real laugh, shock or both fists up, and his face stayed small. Fine when a line of the game's characters is on the screen then |
+| `missed_reaction` | should | **a gaming video only**: his webcam shows a real laugh, shock or both fists up, and his face stayed small. Fine where the input says "right to stay small" |
 | `action_cut` | must | **a gaming video only**: the picture jumps in the middle of a fight, a fail (its title and the seconds before it) or a line of the game's characters |
 | `quiet_left` | should | **a gaming video only**: more than about 15 s where nothing happens in the game and he says nothing |
 | `random_zoom` | could | a punch-in on a line that doesn't land anything |

@@ -1917,7 +1917,8 @@ nearest full picture before; the sound and picture stay together. ffmpeg reads t
 
 ### His face large, and the game closer (phase 2)
 **When.** A strong look is only an offer: Claude sees each as a row of five pictures. On the lively 4 minutes code offered one (after the fail
-screen; it is real) and turned down two real laughs, because lines of the game's characters were on the screen. On the calm 5 minutes: none.
+screen; it is real). On the calm 5 minutes: none. The first version turned down two real laughs there, because lines of the game's characters were
+on the screen; see "The game's lines" below.
 
 **A start with the head.** After a fail he turned away first and only then made a face, so the expression alone came 1.5 s late. How far his face
 moves from one look to the next (8 a second; over 12 % of its own height, for a quarter of a second) finds the beginning. Two looks within
@@ -1931,5 +1932,16 @@ darker, it does. The size is a setting, for the owner's own eye.
 **On which track.** His face with soft edges needs a see-through picture, so it is one on V5 (as the effects are), and the blurred game lies on V2. A
 crop in Resolve itself can't make a circle from a script.
 
-**The game's lines** are read 4 times a second around each reaction: the look every 2 seconds (enough for the cut) can miss a short line, and his
-face would cover it.
+**The game's lines** are read 4 times a second around each reaction and each closer picture: the look every 2 seconds (enough for the cut) can miss
+a short line. The first version kept his face small while a line was on the screen. In a story game that is nearly always, so most real laughs
+stayed small. Now the letters are cut out of the recording (what is brighter than its surroundings and as thin as a letter, inside the box the text
+model found) and laid sharp, with a soft dark edge, on the blurred game under his face. The line stands at 88 % of the height, his face ends at 78 %.
+
+**A line of one or two words** ("Sita?") was skipped at first, because a game's own signs are that short too. It counts when it stands exactly where, and
+is as big as, at least three longer lines of the same recording.
+
+**The last check** (8 minutes nobody had built on: a hospital, a chase, a motel). His reactions were written down by eye first, two looks a second: 4 strong
+ones, 2 small ones. Code offered 6: all 4 strong ones and 2 wrong ones (his hands at his face, pointing while he talks), both turned down when
+looked at. The 2 small smiles were missed. The check also found the two faults above (his face hid two short lines, a closer
+picture cut one off); they were corrected afterwards, so for them this piece is no longer an honest test. And it called 8 seconds of a chase a
+quiet ride: the look by eye kept them.

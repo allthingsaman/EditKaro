@@ -151,8 +151,8 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 - **faces: his face large, 1 to 3 seconds.** Look at `game/faces.jpg` first: a row per reaction (the game there, then his webcam from just
   before it to just after). Answer **every** one marked `?`: `"large"` only when you see a real laugh, a shock or a cheer about what just
   happened in the game. Teeth while he talks, a cough, wiping his nose, looking at the chat: `"no"`. **A made-up reaction is worse than a
-  missed one**: unsure is no. The ones marked `no:` say why (a line of the game's characters is on the screen, another one is too close);
-  leave them. Code keeps them to two a minute, 8 seconds apart, and off the fail's title for its first second.
+  missed one**: unsure is no. The ones marked `no:` say why (another one is too close, his face would cover a line of the game's characters);
+  leave them. `the game says meanwhile ...`: that line stays sharp under his face, so it is no reason for "no". Code keeps them to two a minute, 8 seconds apart, and off the fail's title for its first second.
 - **He asks for one himself** ("my face large at 3:24"): `"F02": "asked"` when a reaction is there (it goes over the reasons), else an entry
   of your own (`"H1"`: its words, `"s"` 1 to 3 seconds). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
 - **zooms: the game closer**, only where his words point at something you can see ("pehle isko", "that car"). Look at the frame

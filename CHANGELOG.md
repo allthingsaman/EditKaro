@@ -4,9 +4,12 @@
 
 - **Gaming videos with your webcam, phase 2: the views** (EK-028).
   - **Your face large on a real reaction,** 1 to 3 seconds: a laugh, a shock, right after a fail, both fists up. EditKaro measures the moments in
-    your webcam, Claude looks at pictures of each and answers it, and in doubt your face stays small. At most two a minute, never while the
-    game's characters speak, never before a fail's title was read.
-  - **The game closer** (120 to 150 %) on what you point at with your words; your webcam stays as it is.
+    your webcam, Claude looks at pictures of each and answers it, and in doubt your face stays small. At most two a minute, never before a
+    fail's title was read.
+  - **What the game's characters say stays readable** under your large face: their line is kept sharp in its own place on the blurred game.
+    A line of one word ("Sita?") counts too, when it stands where the longer ones do.
+  - **The game closer** (120 to 150 %) on what you point at with your words, never while the game's characters speak; your webcam stays as
+    it is.
   - **"Attempt 2"** when the same task comes back after a fail. At most one sound a minute, quieter than usual.
   - **In Resolve** your large face is a clip on V5 and the blurred game behind it one on V2: move or delete them.
   - **The storyboard** says the view of every beat, and where a reaction stayed small and why. The critic knows four more mistakes: a made-up

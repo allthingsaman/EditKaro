@@ -1,5 +1,5 @@
 """EK-028 phase 2: the views of a gaming video. His face comes large only for a real reaction, 1 to 3 seconds, at most about twice
-a minute, never over what the game's characters say; the game comes closer without his webcam growing; the counter counts his
+a minute, and what the game's characters say stays readable; the game comes closer without his webcam growing; the counter counts his
 tries. No model: made-up reactions in a made-up game; the pictures are drawn from a tiny made-up video.
 
     python run.py test
@@ -50,12 +50,23 @@ class TheSeconds(unittest.TestCase):
         self.assertAlmostEqual(long_['b'] - long_['a'], 3.0, delta=0.01)
         self.assertTrue(long_['a'] <= long_['t'] <= long_['b'])
 
-    def test_never_over_a_line_of_the_games_characters(self):
+    def test_never_over_a_line_his_face_would_cover(self):
         got = moments([react(10.0, 10.6)], shut=[(9.0, 12.5, 'story')])[0]
         self.assertIsNone(got['a'])
         self.assertIn('characters', got['why'])
         got = moments([react(10.0, 13.0)], shut=[(9.0, 11.0, 'story')])[0]          # only the free part of a long laugh
         self.assertGreaterEqual(got['a'], 11.0)
+
+    def test_a_line_under_his_face_can_be_read(self):   # "Sita?" at the bottom stays sharp; one in the middle he would cover
+        clear = gv.readable(CAM, 1280, 720, {})
+        low, middle = [0.45, 0.88, 0.55, 0.92], [0.4, 0.70, 0.6, 0.74]
+        self.assertTrue(clear(low))
+        self.assertFalse(clear(middle))
+        self.assertFalse(clear(None))                   # not known where: as if it were covered
+        self.assertFalse(gv.readable(CAM, 1280, 720, {'gaming_face_size': 0.85})(low))
+        rows = [(10.0, ['Sita?'], None, [low]), (20.0, ['Where is she now?'], None, [middle]), (30.0, ['And so it ends.'], None)]
+        self.assertEqual([w for _, _, w in gv.closed({'shows': []}, rows, clear)], ['story', 'story'])
+        self.assertEqual(len(gv.closed({'shows': []}, rows)), 3)
 
     def test_the_fails_title_is_read_first(self):
         got = moments([react(10.4, 11.4, 'fail')], shut=[(9.7, 11.0, 'title')])[0]
@@ -116,12 +127,13 @@ class TheGameCloser(unittest.TestCase):
 
 class HisAnswers(unittest.TestCase):
     MS = [{'id': 'F01', 'kind': 'laugh', 'score': 0.98, 'a': 10.0, 'b': 11.2, 't': 10.5, 'why': ''},
-          {'id': 'F02', 'kind': 'laugh', 'score': 0.97, 'a': None, 'b': None, 't': 20.0, 'why': 'a line of the game\'s characters is on the screen'},
+          {'id': 'F02', 'kind': 'laugh', 'score': 0.97, 'a': None, 'b': None, 't': 20.0, 'why': 'your face would cover a line of the game\'s characters'},
           {'id': 'F03', 'kind': 'laugh', 'score': 0.96, 'a': 13.0, 'b': 14.0, 't': 13.2, 'why': 'another one is too close'}]
-    NONE = {'fails': [], 'story': [(30.0, 'I will bring her back')], 'tasks': [], 'sounds': [], 'reactions': []}
+    NONE = {'fails': [], 'story': [], 'tasks': [], 'sounds': [], 'reactions': []}
+    SAYS = [(30.0, 'I will bring her back')]
 
     def check(self, plan):
-        with mock.patch.object(gv, 'moments', lambda *_: self.MS), mock.patch.object(gv.gaming, 'happened', lambda *_: self.NONE), \
+        with mock.patch.object(gv, 'moments', lambda *_: self.MS), mock.patch.object(gv, 'zoom_lines', lambda *_: self.SAYS), \
                 mock.patch.object(gv, 'tries', lambda *_: HisTries.X):
             return gv.check(Path('.'), timeline(), plan, lambda a: {'t': 60.0, 't_end': 62.0, 't_word_end': 60.4})
 
@@ -172,12 +184,13 @@ class ThePictures(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def lay(self, plan, ms):
+    def lay(self, plan, ms, says=()):
         tl, said = json.loads(json.dumps(self.tl)), []
 
         def add(mid, path, kind, **more):
             tl['media'][mid] = {'path': str(path), 'kind': kind, 'polish': True, **more}
-        with mock.patch.object(gv, 'moments', lambda *_: ms), mock.patch.object(gv, 'tries', lambda *_: []):
+        with mock.patch.object(gv, 'moments', lambda *_: ms), mock.patch.object(gv, 'tries', lambda *_: []), \
+                mock.patch.object(gv, 'face_lines', lambda *_: list(says)):
             gv.lay(self.dir, plan, tl, add, said)
         return tl, said
 
@@ -204,6 +217,37 @@ class ThePictures(unittest.TestCase):
         self.assertTrue(any('kept from the last build' in s for s in said))
         self.lay({'faces': {'F01': 'no'}}, ms)
         self.assertEqual(list((self.dir / 'polish' / 'views').iterdir()), [])    # nothing left of it
+
+    def test_what_the_game_says_stays_sharp_under_his_face(self):
+        import cv2
+        import numpy as np
+        cap, pics = cv2.VideoCapture(str(self.dir / 'raw.mp4')), []
+        while (got := cap.read())[0]:
+            pics.append(got[1])
+        cap.release()
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '640x360', '-r', '25', '-i', '-',
+                              '-c:v', 'libx264', '-crf', '8', '-pix_fmt', 'yuv420p', str(self.dir / 'raw.mp4')], stdin=subprocess.PIPE)
+        for img in pics:
+            cv2.putText(img, 'Not poison.', (270, 325), 0, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+            p.stdin.write(img.tobytes())
+        p.stdin.close()
+        p.wait()
+        ms = [{'id': 'F01', 'kind': 'laugh', 'score': 1, 'a': 1.0, 'b': 2.0, 't': 1.2, 'why': ''}]
+        box = [268 / 640, 312 / 360, 366 / 640, 330 / 360]
+        bright = {}
+        for name, says in (('no line', []), ('a line', [(1.0 + k / 4, [('Not poison.', box)]) for k in range(3)])):
+            tl, _ = self.lay({'faces': {'F01': 'large'}}, ms, says)
+            cap = cv2.VideoCapture(tl['media'][tl['tracks']['V2'][0]['media']]['path'])
+            got = []
+            while (x := cap.read())[0]:
+                got.append(x[1])
+            cap.release()
+            self.assertEqual(len(got), 25)
+            bright[name] = [int((x[312:330, 268:366].max(axis=2) > 170).sum()) for x in (got[5], got[24])]
+            self.assertLess(int(got[5][20:300].max(axis=2).max()), 200)          # the rest is blurred as before
+        self.assertEqual(bright['no line'], [0, 0])
+        self.assertGreater(bright['a line'][0], 60)      # its letters can be read ...
+        self.assertEqual(bright['a line'][1], 0)         # ... as long as the line is there
 
     def test_the_game_closer_keeps_his_webcam_as_it_was(self):
         import numpy as np
@@ -265,7 +309,7 @@ class SaidAndShown(unittest.TestCase):
         self.assertNotIn('B-roll', text)
         self.assertNotIn('Effect', text)
         self.assertIn('Your face large (you laugh, 1.2 s; F01)', ev[10.0])
-        self.assertIn('stays small, a line of the game', ev[20.0])
+        self.assertIn('stays small, your face would cover a line', ev[20.0])
         self.assertIn('The game closer: 130 % (the cart)', ev[60.0])
         self.assertLessEqual(max(b - a for a, b in zip(sorted(ev), sorted(ev)[1:])), gv.FILL_S)
 

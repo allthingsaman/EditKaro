@@ -153,6 +153,23 @@ class OnTheScreen(unittest.TestCase):
                 ('Go to Lanka', (0.42, 0.95, 0.58, 0.98)), ('12/30', (0.9, 0.05, 0.95, 0.08))]
         self.assertEqual(gs.read_screen(None, lambda _: rows)['sub'], ['Take the bridge, my prince', 'Go to Lanka'])
 
+    def test_a_line_of_one_word(self):                  # "Sita?" where the longer lines are; "Attack" on a button is no line
+        def look_(text, x0, x1, y0=0.885, y1=0.915):
+            return gs.read_screen(None, lambda _: [(text, (x0, y0, x1, y1))])
+        said = [look_(t, 0.5 - w, 0.5 + w) for t, w in (('What was that then?', .07), ('Come with me now.', .06), ('We go to Lanka.', .06))]
+        few = [look_('Sita?', 0.478, 0.522), look_('Attack', 0.24, 0.32), look_('Level up', 0.44, 0.56, 0.80, 0.86)]
+        self.assertTrue(all('few' in x and 'sub' not in x for x in few))
+        got = gs.short_lines(few, said)
+        self.assertEqual([x.get('sub') for x in got], [['Sita?'], None, None])
+        self.assertEqual(got[0]['at'], [[0.478, 0.885, 0.522, 0.915]])
+        self.assertIsNone(gs.short_lines([look_('Sita?', 0.478, 0.522)], said[:1])[0].get('sub'))    # too little seen to know the place
+
+    def test_a_short_answer_said_often_is_no_task(self):
+        again = [[t, {}, {'sub': ['Yes.']}] for t in (4, 30, 60, 90, 120)]
+        self.assertEqual(gq.screen_lines(again)[1], [])
+        stays = [[t, {}, {'sub': ['Follow Lakshman']}] for t in range(4, 16, 2)]
+        self.assertEqual(gq.screen_lines(stays)[0], [])
+
     def test_break_words(self):
         self.assertTrue(gs.read_screen(None, lambda _: [('BE RIGHT BACK', (0.2, 0.4, 0.8, 0.6))])['break'])
 

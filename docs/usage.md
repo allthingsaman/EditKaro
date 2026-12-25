@@ -109,9 +109,11 @@ normal video until you say `--no-webcam`.
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
 - **Your face large, 1 to 3 seconds,** on a real reaction: a laugh, a shock, right after a fail, both fists up. EditKaro measures your
   expression inside the webcam, makes a picture of every strong moment (`game/faces.jpg`), and Claude looks at each before it answers. At
-  most two a minute, never while the game's characters speak, never in the first second of a fail screen. When in doubt your face stays
-  small. "My face large at 3:24" puts one there; "my face stays small at 0:41" takes one out.
-- **The game closer** (120 to 150 %) for a few seconds, only on what you point at with your words. Your webcam doesn't grow with it.
+  most two a minute, never in the first second of a fail screen. When the game's characters speak meanwhile, their line stays sharp in its own
+  place under your face, and where your face would cover it (a very large `"gaming_face_size"`, a game that writes in the middle), your face
+  stays small. When in doubt it stays small too. "My face large at 3:24" puts one there; "my face stays small at 0:41" takes one out.
+- **The game closer** (120 to 150 %) for a few seconds, only on what you point at with your words, never while the game's characters speak
+  (a closer picture would cut their line off). Your webcam doesn't grow with it.
 - **"Attempt 2"** in a corner when the same task comes back after a fail. Few and quiet sounds: at most one a minute.
 
 A webcam of 320 pixels gets soft when it is large, so your face takes at most half the picture's height, over a blurred copy of the game

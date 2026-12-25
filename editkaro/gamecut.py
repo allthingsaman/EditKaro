@@ -47,6 +47,7 @@ BREAK_ON = 0.5
 AROUND = {'shots': (1.0, 1.5), 'explosion': (1.0, 2.0), 'crash': (1.0, 1.5), 'scream': (0.7, 1.0)}   # seconds that stay
 FAIL_BEFORE, FAIL_AFTER = 4.0, 1.0    # the seconds before a fail screen are the fail: they stay
 STORY_BEFORE, STORY_AFTER = 1.2, 1.2  # a subtitle seen at one look (every 2 s) was there around it
+SHORT_STAYS_S = 8.0               # a line of one or two words is a task only when it stays this long ("Yes." is said again and again)
 TASK_LOOKS = 4                    # the same line in at least this many looks is a task on the screen ("Go to the gate"),
 TASK_NEW_S = 3.0                  # not speech: only its first seconds stay
 EDGE_LOOK = 0.75                  # a cut edge moves up to this far to a quieter moment of the game
@@ -73,6 +74,13 @@ def alike(a, b):
 def screen_lines(shows):
     """(story, tasks) from the looks: story [(t, line)] what the characters say; tasks [(first t, line)] a line that stays
     or keeps coming back."""
+    from .gamescan import LOOK_S, SUB_WORDS, plain
+
+    def stays(ln, ts):
+        if len(plain(ln).split()) >= SUB_WORDS:
+            return len(ts) >= TASK_LOOKS
+        n = int(SHORT_STAYS_S / LOOK_S)
+        return any(ts[k + n] - ts[k] <= SHORT_STAYS_S + LOOK_S / 2 for k in range(len(ts) - n))
     groups = []
     for t, _, text in shows:
         for ln in text.get('sub') or []:
@@ -83,7 +91,7 @@ def screen_lines(shows):
                 groups.append((ln, [t]))
     story, tasks = [], []
     for ln, ts in groups:
-        if len(ts) >= TASK_LOOKS:
+        if stays(ln, ts):
             tasks.append((ts[0], ln))
         else:
             story += [(t, ln) for t in ts]

@@ -137,8 +137,8 @@ Give a piece of a stream ("edit this stream: https://..., from 1:02:00 to 1:07:0
 is a game and where your webcam sits, and edits it as a gaming video:
 - **Your silence is judged with the game.** A fight, a fail or a cutscene stays even when you say nothing. Loading, menus left open, break
   screens and the middle of long empty rides go, with a soft fade in the sound.
-- **Your face comes large when you really react:** a laugh, a shock, right after a fail. One to three seconds, at most twice a minute, never over
-  what the game's characters say. Calm moments stay as they are.
+- **Your face comes large when you really react:** a laugh, a shock, right after a fail. One to three seconds, at most twice a minute. What the
+  game's characters say meanwhile stays readable under it. Calm moments stay as they are.
 - **The game comes closer** on the thing you point at with your words, and "Attempt 2" shows when you try again after a fail.
 - **In DaVinci Resolve every large face is a clip of its own:** move it, make it smaller, or delete it.
 

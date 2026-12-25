@@ -2,7 +2,8 @@
 
   the game          with his webcam where it is: the normal picture, nothing to plan
   his face large    1 to 3 seconds, only where he really reacts (a laugh, a shock, right after a fail, both fists up), about
-                    twice a minute at most, never over a line of the game's story and never before the fail's title was read
+                    twice a minute at most, never before the fail's title was read; a line of the game's characters stays
+                    sharp under his face (`letters`), and where his face would cover it, it stays small
   the game closer   120 to 150 % on what he talks about ("zooms" in polish.json with "where"); his webcam stays as it is
 
 Who decides: code measures his reactions (`gaming.find`) and finds the seconds for each (`moments`); Claude looks at them
@@ -38,6 +39,7 @@ BEFORE, AFTER = 0.25, 0.35        # it comes this long before the grin starts an
 PER_MIN, APART_S = 2, 8.0         # at most this many in any minute, at least this far apart
 TITLE_S = 1.0                     # a fail screen's title is seen this long before his face covers it
 NEAR_S, NEAR_FPS = 3.5, 4         # the game's words are read this often, this long around a reaction
+LINE_GAP = 0.012                  # a line this far (a share of the height) under his large face can be read
 WORD_A, WORD_B = 0.3, 0.4         # a story line seen on one of these pictures was there this long before and after
 POP_S = 0.12                      # it grows in this fast, and then slowly on: PUSH closer by the end
 PUSH = 0.03
@@ -84,20 +86,20 @@ def plain(timeline):
 
 # ---------------------------------------------------------------- the seconds for his face
 
-def near_words(pdir, project, reactions):
-    """[(recording second, [story lines], fail title or None)] read NEAR_FPS times a second around every reaction, kept in
-    game/near.json."""
+def near_words(pdir, project, spans, name='near.json', around=NEAR_S):
+    """[(recording second, [the lines there], fail title or None, [the lines' boxes])] read NEAR_FPS times a second in and around
+    every (a, b) of the recording, kept in game/<name>."""
     from . import gamescan
     scan = gamescan.fresh(pdir, 'scan.json')
     path = Path(pdir) / 'game' / 'near.json'
-    key = hashlib.md5(json.dumps([scan and scan.get('key'), [r['peak'] for r in reactions], NEAR_S, NEAR_FPS]).encode()).hexdigest()
+    key = hashlib.md5(json.dumps([gamescan.SCAN_V, scan and scan.get('key'), [[round(v, 2) for v in s] for s in spans], around, NEAR_FPS]).encode()).hexdigest()
     old = load_json(path, {}) or {}
     if old.get('key') == key:
         return [tuple(r) for r in old['rows']]
     from .common import part_zero
     rows, seen = [], set()
-    for r in reactions:
-        a, b = max(0.0, r['a'] - NEAR_S), min(float(project['duration']) - 0.1, r['b'] + NEAR_S)
+    for a, b in spans:
+        a, b = max(0.0, a - around), min(float(project['duration']) - 0.1, b + around)
         src = next((s for s in reversed(project['sources']) if a >= s['offset'] - 1e-6), project['sources'][0])
         b = min(b, float(src['offset']) + float(src['duration']) - 0.05)
         for t, img in _frames(src['path'], a - part_zero(src), b - a, NEAR_FPS, gamescan.W, gamescan.H):
@@ -105,9 +107,9 @@ def near_words(pdir, project, reactions):
             if t in seen:
                 continue
             seen.add(t)
-            got = gamescan.read_screen(img)
-            rows.append((t, got.get('sub') or [], got.get('fail')))
-    rows.sort(key=lambda x: x[0])
+            rows.append((t, gamescan.read_screen(img)))
+    gamescan.short_lines([x for _, x in rows], [x for _, _, x in scan['shows']] if scan else ())
+    rows = [(t, x.get('sub') or [], x.get('fail'), x.get('at') or []) for t, x in sorted(rows, key=lambda x: x[0])]
     save_json(path, {'key': key, 'rows': rows})
     return rows
 
@@ -128,15 +130,32 @@ def _frames(path, start, length, fps, w, h):
     p.wait()
 
 
-def closed(scan, rows):
-    """[(a, b, why)] in recording seconds where his face never comes large: a line of the game's story, a fail's title."""
+def story_rows(scan, rows):
+    """[(recording second, [(line, box or None)])] of what the characters say: the rows of `near_words` without the tasks."""
     from . import gamecut
     tasks = [ln for _, ln in gamecut.screen_lines(scan['shows'])[1]] if scan else []
-    out = [(t - WORD_A, t + WORD_B, 'story') for t, lines, _ in rows
-           if any(not any(gamecut.alike(ln, k) for k in tasks) for ln in lines)]
+    out = [(r[0], [(ln, (r[3] if len(r) > 3 else [])[k:k + 1] or [None]) for k, ln in enumerate(r[1])
+                   if not any(gamecut.alike(ln, x) for x in tasks)]) for r in rows]
+    return [(t, [(ln, b[0]) for ln, b in lines]) for t, lines in out if lines]
+
+
+def readable(cam, W, H, cfg=None):
+    """box -> True when a line there stays clear of his large face (then it is kept sharp under it)."""
+    if not cam:
+        return lambda box: False
+    w, h = face_size(cam, W, H, cfg)
+    x, y = (0.5 + PUSH) * w * 1.04 / W, (0.5 + PUSH) * h * 1.04 / H + LINE_GAP
+    return lambda box: bool(box) and (box[1] >= 0.5 + y or box[3] <= 0.5 - y or box[0] >= 0.5 + x or box[2] <= 0.5 - x)
+
+
+def closed(scan, rows, clear=lambda box: False):
+    """[(a, b, why)] in recording seconds where his face never comes large: a line of the game's story it would cover (clear(box)
+    False), a fail's title."""
+    from . import gamecut
+    out = [(t - WORD_A, t + WORD_B, 'story') for t, lines in story_rows(scan, rows) if not all(clear(b) for _, b in lines)]
     out += [(t - gamecut.STORY_BEFORE, t + gamecut.STORY_AFTER, 'story') for t, _ in gamecut.screen_lines(scan['shows'])[0]
             if not rows or not any(abs(t - r[0]) < 1.0 for r in rows)] if scan else []
-    titles = [t for t, _, f in rows if f] + ([a for a, _, _ in gamecut.fails(scan)] if scan else [])
+    titles = [r[0] for r in rows if r[2]] + ([a for a, _, _ in gamecut.fails(scan)] if scan else [])
     first = []
     for t in sorted(titles):                            # (a title that stays is read once, at its start)
         if not first or t - first[-1][1] > 6.0:
@@ -175,7 +194,7 @@ def window(r, piece, shut):
     if best:
         return best[1], best[2]
     if any(a < r['b'] and b > r['a'] for a, b, why in shut if why == 'story'):
-        return 'a line of the game\'s characters is on the screen'
+        return 'your face would cover a line of the game\'s characters'
     return 'no second free for it (a cut or the fail\'s title is there)'
 
 
@@ -204,7 +223,9 @@ def moments(pdir, timeline, project=None):
     if not rs or not (timeline.get('gaming') or {}).get('webcam'):
         return []
     scan = gamescan.fresh(pdir, 'scan.json')
-    shut = closed(scan, near_words(pdir, project, rs))
+    rows = near_words(pdir, project, [(r['a'], r['b']) for r in rs])
+    shut = closed(scan, rows, readable(timeline['gaming']['webcam'], timeline['width'], timeline['height']))
+    said = story_rows(scan, rows)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     out = []
     for n, r in enumerate(rs, 1):
@@ -224,6 +245,7 @@ def moments(pdir, timeline, project=None):
             continue
         shift = m['t'] - r['peak']
         m['a'], m['b'] = round(got[0] + shift, 2), round(got[1] + shift, 2)
+        m['lines'] = [ln for _, ln in gaming.same_lines([(t, ln) for t, lines in said if got[0] <= t <= got[1] for ln, _ in lines])]
     return spread(out)
 
 
@@ -290,7 +312,8 @@ def sheet(pdir, timeline, ms, name='faces.jpg'):
     for r, m in enumerate(ms):
         y = r * (th + bar)
         head = f"{m['id']}  {m['kind']}  " + (f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t'] or 0)) \
-            + ('' if not m['why'] else '   not large: ' + m['why'])
+            + ('' if not m['why'] else '   not large: ' + m['why']) \
+            + (f"   (stays readable: {' / '.join(m['lines'])[:70]})" if m.get('lines') and not m['why'] else '')
         cv2.putText(out, head.encode('ascii', 'replace').decode(), (6, y + 17), 0, 0.5, (90, 220, 255), 1, cv2.LINE_AA)
         a, b = m['span'][0] - 0.3, m['span'][1] + 0.3
         for k, t in enumerate([m['rec']] + [a + (b - a) * j / 4 for j in range(5)]):
@@ -328,7 +351,9 @@ def polish_lines(pdir, timeline):
         for m in ms:
             when = f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t']) if m['t'] is not None else '-'
             L.append(f"  {m['id']} {'?' if not m['why'] else 'no:'} {when} {m['kind']} {m['score']:.2f}"
-                     + (f" ({m['why']})" if m['why'] else '') + f"  \"{m['said']}\"")
+                     + (f" ({m['why']})" if m['why'] else '') + f"  \"{m['said']}\""
+                     + (f"  [the game says meanwhile, it stays readable under his face: \"{' / '.join(m['lines'])[:90]}\"]"
+                        if m.get('lines') and not m['why'] else ''))
     elif timeline['gaming'].get('webcam'):
         L.append('HIS REACTIONS: none strong enough. His face stays small.')
     if ts:
@@ -407,7 +432,7 @@ def check(pdir, timeline, plan, anchor=None):
         for k, v in plan['attempts'].items():
             if str(k).upper() not in have or v not in (True, False, 'new'):
                 problems.append(f'attempts {k}: must name a fail (X1 ...) with true, false or "new"')
-    story = gaming.happened(pdir, timeline)['story']
+    story = zoom_lines(pdir, timeline, plan)
     for k, z in enumerate(plan.get('zooms') or [], 1):
         name = z.get('id') or f'zoom {k}'
         w = z.get('where')
@@ -422,9 +447,10 @@ def check(pdir, timeline, plan, anchor=None):
             problems.append(f'{name}: the webcam covers that spot when the game is closer: leave it out')
         if z.get('at'):
             a, b = z['at']['t'], zoom_end(z)
-            hit = [ln for t, ln in story if a - 0.6 < t < b + 0.6]
+            hit = [(t, ln) for t, ln in story if a - 0.1 < t < b + 0.1]
             if hit:
-                problems.append(f'{name}: the game\'s characters speak there ("{hit[0][:40]}") and a closer picture cuts their words off')
+                problems.append(f'{name}: the game\'s characters speak there ("{hit[0][1][:40]}", {fmt_ts(hit[0][0])}-{fmt_ts(hit[-1][0])}) '
+                                f'and a closer picture ({fmt_ts(a)}-{fmt_ts(b)}) cuts their words off: "s", other words, or leave it out')
     if plan.get('zooms') and not any('"where"' in p for p in problems) and closer_sheet(pdir, timeline, plan):
         notes.append('zooms: look at game/closer.jpg (start, middle, end of each): what he talks about must be inside the box in all '
                      'three; the game\'s camera turned away: "s": 1 to 4 (seconds), another "where", or leave it out')
@@ -469,6 +495,29 @@ def place(where, scale, cam, W, H):
             break
         s += 0.01
     return best[:3] if best else None
+
+
+def rec_spans(timeline, a, b):
+    """The recording seconds [(a, b)] shown between two clean seconds, a part per kept piece."""
+    out = []
+    for it in timeline['tracks']['V1']:
+        s0, r0 = _sec(timeline, it['rec_f']), it['rec_range'][0]
+        x, y = max(a, s0), min(b, s0 + _sec(timeline, it['len_f']))
+        if y > x:
+            out.append((r0 + x - s0, r0 + y - s0))
+    return out
+
+
+def zoom_lines(pdir, timeline, plan):
+    """[(clean second, line)] of what the game's characters say while the game would be closer, read NEAR_FPS times a second."""
+    from . import gamescan
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    spans = [s for z in plan.get('zooms') or [] if z.get('at') for s in rec_spans(timeline, z['at']['t'], zoom_end(z))]
+    scan = gamescan.fresh(pdir, 'scan.json')
+    if not scan or not spans or not project.get('sources'):
+        return []
+    rows = story_rows(scan, near_words(pdir, project, spans, 'near-zooms.json', 0.3))
+    return [(round(c, 2), lines[0][0]) for t, lines in rows if (c := gaming.clean_of(timeline, t)) is not None]
 
 
 def zoom_end(z):
@@ -688,8 +737,51 @@ def make(kind, out_dir, media, item, f0, n, cam, W, H, fps, cfg=None):
     return got
 
 
-def behind(out, media, item, f0, n, cam, W, H, fps):
-    """The game blurred and darker, his webcam taken out of it: a silent clip of n frames. Kept while nothing changed."""
+def letters(img, boxes):
+    """Only the letters of a subtitle inside `boxes` (x0, y0, x1, y1 in pixels) of a picture (h x w x 3, RGB), with a soft dark
+    edge around them: (h x w x 4). What is brighter than its surroundings and as thin as a letter is one."""
+    import cv2
+    h, w = img.shape[:2]
+    light = img.max(axis=2)
+    a = np.zeros((h, w), np.float32)
+    for x0, y0, x1, y1 in boxes:
+        x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(w, int(x1) + 1), min(h, int(y1) + 1)
+        if x1 - x0 < 4 or y1 - y0 < 4:
+            continue
+        k = max(5, int((y1 - y0) * 0.45)) | 1
+        part = light[y0:y1, x0:x1]
+        thin = cv2.morphologyEx(part, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        a[y0:y1, x0:x1] = np.maximum(a[y0:y1, x0:x1], np.clip((thin.astype(np.float32) - 36) / 60, 0, 1))
+    dark = np.clip(cv2.GaussianBlur(cv2.dilate(a, np.ones((5, 5), np.uint8)), (0, 0), 3.5) * 1.2, 0, 1) * 0.7
+    alpha = a + dark * (1 - a)
+    rgb = img.astype(np.float32) * (a / np.maximum(alpha, 1e-3))[..., None]
+    return np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+
+
+def line_strip(path, t, n, rec, rows, W, H, fps):
+    """The lines of the game's characters over n frames from second t of the file (`rec` in the recording), cut out sharp:
+    (x, y, w, h, the pictures' bytes, RGBA), or None. rows: `story_rows`."""
+    near = 1.0 / NEAR_FPS
+    rows = [(s, [b for _, b in lines if b]) for s, lines in rows]
+    boxes = [b for _, bs in rows for b in bs]
+    if not boxes:
+        return None
+    mx, my = 0.008, 0.008                               # a little around it (what is read is cut close to the letters)
+    x0 = max(0, int((min(b[0] for b in boxes) - mx) * W) - 16) // 2 * 2
+    y0 = max(0, int((min(b[1] for b in boxes) - my) * H) - 16) // 2 * 2
+    w = (min(W, int((max(b[2] for b in boxes) + mx) * W) + 16) - x0) // 2 * 2
+    h = (min(H, int((max(b[3] for b in boxes) + my) * H) + 16) - y0) // 2 * 2
+    out = []
+    for k, img in enumerate(_read(path, t, n, fps, f'crop={w}:{h}:{x0}:{y0}:exact=1', w, h)):
+        s = rec + k / float(fps)
+        here = {tuple(b) for r, bs in rows if abs(r - s) <= near for b in bs}
+        out.append(letters(img, [((b[0] - mx) * W - x0, (b[1] - my) * H - y0, (b[2] + mx) * W - x0, (b[3] + my) * H - y0) for b in here]))
+    return (x0, y0, w, h, b''.join(x.tobytes() for x in out)) if out else None
+
+
+def behind(out, media, item, f0, n, cam, W, H, fps, rows=()):
+    """The game blurred and darker, his webcam taken out of it: a silent clip of n frames. What the game's characters say
+    meanwhile (rows: `story_rows`) stays sharp in its own place. Kept while nothing changed."""
     from . import card
     out = Path(out)
     t = float(item['src_in']) + float(Fraction(f0 - item['rec_f']) / fps)
@@ -697,19 +789,38 @@ def behind(out, media, item, f0, n, cam, W, H, fps):
     w, h = min(W - 2 - x, cam['w'] + 12), min(H - 2 - y, cam['h'] + 12)
     vf = (f'delogo=x={x}:y={y}:w={w}:h={h},scale={W // 8 // 2 * 2}:{H // 8 // 2 * 2}:flags=area,gblur=sigma=5,'
           f'scale={W}:{H}:flags=bicubic,colorchannelmixer=rr={DARK}:gg={DARK}:bb={DARK},'
-          f'setpts=PTS-STARTPTS,fps={fps.numerator}/{fps.denominator},format=yuv420p')
-    sig = hashlib.md5(json.dumps([media['path'], round(t, 5), n, vf]).encode()).hexdigest()
+          f'setpts=PTS-STARTPTS,fps={fps.numerator}/{fps.denominator}')
+    rec = float((item.get('rec_range') or (0.0,))[0]) + float(Fraction(f0 - item['rec_f']) / fps)
+    rows = [r for r in rows if rec - 1.0 / NEAR_FPS < r[0] < rec + n / float(fps) + 1.0 / NEAR_FPS]
+    sig = hashlib.md5(json.dumps([media['path'], round(t, 5), n, vf, rows]).encode() + Path(__file__).read_bytes()).hexdigest()
     note = out.with_suffix('.json')
     if not rebuild_all() and out.is_file() and (load_json(note, {}) or {}).get('sig') == sig:
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0.0, t - 0.5 / float(fps)):.6f}', '-i', str(media['path']), '-an', '-vf', vf,
-                    '-frames:v', str(n), *card.x264_or_card('polish-video', H, 18, ('-pix_fmt', 'yuv420p')), str(out)], check=True)
+    strip = line_strip(media['path'], t, n, rec, rows, W, H, fps) if rows else None
+    more, what, pipe = [], ['-vf', vf + ',format=yuv420p'], None
+    if strip:
+        x, y, w, h, pipe = strip
+        more = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{w}x{h}', '-framerate', f'{fps.numerator}/{fps.denominator}', '-i', 'pipe:0']
+        what = ['-filter_complex', f'[0:v]{vf}[b];[b][1:v]overlay=x={x}:y={y}:eof_action=pass,format=yuv420p[v]', '-map', '[v]']
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0.0, t - 0.5 / float(fps)):.6f}', '-i', str(media['path']), *more, '-an', *what,
+                    '-frames:v', str(n), *card.x264_or_card('polish-video', H, 18, ('-pix_fmt', 'yuv420p')), str(out)],
+                   check=True, **({'input': pipe} if pipe else {'stdin': subprocess.DEVNULL}))
     save_json(note, {'sig': sig})
     return out
 
 
 # ---------------------------------------------------------------- laid on the timeline
+
+def face_lines(pdir, timeline, faces):
+    """`story_rows` for the seconds his face is large: what stays readable under it."""
+    from . import gamescan
+    project, scan = load_json(Path(pdir) / 'project.json', {}) or {}, gamescan.fresh(pdir, 'scan.json')
+    spans = [s for m in faces for s in rec_spans(timeline, m['a'], m['b'])]
+    if not spans or not scan or not project.get('sources'):
+        return []
+    return story_rows(scan, near_words(pdir, project, spans, 'near-faces.json', 0.3))
+
 
 def clear(timeline):
     """What an earlier build laid (polish empties V3 to V6 itself)."""
@@ -734,7 +845,7 @@ def lay(pdir, plan, timeline, add_media, report):
         timeline['tracks'][track].sort(key=lambda x: x['rec_f'])
     faces = chosen(pdir, timeline, plan) if cam else []
     timeline['zooms'] = zooms(timeline, plan, faces, report)
-    kept = set()
+    kept, says = set(), face_lines(pdir, timeline, faces)
     for m in faces:
         f0 = frame(m['a'])
         it = on_v1(f0)
@@ -746,7 +857,7 @@ def lay(pdir, plan, timeline, add_media, report):
             report.append(f"{fid}: a clip plays at {fmt_ts(m['a'])}: your face not large there")
             continue
         got = make('large', folder / fid, media, it, f0, n, cam, W, H, fps)
-        back = behind(folder / f'{fid}-behind.mp4', media, it, f0, n, cam, W, H, fps)
+        back = behind(folder / f'{fid}-behind.mp4', media, it, f0, n, cam, W, H, fps, says)
         kept |= {fid, f'{fid}-behind.mp4', f'{fid}-behind.json'}
         s = f'{fps.numerator}/{fps.denominator}'
         add_media(f'view-{fid}-behind', back, 'asset', fps=s, duration=round(n / float(fps), 6), width=W, height=H)

@@ -313,8 +313,8 @@ doesn't keep.
 - The game's own sound plays through scares and cues; the voice comes back after. Game and voice are one sound: a soft fade at each cut,
   at a quiet moment.
 - **Three views (EK-028):** the game with his webcam where it is (normal), his face large for 1-3 s on a big reaction (a real laugh, a
-  shock, just after a fail), the game closer (120-150 %) on what he points at. At most about two large faces a minute, never over a line of
-  the game's story, never before the fail's title was read. A made-up reaction is worse than a missed one. A calm moment gets nothing.
+  shock, just after a fail), the game closer (120-150 %) on what he points at. At most about two large faces a minute, never before the
+  fail's title was read; a line of the game's characters stays readable under his face, and a closer picture never cuts one off. A made-up reaction is worse than a missed one. A calm moment gets nothing.
 - A large face from a small webcam is soft: at most about half the picture's height, over the blurred game.
 - Show progress on screen ("Attempt 3"); a shape: cold-open payoff 5-12 s, setup, attempts, turning point, payoff,
   next tease.

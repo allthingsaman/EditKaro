@@ -29,7 +29,7 @@ import numpy as np
 from . import card as hw
 from .common import ROOT, die, load_json, project_dir, save_json
 
-SCAN_V = 1
+SCAN_V = 2
 FPS = 4.0                         # small pictures a second
 LOOK_S = 2.0                      # a bigger look (what it shows, its text) this often
 W, H = 960, 540                   # the pictures are read this big (the game's subtitles are still readable)
@@ -62,7 +62,7 @@ BREAK_WORDS = re.compile(r'\b(be right back|brb|starting soon|stream will start|
 FAIL_BOX = (0.15, 0.15, 0.85, 0.80)   # a fail screen's title is in this part of the picture ...
 BIG = 0.05                        # ... and at least this share of the picture's height (a line of small text isn't one)
 SUB_BOX = (0.15, 0.72, 0.85, 0.99)    # where a game writes what its characters say
-SUB_WORDS = 3                     # ... at least this many words
+SUB_WORDS = 3                     # ... at least this many words; a shorter one ("Sita?") only exactly where the longer ones are
 
 
 def plain(text):
@@ -70,7 +70,8 @@ def plain(text):
 
 
 def read_screen(img, reader=None):
-    """What is written on one picture of the game: {'fail': title, 'break': True, 'sub': [the lines], 'n': words in all}."""
+    """What is written on one picture of the game: {'fail': title, 'break': True, 'sub': [the lines], 'at': [their boxes],
+    'few': [[line, box]] of one or two words (`short_lines` says which are lines too), 'n': words in all}."""
     if reader is None:
         from .vision import read_lines as reader
     out, sub, n = {}, [], 0
@@ -86,19 +87,39 @@ def read_screen(img, reader=None):
         if BREAK_WORDS.search(p) and y1 - y0 >= BIG:
             out['break'] = True
         if SUB_BOX[0] < cx < SUB_BOX[2] and SUB_BOX[1] < cy < SUB_BOX[3] and 0.25 < cx < 0.75:
-            sub.append((round(cy, 2), cx, text.strip()))
+            sub.append((round(cy, 2), cx, text.strip(), (x0, y0, x1, y1)))
     lines = []                                          # (pieces of text on one row are one line)
-    for cy, _, t in sorted(sub):
+    for cy, _, t, box in sorted(sub):
         if lines and cy - lines[-1][0] <= 0.02:
             lines[-1][1].append(t)
+            lines[-1][2].append(box)
         else:
-            lines.append([cy, [t]])
-    lines = [' '.join(ts)[:160] for _, ts in lines]
-    if any(len(plain(ln).split()) >= SUB_WORDS for ln in lines):
-        out['sub'] = [ln for ln in lines if len(plain(ln)) >= 3]
+            lines.append([cy, [t], [box]])
+    lines = [(' '.join(ts)[:160], [round(f(b[k] for b in bs), 3) for k, f in enumerate((min, min, max, max))]) for _, ts, bs in lines]
+    if any(len(plain(ln).split()) >= SUB_WORDS for ln, _ in lines):
+        lines = [x for x in lines if len(plain(x[0])) >= 3]
+        out['sub'], out['at'] = [ln for ln, _ in lines], [b for _, b in lines]
+    elif lines:
+        out['few'] = [[ln, b] for ln, b in lines if len(plain(ln)) >= 2]
     if n:
         out['n'] = n
     return out
+
+
+def short_lines(texts, others=()):
+    """A line of one or two words ("Sita?", "Not poison.") is something the game's characters say when it stands exactly where, and
+    as big as, this game writes its longer lines (seen in `texts` or `others`); any other short text is one of the game's own
+    signs. Moves such lines from 'few' to 'sub' and returns texts."""
+    ref = [b for x in (*texts, *others) for ln, b in zip(x.get('sub') or [], x.get('at') or []) if len(plain(ln).split()) >= SUB_WORDS]
+
+    def like(b, r):
+        return abs((b[1] + b[3]) - (r[1] + r[3])) <= 0.03 and 0.65 <= (b[3] - b[1]) / max(1e-3, r[3] - r[1]) <= 1.5 \
+            and (abs((b[0] + b[2]) - (r[0] + r[2])) <= 0.05 or abs(b[0] - r[0]) <= 0.01)
+    for x in texts:
+        got = [(ln, b) for ln, b in x.pop('few', None) or [] if sum(1 for r in ref if like(b, r)) >= 3]
+        if got and not x.get('sub'):
+            x['sub'], x['at'] = [ln for ln, _ in got], [b for _, b in got]
+    return texts
 
 
 def key_of(pj, cam):
@@ -193,6 +214,7 @@ def scan(pdir, quiet=False):
                 if len(wait) >= 16:
                     ask()
     ask()
+    short_lines([x for _, _, x in shows])
     out = {'v': SCAN_V, 'key': key, 'fps': FPS, 'duration': total,
            'change': [round(float(v), 2) for v in change], 'dark': [round(float(v), 1) for v in dark],
            'cam': [round(float(v), 2) for v in his] if cam else None,
