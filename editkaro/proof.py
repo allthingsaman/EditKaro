@@ -40,7 +40,7 @@ VIDEOS = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 MOST_SOURCE = 2000                  # letters in a pasted link or path
 PLACES = ('broll', 'insert', 'face_cover', 'gif_slot')
 ID = re.compile(r'PR\d+$')
-PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 'said', 'url', 'page')     # what its page gave
+PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 'said', 'url', 'page', 'small')     # what its page gave
 
 
 def on(pdir=None):

@@ -167,6 +167,7 @@ They are big: Claude tells you the size and your free space and asks first:
 - **A blocked page is not the end** (EK-031): Claude has up to 4 spare pages a fact and opens the next one by itself. When none can be shown,
   you see all of them with the reason ("it asks for a login first"). Paste one of them again, and its box tells you so within a second or two; one
   click opens it once more.
+- **In a vertical video** the page looks as on a phone: narrow, with its marked words as large as your captions (EK-031).
 - **One page by hand:** `python run.py capture "<link or file>" --quote "<the words on it>"`.
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same

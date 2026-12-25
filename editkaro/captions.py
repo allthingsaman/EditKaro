@@ -236,6 +236,12 @@ def burn_wanted(timeline, asked=None):
     return bool(v)
 
 
+def letters(W, H):
+    """How large the burned-in captions' letters are, in pixels of the picture, as fonts count it (the capital letters are 0.7 of it).
+    libass's size is the whole line of the font: 1.22 of its letters' for Montserrat."""
+    return H * (0.034 if H > W else 0.045) / 1.22
+
+
 def ass(cs, W, H, vertical=False):
     """An ASS subtitle file: bold white letters with a black outline, low in the frame (higher on vertical videos,
     above the apps' buttons). Fonts: EditKaro's Montserrat (Poppins for Hindi letters)."""

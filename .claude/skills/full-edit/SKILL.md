@@ -300,7 +300,8 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    "quick B-roll" (it is one helper).
 2. `python run.py proof <project> --make` (about 15 s a page) opens each page, marks the sentence, compares the numbers and makes
    the clips. **Read every line it prints:**
-   - `ready`: nothing to do. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
+   - `ready`: nothing to do. A `NOTE the marked words are small` (a PDF in a vertical video, EK-031): `--quote` with fewer words of the same
+     sentence, those with the number or the name. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
    - `the words are not on the page`: one of the sentences it names says the fact? `--quote PR1 "<that sentence, as it is there>"`. None
      does: say so; never a sentence that only looks like it.
    - `!! THE NUMBERS DIFFER`: his number and the page's. Never choose for him, never touch his words. Another sentence of the same

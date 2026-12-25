@@ -383,6 +383,9 @@ def make_all(pdir, only=None, fresh=False, local_ok=False, quiet=False):
         for e, rec in zip(todo, ex.map(lambda e: _open(pdir, e, fresh, local_ok), todo)):
             if e['state'] == 'ready':
                 proofclip.make(rec, folder_of(pdir, e), W, H, fps, _seconds(pdir, e), _accent(pdir))
+                small = proofclip.too_small(rec, W, H, _seconds(pdir, e))
+                if small:
+                    e['small'] = small
             save(pdir, doc)
             if not quiet:
                 print(f"   {e['id']}: " + '\n'.join(told(pdir, e)), flush=True)
@@ -407,6 +410,9 @@ def told(pdir, e):
     if st == 'ready':
         out = [f"ready: {e.get('who')} | {e.get('when') or 'no date on it'}" + (f" | \"{e['said']}\"" if e.get('said') else ' | nothing marked')]
         out += [f"tried first: {x['url']}: {x['why']}" for x in others]
+        if e.get('small'):
+            out.append(f"NOTE the marked words are small in this vertical video (letters of {e['small'][0]} pixels, the captions have {e['small'][1]}): mark fewer "
+                       f'words of the same sentence (--quote {pid} "..."), or take a web page instead of the PDF')
         if e.get('his'):
             out.append(f"you decided to show it: you say {e['his']}, the source says {e['theirs'] or 'no such number'}")
         if is_file(e['source']) and not e.get('label') and not e.get('url') and (e.get('who') or '').startswith('My own'):

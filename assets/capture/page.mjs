@@ -3,6 +3,8 @@
 // login, no cookies). It scrolls the page once (pictures load), hides the small bars that float over the text, finds the
 // quoted words, and takes pictures of the page exactly as it is. Never drawn, completed or changed: a page that is blocked,
 // asks for money, a login, a robot check or a yes to its cookies before it can be read is NOT captured; the answer says why.
+// EK-031: for a vertical video (job.phone) the site lays its page out as for a phone, and as narrow as the marked words need
+// to be as large as the captions (job.fit); a line outside the picture (a wide table) gets the width it needs.
 import fs from 'node:fs';
 import dns from 'node:dns/promises';
 import net from 'node:net';
@@ -216,6 +218,10 @@ const browser = await puppeteer.launch({
 });
 try {
   const page = await browser.newPage();
+  if (job.phone) {                                          // the same visitor, on a phone: many sites have their own page for it
+    const ua = (await browser.userAgent()).replace(/\([^)]*\)/, '(Linux; Android 10; K)').replace(/ Safari\//, ' Mobile Safari/');
+    await page.setUserAgent({ userAgent: ua });
+  }
   await page.setViewport({ width: job.width, height: job.height, deviceScaleFactor: 1 });
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
@@ -255,14 +261,38 @@ try {
     if (/log-?in|sign-?in|\/auth\b/i.test(new URL(facts.url).pathname) && !/log-?in|sign-?in|\/auth\b/i.test(new URL(job.url).pathname)) return { ...facts, problem: 'login' };
     let got = null;
     for (let turn = 0; turn < 3; turn++) {
-      const q = await page.evaluate(findQuote, job.quote || '');
+      let q = await page.evaluate(findQuote, job.quote || '');
       if (q.faded) return { ...facts, ...q, problem: 'covered' };
+      if (q.found && !turn) { q = await fitted(q); facts.doc_h = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)); }
+      facts.width = job.width;
       got = await shoot(facts, q);
       if (!got.moved) return { ...facts, ...q, ...got };
       if (got.problem) return { ...facts, ...q, ...got };         // else the page moved while its pictures were taken: once more
       await wait(600);
     }
     return { ...facts, problem: 'moved' };
+  };
+  // The page as narrow as the marked words need (job.fit: {min, share: their letters' height in widths of the picture}), then as
+  // wide as they need: all of them must be inside the picture. The scales follow, so the pictures stay as sharp.
+  const fitted = async (q) => {
+    const inside = (g, w) => g.found && g.lines.every((l) => l[0] >= -1 && l[0] + l[2] <= w + 1);
+    const width = async (w) => {
+      const old = job.width, high = Math.round((w * job.height) / old);
+      await page.setViewport({ width: w, height: high, deviceScaleFactor: 1 });
+      await wait(350); await page.evaluate(settle);
+      const g = await page.evaluate(findQuote, job.quote);
+      job.scale = Math.round(Math.min(job.fit.most[0], (job.scale * old) / w) * 25) / 25; job.close = Math.round(Math.min(job.fit.most[1], (job.close * old) / w) * 25) / 25;
+      job.width = w; job.height = high;
+      return g;
+    };
+    const first = job.width, want = Math.round(Math.min(first, Math.max(job.fit.min, q.font / job.fit.share)));
+    if (inside(q, first) && want < first - 6) {
+      const g = await width(want);
+      if (inside(g, want)) return g;
+      q = await width(first);
+    }
+    for (let k = 0; k < 3 && q.found && !inside(q, job.width) && job.width < job.fit.wide; k++) q = await width(k === 2 ? job.fit.wide : Math.min(job.fit.wide, Math.ceil(Math.max(...q.lines.map((l) => l[0] + l[2])) + 14)));      // (a table in the middle moves right with the page's edge)
+    return q;
   };
   // Scrolled to a height, settled, and where the quoted words are now. A page can move them while it scrolls (a header that
   // starts to float leaves its place empty), so they are measured again at every picture.
@@ -284,8 +314,8 @@ try {
   };
   // One screen at a time, as a visitor sees it (one picture of the whole page took 20 s each on a long page). Every picture's
   // place (y) is the one it has when the page stands at its top. 25 x a scale in steps of 0.04 = whole pixels: no seams.
-  const step = Math.floor(job.height * 0.85 / 25) * 25;
   const shoot = async (facts, q) => {
+    const step = Math.floor(job.height * 0.85 / 25) * 25;
     if (!q.found) await page.evaluate(() => { delete window.__ek; });
     const top = await goTo(0);
     if (top.problem) return { ...top, moved: true };

@@ -841,6 +841,9 @@ python run.py capture "<link>"                                 # without a quote
 The same tool the proof cards use, by hand. The page comes in, runs down to the line and comes closer; a marker goes over the words
 and the rest gets darker. **The source, its date and the day of the capture stay on screen the whole time.**
 - `--project <name>`: in that video's size and speed (else 1920x1080). `--size 1080x1920`: a vertical one. `--seconds 6`.
+- **In a vertical video** (EK-031) the page is laid out narrow, as on a phone, so the marked words are at least as large as the captions, and
+  they stand above the apps' buttons. A wide table gets the width it needs. A PDF can't be laid out again: its column with the sentence
+  fills the picture, and when the words are still small a `NOTE` says so (mark fewer words, or take a web page).
 - `--label "..."`: the source's name for a file of yours. `--page 3`: that page of a PDF. `--plain`: nothing marked. `--fresh`: open
   the page again (a capture younger than 12 hours is used again).
 - **Works with:** a web page, a PDF (on the internet or on this computer, also a scanned one) and a picture (a photo of a form, a

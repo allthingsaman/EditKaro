@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .captions import letters
 from .common import load_json, rate
 
 VERSION = 1                     # of the way the clip looks (a new one: made again)
@@ -26,6 +27,7 @@ IN_S = 0.55                     # the sheet comes in
 DRIFT = 0.012                   # the slow push over the whole clip, a second
 YELLOW = (92, 230, 255)         # the marker (blue, green, red)
 SHADE = 0.52                    # how bright the rest of the page stays under the marker's line
+V_CLEAR = 0.50                  # EK-031: in a vertical video the marked words end above this part of its height, when they fit
 DESK = (38, 32, 28)             # behind the sheet, when the page has no colour to give it
 PAPER = (236, 233, 231)         # around and between the pages of a PDF
 
@@ -160,8 +162,8 @@ def path(rec, W, H, seconds):
     vh0 = vw0 * H / W
     cy0 = h / 2 if h <= vh0 * 0.98 else vh0 * (0.5 - 0.07)
     head = rec.get('headline')
-    if head and head[1] > 0.55 * vh0:                        # a tall banner above the headline: start at the headline
-        cy0 = max(cy0, min(head[1] + 0.22 * vh0, h - vh0 / 2))
+    if head and head[1] > (0.26 if tall else 0.55) * vh0:    # a tall banner above the headline: start at the headline
+        cy0 = max(cy0, min(head[1] + (0.34 if tall else 0.22) * vh0, h - vh0 / 2))
     start = {'cx': w / 2, 'cy': cy0, 'vw': vw0}
     left = math.exp(-DRIFT * (seconds + EXTRA_S))            # what the slow push takes until the end
     t_in = IN_S
@@ -169,11 +171,12 @@ def path(rec, W, H, seconds):
         x0, x1 = min(b[0] for b in q), max(b[0] + b[2] for b in q)
         y0, y1 = min(b[1] for b in q), max(b[1] + b[3] for b in q)
         font = float(rec.get('font') or 16)
-        vw = max((x1 - x0) / (0.86 if tall else 0.80), (y1 - y0) * W / H / 0.46, font / 0.040 if tall else font * W / H / 0.05) / left
+        share = letters(W, H) / W                            # EK-031: a vertical video: the words as large as its captions
+        vw = max((x1 - x0) / (0.92 if tall else 0.80), (y1 - y0) * W / H / 0.46, font / (1.15 * share) if tall else font * W / H / 0.05) / left
         cx = (x0 + x1) / 2
         c0, _, cw, _ = rec.get('column') or (x0, 0, x1 - x0, 0)
-        whole = cw / 0.9 / left                                  # the text's whole lines, when they are big enough to read
-        if vw < whole and c0 <= x0 and x1 <= c0 + cw and font / whole >= (0.030 if tall else 0.034 * H / W):
+        whole = cw / (0.94 if tall else 0.9) / left              # the text's whole lines, when they are big enough to read
+        if vw < whole and c0 <= x0 and x1 <= c0 + cw and font / whole >= (0.97 * share if tall else 0.034 * H / W):
             vw, cx = whole, c0 + cw / 2
         vw = min(vw, vw0)
         vh = vw * H / W
@@ -182,6 +185,9 @@ def path(rec, W, H, seconds):
             cx = edge + vw / 2
         cx = min(max(cx, vw / 2 - 0.02 * w), w - vw / 2 + 0.02 * w) if vw < w else w / 2
         end = {'cx': cx, 'cy': (y0 + y1) / 2 + 0.05 * vh, 'vw': vw}
+        if tall:                                                 # above the apps' buttons (right, lower half) and the captions
+            half = (y1 - y0) / 2 / vh
+            end['cy'] = (y0 + y1) / 2 + (0.5 - max(0.13 + half, min(0.38, V_CLEAR - half))) * vh
         away = abs(end['cy'] - cy0) / vh0
         hold = min(0.9, max(0.3, 0.13 * seconds))
         move = min(1.5, max(0.8, 0.75 + 0.12 * away))
@@ -209,6 +215,19 @@ def camera(way, t, page=None):
     vw = math.exp(math.log(a['vw']) * (1 - near) + math.log(b['vw']) * near) * math.exp(-DRIFT * t)
     cy = at(a['cy']) * (1 - go) + at(b['cy']) * go
     return a['cx'] * (1 - near) + b['cx'] * near, cy, vw
+
+
+def letters_seen(rec, W, H, seconds):
+    """How large the marked words' letters are in the picture, in pixels, once the marker is on (None: nothing is marked)."""
+    way = path(rec, W, H, seconds)
+    return round(float(rec.get('font') or 16) * W / camera(way, way['t'][3])[2], 1) if way['t'][3] is not None else None
+
+
+def too_small(rec, W, H, seconds):
+    """EK-031: [the letters' size, the captions'] in pixels when the marked words of a vertical video are clearly smaller than its
+    captions (a long line of a PDF: a page of paper can't be laid out again), else None."""
+    px = letters_seen(rec, W, H, seconds) if H > W else None
+    return [round(px), round(letters(W, H))] if px and px < 0.8 * letters(W, H) else None
 
 
 # ---------------------------------------------------------------- the strip
@@ -409,7 +428,7 @@ def make(rec, folder, W, H, fps, seconds, accent=None):
         from .colours import palette
         accent = palette(None, None)['accent']
     from .capture import strip_words
-    sig = hashlib.md5(json.dumps([VERSION, rec['sig'], rec.get('at'), strip_words(rec), W, H, str(fps), round(seconds, 2), list(accent)],
+    sig = hashlib.md5(json.dumps([VERSION + (H > W), rec['sig'], rec.get('at'), strip_words(rec), W, H, str(fps), round(seconds, 2), list(accent)],
                                  ensure_ascii=False).encode()).hexdigest()[:8]
     out = folder / f'page-{sig}.mp4'
     if out.is_file():

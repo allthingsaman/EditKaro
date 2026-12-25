@@ -35,7 +35,10 @@ from .common import CACHE, die, load_json, project_dir, save_json
 
 PAGE_JS = Path(__file__).resolve().parents[1] / 'assets' / 'capture' / 'page.mjs'
 HOME = CACHE / 'captures'                   # captures outside a project
-WIDE, TALL = 1200, 560                      # how wide the browser's page is for a wide and for a vertical video
+WIDE, TALL = 1200, 560                      # how wide the browser's page is for a wide video, and for a vertical one when the phone's page is no use
+WIDEST = 1400                               # a table whose marked words lie further right gets a page up to this wide
+PHONE = 430                                 # EK-031: a vertical video: the page as a phone shows it, and narrower (down to
+PHONE_MIN = 300                             # this) until the marked words are as large as the captions
 DOC_W = 1000                                # a PDF's page and a picture are this wide in the clip's own units
 MARGIN, GAP = 60, 40                        # paper around and between the pages of a PDF
 KEEP_H = 12                                 # a capture younger than this many hours is used again
@@ -190,24 +193,49 @@ def engine():
 
 # ---------------------------------------------------------------- a web page
 
+def caption_share(W, H):
+    """How large the captions' letters are (their font size) in widths of the picture: the marked words of a vertical video are at
+    least that large."""
+    from .captions import letters
+    return letters(W, H) / W
+
+
 def scales(W, H, view_w):
     """(the whole page's pictures, the end's) in pixels for one of the page's own: sharp at the size they are shown."""
     base = W / view_w                                        # (in steps of 0.04: page.mjs joins its screens without a seam)
-    return round(min(3.0, max(1.0, base * 1.15)) * 25) / 25, round(min(6.0, max(2.0, base * 2.1)) * 25) / 25
+    most = MOST_SHARP[H > W]
+    return round(min(most[0], max(1.0, base * 1.15)) * 25) / 25, round(min(most[1], max(2.0, base * 2.1)) * 25) / 25
+
+
+MOST_SHARP = {False: (3.0, 6.0), True: (4.0, 8.0)}           # (a narrow page is enlarged more)
 
 
 def web(url, quote, folder, W, H, local_ok=False, timeout=45000):
+    """A web page's capture. For a vertical video: as on a phone; when the phone's page hides the words or lays something over them,
+    the computer's page (560 wide or less)."""
+    if W >= H:
+        return _visit(url, quote, folder, W, H, WIDE, local_ok, timeout)
+    got = _visit(url, quote, folder, W, H, PHONE, local_ok, timeout, phone=True)
+    if got.get('problem') in ('cookies', 'covered', 'moved') or (quote and not got.get('problem') and not got.get('file') and not got.get('found')):
+        for f in Path(folder).glob('*.png'):
+            if re.fullmatch(r'(page|last|close|check)-\d\d\.png', f.name):
+                f.unlink()
+        return _visit(url, quote, folder, W, H, TALL, local_ok, timeout)
+    return got
+
+
+def _visit(url, quote, folder, W, H, view_w, local_ok, timeout, phone=False):
     """A web page -> what page.mjs answers, plus 'file': 'pdf' | 'picture' when the address is one."""
     eng, how = engine()
     if not eng:
         return {'problem': 'no-engine', 'detail': how}
-    view_w = WIDE if W >= H else TALL
     view_h = int(round(view_w * H / W))
     base, close = scales(W, H, view_w)
     with tempfile.TemporaryDirectory(prefix='editkaro-page-') as tmp:
         job = {'url': url, 'quote': quote or '', 'folder': str(folder), 'out': str(Path(tmp) / 'answer.json'), 'width': view_w,
                'height': view_h, 'scale': base, 'close': close, 'local_ok': local_ok,
-               'timeout': timeout, **{k: eng[k] for k in ('puppeteer', 'browser')}}
+               'timeout': timeout, 'phone': phone, 'fit': {'min': PHONE_MIN if H > W else view_w, 'wide': WIDEST, 'share': caption_share(W, H) * 1.05,
+                                                           'most': MOST_SHARP[H > W]}, **{k: eng[k] for k in ('puppeteer', 'browser')}}
         save_json(Path(tmp) / 'job.json', job)
         from . import graphics
         try:
@@ -218,7 +246,7 @@ def web(url, quote, folder, W, H, local_ok=False, timeout=45000):
         got = load_json(job['out'], None)
         if got is None:
             return {'problem': 'broke', 'detail': (r.stderr.strip().splitlines() or ['no answer'])[-1][:160]}
-    got.update({'doc_h': got.pop('shown_h')} if got.get('shown_h') else {}, w=view_w)
+    got.update({'doc_h': got.pop('shown_h')} if got.get('shown_h') else {}, w=got.pop('width', None) or view_w)
     if got.get('found') and not got.get('problem') and not marked_right(folder, got['pictures']):
         return {'problem': 'moved'}
     return got
@@ -521,7 +549,7 @@ def take(source, quote='', folder=None, W=1920, H=1080, label='', page_no=None, 
     src, wrong = check_source(source, local_ok)
     if wrong:
         return {'problem': 'no-file' if 'no file' in wrong else 'bad-source', 'why': wrong, 'source': str(source)}
-    sig = hashlib.md5(json.dumps([src, quote, W, H, page_no, _stamp(src)], ensure_ascii=False).encode()).hexdigest()[:8]
+    sig = hashlib.md5(json.dumps([src, quote, W, H, page_no, _stamp(src), *(['narrow'] if H > W else [])], ensure_ascii=False).encode()).hexdigest()[:8]
     folder = Path(folder or HOME / sig)
     rec_path = folder / 'capture.json'
     old = load_json(rec_path, None)
@@ -674,6 +702,9 @@ def main():
         print('next: the same command with --quote "<one of its sentences>", or with --plain for the page without a highlight')
         raise SystemExit(1 if a.quote else 0)
     folder = folder or HOME / rec['sig']
+    small = proofclip.too_small(rec, W, H, a.seconds)
+    if small:
+        print(f'   NOTE the marked words are small in a vertical video (letters of {small[0]} pixels, its captions have {small[1]}): fewer words in --quote, or a web page')
     out = proofclip.make(rec, folder, W, H, fps, a.seconds)
     print(f'-> {out}')
 

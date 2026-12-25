@@ -7,6 +7,10 @@
     the other until one shows the sentence. When none does, the message, `todo.md` and the final storyboard name every page tried and why it
     failed. Paste one of them, and its box says "I already tried this page", with a button to open it once more; in the chat too
     (`proof --link PR1 "<link>" --again`). The page saved as a PDF by you is always taken, and its sentence is marked by itself.
+  - **A proof page in a vertical video is laid out narrow, as on a phone.** Its marked words are at least as large as the captions and stand
+    above the apps' buttons. The phone's page hides the words? Then the computer's page is used. A word far right in a wide table is
+    in the picture now, in wide videos too (it was cut off, or refused as "keeps moving"). A PDF can't be laid out again: when its marked
+    words stay small, you are told.
 
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
