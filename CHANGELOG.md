@@ -2,6 +2,12 @@
 
 ## 2.3.0 (being built)
 
+- **Four fixes from the owner's review** (EK-031).
+  - **A blocked proof page gives way to the next good one.** The search brings up to 3 spare pages a fact, and EditKaro opens them one after
+    the other until one shows the sentence. When none does, the message, `todo.md` and the final storyboard name every page tried and why it
+    failed. Paste one of them, and its box says "I already tried this page", with a button to open it once more; in the chat too
+    (`proof --link PR1 "<link>" --again`). The page saved as a PDF by you is always taken, and its sentence is marked by itself.
+
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes

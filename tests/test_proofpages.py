@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import broll, critic, polish, proof, proofpages  # noqa: E402
+from editkaro import broll, critic, polish, proof, proofpages, triedpages  # noqa: E402
 from editkaro import storyboard as sb  # noqa: E402
 from tests.test_capture import make_pdf  # noqa: E402
 from tests.test_proof import check, with_facts  # noqa: E402
@@ -170,7 +170,8 @@ class OnePageAfterTheOther(unittest.TestCase):
         self.assertEqual(self.fact('PR1')['state'], 'choose', self.fact('PR1'))
         self.assertIn('24,000', self.fact('PR1')['near'][0])
         e = self.fact('PR2')
-        self.assertEqual((e['state'], e['source'], e['tried'][0]['url']), ('ready', 'https://broadcaster.example/b.pdf', 'https://paper.example/a'))
+        tried = triedpages.of(self.pdir, 'PR2')
+        self.assertEqual((e['state'], e['source'], [x['url'] for x in tried]), ('ready', 'https://broadcaster.example/b.pdf', ['https://paper.example/a']))
         proof.change(self.pdir, 'PR1', source='https://paper.example/a')
         with mock.patch('editkaro.capture.take', side_effect=take):
             self.make(only='PR1')
@@ -179,6 +180,114 @@ class OnePageAfterTheOther(unittest.TestCase):
         for x in ('behind a paywall', 'your face stays', 'save it as a PDF', '--card PR1'):
             self.assertIn(x, told)
         self.assertIsNone(proofpages.candidate(self.pdir, {'id': 'PR1', 'type': 'proof', 'dur': 5.0}))
+
+    def found(self, *more, **first):
+        page = {'url': 'https://paper.example/a?utm_source=x', 'quote': 'The serial had 78 episodes.', **first}
+        (self.pdir / 'proof' / 'found.json').write_text(json.dumps({'version': 1, 'found': [{'id': 'PR2', **page, 'more': list(more)}]}))
+        return proofpages.take_found(self.pdir)
+
+    def opens(self, answers):
+        """The browser's answers by a word of the address ('ok': the book of this test, with the right line)."""
+        from editkaro import capture
+        real, opened = capture.take, []
+        book = make_pdf(Path(self.d.name) / 'right.pdf', [['About the serial', 'The serial had 78 episodes.']])
+
+        def take(source, *a, **k):
+            opened.append(source)
+            if not source.startswith('http'):
+                return real(source, *a, **k)
+            got = next(v for w, v in answers.items() if w in source)
+            if got == 'ok':
+                return {**real(str(book), *a, **k), 'url': source}
+            return {'kind': 'web', 'sig': 'x', **got, 'why': capture.why(got)} if got.get('problem') else got
+        return mock.patch('editkaro.capture.take', side_effect=take), opened
+
+    def test_the_next_good_page_when_the_first_is_blocked(self):
+        said, bad = self.found({'url': 'https://b.example/', 'quote': 'It had 78 episodes.'}, {'url': 'https://paper.example/a', 'quote': 'x'},
+                               {'url': 'https://office.example/c', 'quote': 'The serial had 78 episodes', 'official': True})
+        self.assertEqual(bad, [])
+        self.assertIn("and 2 more if it can't be shown", said[0])                   # (the same page twice counts once)
+        patch, opened = self.opens({'paper': {'problem': 'status', 'status': 403}, 'b.example': {'found': False, 'kind': 'web', 'near': []}, 'office': 'ok'})
+        with patch:
+            self.make(only='PR2')
+        e = self.fact('PR2')
+        self.assertEqual((e['state'], e['source'], e['official'], len(opened)), ('ready', 'https://office.example/c', True, 3))
+        self.assertEqual([x['problem'] for x in triedpages.of(self.pdir, 'PR2')], ['status', 'words'])
+        told = '\n'.join(proofpages.told(self.pdir, e))
+        self.assertIn('tried first: https://b.example/: it opens, but the sentence is not on it', told)
+
+    def test_all_blocked_all_are_listed_and_a_tried_link_is_known(self):
+        self.found({'url': 'https://b.example/x', 'quote': 'It had 78 episodes.'}, {'url': 'https://c.example/x', 'quote': 'It had 78 episodes.'})
+        patch, opened = self.opens({'paper': {'problem': 'login'}, 'b.example': {'problem': 'paid'}, 'c.example': {'problem': 'robot'}})
+        with patch:
+            self.make()
+            self.make()                                                             # the second time none is opened again ...
+            self.assertEqual(len(opened), 3)
+            self.make(fresh=True)                                                   # ... only when asked to
+        self.assertEqual(self.fact('PR2')['source'], 'https://paper.example/a?utm_source=x', 'the best one stays its source')
+        told = '\n'.join(proofpages.told(self.pdir, self.fact('PR2')))
+        tl, said = self.place()
+        for text in (told, said, (self.pdir / 'todo.md').read_text(encoding='utf-8'), proofpages.final_note(self.pdir, tl)):
+            for x in ('these 3 pages', 'paper.example/a', 'it asks for a login first', 'b.example/x', 'behind a paywall', 'c.example/x', 'not a robot'):
+                self.assertIn(x, text)
+        # he pastes one of them, in another dress
+        out = proof.give(self.pdir, ['PR2'], 'http://www.paper.example/a/?fbclid=1#top')
+        self.assertIn('I already tried this page on', out)
+        self.assertIn('it asks for a login first', out)
+        self.assertEqual(self.fact('PR2')['by'], 'search', 'nothing is changed')
+        from editkaro import boardserver
+        beats = [{'n': 4, 'ids': ['PR2']}]
+        ask = {'replies': [{'n': 4, 'reply': '', 'source': 'https://b.example/x'}]}
+        tried = boardserver.Board(self.pdir, True, port=1).tried
+        with self.assertRaises(boardserver.BadSource) as err:
+            boardserver.clean_answers(ask, beats, tried=tried)
+        self.assertEqual((err.exception.n, err.exception.tried), (4, True))
+        ask['replies'][0]['again'] = True                                           # he says so: once more
+        got = boardserver.clean_answers(ask, beats, tried=tried)['replies'][0]
+        self.assertEqual(got, {'n': 4, 'reply': '', 'source': 'https://b.example/x', 'again': True})
+        with mock.patch('builtins.print'):
+            proof.take_answers(self.pdir, {'replies': [{**got, 'ids': ['PR2']}]})
+        self.assertEqual((self.fact('PR2')['by'], self.fact('PR2')['source']), ('you', 'https://b.example/x'))
+        patch, opened = self.opens({'b.example': 'ok'})
+        with mock.patch.object(proofpages, 'capture_one', side_effect=proofpages.capture_one) as tries, patch:
+            triedpages.note(self.pdir, {'id': 'PR2', 'source': 'https://b.example/x', 'quote': 'The serial had 78 episodes', 'by': 'search'},
+                            {'problem': 'paid'}, 'it is behind a paywall', 'paid')
+            self.make()
+        self.assertEqual((self.fact('PR2')['state'], tries.call_count), ('ready', 1), "the search's sentence for that page is known")
+        self.assertIsNone(triedpages.known(self.pdir, 'https://b.example/x', ['PR2']), 'it works now: off the list')
+        self.assertIsNotNone(triedpages.known(self.pdir, 'https://c.example/x'))
+        # the next search is told, and what it brings all the same is left out
+        proof.change(self.pdir, 'PR1', source=None)
+        self.assertIn('https://c.example/x: it asks to prove', proofpages.search_input(self.pdir)[0].read_text(encoding='utf-8'))
+        (self.pdir / 'proof' / 'found.json').write_text(json.dumps({'version': 1, 'found': [
+            {'id': 'PR1', 'url': 'https://c.example/x', 'quote': 'x', 'more': [{'url': 'https://d.example/', 'quote': 'y'}]}]}))
+        self.assertIn('is left out: tried already', proofpages.take_found(self.pdir)[0][0])
+        self.assertEqual(self.fact('PR1')['source'], 'https://d.example/')
+
+    def test_the_page_saved_as_a_pdf_by_him_is_welcome_and_its_sentence_known(self):
+        self.found()
+        patch, _ = self.opens({'paper': {'problem': 'paid'}})
+        with patch:
+            self.make(only='PR2')
+            saved = make_pdf(Path(self.d.name) / 'saved.pdf', [['The paper', 'The serial had 78 episodes.']])
+            self.assertIn('your file is kept', proof.give(self.pdir, ['PR2'], str(saved)))
+            self.make()
+        self.assertEqual((self.fact('PR2')['state'], self.fact('PR2')['said'][:26]), ('ready', 'The serial had 78 episodes'))
+
+    def test_no_internet_or_no_browser_is_not_the_pages_fault(self):
+        with mock.patch('editkaro.capture.web', return_value={'problem': 'login'}):         # (a link of his without words)
+            proof.give(self.pdir, ['PR1'], 'https://his.example/x')
+            self.make(only='PR1')
+        self.assertEqual([x['by'] for x in triedpages.of(self.pdir, 'PR1')], ['you'])
+        triedpages.path_of(self.pdir).unlink()
+        for got in ({'problem': 'unreachable', 'detail': 'net::ERR_INTERNET_DISCONNECTED'}, {'problem': 'no-engine', 'detail': 'python run.py graphics --setup'}):
+            self.found({'url': 'https://b.example/x', 'quote': 'It had 78 episodes.'})
+            patch, opened = self.opens({'example': got})
+            with patch:
+                self.make(only='PR2')
+            self.assertEqual((len(opened), triedpages.load(self.pdir), len(self.fact('PR2')['more'])), (1, [], 1))
+        self.assertTrue(triedpages.later({'problem': 'status', 'status': 503}))
+        self.assertFalse(triedpages.later({'problem': 'status', 'status': 403}))
 
     def test_a_plain_card_only_when_he_wants_it(self):
         from PIL import Image

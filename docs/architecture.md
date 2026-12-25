@@ -252,6 +252,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `assets/capture/page.mjs` | (EK-025) the page itself in the graphics engine's browser with no window: one screen after another, the words measured again at every picture | new |
 | `proofclip.py` | (EK-025) the capture as a moving clip: the glide down, the move closer, the marker over the line, the rest dimmed, the strip with the source and the dates | new |
 | `proofpages.py` | (EK-025) the pages of one video: one search input for the facts without a link, his number against the page's, a second source, the clips on V2, the credits, what the storyboard and the critic say | new |
+| `triedpages.py` | (EK-031) `proof/tried.json`: every page that could not be used for a fact (address, why, when): the next one is opened, all are listed when none works, a link of his that is on the list is told on the page and in the chat, the next search leaves them out | new |
 | `boardserver.py` | (2.1.0) the storyboard page with its answer boxes, served on 127.0.0.1 with a key until he presses a button; saves his answers (`first-replies.json` / `replies.json`) | new |
 | `selftest.py` | the test runner | copied |
 

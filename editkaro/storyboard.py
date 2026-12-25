@@ -812,12 +812,27 @@ const say = document.getElementById('count'), sent = document.getElementById('se
 function collect() {
   const by = {};
   boxes.forEach(t => { if (t.value.trim()) by[t.dataset.n] = {n: +t.dataset.n, reply: t.value}; });
-  links.forEach(t => { if (t.value.trim()) (by[t.dataset.src] = by[t.dataset.src] || {n: +t.dataset.src, reply: ''}).source = t.value; });
+  links.forEach(t => { if (!t.value.trim()) return;
+    const r = by[t.dataset.src] = by[t.dataset.src] || {n: +t.dataset.src, reply: ''};
+    r.source = t.value; if (t.dataset.again) r.again = true; });
   return {general: general.value, replies: Object.values(by)};
 }
 function count() {
   const c = collect(), n = c.replies.length + (c.general.trim() ? 1 : 0);
   say.textContent = n ? n + (n === 1 ? ' answer written' : ' answers written') : 'No answers yet: write under any beat you want changed';
+}
+// what is wrong with a link, at its beat; a page that failed before (tried) can be sent all the same, with one click
+function bad(n, words, tried) {
+  const spot = document.getElementById('bad' + n), link = links.find(t => +t.dataset.src === n);
+  spot.textContent = words;
+  if (!tried) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'quick'; b.textContent = 'Open it once more all the same';
+  b.addEventListener('click', () => { link.dataset.again = '1'; spot.textContent = 'It will be opened once more when you send your answers.'; keep(); });
+  spot.append(' ', b);
+}
+function known(list) {
+  for (const x of list || []) { const s = document.getElementById('bad' + x.n); if (!s.textContent) bad(x.n, x.wrong + '.', true); }
 }
 let timer = null;
 function keep() {
@@ -827,7 +842,7 @@ function keep() {
   if (!KEY) return;
   clearTimeout(timer);
   timer = setTimeout(() => fetch('/draft', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY},
-                                           body: JSON.stringify(c)}).catch(() => {}), 1200);
+                                           body: JSON.stringify(c)}).then(r => r.json()).then(r => known(r.tried)).catch(() => {}), 1200);
 }
 (function load() {
   let d = JSON.parse(document.getElementById('draft').textContent || 'null');
@@ -837,7 +852,7 @@ function keep() {
     for (const r of d.replies || []) {
       const t = boxes.find(b => +b.dataset.n === r.n), s = links.find(b => +b.dataset.src === r.n);
       if (t) t.value = r.reply;
-      if (s) s.value = r.source || '';
+      if (s) { s.value = r.source || ''; if (r.again) s.dataset.again = '1'; }
     }
   }
   count();
@@ -849,6 +864,7 @@ quick.forEach(b => b.addEventListener('click', () => {
   t.value = (t.value.includes(say) ? t.value.replace(say, '') : say + ' ' + t.value).trim();
   keep(); lit();
 }));
+links.forEach(t => t.addEventListener('input', () => { delete t.dataset.again; document.getElementById('bad' + t.dataset.src).textContent = ''; }));
 boxes.concat(links, [general]).forEach(t => t.addEventListener('input', () => { keep(); lit(); }));
 lit();
 async function send(approve) {
@@ -863,7 +879,7 @@ async function send(approve) {
       if (r.status === 422) {                              // a link or a path that can't be used: said at its beat, he mends it
         const p = await r.json(), spot = document.getElementById('bad' + p.n);
         document.querySelectorAll('.bad').forEach(b => b.textContent = '');
-        spot.textContent = 'Not sent yet: ' + p.wrong + '.';
+        bad(p.n, 'Not sent yet: ' + p.wrong + '.', p.tried);
         sent.textContent = 'Not sent yet: look at beat ' + p.n + '.';
         spot.scrollIntoView({block: 'center'});
         document.querySelectorAll('.bar button').forEach(b => b.disabled = false);

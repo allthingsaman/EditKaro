@@ -197,7 +197,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |
 | "approved" · "Beat 7: no zoom" · "just open it" | The storyboard |
-| "Beat 7: https://..." · "Beat 7: no proof" · "show it anyway" · "no proof cards" | The page that proves a fact you state (EK-025) |
+| "Beat 7: https://..." · "Beat 7: no proof" · "show it anyway" · "no proof cards" | The page that proves a fact you state (EK-025). A page that was tried and did not work is named, so you don't send it again; the same page saved as a PDF works |
 | "blur it" · "no blur" · "blur it, but not the scene where I show my room" | The room behind you: asked once, after "approved"; said in your first message, you are not asked |
 | "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |
 | "make the Resolve copies" · "kept parts only" | Linux edit copies |

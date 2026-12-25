@@ -164,6 +164,9 @@ They are big: Claude tells you the size and your free space and asks first:
   and the date always there. Is your number not the one on the page? You are shown both first, and you decide; your words are never changed.
   A page that is blocked, paid or asks for a login is never shown and never gone around: your face stays, and the final storyboard says
   why. **You can read it yourself?** Save it as a PDF (Ctrl+P, "Save as PDF") and give the file's path. A photo of a form works too.
+- **A blocked page is not the end** (EK-031): Claude has up to 4 spare pages a fact and opens the next one by itself. When none can be shown,
+  you see all of them with the reason ("it asks for a login first"). Paste one of them again, and its box tells you so within a second or two; one
+  click opens it once more.
 - **One page by hand:** `python run.py capture "<link or file>" --quote "<the words on it>"`.
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same

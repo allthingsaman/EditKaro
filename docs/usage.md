@@ -799,6 +799,7 @@ python run.py proof <project> --check                          # what the helper
 python run.py proof <project> --make                           # opens the pages, marks the lines, makes the clips (--fresh: again)
 python run.py proof <project> --quote PR1 "<words>"            # the words to mark, as the page has them
 python run.py proof <project> --show PR1                       # show it although the numbers differ (after your yes)
+python run.py proof <project> --link PR1 "<link>" --again      # open a page once more that did not work before (EK-031)
 ```
 You state a fact ("the Ramayan has 24,000 verses"): the reader notices it (a number, a date, a record, a law, "they said ...";
 never an opinion), and the storyboard before B-roll shows a **green proof card** at that line, with the fact and what page would
@@ -816,7 +817,11 @@ opened before you press the button. What happens with it:
    company, the official channel), then known newspapers. For a number it brings two sources. The final storyboard shows each link,
    the marked sentence and the date, so you can check them.
 2. **`--make` opens every page** in a browser without a window that knows nothing about you (no login, no cookies), finds the
-   sentence and makes a clip (see `capture` below).
+   sentence and makes a clip (see `capture` below). **A page that is blocked gives way to the next one that says the same** (EK-031: the
+   helper brings up to 3 spare pages a fact). None can be shown? The message, `todo.md` and the final storyboard name **every page tried, and
+   why it failed**, so you don't send the same one. Paste one of them all the same, and you are told at its box within a second or two, with a
+   button to open it once more. A page you can read yourself, saved as a PDF, is always taken, and its sentence is marked by itself. The
+   list: `output/<project>/proof/tried.json`. `--make` never opens a page again that said no (`--fresh` does); one that was only slow, yes.
 3. **Your number and the page's are compared by code** ("500 crore" is the same as "5 billion"; "more than 500 crore" may be up to
    15 % above). When they differ, **both are shown to you before anything is made**, and you decide: show it, leave it out, or
    another page. Your words are never changed.

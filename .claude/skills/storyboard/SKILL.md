@@ -58,7 +58,8 @@ when he presses a button; `--first --replies` lists his answers; `--first --appr
 then may the researchers and the search start (`broll` stops before it; `--anyway`).
 EK-025: green cards are facts he states (`python run.py proof <project>`). Every beat has two boxes: **Your feedback** (any words of his), and one for a link
 or the path of a file, checked when he presses a button and put in its place by itself (`--replies` shows it as `| his link: ...`). "No proof here" on a
-green card is one click; the page takes that card out by itself (then `broll --check`).
+green card is one click; the page takes that card out by itself (then `broll --check`). A link that was opened before and did not work
+(EK-031) is told at its box, with a button to send it all the same (`"again": true` in the replies).
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 2.1.0 (vision 009): in a full edit, `export` and `qa` (and the caption check) run just before this page (the full-edit
@@ -111,7 +112,7 @@ of working").
 | "Beat 3: the text should say ..." | that text in polish.json |
 | "Beat 9: a pile of photos" / "photos until the screen is covered" | the ring's items in plan.json: `"layout": "ring"`, `"ring": "R1"`, `"ring_style": "pile"` (2.1.0: tilted photos piling up; `"cover"`: a straight wall, only when he asks for rows or a grid) |
 | "a different opening" / "the cold open is too long" | `storyboard --pick` again (or edit cut.json "opening"), then `cut`, `broll --place`, `polish --build` |
-| "Beat 7: https://..." or a path (EK-025) | `python run.py proof <project> --link "Beat 7" "<it>"` (on the final storyboard: with `--final`), then `broll --check` and the change below |
+| "Beat 7: https://..." or a path (EK-025) | `python run.py proof <project> --link "Beat 7" "<it>"` (on the final storyboard: with `--final`), then `broll --check` and the change below. It says `NOT TAKEN: I already tried this page ...` (EK-031)? Tell him that line at once; `--again` only when he says "try it again" |
 | "Beat 7: no proof" / "that is not a fact" | `python run.py proof <project> --skip PR2`, then `broll --check` |
 | "show it anyway" (his number is not the page's) | `python run.py proof <project> --show PR3`, then `broll --place` and `polish --build` |
 | "mark the other sentence" / "that is from The Hindu, 3 December" | `python run.py proof <project> --quote PR2 "<the sentence as the page has it>"` / `--label PR2 "The Hindu, 3 Dec 2026"`, then the same |
