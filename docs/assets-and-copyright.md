@@ -142,7 +142,7 @@ https://developer.themoviedb.org/docs/faq
   sent, never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
 
 - **A title's official videos (EK-024, checked 2026-12-25).** In the same way EditKaro asks TMDB for the list of a title's videos. It
-  gets names, dates and links to YouTube, never the videos. What the library remembers of a check is replaced by the next one.
+  gets names, dates and links to YouTube, never the videos. What the library remembers of a check is replaced by the next one, and forgotten after 6 months.
 
 ### 3.3 Wikimedia Commons
 

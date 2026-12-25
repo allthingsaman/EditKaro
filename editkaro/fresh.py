@@ -127,6 +127,8 @@ def checks(con):
 
 
 def _keep(con, rows):
+    from .assets import TMDB_DAYS                    # (TMDB's terms: its answers are forgotten after 6 months)
+    con.execute('DELETE FROM checks WHERE last < ?', ((_today() - datetime.timedelta(days=TMDB_DAYS)).isoformat(),))
     for r in rows:
         con.execute('INSERT OR REPLACE INTO checks (title, name, tmdb, released, last, newest, next, found) '
                     'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (*(r.get(k) for k in ('title', 'name', 'tmdb', 'released', 'last',

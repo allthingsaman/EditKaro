@@ -219,6 +219,14 @@ class TheCheck(FreshBase):
         self.assertEqual([v['id'] for v in doc['videos']], ['gam10000000'])
         self.assertEqual(self.web.count('tmdb'), before)
 
+    def test_what_tmdb_said_is_forgotten_after_6_months(self):
+        with library.connect(write=True) as con:
+            con.execute("INSERT INTO checks (title, name, last, next, found) VALUES ('film:old', 'Old', '2029-11-01', '2029-12-01', '[]')")
+            con.execute("INSERT INTO checks (title, name, last, next, found) VALUES ('film:lately', 'Lately', '2030-05-01', '2030-06-01', '[]')")
+        self.run_()
+        self.assertIsNone(self.row('film:old'))
+        self.assertIsNotNone(self.row('film:lately'))
+
     def test_a_dry_run_writes_nothing(self):
         self.new87(video('new1', 'Hanuman leaps | Official Clip'))
         doc, _ = self.run_(dry=True)
