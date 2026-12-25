@@ -33,6 +33,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
+| "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
@@ -395,6 +396,33 @@ python run.py arrange <project> --undo     # back to the order you recorded
 - Line numbers change after your yes (Claude renumbers the plan and the reader's marks). A B-roll plan or a finishing plan made for the
   other order no longer fits: `--force` puts them aside.
 - `output/<project>/arrange.json` holds the offer. The storyboard says at the top that the video was arranged.
+
+### shorten: "Make it 10 minutes" (only when you ask)
+Say the length in your first message ("edit this video, make it 10 minutes"). Later works too, but then the clips of the lines that go were
+searched for nothing.
+```
+python run.py shorten <project> --to 10        # you asked for 10 minutes (also 10:30); one reading, nothing changes
+python run.py shorten <project>                # the list: what could go, the least important first
+python run.py shorten <project> --open         # the same list as a page with a tick box a row
+python run.py shorten <project> --keep 2,5     # those two stay (--take 7: that one goes as well)
+python run.py shorten <project> --approve      # your yes: the ticked parts go, the cut is made again
+python run.py shorten <project> --undo         # back to the full version (--no: before your yes)
+python run.py shorten <project> --full         # the whole edit for the full version too: a second project
+```
+- **The list** says what each part is, where it is in your own recording, why it can go and how long the video is after it. The
+  length is what plays: with the hook and the TV beep at the start, and the last frame and outro at the end.
+- **The order:** first what you say twice, side stories, one example of many and slow ways into a topic. Code adds them up, the lightest first,
+  until your length is reached, then puts back what isn't needed for it. "10 minutes" may come out as 10:12.
+- **Never on the list:** the opening, the goodbye, the lines your hook plays, and what you said must stay. A joke's setup and its
+  punchline, a question and its answer go or stay together. A part starts and ends where a sentence does.
+- **A real point is never ticked for you.** When the rest isn't enough, it says "11:30 is the honest limit" and what more would cost.
+- **Your yes counts only for the list you saw.** If the cut changed since, you get the new list first.
+- **After your yes** the short version gets the B-roll, the storyboard and the finishing touches. The full version stays next to it: in
+  Resolve the timeline "full version - only the mistakes out" (your clean cut and the hook, no B-roll), and
+  `resolve/timeline-full.otio` to import by hand. A later change to the cut reaches both.
+- `keep #12` brings one part back like any other cut (review.md: "taken out to make it shorter, on your yes").
+- It doesn't speed up your voice, and it can't make a video longer.
+- Files: `output/<project>/shorten.json` (the list), `cut.full.json` and `timeline.full.json` (the full version).
 
 ### qa: the automatic check
 ```

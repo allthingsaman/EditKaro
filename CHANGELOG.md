@@ -2,6 +2,16 @@
 
 ## 2.3.0 (being built)
 
+- **"Make it 10 minutes": a shorter video, only when you ask** (EK-027). The owner: an option, only when he gives a length in his message.
+  - **You see a list first,** before any clip is searched: what could go, the least important first, where it is in your own recording, why, and
+    how long the video is then. In the chat, or on a page with a tick box a row. "Yes", or "keep 2 and 5".
+  - **Nothing leaves before your yes,** and the yes counts only for the list you saw. The opening, the goodbye, the hook's lines and what
+    you said must stay are never on it. A joke and its punchline, a question and its answer go or stay together.
+  - **An honest answer:** "11:30 is the honest limit", with what the last bit would cost, when only real points are left.
+  - **The full version stays:** `cut.full.json`, and a timeline of its own in Resolve ("full version - only the mistakes out"). "Polish the
+    full one too" makes a second project (`shorten <project> --full`) and says what it costs.
+  - **How:** one helper reads your lines as text and weighs each part from 1 to 5; code does the sums with the real cut.
+  - **The way back:** don't ask for a length and nothing is different. After a yes: `python run.py shorten <project> --undo`.
 - **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
   got blur", and "wherever it can use graphic card, it should".
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now

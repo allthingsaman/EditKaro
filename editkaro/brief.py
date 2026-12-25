@@ -74,8 +74,12 @@ def check(pdir, brief=None, quiet=False):
         die(f'no brief.json yet: after  python run.py read {Path(pdir).name} --check  Claude writes it (the full-edit skill)')
     words, info = _info(pdir)
     problems = []
+    from .shorten import lines_out                       # EK-027: he let these lines go for the length: the plan may name them
+    out = lines_out(pdir)
 
     def line_ok(x, what):
+        if _num(x) in out and _num(x) not in info:
+            return False
         if _num(x) not in info:
             problems.append(f'{what}: line {x} is not in the clean cut')
             return False
@@ -416,7 +420,9 @@ def main():
         print(f'next: python run.py cut {pdir.name}   (the opening is part of the cut), then B-roll and polish')
         return
     from .arrange import plan_lines as story_lines       # EK-021: the offered story order, when he asked for it
-    text = message(brief, words, info, plan_line(pdir, brief.get('opening')), _sources(pdir), story_lines(pdir))
+    from .shorten import plan_lines as length_lines      # EK-027: what could go, when he asked for a length
+    text = '\n\n'.join(x for x in (message(brief, words, info, plan_line(pdir, brief.get('opening')), _sources(pdir), story_lines(pdir)),
+                                   '\n'.join(length_lines(pdir))) if x)
     (pdir / 'read').mkdir(exist_ok=True)
     (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
     print(text)

@@ -296,7 +296,7 @@ def check(pdir):
     # 4. things to look at
     for r in removals:
         a, b = r['range']
-        if not r.get('restored') and b - a > 60 and r['kind'] != 'dead air':
+        if not r.get('restored') and b - a > 60 and r['kind'] not in ('dead air', 'shorter'):
             look.append(f"removal #{r['num']} is {b - a:.0f} s long ({fmt_ts(a)}): on purpose?")
     short = [it for it in timeline['tracks']['V1'] if it['len_f'] * frame < 0.3]
     if short:

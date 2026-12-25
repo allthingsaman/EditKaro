@@ -65,7 +65,8 @@ LAYOUT_WORDS = {'full': 'full-screen clips over your face', 'side': 'pictures be
                 'corner': 'small pictures in a corner', 'ring': 'rings, walls or piles of photos',
                 'cover': 'clips covering your face'}
 KIND_WORDS = {'retake': 'the earlier takes of a repeated line', 'restart': 'a line begun again (the restart)',
-              'extra': 'a line said twice (the first time)', 'dead air': 'the silences', 'lone word': 'a lone word',
+              'extra': 'a line said twice (the first time)', 'shorter': 'what you let go for the length',
+              'dead air': 'the silences', 'lone word': 'a lone word',
               'cue': 'what you say to yourself (cues)', 'fumble': 'the fumbles', 'manual': 'what was cut by hand',
               'opening': 'the start before the first line', 'filler': 'the filler words', 'stutter': 'the stutters'}
 SECTION = {'cut': 'Clean cut', 'jump': 'Clean cut', 'broll': 'B-roll and GIFs', 'picture': 'B-roll and GIFs',

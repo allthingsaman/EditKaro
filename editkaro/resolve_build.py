@@ -290,7 +290,7 @@ def build(resolve, plan):
         say('not placed (%d): %s' % (len(failed), ', '.join(failed[:12])))
     for n in plan.get('by_hand') or []:
         say('by hand: ' + n)
-    work = (plan.get('timelines') or {}).get('work')
+    work, opened = (plan.get('timelines') or {}).get('work'), timeline
     if work:                                                # 0.11.0: you edit a copy; EditKaro's edit stays as it was
         wname = work if nth == 1 else '%s (%d)' % (work, nth)
         try:
@@ -299,10 +299,17 @@ def build(resolve, plan):
             copy = None
         if copy:
             project.SetCurrentTimeline(copy)
+            opened = copy
             say('your working copy: "%s" (open now). "%s" stays as EditKaro made it; before a big change, right-click '
                 'your timeline in the media pool > Duplicate Timeline' % (wname, name))
         else:
             say('make your working copy yourself: right-click "%s" in the media pool > Duplicate Timeline' % name)
+    for m in plan.get('more') or []:                        # EK-027: the full version of a video made shorter, next to it
+        try:
+            build(resolve, m)
+        except Exception as e:
+            say('the timeline "%s" could not be built (%s)' % ((m.get('timelines') or {}).get('base'), e))
+        project.SetCurrentTimeline(opened)                  # your edit stays the one that is open
     try:
         set_deliver(project, plan.get('deliver'))
     except Exception as e:

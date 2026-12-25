@@ -1782,6 +1782,22 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   the goodbye in nearly the same places. What it needed: to be asked for the playing order too, or the film's ending came in the middle.
 - **The decisions go along:** the edit's 74 take decisions and 43 other cuts moved with 23 pieces: the same 3,540 words stayed.
 
+## Making a talk shorter without losing its points (2026-12-25, EK-027)
+
+- **Who does the sums?** A language model alone misses the length: in one study its shortened talks were off by up to 73 percentage points,
+  and by 1 to 3 when it only weighed the pieces and plain code chose them ([the study](https://arxiv.org/abs/2507.15202)). A
+  second one also picks by weight and length ([picking under a limit](https://arxiv.org/abs/2510.08458)), and a third shows that
+  models keep to a length only after correcting themselves ([length control](https://arxiv.org/abs/2501.00233)). So here: a helper weighs,
+  code adds up, the order he talked in stays.
+- **What goes wrong:** a line that points at something that is gone ("that's why", "the second reason"). So Claude reads the
+  words on both sides of every join before he sees the list.
+- **Who decides?** In the same study editors wanted to see how important each piece is, and to have the last word. So: a list with a
+  reason and a length per row, and his yes.
+- **Every length is a real cut.** Adding up seconds is wrong by the pauses that close up around a removed part. The whole cut is built
+  in memory for each row instead (0.1 to 0.3 seconds each).
+- **Tried on his last long review** (a copy, 16:17 with its hook): for 12 minutes a list of 10 parts, 12:07. For 10 minutes the honest
+  answer was 11:06, and 9:42 with two real points gone.
+
 ## The blur only after a yes, and only where he is seen (2026-12-25, EK-022 phase 1)
 
 - **What it saves, worked out on three real edits** (his recordings, 4K 60 fps):

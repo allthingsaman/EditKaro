@@ -539,6 +539,9 @@ def check(pdir, quiet=False):
             from .arrange import arranged, asked
             if asked(pdir) and not arranged(pdir):
                 print(f'STORY ORDER (he asked for it): first  python run.py arrange {pdir.name}  (the plan shows its list)')
+            from .shorten import waiting
+            if waiting(pdir):                            # EK-027
+                print(f'A LENGTH (he asked for it): first  python run.py shorten {pdir.name}  (the plan shows its list)')
             print(f'-> fine. Next: write output/{pdir.name}/brief.json (the full-edit skill), then  '
                   f'python run.py brief {pdir.name} --check')
     return doc, problems

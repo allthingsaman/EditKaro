@@ -128,6 +128,41 @@ says yes to it. Never write topics when nobody asked.
   short line (2-8 seconds, clear on its own, no ending given away) that would sell the topic in a trailer; `say`: the exact
   words when only a piece of the line is good, copied as they are written.
 
+## What could go: only when asked
+Only when the input is `read/shorten-input.txt` ("LENGTH ONLY": text, no sheets, no marks). He asked for a shorter video ("make it
+10 minutes"). You say what could go and how much it would hurt; code does the sums, and he says yes to the list. Write only this,
+to the .json its last line names:
+```json
+{"version": 1,
+ "can_go": [
+  {"lines": ["L21-L24"], "what": "The popcorn and the parking", "reason": "side_story", "why": "not about the film", "weight": 1},
+  {"lines": ["L95-L100"], "what": "Ravan's voice, once more", "reason": "said_before", "stays": ["L31"], "weight": 1},
+  {"lines": ["L60-L66"], "what": "The third song you liked", "reason": "one_of_several", "stays": ["L48-L58"], "weight": 2},
+  {"lines": ["L70-L75"], "what": "The palace of gold", "reason": "real_point", "loses": "the only praise for the sets", "weight": 4}],
+ "together": [["L76", "L80"]],
+ "must_stay": [{"lines": ["L110-L112"], "why": "he asked to keep the rating"}],
+ "short_version": "the war and Hanuman are great, the songs drag, watch it in a theatre"}
+```
+- Think like an editor cutting for length: a whole side story goes before many half sentences. The best stretch is one nobody
+  would miss, and after it the talk goes on as if nothing had been there. **Read the line before it and the line after it, one after
+  the other: they must make sense together.** If the next line starts with "but", "that's why", "he also" and what it points at is
+  gone, move the edge or leave the stretch out.
+- `lines`: whole lines, one stretch in a row. It starts where a sentence starts and ends where one ends (a line that ends on a
+  comma goes on in the next). At least 3 seconds. No line in two stretches.
+- `reason`, one of: `said_before` (the same point is made better elsewhere) and `one_of_several` (one example of many): both need
+  `stays`, the lines where the viewer still gets it; `side_story` (leaves the subject), `detail` (few viewers need it), `slow_start`
+  (a slow way into a topic), `real_point` (a point of its own, said only here): it needs `loses`, what the video no longer says.
+- `weight`: 1 nobody would miss it, 2 a little thinner, 3 a fan would miss it, 4 it costs a real point, 5 it hurts the video. Be honest:
+  the first ones on his list are the lightest.
+- `what`: what he would call it, in a few simple words (at most 90 letters). `why`: a few words to him ("you say you'll make a video about
+  it"). He reads both.
+- `together`: lines that only work as a pair (a question and its answer, a setup and its punchline, "two reasons" and both of them).
+- `must_stay`: what THE OWNER SAID must be in the video, a line he sent a picture or a link for, his verdict.
+- Offer about as much as `HOW LONG` says. When there isn't that much without a real point, offer less, and the real points as
+  `real_point`: never dress one up as a detail. He gets an honest "11:30 is the limit" instead.
+- Nothing from `NEVER OFFER`. A joke's punchline and a sincere moment only as a last choice (weight 4 or more).
+- `short_version`: one sentence: what the short video still says.
+
 ## Your part of a long video
 A part's input says which part it is. Mark only the lines in your part (the 20 s over each edge are there for
 context). Write `video` from what you see in your part; the main Claude puts the parts together.

@@ -808,6 +808,18 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **The joins, by ear:** after your yes, listen to the places where a later thought starts. Does the voice jump (another day, another room)?
 - [ ] 👀 **A video you did not ask it for** keeps your order.
 
+## Make it 10 minutes (EK-027)
+- [x] ✅ **On a copy of your last long review (16:17 with its hook):** the list for 12 minutes came to 12:07 with ten parts; for 10 minutes it said
+  "11:06 is the honest limit". `--undo` gave back exactly the same cut.
+- [x] ✅ **The new joins heard again by the speech model** (the 12-minute version, nine places): the words on both sides came out as they
+  should, no clicks. At one of them the voice gets 7 dB louder: the next part is from another recording.
+- [ ] 🧪 **On your next long video:** say "make it 10 minutes" in the first message. Is the list short and clear? Would you have let the
+  same parts go? "Keep 2 and 5" is all you need to say.
+- [ ] 👀 **The page** (`python run.py shorten <project> --open`): tick and untick; the length at the bottom changes as you do.
+- [ ] 🧪 **In Resolve:** one click gives "v0", "v1 my edit" (open) and "full version - only the mistakes out". Tried only on a stand-in, not in
+  the real Resolve yet.
+- [ ] 👀 **The new joins, by ear:** does the talk go on as if nothing was there?
+
 ## The blur only when you say yes (EK-022 phase 1)
 - [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
   copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right

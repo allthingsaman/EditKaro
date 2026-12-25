@@ -68,6 +68,8 @@ recorded, 55 cuts, a 5 min 52 s finished video.
   in other words is offered too.
 - **Story order, when you ask:** talked about topic 1, then 2, then 1 again? Say "put it in story order": you get a short list
   of what would play when, and nothing moves before your yes.
+- **"Make it 10 minutes", when you ask:** you get a list of what could go, the least important first, with a tick box at each. Nothing
+  leaves before your yes, the full version stays, and when the length would cost you a real point, it says so.
 - **Every cut is clean:** between words, never inside one, with a tiny sound fade. Long pauses are shortened, not
   removed. "keep #12" brings any cut back.
 

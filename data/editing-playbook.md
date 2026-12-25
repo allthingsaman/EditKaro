@@ -159,6 +159,10 @@ the numbers below apply.
 20. **Re-hook** around minutes 3 and 6 of a long video: a new question, a reveal, a turn; keep the back half strong.
 21. **End fast:** once the last value is given, only the call to action; no long recap or goodbye. Leave 5-20 s for
     YouTube's end screen (videos of 25 s or more).
+21a. **Making it shorter (only when the creator asks for a length; EK-027), in this order:** what is said twice; side stories; one
+    example of several, the weaker ones; details few viewers need; slow ways into a topic. Whole stretches, not many small snips: the talk before and
+    after must read as if nothing was there. Never first: a point said only once, a punchline, a sincere moment, the verdict. If the
+    length needs those, say what it would cost and let the creator decide.
 22. **Structure:** beats linked by "but" or "therefore", not "and then"; anything that serves no beat goes ("kill your
     darlings"). Chapters for explainers, tutorials, reviews and podcasts: first at 0:00, at least 3, each at least 10 s.
 
