@@ -377,7 +377,12 @@ def events(pdir, timeline):
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     plan_items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
     rings_seen = set()
+    from . import proof
     for it in timeline['tracks'].get('V2') or []:
+        said = proof.beat_words(pdir, it, plan_items.get(it.get('plan')))
+        if said:                                        # EK-025: a proof card, or the page that proves a fact
+            out.append((sec(it['rec_f']), said, [it.get('plan')]))
+            continue
         if it.get('ring') and it.get('sketch'):         # 2.1.0: a ring or a pile of photos to find: one line
             if it['ring'] in rings_seen:
                 continue
@@ -773,7 +778,10 @@ ul { margin: 6px 0 6px; padding: 0 12px 0 30px; }
 .script .co { color: var(--muted); font-style: italic; }
 textarea { box-sizing: border-box; width: calc(100% - 24px); margin: auto 12px 12px; min-height: 52px; font: inherit; color: var(--fg);
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
-textarea:not(:placeholder-shown) { border-color: var(--accent); }
+textarea:not(:placeholder-shown), .src:not(:placeholder-shown) { border-color: var(--accent); }
+.src { box-sizing: border-box; width: calc(100% - 24px); margin: -4px 12px 12px; font: inherit; font-size: 13px; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.src.proof { border: 2px solid #0f766e; font-size: 15px; } .bad { color: #dc2626; margin: -6px 12px 12px; font-size: 14px; } .bad:empty { display: none; }
 .all { max-width: 1200px; margin: 0 auto; padding: 0 16px; } .all textarea { width: 100%; margin: 6px 0 0; min-height: 80px; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px;
   display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -788,9 +796,13 @@ const KEY = document.querySelector('meta[name="ek"]').content;
 const INFO = JSON.parse(document.getElementById('info').textContent);
 const STORE = 'editkaro:' + INFO.project + ':' + INFO.page;
 const boxes = [...document.querySelectorAll('textarea[data-n]')], general = document.getElementById('general');
+const links = [...document.querySelectorAll('input[data-src]')];
 const say = document.getElementById('count'), sent = document.getElementById('sent');
 function collect() {
-  return {general: general.value, replies: boxes.filter(t => t.value.trim()).map(t => ({n: +t.dataset.n, reply: t.value}))};
+  const by = {};
+  boxes.forEach(t => { if (t.value.trim()) by[t.dataset.n] = {n: +t.dataset.n, reply: t.value}; });
+  links.forEach(t => { if (t.value.trim()) (by[t.dataset.src] = by[t.dataset.src] || {n: +t.dataset.src, reply: ''}).source = t.value; });
+  return {general: general.value, replies: Object.values(by)};
 }
 function count() {
   const c = collect(), n = c.replies.length + (c.general.trim() ? 1 : 0);
@@ -811,11 +823,15 @@ function keep() {
   if (!d) { try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {} }
   if (d) {
     general.value = d.general || '';
-    for (const r of d.replies || []) { const t = boxes.find(b => +b.dataset.n === r.n); if (t) t.value = r.reply; }
+    for (const r of d.replies || []) {
+      const t = boxes.find(b => +b.dataset.n === r.n), s = links.find(b => +b.dataset.src === r.n);
+      if (t) t.value = r.reply;
+      if (s) s.value = r.source || '';
+    }
   }
   count();
 })();
-boxes.concat([general]).forEach(t => t.addEventListener('input', keep));
+boxes.concat(links, [general]).forEach(t => t.addEventListener('input', keep));
 async function send(approve) {
   const c = collect();
   if (approve && !c.replies.length && !c.general.trim() && !confirm('Go ahead with this plan as it is?')) return;
@@ -825,6 +841,15 @@ async function send(approve) {
   if (KEY) {
     try {
       const r = await fetch('/submit', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY}, body});
+      if (r.status === 422) {                              // a link or a path that can't be used: said at its beat, he mends it
+        const p = await r.json(), spot = document.getElementById('bad' + p.n);
+        document.querySelectorAll('.bad').forEach(b => b.textContent = '');
+        spot.textContent = 'Not sent yet: ' + p.wrong + '.';
+        sent.textContent = 'Not sent yet: look at beat ' + p.n + '.';
+        spot.scrollIntoView({block: 'center'});
+        document.querySelectorAll('.bar button').forEach(b => b.disabled = false);
+        return;
+      }
       if (!r.ok) throw new Error(await r.text());
       sent.textContent = 'Sent. Claude has your answers now; you can close this page.';
       try { localStorage.removeItem(STORE); } catch (e) {}
@@ -846,6 +871,14 @@ def _json_in_html(obj):
     return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
 
 
+def _source_box(b, plan):
+    """EK-025: the second box of a beat: a link, or the path of a file on this computer (proof.check_source checks it)."""
+    from .proof import BOX_HELP, box_hint
+    kind, hint = box_hint(b['ids'], any((plan.get(i) or {}).get('type') not in (None, 'keep_face') for i in b['ids']))
+    return (f'<input class="src {kind}" type="text" data-src="{b["n"]}" placeholder="{html.escape(hint)}" title="{html.escape(BOX_HELP)}" '
+            f'spellcheck="false" autocomplete="off"><p class="bad" id="bad{b["n"]}"></p>')
+
+
 def write_page(pdir, timeline, bs, d, first=False):
     """The page: one card per beat (its still, what happens, every line said until the next beat, a box for his
     answer), the video's name, what the page is in plain words, and one Submit (2.1.0; boardserver.py saves it)."""
@@ -855,6 +888,7 @@ def write_page(pdir, timeline, bs, d, first=False):
     title = html.escape(f'{video_name(pdir)}: {TITLE[first]}')
     stills = page_paths(pdir, first)[3]
     plan = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
+    from . import proof
     ring_ids = {v.get('plan') for v in timeline['tracks'].get('V2') or [] if v.get('ring')} | \
         {i for i, it in plan.items() if it.get('layout') == 'ring'}
     aspect = f"{int(timeline['width'])} / {int(timeline['height'])}"
@@ -875,7 +909,8 @@ def write_page(pdir, timeline, bs, d, first=False):
             f'<article id="b{b["n"]}"><img src="{stills}/B{b["n"]:03d}.jpg" alt="Beat {b["n"]}" loading="lazy" '
             f'style="aspect-ratio: {aspect}">\n<div class="meta"><b>Beat {b["n"]}</b> <span>{where}</span></div>\n'
             f'<ul>{items}</ul>' + (f'<div class="script">{script}</div>' if script else '')
-            + f'\n<textarea data-n="{b["n"]}" placeholder="{html.escape(hint)}"></textarea></article>')
+            + f'\n<textarea data-n="{b["n"]}" placeholder="{html.escape(hint)}"></textarea>'
+            + _source_box(b, plan) + '</article>')
     head = []
     if first:
         head.append('<div class="how"><p><b>What this is:</b> my whole plan for this video, before I search for a single '
@@ -883,6 +918,7 @@ def write_page(pdir, timeline, bs, d, first=False):
                     '(your face, the zooms, the words on screen, effects and moving graphics as they will be). '
                     '<span class="chip" style="background:#4c1d95">Purple cards</span> are pictures I will look for: '
                     'the card says what. <span class="chip" style="background:#1e40af">Blue</span> = a GIF on a joke.</p>'
+                    + proof.page_note(bs) +
                     '<p><b>Your words:</b> under each picture, every line you say until the next beat (L12 = line 12 of '
                     'your transcript). A word written wrong? Tell me in that beat\'s box: the captions get it right too.</p>'
                     '<p><b>How to answer:</b> write only where you want a change, and anything about the whole video at '

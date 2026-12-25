@@ -32,7 +32,7 @@ import numpy as np
 from .common import ROOT, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
-TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face')
+TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof')      # (proof: EK-025, code's own)
 YOURS = 'mine'            # output/<project>/mine/: your own files ("P8.mp4" for a marker; "01-website.mp4" in order)
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
@@ -239,7 +239,7 @@ def your_files(pdir):
     for f in sorted(d.iterdir()):
         if f.name.startswith('.') or f.suffix.lower() not in VIDEO_EXT + IMAGE_EXT:
             continue
-        m = re.fullmatch(r'([PGW]\d+)', f.stem.upper())
+        m = re.fullmatch(r'([PGW]\d+|PR\d+)', f.stem.upper())
         if m:
             out['by_id'][m.group(1)] = f
         else:
@@ -339,7 +339,7 @@ def style_lines(niche, genre=None):
 def references_line(project):
     """1.1.0: the planner's REFERENCES line, from project.json "references" ([{"for", "url"}] or plain links), or ''."""
     refs = [r if isinstance(r, dict) else {'url': r} for r in (project or {}).get('references') or []]
-    refs = [r for r in refs if r.get('url')]
+    refs = [r for r in refs if r.get('url') and not r.get('place')]     # (EK-025: a link for one place reaches it by itself)
     if not refs:
         return ''
     return ('REFERENCES (links the owner found; put each on the items whose moment it may hold, as "sources": '
@@ -576,6 +576,8 @@ def check_plan(pdir, quiet=False):
     from .common import genre_of
     _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     problems, seen = [], set()
+    from . import proof
+    proof.into_plan(pdir, plan, timeline)               # EK-025: the facts' proof cards, as places of their own
     turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
     for it in plan.get('items', []):
         iid = it.get('id', '?')
@@ -664,7 +666,7 @@ def check_plan(pdir, quiet=False):
         project = load_json(pdir / 'project.json', {}) or {}
         finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
         live = [{**it, 'sources': effective_sources(it, project)} for it in plan['items']
-                if it.get('type') != 'keep_face' and not it.get('dropped')]
+                if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
         note = links_news(live, finds)
         if note:
             notes.append(note + ' (python run.py broll ' + pdir.name + ')')
@@ -1507,6 +1509,10 @@ def reference_links(item, project):
     for r in (project or {}).get('references') or []:
         r = r if isinstance(r, dict) else {'url': r}
         url, who = r.get('url'), str(r.get('for') or '').strip()
+        if url and r.get('place'):                      # EK-025: pasted at one beat of the storyboard: that place only
+            if r['place'] == item.get('id') and url not in out:
+                out.append(url)
+            continue
         if not url or not who or who.lower() == 'general':
             continue
         names = {who} | set(re.findall(r'[^()]+', who)) if '(' in who else {who}
@@ -1584,7 +1590,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     library_size_note()
     film = film_of(plan, load_json(pdir / 'project.json', {}))
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
-    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face',) and not it.get('dropped')]
+    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
     project = load_json(pdir / 'project.json', {}) or {}
     for it in todo:                  # 2.1.0: his references reach every place of that person (not saved in plan.json)
         it['sources'] = effective_sources(it, project) or it.get('sources')
@@ -1805,7 +1811,7 @@ def search_time(pdir, plan):
     project = load_json(pdir / 'project.json', {}) or {}
     todo = []
     for it in plan['items']:
-        if it.get('type') != 'keep_face' and not it.get('dropped'):
+        if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped'):
             links = effective_sources(it, project) or it.get('sources')
             todo.append({**it, 'sources': links} if links else {k: v for k, v in it.items() if k != 'sources'})
     covered = deep and libraryfirst.on() and (research.rdir(pdir) / libraryfirst.COVER_FILE).exists()

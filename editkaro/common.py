@@ -138,6 +138,8 @@ DEFAULT_SETTINGS = {
     'gemini_model': 'gemini-4-hydrogen',   # the Gemini model that maps them (free on Google's free tier)
     'gemini_model_busy': 'gemini-3.8-flash',   # ... asked when that one stays busy ("" = none)
     # 1.6.0
+    'proof_cards': True,         # EK-025: a fact you state (a number, a record, a law) gets a proof card on the storyboard and
+                                 # the real page that proves it on screen; false = no cards, no search for sources
     'gestures': True,            # a full edit: code looks at your face and hands 5 times a second (a heart with your
                                  # hands, a hand on your chest, a laugh) for the reader and the effects; false = the
                                  # reader's pictures alone. "no gesture effects" in a message: false for that video

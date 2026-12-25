@@ -2,6 +2,15 @@
 
 ## 2.3.0 (being built)
 
+- **Proof cards: a box on the storyboard for every fact you state** (EK-025 phase 1). The owner: "some movies cross this much in that
+  days": he wants the page that proves it on screen, and a place to paste its link.
+  - **EditKaro notices the facts by itself:** a number, a date, a record, a law, "they said ...". Never an opinion. About one a
+    minute, the strongest first. Each gets a **green card** on the storyboard before B-roll: what you say, and what would prove it.
+  - **A box at every beat** for a link or a file of yours (right-click the file, "Copy as path"). On a green card it is the proof; on
+    any other beat your link is looked at first for that place only, your picture or video goes in as it is, and a PDF becomes a
+    page on screen. Only web addresses and files that are there are taken; a wrong one is said at its box, nothing you typed is lost.
+  - In the chat: "Beat 7: https://...", "Beat 7: no proof", "no proof cards". `python run.py proof <project>` lists the facts.
+  - **The way back:** settings `"proof_cards": false`. A video without facts is the same as before.
 - **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
   got blur", and "wherever it can use graphic card, it should".
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now

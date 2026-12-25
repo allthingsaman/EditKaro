@@ -628,6 +628,25 @@ item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which na
 (never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
 `credits.md` lists them as your own files.
 
+### proof: a fact you state gets the page that proves it (EK-025)
+```
+python run.py proof <project>                                  # the facts of this video, each with its source and where it stands
+python run.py proof <project> --link "Beat 7" "<link or path>" # the same as the box on the page (also PR1, or a place: P7)
+python run.py proof <project> --skip PR2                       # no proof card there: your face stays (--back PR2: again)
+```
+You state a fact ("the Ramayan has 24,000 verses"): the reader notices it (a number, a date, a record, a law, "they said ...";
+never an opinion), and the storyboard before B-roll shows a **green proof card** at that line, with the fact and what page would
+prove it. About one a minute, the strongest first. A video without facts looks exactly as before.
+**A box at every beat of that storyboard.** On a proof card: paste the link, or the path of a file on this computer (a PDF, a
+picture). On any other beat: a clip, a picture or a GIF you found yourself. Leave it empty and Claude looks for it. In the chat:
+"Beat 7: https://...". A path: in the Explorer, right-click the file, "Copy as path". Only web addresses (http, https) and
+PDFs, pictures and videos that are there are taken; anything else is said at its box, and nothing you typed is lost. No file is
+opened before you press the button. What happens with it:
+- a link at an ordinary beat: looked at first, for that place only;
+- a picture or a video: shown there as it is (copied to `mine/`);
+- a PDF: shown as a moving page.
+Off: settings `"proof_cards": false` (no cards; the boxes stay and may stay empty).
+
 ### polish: the finishing touches (Phase 4)
 ```
 python run.py polish <project>            # polish/polish-input.txt (Claude writes polish.json from it)
@@ -1071,6 +1090,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `search_memory` | `true` | 2.1.0: every B-roll search is remembered in the library (`~/.cache/editkaro/library.db`): what it was, how many results named the people, which clip it found, whether the clip was picked, used and is still in your finished edit. A search that found a used clip for the same people and the same kind of place is tried first next time (and the usual specific search still runs after it); a search that found nothing for them is not run again (it is tried again after a year); the researcher is told both, 4 lines a person at most. `false`: nothing remembered, nothing asked |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `first_storyboard` | `true` | 2.1.0: a full edit shows you the whole plan as a storyboard before B-roll (purple cards where pictures go, everything else as it will be) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
+| `proof_cards` | `true` | EK-025: a fact you state (a number, a date, a record, a law) gets a green proof card on the storyboard before B-roll, with a box for your link. `false`: no cards, no search for sources. "no proof cards" in a message: project.json `"proof_cards": false`, off for that video |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
 | `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video. 2.1.0: one video's map waits at most 5 minutes, every try included (Google sometimes never answers); then the judges map it |

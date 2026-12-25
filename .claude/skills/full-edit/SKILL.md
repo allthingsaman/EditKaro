@@ -77,6 +77,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
+| "no proof cards" (or settings `"proof_cards": false`, EK-025) | project.json `"proof_cards": false`: no green cards for the facts he states, no search for sources; the boxes stay |
+| "Beat 7: https://..." / a path to his own picture or PDF (EK-025) | `python run.py proof <project> --link "Beat 7" "<link or path>"` (his answers from the page do this by themselves; `--final`: a beat of the final storyboard) |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
 ## 1. The clean cut
@@ -220,16 +222,23 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 4. **The finishing plan, on top of it:** the `polish` skill, steps 1-3 up to `polish <project> --build` (zooms, words
    on screen, sounds, music, the plan's effects, moving graphics, the logo, the outro). `pip` works on the cards (they
    carry the plan's ids). Not `export`, `render` or `resolve`: they refuse a sketch.
+   **Proof cards (EK-025):** the lines the reader marked `fact` get a green card by themselves (`broll --check` adds the places
+   `PR1`, `PR2` ... to plan.json: never write or change those there; `python run.py proof <project>` lists them, `--skip PR2`
+   takes one out). Nothing goes on top of them: no pop-up, no zoom. No facts, no cards.
 5. **The page:** `python run.py storyboard <project> --first` (seconds), then **in the background**
    `python run.py storyboard <project> --first --open`: it opens his browser on the page (only on this computer, with
    a key) and ends by itself when he presses **Send my changes** or **Looks good, go ahead**, printing his answers
    (you're told when it ends). In the chat, 3-4 lines: what it shows (how many beats and pictures to find, the
    opening, the effects and graphics, anything you're unsure of), that he can write under any beat and press one
-   button at the end, or answer here. Ask nothing else while the page waits. If he answers in the chat instead, stop
+   button at the end, or answer here; with green proof cards: that he can paste a link or a file's path in a card's box, and
+   that you look for the ones he leaves empty. Ask nothing else while the page waits. If he answers in the chat instead, stop
    the page (its task) and go on from his words.
 6. **His answers** (`python run.py storyboard <project> --first --replies`: one line per answer, with the beat, its
    line and ids; the file is `storyboard/first-replies.json`):
    - **Looks good, nothing written:** `python run.py storyboard <project> --first --approve --note "looks good (page)"`.
+   - **A link or a file in a box** (`| his link: ...`, EK-025) is put in its place by the page itself: read what it printed (his
+     link searched first at that place, his file in `mine/`, a proof card's source). Nothing to do, except a beat where no
+     picture was planned: add a place there, then `proof <project> --link <its id> "<the link>"`.
    - **Answers:** do each at its beat only (the storyboard skill's change table): a word written wrong ("L12 says
      Raavan, not Ravan") -> `fixword <project> "wrong" "right" --at <second>`; another picture, his face instead, a
      pile with the people he names -> that item in plan.json (`what`, `look_for`), `broll --check`, `broll --sketch`;
