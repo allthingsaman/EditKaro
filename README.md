@@ -101,8 +101,9 @@ Big words in your brand's colours, behind you: the title of a list, a name, the 
   <img src="docs/media/blur.gif" width="800" alt="Left: the raw recording, the shelves, posters and figures behind the owner sharp and busy. Right: the same moment with the room softly blurred, his face, hair and hands still sharp.">
 </p>
 
-A busy room goes soft, your face, hair and hands stay sharp. A plain wall is left alone, and B-roll is never blurred.
-"no blur" turns it off.
+A busy room goes soft, your face, hair and hands stay sharp. Only when you say yes: once you approve the edit, you see one
+moment before and after, and how many minutes it takes. Then only the parts where you are on screen are blurred, never
+B-roll, and a scene you name stays sharp ("blur it, but not where I show my room").
 
 ### 🫶 Effects on your hands
 

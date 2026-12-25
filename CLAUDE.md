@@ -33,7 +33,7 @@ heartbeat), his voice down at the end, a song played whole and heard, the backgr
 graphics card); **1.2.0 the second stable version** (2026-12-12, the owner's ask: "grasp all the learning from this
 session"): his rules from that edit in the playbook (10a-10c, 12a, 19, 25a, 27a), the planner, the judge and the
 skills (every named character a picture; Type A/B clips; face first, about 60 % (no rule any more since EK-019); change only where he points), and
-the logic: a busy room blurred by default (`blur --check`), `broll --place` NOTEs where clips take over from his face,
+the logic: a busy room blurred by default (`blur --check`; since EK-022 only after his yes, `blur --offer`), `broll --place` NOTEs where clips take over from his face,
 a saved video and the storyboard show the blur; **1.3.0 the editor that understands, phase 1** (the owner's plan,
 `docs/plans/editor-that-understands.md`): the reader (`read`: a picture of him per line, marks code measures, the
 `editkaro-video-reader` helper), the plan he approves before the expensive part (`brief`, the `full-edit` skill),
@@ -186,4 +186,5 @@ picture shows; a small GIF never fills the screen when a video of the moment exi
 minutes looks like a teaser (black and white, "COMING UP") until the TV beep; the face sits in the middle of the picture
 by itself; the search goes the creator's links, official videos,
 fan edits and scene packs, then GIFs; a clip starts and ends on its subject; a film's title shows only with its clip;
-a busy room behind the speaker is blurred; a song at the end is heard; a change touches only the part pointed at.
+the room behind the speaker is blurred only after a yes, asked once
+when the edit is approved (EK-022); a song at the end is heard; a change touches only the part pointed at.

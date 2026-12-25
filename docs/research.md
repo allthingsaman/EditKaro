@@ -821,7 +821,7 @@ longer the slow part (the outline 0.059 s a frame, the blur 0.026, the packing 0
 run three frames at once beside it: 0.104 s a frame in all (0.135 with one at a time; five at once no faster), the
 copy the same to the bit. DirectML's own requirements: memory patterns off, operators one after another.
 
-**On by default when the room isn't plain (1.2.0, the owner's rule).** How to tell a plain wall from a busy room
+**On by default when the room isn't plain (1.2.0, the owner's rule; since EK-022 only after his yes, see "The blur only after a yes" at the end).** How to tell a plain wall from a busy room
 without a new model: the share of the room (everything but him, his outline from the same model, grown a little) that
 is edges, found the classic way (Canny, on the picture at half size and smoothed as the plate is, so phone grain and
 soft shadows give none). Tried three edge settings on made-up rooms and his own: at 40/120 a plain wall with heavy
@@ -1781,3 +1781,39 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   same order in both; the recorded order: 92.2 %). It brought the same later thoughts to their topics and put the parts recorded after
   the goodbye in nearly the same places. What it needed: to be asked for the playing order too, or the film's ending came in the middle.
 - **The decisions go along:** the edit's 74 take decisions and 43 other cuts moved with 23 pieces: the same 3,540 words stayed.
+
+## The blur only after a yes, and only where he is seen (2026-12-25, EK-022 phase 1)
+
+- **What it saves, worked out on three real edits** (his recordings, 4K 60 fps):
+
+  | Edit | He talks | Blurred now | New | All of it, as before |
+  |---|---|---|---|---|
+  | a 16-minute review | 17.2 min | 11.7 min in 135 parts | about 87 min | about 114 min |
+  | a 6-minute list | 6.4 min | 4.9 min in 58 parts | about 38 min | about 45 min |
+  | the same list, another edit | 6.2 min | 4.5 min in 58 parts | about 35 min | about 44 min |
+
+  In the review he is seen for only 9.0 minutes. The rest of the 11.7 is the half second kept on each side of every clip, so a
+  clip can be moved a little in Resolve without the room turning sharp. Many short clips make many edges.
+- **His clips stay in one piece in Resolve.** The parts that are not blurred are packed into the same copy, with the same encoder, so
+  the parts are joined without a second encoding. A part without the model takes 0.017 seconds a picture instead of 0.10-0.13.
+- **The copy was sometimes one picture ahead of his voice, since 1.1.5.** A phone's pictures don't come at exactly 60 a
+  second. The copy was read from the second a stretch starts; when a picture was stamped a hair before that second, it was
+  skipped, and the whole stretch played one picture (17 ms) early. Now every stretch is read half a picture earlier and laid out by the
+  recording's own clock. Checked on the real recording at 6 places: the old way one picture off at several, the new way at
+  none. Copies made before stay as they are.
+- **The hardest moment, for the AFTER picture:** of 12 moments spread over what the edit shows of him, and his gestures, the one where the
+  model is least sure along his outline. It really found today's weak spot: a raised forearm, with faint cuts in its edge.
+- **The minutes said against the minutes taken,** on two 50-second pieces of the review (copies, 9 and 10 parts):
+
+  | Piece | Said by `--offer` | Taken |
+  |---|---|---|
+  | 32 s of him, 23 s hidden | 4 min 50 s | 4 min 28 s (8 % less) |
+  | 28 s of him, 26 s hidden | 3 min 53 s | 4 min 12 s (8 % more) |
+
+  The speed is measured while the offer blurs its 3 seconds, and it moves: 0.128 seconds a picture in the first, 0.098 in the second (other
+  work was running on the computer). After the first piece the time for the start, a new part and a packed picture was corrected. A whole
+  video has not been timed yet. The offer itself took 2 min 34 s and 2 min 9 s.
+- **What a small change costs:** one full-screen clip taken away: 19 seconds, only the part under it was made. One scene named to stay
+  sharp: 18 seconds. Nothing changed: under a second.
+- **By hand in Resolve** (its installed manual, version 21, read on 25 December 2026): "Defocus Background" needs a mask and keeps the white
+  part sharp; Magic Mask is marked Studio only, Power Windows with the tracker are not. Not tried in the free version yet.

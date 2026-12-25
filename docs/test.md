@@ -323,8 +323,7 @@ In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.
   Two frames to compare: `output/doom-team/blur/final-check-1.jpg` and `final-check-2.jpg`.
 - [ ] 🧪 **The song at the end (5:34) is heard**, about as loud as your voice.
 - [ ] 🧪 **1:57, Sophie Turner** from the Game of Thrones Season 7 trailer again (the one you liked).
-- [ ] 🧪 **Your next video:** after the clean cut, Claude measures the room (`blur --check`) and blurs it if it isn't
-  plain, without asking (say "no blur" when you don't want it). Every character you name gets a picture, the exact
+- [ ] 🧪 **Your next video** (the room is no longer blurred by itself: EK-022, at the end of this page). Every character you name gets a picture, the exact
   scene when you describe one, a cheerful clip when you only introduce someone (in a fun video), and your face stays
   on screen about 60 % of the time (no rule any more since 23 December 2026, EK-019). Note where it gets one of these wrong.
 - [ ] 🧪 **The B-roll researcher, your next video** (first make the free GIPHY key: developers.giphy.com, "Create an
@@ -808,3 +807,16 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   have chosen the same order?
 - [ ] 👀 **The joins, by ear:** after your yes, listen to the places where a later thought starts. Does the voice jump (another day, another room)?
 - [ ] 👀 **A video you did not ask it for** keeps your order.
+
+## The blur only when you say yes (EK-022 phase 1)
+- [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
+  copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right
+  one. The minutes: 4 min 50 s said, 4 min 28 s taken; 3 min 53 s said, 4 min 12 s taken. A whole video was not blurred for this test.
+- [ ] 👀 **The question, on your next full edit:** after "approved" and before Resolve opens, do you get one BEFORE and one AFTER picture, the minutes, and
+  one question? Is anything of your hair, hands or body blurred in the AFTER? Today's model has weak spots there; the better model comes in
+  phase 2.
+- [ ] 🧪 **After a yes, in Resolve:** your clips in one piece on V1, the room blurred wherever you are on screen, your lips with your voice. Take one
+  full-screen clip away: the room under it is sharp. That is meant.
+- [ ] 🧪 **"Blur it, but not the scene where ...":** is that scene sharp from its start to its end?
+- [ ] 🧪 **After a no:** try the line Claude gives you in your free Resolve: a Power Window around you, tracked, and "Defocus Background" on the
+  same node. It comes from Resolve's manual; nobody has tried it in the free version yet.

@@ -67,7 +67,8 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "small pictures beside me" / "Beat 7: small, in the corner" | `"asked": true` with `"layout": "corner"` on those places in plan.json (`"asked": true` on a `pip` in polish.json); for every video: settings `"corner_pictures": true` |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
 | "no music", "no sound effects", "no clips on my jokes", "B-roll only where I name someone" | the plan's `direction` (music none, sfx none, broll less) and `how` |
-| "no blur" | `python run.py blur <project> --off` |
+| "no blur" / "blur the room behind me" (EK-022: then he is not asked at the end) | `python run.py blur <project> --off` / `--yes` |
+| "blur it, but not the scene where I show my room" | `python run.py blur <project> --keep-sharp "L12-L18"` (after `cut`; its lines, or its time in his recording), with `--yes` in the same command when he wants the blur |
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
@@ -198,8 +199,8 @@ is not in brief.json go through `questions --ask` first (above). His plan answer
 | "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips", "use this for Sita: https://..." | `questions <project> --reply "<his words>"`, then change brief.json (and `references`; an `unsure` or a question he has now seen comes out: `--check` refuses it), `brief --check`; a small change: say in one line what changed, then `--approve --note "<his words>"`; a big one (another mood or opening): show the plan again and ask again |
 | "always do this" | offer it for his preferences (`CLAUDE.local.md`), in his words |
 
-Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
-wanted, run `blur` in the background when no other heavy job runs, before `export`. His face is put in the middle of the
+Nothing is blurred now (EK-022): he is asked once, at the end (step 4.6). Only with settings `"background_blur": "auto"`:
+`python run.py blur <project> --check` here, and `blur` before `export` when it says so. His face is put in the middle of the
 picture by code when he sat a little to one side (settings `"center_face"`): never ask him about it.
 
 ## 3b. The storyboard before B-roll: the whole plan, his yes (2.1.0, before any search)
@@ -337,7 +338,13 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    what needs him; qa's "check" lines (step 4); and what came out different from the storyboard before B-roll (the
    page lists it at the top: a picture with no good clip found yet, one left out, one new), so he sees only what's new
    to him.
-6. **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
+6. **The question about the blur, then Resolve.** EK-022: while he looks at the final storyboard, run `python run.py blur
+   <project> --offer` in the background (alone; a few minutes; it says so when there is nothing to ask). After "approved", and
+   only then, ask him as the edit-video skill says (step 4, "The background blur": the two pictures, the edge, the minutes,
+   "Do you want it?"). Yes: `blur`, `polish --build`, `export`; no: `blur <project> --off` and the line it prints. His yes to
+   the storyboard still counts after the blur. If his answers on the storyboard changed what is on screen, the minutes changed
+   too: `--offer` again. "Just open it": no question, no blur.
+   **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
    cut: `resolve` makes the Resolve files again by itself when the timeline changed since `export`; `qa --listen`
    again only when the cut changed), then `resolve <project>` and the report (the edit-video skill, steps 4-5). He said
    "looks good" and nothing changed: straight to `resolve`.
@@ -349,6 +356,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 - Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
   each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.
+- Blur the room before his yes, or let Resolve open before the question was asked (step 4.6).
 - Change EditKaro's code, skills, helpers or playbook during an edit: a line in `later.md` instead (unless the edit
   can't go on and he says "fix it now").
 - Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; start a critic round `--check` didn't

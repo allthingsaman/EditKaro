@@ -65,7 +65,8 @@ if it has spaces.
 
 What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
 opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
-behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur",
+behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur" (or "blur
+the room behind me": else you are asked once, at the end),
 "no sound effects", "B-roll only where I name someone", "and save the video". Claude keeps your words exactly as you
 wrote them.
 
@@ -136,6 +137,9 @@ They are big: Claude tells you the size and your free space and asks first:
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same
   way, or say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
+- Then **one question: the room behind you, blurred or not?** You get one picture before, one after, your edge close up, and the
+  minutes it takes for this video. "Yes", "no", or "yes, but not the scene where I show my room". Only the parts where you are on
+  screen are blurred. Answer before you edit in Resolve: a blur made later comes in a new timeline. A plain wall: no question.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
   in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
   `P8.mp4`) and say "I put my files in".

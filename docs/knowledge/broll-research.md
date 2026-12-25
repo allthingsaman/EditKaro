@@ -94,7 +94,7 @@ Seven rounds in all, each from screenshots of Resolve. What each taught, for eve
 | 6 | "Instead of the [short] sound, the [meme song] soundtrack, and a still until it ends" | A song can end the video whole, the last frame held | polish (`whole`, `hold_end`) |
 | 7 | "Use the [actress's] clip you had before: that was good" | Never swap a clip he praised | storyboard skill, preference |
 | 7 | "The soundtrack is not audible" | A song played whole sits about as loud as the voice, not at an effect's level | polish (1.1.5) |
-| 7 | "Blur the background of my talking clips ... not my body edges" | A busy room is blurred by default, his edges sharp, only his talking clips | `blur` (1.1.5), on by default (1.2.0), playbook 27a |
+| 7 | "Blur the background of my talking clips ... not my body edges" | A busy room is blurred by default, his edges sharp, only his talking clips | `blur` (1.1.5), by default from 1.2.0 to 2.2.0, since EK-022 only after his yes (`blur --offer`), playbook 27a |
 
 **How he works with the editor:** he reviews in Resolve and answers with numbered screenshots and the fix for each;
 he praises what works ("that was good", "it's also good clip") as clearly as what doesn't, and both are rules. While he

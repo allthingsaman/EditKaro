@@ -181,10 +181,11 @@ the numbers below apply.
     dark; blacks near 0, highlights under 100; skin hue on the skin-tone line, never toward green.
 27. **Fix order:** exposure, then white balance (correct part of the way, keep the room's mood), then contrast, then
     saturation; never desaturate to hide a cast. Clipped highlights can't be recovered.
-27a. **A busy room behind the talking head is blurred by default** (the owner, 2026-12-12: "if the background is not
-    purely plain, then we should apply the blur filter by default, and only when the user asks not to, we don't"):
-    `blur --check` measures the room; only his talking clips, never B-roll or a shot with no one in front of the
-    camera; his edges, hair and hands stay sharp. A plain wall stays as it is.
+27a. **The room behind the talking head is blurred only after his yes** (EK-022, the owner, 2026-12-25; from 1.2.0 to
+    2.2.0 a busy room was blurred by itself): a finished edit is asked about once, when it is approved and before
+    Resolve opens, with one moment before and after and the minutes (`blur --offer`). Only where he is on screen, never
+    B-roll, a shot with no one in front of the camera, or a scene he names; his edges, hair and hands stay sharp. A
+    plain wall is not asked about.
 27b. **His face in the middle of the picture, by itself** (the owner, 2026-12-23: "these are basic knowledge of editing"):
     a recording a little to one side is moved by code (settings `"center_face"`), one small steady zoom for the whole
     recording. Never ask him about it. Clearly at the side the whole time is on purpose, and stays.

@@ -91,7 +91,7 @@ of working").
 
 | The owner says | You do |
 |---|---|
-| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
+| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then **the question about the blur** (EK-022, below), then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
 | "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
@@ -104,6 +104,9 @@ of working").
 | "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.
+
+**The question about the blur (EK-022), once, after "approved" and before Resolve opens** (`--approve` says when it is due):
+the full-edit skill, step 4.6, and the edit-video skill, step 4. "Just open it" asks nothing and blurs nothing.
 
 **Only this video's files (2.1.0, vision 009):** his answers change `output/<project>/` only. When one needs something
 EditKaro can't do or does wrong, don't fix EditKaro now: a line in `output/<project>/later.md` and one line to him

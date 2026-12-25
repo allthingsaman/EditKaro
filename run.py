@@ -24,7 +24,7 @@
     python run.py studio <project>             the review studio: approve, swap, remove (Phase 5)
     python run.py look <project>               contact sheets of the footage (0.9.0)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
-    python run.py blur <project>               the background behind you blurred, you sharp (--test first; 1.1.5)
+    python run.py blur <project>               the background behind you blurred, you sharp (only after your yes: --offer first)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
     python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask

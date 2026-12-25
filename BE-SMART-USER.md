@@ -62,18 +62,23 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 2. **Approve the storyboard by beat number:** "Beat 7: no zoom", "Beat 12: another clip". Change only what's wrong:
    the rest stays, and nothing is searched again. Start with the critic's list at the top ("I'm not sure about
    these", 1.4.0): the critic already caught and fixed the plain mistakes; those are the calls left for you.
-3. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
+3. **The blurred background: decide once, at the end** (EK-022). When you approve the edit you see one moment before and
+   after and the minutes, and say yes or no, before Resolve opens. Why not earlier: it is the slowest step of all, about
+   6 to 7 minutes for each minute you are on screen in 4K 60 fps (more than half an hour for a 6-minute video). If you like
+   the video better without it, that time is saved, and a part you change is not blurred twice. Say it before you edit in
+   Resolve: a blur made later comes in a new timeline, without your changes.
+4. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
    right-click your timeline → Duplicate Timeline (v2, v3 ...): your save points.
-4. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't
+5. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't
    sure, watch it; red = something was removed (hover to read what).
-5. **Export from the Deliver page** the button set up, then say **"done"**: EditKaro makes the video to upload at
+6. **Export from the Deliver page** the button set up, then say **"done"**: EditKaro makes the video to upload at
    YouTube's loudness and checks it.
-6. **"Post it"**: the YouTube and Facebook texts with chapters, and a vertical teaser for Instagram.
-7. **Teach it once:** "add to my preferences: never cut my intro 'Namaste dosto'", "keep pauses shorter",
+7. **"Post it"**: the YouTube and Facebook texts with chapters, and a vertical teaser for Instagram.
+8. **Teach it once:** "add to my preferences: never cut my intro 'Namaste dosto'", "keep pauses shorter",
    "my videos are in Hinglish". Every later edit follows them, with no questions.
-8. **Show, don't describe** (2.0.0): a moment you love in another video says more than a paragraph: "this video,
+9. **Show, don't describe** (2.0.0): a moment you love in another video says more than a paragraph: "this video,
    0:45-1:20: copy its motion graphics". The plan tells you what it will copy.
-9. **Let it learn from your Resolve work** (2.0.0): before exporting, Workspace > Scripts > EditKaro save my edit;
+10. **Let it learn from your Resolve work** (2.0.0): before exporting, Workspace > Scripts > EditKaro save my edit;
    later "learn from my edit". What you fix again and again becomes a rule, with your yes, so the next edit needs
    less fixing.
 
@@ -134,6 +139,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |
 | "approved" · "Beat 7: no zoom" · "just open it" | The storyboard |
+| "blur it" · "no blur" · "blur it, but not the scene where I show my room" | The room behind you: asked once, after "approved"; said in your first message, you are not asked |
 | "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |
 | "make the Resolve copies" · "kept parts only" | Linux edit copies |
 | "open it in Resolve" | Resolve with the edit one click away |

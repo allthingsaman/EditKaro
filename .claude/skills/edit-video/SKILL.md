@@ -137,17 +137,29 @@ offer it). settings.json `"save_video": "always"` = every edit gets one (as befo
 the purple cards are filled shows the purple cards: say so.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
-python3 run.py blur <project> --check # 1.2.0: is the room behind him busy? (a few seconds)
 python3 run.py export <project>       # resolve/: timeline.otio, timeline.xml, removed.otio, the button's plan
 python3 run.py qa <project>           # FAIL / check / ok (no video saved: the joins on the edit's sound)
 python3 run.py resolve <project>      # opens Resolve; the EditKaro button builds the edit there
 ```
-**The background blur, on by default (1.2.0, the owner: "if the background is not purely plain, apply the blur
-filter by default; only when I ask not to, don't").** When `blur --check` says the room is busy and the blur is wanted,
-run `python3 run.py blur <project>` before `export` (a heavy job: background, alone; it prints its minutes, about 40
-for 6 minutes of 4K on the graphics card; `--test` first on a new room, and show him the stills). His talking clips
-only. He says "no blur" / "don't blur this one": `blur <project> --off` (that video), or settings `"background_blur":
-"off"` (always). After `keep` brings a clip back, `blur` again makes only the new stretch.
+**The background blur, never by yourself (EK-022, the owner, 25 Dec 2026; it replaces "blur a busy room by default").**
+He is asked once, when the edit is as he wants it, and before Resolve opens: a clean cut right before `resolve` (it has no
+storyboard), a full edit after "approved" (the full-edit skill, step 4.6).
+1. **He answered already** ("blur the room", "no blur", in his first message or later): don't ask. A yes: `python3 run.py
+   blur <project> --yes` keeps it until the end; a no: `--off`. "Not the scene where I show my room": `--keep-sharp
+   "L12-L18"` (lines, or the time in his own recording: `"2:10-2:25"`).
+2. **Else** `python3 run.py blur <project> --offer` (a few minutes, alone, in the background). It ends with `ASK HIM`, or
+   says why there is nothing to ask (a plain wall, a no, copies made already).
+3. **Ask him in one short message:** the full paths of `blur/BEFORE.jpg`, `AFTER.jpg` and `EDGE.jpg` (his edge close up, before
+   | after; look at them yourself first: if something of him is blurred, say so), the minutes it printed, and "Do you want
+   it? A scene can stay sharp: tell me which."
+4. **Yes:** `blur <project>` (alone, in the background), then `polish --build` if the edit is polished (the held last frame),
+   `export`, `resolve`. **No:** `blur <project> --off`, tell him the line it prints (how to do it by hand in Resolve), `resolve`.
+   **No answer** ("just open it"): `resolve`, nothing blurred.
+
+Tell him to decide before he edits in Resolve: a blur made later comes in a new timeline, without his changes there.
+After `keep` brings a clip back, or a full-screen clip is taken away, `blur` again makes only the new part. The way back:
+settings `"background_blur": "auto"` (a busy room blurred without asking: `blur --check` after `cut`, `blur` before `export`
+when it says so); `"off"`: never, and no question.
 **His face in the middle, by itself (EK-019, the owner: "from next time on I didn't have to tell you, because these are
 basic knowledge of editing"):** `export` moves the picture when he sat a little to one side (settings `"center_face"`);
 nothing to do and nothing to ask. In Resolve it is the clip's Zoom and Position. "Leave the picture as I recorded it":
@@ -219,7 +231,7 @@ Don't paste review.md; point to it.
 | "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
-| "blur my background" / "the background distracts" (1.1.5) | `python3 run.py blur <project> --test` (show him `blur/test-*.jpg`: before \| after, his edges close up), then on his OK `blur <project>` (about 40 minutes for 6 minutes of 4K on the graphics card, the add-on installed by itself the first time; background, alone; stopped halfway it goes on), then `polish --build` if polished (the held frame), `export`, `resolve`. Only his talking clips; `--off` = back |
+| "blur my background" / "the background distracts" | his yes: `python3 run.py blur <project>` (alone, in the background; the add-on is installed by itself the first time; stopped halfway, it goes on where it stopped), then `polish --build` if polished (the held frame), `export`, `resolve`. He wants to see it first: `--offer`. "But not the scene where ...": `--keep-sharp "L12-L18"` before it. Only the parts where he is on screen; `--off` = back |
 | "Brand: allthings" / "this one is for my anime channel" | `python3 run.py brand <project> <name>` (`brand` alone lists his brands; `none` = no logo or outro); then `polish --build` again if polished |
 | "make the Resolve copies" | step 4, edit copies |
 | "save the video" / "render it" / "mp4 de do" / "I want to watch it here" | `python3 run.py render <project>` (clean.mp4, and preview.mp4 when the edit has B-roll or polish; a full edit asks for its storyboard first: `--anyway` on "just render it") |

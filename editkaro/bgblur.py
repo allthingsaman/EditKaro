@@ -82,8 +82,9 @@ SPEED = {True: 0.104, False: 0.21}      # seconds a frame, on the graphics card 
 AWAY_S = 2.0                # you out of the picture at least this long: a shot without you, left as it was recorded
 OFFER_LOOKS = 12            # moments looked at to find a hard one for the pictures of --offer
 OFFER_S = 3.0               # ... and this much around it is really blurred: the AFTER picture, and the speed here
-SHARP_SPEED = 0.012         # seconds a frame packed without the model
-PART_S = 3.0                # seconds a new part takes besides its frames (is someone there, ffmpeg's start)
+SHARP_SPEED = 0.017         # seconds a frame packed without the model (4K 60 fps, measured 25 Dec 2026)
+PART_S = 1.5                # seconds a new part takes besides its frames (is someone there, ffmpeg's start)
+START_S = 25.0              # seconds before the first part: the model onto the card, the shots without you looked for
 PLATE_S = 75.0              # seconds the wall takes, once a recording
 
 
@@ -652,7 +653,9 @@ def seconds_for(left, speed=None, gpu=None):
     gpu = gpu_wanted() if gpu is None else gpu
     s = SPEED[bool(gpu)] if speed is None else speed
     slow = 1.0 if gpu else SPEED[False] / SPEED[True]
-    return left['blur'] * s + left['sharp'] * SHARP_SPEED + slow * (left['parts'] * PART_S + left['plates'] * PLATE_S)
+    if not left['blur'] and not left['sharp']:
+        return 0.0
+    return START_S + left['blur'] * s + left['sharp'] * SHARP_SPEED + slow * (left['parts'] * PART_S + left['plates'] * PLATE_S)
 
 
 def state_file(pdir):
@@ -818,7 +821,7 @@ def make(pdir, strength=None, quiet=False):
     left['plates'] = sum(any(x[2] == 'blur' and x[:2] not in j[5]['blur'] for _, parts in j[6] for x in parts or [])
                          and not (pdir / 'blur' / f'plate-{Path(j[0]).stem}.npz').exists() for j in jobs)
     speed = (state.get('offer') or {}).get('speed')     # (measured on this recording by --offer)
-    total = size['blur'] + light * size['sharp']
+    total, to_make = (x['blur'] + light * x['sharp'] for x in (size, left))
     if not quiet:
         out_fr = total_fr - size['blur'] - size['sharp']
         print(f"   blurred: {fmt_ts(size['blur'] / float(fps))} where you are seen; as recorded: "
@@ -835,7 +838,7 @@ def make(pdir, strength=None, quiet=False):
             return
         said[0] = pct
         el = time.time() - t_run
-        rest = el / (done_fr[0] - before[0]) * max(0, total - done_fr[0])
+        rest = el / (done_fr[0] - before[0]) * max(0, to_make - (done_fr[0] - before[0]))
         print(f'   {pct} % ({fmt_ts(el)} so far, about {fmt_ts(rest)} left)', flush=True)
 
     for src, spans, sound, work, skipped, have, tiles, src_size, (W, H) in jobs:
@@ -887,7 +890,8 @@ def make(pdir, strength=None, quiet=False):
         if not quiet and kept:
             print(f'   {dst.name}: {fmt_size(dst.stat().st_size)}', flush=True)
     took = time.time() - t_start
-    offered = (state.get('offer') or {}).get('seconds')
+    told = state.get('offer') or {}                     # (the minutes he was told, when this run was all of it)
+    offered = told.get('seconds') if (told.get('left') or {}).get('blur') == left['blur'] else None
     state = {'on': True, 'strength': strength, 'files': files, 'room': state.get('room'), 'offer': state.get('offer'),
              'took': {'seconds': round(took, 1), 'frames': left['blur'], 'packed': left['sharp'], 'parts': left['parts']}}
     save_json(state_file(pdir), state)
@@ -1396,7 +1400,8 @@ def main():
     pdir = project_dir(a.project)
     if a.keep_sharp is not None:
         keep_sharp(pdir, a.keep_sharp)
-        return
+        if not a.yes and not a.off:                     # (with --yes, his answer is kept too)
+            return
     if a.off:
         turn_off(pdir)
         print(f'-> the background blur is off: the next export points at your original picture '

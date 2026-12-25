@@ -46,7 +46,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card, in Resolve through the EditKaro button |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, `todo.md` for what wasn't found (never guessed; a purple card in Resolve) and `credits.md` |
-| "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: on to Resolve / that beat changes and a new storyboard is made / to Resolve without it |
+| "blur it" / "no blur" / "blur it, but not the scene where I show my room" | the room behind you (EK-022): asked once, when the edit is approved, with a picture before and after and the minutes |
+| "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: the question about the blur, then Resolve / that beat changes and a new storyboard is made / to Resolve without it |
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
@@ -124,32 +125,60 @@ by `render`, the preview and the Resolve edit copies; your recording itself is n
 left alone. `--check` only measures; `--again` cleans again (after a settings change). The way back:
 `"voice_clean": "off"`. Today a whole file is cleaned or not; a noisy stretch inside one long file is a later step.
 
-### blur: the background behind you blurred (1.1.5; on by default since 1.2.0)
+### blur: the background behind you blurred (1.1.5; since EK-022 only when you say yes)
 ```
+python run.py blur <project> --offer       one hard moment before and after, and the minutes: for your yes or no
+python run.py blur <project>               your yes: the blurred copies (alone, in the background)
+python run.py blur <project> --off         your no, or back to your original picture in the next export
+python run.py blur <project> --yes         your yes, kept for later (nothing is made now)
+python run.py blur <project> --keep-sharp "L12-L18, 2:10-2:25"     scenes that stay as recorded ("none" clears them)
 python run.py blur <project> --check       is the room behind you busy or plain? (a few seconds; makes nothing)
 python run.py blur <project> --test        stills of four moments, before | after, and your edges close up
-python run.py blur <project>               the blurred copies (about 40 minutes for 6 minutes of 4K: in the background)
-python run.py blur <project> --off         back to your original picture in the next export
 ```
-Only the clips where you talk to the camera (V1): never the B-roll, pictures, effects, or a stretch without you in
-front of the camera (a laptop shot stays as it is). An AI model (107 MB, downloaded once) finds you in every frame,
-hair and ears included; your camera doesn't move, so the empty wall behind you is learned from the moments you moved
-aside, and whatever touches your outline but matches that wall (an ornament by your neck) is cut away. Your outline
-is grown a little and softened, so your edges are never blurred. One copy per recording, of only the stretches the
-edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a minute); the next `export` points the talking clips'
-picture at it. Your voice doesn't change. How strong: settings `"background_blur_strength"` (0 light - 1 strong;
-0.5) or `--strength 0.7`, then `blur` again. After `keep` brings a clip back, `blur` again makes only the new
-stretch; stopped halfway, `blur` again goes on where it stopped. On Windows the model runs on your graphics card (an
-add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of card); elsewhere, or with
-settings `"background_blur_gpu": false`, on the processor (about twice as long). 2.1.0: `blur` again with nothing changed (same recordings, stretches and strength) says "nothing changed" in a second; if Resolve is holding the blurred copy it says "close Resolve, then run blur again" and leaves nothing half-made.
+**When you are asked.** Once, when the edit is as you want it (a full edit: after you approved the final storyboard) and before
+Resolve opens. `--offer` really blurs three seconds at the moment that is hardest to cut out (a raised hand, hair against
+the room), so the AFTER picture is what you get. It writes `blur/BEFORE.jpg`, `blur/AFTER.jpg` and `blur/EDGE.jpg` (your
+edge close up, before | after), and says how long the blur takes for this video, measured on your computer at that moment.
+It takes two to three minutes itself. A plain wall is not asked about. "Blur the room" or "no blur" in your first message
+is the answer, and nothing is asked.
 
-**On by default (1.2.0, your rule: "if the background is not purely plain, apply the blur by default").** `--check`
+**What is blurred.** Only your talking clips, and only where they are on screen, with half a second around it:
+- the parts under a full-screen clip stay as recorded (settings `"background_blur_visible_only": false` blurs them too);
+- a shot without you (a laptop, the room alone) stays as recorded;
+- a scene you name stays as recorded: lines (`L12-L18`), or the time in your own recording (`2:10-2:25`; with several
+  recordings `part 2 0:30-0:50`);
+- B-roll, pictures and effects are never touched.
+
+In Resolve your clips stay in one piece: the parts that are not blurred are packed into the same copy, frame on frame with your
+recording. If you take a full-screen clip away in Resolve, the room under it is sharp there. In EditKaro, `blur` again
+makes only what is missing (`export` says so).
+
+**How it works.** An AI model (107 MB, downloaded once) finds you in every frame, hair and ears included; your camera doesn't
+move, so the empty wall behind you is learned from the moments you moved aside, and whatever touches your outline but
+matches that wall (an ornament by your neck) is cut away. Your outline is grown a little and softened, so your edges are
+never blurred. One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
+the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
+blur too.
+
+**How long.** About 6 to 7 minutes for each minute of 4K 60 fps video in which you are on screen (0.10 to 0.13 seconds a picture on
+an RTX 3050 laptop card). A 16-minute review where clips cover a third of your talking: about an hour and a half, worked out;
+all of it would be almost two hours. The minutes are said before it starts, and corrected while it runs. On Windows the model
+runs on your graphics card (an add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of
+card); elsewhere, or with settings `"background_blur_gpu": false`, on the processor (about twice as long). Stopped
+halfway, `blur` again goes on where it stopped; with nothing changed (same recordings, stretches and strength) it says
+"nothing changed" in a second; if Resolve is holding the blurred copy it says "close Resolve, then run blur again" and
+leaves nothing half-made. How strong: settings `"background_blur_strength"` (0 light - 1 strong; 0.5) or `--strength
+0.7`, then `blur` again.
+
+**By hand in Resolve, after a no.** For one place only, on the Color page: draw a Power Window (the circle) around yourself,
+track it, and put the effect "Defocus Background" on the same node. The edge is soft and there is no automatic
+outline: Magic Mask is only in the paid Studio version. (From Resolve's manual; not tried here in the free version.)
+
+**The way back.** Settings `"background_blur": "auto"`: a busy room is blurred without asking, as from 1.2.0 to 2.2.0. `--check`
 looks at 8 moments of your talking clips and measures how much of the room around you is edges (posters, shelves,
 things on the wall): a plain wall, its grain or a door frame is about 0 %, one poster and a cabinet 0.45 %, your room
-4 %; from 0.3 % it counts as busy. Claude runs it after the clean cut, and on a busy room makes the blurred copies
-before Resolve (`export` reminds you when they are wanted but not made). A saved video (`render`) and the storyboard
-stills show the blur too. Say "no blur" for a video (`blur <project> --off`), or settings `"background_blur": "off"`
-for every video (the way back); `"always"` blurs even a plain wall.
+4 %; from 0.3 % it counts as busy. `"always"` blurs even a plain wall; `"off"`: never, and you are never asked.
 
 ### export: the DaVinci Resolve files
 ```
@@ -984,7 +1013,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
-| `background_blur` | `"auto"` | 1.2.0: `"auto"` blurs the room behind you when it isn't plain (`blur --check`), your rule; `"always"`; `"off"`: never by itself (as before) |
+| `background_blur` | `"ask"` | EK-022: `"ask"`: nothing is blurred before your yes; you are asked once, when the edit is approved (`blur --offer`). `"auto"`: the room behind you is blurred by itself when it isn't plain (`blur --check`), as from 1.2.0 to 2.2.0; `"always"`: a plain wall too; `"off"`: never, and never asked |
+| `background_blur_visible_only` | `true` | EK-022: only what the edit shows of you is blurred; `false`: the parts under full-screen clips and the shots without you go through the blur too (as before) |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |

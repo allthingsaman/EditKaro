@@ -88,6 +88,18 @@ class OnlyAfterHisYes(unittest.TestCase):
             with mock.patch.object(bgblur, 'session', side_effect=AssertionError('no model for a question answered')):
                 self.assertIn('nothing to ask', self._run(pdir, '--offer'))
             self.assertNotIn('Power Window', self._run(pdir, '--off', cfg={'background_blur': 'auto'}))
+            self._run(pdir, '--keep-sharp', '0:12-0:14', '--yes')                # "blur it, but not that scene", in one go
+            self.assertEqual(load_json(pdir / 'project.json'), {'title': 'Lanka', 'background_blur': True, 'blur_keep_sharp': ['0:12-0:14']})
+            self._run(pdir, '--keep-sharp', 'none')
+            self.assertEqual(load_json(pdir / 'project.json'), {'title': 'Lanka', 'background_blur': True})
+
+    def test_the_minutes_are_near_the_measured_ones(self):
+        # 50 seconds of a real edit on an RTX 3050 laptop card (25 Dec 2026): 268 s for 1,929 blurred pictures in 9 parts and 1,394 packed
+        # ones, at 0.104-0.128 s a picture
+        left = {'blur': 1929, 'sharp': 1394, 'parts': 9, 'plates': 0}
+        self.assertLess(abs(bgblur.seconds_for(left, gpu=True) - 268), 0.1 * 268)
+        self.assertLess(abs(bgblur.seconds_for(left, 0.128, True) - 268), 0.2 * 268)
+        self.assertEqual(bgblur.seconds_for({**left, 'blur': 0, 'sharp': 0, 'parts': 0}, gpu=True), 0)
 
     def test_resolve_sees_an_answer_given_after_the_export(self):
         """The question comes after the storyboard, when the Resolve files are made already: they are made again."""
