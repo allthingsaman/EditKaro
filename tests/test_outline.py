@@ -1,7 +1,9 @@
 """EK-022 phase 2: the better outline model of the background blur (matanyone.py) and everything that happens when it can't be used.
 No model, no card: made-up graphs and outlines."""
+import hashlib
 import io
 import os
+import subprocess
 import tempfile
 import types
 import unittest
@@ -13,7 +15,7 @@ from unittest import mock
 import numpy as np
 
 from editkaro import bgblur, card, matanyone
-from editkaro.common import load_json, save_json
+from editkaro.common import ROOT, load_json, save_json
 from tests import test_blur
 from tests.test_blur import FFMPEG, HT, W
 
@@ -91,6 +93,70 @@ class WhichModel(Files):
 
 def io_of(**shapes):
     return [types.SimpleNamespace(name=k, shape=list(s), type=t) for k, (s, t) in shapes.items()]
+
+
+class GettingIt(Files):
+    """`blur --get-model`: the licence first, the files only after his yes, each one checked."""
+
+    def setUp(self):
+        super().setUp()
+        self.page = self.folder.parent / 'page'
+        self.page.mkdir()
+        self.files = {}
+        for f in self.folder.glob('*.onnx'):
+            body = f.stem.encode() * 100
+            (self.page / f.name).write_bytes(body)
+            self.files[f.name] = (len(body), hashlib.sha256(body).hexdigest())
+            f.unlink()
+
+    def get(self, agree, where=None, files=None):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            return matanyone.get(agree, where or self.page.as_uri(), files or self.files), out.getvalue()
+
+    def test_the_licence_comes_first_and_nothing_is_fetched(self):
+        with mock.patch.object(matanyone.urllib.request, 'urlopen', side_effect=AssertionError('fetched without his yes')):
+            got, said = self.get(False)
+        self.assertFalse(got)
+        for words in ('NON-COMMERCIAL', '109 MB', '--agree', '"rvm"'):
+            self.assertIn(words, said)
+
+    def test_his_yes_brings_the_files_with_the_licence_beside_them(self):
+        self.assertTrue(matanyone.could_have_it(ON))
+        self.assertTrue(self.get(True)[0])
+        self.assertEqual(matanyone.files_missing(), [])
+        self.assertFalse(matanyone.could_have_it(ON))                                           # here: he is not asked any more
+        text = (self.folder / 'LICENCE.txt').read_text(encoding='utf-8')
+        self.assertIn('S-Lab License 1.0', text)
+        self.assertIn('Redistributions in binary form must reproduce', text)
+        with mock.patch.object(matanyone.urllib.request, 'urlopen', side_effect=AssertionError('fetched twice')):
+            self.assertIn('here already', self.get(True)[1])
+
+    def test_a_wrong_file_a_missing_page_and_no_internet_leave_todays_model(self):
+        got, said = self.get(True, files={**self.files, 'look.onnx': (self.files['look.onnx'][0], '0' * 64)})
+        self.assertFalse(got)
+        self.assertIn('thrown away', said)
+        self.assertEqual([f.name for f in self.folder.iterdir()], ['begin.onnx'])               # (the right one stays, no half files)
+        gone = matanyone.urllib.error.HTTPError('u', 404, 'Not Found', None, None)
+        for wrong, words in ((gone, 'not on EditKaro'), (OSError('no route'), 'no connection')):
+            with mock.patch.object(matanyone.urllib.request, 'urlopen', side_effect=wrong):
+                got, said = self.get(True)
+            self.assertFalse(got)
+            self.assertIn(words, said)
+            self.assertIn('works with the other model', said)
+
+    def test_only_asked_where_it_would_run(self):
+        self.assertFalse(matanyone.could_have_it({'background_blur_model': 'rvm'}))              # his no
+        self.assertFalse(matanyone.could_have_it({**ON, 'background_blur_gpu': False}))
+        with mock.patch.dict(os.environ, {'EDITKARO_CARD': 'off'}):
+            self.assertFalse(matanyone.could_have_it(ON))
+
+    def test_it_is_the_model_of_the_repo_and_its_files_never_are(self):
+        """The owner, 25 Dec 2026: the better model for everybody. Its licence keeps the files themselves out."""
+        self.assertEqual(load_json(ROOT / 'settings.json')['background_blur_model'], matanyone.NAME)
+        self.assertEqual(sorted(matanyone.FILES), sorted(f'{g}.onnx' for g in matanyone.GRAPHS))
+        kept = subprocess.run(['git', 'ls-files', '*.onnx'], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(kept.stdout.strip(), '')
 
 
 class Graph:

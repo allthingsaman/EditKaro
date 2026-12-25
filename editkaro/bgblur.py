@@ -1662,6 +1662,8 @@ def offer(pdir, strength=None):
     why = model_for(m, cfg, who.project)[1]
     if why:
         print(f"   today's outline model does it, not the better one: {why}")
+        if matanyone.fits(SW, SH) and matanyone.could_have_it(cfg):
+            print('-> ASK HIM ONCE, in the same message (then --offer again after a yes):\n' + matanyone.ASK)
     finder = who.start(pdir, m, src, spans, W, H, plate, seen)
     del seen
     if finder is not None:
@@ -1811,7 +1813,10 @@ def test(pdir, strength=None, n=4):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('project')
+    ap.add_argument('project', nargs='?')
+    ap.add_argument('--get-model', action='store_true', help='the better outline model: what it is and its licence (non-commercial); '
+                                                             'with --agree its files are fetched, 109 MB, once')
+    ap.add_argument('--agree', action='store_true', help='--get-model: your yes to its licence')
     ap.add_argument('--offer', action='store_true', help='one hard moment before and after, and the minutes: for your yes or '
                                                          'no; makes nothing else')
     ap.add_argument('--yes', action='store_true', help='your yes, kept for later; makes nothing now')
@@ -1825,6 +1830,13 @@ def main():
     ap.add_argument('--strength', type=float, default=None, help='0 (light) - 1 (strong); default settings '
                                                                   '"background_blur_strength" (0.5)')
     a = ap.parse_args()
+    if a.get_model:
+        if not matanyone.get(a.agree) and a.agree:
+            raise SystemExit(1)
+        if not a.project:
+            return
+    if not a.project:
+        ap.error('which project? python run.py blur <project> --offer')
     pdir = project_dir(a.project)
     if a.keep_sharp is not None:
         keep_sharp(pdir, a.keep_sharp)

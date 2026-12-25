@@ -1,6 +1,8 @@
-"""EK-022 phase 2: the better outline model for the background blur, MatAnyone-E. Off unless settings.local.json says
-"background_blur_model": "matanyone-e" and its three files are on this computer. NON-COMMERCIAL USE ONLY (the makers'
-licence, S-Lab License 1.0): EditKaro neither ships nor downloads it. How to get the files: docs/usage.md, "blur".
+"""EK-022 phase 2: the better outline model for the background blur, MatAnyone-E. Switched on for everybody since the owner's
+review of 25 Dec 2026 (settings "background_blur_model": "matanyone-e"; "rvm" = today's model), used as soon as its three files are
+on this computer. NON-COMMERCIAL USE ONLY (the makers' licence, S-Lab License 1.0; it lets anyone pass the model on, also in
+another form, for that use and with the licence beside it): so the files are not in the repo, and `blur --get-model` says the licence first
+and fetches them only with `--agree`, the user's own yes.
 
 It keeps a raised hand that today's model loses, and it doesn't take a dark bag behind you for a part of you. Today's
 model (bgblur.py) stays: it finds the first outline this one starts from, and it takes over (one line says so) when the
@@ -15,8 +17,11 @@ This file is EditKaro's own: it only knows what goes into the three graphs and w
 The memory has five pages. The first one is the good moment and is never written over, so a bad start would stay for the
 whole video: `good_moment` looks for a picture whose outline holds none of the room. The other four are the latest ones.
 """
+import hashlib
 import os
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +33,56 @@ NAME = 'matanyone-e'                # settings "background_blur_model"
 FOLDER = CACHE / 'models' / NAME
 GRAPHS = ('begin', 'look', 'keep')
 LICENCE = ('the outline model MatAnyone-E: (c) S-Lab, S-Lab License 1.0, for NON-COMMERCIAL use only '
-           '(github.com/Shuyun-Wang/MatAnyone-E). You switched it on in settings.local.json')
+           '(github.com/Shuyun-Wang/MatAnyone-E). The other one: settings "background_blur_model": "rvm"')
+WHERE = 'https://github.com/allthingsaman/EditKaro/releases/download/blur-model-1'      # the files, made by the owner's computer
+FILES = {'begin.onnx': (29304315, '9f7f51bb82154a3ffa533f29e8f2363ff434ae45c9eb5c487efd59ffa417b006'),       # (bytes, sha256)
+         'look.onnx': (60302456, '4b8c643fa1c3bb66416b14b948c904455f093c411026c453a58a9cdb0c4edd7a'),
+         'keep.onnx': (18962704, '9138c2c31391fc357227d5a929f155f5f448a23cf54c2fcb2c24dd443be18562')}
+ASK = ('   The better outline model for the blur: 109 MB, once. It keeps a raised hand whole and does not take a dark bag behind you\n'
+       '   for a part of you.\n'
+       '   Its makers (S-Lab) allow only NON-COMMERCIAL use. A video that earns money is probably not that: you decide, and it is\n'
+       '   your responsibility. The licence: https://github.com/Shuyun-Wang/MatAnyone-E/blob/main/LICENSE\n'
+       '   Without it, the blur works with the other model (free for every use).')
+LICENCE_TEXT = """These three files (begin.onnx, look.onnx, keep.onnx) are the model MatAnyone-E (github.com/Shuyun-Wang/MatAnyone-E, the
+weights of its release v1.0.0), changed into another form (ONNX, half precision, 1280 x 720) for EditKaro on 25 December 2026.
+For NON-COMMERCIAL use only. The makers' licence:
+
+# S-Lab License 1.0
+
+Copyright 2023 S-Lab
+
+Redistribution and use for non-commercial purpose in source and
+binary forms, with or without modification, are permitted provided
+that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived
+   from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+In the event that redistribution and/or use for commercial purpose in
+source or binary forms, with or without modification is required,
+please contact the contributor(s) of the work.
+"""
 KEEP_EVERY = 5                      # looks between two new pages of the memory
 SETTLE = 10                         # the good moment is looked at this many times more, each time from its last outline
 RECALL = 0.15                       # the share of the memory's coarse places that is compared with each picture
@@ -56,6 +110,68 @@ def files_missing():
     return [f'{g}.onnx' for g in GRAPHS if not (FOLDER / f'{g}.onnx').is_file()]
 
 
+def could_have_it(cfg=None):
+    """Switched on, this computer can run it, and only its files are missing: worth asking him about once."""
+    cfg = settings() if cfg is None else cfg
+    return chosen(cfg) and bool(files_missing()) and not no_card(cfg)
+
+
+def no_card(cfg):
+    """'' when this computer has what the model needs; else why not."""
+    if os.name != 'nt' or os.environ.get('EDITKARO_CARD') == 'off' or cfg.get('background_blur_gpu', True) is False:
+        return 'it needs the graphics card (on Windows)'
+    return ''
+
+
+def get(agree=False, where=None, files=None):
+    """`blur --get-model`: says what the model is and its licence; with agree (the user's yes) it fetches the files that are missing, each one
+    checked before it counts. -> True when all three are here. Never fetched by itself, and never a reason to stop: today's
+    model does the blur meanwhile."""
+    where, files = where or WHERE, files or FILES
+    gone = files_missing()
+    if not gone:
+        print(f'-> the better outline model is here already: {FOLDER}')
+        return True
+    if not agree:
+        print(ASK + '\n-> yes: python run.py blur --get-model --agree      no: "background_blur_model": "rvm" in settings.local.json '
+              '(then it is never asked again)')
+        return False
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    for name in gone:
+        size, sha = files[name]
+        print(f'   downloading {name} ({size / 1e6:.0f} MB) ...', flush=True)
+        why = _fetch(f'{where}/{name}', FOLDER / name, size, sha)
+        if why:
+            print(f'   ! the better outline model did not come: {why}. The blur works with the other model until then; try again: '
+                  'python run.py blur --get-model --agree')
+            return False
+    (FOLDER / 'LICENCE.txt').write_text(LICENCE_TEXT, encoding='utf-8')
+    print(f'-> the better outline model is here: {FOLDER}. Every blur uses it from now on (16:9 recordings)')
+    return True
+
+
+def _fetch(url, to, size, sha):
+    """One file, checked (its size and its fingerprint) before it gets its name. -> '' or what went wrong."""
+    tmp, h = to.with_suffix('.part'), hashlib.sha256()
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, 'wb') as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+                h.update(chunk)
+                if f.tell() > size:
+                    break
+        if h.hexdigest() != sha:
+            return 'the file that came is not the right one (it was thrown away)'
+        tmp.replace(to)
+        return ''
+    except urllib.error.HTTPError as e:
+        return 'it is not on EditKaro\'s page yet' if e.code == 404 else f'the page answered {e.code}'
+    except OSError as e:
+        return f'no connection ({type(e).__name__})'
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def version():
     """Its name in what a copy was made with (other files = another model)."""
     f = FOLDER / 'look.onnx'
@@ -72,12 +188,10 @@ def why_not(w=16, h=9, cfg=None):
     cfg = settings() if cfg is None else cfg
     gone = files_missing()
     if gone:
-        return f'its files are not here ({", ".join(gone)} in {FOLDER})'
+        return f'its files are not here ({", ".join(gone)} in {FOLDER}): python run.py blur --get-model'
     if not fits(w, h):
         return f'it is made for 16:9 pictures, this recording is {w} x {h}'
-    if os.name != 'nt' or os.environ.get('EDITKARO_CARD') == 'off' or cfg.get('background_blur_gpu', True) is False:
-        return 'it needs the graphics card (on Windows)'
-    return ''
+    return no_card(cfg)
 
 
 def has_room(now=None):
