@@ -57,17 +57,18 @@ def pick_port(pdir, first):
 
 
 class BadSource(ValueError):
-    """EK-025: a link or a path that can't be used: the beat, and why in simple words (the page shows it there)."""
+    """EK-025: a link or a path that can't be used: the beat, and why in simple words (the page shows it there).
+    tried (EK-031): it is a page that failed before; he may send it all the same ("again")."""
 
-    def __init__(self, n, wrong):
+    def __init__(self, n, wrong, tried=False):
         super().__init__(f'beat {n}: {wrong}')
-        self.n, self.wrong = n, wrong
+        self.n, self.wrong, self.tried = n, wrong, tried
 
 
-def clean_answers(body, beats, draft=False):
-    """His answers, checked: {'approve', 'general', 'replies': [{n, reply, source?}]}; or raises ValueError with why.
+def clean_answers(body, beats, draft=False, tried=None):
+    """His answers, checked: {'approve', 'general', 'replies': [{n, reply, source?, again?}]}; or raises ValueError with why.
     source (EK-025): a web address, or the path of a PDF, picture or video that is there (proof.check_source); while he
-    still types (draft) it is only kept."""
+    still types (draft) it is only kept. tried (EK-031): (link, the beat's ids) -> what to say about a page that failed before."""
     from .proof import MOST_SOURCE, check_source
     if not isinstance(body, dict):
         raise ValueError('not an object')
@@ -78,7 +79,7 @@ def clean_answers(body, beats, draft=False):
         raise ValueError('wrong kinds')
     if len(general) > MAX_GENERAL or len(replies) > len(beats) + 1:
         raise ValueError('too long')
-    known = {b['n'] for b in beats}
+    known = {b['n']: b.get('ids') or [] for b in beats}
     out = []
     for r in replies:
         if not isinstance(r, dict) or not isinstance(r.get('n'), int) or not isinstance(r.get('reply'), str):
@@ -94,8 +95,12 @@ def clean_answers(body, beats, draft=False):
             source, wrong = check_source(source)
             if wrong:
                 raise BadSource(r['n'], wrong)
+            before = tried(source, known[r['n']]) if tried and r.get('again') is not True else None
+            if before:
+                raise BadSource(r['n'], before, tried=True)
         if r['reply'].strip() or source.strip():
-            out.append({'n': r['n'], 'reply': r['reply'].strip(), **({'source': source.strip()} if source.strip() else {})})
+            out.append({'n': r['n'], 'reply': r['reply'].strip(), **({'source': source.strip()} if source.strip() else {}),
+                        **({'again': True} if source.strip() and r.get('again') is True else {})})
     return {'approve': approve, 'general': general.strip(), 'replies': out}
 
 
@@ -118,6 +123,12 @@ class Board:
     def host_ok(self, host):
         return host in (f'127.0.0.1:{self.port}', f'localhost:{self.port}')
 
+    def tried(self, source, ids):
+        """EK-031: this link was opened already and did not work: what to say (None: it is new)."""
+        from .proof import check_source, tried_before
+        source, wrong = check_source(source)
+        return None if wrong else tried_before(self.pdir, source, ids)
+
     def save(self, answers):
         """His answers with what each beat was (its time, line, ids and what happens), for Claude and for learning."""
         beats = {b['n']: b for b in self.made.get('beats') or []}
@@ -126,7 +137,7 @@ class Board:
                'approve': answers['approve'], 'general': answers['general'],
                'replies': [{'n': r['n'], 't': beats[r['n']].get('t'), 'line': beats[r['n']].get('line'),
                             'ids': beats[r['n']].get('ids'), 'what': beats[r['n']].get('what'), 'reply': r['reply'],
-                            **({'source': r['source']} if r.get('source') else {})}
+                            **{k: r[k] for k in ('source', 'again') if r.get(k)}}
                            for r in answers['replies']]}
         save_json(self.out, rec)
         with open(self.out.parent / 'answers-history.jsonl', 'a', encoding='utf-8') as f:   # every send kept
@@ -219,15 +230,18 @@ def handler(board):
                 body = json.loads(self.rfile.read(n).decode('utf-8'))
                 if u.path == '/draft':
                     body = {**(body if isinstance(body, dict) else {}), 'approve': False}
-                answers = clean_answers(body, board.made.get('beats') or [], draft=u.path == '/draft')
+                answers = clean_answers(body, board.made.get('beats') or [], draft=u.path == '/draft', tried=board.tried)
             except BadSource as e:
-                return self._send(422, json.dumps({'n': e.n, 'wrong': e.wrong}, ensure_ascii=False).encode('utf-8'),
+                return self._send(422, json.dumps({'n': e.n, 'wrong': e.wrong, 'tried': e.tried}, ensure_ascii=False).encode('utf-8'),
                                   'application/json; charset=utf-8')
             except (ValueError, UnicodeDecodeError) as e:
                 return self._send(400, f'not saved: {e}'.encode())
             if u.path == '/draft':                      # kept as he types
                 save_json(board.draft, {'general': answers['general'], 'replies': answers['replies']})
-                return self._send(200, b'{"ok": true}', 'application/json')
+                ids = {b['n']: b.get('ids') or [] for b in board.made.get('beats') or []}
+                known = [{'n': r['n'], 'wrong': w} for r in answers['replies'] if r.get('source') and not r.get('again')
+                         and (w := board.tried(r['source'], ids[r['n']]))]        # (said while he still types: EK-031)
+                return self._send(200, json.dumps({'ok': True, 'tried': known}, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
             board.save(answers)
             self._send(200, b'{"ok": true}', 'application/json')
             board.sent.set()

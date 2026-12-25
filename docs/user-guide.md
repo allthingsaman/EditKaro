@@ -169,6 +169,10 @@ They are big: Claude tells you the size and your free space and asks first:
   and the date always there. Is your number not the one on the page? You are shown both first, and you decide; your words are never changed.
   A page that is blocked, paid or asks for a login is never shown and never gone around: your face stays, and the final storyboard says
   why. **You can read it yourself?** Save it as a PDF (Ctrl+P, "Save as PDF") and give the file's path. A photo of a form works too.
+- **A blocked page is not the end** (EK-031): Claude has up to 4 spare pages a fact and opens the next one by itself. When none can be shown,
+  you see all of them with the reason ("it asks for a login first"). Paste one of them again, and its box tells you so within a second or two; one
+  click opens it once more.
+- **In a vertical video** the page looks as on a phone: narrow, with its marked words as large as your captions (EK-031).
 - **One page by hand:** `python run.py capture "<link or file>" --quote "<the words on it>"`.
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same
@@ -255,6 +259,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
+| "sort my library" | Claude's helpers read the titles of the clips that are on no shelf yet, once each, and put the sure ones under their film, show, anime or game ([docs/library.md](library.md)) |
 | **"fresh footage"** | every film, show and game of this video is checked for new official clips now, whatever the date |
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |

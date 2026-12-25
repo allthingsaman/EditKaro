@@ -28,6 +28,28 @@
   - **A dry line** said with a straight face can go black and white, at most once in 3 minutes.
   - **In Resolve** the moved picture is one clip on V2: delete it, and the normal picture is back. The way back for good: settings
     `"gaming_face_moves": "large"`.
+- **Four fixes from the owner's review** (EK-031).
+  - **A blocked proof page gives way to the next good one.** The search brings up to 3 spare pages a fact, and EditKaro opens them one after
+    the other until one shows the sentence. When none does, the message, `todo.md` and the final storyboard name every page tried and why it
+    failed. Paste one of them, and its box says "I already tried this page", with a button to open it once more; in the chat too
+    (`proof --link PR1 "<link>" --again`). The page saved as a PDF by you is always taken, and its sentence is marked by itself.
+  - **A proof page in a vertical video is laid out narrow, as on a phone.** Its marked words are at least as large as the captions and stand
+    above the apps' buttons. The phone's page hides the words? Then the computer's page is used. A word far right in a wide table is
+    in the picture now, in wide videos too (it was cut off, or refused as "keeps moving"). A PDF can't be laid out again: when its marked
+    words stay small, you are told.
+  - **The titles only a person understands get their shelf.** "Hanuman burns Lanka, the last episode" names no title, so the tree left it out;
+    about half of a real library was "not sorted yet". Say "sort my library": Claude's helpers read those titles, and what was seen in
+    the clips, once each (`library --sort-titles`, then `--take`). Only sure answers count, and a new title must be known to TMDB or Wikidata. **Fan dubs
+    and reactions** become the last choice, like a clip filmed in a cinema. A copy first, everything counted, `--sort-titles --undo` takes
+    it all back. After a video, `final` says when 30 or more new clips wait.
+  - **Your watch stays sharp with your hand** in the blurred background (`wrist.py`). In front of something dark the outline model left a dark watch
+    out for a few pictures. Now what it leaves out right at the wrist is put back, when it is not in the learned empty room; a shadow, a line along the
+    arm and the room itself never are. In 10 seconds of an older recording with a black bag behind the owner: the watch face whole in all 6 places where it was
+    blurred, nothing else in those 420 pictures changed. In his last review nothing changed: the better model had the watch right there. The blur
+    takes 2 to 3 % longer. A copy made before stays as it is. The way back: settings `"blur_keep_wrist": false`.
+  - **A picture from TMDB goes by the film's number,** not by its words: "Ramayan (poster)" may be a poster of another film of that name.
+  - **Fixed on the way:** a page on which Wikidata says "too many questions" was read as "nobody knows this title".
+
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes

@@ -17,6 +17,12 @@ stands in both. A place in your video looks on its own shelf first, then wider, 
 game's, when you talk about the film). A clip whose title names no film stays "not sorted yet": it is still looked at every time.
 `python run.py library --tree` shows the shelves. A clip on the wrong one? Tell Claude, or `library --put <clip> "Ramayan (1987)"`.
 
+**Titles that only a person understands** ("Hanuman burns Lanka, the last episode"): say **"sort my library"**. Claude's helpers read
+the titles, and who was seen in the clips, once each. Only the sure ones get a shelf, and only when the film really exists; the rest
+stays "not sorted yet". Other people's voices over a scene (a fan dub) and reaction videos become the last choice, like a clip filmed
+in a cinema. After a video, Claude does the same with its new clips. A copy of the library is made first, and one command takes
+it all back.
+
 ## What is written down about a moment
 | | Example |
 |---|---|
@@ -42,6 +48,7 @@ time, what failed is not tried again).
 | "fresh footage" | every film of this video is checked for newer clips now |
 | "what is in my library about Hanuman?" | his clips and moments |
 | "which clips in the library are poor?" | the list, and how far the search for a better one got |
+| "sort my library" | the clips on no shelf are read and sorted; you get the count before and after |
 | "this clip belongs to Ramayan (1987)" | it moves to that shelf |
 | "what could be deleted to save space?" | a list; nothing goes before your yes |
 

@@ -959,6 +959,9 @@ the ones not sorted yet; when none of the sorted ones is good, those of the same
 - **Another version is never offered** to a place that names a title: the game's clip for the film, the same character played by
   another actor. A moment that names the place's own actor always may be.
 - **The label decides what film a clip is from** where there is one, before the words of its title.
+- **What code can't be sure of is read by a helper, once (EK-031, `editkaro/sorttitles.py`, `library --sort-titles`).** The helper gives
+  a title and year, a franchise, a type, "none" or "not sure"; the title must exist at TMDB or Wikidata. A franchise alone never hides
+  a clip (only another *title* does), so a wrong guess there costs little. A fan dub or a reaction is graded low.
 - **Off:** `"library_tree": false`, or a library that was never sorted: the same moments in the same order as before.
 - Measured on a copy of a real library (2,208 sources, 142 places of a real plan): the same 50 places covered, none lost; the clip
   that was used in the end is among the 3 offered 45 times of 110 (44 before), the very seconds 27 times (25 before).

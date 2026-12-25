@@ -2,7 +2,8 @@
 
     python run.py proof <project>                         the facts of this video, each with its source and where it stands
     python run.py proof <project> --link "Beat 7" "<link, or the path of a file>"      the same as the box on the page
-                                                          (also --link PR1 "...", --link P7 "..." for an ordinary place)
+                                                          (also --link PR1 "...", --link P7 "..." for an ordinary place; a page
+                                                          that failed before is told, and opened again only with --again)
     python run.py proof <project> --skip PR2              no proof card there: your face stays (--back PR2: again)
     python run.py proof <project> --search | --check      the facts without a link, for one helper; what it found
     python run.py proof <project> --make                  opens every page, marks its line, makes the moving clips for V2
@@ -39,7 +40,7 @@ VIDEOS = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 MOST_SOURCE = 2000                  # letters in a pasted link or path
 PLACES = ('broll', 'insert', 'face_cover', 'gif_slot')
 ID = re.compile(r'PR\d+$')
-PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 'said', 'url', 'page')     # what its page gave
+PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 'said', 'url', 'page', 'small')     # what its page gave
 
 
 def on(pdir=None):
@@ -66,7 +67,7 @@ def save(pdir, doc):
 
 def clear(e):
     """A new source for a fact: everything the old one gave goes."""
-    for k in (*PAGE_FIELDS, 'source', 'quote', 'by', 'official', 'second', 'tried', 'none', 'anyway', 'plain', 'label', 'skip'):
+    for k in (*PAGE_FIELDS, 'source', 'quote', 'by', 'official', 'second', 'more', 'tried', 'none', 'anyway', 'plain', 'label', 'skip'):
         e.pop(k, None)
 
 
@@ -274,7 +275,7 @@ def beat_words(pdir, it, plan_item):
         return final_words(pdir, p)
     e = entry(load(pdir), p['id']) or next((x for x in load(pdir)['facts'] if x.get('place') == p['id']), {})
     if it.get('sketch'):
-        got = f' Your {"file" if is_file(e["source"]) else "link"}: {e["source"]}.' if e.get('source') else ''
+        got = f' {"Your" if e.get("by") == "you" else "Found"} {"file" if is_file(e["source"]) else "link"}: {e["source"]}.' if e.get('source') else ''
         if p.get('was'):
             return f"Your document {p['id']}: {p.get('what')} (full screen, {secs:.1f} s).{got}"
         return (f"Proof card {p['id']}: you say \"{p.get('claim')}\". I will show {p.get('proof') or 'the page that says it'}, "
@@ -403,18 +404,21 @@ def _to_mine(pdir, pid, path):
     return f'{pid}: your file goes in there ({YOURS}/{out.name})'
 
 
-def give(pdir, ids, source):
+def give(pdir, ids, source, again=False):
     """One checked link or path for a beat (its ids) -> what was done with it, in one line. On a proof card: its source. On
     an ordinary place: a link only for that place (project.json "references"), a file of his in mine/, a PDF as a moving
-    page there."""
+    page there. again: he knows that this page failed before, and wants it opened once more (EK-031)."""
     pdir = Path(pdir)
     doc = load(pdir)
+    wrong = None if again else tried_before(pdir, source, ids)
+    if wrong:
+        return f"{(ids or ['?'])[0]}: NOT TAKEN: {wrong}. (He wants it opened once more? The same command with --again)"
     pid = next((i for i in ids if ID.match(str(i)) and entry(doc, i)), None)
     if pid:
         e = entry(doc, pid)
         if is_file(source) and Path(source).suffix.lower() in VIDEOS:
             return f'{pid}: ' + _to_mine(pdir, pid, source).split(': ', 1)[1] + ' (a video as proof: shown as it is)'
-        if e.get('source') != source:
+        if e.get('source') != source or again:
             clear(e)
         e.update(source=source, by='you')
         save(pdir, doc)
@@ -446,6 +450,13 @@ def give(pdir, ids, source):
     return f'{pid}: your link is looked at first for this place'
 
 
+def tried_before(pdir, source, ids=()):
+    """EK-031: what to tell him about a link that was opened already and did not work, else None."""
+    from . import triedpages
+    row = None if is_file(source) else triedpages.known(pdir, source, ids)
+    return triedpages.warning(row) if row else None
+
+
 def take_answers(pdir, rec, quiet=False):
     """The links and files of his answers (storyboard/first-replies.json, after he pressed a button), each put where it
     belongs; "no proof here" on a proof card takes the card out. -> the lines said."""
@@ -458,7 +469,7 @@ def take_answers(pdir, rec, quiet=False):
                        'takes it out of the plan)')
         if not r.get('source'):
             continue
-        said = give(pdir, r.get('ids') or [], r['source'])
+        said = give(pdir, r.get('ids') or [], r['source'], again=bool(r.get('again')))
         out.append(f"Beat {r.get('n')}: " + (said or f"{r['source']}: no picture is planned at this beat, so nothing was done "
                                              'with it yet: add a place there (plan.json), then  python run.py proof '
                                              f'{Path(pdir).name} --link <its id> "<the link>"'))
@@ -470,7 +481,8 @@ def take_answers(pdir, rec, quiet=False):
 
 def replies_note(r):
     """The end of one answer's line for Claude ("| his link: ...")."""
-    return f" | his {'file' if is_file(r['source']) else 'link'}: {r['source']}" if r.get('source') else ''
+    return (f" | his {'file' if is_file(r['source']) else 'link'}: {r['source']}" + (' (it failed before; he wants it opened once more)' if r.get('again') else '')
+            if r.get('source') else '')
 
 
 # ---------------------------------------------------------------- the command
@@ -496,7 +508,7 @@ def report(pdir):
     for e in doc['facts']:
         print(f"   {e['id']} {e.get('line') or ''} {'(' + e['place'] + ') ' if e.get('place') else ''}\"{e.get('claim')}\": {state_words(e)}")
         if e.get('source') and not e.get('skip'):
-            print('\n'.join('      ' + ln for ln in proofpages.told(Path(pdir).name, e)))
+            print('\n'.join('      ' + ln for ln in proofpages.told(pdir, e)))
     if doc.get('left_out'):
         print(f"   left out (about one a minute, the strongest first): "
               + '; '.join(f"{x['line']} {x['claim'][:60]}" for x in doc['left_out']))
@@ -535,6 +547,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
     ap.add_argument('--link', nargs=2, metavar=('BEAT', 'LINK'), help='a link, or the path of a file, for a beat or an id')
+    ap.add_argument('--again', action='store_true', help='--link: open it although it failed before (only when he says so)')
     ap.add_argument('--final', action='store_true', help='--link: the beat is one of the final storyboard')
     ap.add_argument('--skip', metavar='PR2', help='no proof card there')
     ap.add_argument('--back', metavar='PR2', help='the proof card again')
@@ -554,8 +567,10 @@ def main():
         source, wrong = check_source(a.link[1])
         if wrong:
             die(f'{a.link[0]}: {wrong}')
-        said = give(pdir, _beat_ids(pdir, a.link[0], first=not a.final), source)
+        said = give(pdir, _beat_ids(pdir, a.link[0], first=not a.final), source, a.again)
         print('-> ' + (said or f'{a.link[0]}: no picture is planned there: add a place to plan.json first'))
+        if said and 'NOT TAKEN' in said:
+            raise SystemExit(1)
     elif a.skip or a.back:
         e = change(pdir, a.skip or a.back, skip=True if a.skip else None)
         print(f"-> {e['id']} ({e['line']} at \"{e['claim'][:60]}\"): {state_words(e)}. next: python run.py broll {pdir.name} --check")

@@ -323,6 +323,8 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   wording: `--add N --as "..."`). Never add a rule he didn't say yes to; one-offs stay a list (mention only what
   stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
   (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
+- **The library's new clips (EK-031):** when `final` says that new clips are on no shelf yet, do it now, without asking (Claude reads
+  about 150 titles per helper): the broll skill, "Sort my library". One line to him: how many got a shelf, how many stay unsorted.
 - **EditKaro's own fixes, noted during the edit (2.1.0, vision 009):** when `output/<project>/later.md` has open lines,
   offer them after the rules, one line each, as new tasks in Vishwakarma-HQ (the studio skill's learning round, step 7).
 - **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with

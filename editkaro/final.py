@@ -363,6 +363,9 @@ def finish(pdir, file=None, quiet=False):
             else:
                 print('   EditKaro has not seen your finished timeline: in Resolve, Workspace > Scripts > EditKaro save '
                       f'my edit, then python run.py learn {pdir.name} (rules from your changes, each with your yes)')
+        from .sorttitles import reminder
+        if line := reminder():                                # EK-031: the clips this video brought get their shelf
+            print(line)
         print(f'next: clean up (python run.py cleanup {pdir.name}: Claude shows what goes and asks first)')
     return upload
 

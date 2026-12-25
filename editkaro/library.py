@@ -22,6 +22,8 @@ online, kept in one database for every later video.
     python run.py library --tree [--dry]  sorted by type, franchise, title and character (EK-023, librarytree.py): --dry shows
                                           what would be sorted where; --undo takes the sorting off again
     python run.py library --put <source or title> "<title, franchise or type>"   a correction by hand: it always wins
+    python run.py library --sort-titles   EK-031: packets of the clips code could not sort, for the editkaro-library-sorter helpers;
+                                          --take puts their sure answers on the shelves (--dry, --from <folder>); --undo (sorttitles.py)
 
 What is kept: each source's record (where it came from, its title, licence, height, quality ...), the moments mapped
 inside it (seconds, who, what happens, the mood, close or wide: its map), its shots, and where each project used it.
@@ -1067,10 +1069,14 @@ def main():
     ap.add_argument('--who', nargs=2, metavar=('SOURCE', 'NAMES'),
                     help='who is in a link of yours: "Hanuman (Dara Singh) in Ramayan (1987)", or none')
     ap.add_argument('--file', metavar='VIDEO', help='with --who: the video of that link, when the library does not have it')
-    ap.add_argument('--undo', action='store_true', help='with --tree or --clearer: take it off again')
+    ap.add_argument('--undo', action='store_true', help='with --tree, --sort-titles or --clearer: take it off again')
     ap.add_argument('--again', action='store_true', help='with --tree: ask TMDB and Wikidata about every title again')
     ap.add_argument('--put', nargs=2, metavar=('SOURCE', 'WHERE'),
                     help='a source or a title put under a title, franchise or type by hand')
+    ap.add_argument('--sort-titles', dest='sort_titles', action='store_true',
+                    help='EK-031: the clips code could not sort, in packets for the helpers that read their titles')
+    ap.add_argument('--take', action='store_true', help='with --sort-titles: check the helpers\' answers and use them')
+    ap.add_argument('--from', dest='from_', metavar='FOLDER', help='with --sort-titles --take: the answers in another folder')
     ap.add_argument('--not-low', dest='not_low', metavar='SOURCE', help='never call this source low quality')
     a = ap.parse_args()
     if a.fresh is not None:
@@ -1089,6 +1095,11 @@ def main():
     if a.who:
         from . import linknames
         linknames.by_hand(*a.who, file=a.file)
+        return
+    if a.sort_titles:
+        from . import sorttitles
+        if code := sorttitles.command(a):
+            sys.exit(code)
         return
     if a.tree or a.put:
         from . import librarytree

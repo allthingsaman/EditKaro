@@ -138,7 +138,13 @@ title (`python run.py library --tree`; `--dry` writes nothing; new clips are sor
 title gets that title's clips first, then its franchise's, and goes wider when they have nothing good; the judge's line says `of
 <title>` or `ANOTHER FRANCHISE`. When he says a clip belongs to another film or game, put it right: `python run.py library --put
 <source or title> "<title (year), franchise or type>"` (his word always wins). For a video about a game or an anime the plan's
-`subject.medium` says so (the planner writes it). The end of `--tree` lists who has too few or only poor clips: tell him when his
+`subject.medium` says so (the planner writes it). **"Sort my library", or `final` says that new clips wait (EK-031):** `python run.py library
+--sort-titles` writes the clips no code could sort in packets; start one fresh `editkaro-library-sorter` helper per packet (all at once, at
+most 6; prompt: "Input: output/library-sort/packet-01.txt"; type not available yet: a general helper with "You are the EditKaro library
+sorter. Read .claude/agents/editkaro-library-sorter.md; everything after its front matter is your job. Input: ..."), then `library
+--sort-titles --take`. An answer that is `NOT TAKEN` says why: put that file right, or ask its helper again. Tell him the numbers in one line
+(on shelves, of no film, not sure), and the way back (`--sort-titles --undo`). Never during an edit: it changes nothing for the video that
+runs now. The end of `--tree` lists who has too few or only poor clips: tell him when his
 next video is about one of them.
 **Newer and clearer footage (EK-024; `"library_fresh": false`, `"library_climb": false` = as before; both off on "quick B-roll").** At
 the first search of a video its titles are checked for official videos that came out since the last check (7 days for a new title, 30

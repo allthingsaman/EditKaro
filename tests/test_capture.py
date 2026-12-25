@@ -20,8 +20,10 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 
 from editkaro import capture, proofclip  # noqa: E402
+from editkaro.captions import letters  # noqa: E402
 
 LINE = 'The Ramayan has 24,000 verses in seven books'
+LONG = 'The Ramayan has 24,000 verses in seven books, and people in many countries have told it again in their own words'
 FILLER = ''.join(f'<p>Paragraph {k}: the poets wrote about the forest, the bridge and the long way home again.</p>' for k in range(40))
 HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Ramayan - Test Encyclopedia</title>'
         '<meta property="og:site_name" content="Test Encyclopedia"><meta property="article:published_time" content="2026-12-03T10:00:00Z">'
@@ -39,6 +41,9 @@ PAGES = {
                    + f'<main><h1>The Ramayan</h1><p>{LINE}.</p>{FILLER}</main></body></html>',
     '/cookies': HEAD + f'<main><h1>The Ramayan</h1><p>{LINE}.</p>{FILLER}</main><div class="wall"><div>We use cookies. Accept or reject our '
                        'cookies to read on. <button>Accept</button></div></div></body></html>',
+    '/phone': HEAD.replace('<style>', '<meta name="viewport" content="width=device-width"><style>') + f'<main><h1>The Ramayan</h1>{FILLER}<p>{LONG}</p>{FILLER}</main></body></html>',
+    '/hidden': HEAD.replace('</style>', '@media (max-width:500px){.more{display:none}}</style>') + f'<main><h1>The Ramayan</h1><p class="more">{LINE}.</p>{FILLER}</main></body></html>',
+    '/table': HEAD + '<main><h1>The books</h1><table><tr>' + ''.join(f'<td style="min-width:150px">Book {k}</td>' for k in range(5)) + f'<td style="min-width:420px">{LINE}</td></tr></table>{FILLER}</main></body></html>',
     '/robot': '<!doctype html><title>Just a moment...</title><body>Checking your browser</body>',
 }
 
@@ -65,11 +70,12 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 
 def make_pdf(path, pages, day='20261203101500'):
-    """A small PDF with real letters: pages = [[line, ...], ...]."""
+    """A small PDF with real letters: pages = [[line, ...], ...]; or (size, x, y, words) for each line."""
     objs = ['<< /Type /Catalog /Pages 2 0 R >>', f"<< /Type /Pages /Kids [{' '.join(f'{5 + 2 * k} 0 R' for k in range(len(pages)))}] /Count {len(pages)} >>",
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', f'<< /Title (The order) /CreationDate (D:{day}) >>']
     for k, lines in enumerate(pages):
-        text = 'BT /F1 14 Tf 60 760 Td 22 TL ' + ' '.join(f"({ln}) Tj T*" for ln in lines) + ' ET'
+        text = ' '.join(f'BT /F1 {ln[0]} Tf {ln[1]} {ln[2]} Td ({ln[3]}) Tj ET' for ln in lines) if isinstance(lines[0], tuple) else \
+            'BT /F1 14 Tf 60 760 Td 22 TL ' + ' '.join(f"({ln}) Tj T*" for ln in lines) + ' ET'
         objs += [f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {6 + 2 * k} 0 R >>',
                  f'<< /Length {len(text)} >>\nstream\n{text}\nendstream']
     out, at = b'%PDF-1.4\n', []
@@ -145,6 +151,20 @@ class Files(unittest.TestCase):
         part = img[int((y - close['y']) * s):int((y + h - close['y']) * s), int((x - close['x']) * s):int((x + w - close['x']) * s)]
         self.assertGreater((part < 90).mean(), 0.04, 'the letters are inside the box')
         self.assertEqual(json.loads((self.dir / 'c' / 'capture.json').read_text(encoding='utf-8'))['sig'], rec['sig'])
+
+    def test_a_pdf_with_columns_in_a_vertical_video(self):
+        body = 'the bridge and the long way home'                           # EK-031: only the column with the sentence at the end
+        cols = [(10, x, 760 - 14 * k, body) for x in (50, 320) for k in range(20)]
+        pdf = make_pdf(self.dir / 'two.pdf', [[(20, 50, 800, 'The book of the bridge, for all of Ayodhya'), *cols, (10, 320, 460, 'The Ramayan has 24,000 verses')]])
+        rec = capture.take(str(pdf), 'The Ramayan has 24,000 verses', self.dir / 'c', 1080, 1920)
+        end = proofclip.path(rec, 1080, 1920, 5.0)['end']
+        self.assertGreater(end['cx'] - end['vw'] / 2, capture.MARGIN + 290 * capture.DOC_W / 595, 'nothing of the first column')
+        self.assertGreater(proofclip.letters_seen(rec, 1080, 1920, 5.0), letters(1080, 1920))
+        self.assertIsNone(proofclip.too_small(rec, 1080, 1920, 5.0))
+        wide = make_pdf(self.dir / 'wide.pdf', [[(10, 40, 700, 'The Ramayan has 24,000 verses in seven books, and people in many countries have told it again in their own')]])
+        rec = capture.take(str(wide), 'The Ramayan has 24,000 verses in seven books, and people in many countries have told it again in their own', self.dir / 'w', 1080, 1920)
+        self.assertLess(*proofclip.too_small(rec, 1080, 1920, 5.0))         # a line of paper stays a line: he is told
+        self.assertIsNone(proofclip.too_small(rec, 1920, 1080, 5.0))
 
     def test_words_that_are_not_in_the_pdf_are_not_marked(self):
         pdf = make_pdf(self.dir / 'order.pdf', [['The fee for the crossing is Rs 2,500 from today.']])
@@ -222,6 +242,8 @@ class Pages(unittest.TestCase):
         with ThreadPoolExecutor(3) as ex:
             got = ex.map(lambda k: capture.take(cls.at + jobs[k][0], jobs[k][1], cls.dir / k, 1280, 720, local_ok=True), jobs)
             cls.rec = dict(zip(jobs, got))
+            tall = ('phone', 'hidden', 'table')                             # EK-031: the same pages in a vertical video
+            cls.rec.update(zip(tall, ex.map(lambda k: capture.take(f'{cls.at}/{k}', {'phone': LONG, 'table': LINE[:29]}.get(k, LINE), cls.dir / k, 1080, 1920, local_ok=True), tall)))
 
     @classmethod
     def tearDownClass(cls):
@@ -241,6 +263,23 @@ class Pages(unittest.TestCase):
             ys, xs = np.where((img[..., 2] > 220) & (img[..., 1] > 200) & (img[..., 0] < 140))
             part = img[ys.min():ys.max(), xs.min():xs.max()]
             self.assertGreater((part.max(axis=2) < 100).mean(), 0.05, f'{k}: the words are under the marker')
+
+    def test_a_vertical_video_gets_the_page_as_on_a_phone(self):
+        for k in ('phone', 'hidden', 'table'):
+            rec = self.rec[k]
+            self.assertNotIn('problem', rec, rec.get('why'))
+            self.assertTrue(rec['found'], k)
+            self.assertGreaterEqual(proofclip.letters_seen(rec, 1080, 1920, 5.0), letters(1080, 1920) * (0.8 if k == 'hidden' else 1), f'{k}: as large as the captions')
+            for x, _, w, _ in rec['lines']:
+                self.assertTrue(0 <= x and x + w <= rec['w'] + 1, f'{k}: the words are inside the picture')
+            film = proofclip.Film(rec, self.dir / k, 1080, 1920, '25/1', 5.0)
+            img = film.frame(film.frames - 1)[:film.strip[1]]
+            ys, xs = np.where((img[..., 2] > 220) & (img[..., 1] > 200) & (img[..., 0] < 140))
+            self.assertTrue(200 < ys.min() and ys.max() < 1000, f'{k}: above the buttons of the apps: {ys.min()}-{ys.max()}')
+            self.assertGreater((img[ys.min():ys.max(), xs.min():xs.max()].max(axis=2) < 100).mean(), 0.04, f'{k}: the words are under the marker')
+        self.assertLess(self.rec['phone']['w'], 431)
+        self.assertEqual(self.rec['hidden']['w'] > 500, True, "the phone's page hides the words: the computer's page is used")
+        self.assertGreater(self.rec['table']['w'], 700, 'a wide table gets the width it needs')
 
     def test_a_bar_that_floats_is_not_in_the_pictures(self):
         rec = self.rec['good']

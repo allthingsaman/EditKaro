@@ -69,6 +69,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | A game with your webcam noticed, and cut as one | when it sees one | "treat it as a normal video" |
 | The short plan, and the storyboard before B-roll | full edit | "no plan, just edit" |
 | B-roll, full screen; the library first, then the internet | full edit | "B-roll only where I name someone", "quick B-roll" |
+| Your library's clips sorted by film, show, anime and game | the new clips, in every video | `"library_tree": false` |
 | New official videos of your films looked for | every 7 days for a new film, every 30 for others | `"library_fresh": false` |
 | **Proof cards:** the real page for a fact you state | full edit, any kind of video, about one a minute | "no proof cards", or **No proof here** at one beat |
 | Effects on your hands, moving graphics, words behind you, sounds | full edit | "no gesture effects", "no motion graphics", "no sound effects" |
@@ -91,6 +92,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | "make it 10 minutes" | a list of what could go; nothing leaves before your yes, the full version stays |
 | "put it in story order" | your topics in order, a short list first |
 | "fresh footage" | everything checked for newer official clips now |
+| "sort my library" | the clips whose title only a person understands are read once and get their shelf |
 | "save the video" | a video file (else you export in DaVinci Resolve) |
 | "this video, 0:45-1:20: copy its motion graphics" | a moment of another video as the example |
 | "small pictures beside me" | B-roll in a corner instead of full screen, where you ask for it |
@@ -119,7 +121,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
    5 minutes for each minute you are on screen in 4K 60 fps (almost an hour for a 16-minute video). If you like
    the video better without it, that time is saved, and a part you change is not blurred twice. Say it before you edit in
    Resolve: a blur made later comes in a new timeline, without your changes. Record with something light behind your hair and hands:
-   black in front of black is the one thing the blur still gets wrong for a moment.
+   black in front of black is the one thing the blur still gets wrong for a moment (a dark watch in front of a black bag; its lit face is kept, EK-031).
 5. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
    right-click your timeline → Duplicate Timeline (v2, v3 ...): your save points.
 6. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't
@@ -199,7 +201,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |
 | "approved" · "Beat 7: no zoom" · "just open it" | The storyboard |
-| "Beat 7: https://..." · "Beat 7: no proof" · "show it anyway" · "no proof cards" | The page that proves a fact you state (EK-025) |
+| "Beat 7: https://..." · "Beat 7: no proof" · "show it anyway" · "no proof cards" | The page that proves a fact you state (EK-025). A page that was tried and did not work is named, so you don't send it again; the same page saved as a PDF works |
 | "blur it" · "no blur" · "blur it, but not the scene where I show my room" | The room behind you: asked once, after "approved"; said in your first message, you are not asked |
 | "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |
 | "make the Resolve copies" · "kept parts only" | Linux edit copies |

@@ -243,8 +243,12 @@ downloaded once), hair and ears included; your camera doesn't
 move, so the empty wall behind you is learned from the moments you moved aside. Where the model is not sure about a spot and it
 matches that wall (an ornament by your neck), it is cut away; where the model is sure, nothing is. Your outline is grown a little
 and softened, so your edges stay sharp. Today's model has weak spots: a raised hand in front of something dark can be blurred for a
-moment, and a dark bag behind you can stay sharp; the better one keeps both right, but a black watch in front of something black
-can go soft for a moment (look at `EDGE.jpg` before you say yes). One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+moment, and a dark bag behind you can stay sharp; the better one keeps both right. **Your watch stays sharp with your hand** (EK-031): when
+the model leaves something out right at your wrist, and that something is not in the learned empty room, it is put back, in that picture and
+the next ones. The room is never put back: a shadow, a line along your arm or a spot that was never learned stays blurred. So a black strap
+in front of something just as black can still go soft for a moment (look at `EDGE.jpg` before you say yes). Off: settings
+`"blur_keep_wrist": false`. A copy made before this step stays as it is, so nothing long starts by itself; `blur <project>
+--strength 0.51` (a hair more than 0.5) makes it again, with the step. One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
 minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
 the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
 blur too.
@@ -634,6 +638,10 @@ python run.py library --tree             # EK-023: a copy of the library first, 
                                          #   per branch, what has no branch yet, who needs more or better clips
 python run.py library --tree --undo      # EK-023: take the sorting off again (--again: ask about every title once more)
 python run.py library --put <source or title> "<title (year), franchise or type>"   # EK-023: put it right by hand: that always wins
+python run.py library --sort-titles         # EK-031: the clips no code could sort, in packets for Claude's helpers (--dry: how many)
+python run.py library --sort-titles --take  # EK-031: check the helpers' answers and put the sure ones on their shelves (--dry: only show;
+                                            #   --from <folder>: answers that lie in another folder)
+python run.py library --sort-titles --undo  # EK-031: take all of that off again
 python run.py library --fresh            # EK-024: which titles were checked for newer official footage, when, and the next date
 python run.py library --fresh "Ramayan (1987)"   # EK-024: check one title now and list what is new (fetches nothing)
 python run.py library --clearer --dry    # EK-024: moments you have only from an unofficial video that an official video of the
@@ -721,10 +729,21 @@ folders: no file moves, and a crossover film sits in both its franchises.
 - **What it is not sure of stays "not sorted yet".** It is listed, and still looked at for every place, so nothing hides. Put one
   right by hand: `python run.py library --put yt:abc123 "Ramayan (1987)"`, or a whole title: `--put "Lanka Fighters (2023)"
   games`. Two franchises: `"A franchise + B franchise"`. `none`: it belongs to nothing. `auto`: forget what you put.
+- **Titles that only a person understands (EK-031).** "Hanuman burns Lanka, the last episode" names no title, so code leaves it. Say
+  "sort my library": `library --sort-titles` writes such clips in packets of about 150 (the title, the channel, who was seen, what
+  happens), one helper reads each packet, and `--take` checks the answers:
+  - a title that is new to the library must be known to TMDB or Wikidata, by its name and year; a title nobody knows, two films of one name,
+    or a "not sure" stays unsorted. Works without a TMDB key too, then slowly (Wikidata wants about a second for each question);
+  - what you put by hand is never changed. A service that is down: the clip waits, and the next `--take` asks again;
+  - **fan dubs** (fans' own voices over a scene; an official Hindi version is none) and **reactions** become the last choice, like a clip
+    filmed in a cinema: `library --low` lists them, `--not-low <clip>` takes one back;
+  - a copy of the library first (`before-titles-...`), everything counted before and after, `--sort-titles --undo` brings it all back.
+  Each clip is read once, ever. At the end of a video `final` says when 30 or more new clips wait.
+- **Pictures from TMDB** go by the film's number in their name, not by their words: "Ramayan (poster)" may be another film of that name.
 - **Thin branches,** at the end of the tree: the people and characters of your videos with no clip, only low-quality ones, no
   official one, or only clips you used in your last 3 videos. A list, nothing is searched.
 - **Your own franchise names:** `data/franchises.txt`, one line each (`Marvel Cinematic Universe = MCU`).
-- **The way back:** `--tree --undo`, or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
+- **The way back:** `--tree --undo` (what the helpers read goes too), or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
   `~/.cache/editkaro/library-backups/` (`before-tree-...`; the first one is never deleted).
 
 **Newer and clearer footage (EK-024).** The library keeps what it knows, so without this it would show the same old clips when a
@@ -830,6 +849,7 @@ python run.py proof <project> --check                          # what the helper
 python run.py proof <project> --make                           # opens the pages, marks the lines, makes the clips (--fresh: again)
 python run.py proof <project> --quote PR1 "<words>"            # the words to mark, as the page has them
 python run.py proof <project> --show PR1                       # show it although the numbers differ (after your yes)
+python run.py proof <project> --link PR1 "<link>" --again      # open a page once more that did not work before (EK-031)
 ```
 You state a fact ("the Ramayan has 24,000 verses"): the reader notices it (a number, a date, a record, a law, "they said ...";
 never an opinion), and the storyboard before B-roll shows a **green proof card** at that line, with the fact and what page would
@@ -847,7 +867,11 @@ opened before you press the button. What happens with it:
    company, the official channel), then known newspapers. For a number it brings two sources. The final storyboard shows each link,
    the marked sentence and the date, so you can check them.
 2. **`--make` opens every page** in a browser without a window that knows nothing about you (no login, no cookies), finds the
-   sentence and makes a clip (see `capture` below).
+   sentence and makes a clip (see `capture` below). **A page that is blocked gives way to the next one that says the same** (EK-031: the
+   helper brings up to 3 spare pages a fact). None can be shown? The message, `todo.md` and the final storyboard name **every page tried, and
+   why it failed**, so you don't send the same one. Paste one of them all the same, and you are told at its box within a second or two, with a
+   button to open it once more. A page you can read yourself, saved as a PDF, is always taken, and its sentence is marked by itself. The
+   list: `output/<project>/proof/tried.json`. `--make` never opens a page again that said no (`--fresh` does); one that was only slow, yes.
 3. **Your number and the page's are compared by code** ("500 crore" is the same as "5 billion"; "more than 500 crore" may be up to
    15 % above). When they differ, **both are shown to you before anything is made**, and you decide: show it, leave it out, or
    another page. Your words are never changed.
@@ -867,6 +891,9 @@ python run.py capture "<link>"                                 # without a quote
 The same tool the proof cards use, by hand. The page comes in, runs down to the line and comes closer; a marker goes over the words
 and the rest gets darker. **The source, its date and the day of the capture stay on screen the whole time.**
 - `--project <name>`: in that video's size and speed (else 1920x1080). `--size 1080x1920`: a vertical one. `--seconds 6`.
+- **In a vertical video** (EK-031) the page is laid out narrow, as on a phone, so the marked words are at least as large as the captions, and
+  they stand above the apps' buttons. A wide table gets the width it needs. A PDF can't be laid out again: its column with the sentence
+  fills the picture, and when the words are still small a `NOTE` says so (mark fewer words, or take a web page).
 - `--label "..."`: the source's name for a file of yours. `--page 3`: that page of a PDF. `--plain`: nothing marked. `--fresh`: open
   the page again (a capture younger than 12 hours is used again).
 - **Works with:** a web page, a PDF (on the internet or on this computer, also a scanned one) and a picture (a photo of a form, a
@@ -1296,6 +1323,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about four times as fast); `false`: on the processor |
 | `background_blur_model` | `"matanyone-e"` | EK-022: the better outline model, used as soon as its files are on this computer (`blur --get-model`; **non-commercial use only**, see `blur`); until then, and where it can't, today's model does the blur. `"rvm"`: always today's model, and you are never asked |
+| `blur_keep_wrist` | `true` | EK-031: a watch or strap the outline model leaves out at your wrist stays sharp with your hand; never the room around it. `false`: exactly the model's outline, as before |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
 | `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), single pictures of a 4K recording for the storyboard, the critic and the reader are read there too, and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
 | `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |

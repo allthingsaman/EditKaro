@@ -10,6 +10,8 @@
 
 Never made up, never gone around: a page that is blocked or paid is told; words that are not on it are not marked; a number
 that is not his is shown to him before anything is made, and his words stay as they are.
+EK-031: the search brings up to 3 more pages a fact (`"more"`); one that can't be used is written down (triedpages.py) and the
+next one is opened. None works: every page tried is named, with why.
 """
 import datetime
 import json
@@ -21,6 +23,7 @@ from .proof import ID, PAGE_FIELDS, check_source, clear, entry, is_file, load, o
 
 AT_ONCE = 2                     # pages opened side by side
 DEFAULT_S = 6.0                 # a clip's length when its place is not in plan.json yet
+MORE_PAGES = 3                  # further pages the search may give for a fact, best first
 CLOSE = 0.01                    # numbers this close are the same (rounding); a year must be the same year
 OVER = 0.15                     # "more than 500 crore": the source's number may be this much above
 
@@ -163,12 +166,13 @@ def used_before(claim, most=2):
 def search_input(pdir):
     """proof/search-input.txt: every fact without a link, for one helper. -> (its path, how many)."""
     pdir = Path(pdir)
+    from . import triedpages
     doc = sync(pdir)
     todo = open_facts(doc) if on(pdir) else []
     if not todo:
         return None, 0
     L = ['FACTS TO PROVE: the page that says each one. One search for all of them.',
-         'Search for the fact itself, never for the video or the person who says it.', '']
+         'Search for the fact itself, never for the video or the person who says it.', '', *triedpages.search_lines(pdir)]
     for e in todo:
         L.append(f"{e['id']}: {e['claim']}")
         L.append(f"   what would prove it: {e.get('proof') or 'the page that says it'}")
@@ -188,6 +192,7 @@ def search_input(pdir):
 
 def take_found(pdir):
     """proof/found.json into proof.json: (lines to say, problems). A fact with a link of his is never touched."""
+    from . import triedpages
     pdir = Path(pdir)
     got = load_json(pdir / 'proof' / 'found.json', None)
     if not isinstance(got, dict) or not isinstance(got.get('found'), list):
@@ -205,9 +210,12 @@ def take_found(pdir):
             e['none'] = str(x['none'])[:240]
             said.append(f"{e['id']}: nothing found: {e['none']}")
             continue
-        pages = []
-        for name, p in (('url', x), ('second', x.get('second') or {})):
+        pages, more = [], x.get('more') if isinstance(x.get('more'), list) else []
+        for name, p in (('url', x), ('second', x.get('second') or {}), *((f'more {k + 1}', p) for k, p in enumerate(more[:MORE_PAGES]))):
             if name == 'second' and not p:
+                continue
+            if not isinstance(p, dict):
+                bad.append(f"{e['id']}: {name}: must be {{\"url\": ..., \"quote\": ...}}")
                 continue
             url, wrong = check_source(p.get('url'))
             if wrong or is_file(url):
@@ -215,21 +223,35 @@ def take_found(pdir):
             elif not str(p.get('quote') or '').strip():
                 bad.append(f"{e['id']}: {name}: needs \"quote\": the sentence as the page has it")
             else:
-                pages.append({'url': url, 'quote': str(p['quote']).strip(), 'official': bool(p.get('official'))})
+                pages.append({'url': url, 'quote': str(p['quote']).strip(), 'official': bool(p.get('official')), 'as': name})
         if not pages or any(b.startswith(f"{e['id']}:") for b in bad):
+            continue
+        fresh = []                                          # each page once, and none that was tried already
+        for p in pages:
+            old = triedpages.known(pdir, p['url'], [e['id']])
+            if old and not triedpages.later(old):
+                said.append(f"{e['id']}: {p['url']} is left out: tried already, {old['why']}")
+            elif triedpages.key(p['url']) not in [triedpages.key(q['url']) for q in fresh]:
+                fresh.append(p)
+        second = next((p for p in fresh[1:] if p['as'] == 'second'), None)
+        pages = [{k: p[k] for k in ('url', 'quote', 'official')} for p in fresh]
+        if not pages:
             continue
         if e.get('source') != pages[0]['url'] or e.get('quote') != pages[0]['quote']:
             clear(e)
         e.update(source=pages[0]['url'], quote=pages[0]['quote'], by='search', official=pages[0]['official'])
-        e.pop('second', None)
+        e.pop('second', None)                               # (before EK-031: one page more)
+        e.pop('more', None)
         if len(pages) > 1:
-            e['second'] = pages[1]
+            e['more'] = pages[1:]
         line = f"{e['id']}: {pages[0]['url']}{' (official)' if pages[0]['official'] else ''}"
+        if len(pages) > 1:
+            line += f", and {len(pages) - 1} more if it can't be shown"
         if amounts(e.get('number') or e['claim']):
             if len(pages) < 2:
                 line += '' if pages[0]['official'] else '. NOTE only one source for this number, and not the official one'
-            elif compare(pages[0]['quote'], '', pages[1]['quote'])[0] == 'differs':
-                _, a, b = compare(pages[0]['quote'], '', pages[1]['quote'])
+            elif second and compare(pages[0]['quote'], '', second['quote'])[0] == 'differs':
+                _, a, b = compare(pages[0]['quote'], '', second['quote'])
                 line += f'. NOTE the two sources do not say the same number ({a} and {b})'
         said.append(line)
     save(pdir, doc)
@@ -287,16 +309,63 @@ def capture_one(pdir, e, fresh=False, local_ok=False):
     return rec
 
 
+FAILED = {'refused': 2, 'choose': 1, 'no-number': 1}     # a fact's page that can't be used as it is (the smaller: the nearer to it)
+
+
+def _failed(pdir, e, rec):
+    """Is this page no use? Then it is written down (triedpages.py), with why."""
+    from . import triedpages
+    what = rec.get('problem') or {'choose': 'words', 'no-number': 'number'}.get(e['state'])
+    if e['state'] not in FAILED or (what == 'words' and not e.get('quote')):      # (a link of his without words yet: it opens)
+        triedpages.forget(pdir, e)
+        return e['state'] in FAILED
+    triedpages.note(pdir, e, rec, e.get('why') or {'words': 'it opens, but the sentence is not on it',
+                                                  'number': 'it opens, but its sentence does not have the number'}[what], what)
+    return True
+
+
 def _open(pdir, e, fresh, local_ok):
-    """One fact's page, and the search's second page when its first one can't be shown (a link of his is never swapped)."""
+    """One fact's page; when it can't be used, the search's next ones, best first, until one opens and has the sentence (a link of
+    his is never swapped). None does: the nearest to it stays, and every page tried is on the list."""
+    from . import triedpages
+    if e.get('by') == 'you' and not e.get('quote') and not e.get('place') and not e.get('plain'):
+        row = None if is_file(e['source']) else triedpages.known(pdir, e['source'], [e['id']])      # (opened once more: he said so)
+        for quote in triedpages.quotes(pdir, e['id']) if is_file(e['source']) else [row['quote']] if row and row.get('quote') else []:
+            # the page saved as a PDF by him, or the search's own page again: its sentence is known
+            e['quote'] = quote
+            rec = capture_one(pdir, e, fresh, local_ok)
+            if e['state'] not in FAILED:
+                triedpages.forget(pdir, e)
+                return rec
+        e.pop('quote', None)
     rec = capture_one(pdir, e, fresh, local_ok)
-    if e['state'] in ('refused', 'choose', 'no-number') and e.get('by') == 'search' and e.get('second'):
-        second = e.pop('second')
-        why = e.get('why') or ('its line was not found again' if e['state'] == 'choose' else 'its line does not have the number')
-        e.setdefault('tried', []).append({'url': e['source'], 'why': why})
-        e.update(source=second['url'], quote=second['quote'], official=second['official'])
+    more = [p for p in (e.pop('second', None), *(e.pop('more', None) or [])) if p]
+    if not _failed(pdir, e, rec) or e.get('by') != 'search':
+        return rec
+    best, best_rec = dict(e), rec
+    while more and rec.get('problem') not in triedpages.OUR_OWN and not triedpages.offline(rec):
+        page = more.pop(0)
+        old = triedpages.known(pdir, page['url'], [e['id']])
+        if old and not fresh and not triedpages.later(old):
+            continue
+        e.update(source=page['url'], quote=page['quote'], official=page.get('official', False))
         rec = capture_one(pdir, e, fresh, local_ok)
-    return rec
+        if not _failed(pdir, e, rec):
+            return rec
+        if triedpages.offline(rec):
+            more.insert(0, page)
+        if FAILED[e['state']] < FAILED[best['state']]:
+            best, best_rec = dict(e), rec
+    e.clear()
+    e.update(best, **({'more': more} if more else {}))       # (no browser yet, or no internet: the others wait)
+    return best_rec
+
+
+def _again(pdir, e):
+    """Is it worth opening this page again without being asked? Not one that said no."""
+    from . import triedpages
+    row = triedpages.known(pdir, e['source'], [e['id']]) if e.get('state') == 'refused' and not is_file(e['source']) else None
+    return not row or triedpages.later(row)
 
 
 def make_all(pdir, only=None, fresh=False, local_ok=False, quiet=False):
@@ -306,7 +375,7 @@ def make_all(pdir, only=None, fresh=False, local_ok=False, quiet=False):
     pdir = Path(pdir)
     doc = sync(pdir)
     todo = [e for e in doc['facts'] if e.get('source') and not e.get('skip') and (fresh or e.get('state') != 'card')
-            and (not only or e['id'] == str(only).upper())]
+            and (not only or e['id'] == str(only).upper()) and (fresh or only or _again(pdir, e))]
     if not quiet and todo:
         print(f"-> opening {len(todo)} page{'s' if len(todo) != 1 else ''} ...", flush=True)
     W, H, fps = proofclip.size_of(pdir)
@@ -314,23 +383,36 @@ def make_all(pdir, only=None, fresh=False, local_ok=False, quiet=False):
         for e, rec in zip(todo, ex.map(lambda e: _open(pdir, e, fresh, local_ok), todo)):
             if e['state'] == 'ready':
                 proofclip.make(rec, folder_of(pdir, e), W, H, fps, _seconds(pdir, e), _accent(pdir))
+                small = proofclip.too_small(rec, W, H, _seconds(pdir, e))
+                if small:
+                    e['small'] = small
             save(pdir, doc)
             if not quiet:
-                print(f"   {e['id']}: " + '\n'.join(told(pdir.name, e)), flush=True)
+                print(f"   {e['id']}: " + '\n'.join(told(pdir, e)), flush=True)
+    if not quiet:
+        for e in doc['facts']:
+            if e.get('source') and not e.get('skip') and e.get('state') == 'refused' and e not in todo and not only:
+                print(f"   {e['id']}: not opened again (it said no before; --fresh tries it once more)", flush=True)
     return doc
 
 
-def told(name, e):
+def told(pdir, e):
     """What to say about one fact now, and what he (or Claude) can do."""
+    from . import triedpages
     from .capture import SAVE_AS
-    pid, st = e['id'], e.get('state')
+    name, pid, st = Path(pdir).name, e['id'], e.get('state')
+    tried = triedpages.of(pdir, pid)
+    others = [x for x in tried if triedpages.key(x['url']) != triedpages.key(e.get('source'))]
     if e.get('skip'):
         return ['no proof card (your face stays)']
     if not e.get('source'):
         return [f"no source{': ' + e['none'] if e.get('none') else ' yet'}"]
     if st == 'ready':
         out = [f"ready: {e.get('who')} | {e.get('when') or 'no date on it'}" + (f" | \"{e['said']}\"" if e.get('said') else ' | nothing marked')]
-        out += [f"tried first: {x['url']}: {x['why']}" for x in e.get('tried') or []]
+        out += [f"tried first: {x['url']}: {x['why']}" for x in others]
+        if e.get('small'):
+            out.append(f"NOTE the marked words are small in this vertical video (letters of {e['small'][0]} pixels, the captions have {e['small'][1]}): mark fewer "
+                       f'words of the same sentence (--quote {pid} "..."), or take a web page instead of the PDF')
         if e.get('his'):
             out.append(f"you decided to show it: you say {e['his']}, the source says {e['theirs'] or 'no such number'}")
         if is_file(e['source']) and not e.get('label') and not e.get('url') and (e.get('who') or '').startswith('My own'):
@@ -338,18 +420,22 @@ def told(name, e):
         return out
     if st == 'refused':
         out = [f"!! {e['source']}: {e['why']}. Nothing is shown there, your face stays"]
-        return out + ([] if 'no such page' in e['why'] or is_file(e['source']) else [f'   {SAVE_AS}']) + [
+        if others:
+            out = [f'!! none of these {len(tried)} pages can be shown, so your face stays there (tell him all of them, so he does not send one again):',
+                   *(f"     - {x['url']}: {x['why']}" for x in tried)]
+        return out + ([] if is_file(e['source']) or all('no such page' in x['why'] for x in tried or [e]) else [f'   {SAVE_AS}']) + [
             f'   or a plain card with the source\'s name (only if he wants it): python run.py proof {name} --card {pid}']
     if st == 'choose':
         out = [f"the words are not on the page, so nothing is marked: \"{e['quote']}\"" if e.get('quote') else 'which words prove it?']
         out += [f'     - "{s[:300]}"' for s in e.get('near') or []] or ['     (no sentence on it is close to the fact)']
+        out += [f"   tried too: {x['url']}: {x['why']}" for x in others]
         return out + [f'   python run.py proof {name} --quote {pid} "<the words, as the page has them>"  (none says it: tell him)']
     if st == 'differs':
         return [f"!! THE NUMBERS DIFFER: you say {e['his']}, the source says {e['theirs']} (\"{e.get('said')}\"). Nothing is made yet, he decides:",
                 f'   show it as it is: python run.py proof {name} --show {pid} · leave it out: --skip {pid} · another page: --link {pid} "<link>"']
     if st == 'no-number':
         return [f"!! the marked line does not have his number ({e['his']}): \"{e.get('said')}\". Another sentence of the page "
-                f'(--quote {pid} "..."), or show this one (--show {pid})']
+                f'(--quote {pid} "..."), or show this one (--show {pid})', *(f"   tried too: {x['url']}: {x['why']}" for x in others)]
     if st == 'card':
         return ['a plain card with the source\'s name']
     return [f"its page is not opened yet: python run.py proof {name} --make"]
@@ -390,6 +476,7 @@ def candidate(pdir, it):
 
 def waiting(pdir, items, placed=()):
     """[(place, its fact, why nothing is shown there)] for the proof places among these items of plan.json that are not on V2."""
+    from . import triedpages
     out = []
     for it in items:
         if it.get('type') != 'proof' or it.get('id') in placed or it.get('dropped') or it.get('removed_by_you'):
@@ -399,7 +486,7 @@ def waiting(pdir, items, placed=()):
             continue
         st = e.get('state')
         why = (e.get('none') or 'no page that says it is found yet' if not e.get('source') else
-               e.get('why') if st == 'refused' else
+               triedpages.words(triedpages.of(pdir, e['id'])) or e.get('why') if st == 'refused' else
                f"you say {e.get('his')}, the source says {e.get('theirs')}: you decide" if st == 'differs' else
                f"the line on the page does not have your number ({e.get('his')})" if st == 'no-number' else
                'the words that prove it are not found on the page' if st == 'choose' else
@@ -446,6 +533,11 @@ def description_lines(credits):
     return ['Sources:'] + out if out else []
 
 
+def _address(e, why):
+    """The page's address after the reason, when the reason does not name it yet."""
+    return f" ({e['source']})" if e.get('source') and e['source'] not in why else ''
+
+
 def todo_lines(pdir, items, timeline, shift=0.0):
     rows = waiting(pdir, items, placed_ids(timeline))
     if not rows:
@@ -453,7 +545,7 @@ def todo_lines(pdir, items, timeline, shift=0.0):
     name = Path(pdir).name
     return ['## Proof I could not show (your face stays there)'] + [
         f"- [ ] {e.get('id') or it['id']} at {fmt_ts(float(it.get('at') or 0) + shift)}: \"{e.get('claim') or it.get('what')}\": {why}"
-        + (f" ({e['source']})" if e.get('source') else '') + f'. Have the page? Tell Claude: "{e.get("id") or it["id"]}: <the link, or the path of a PDF>"'
+        + _address(e, why) + f'. Have the page? Tell Claude: "{e.get("id") or it["id"]}: <the link, or the path of a PDF>"'
         for it, e, why in rows] + ['']
 
 
@@ -494,7 +586,7 @@ def final_note(pdir, timeline):
         return ''
     return ('<div class="how"><b>Proof I could not show</b> (your face stays there; give me another link, or the page saved as a PDF):<ul>' + ''.join(
         f"<li>{html.escape(str(e.get('id') or it['id']))}, {fmt_ts(float(it.get('at') or 0))}: \"{html.escape(str(e.get('claim') or it.get('what')))}\": "
-        f"{html.escape(str(why))}{' (' + html.escape(str(e['source'])) + ')' if e.get('source') else ''}</li>" for it, e, why in rows) + '</ul></div>')
+        f"{html.escape(str(why) + _address(e, str(why)))}</li>" for it, e, why in rows) + '</ul></div>')
 
 
 def is_page(timeline, v):

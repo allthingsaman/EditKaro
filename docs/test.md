@@ -854,6 +854,18 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **The storyboard's two boxes** and "No proof here": clicked in a real browser, sent, and the card was gone from the plan.
 - [ ] 👀 **On your next full edit:** do you see at once where your feedback goes, on a green card too?
 
+## Four fixes from your review (EK-031)
+- [x] ✅ **A blocked proof page:** made-up facts whose first page refuses: the next page was taken, and when none worked all were named (tests, with a
+  real browser on made-up pages).
+- [x] ✅ **A proof page in a vertical video:** the same pages before and now; the marked words at least as large as the captions.
+- [x] ✅ **The titles a person understands,** on a copy of your library: 1,091 clips on no shelf before, 402 after (one of them with a moment you can use);
+  nothing lost, and the way back brought everything back.
+- [x] ✅ **Your watch in the blur:** two short pieces blurred for real, with and without the step, compared picture by picture.
+- [ ] 👀 **Look** at `D:/EditKaro/review-26-dec/2-four-fixes/` (its README.txt says what is what). In the slow clip: does the watch flicker?
+- [ ] 🧪 **Your next video with facts:** paste a paid article's link at a green card. Are you told at once, and is a link you try twice recognised?
+- [ ] 🧪 **After your next video,** when `final` says that new clips wait: say "sort my library" and look at a branch you know with `library --tree`.
+- [ ] 👀 **Your next blurred video:** is your watch whole wherever your hand is raised? A whole video was not blurred with the new step.
+
 ## The blur only when you say yes (EK-022 phase 1)
 - [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
   copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right

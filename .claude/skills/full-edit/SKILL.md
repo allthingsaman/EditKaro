@@ -304,16 +304,20 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    "quick B-roll" (it is one helper).
 2. `python run.py proof <project> --make` (about 15 s a page) opens each page, marks the sentence, compares the numbers and makes
    the clips. **Read every line it prints:**
-   - `ready`: nothing to do. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
+   - `ready`: nothing to do. A `NOTE the marked words are small` (a PDF in a vertical video, EK-031): `--quote` with fewer words of the same
+     sentence, those with the number or the name. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
    - `the words are not on the page`: one of the sentences it names says the fact? `--quote PR1 "<that sentence, as it is there>"`. None
      does: say so; never a sentence that only looks like it.
    - `!! THE NUMBERS DIFFER`: his number and the page's. Never choose for him, never touch his words. Another sentence of the same
      page may have the very number he means (dollars and rupees, one weekend and the whole run): `--quote`.
-   - `!! ... Nothing is shown there` (blocked, paid, a login, a robot check, cookies): never go around it, never look for a copy of
-     that article elsewhere. Another page that says it is fine when **you** found the first one: `--link PR1 "<link>"`. His own link stays.
+   - A blocked page of the search gives way to its next one by itself (EK-031, up to 5 pages a fact); `tried first: ...` names them.
+   - `!! none of these 4 pages can be shown` / `!! ... Nothing is shown there` (blocked, paid, a login, a robot check, cookies): never go
+     around it, never look for a copy of that article elsewhere. His own link is never swapped.
 3. **One message to him for all that is open**, in a few lines, and go on without waiting: each fact with his words, both numbers or
    the reason, and what he can answer: "show it" (`--show PR3`), "leave it out" (`--skip PR3`), a link or a file (`--link PR3 "..."`),
-   "save it as a PDF" when the page is one he can read himself. A plain card with the source's name (`--card`) or a page without a
+   "save it as a PDF" when the page is one he can read himself. **Every page that was tried stands in that message, with why** (his ask of
+   25 Dec 2026: "so I don't end up sending the same one"). `--link` says `NOT TAKEN: I already tried this page` for one of them: tell him
+   at once, in one line; `--again` only when he then says so. A PDF of that very page is welcome: its sentence is marked by itself. A plain card with the source's name (`--card`) or a page without a
    marked line (`--plain`): only when he asks for it.
 4. `broll --place` puts the clips on V2 by itself, and says `NOTE PR3: his face stays` for the others. They are also at the top of the
    final storyboard and in `todo.md`. After an answer: the command, then `broll --place` and `polish --build`.
