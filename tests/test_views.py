@@ -79,6 +79,7 @@ class Base(unittest.TestCase):
         if answers:
             save_json(self.pdir / 'views.json', answers)
         with mock.patch.object(tv, 'units', side_effect=lambda *a: said()), mock.patch.object(sl, 'load', return_value=scr), \
+                mock.patch.object(sl, 'run', return_value=scr), \
                 mock.patch.object(tv, 'face_of', return_value=(0.5, 0.4, 0.3)), \
                 mock.patch('editkaro.reader.line_marks', return_value=marks or {}):
             al.lay(self.pdir, pj, tl)
