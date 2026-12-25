@@ -75,6 +75,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
 | "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
+| "fresh footage" / "check for new clips" | project.json `"fresh": true` (EK-024: every title is checked for new official clips at the search, whatever its date) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
@@ -322,7 +323,9 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    library moments they turned down (then judges for the new sheets). `broll <project> --research --dry` lists what the
    library covers without running anything. `"library_first": false` = as before. EK-018: a low-quality library clip never
    covers a place (a better copy is searched first); when he gives clips filmed in a cinema hall, mark them with `python
-   run.py library --low <link> --why "filmed in a cinema"`. Its moments are also ordered by
+   run.py library --low <link> --why "filmed in a cinema"`. EK-024: the search also checks the video's titles for newer official
+   footage and searches an official clip for characters that have none (the broll skill, "Newer and clearer footage"): give him the
+   lines it prints in one sentence. Its moments are also ordered by
    meaning (vision 010 phase 5; the first search fetches a 58 MB model once; `"library_meaning": false` = words alone).
    **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place

@@ -45,7 +45,9 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 
 **Which YouTube videos count as official:** the studios', streaming services' and music labels' own channels, and
 the licensed clip channels that post studio scenes and trailers with permission (Movieclips, Movieclips Classic
-Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. A
+Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. Since EK-024 a name can carry the channel's
+id (`Marvel Entertainment = UC...`): then its newest videos can be asked for when a title is checked for fresh footage. A name in
+quotes counts only as exactly that name (`"Disney"`, not every channel with Disney in it). A
 video only counts for a film when its title names that film (and no other year): an official trailer of another
 film never stands in. A title in Hindi letters counts too, by sound ("रामायण कथा - जटायु ..." names Ramayan and
 Jatayu): Tilak, the official channel of Ramanand Sagar's 1987 Ramayan, titles its scenes this way.
@@ -100,6 +102,11 @@ for each key the first time it needs it.
 - **What EditKaro does:** keeps movie snippets short (the style card decides; usually 2-5 seconds),
   talks over them (your voice continues on A1, the clip's own sound is off by default), logs each one
   in `credits.md`, and warns you about the risky ones (section 6).
+- **Looking for newer official videos (EK-024, checked 2026-12-25)** opens no video page and needs no login. EditKaro reads the
+  channel's public news list (`youtube.com/feeds/videos.xml`: its 15 newest videos, made by YouTube for feed readers) and asks
+  YouTube's public "who made this" address (`youtube.com/oembed`) for a video's title and channel. A few questions a video of yours,
+  4 at a time. The news list sometimes fails for hours: then it is asked again at your next video. Only a new video that fits a
+  place of yours is downloaded, small first, at the steady pace of every B-roll search.
 - **Downloading from YouTube:** YouTube's Terms of Service say you may not "access, reproduce, download,
   distribute ... any Content except: (a) as expressly authorized by the Service; or (b) with prior
   written permission from YouTube and, if applicable, the respective rights holders"
@@ -149,6 +156,9 @@ https://developer.themoviedb.org/docs/faq
 - **Which franchise a title belongs to (EK-023, checked 2026-12-25).** For `library --tree` EditKaro asks TMDB for a film or show
   by its title and year: its type, its film series, the shared film world and "anime" keywords, its actors. Only titles are
   sent, never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
+
+- **A title's official videos (EK-024, checked 2026-12-25).** In the same way EditKaro asks TMDB for the list of a title's videos. It
+  gets names, dates and links to YouTube, never the videos. What the library remembers of a check is replaced by the next one, and forgotten after 6 months.
 
 ### 3.3 Wikimedia Commons
 

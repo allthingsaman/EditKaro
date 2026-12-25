@@ -133,6 +133,10 @@ They are big: Claude tells you the size and your free space and asks first:
   footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
   your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of
   what happens in it, kept for your next video about the same people. Say **"quick B-roll"** for the plain search.
+- **Fresh footage.** Your B-roll library keeps every clip, but a studio may have put out a better scene since. So the titles of your
+  video are checked for new official videos by themselves: every week for a new film, every month for an old one. What fits is shown
+  to the judge next to your old clip, and the better one wins. Want everything checked now? Say **"fresh footage"**. A character you
+  only have in a poor copy is searched again in every video, until there is an official clip. Your old clips are never deleted.
 - **Before any clip is searched** (2.1.0), a **storyboard before B-roll**: the whole plan, beat by beat, named after
   your video ("Ramayana review: storyboard before B-roll"): a purple card wherever a picture will go (saying what it
   will show), the zooms, words on screen, effects, graphics, the cold open and the TV beep as they will look, and
@@ -228,6 +232,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
+| **"fresh footage"** | every film, show and game of this video is checked for new official clips now, whatever the date |
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |
 | "this video, 0:45-1:20: copy its motion graphics" · "use its colours" | 2.0.0: a moment of another video to copy from; its colours for your pop-ups |

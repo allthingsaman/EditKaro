@@ -135,6 +135,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "yes, start" · "theek hai, start karo" · "change: ..." · "no plan, just edit" | The plan before a full edit (1.3.0) |
 | "no critic" | A full edit without the critic's look before the storyboard (1.4.0) |
 | "quick B-roll" | A full edit with the plain clip search: no researchers (1.5.0; cheaper, fewer fan edits) |
+| "fresh footage" | Check every title of this video for new official clips now (by itself: every 7 days for a new title, every 30 for others) |
 | "no Gemini" | The researchers' clips mapped by Claude's sheets alone, not by Gemini (1.5.0) |
 | "no gesture effects" | A full edit where code doesn't watch your hands and face: no hearts or heartbeats offered from your gestures (1.6.0) |
 | "no motion graphics" | A full edit without the moving graphics (2.0.0; the plain text pop-ups stay) |

@@ -524,6 +524,8 @@ python run.py broll <project> --place --draft   # EK-017: small copies stand in 
                                                 #   can start at once
 python run.py broll <project> --sharp           # EK-017: ... meanwhile: the sharp clips fetched and put in their places
                                                 #   (export, render and resolve wait for them)
+python run.py broll <project> --fresh [--dry]  # EK-024, "fresh footage": every title of this video is checked now, whatever its
+                                                #   date (--dry: only say what would be fetched)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
 python run.py broll --library [--clean]  # the asset library (as `library`); remove expired / over-the-limit items
@@ -547,6 +549,13 @@ python run.py library --tree             # EK-023: a copy of the library first, 
                                          #   per branch, what has no branch yet, who needs more or better clips
 python run.py library --tree --undo      # EK-023: take the sorting off again (--again: ask about every title once more)
 python run.py library --put <source or title> "<title (year), franchise or type>"   # EK-023: put it right by hand: that always wins
+python run.py library --fresh            # EK-024: which titles were checked for newer official footage, when, and the next date
+python run.py library --fresh "Ramayan (1987)"   # EK-024: check one title now and list what is new (fetches nothing)
+python run.py library --clearer --dry    # EK-024: moments you have only from an unofficial video that an official video of the
+                                         #   library shows too, the very same pictures (without --dry: prefer those from now on)
+python run.py library --clearer --undo   # EK-024: forget those pairs again (--not-same <source>: only that source's)
+python run.py library --who <source or link> "Hanuman (Dara Singh) in Ramayan (1987)"   # EK-024: the name you gave a link
+                                         #   (--file <video> when the library has only the link; "none": take it off)
 python run.py library --searches [--person NAME]   # 011 phase 5: the B-roll searches that worked and failed, by person
 python run.py library --history <video or person>  # 010 phase 4: where each clip went (line, layout, why) and what happened
                                          #   to it (approved, replaced or removed by you, flagged, kept in your final edit)
@@ -632,6 +641,27 @@ folders: no file moves, and a crossover film sits in both its franchises.
 - **Your own franchise names:** `data/franchises.txt`, one line each (`Marvel Cinematic Universe = MCU`).
 - **The way back:** `--tree --undo`, or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
   `~/.cache/editkaro/library-backups/` (`before-tree-...`; the first one is never deleted).
+
+**Newer and clearer footage (EK-024).** The library keeps what it knows, so without this it would show the same old clips when a
+studio has just put out a better scene.
+- **New videos of your titles.** At the B-roll search, the films, shows and games of your video are checked for official videos
+  that came out since the last look: every 7 days for a title that is new (18 months), every 30 days for the others. It asks TMDB's
+  list of official videos and the studio channels' own news lists: a few seconds, no video page is opened. What fits a place goes
+  to the judge **beside** your library's clips, marked `NEW, out 17 Dec 2026`. At most 2 a title and 8 a video. Interviews, red
+  carpets, Shorts, song texts and adverts that are only a slogan are left out.
+- **"Fresh footage"** in your message: every title is checked now, whatever its date (`broll <project> --fresh`).
+- **In a hurry?** "quick B-roll" checks nothing.
+- **From low to official.** Each clip has a step: low quality, clear but not official, official. A character of your video whose best
+  clip is not official yet is searched again in **every** video that names it, until there is an official one (at most 6 a video).
+  `library --low` says how far each one got: `low quality (found 24 Dec 2026) -> clear, not official (3 Jan 2027)`.
+- **The clearer one is added, never swapped in.** Your old clip keeps its file, its record and its story. It is only offered less.
+- **The same scene, or not.** A clearer clip takes an old one's place in later videos only when it is the very same shot: the
+  pictures are compared one by one (`library --clearer`), or the judge says so. The right person in another scene is never called
+  the same. When it is not sure, both are offered.
+- **Your own links keep their names.** A link you give for a place is kept with the character, the actor and the film of that place, so
+  "which clip did I give for Hanuman?" has an answer later.
+- **When nobody answers** (no internet, a list that is down), the search goes on with your library, and it is asked again next time.
+- **The way back:** settings `"library_fresh": false` (no checks at all) and `"library_climb": false` (no steps, no clearer copies).
 
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
@@ -1162,6 +1192,10 @@ never put on GitHub, and stays when you update EditKaro.
 | `library_first` | `true` | 2.1.0 (010 phase 3): the B-roll library is asked first for every place: a place with a good moment there goes to the judge without an internet search, a person whose places are all covered needs no researcher. The judge decides; a place it turns down is searched on the internet right away (`broll <project> --turned-down`). `false`: the research exactly as before, the library never asked first |
 | `library_low_last` | `true` | EK-018: a low-quality clip of the B-roll library (under 480 lines, soft, another channel's watermark, filmed in a cinema hall) never covers a place: a better copy of the same moment is searched first, official uploads first, and the low one goes to the judge last, marked. See and mark them: `python run.py library --low`. `false`: they count like any other library clip, as before |
 | `library_tree` | `true` | EK-023: a place looks in its own title and franchise of the B-roll library first, then wider, and never gets another version of the character (the game's, for the film). New clips are sorted by themselves once you ran `library --tree`. `false`: everything is searched at once, as before |
+| `library_fresh` | `true` | EK-024: at the B-roll search, the titles of your video are checked for official videos that came out since the last check, and what fits is offered beside your library's clips. `false`: nothing is checked, "fresh footage" neither |
+| `fresh_days_new` | `7` | EK-024: days between two checks of a title that came out in the last 18 months |
+| `fresh_days_old` | `30` | EK-024: ... of an older title |
+| `library_climb` | `true` | EK-024: a character whose best clip in your library is not official is searched again in every video that names it, and the clearer copy of the very same shot is preferred. `false`: as before (only low-quality clips are searched again) |
 | `library_meaning` | `true` | 2.1.0 (010 phase 5): the library's moments are also found by what they mean, not only by matching words: "Ram aur Sita ka pyaar" finds "a romantic moment in the garden". It only changes the order of the moments that already fit (the closest in meaning comes first), and brings one scene described in other words to the judge, which never stops the internet search on its own. A small model (about 58 MB) downloads once the first time; the first search works out every moment's meaning (about 20 seconds), later ones take no time. `false`: words alone, as before |
 | `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |

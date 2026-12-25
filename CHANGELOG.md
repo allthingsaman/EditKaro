@@ -32,6 +32,25 @@
   - **How:** one helper reads your lines as text and weighs each part from 1 to 5; code does the sums with the real cut.
   - **The way back:** don't ask for a length and nothing is different. After a yes: `python run.py shorten <project> --undo`.
 
+- **Newer and clearer footage for the library** (EK-024). The owner: studios keep putting out new footage, and "if the library has the old
+  ones, it will only give me the old ones".
+  - **New official videos are found by themselves.** At the B-roll search the titles of your video are checked: a new title every 7 days,
+    an older one every 30. It asks TMDB's list and the studios' own news lists, a few seconds for a whole video. What fits a place goes to
+    the judge beside your library's clip, marked with its date. Interviews, red carpets, Shorts and slogan adverts are left out.
+  - **"Fresh footage"** in your message: everything is checked now. `python run.py library --fresh "<title (year)>"` says when a title
+    was checked and what is new.
+  - **From a poor copy to the official clip.** A character without an official clip is searched again in every video that names it, until
+    there is one. `python run.py library --low` says how far each one got, with dates.
+  - **The very same shot, only clearer:** `python run.py library --clearer` compares the pictures of your unofficial clips with the official
+    videos you already have. A match comes first from now on. Never "the same character": the same shot, or nothing.
+  - **Nothing is deleted.** The old clip keeps its file, its record and its story. `--clearer --undo`, `--not-same <source>`.
+  - **Your links keep their names:** what you gave a link for is kept with it. `library --who <link> "Hanuman (Dara Singh) in Ramayan (1987)"`.
+  - **"Official" is now our own list only** for these steps: a channel with YouTube's tick and "official" in its title is not enough. Ten
+    more studio channels are in `data/official_channels.txt`, and 19 have their id.
+  - **On copies of a real library and its last plan:** 37 titles checked in 10 to 15 seconds. 203 moments from 16 unofficial videos turned
+    out to be in an official video as well.
+  - **The way back:** settings `"library_fresh": false`, `"library_climb": false`. "Quick B-roll" checks nothing.
+
 - **The B-roll library sorted like a tree** (EK-023): type (movies and shows, anime, games), franchise, title, character. The owner
   doesn't want "one cluttered pile that gets slower as it grows".
   - **Sort it once:** `python run.py library --tree --dry` shows what would go where and writes nothing; `python run.py library

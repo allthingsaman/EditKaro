@@ -481,17 +481,21 @@ class Snapshot:
         self._ranks, self._mvec, self._sims = {}, {}, {}
         self._them, self._theirs, self._roles, self.others = {}, {}, {}, {}
         self.tree, self._places, self._far, self._asked = None, {}, {}, (None, None)     # EK-023: the branches (librarytree.py)
-        from . import librarytree, lowquality
+        from . import librarytree, linknames, lowquality
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
+        self.climb, self.steps, self.heights = lowquality.climb_on(), {}, {}      # EK-024: how far each source is from the official one
         with library.connect() as con:
             for aid, title, official, folder, status, low, data in con.execute(
                     'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
-                g, why = lowquality.grade(aid, json.loads(data or '{}'), low) if self.low_last else ('ok', '')
+                rec = json.loads(data or '{}')
+                g, why = lowquality.grade(aid, rec, low) if self.low_last else ('ok', '')
                 if g == 'low':
                     self.low[aid] = why
-                if folder and title and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title)
-                    self.videos.append({'id': aid, 'title': title, 'official': bool(official), 'folder': folder,
-                                        'status': status or 'ok'})
+                self.steps[aid], self.heights[aid] = lowquality.step(aid, rec, low), rec.get('height')
+                names = linknames.known_title(title, rec)
+                if folder and names and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title, or a
+                    self.videos.append({'id': aid, 'title': names, 'official': bool(official), 'folder': folder,    # name)
+                                        'status': status or 'ok', 'link': bool(linknames.said(rec))})
             self.better = lowquality.replaced(con) if self.low_last else {}
             for r in con.execute('SELECT id, kind, name, aliases FROM subjects'):
                 self.subjects[r[0]] = {'id': r[0], 'kind': r[1], 'name': r[2], 'aliases': json.loads(r[3] or '[]')}
@@ -503,7 +507,8 @@ class Snapshot:
                                  'WHERE id IN (SELECT DISTINCT source FROM moments WHERE latest = 1)'):
                 if r[0].startswith(NO_MOMENTS):          # (a picture or a GIF has no moments to offer)
                     continue
-                self.sources[r[0]] = {'id': r[0], 'title': r[1] or '', 'official': bool(r[2]), 'status': r[3] or 'ok',
+                self.sources[r[0]] = {'id': r[0], 'title': linknames.known_title(r[1], json.loads(r[8] or '{}')),
+                                      'official': bool(r[2]), 'status': r[3] or 'ok',
                                       'platform': r[4], 'folder': r[5], 'about': _notes(r[6]), 'looked': _notes(r[7])}
             for r in con.execute('SELECT id, source, start_s, end_s, who, what, mood, shot, bad FROM moments '
                                  'WHERE latest = 1 ORDER BY id'):
@@ -819,14 +824,52 @@ class Snapshot:
 
     def better_copy(self, aid, a, item):
         """The source that was chosen instead of this low-quality moment, when it is not to be offered here again: at this
-        very place, or (an exact scene) anywhere, as long as the better one can still be had. None = offer it."""
-        if not self.is_low(aid):
-            return None
-        for b in self.better.get((aid, round(float(a), 2)), []):
+        very place, or (surely the same scene) anywhere, as long as the better one can still be had. None = offer it. EK-024: a
+        clear moment too, when an official video of the library shows the very same pictures (sameshot.py)."""
+        from . import lowquality
+        low = self.is_low(aid)
+        for b in self.better.get((aid, round(float(a), 2)), []) if low or self.climb else []:
+            if not low and b.get('how') != 'same pictures' or b.get('how') == 'same pictures' and not self.climb:
+                continue
             here = b['project'] == self.project and b['item'] == item.get('id')
+            if b.get('how') == 'same pictures' and (self.is_low(b['better']) or not lowquality.not_smaller(
+                    self.heights.get(b['better']), self.heights.get(aid))):
+                continue                                          # (measured since: it is no clearer than the old one)
             if (here or b['scene']) and (b['better'] not in self.sources or self.usable(b['better'])[0]):
                 return b['better']
         return None
+
+    def low_link(self, item, names, films=()):
+        """EK-024: a low-quality link of his that was given for this place's person (linknames.py) and that nobody has mapped yet,
+        as the low moment that comes last here: a better copy is searched first. None when there is none on this computer."""
+        from . import assets
+        film, year = place_film(item)
+        for v in self.videos if self.climb else []:
+            if not (v['link'] and self.is_low(v['id']) and v['id'] not in self.sources and v['status'] == 'ok'):
+                continue
+            if not any(_titled(v['title'], x) for x in names if x) or self.branch_of(item, v['id'])[1] or \
+                    (film and not self.its_film(item, v['id'], v['title'])):
+                continue
+            folder = assets.library() / v['folder']
+            if (folder / 'video.mp4').exists() or (folder / 'search.mp4').exists():
+                dur = float(item.get('dur', 3.0) or 3.0)
+                return {'asset': v['id'], 'title': v['title'], 'a': 0.0, 'b': dur, 'low': self.is_low(v['id']), 'link': True,
+                        's': {'a': 0.0, 'b': dur, 'who': '', 'what': str(item.get('what') or ''), 'mood': 'other'}}
+        return None
+
+    def best_step(self, item, names, films=()):
+        """EK-024: how far the library got for this place's person, in this place's branch: (the best step, that source) of
+        the moments that show them and his links with their name; (None, None) when it has nothing of them."""
+        best = (None, None)
+        theirs = [m['source'] for m in self._of_them(item, names, films)[0] if not m['s']['bad']
+                  and not self.other_version(item, m['source'], m['s']['who'])]
+        theirs += [v['id'] for v in self.videos if v['link'] and any(_titled(v['title'], x) for x in names if x)]
+        for aid in dict.fromkeys(theirs):
+            if self.branch_of(item, aid)[0] == 2 or (aid in self.sources and not self.usable(aid)[0]):
+                continue
+            if best[0] is None or self.steps.get(aid, 2) > best[0]:
+                best = (self.steps.get(aid, 2), aid)
+        return best
 
     def by_title(self, item, names, films=(), skip=(), n=TITLES_SHOWN):
         """EK-018: the library's own videos whose title names this place's film or person and shares a word with what it
@@ -989,7 +1032,7 @@ class Snapshot:
         for part in parts:                                # (the library's own order among equals, as ever)
             part = [c for _k, c in sorted(part, key=lambda x: (-x[1]['total'], x[0]))]
             out += join_meaning(part, lambda c: c['meaning'], lambda c: c['total']) if sims else part
-        low = [c for c in out if c['low']]
+        low = sorted((c for c in out if c['low']), key=lambda c: -self.steps.get(c['asset'], 1) if self.climb else 0)
         return [c for c in out if not c['low']][:n] + low[:1], gone
 
     def _by_branch(self, item, moments):
@@ -1091,6 +1134,8 @@ def cover(pdir, snap=None):
             best, low = best_and_low(snap, it, top, taken)
             if best:
                 taken.add((best['asset'], best['a']))
+            elif not low:
+                low = snap.low_link(it, names, films)
             places[it['id']] = {'best': best, 'good': best is not None, 'top': top[:SHOWN], 'gone': gone,
                                 'low': low,
                                 'titles': [] if best else snap.by_title(it, names, films)}
@@ -1265,12 +1310,27 @@ def find_for(item, extra):
     cands = [c for c in cands if not c.get('low')]      # EK-018: never a low-quality one before the internet was searched
     if not cands:
         return None
-    for k, c in enumerate(cands, 1):
-        c['c'] = f'C{k}'
+    for c in cands:
         c['library'] = True
         c['q'] = {}
+    cands = beside(item, texts, extra, cands)
+    for k, c in enumerate(cands, 1):
+        c['c'] = f'C{k}'
     return {'status': 'weak', 'loose': False, 'candidates': cands, 'suggest': cands[0]['c'], 'library_only': True,
             'tried': [{'source': 'library', 'query': ', '.join(names[:2]), 'results': len(cands)}]}
+
+
+def beside(item, texts, extra, cands):
+    """EK-024: the library's moments with this place's newer (or official) videos among them, the best moment of each: the
+    judge sees both and chooses; the place stays covered."""
+    from . import broll, moments, research
+    new = [p for p in extra.get('pool') or [] if p.get('fresh') and not p.get('library') and item.get('id') in (p.get('for') or ())]
+    add, dur = [], float(item.get('dur', 3.0) or 3.0)
+    for p in new:
+        got = research.map_candidates({**item, 'look_for': texts}, [p], extra.get('names') or [], extra.get('playful', True), n=1)
+        got = got or moments.candidates([p], texts or [item.get('what', '')], dur, n=1)[0]
+        add += [{**c, 'video': p['video'], 'found': True, 'fresh': p['fresh'], 'q': {}} for c in got[:1]]
+    return broll._into_top(cands, add, (), broll.SHEET_SHOWN, keep_others=2) if add else cands
 
 
 def turned_down(pdir):

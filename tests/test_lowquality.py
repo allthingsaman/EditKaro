@@ -10,7 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import assets, broll, library, libraryfirst as lfirst, lowquality, moments, quality, research  # noqa: E402
+from editkaro import assets, broll, fresh, library, libraryfirst as lfirst, linknames, lowquality, moments, quality, research  # noqa: E402
 from tests import test_library as tl  # noqa: E402
 
 SHARP = {'detail': 0.4, 'soft': False}
@@ -289,9 +289,9 @@ class TheBetterCopy(LowBase):
                         'candidates': [{'c': 'C1', 'asset': 'yt:official'}, {'c': 'C2', 'asset': 'yt:hall', 'low': 'only 278p'}]}}
         (self.pdir / 'broll' / 'finds.json').write_text(json.dumps(finds), encoding='utf-8')
 
-    def judge(self, pick):
+    def judge(self, pick, same=True):
         (self.pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
-            {'item': 'P2', 'pick': pick, 'sure': True, 'why': 'the leap'}]}), encoding='utf-8')
+            {'item': 'P2', 'pick': pick, 'sure': True, 'why': 'the leap', **({'same_scene': True} if same else {})}]}), encoding='utf-8')
         return lowquality.better_found(self.pdir)
 
     def test_the_library_says_what_replaced_it_and_does_not_offer_the_scene_again(self):
@@ -302,6 +302,14 @@ class TheBetterCopy(LowBase):
         self.assertIsNone(self.place()['low'])                                           # another video, the same scene
         with library.connect() as con:                                                   # ... and its files and record stay
             self.assertEqual(con.execute("SELECT status FROM sources WHERE id = 'yt:hall'").fetchone()[0], 'ok')
+
+    def test_when_the_judge_does_not_say_the_same_scene_it_waits_only_at_that_place(self):
+        self.judge('C1', same=False)                                                     # EK-024: not sure = not the same
+        self.assertIsNone(self.snap('another-video').better_copy('yt:hall', 10.0, {'id': 'P2'}))
+        self.assertEqual(self.snap('proj').better_copy('yt:hall', 10.0, {'id': 'P2'}), 'yt:official')
+        self.cfg['library_climb'] = False                                                # the way back: as EK-018
+        self.judge('C1', same=False)
+        self.assertEqual(self.snap('another-video').better_copy('yt:hall', 10.0, {'id': 'P2'}), 'yt:official')
 
     def test_for_a_mood_it_waits_only_at_that_place(self):
         self.plan(tl._item('P2', 20.0, 'vibe', what='Hanuman leaps, strong and proud'))
@@ -321,6 +329,136 @@ class TheBetterCopy(LowBase):
         lf.mark_gone('yt:official', 'Private video')
         (self.lib / 'yt/official/search.mp4').unlink()
         self.assertEqual(self.place()['low']['asset'], 'yt:hall')
+
+
+class TheClimb(LowBase):
+    """EK-024: from a clip filmed in a cinema to the official one, one step up in each of three made-up videos."""
+    ITEM = tl._item('P2', 20.0, 'scene', what='Hanuman leaps over the ocean')
+
+    def setUp(self):
+        super().setUp()
+        for p in (mock.patch.object(fresh, 'settings', lambda: self.cfg), mock.patch.object(assets, 'youtube_search', self.youtube)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.hits, self.asked = [], []
+        self.only('yt:laugh')
+        self.plan(self.ITEM)
+        lfirst.record_subjects(self.pdir)
+        self.source('yt:hall', 'Ramayan (1987) Hanuman leap', LEAP)
+        library.remember('yt:hall', {'height': 1080, 'quality': SHARP})
+        lowquality.set_mark('yt:hall', True, 'filmed in a cinema')
+
+    def youtube(self, q, **kw):
+        self.asked.append(q)
+        return [dict(h) for h in self.hits]
+
+    def video(self, name):
+        """A new video of his with the same place: (is it covered, its low clip)."""
+        self.pdir = self.root / name
+        (self.pdir / 'broll').mkdir(parents=True)
+        (self.pdir / 'project.json').write_text('{}', encoding='utf-8')
+        self.plan(self.ITEM)
+        p = self.place()
+        return p['good'], (p['low'] or {}).get('asset')
+
+    def judged(self, better, **rec):
+        """The search of this video brought a better one, and the judge chose it as the same scene."""
+        low, snap = self.place()['low'], self.snap(self.pdir.name)                        # (the library as the search saw it)
+        self.source(better, 'Ramayan (1987) Hanuman leaps', LEAP, official=bool(rec.get('official')))
+        library.remember(better, {'quality': SHARP, **rec})
+        f = {'library_low': {'asset': low['asset'], 'title': 'x', 'a': low['a'], 'b': low['b'], 'why': low['low']}, 'tried': [
+            {'source': 'youtube', 'query': 'Hanuman Ramayan leaps ocean scene'}], 'candidates': [{'c': 'C1', 'asset': better}]}
+        (self.pdir / 'broll' / 'finds.json').write_text(json.dumps({'P2': f}), encoding='utf-8')
+        (self.pdir / 'broll' / 'judge-01.json').write_text(json.dumps({'picks': [
+            {'item': 'P2', 'pick': 'C1', 'sure': True, 'same_scene': True}]}), encoding='utf-8')
+        fresh.after_search(self.pdir, [self.ITEM], {'P2': f}, {}, snap, {'P2'}, quiet=True)
+        return lowquality.better_found(self.pdir)
+
+    def rung(self):
+        with library.connect() as con:
+            return next((r['step'], r['best']) for r in lowquality.ladder(con) + [{'name': 'Hanuman', 'step': 3, 'best': None}] if r['name'] == 'Hanuman')
+
+    def test_from_step_0_to_1_to_3_and_the_old_clips_stay(self):
+        self.assertEqual(self.rung(), (0, 'yt:hall'))
+        self.assertEqual(self.video('video-1'), (False, 'yt:hall'))
+        self.assertEqual(len(self.judged('yt:small', height=360)), 1)                    # clearer, still low
+        self.assertEqual(self.rung(), (1, 'yt:small'))
+        self.assertEqual(self.video('video-2'), (False, 'yt:small'))                      # searched again: not there yet
+        self.assertEqual(len(self.judged('yt:official', height=1080, official=True)), 1)
+        self.assertEqual(self.rung(), (3, None))                                          # the clearest official one
+        self.assertEqual(self.video('video-3'), (True, None))
+        self.assertEqual(fresh.climbing([self.ITEM], self.snap('video-3'), 'video-3'), [])
+        with library.connect() as con:
+            self.assertEqual({r[0] for r in con.execute("SELECT status FROM sources WHERE id IN ('yt:hall', 'yt:small')")}, {'ok'})
+            self.assertEqual([tuple(r) for r in con.execute('SELECT who, project, step, best FROM climbs ORDER BY rowid')],
+                             [('character:hanuman', 'video-1', 0, 'yt:hall'), ('character:hanuman', 'video-2', 1, 'yt:small')])
+
+    def test_the_list_says_how_far_each_one_got(self):
+        self.video('video-1')
+        self.judged('yt:small', height=360)
+        text = lowquality.listing()
+        self.assertIn('filmed in a cinema (marked by you', text)
+        self.assertIn('1 moment(s), step 0', text)
+        self.assertIn('step 1 of 3  Hanuman (Ramayan (1987)): low quality, best yt:small; last searched', text)
+        self.assertIn('in video-1: 1 found', text)
+
+    def test_a_clear_clip_covers_and_an_official_one_is_searched_beside_it(self):
+        self.source('yt:fan', 'Ramayan (1987) Hanuman leaps, fan pack', LEAP)
+        library.remember('yt:fan', {'height': 1080, 'quality': SHARP})
+        self.assertEqual(self.video('video-1'), (True, None))                             # step 2: covered
+        self.hits = [{'id': 'fanfanfan01', 'title': 'Hanuman edit', 'channel': 'a fan', 'official': False, 'duration': 60.0},
+                     {'id': 'studio00001', 'title': 'Hanuman leaps | Ramayan (1987)', 'channel': 'T-Series', 'official': True, 'duration': 60.0},
+                     {'id': 'studio00002', 'title': 'Ram and Sita | Ramayan (1987)', 'channel': 'T-Series', 'official': True, 'duration': 60.0}]
+        snap = self.snap('video-1')
+        doc, text = self.say(fresh.run, self.pdir, [self.ITEM], snap, {'P2'})
+        self.assertEqual(self.asked, ['Hanuman Ramayan official clip'])
+        self.assertEqual([(v['id'], v['for'], v['why']) for v in doc['videos']], [('studio00001', ['P2'], 'climb')])
+        self.assertIn('Hanuman (Ramayan): the best clip in your library is "clear, not official"', text)
+        self.assertEqual(fresh.words(doc['videos'][0]), 'searched because your library has no official clip of Hanuman yet')
+        self.say(fresh.run, self.pdir, [self.ITEM], snap, {'P2'})
+        self.assertEqual(len(self.asked), 1)                                              # once a video ...
+        self.video('video-2')
+        self.say(fresh.run, self.pdir, [self.ITEM], self.snap('video-2'), {'P2'})
+        self.assertEqual(len(self.asked), 2)                                              # ... and in every video
+
+    def test_off_and_while_youtube_refuses_nothing_is_searched(self):
+        self.source('yt:fan', 'Ramayan (1987) Hanuman leaps, fan pack', LEAP)
+        self.video('video-1')
+        with mock.patch('editkaro.youtube.resting', lambda: True):
+            self.say(fresh.run, self.pdir, [self.ITEM], self.snap('video-1'), {'P2'})
+        self.cfg['library_climb'] = False
+        self.assertFalse(fresh.climb_on(self.pdir))
+        self.say(fresh.run, self.pdir, [self.ITEM], self.snap('video-1'), {'P2'})
+        self.assertEqual(self.asked, [])
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM climbs').fetchone()[0], 0)
+
+    def test_his_low_link_with_a_name_waits_for_that_person_and_comes_last(self):
+        self.only('yt:laugh')
+        library.remember('x:123', {'source': 'x', 'url': 'https://x.com/a/status/123', 'folder': 'x/123'})      # nothing said who
+        (self.lib / 'x/123').mkdir(parents=True)
+        (self.lib / 'x/123/video.mp4').write_bytes(b'v')
+        lowquality.set_mark('x:123', True, 'filmed in a cinema')
+        self.assertEqual(self.video('video-1'), (False, None))
+        self.assertEqual(self.rung()[1], None)
+        self.assertTrue(linknames.keep('x:123', 'Hanuman (Dara Singh)', 'Ramayan (1987)'))
+        self.assertEqual(self.video('video-2'), (False, 'x:123'))
+        self.assertEqual(self.rung(), (0, 'x:123'))
+        self.assertIn('"your link: Hanuman (Dara Singh) in Ramayan (1987)"', lowquality.listing())
+        q = broll.better_query(self.ITEM, {}, self.place()['low'])
+        self.assertTrue(q.startswith('Hanuman Ramayan leaps'), q)
+        other = tl._item('P2', 20.0, 'scene', who='Ravan (Arvind Trivedi)', what='Ravan laughs')
+        self.plan(other)
+        self.assertIsNone(self.place('arvind-trivedi')['low'])                           # somebody else's place
+
+    def test_a_still_picture_may_stand_in_for_a_clip_filmed_in_a_cinema(self):
+        cands = [{'asset': f'yt:n{k}'} for k in range(4)] + [{'asset': 'tmdb:1', 'still': True}]
+        low = [{'asset': 'yt:hall', 'low': 'filmed in a cinema'}]
+        got, _ = broll.low_last([dict(c) for c in cands], 'weak', [dict(c) for c in low], self.snap().is_low, (), lambda aid: True)
+        self.assertEqual([c['asset'] for c in got][:broll.SHEET_SHOWN], ['yt:n0', 'yt:n1', 'tmdb:1', 'yt:hall'])
+        self.assertTrue(got[2]['instead'])
+        got, _ = broll.low_last([dict(c) for c in cands], 'weak', [dict(c) for c in low], self.snap().is_low)
+        self.assertEqual([c['asset'] for c in got][:broll.SHEET_SHOWN], ['yt:n0', 'yt:n1', 'yt:n2', 'yt:hall'])
 
 
 class TheRightPerson(LowBase):

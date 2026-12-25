@@ -128,6 +128,17 @@ library: 1,117 of 2,208 sources sorted, nothing lost, about 130 labels looked at
   "<title (year)>"`.
 - [ ] 👀 **Your next video with B-roll:** no clip of a game under a film, and none of the other actor's version.
 
+## EK-024: newer and clearer footage (two minutes, and your next video)
+
+How Claude tested it: 42 new tests with made-up clips, and on copies of your library and your last plan (the numbers are in
+`docs/research.md`).
+- [ ] 👀 **Look at the pairs:** the pictures in `D:/EditKaro/review-25-dec/3-newer-footage/`: left the clip you had, right the very same
+  shot in an official video.
+- [ ] 👀 **Your next video with B-roll:** the search says which titles were checked and what is new. A clip marked NEW is really from that
+  film, and it is not just an advert with writing.
+- [ ] 🧪 **Say "fresh footage"** in a video about a film that just came out.
+- [ ] 👀 **How far each character got:** `python run.py library --low`, after two or three videos.
+
 ## 2.0.0: equipped before the big test (the big test, then your next video)
 
 How Claude tested it: tests for every part (over 100 new; `python run.py test --full` draws real graphics), your look
