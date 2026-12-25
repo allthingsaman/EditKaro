@@ -337,7 +337,10 @@ PDF_LOCK = threading.Lock()                 # (the PDF reader's own library work
 
 def pdf(path, quote, folder, W, H, page_no=None):
     """A PDF -> the same answer as a web page's: its first page, then the page with the words (its number in 'page')."""
-    import pypdfium2 as pdfium
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:                                 # updated, but install.py not run again yet
+        return {'problem': 'no-engine', 'detail': 'EditKaro\'s PDF reader is not installed yet: python install.py (once), then again'}
     try:
         doc = pdfium.PdfDocument(str(path))
         n = len(doc)

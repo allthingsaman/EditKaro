@@ -159,6 +159,12 @@ class Files(unittest.TestCase):
         (self.dir / 'bad.pdf').write_bytes(b'not a pdf')
         self.assertEqual(capture.take(str(self.dir / 'bad.pdf'), 'x', self.dir / 'c')['problem'], 'bad-file')
 
+    def test_the_pdf_reader_not_installed_yet(self):
+        with mock.patch.dict(sys.modules, {'pypdfium2': None}):
+            rec = capture.take(str(make_pdf(self.dir / 'order.pdf', [[LINE]])), LINE, self.dir / 'c')
+        self.assertEqual(rec['problem'], 'no-engine')
+        self.assertIn('python install.py', '\n'.join(capture.told(rec)))
+
     def test_an_address_in_his_own_network_is_never_opened(self):
         with mock.patch('editkaro.capture.web', side_effect=AssertionError('opened')):
             for url in ('http://192.168.1.1/admin', 'http://localhost:8000/', 'file:///C:/Windows/win.ini'):
