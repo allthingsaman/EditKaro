@@ -1377,6 +1377,25 @@ def skip(pdir, xid, why):
               f'(python run.py storyboard {Path(pdir).name})')
 
 
+def fixed(pdir, xid, why):
+    """EK-030: a problem put right after the rounds were over (a good score ends them with the open ones on his list). It leaves
+    "I'm not sure about these"; the storyboard says what was changed, and that no critic looked again. The score stays."""
+    p = Path(pdir) / 'critic' / 'fixes.json'
+    doc = load_json(p, {}) or {}
+    for group in ('fix', 'pending', 'for_you'):
+        it = next((f for f in doc.get(group) or [] if f.get('id') == xid), None)
+        if it:
+            break
+    else:
+        die(f'no {xid} there (python run.py critic {Path(pdir).name} --status)')
+    if not doc.get('final'):
+        die(f'the rounds are not over: python run.py critic {Path(pdir).name} --again looks at what you changed')
+    doc[group] = [f for f in doc[group] if f is not it]
+    doc.setdefault('after', []).append({**it, 'changed': why})
+    save_json(p, doc)
+    print(f'-> {xid} is off his list; the storyboard says: {why}')
+
+
 def second_look(pdir, quiet=False):
     """A fresh critic on the pictures around each serious problem only one critic saw (it is not told what)."""
     rnd = current_round(pdir)
@@ -1444,6 +1463,7 @@ def owner_list(pdir):
     for f in (doc.get('for_you') or []) + (doc.get('fix') or []) + (doc.get('pending') or []):
         out.append((float(f.get('t') or 0.0), f"{f['what']}" + (f" (suggested: {f['fix']})" if f.get('fix') else '')
                     + (f" [{f['note']}]" if f.get('note') else '')))
+    out += [(float(f.get('t') or 0.0), f"changed after the critic's last look: {f['changed']}") for f in doc.get('after') or []]
     return sorted(out)
 
 
@@ -1458,8 +1478,9 @@ def main():
                    'the score is under "min_score", at most "max_fix_rounds" rounds of fixes)')
     g.add_argument('--stop', action='store_true', help='stop the rounds now: what is open goes to his list, with the score')
     g.add_argument('--skip', metavar='ID', help='a fix not made: it goes to his list (with --why)')
+    g.add_argument('--fixed', metavar='ID', help='put right after the last round: off his list (--why: what is different now)')
     g.add_argument('--status', action='store_true', help='what is fixed, and what goes to him')
-    ap.add_argument('--why', default='', help='with --skip: why (plain words)')
+    ap.add_argument('--why', default='', help='with --skip: why; with --fixed: what is different now (plain words)')
     a = ap.parse_args()
     pdir = project_dir(a.project)
     if a.check:
@@ -1471,6 +1492,11 @@ def main():
         if not a.why.strip():
             die('say why with --why "..." (it goes to his list)')
         skip(pdir, a.skip, a.why.strip())
+        return
+    if a.fixed:
+        if not a.why.strip():
+            die('say what is different now with --why "..." (the storyboard shows it)')
+        fixed(pdir, a.fixed, a.why.strip())
         return
     if a.status:
         doc = load_json(Path(pdir) / 'critic' / 'fixes.json', None)

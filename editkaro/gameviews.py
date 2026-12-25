@@ -57,7 +57,7 @@ AGAIN_S = 240.0                   # a task seen before a fail and again within t
 SOUNDS_PER_MIN, SOUND_LOWER_DB = 1, 5.0   # few and quiet: the game has its own
 FILL_S = 20.0                     # a still of the game at least this often on the storyboard
 KIND_WORDS = {'laugh': 'you laugh', 'shock': 'a shock', 'fail': 'right after the fail', 'cheer': 'both hands up',
-              'asked': 'you asked for it', 'smile': 'a smile', 'dry': 'a dry line, in black and white'}
+              'asked': 'you asked for it', 'own': 'a strong moment', 'smile': 'a smile', 'dry': 'a dry line, in black and white'}
 MAYBE_SAY = 'Make my face large here'         # what the button of a "maybe" writes in the feedback box
 
 
@@ -481,7 +481,7 @@ def chosen(pdir, timeline, plan, ms=None):
             it = next((x for x in timeline['tracks']['V1'] if _sec(timeline, x['rec_f']) <= a < _sec(timeline, x['rec_f'] + x['len_f'])), None)
             b = min(total, a + s, _sec(timeline, it['rec_f'] + it['len_f']) if it else total)
             if b - a >= 0.5:
-                out.append({'id': k, 'kind': 'dry' if v.get('grey') else 'asked', 'score': 1.0, 'a': round(a, 2), 'b': round(b, 2), 't': a, 'why': '',
+                out.append({'id': k, 'kind': 'dry' if v.get('grey') else 'asked' if v.get('asked') else 'own', 'score': 1.0, 'a': round(a, 2), 'b': round(b, 2), 't': a, 'why': '',
                             'said': '', 'move': how, 'grey': bool(v.get('grey')) and how in fm.MOVES})
     out.sort(key=lambda m: m['t'])
     kept = []

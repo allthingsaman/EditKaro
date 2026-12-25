@@ -1068,6 +1068,7 @@ python run.py critic <project> --second        # a second fresh look where only 
 python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
 python run.py critic <project> --again         # the next round: only the pictures that changed (under 9.5, at most 3)
 python run.py critic <project> --stop          # stop the rounds now: the score and your list
+python run.py critic <project> --fixed X1 --why "the line plays to its end now"   # put right after the last round: off your list
 python run.py critic <project> --status        # the score, what was fixed, and your list ("I'm not sure about these")
 ```
 After polish, before the storyboard. **critic** draws the edit as it will look (the storyboard's pictures: your frame

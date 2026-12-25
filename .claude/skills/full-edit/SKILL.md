@@ -393,6 +393,7 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
      line (its anchor), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
      Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
      praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
+     Put right although the rounds are over: `critic <project> --fixed X1 --why "<what is different now>"` (off "not sure"; the storyboard says so).
    - **The score and the 9.5 rule (2.0.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the
      cut, the sound, B-roll, the picture and graphics, the story and the opening, his rules), added up by code from
      what is still open; a must left keeps it at 9.0 at most. Under 9.5 (settings `"min_score"`) it says what to fix:

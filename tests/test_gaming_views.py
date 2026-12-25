@@ -158,6 +158,12 @@ class HisAnswers(unittest.TestCase):
         got = gv.chosen(Path('.'), tl, {'faces': {'F01': 'large', 'F03': 'no', 'H1': {'at': {'t': 60.0}, 's': 2}}}, self.MS)
         self.assertEqual([(m['id'], m['a'], m['b']) for m in got], [('F01', 10.0, 11.2), ('H1', 59.9, 61.9)])
 
+    def test_you_asked_for_it_only_when_he_did(self):
+        kinds = [gv.chosen(Path('.'), timeline(), {'faces': {'H1': {'at': {'t': 60.0}, 's': 2, **more}}}, self.MS)[-1]['kind']
+                 for more in ({}, {'asked': True}, {'grey': True})]
+        self.assertEqual(kinds, ['own', 'asked', 'dry'])
+        self.assertTrue(set(kinds) <= set(gv.KIND_WORDS))
+
     def test_a_closer_game_needs_a_spot_and_never_cuts_a_line_off(self):
         ok = {'faces': {'F01': 'no'}}
         at = {'t': 50.0, 't_end': 52.0}

@@ -162,7 +162,7 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 - **A dry line** the reader marked `sarcasm`, said with a straight face: `"D1": {"anchor": {...}, "move": "jump", "grey": true, "s": 2}` = his face large
   in black and white. At most once in 3 minutes, and only where it is really funny. None is fine.
 - **He asks for one himself** ("my face large at 3:24"): `"F02": "asked"` when a reaction is there (it goes over the reasons), else an entry
-  of your own (`"H1"`: its words, `"move"`, `"s"` 1 to 6 seconds). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
+  of your own (`"H1"`: its words, `"move"`, `"s"` 1 to 6 seconds, `"asked": true`; without that the storyboard says "a strong moment": your choice). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
 - **zooms: the game closer**, only where his words point at something you can see ("pehle isko", "that car"). Look at the frame
   (`python run.py look <project>`, or the reader's pictures), then give `"where"`: [x, y] of that thing as shares of the picture, and
   `"scale"` 1.2 to 1.5. It lasts as long as the words (1.5 to 4 s; `"s": 1.2` for fewer); his webcam stays as it is. `--check` draws
