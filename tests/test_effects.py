@@ -582,7 +582,8 @@ class SecondStable(unittest.TestCase):
 
     def test_a_busy_room_is_blurred_by_default_a_plain_one_not(self):
         """The owner: "If the background is not purely plain, then we should apply the blur filter by default, and
-        only when the user asks not to add the blur filter, we don't."""
+        only when the user asks not to add the blur filter, we don't. (EK-022: since then he is asked; this is settings
+        "background_blur": "auto", the way back, just as it was.)"""
         import cv2
         from editkaro import bgblur
         H, W = 540, 960
@@ -599,14 +600,14 @@ class SecondStable(unittest.TestCase):
         self.assertLess(plain_d, bgblur.ROOM_BUSY)
         self.assertGreater(busy_d, bgblur.ROOM_BUSY)
         with tempfile.TemporaryDirectory() as d:
-            pdir = Path(d)
-            self.assertIsNone(bgblur.wanted(pdir, {}))                                # not measured yet
+            pdir, auto = Path(d), {'background_blur': 'auto'}
+            self.assertIsNone(bgblur.wanted(pdir, auto))                                # not measured yet
             (pdir / 'blur').mkdir()
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': busy_d, 'busy': True}})
-            self.assertTrue(bgblur.wanted(pdir, {}))                                  # busy: on by default
+            self.assertTrue(bgblur.wanted(pdir, auto))                                  # busy: on by default
             self.assertFalse(bgblur.wanted(pdir, {'background_blur': 'off'}))         # the way back
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': plain_d, 'busy': False}})
-            self.assertFalse(bgblur.wanted(pdir, {}))
+            self.assertFalse(bgblur.wanted(pdir, auto))
             self.assertTrue(bgblur.wanted(pdir, {'background_blur': 'always'}))
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': busy_d, 'busy': True}})
             bgblur.turn_off(pdir)                                                     # "don't blur this one"
@@ -616,15 +617,15 @@ class SecondStable(unittest.TestCase):
         from editkaro import bgblur
         t = tl()
         with tempfile.TemporaryDirectory() as d:
-            pdir = Path(d)
+            pdir, auto = Path(d), {'background_blur': 'auto'}
             (pdir / 'blur').mkdir()
             with mock.patch.object(bgblur, 'gpu_wanted', return_value=True):
-                self.assertIn('--check', bgblur.export_note(pdir, t, 0, {}))           # not measured: measure it
+                self.assertIn('--check', bgblur.export_note(pdir, t, 0, auto))           # not measured: measure it
                 bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': 0.04, 'busy': True}})
-                note = bgblur.export_note(pdir, t, 0, {})
+                note = bgblur.export_note(pdir, t, 0, auto)
                 self.assertIn('blurred by default', note)
                 self.assertIn('minutes', note)
-                self.assertEqual(bgblur.export_note(pdir, t, 1, {}), '')               # made: nothing to say
+                self.assertEqual(bgblur.export_note(pdir, t, 1, auto), '')               # made: nothing to say
                 self.assertEqual(bgblur.export_note(pdir, t, 0, {'background_blur': 'off'}), '')
 
     def test_a_saved_video_reads_the_blurred_copy(self):

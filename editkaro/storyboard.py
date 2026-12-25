@@ -1115,6 +1115,10 @@ def approve(pdir, note=''):
         die(f'make the storyboard for this edit first: python run.py storyboard {pdir.name}')
     save_json(sb_dir(pdir) / 'approved.json', {'sig': sig(timeline), 'at': datetime.datetime.now().isoformat(timespec='seconds'),
                                                'note': note})
+    from .bgblur import question_due                    # EK-022: the blur is asked about once, when the edit is approved
+    if question_due(pdir, timeline):
+        print(f'   first: python run.py blur {pdir.name} --offer  (the room behind him: one moment before and after, and the '
+              'minutes; ask him once, before Resolve opens)')
     print(f'-> approved. next: python run.py export {pdir.name}  then  python run.py resolve {pdir.name}  (render: only '
           'when the owner asks to save the video)')
 

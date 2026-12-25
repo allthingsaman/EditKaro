@@ -371,7 +371,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
     project = load_json(pdir / 'project.json', {}) or {}
     edit = pdir / 'resolve' / 'edit.json'
     cleaned = max([p.stat().st_mtime for p in (pdir / 'voice').glob('part-*.wav')] or [0])   # a voice cleaned since
-    if not edit.exists() or edit.stat().st_mtime < max(built_time(pdir, timeline) - 1, cleaned):
+    from .bgblur import changed_since                   # EK-022: his yes (or no) to the blur came after the storyboard
+    if not edit.exists() or edit.stat().st_mtime < max(built_time(pdir, timeline) - 1, cleaned) or changed_since(pdir, edit):
         export(pdir, quiet=True)                          # the Resolve files of this cut (cheap: no copies)
         timeline = load_json(pdir / 'timeline.json')
     plan = load_json(edit)
