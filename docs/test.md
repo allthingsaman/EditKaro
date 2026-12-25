@@ -130,7 +130,7 @@ library: 1,117 of 2,208 sources sorted, nothing lost, about 130 labels looked at
 
 ## EK-024: newer and clearer footage (two minutes, and your next video)
 
-How Claude tested it: 41 new tests with made-up clips, and on copies of your library and your last plan (the numbers are in
+How Claude tested it: 42 new tests with made-up clips, and on copies of your library and your last plan (the numbers are in
 `docs/research.md`).
 - [ ] 👀 **Look at the pairs:** the pictures in `D:/EditKaro/review-25-dec/3-newer-footage/`: left the clip you had, right the very same
   shot in an official video.
