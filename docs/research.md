@@ -2022,3 +2022,44 @@ ones, 2 small ones. Code offered 6: all 4 strong ones and 2 wrong ones (his hand
 looked at. The 2 small smiles were missed. The check also found the two faults above (his face hid two short lines, a closer
 picture cut one off); they were corrected afterwards, so for them this piece is no longer an honest test. And it called 8 seconds of a chase a
 quiet ride: the look by eye kept them.
+
+## Two recordings of the same moment (2026-12-26, EK-029)
+
+**Lining up by sound.** The usual tools find one shift for a whole file. That is not enough: two recorders run at slightly different
+speeds, so a shift that is right at the start is wrong an hour later. Written here with numpy, no new package: 28 pieces of the second
+sound are looked for in the first one (how the loudness of ten pitches goes up and down, so a dull or noisy microphone doesn't
+matter), the pieces that agree give the shift and the speed, and the sound itself, sample by sample, checks the start, the middle and the end.
+
+| Tried with a real voice (92 seconds, or 15 minutes made of it) | Found |
+|---|---|
+| 0.4 s, 3.2 s and 90 s apart, 11 minutes apart in 15 minutes | to a tenth of a millisecond, 0.6 to 4 s of work |
+| a dull microphone with an echo; noise twice as loud as the voice | to a tenth of a millisecond |
+| one clock 0.01 % slower | shift and speed both right, 0.1 ms off at most |
+| one clock 0.1 % faster (more than real ones differ) | 2 ms off, a twentieth of a picture |
+| noise four times louder than the voice; another voice; no sound | refused, with the reason and one question |
+
+**Who talks.** With a microphone each, the louder one. With one for both, the first try used no new model: the mouth that moves
+with the sound is the one that talks. On a real talk that was right only 72 % and 52 % of the time (they sit half turned away, nod,
+laugh and move while they listen). The small models made for finding the speaker have free code, but were taught on film scenes
+whose terms say nothing clear about videos that earn money, and none says anything about Hindi. So the question is split in two:
+
+- **When does the other one talk?** The two voices say it. A small voice model (WeSpeaker ResNet34-LM, 26 MB, CC BY 4.0, from its makers'
+  page, checked by its fingerprint) turns every half second into a voice print, and the prints fall into two groups. It compares voices, not
+  words, so the language matters little (tried here on English only).
+- **Whose voice is which?** Whose picture moves with that voice, over the whole talk. When that isn't clearly one of the two, one question
+  with a picture ("Who talks at 2:15?"), never a guess.
+
+| Tried on a real talk of 5:20, one microphone, two people half turned away | Right |
+|---|---|
+| only the mouths | guest 72 %, host 52 % |
+| the voices, after one answer | guest 99 %, host 100 % of the moments written down by hand (3 minutes 20) |
+
+The faces pointed at the right person there too, but not clearly enough (2.2 to 2.6 times the noise, 3 are needed), so EditKaro asks.
+The voice model takes 77 ms for 16 pieces on the graphics card and 419 ms on the processor; looking at both cameras and all voices took 55 s.
+
+**Reading the screen.** The text reader EditKaro already has (for captions in other videos) reads a page once when it changes, not every
+picture. What looks like an e-mail address, a phone or card number, a key or a one-time code is blurred; only its first letters are written down.
+
+**Lone facts that decided the rest.** Many screen recorders write pictures at uneven times, and DaVinci Resolve drifts on such files: they are copied
+once with an even beat. A view shorter than two seconds reads as a mistake, so three is the aim. A page that just opened is read first,
+so his face waits eight seconds there.

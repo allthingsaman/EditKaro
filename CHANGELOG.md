@@ -23,8 +23,7 @@
   - The way back: settings `"auto_views": false`: lined up, you choose the views in Resolve.
 - **Two recordings at once, phase 3: a podcast** (EK-029).
   - **Whoever talks is seen,** a quarter of a second after the voice. With a microphone each that is easy. With one for both, a small model
-    (26 MB, free also for videos that earn money, any language) tells the two voices apart, and who moves along with each voice says whose it
-    is. "Haan", "right" and turns under about a second change nothing.
+    (26 MB, free also for videos that earn money) tells the two voices apart, and who moves along with each voice says whose it is. "Haan", "right" and turns under about a second change nothing.
   - **Both side by side** in the first and last seconds, when both laugh or talk at once, and in quick back and forth; the listener for about
     2 seconds when their face says a lot. "Beat 9: show the guest" changes it.
   - **When it isn't clear whose voice is whose** it doesn't guess: both stay side by side and one question comes, "who talks at 0:12?"

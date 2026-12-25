@@ -83,7 +83,7 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 | EditKaro's own files (10 MB of them: the practice recording for "try the sample") | 65 MB | 65 MB |
 | Speech models, which write down what you say (shared with ClipKaro) | 3.2 GB | 1.7 GB |
 | NVIDIA's files, so the speech model runs on the card | 1.9 GB | - |
-| Other AI models: the blur, faces and hands, the B-roll search, sounds, text on screen | 0.8 GB | 0.8 GB |
+| Other AI models: the blur, faces and hands, the B-roll search, sounds, text on screen, the two voices of a podcast | 0.8 GB | 0.8 GB |
 | Python packages | 0.6 GB | 0.6 GB |
 | Video tools (ffmpeg) | 0.65 GB | 0.65 GB |
 | Moving graphics (Node.js, the engine and its browser) | 0.5 GB | 0.5 GB |

@@ -183,9 +183,10 @@ view is shorter than about two seconds. Both are seen side by side at the start,
 then, at a strong laugh or a surprised face, the one who listens is seen for a moment.
 
 **Who talks:** the louder microphone, when each person has one. With one microphone for both, a small model tells the two voices apart (26 MB,
-fetched once; it knows voices, not words, so Hindi is fine), and EditKaro looks at who moves along with which voice. When that isn't clear
-it doesn't guess: both stay side by side, and it asks one thing, "who talks at 0:12?", with a picture of both. The answer
-(`views <project> --talks "0:12=Ram"`) settles the whole video. The same sentence turns the two round when they are the wrong way.
+fetched once; it compares voices, not words, so the language should not matter; tried on an English talk so far), and EditKaro looks at
+who moves along with which voice. When that isn't clear it doesn't guess: both stay side by side, and it asks one thing, "who talks at
+0:12?", with a picture of both. The answer (`views <project> --talks "0:12=Ram"`) settles the whole video. The same sentence turns the two
+round when they are the wrong way.
 
 **What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
 screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
