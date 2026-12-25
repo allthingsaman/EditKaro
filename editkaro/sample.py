@@ -6,7 +6,7 @@
     python run.py sample --pictures     the four pictures that come with it, laid over the words they belong to (no search, no
                                         internet, no YouTube login)
     python run.py sample --again        start it from the beginning (the old one is kept aside)
-    python run.py sample --again --listen   have your own processor write the words down, also when that takes many minutes
+    python run.py sample --again --listen   no NVIDIA card: let your processor write the words down after all
 
 EditKaro's mascot speaks for a minute and a half, with mistakes made on purpose: a line said three times, a sentence that stops
 halfway, "ek minute, phir se", a six-second pause, a stutter. sample/make_sample.py made it, so the right answers are known to the
