@@ -563,6 +563,7 @@ JOBS = {
     'stills': {'name': 'the pictures of every beat (of a 4K recording)', 'in': 'storyboard, critic', 'read': True,
                'setting': 'video_gpu'},
     'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'proof-page': {'name': 'the moving page of a proof card', 'in': 'proof, capture', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 

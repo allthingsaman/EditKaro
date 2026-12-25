@@ -254,8 +254,8 @@ def differences(pdir, timeline):
     out = []
     for iid, n in sorted(was.items(), key=lambda kv: (kv[1], kv[0])):
         it = plan.get(iid) or {}
-        if it.get('type') in ('keep_face', 'gif_slot'):
-            continue
+        if it.get('type') in ('keep_face', 'gif_slot') or (it.get('type') == 'proof' and not it.get('removed_by_you')):
+            continue                                    # (a proof card without its page: proofpages.final_note says why)
         what = str(it.get('what') or it.get('describe') or '').strip()[:70]
         if (marks.get(iid) or {}).get('color') == 'purple':
             out.append((n, f'{iid} ({what}): no good clip found yet, a purple card (todo.md says what to drop in)'))

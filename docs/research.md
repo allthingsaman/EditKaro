@@ -1882,3 +1882,28 @@ step of 255 on average. `python run.py gpu` shows the line with both numbers. On
 of it 100 seconds for the two walls, the start and the comparison of both models. A part costs 0.055 s a picture and half a second more; a packed part
 0.014 s a picture. For the 16-minute edit (11.7 minutes blurred, 135 parts, four recordings) that gives about 54 minutes; phase 1 needed 87, and the way
 before that 114. Worked out, not timed.
+
+## A real page on screen as proof (2026-12-25, EK-025)
+
+**The law, in short.** India (Copyright Act, section 52: criticism, review, reporting) and the USA (fair use) give no number of words
+that is always allowed. What counts: only what the point needs, commented on, with its source. So: one or two sentences, the source
+and the date always on screen, a note above 320 letters, never a stop.
+
+**Opening the page.** The browser that came with the moving graphics, without a window and with an empty profile, and its own
+honest name. Tried: it opens an encyclopedia, a space agency, two big Indian newspapers, a broadcaster and a film chart; five big
+sites answered "no" (401 or 403). A browser that pretends to be somebody else would get in more often. Not taken: that is going around a
+wall, and he said "if it's blocked or paywalled, tell me".
+
+**Pictures of the page.** One picture of the whole page took about 20 seconds each on a long page (32,000 lines high). One screen at a time:
+0.1 to 0.2 seconds, and sharp at any size. A page can move its words while it scrolls (a header that starts to float), so the
+words are measured again at every picture, and one more picture with the browser's own mark is compared by code.
+
+**PDFs.** `pypdfium2` (the PDF reader of Chrome; Apache 2.0 / BSD-3): it gives the pictures and the place of every letter. PyMuPDF
+does the same, but its licence (AGPL) does not fit a program people may pass on. It works on one page at a time, so the pages of two
+PDFs are never read side by side.
+
+**The moving page** is drawn with OpenCV, not as a kind of the moving graphics' engine (the spec's first idea): the page is a very tall
+picture and the camera moves over it, which needs cutting out and resizing 60 times a second, no web page. The marker, the shade and the
+strip are all it adds. **Written on the graphics card** (6.6 seconds of clip, everything included): 1080p at 30 pictures a second 4.0 to
+4.9 s on the card, 5.2 to 5.6 on the processor; 4K at 60: 24.6 to 26.5 against 34.7 to 41.2. The drawing itself stays on the processor: it is
+most of the time, but only seconds a video.

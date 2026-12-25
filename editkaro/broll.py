@@ -2766,7 +2766,7 @@ def _clip(aid, a, b, height, draft=False):
 def place(pdir, quiet=False, draft=False):
     import shutil
     from fractions import Fraction
-    from . import assets
+    from . import assets, proofpages
     from .common import probe, rate
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
@@ -2798,6 +2798,11 @@ def place(pdir, quiet=False, draft=False):
         if iid in yours:                                # mine/P8.mp4: your file for this marker, over anything found
             c = your_candidate(yours[iid], float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
             v = {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', it.get('dur', 3.0)), 'why': 'your file'}
+        elif it['type'] == 'proof':                     # EK-025: the page that proves a fact; without one his face stays
+            c = proofpages.candidate(pdir, it)
+            if not c:
+                continue
+            v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c.get('out', it.get('dur', 3.0)), 'why': 'the page that proves it'}
         else:
             v = verdict(it, finds.get(iid), picks)
         if v['state'] != 'pick' and it.get('none_found'):   # 2.1.0 (the owner): he looked too and found nothing:
@@ -2887,6 +2892,8 @@ def place(pdir, quiet=False, draft=False):
         timeline['tracks']['V2'].append({'media': mid, 'src_in': src_in, 'src_out': src_out, 'rec_in': round(float(Fraction(rec_f) / tl_fps), 6),
                                          'rec_f': rec_f, 'len_f': len_f, 'plan': iid, 'layout': it.get('layout', 'full'),
                                          'still': media['kind'] == 'still', 'label': label})
+        if aid.startswith('page:'):                     # EK-025: which page, and the second its line is marked
+            timeline['tracks']['V2'][-1]['page'] = {'id': aid.split('/', 1)[-1], 'marked_at': c.get('marked_at')}
         if it.get('layout') == 'corner':                # 1.1.0: a small picture in a corner, your face stays on screen
             timeline['tracks']['V2'][-1]['box'] = corner_box(it.get('corner'))
         if it.get('layout') == 'ring':                  # 1.1.1: one photo of a ring around your face (boxes below)
@@ -2908,8 +2915,8 @@ def place(pdir, quiet=False, draft=False):
                   'author': a_ix.get('author') or (a_ix.get('channel') if aid.startswith(('dm:', 'ia:')) else None)}
         if made_from:                                   # (its place in that source isn't known: a file cut by hand)
             credit.update(made_from, source_time=None, copy=f"{YOURS}/{aid.split('/', 1)[-1]}")
-        credits.append(credit)
-        if not aid.startswith('yours:'):
+        credits.append(proofpages.credit(pdir, it, credit) if aid.startswith('page:') else credit)
+        if not aid.startswith(('yours:', 'page:')):
             used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
@@ -2981,6 +2988,8 @@ def place(pdir, quiet=False, draft=False):
                                        'name': f"{iid} weak: {best.get('title') or ''}"[:80],
                                        'note': f"{iid} at {fmt_ts(it['at'])}: {it.get('what')} (my best guess, not sure)"})
     for iid, why in moved:
+        if items[iid]['type'] == 'proof':               # (his face stays: proofpages.place_lines says so)
+            continue
         todo_missing.append(iid)
         reasons[iid] = f'Found, but not placed: {why}'
     for iid in todo_missing:
@@ -3025,6 +3034,8 @@ def place(pdir, quiet=False, draft=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
+        for x in proofpages.place_lines(pdir, items.values(), timeline):      # EK-025
+            print('   ' + x)
         from . import standins
         if standins.left(timeline):                     # EK-017 phase 2
             print(f'-> {standins.line(timeline)}. Now, in the background: python run.py broll {pdir.name} --sharp; polish and '
@@ -3114,6 +3125,8 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
             if search_links(it):
                 L.append(f'  {search_links(it)}')
         L.append('')
+    from .proofpages import todo_lines                  # EK-025: the facts whose page is not shown
+    L += todo_lines(pdir, items.values(), timeline, shift)
     (pdir / 'todo.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -3202,6 +3215,8 @@ def write_credits(pdir, credits):
     blogs = sorted({c.get('author') for c in credits if c['asset'].startswith('tumblr:') and c.get('author')})
     if blogs:
         L.append('GIFs from Tumblr blogs: ' + ', '.join(blogs) + '.')
+    from .proofpages import description_lines           # EK-025: the pages shown as proof
+    L += description_lines(credits)
     (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 

@@ -4,6 +4,9 @@
     python run.py proof <project> --link "Beat 7" "<link, or the path of a file>"      the same as the box on the page
                                                           (also --link PR1 "...", --link P7 "..." for an ordinary place)
     python run.py proof <project> --skip PR2              no proof card there: your face stays (--back PR2: again)
+    python run.py proof <project> --search | --check      the facts without a link, for one helper; what it found
+    python run.py proof <project> --make                  opens every page, marks its line, makes the moving clips for V2
+         --quote PR1 "..."  --label PR1 "..."  --show PR1  --plain PR1  --card PR1  --fresh      (editkaro/proofpages.py)
 
 The owner (25 Dec 2026): when he states a fact ("some movies cross this much in that days"), EditKaro notices it by itself;
 the storyboard before B-roll shows a proof card for it with a box ("paste the link, or the path of a file on this
@@ -36,6 +39,7 @@ VIDEOS = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 MOST_SOURCE = 2000                  # letters in a pasted link or path
 PLACES = ('broll', 'insert', 'face_cover', 'gif_slot')
 ID = re.compile(r'PR\d+$')
+PAGE_FIELDS = ('state', 'why', 'near', 'his', 'theirs', 'who', 'when', 'title', 'said', 'url', 'page')     # what its page gave
 
 
 def on(pdir=None):
@@ -58,6 +62,12 @@ def load(pdir):
 def save(pdir, doc):
     path_of(pdir).parent.mkdir(parents=True, exist_ok=True)
     save_json(path_of(pdir), doc)
+
+
+def clear(e):
+    """A new source for a fact: everything the old one gave goes."""
+    for k in (*PAGE_FIELDS, 'source', 'quote', 'by', 'official', 'second', 'tried', 'none', 'anyway', 'plain', 'label', 'skip'):
+        e.pop(k, None)
 
 
 def entry(doc, pid):
@@ -197,7 +207,8 @@ def into_plan(pdir, plan, timeline=None):
         return plan
     timeline = timeline or load_json(pdir / 'timeline.json')
     doc = sync(pdir, timeline)
-    documents = {e['place']: e for e in doc['facts'] if e.get('place')}
+    documents = {e['place']: e for e in doc['facts'] if e.get('place') and not e.get('skip')}
+    before = {it['id']: {k: it[k] for k in ('dropped', 'removed_by_you', 'mine_from') if k in it} for it in mine}
     keep = []
     for it in items:                                    # an ordinary place he gave a document: it shows that page
         if it.get('type') == 'proof' and not it.get('was'):
@@ -221,7 +232,7 @@ def into_plan(pdir, plan, timeline=None):
         keep.append({'id': e['id'], 'type': 'proof', 'anchor': {'line': e['line'], 'say': say}, 'lag': 0.0, 'dur': dur,
                      'dur_range': [round(max(3.5, dur - 1.0), 2), round(dur + 0.5, 2)], 'priority': 1, 'sure': True,
                      'layout': 'full', 'what': f"The page that proves it: {e['claim']}", 'claim': e['claim'],
-                     'proof': e.get('proof') or ''})
+                     'proof': e.get('proof') or '', **before.get(e['id'], {})})
     plan['items'] = keep
     return plan
 
@@ -252,6 +263,9 @@ def beat_words(pdir, it, plan_item):
     if p.get('type') != 'proof':
         return None
     secs = float(p.get('dur') or 0)
+    if it.get('page'):
+        from .proofpages import final_words
+        return final_words(pdir, p)
     e = entry(load(pdir), p['id']) or next((x for x in load(pdir)['facts'] if x.get('place') == p['id']), {})
     if it.get('sketch'):
         got = f' Your {"file" if is_file(e["source"]) else "link"}: {e["source"]}.' if e.get('source') else ''
@@ -380,8 +394,8 @@ def give(pdir, ids, source):
         e = entry(doc, pid)
         if is_file(source) and Path(source).suffix.lower() in VIDEOS:
             return f'{pid}: ' + _to_mine(pdir, pid, source).split(': ', 1)[1] + ' (a video as proof: shown as it is)'
-        for k in ('quote', 'says', 'second', 'state', 'why', 'clip', 'anyway', 'skip', 'found', 'site', 'date'):
-            e.pop(k, None)
+        if e.get('source') != source:
+            clear(e)
         e.update(source=source, by='you')
         save(pdir, doc)
         return f'{pid}: your {"file" if is_file(source) else "link"} is kept as its source'
@@ -396,8 +410,8 @@ def give(pdir, ids, source):
             e = {'id': f"PR{doc['next']}", 'place': pid}
             doc['next'] += 1
             doc['facts'].append(e)
-        for k in ('quote', 'state', 'why', 'clip', 'skip', 'site', 'date'):
-            e.pop(k, None)
+        if e.get('source') != source:
+            clear(e)
         e.update(source=source, by='you', line=str((plan[pid].get('anchor') or {}).get('line') or ''),
                  claim=str(plan[pid].get('what') or ''))
         save(pdir, doc)
@@ -445,6 +459,7 @@ def state_words(e):
 
 
 def report(pdir):
+    from . import proofpages
     doc = sync(pdir)
     if not on(pdir):
         print('-> proof cards are off (settings "proof_cards": false)')
@@ -455,10 +470,25 @@ def report(pdir):
     print(f"-> {len(doc['facts'])} fact{'s' if len(doc['facts']) != 1 else ''} with a proof card")
     for e in doc['facts']:
         print(f"   {e['id']} {e.get('line') or ''} {'(' + e['place'] + ') ' if e.get('place') else ''}\"{e.get('claim')}\": {state_words(e)}")
+        if e.get('source') and not e.get('skip'):
+            print('\n'.join('      ' + ln for ln in proofpages.told(Path(pdir).name, e)))
     if doc.get('left_out'):
         print(f"   left out (about one a minute, the strongest first): "
               + '; '.join(f"{x['line']} {x['claim'][:60]}" for x in doc['left_out']))
+    next_step(pdir, doc)
     return doc
+
+
+def next_step(pdir, doc=None):
+    from . import proofpages
+    doc, name = doc or load(pdir), Path(pdir).name
+    live = [e for e in doc['facts'] if not e.get('skip')]
+    if proofpages.open_facts(doc) and not any(e.get('none') for e in proofpages.open_facts(doc)):
+        print(f'next: python run.py proof {name} --search  (after his yes to the first storyboard), then one editkaro-fact-finder helper')
+    elif any(e.get('source') and not e.get('state') for e in live):
+        print(f'next: python run.py proof {name} --make')
+    elif any(e.get('state') in ('ready', 'card') for e in live):
+        print(f'next: python run.py broll {name} --place  (the pages go in with the clips)')
 
 
 def change(pdir, pid, **fields):
@@ -476,14 +506,25 @@ def change(pdir, pid, **fields):
 
 
 def main():
+    from . import proofpages
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
     ap.add_argument('--link', nargs=2, metavar=('BEAT', 'LINK'), help='a link, or the path of a file, for a beat or an id')
     ap.add_argument('--final', action='store_true', help='--link: the beat is one of the final storyboard')
     ap.add_argument('--skip', metavar='PR2', help='no proof card there')
     ap.add_argument('--back', metavar='PR2', help='the proof card again')
+    ap.add_argument('--search', action='store_true', help='the facts without a link: the input for one editkaro-fact-finder helper')
+    ap.add_argument('--check', action='store_true', help='what the helper found (proof/found.json), checked and kept')
+    ap.add_argument('--make', action='store_true', help='open every page, mark its line, compare the numbers, make the clips')
+    ap.add_argument('--fresh', action='store_true', help='--make: open every page again')
+    ap.add_argument('--quote', nargs=2, metavar=('PR1', 'WORDS'), help='the words to mark, as the page has them')
+    ap.add_argument('--label', nargs=2, metavar=('PR1', 'WORDS'), help='where a file of his is from ("The Hindu, 3 Dec 2026")')
+    ap.add_argument('--show', metavar='PR1', help='show it although the numbers differ (only after his yes)')
+    ap.add_argument('--plain', metavar='PR1', help='the page without a marked line (only after his yes)')
+    ap.add_argument('--card', metavar='PR1', help='a plain card with the source\'s name (only after his yes)')
     a = ap.parse_args()
     pdir = project_dir(a.project)
+    one = None
     if a.link:
         source, wrong = check_source(a.link[1])
         if wrong:
@@ -493,7 +534,30 @@ def main():
     elif a.skip or a.back:
         e = change(pdir, a.skip or a.back, skip=True if a.skip else None)
         print(f"-> {e['id']} ({e['line']} at \"{e['claim'][:60]}\"): {state_words(e)}. next: python run.py broll {pdir.name} --check")
-    else:
+    elif a.search:
+        path, n = proofpages.search_input(pdir)
+        print(f'-> {path} ({n} fact{"s" if n != 1 else ""}). next: ONE editkaro-fact-finder helper with that path, then '
+              f'python run.py proof {pdir.name} --check' if n else '-> every fact has a source (or none is needed): nothing to search')
+    elif a.check:
+        said, bad = proofpages.take_found(pdir)
+        print('\n'.join([f'   {x}' for x in said] + [f'   PROBLEM {x}' for x in bad]) or '   nothing in it')
+        if bad:
+            raise SystemExit(1)
+        next_step(pdir)
+    elif a.card:
+        e = change(pdir, a.card)
+        if not e.get('source'):
+            die(f"{e['id']} has no source yet")
+        change(pdir, a.card, state='card')
+        print(f"-> {proofpages.card(pdir, e)}: a plain card with the source's name. next: python run.py broll {pdir.name} --place")
+    elif a.quote or a.label or a.show or a.plain:
+        one = (a.quote or a.label or [a.show or a.plain])[0]
+        change(pdir, one, **({'quote': a.quote[1].strip(), 'plain': None, 'anyway': None} if a.quote else {'label': a.label[1].strip()} if a.label
+                             else {'anyway': True} if a.show else {'plain': True, 'quote': None}))
+    if a.make or one:
+        proofpages.make_all(pdir, only=one, fresh=a.fresh)
+        next_step(pdir)
+    elif not any((a.link, a.skip, a.back, a.search, a.check, a.card)):
         report(pdir)
 
 

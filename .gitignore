@@ -39,6 +39,8 @@ assets/*
 !assets/fonts/
 # ... and EditKaro's own moving graphics (their HTML and script, written for EditKaro)
 !assets/graphics/
+# ... and the script that takes the pictures of a page for a proof card (EK-025)
+!assets/capture/
 memes/
 gifs/
 # (1.0.0: only each folder's README is on GitHub)

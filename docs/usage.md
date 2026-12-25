@@ -633,6 +633,11 @@ item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which na
 python run.py proof <project>                                  # the facts of this video, each with its source and where it stands
 python run.py proof <project> --link "Beat 7" "<link or path>" # the same as the box on the page (also PR1, or a place: P7)
 python run.py proof <project> --skip PR2                       # no proof card there: your face stays (--back PR2: again)
+python run.py proof <project> --search                         # the facts without a link: one list for one helper
+python run.py proof <project> --check                          # what the helper found, checked and kept
+python run.py proof <project> --make                           # opens the pages, marks the lines, makes the clips (--fresh: again)
+python run.py proof <project> --quote PR1 "<words>"            # the words to mark, as the page has them
+python run.py proof <project> --show PR1                       # show it although the numbers differ (after your yes)
 ```
 You state a fact ("the Ramayan has 24,000 verses"): the reader notices it (a number, a date, a record, a law, "they said ...";
 never an opinion), and the storyboard before B-roll shows a **green proof card** at that line, with the fact and what page would
@@ -645,7 +650,43 @@ opened before you press the button. What happens with it:
 - a link at an ordinary beat: looked at first, for that place only;
 - a picture or a video: shown there as it is (copied to `mine/`);
 - a PDF: shown as a moving page.
+**From a link to the picture (phase 2).** After your yes to that storyboard:
+1. **Facts without a link:** one helper searches once for all of them. Official pages first (the government office, the law, the
+   company, the official channel), then known newspapers. For a number it brings two sources. The final storyboard shows each link,
+   the marked sentence and the date, so you can check them.
+2. **`--make` opens every page** in a browser without a window that knows nothing about you (no login, no cookies), finds the
+   sentence and makes a clip (see `capture` below).
+3. **Your number and the page's are compared by code** ("500 crore" is the same as "5 billion"; "more than 500 crore" may be up to
+   15 % above). When they differ, **both are shown to you before anything is made**, and you decide: show it, leave it out, or
+   another page. Your words are never changed.
+4. **`broll --place` puts the clip on V2**, full screen, from the first word of the fact to the end of it (4.5 to 9 seconds).
+No page to show? Your face stays there, never a purple card. The top of the final storyboard and `todo.md` say which fact, and why.
+`credits.md` gets a "Sources" list for your video's description. A few more:
+- `--label PR1 "The Hindu, 3 Dec 2026"`: where a file of yours is from (it stands on the strip);
+- `--plain PR1`: the page without a marked line; `--card PR1`: a plain card with only the source's name, for a page that can't be
+  shown. Both only when you ask for them.
 Off: settings `"proof_cards": false` (no cards; the boxes stay and may stay empty).
+
+### capture: a real page as a moving clip (EK-025)
+```
+python run.py capture "<link, or a file's path>" --quote "<the words, as the page has them>"
+python run.py capture "<link>"                                 # without a quote: some sentences of the page, to choose from
+```
+The same tool the proof cards use, by hand. The page comes in, runs down to the line and comes closer; a marker goes over the words
+and the rest gets darker. **The source, its date and the day of the capture stay on screen the whole time.**
+- `--project <name>`: in that video's size and speed (else 1920x1080). `--size 1080x1920`: a vertical one. `--seconds 6`.
+- `--label "..."`: the source's name for a file of yours. `--page 3`: that page of a PDF. `--plain`: nothing marked. `--fresh`: open
+  the page again (a capture younger than 12 hours is used again).
+- **Works with:** a web page, a PDF (on the internet or on this computer, also a scanned one) and a picture (a photo of a form, a
+  screenshot): its words are read by the text reader.
+- **Only what the page really says.** Words that are not on it are not marked, and the nearest sentences are named. One more
+  picture is taken with the browser's own mark on the words and compared: the marker can't be on a wrong line.
+- **Nothing goes around a wall.** A page that wants money, a login, a robot check or a yes to its cookies is not shown, and one line
+  says so. Many newspapers and some government sites refuse visitors like EditKaro. You can read it? Save it as a PDF (Ctrl+P, "Save
+  as PDF") and give that file.
+- One or two sentences are enough; a longer quote gets a note. A photo of a form gets a note too: look at it once, no phone number, ID
+  number or address of anybody should be readable.
+About 10 to 15 seconds a page, and 4 to 5 seconds for the clip (4K at 60 pictures a second: about 25).
 
 ### polish: the finishing touches (Phase 4)
 ```

@@ -885,7 +885,7 @@ SPACE_KINDS = (('360p copies (to look through)', lambda p: p.name == 'search.mp4
                ('videos from links', lambda p: p.name == 'video.mp4'),
                ('stock clips', lambda p: p.parts[-2:-1] == ('stock',)),
                ('pictures', lambda p: p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')))
-PLATFORMS = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'Internet Archive', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web',
+PLATFORMS = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'Internet Archive', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web', 'page': 'pages shown as proof',
              'pexels': 'Pexels', 'pixabay': 'Pixabay'}
 
 

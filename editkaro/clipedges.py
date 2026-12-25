@@ -210,7 +210,7 @@ def tidy(pdir, timeline, credits, quiet=True):
     folder = Path(pdir) / 'broll' / 'edges'
     tl_fps = float(rate(timeline['fps']))
     v2 = sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f'])
-    todo = [it for it in v2 if not it.get('still') and not it.get('ring') and timeline['media'][it['media']].get('fps')
+    todo = [it for it in v2 if not it.get('still') and not it.get('ring') and not it.get('page') and timeline['media'][it['media']].get('fps')
             and Path(timeline['media'][it['media']]['path']).is_file()]
     if not quiet and todo:
         print(f'-> looking at the first and last moments of {len(todo)} clip(s) ...', flush=True)

@@ -947,6 +947,8 @@ def write_page(pdir, timeline, bs, d, first=False):
         head.append(f'<b>Not sharp yet:</b> {html.escape(standins.line(timeline))}')
     if not first:
         from .firstboard import differences
+        from .proofpages import final_note               # EK-025: the facts whose page could not be shown
+        head += [final_note(pdir, timeline)] if final_note(pdir, timeline) else []
         diff = differences(pdir, timeline)
         if diff:                                        # 2.1.0: what came out different from the first storyboard
             head.append('<div class="how"><b>Different from the storyboard before B-roll</b> (the one you said yes '
@@ -1011,8 +1013,9 @@ def still_times(timeline, bs):
     clip_on, clip_off = {}, {}
     for v in v2:
         if v.get('plan') and not v.get('ring'):
-            clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps)
-                               + min(0.4, float(Fraction(v.get('len_f') or 0) / fps) / 2))
+            ln = float(Fraction(v.get('len_f') or 0) / fps)
+            on = (v.get('page') or {}).get('marked_at')     # EK-025: a page, when its line is marked
+            clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps) + (min(on, ln - 0.1) if on and ln > 0.2 else min(0.4, ln / 2)))
             clip_off.setdefault(v['plan'], float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
     done = graphic_moments(timeline)
     out = []
@@ -1087,6 +1090,8 @@ def build(pdir, quiet=False, first=False):
         from .firstboard import differences
         lines += [f"DIFFERENT from the storyboard before B-roll: {'Beat ' + str(n) + ' there ' if n else ''}{x}"
                   for n, x in differences(pdir, timeline)]
+        from .proofpages import not_shown                # EK-025
+        lines += not_shown(pdir, timeline)
         sc = critic_score(pdir)
         lines += [f'SCORE (the critic): {sc}'] if sc else []
         lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]

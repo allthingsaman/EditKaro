@@ -16,6 +16,7 @@
     python run.py style <niche> --add <channel>   the style card: how your favourite channels edit (Phase 2)
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
     python run.py proof <project>              the facts you state and the pages that prove them (EK-025; --link "Beat 7" "<link>")
+    python run.py capture "<link or path>" --quote "<words>"   a real page as a moving clip, the line highlighted (EK-025)
     python run.py library                      the B-roll library: what it holds, the space, what is missing (010; --to-json)
     python run.py login ["<file>"]             your YouTube login file: is a login in it, put a new one in its place (EK-017)
     python run.py access                       may Claude's helpers save their answers without a permission question (EK-020)
@@ -92,6 +93,7 @@ COMMANDS = {
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
     'proof': 'editkaro.proof',  # EK-025
+    'capture': 'editkaro.capture',  # EK-025
     'library': 'editkaro.library',  # 010
     'login': 'editkaro.youtube',  # EK-017
     'access': 'editkaro.access',  # EK-020

@@ -82,6 +82,7 @@ LIMITS = {'what': 200, 'fix': 160, 'why': 160, 'seen': 400, 'good': 160}
 KINDS = {
     'wrong_subject': ('must', 'the wrong character, person or film for what he says'),
     'black_or_empty': ('must', 'a black or empty picture'),
+    'proof_mismatch': ('must', 'the words marked on a page do not prove what he says there'),               # EK-025
     'card_left': ('must', 'a purple card or an empty GIF slot left'),
     'text_over_face': ('must', 'text or a small picture over his face'),
     'text_cut_off': ('must', 'text cut off at the edge'),
@@ -121,7 +122,7 @@ SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two cri
 AREAS = {
     'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
-    'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
+    'broll': ('B-roll', ('wrong_subject', 'proof_mismatch', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
                          'unrelated_clip', 'repeat', 'watermark', 'low_quality')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
                                              'effect_idea')),
@@ -710,6 +711,9 @@ def measure(pdir, timeline, tiles, quiet=False):
             add('nothing_new', a, b, f'{b - a:.0f} s with nothing new on screen ({fmt_ts(a)}-{fmt_ts(b)}): no clip, '
                 'pop-up, punch-in or graphic (jump cuts don\'t count)', 'a punch-in on its strongest line, a pop-up or '
                 'a topic tag; fine when only his face should speak there', [])
+    from .proofpages import critic_facts                # EK-025
+    for t0, t1, iid, what, fix in critic_facts(pdir, timeline):
+        add('proof_mismatch', t0, t1, what, fix, [iid])
     for kind, t0, t1, what, fix, ids in hears_cut(pdir, timeline, quiet):          # 2.1.0
         add(kind, t0, t1, what, fix, ids)
     return facts
@@ -829,6 +833,8 @@ def head_lines(pdir, timeline, tiles, rnd):
         out.append(f"FILM: {film['title']}" + (f" ({film['year']})" if film.get('year') else ''))
     out.append(marks_line())
     from . import standins
+    from .proofpages import critic_lines                # EK-025: what is marked on each page, and what he says there
+    out += critic_lines(pdir, timeline)
     if standins.line(timeline):                         # EK-017
         out.append(f'STAND-INS: {standins.line(timeline)}. Never call one of these soft or low quality: judge what it shows.')
     total = float(timeline['duration'])
