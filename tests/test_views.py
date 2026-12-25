@@ -278,7 +278,7 @@ class Closer(Base):
         got = tv.closer({'f0': 0, 'f1': 600, 'view': 'second'}, screen(20, [(1, 19, (0.2, 0.2, 0.4, 0.4)), (8, 8.4, (0, 0, 1, 1))]),
                         [{'src_in': 0.0, 'rec_f': 0, 'len_f': 600}], 30.0, None)
         self.assertEqual(len(got), 2)
-        self.assertLessEqual(got[0]['f1'], 9.5 * 30)
+        self.assertLessEqual(got[0]['f1'], 8 * 30)      # (what is closer on the old page is not shown on the new one)
         self.assertGreaterEqual(got[1]['f0'], 7.9 * 30)
 
     def test_the_way_there_is_smooth(self):

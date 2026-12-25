@@ -334,11 +334,11 @@ def closer(c, scr, base, fps, face, whole=()):
     step = max(1, int(round(STEP_S * fps)))
     out, cur = [], None
 
-    def close():
+    def close(page=None):                               # page: the frame another page opens: not closer there any more
         nonlocal cur
         if cur:
             a = max(c['f0'], cur['a'] - int(0.3 * fps))
-            b = min(c['f1'], cur['b'] + int(1.2 * fps))
+            b = min(c['f1'], cur['b'] + int(1.2 * fps), page or c['f1'])
             if a - c['f0'] <= 0.6 * fps:
                 a = c['f0']
             if c['f1'] - b <= 0.8 * fps:
@@ -352,8 +352,9 @@ def closer(c, scr, base, fps, face, whole=()):
     for a in range(c['f0'], c['f1'], step):
         b = min(c['f1'], a + step)
         ss = spans(base, a, b, fps)
-        if any(scr.big(x, y) for x, y, _ in ss) or any(x < b and a < y for x, y in whole):
-            close()
+        page = [f + int((s - x) * fps) for x, y, f in ss for s in scr.big(x, y)]
+        if page or any(x < b and a < y for x, y in whole):
+            close(page[0] if page else None)
             continue
         boxes = [w for w in (scr.where(x, y) for x, y, _ in ss) if w]
         if not boxes:
@@ -489,7 +490,7 @@ def lay(pdir, project, timeline, quiet=True):
     here = Path(m2['path']).is_file() and Path(m1['path']).is_file()
     auto = settings().get('auto_views', True) is not False
     rows = [{'f0': 0, 'f1': total, 'view': 'first', 'why': 'you choose the views yourself ("auto_views": false)' if not auto else ''}]
-    scr = (screenlook.load(pdir) or (screenlook.run(pdir, tog['second'], quiet) if here else None)) if tutorial else None
+    scr = (screenlook.run(pdir, tog['second'], quiet) if here else screenlook.load(pdir)) if tutorial else None
     if scr:                                             # a message that pops up is not what you do there
         scr = scr.without([s for x in screenlook.items(pdir) if x['kind'] == 'message' for s in x['spots']])
     face1 = face_of(pdir, m1)
