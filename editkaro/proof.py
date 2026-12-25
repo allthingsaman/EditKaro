@@ -275,7 +275,7 @@ def beat_words(pdir, it, plan_item):
         return final_words(pdir, p)
     e = entry(load(pdir), p['id']) or next((x for x in load(pdir)['facts'] if x.get('place') == p['id']), {})
     if it.get('sketch'):
-        got = f' Your {"file" if is_file(e["source"]) else "link"}: {e["source"]}.' if e.get('source') else ''
+        got = f' {"Your" if e.get("by") == "you" else "Found"} {"file" if is_file(e["source"]) else "link"}: {e["source"]}.' if e.get('source') else ''
         if p.get('was'):
             return f"Your document {p['id']}: {p.get('what')} (full screen, {secs:.1f} s).{got}"
         return (f"Proof card {p['id']}: you say \"{p.get('claim')}\". I will show {p.get('proof') or 'the page that says it'}, "

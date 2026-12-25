@@ -16,10 +16,13 @@ Only what is sure gets a label; the rest is "not sorted yet", is listed, and is 
 nothing. What is sure:
   - a source whose title names a known title: whole, not as the start of a longer one ("Ramayan 2"), and, for a name that is
     also a character's or a plain word, with its year, on its own between bars, or beside a person of that film;
-  - a TMDB picture, by the film's number in its name; a franchise named in the source's title ("Star Wars", "MCU");
+  - a TMDB picture, by the film's number in its name (its words may lie: another film of that name); a franchise named in
+    the source's title ("Star Wars", "MCU");
   - a title's branch from the plan, TMDB (one film or show of that name and year: its shared film world by its keyword, its
     collection), Wikidata (also games: its series), or from you.
 Not used: the film kept with a source when it was found. That is the film of the VIDEO it was searched for, not of the clip.
+What code can't be sure of ("Hanuman burns Lanka, the last episode") is read by a helper, once: sorttitles.py (EK-031, `library
+--sort-titles`), its labels by 'read'. This sorting never touches them.
 
 TMDB's answers are kept with their date, at most assets.TMDB_DAYS (its terms), then asked again. Settings "library_tree": false
 = no branch is used and nothing is sorted, as before.
@@ -44,7 +47,8 @@ MEDIA = {'movie': 'type:movies', 'movies': 'type:movies', 'film': 'type:movies',
          'shows': 'type:movies', 'series': 'type:movies', 'movies and shows': 'type:movies', 'anime': 'type:anime',
          'game': 'type:games', 'games': 'type:games', 'video game': 'type:games'}
 BRANCH_KINDS = ('film', 'franchise', 'type')
-CORE_LEFT_OUT = ('subjects', 'subject_links', 'source_subjects', 'meta')     # the only tables the sorting writes in
+CORE_LEFT_OUT = ('subjects', 'subject_links', 'source_subjects', 'meta', 'title_reads')     # the only tables the sorting writes in
+READ = 'read'                      # EK-031: a label a helper read out of the title and the moments' words (sorttitles.py)
 ASK_AGAIN_DAYS = 30                # a title nobody could sort is asked again after this
 AT_ONCE = 4                        # TMDB questions at the same time
 TRIES = 12                         # some networks drop TMDB's address every second time
@@ -54,7 +58,7 @@ SHOWN_TITLES, SHOWN_PEOPLE, SHOWN_UNSORTED, SHOWN_THIN = 14, 5, 12, 15
 WIKIDATA = 'https://www.wikidata.org/w/api.php'
 WIKIDATA_GAP_S = 1.0               # it says "too many" after about ten quick questions: one at a time, this far apart
 OFFLINE_AFTER = 3                  # this many titles without any answer at all: no internet, the rest is asked next time
-FROM_NAMES = {'tmdb': 'TMDB', 'wikidata': 'Wikidata', 'you': 'you', 'plan': 'a plan', 'library': 'the library'}
+FROM_NAMES = {'tmdb': 'TMDB', 'wikidata': 'Wikidata', 'you': 'you', 'plan': 'a plan', 'library': 'the library', READ: 'a reading of the titles'}
 
 
 class SortError(RuntimeError):
@@ -218,7 +222,10 @@ def _wikidata(params):
             time.sleep(max(0.0, _wikidata_last[0] + WIKIDATA_GAP_S - time.time()))
         _wikidata_last[0] = time.time()
         try:
-            return _ask(WIKIDATA, {'format': 'json', **params}, timeout=15)
+            got = _ask(WIKIDATA, {'format': 'json', **params}, timeout=15)
+            if got.get('error'):                     # (it says so with a page that opens fine: never "nobody knows it")
+                raise Unreachable(f"Wikidata: {got['error'].get('code')}")
+            return got
         except urllib.error.HTTPError as e:
             wait = re.sub(r'\D', '', str((e.headers or {}).get('Retry-After') or '')) or '5'
             if e.code != 429 or again or int(wait) > 30:
@@ -243,14 +250,19 @@ def _claims(entity, prop):
     return [x for x in out if x]
 
 
+def _label(entity, what='labels'):
+    """Its English name; for a name that is the same in every language Wikidata only keeps the one for all ("mul")."""
+    x = (entity or {}).get(what) or {}
+    return (x.get('en') or x.get('mul') or {}).get('value')
+
+
 def _wikidata_franchises(entity):
     """The franchise(s) a film, show or game belongs to: "media franchise", else "part of the series"."""
     ids = _claims(entity, 'P8345') or _claims(entity, 'P179')
     if not ids:
         return []
-    got = wikidata(action='wbgetentities', ids='|'.join(dict.fromkeys(ids[:4])), props='labels', languages='en').get('entities') or {}
-    return [{'name': franchise_name(e['labels']['en']['value']), 'level': 'series'} for e in got.values()
-            if (e.get('labels') or {}).get('en')]
+    got = wikidata(action='wbgetentities', ids='|'.join(dict.fromkeys(ids[:4])), props='labels', languages='en|mul').get('entities') or {}
+    return [{'name': franchise_name(_label(e)), 'level': 'series'} for e in got.values() if _label(e)]
 
 
 def _same_name(a, b):
@@ -341,7 +353,37 @@ def _wikidata_type(description):
         return 'type:games'
     if re.search(r'\banime\b', d):
         return 'type:anime'
-    return 'type:movies' if re.search(r'\b(film|(television|tv|web) (mini)?-?series|miniseries)\b', d) else None
+    return 'type:movies' if re.search(r'\b(film|(television|tv|web) (mini)?-?series|miniseries|documentary)\b', d) else None
+
+
+BY_NUMBER = re.compile(r'movie/\d+')
+
+
+def by_number(key):
+    """EK-031: a film by TMDB's own number ("movie/11"), for the pictures that came from TMDB: from TMDB, else from Wikidata,
+    which keeps that number too (no key needed)."""
+    n = key.split('/')[1]
+    try:
+        d = tmdb('/' + key, append_to_response='keywords,external_ids,credits')
+        if d.get('title'):
+            h = {'kind': 'movie', 'id': int(n), 'names': [d['title']], 'year': _year(d.get('release_date'))}
+            return {**_from_details(h, d), 'from': 'tmdb', 'side': True}
+        first = {'why': f'TMDB has no film number {n} any more', 'from': 'tmdb'}
+    except Unreachable as e:
+        first = e
+    found = (wikidata(action='query', list='search', srsearch=f'haswbstatement:P4947={n}', srlimit=2).get('query') or {}).get('search') or []
+    qid = found[0].get('title') if len(found) == 1 else None
+    e = (wikidata(action='wbgetentities', ids=qid, props='labels|descriptions|claims', languages='en|mul').get('entities') or {}).get(qid) or {} \
+        if qid else {}
+    name = _label(e)
+    kind = _wikidata_type(_label(e, 'descriptions')) if name else None
+    if not kind:
+        if isinstance(first, Unreachable):
+            raise first
+        return first
+    years = [int(y[1:5]) for y in _claims(e, 'P577') if re.match(r'[+-]\d{4}', str(y))]
+    return {'type': kind, 'franchises': _once(_wikidata_franchises(e)), 'title': name, 'year': min(years) if years else None,
+            'id': key, 'from': 'wikidata', 'side': True}
 
 
 def ask_wikidata(title, year=None, medium=None):
@@ -377,6 +419,8 @@ def branch_of(title, year=None, medium=None, people=(), votes=0):
     """Where a title belongs: {'type', 'franchises': [{'name', 'level'}], 'title', 'year', 'id', 'from'}, two franchises for a
     crossover; or {'why'} when nobody is sure. TMDB first, then Wikidata (a game: Wikidata alone). Unreachable: asked again."""
     first = None
+    if BY_NUMBER.fullmatch(title):
+        return by_number(title)
     if medium != 'type:games':
         try:
             first = ask_tmdb(title, year, people, votes)
@@ -660,6 +704,10 @@ class Namer:
         self.tree = tree
         people = {_joined(n) for p in tree.people.values() for n in [p['name']] + p['aliases']} - {''}
         self.entries = []
+        # EK-031: a title that only came in with a picture's number or a helper's reading, and is in no plan yet: a short name of it
+        # ("X-Men", "Flowers") counts only with its year, so one more title never moves other clips
+        named = {x for (a, _how, b), w in tree.links.items() if w not in ('tree', READ) for x in (a, b)}
+        side = {sid for sid, t in tree.titles.items() if t['note'].get('side') and sid not in named}
         for sid, t in tree.titles.items():
             note = t['note']
             names = {t['title'], *t['aliases'], *([note['title']] if note.get('title') else [])}
@@ -670,7 +718,7 @@ class Namer:
                 joined = ''.join(words)
                 if len(joined) < 3:
                     continue
-                self.entries.append({'sid': tree.same[sid], 'want': joined, 'the': the, 'own_s': bool(OWN_S.search(name)),
+                self.entries.append({'sid': tree.same[sid], 'want': joined, 'the': the, 'own_s': bool(OWN_S.search(name)), 'side': sid in side,
                                      'year': t['year'] or note.get('year'),
                                      'last': note.get('last'), 'hero': joined in people or bool(note.get('hero')),
                                      'plain': len(words) <= 2 or joined in people, 'types': tree.is_a.get(tree.same[sid], set())})
@@ -717,7 +765,7 @@ class Namer:
                     sure[e['sid']] = why
             if len(sure) > 1:                                  # two of one name: only the year tells them apart
                 sure = {s: w for s, w in sure.items() if w == 'year'}
-            elif sure and len({e['sid'] for e in es}) > 1 and 'year' not in sure.values():
+            elif sure and len({e['sid'] for e in es if not e['side'] or e['sid'] in sure}) > 1 and 'year' not in sure.values():
                 sure = {}
             if len(sure) == 1:
                 found.update(sure)
@@ -750,6 +798,8 @@ class Namer:
             return 'name'
         if exact:
             return 'year'
+        if e['side']:
+            return ''
         before = toks[i - 1][0] if i else ''
         if before == 'new' or (e['the'] and before != 'the'):   # "the New Vanars" are others; "Vanars" may be any film of theirs
             return ''
@@ -831,7 +881,12 @@ def to_ask(con, tree, again=False):
                     (again or _days_old(asked.get(key)) >= ASK_AGAIN_DAYS):
                 seen.add((_norm(title), year))
                 out.append((None, title, year, None, (), 0))
-    namer = Namer(tree)
+    namer, numbers = Namer(tree), {}
+    for (aid,) in con.execute("SELECT id FROM sources WHERE id LIKE 'tmdb:%' ORDER BY rowid"):     # EK-031: a picture's film, by its number
+        n = aid.split(':')[1]
+        if n.isdigit() and n not in namer.by_picture and not tree.labels.get(aid):
+            numbers[f'movie/{n}'] = True
+    out += [(None, key, None, None, (), 0) for key in numbers if again or _days_old(asked.get(f'{_norm(key)} None')) >= ASK_AGAIN_DAYS]
     for aid, title in con.execute('SELECT id, title FROM sources WHERE title IS NOT NULL ORDER BY rowid'):
         if any(tree.labels.get(aid) or {}) or not YEAR.search(title) or aid.startswith('tmdb:') or namer.labels_of(aid, title):
             continue
@@ -932,8 +987,7 @@ class Sorting:
     def _note(self, sid, note):
         """A title's note; what was there and is no longer said goes, a row the tree made stays marked as its own."""
         note = {k: v for k, v in note.items() if v not in (None, [], False)}
-        if self.tree.notes.get(sid, {}).get('tree'):
-            note['tree'] = True
+        note.update({k: True for k in ('tree', 'side') if self.tree.notes.get(sid, {}).get(k)})
         if note == self.tree.notes.get(sid):
             return
         if sid in self.subjects:
@@ -969,8 +1023,12 @@ class Sorting:
             sid = next((s for s, t in tree.titles.items() if ans.get('id') and t['note'].get('id') == ans['id']), None)
             if sid:
                 return                                           # (another name of a title that is here already)
+            if BY_NUMBER.fullmatch(title):                       # EK-031: a picture's film: its own name and year
+                title, year = ans['title'], ans.get('year')
+                if not year or tree.find_title(title, year):
+                    return                                       # (a title of that name and year is here, and not surely this one)
             sid = f'film:{_slug(f"{title} {year}")}'
-            self._subject(sid, 'film', f'{title} ({year})', [title])
+            self._subject(sid, 'film', f'{title} ({year})', [title], **({'side': True} if ans.get('side') else {}))
         if not ans.get('type'):
             self._unlink(sid, ('part_of', 'is_a'))
             self._note(sid, {'asked': _today(), 'from': ans.get('from'), 'why': ans.get('why')})
@@ -1106,10 +1164,11 @@ def counts(con):
     return {n: con.execute(f'SELECT COUNT(*) FROM "{n}"').fetchone()[0] for n in names}
 
 
-def _content(con):
+def _content(con, own=('tree',)):
     """A fingerprint of every row the sorting may not touch: each table outside CORE_LEFT_OUT whole, and in the label tables
-    every row that is not the tree's own."""
-    out = {}
+    every row that is not its own (own: whose rows it may write; the reading of the titles, EK-031, also marks the fan dubs
+    and reactions as the last choice)."""
+    out, theirs = {}, ', '.join(f"'{w}'" for w in own)
     for name in counts(con):
         if name in ('words', 'meta'):
             continue
@@ -1117,12 +1176,19 @@ def _content(con):
         if name == 'subjects':
             q = "SELECT id, kind, name, aliases, made FROM subjects WHERE COALESCE(note, '') NOT LIKE '%\"tree\": true%' ORDER BY rowid"
         elif name in CORE_LEFT_OUT:
-            q = f"SELECT * FROM \"{name}\" WHERE COALESCE(by, '') != 'tree' ORDER BY rowid"
+            q = f"SELECT * FROM \"{name}\" WHERE COALESCE(by, '') NOT IN ({theirs}) ORDER BY rowid"
         h = hashlib.blake2b(digest_size=16)
-        for row in con.execute(q):
+        rows = con.execute(q)
+        low = next((k for k, c in enumerate(rows.description) if c[0] == 'low'), None) if name == 'sources' and READ in own else None
+        for row in rows:
+            if low is not None and _json(row[low]).get('by') == LOW_BY:
+                row = (*row[:low], None, *row[low + 1:])
             h.update(repr(row).encode('utf-8', 'surrogatepass'))
         out[name] = h.hexdigest()
     return out
+
+
+LOW_BY = 'its title was read'       # who marked a fan dub or a reaction as the last choice (sources.low, "by")
 
 
 def backup_before(tag='before-tree'):
@@ -1146,14 +1212,14 @@ def backup_before(tag='before-tree'):
     return out
 
 
-def _change(con, write):
+def _change(con, write, own=('tree',)):
     """write(con) in one transaction; every table counted and compared before and after: a clip, moment, use, search or a label
     that is not the tree's own that changed puts everything back. -> (counts before, counts after)."""
     from . import library
     with library._txn(con):
-        before, was = counts(con), _content(con)
+        before, was = counts(con), _content(con, own)
         write(con)
-        after, now = counts(con), _content(con)
+        after, now = counts(con), _content(con, own)
         bad = [f'{t} ({before.get(t)} -> {after.get(t)})' for t in before
                if t not in CORE_LEFT_OUT and before[t] != after.get(t)]
         bad += [t for t in was if was[t] != now.get(t) and not any(b.startswith(f'{t} (') for b in bad)]
@@ -1228,14 +1294,16 @@ def sort(dry=False, again=False, say=None):
 
 
 def undo(say=None):
-    """`library --tree --undo`: every label, link, franchise and title the sorting made is taken off; his own (--put) and the
-    plans' stay, and no clip is touched. New titles are not sorted by themselves again until the next --tree."""
-    from . import library
+    """`library --tree --undo`: every label, link, franchise and title the sorting made is taken off, what a helper read in the
+    titles too (EK-031); his own (--put) and the plans' stay, and no clip is touched. New titles are not sorted by themselves
+    again until the next --tree."""
+    from . import library, sorttitles
     say = say or print
     with library.connect() as con:
-        copy = backup_before('before-undo')
+        copy, read = backup_before('before-undo'), len(sorttitles.reads(con))
 
         def off(c):
+            sorttitles.take_off(c)
             c.execute("DELETE FROM source_subjects WHERE by = 'tree'")
             c.execute("DELETE FROM subject_links WHERE by = 'tree'")
             for sid, note in c.execute("SELECT id, note FROM subjects WHERE note IS NOT NULL").fetchall():
@@ -1245,9 +1313,12 @@ def undo(say=None):
                 elif _alone(c, sid):
                     c.execute('DELETE FROM subjects WHERE id = ?', (sid,))
             c.execute("DELETE FROM meta WHERE name IN ('tree', 'tree_asked')")
-        before, after = _change(con, off)
+        before, after = _change(con, off, ('tree', READ))
     say('-> the sorting is undone: ' + ', '.join(f'{t} {before[t]:,} -> {after[t]:,}' for t in CORE_LEFT_OUT[:3])
         + '; what you put by hand stays, every clip, moment and use too')
+    if read:
+        say(f'   {read:,} clip(s) a helper had read are off their shelves too (their answers stay in {sorttitles.folder()}: '
+            'library --sort-titles --take --from <that folder> puts them back)')
     say(f'   a copy from before this: {copy}')
 
 
@@ -1316,7 +1387,7 @@ def _where(con, tree, words):
 def put(name, where, say=None):
     """`library --put <source or title> "<title, franchise or type>"`: by hand, over whatever the sorting said, for good ("A + B":
     both; "auto": what you put is forgotten, the sorting decides again). -> True when it was written."""
-    from . import library, lowquality
+    from . import library, lowquality, sorttitles
     say = say or print
     with library.connect() as con:
         tree = Tree(con)
@@ -1347,6 +1418,7 @@ def put(name, where, say=None):
                 c.execute('UPDATE subjects SET note = NULL WHERE id = ?', (title,))         # (asked again by the next --tree)
             elif auto:
                 c.execute("DELETE FROM source_subjects WHERE source = ? AND by = 'you'", (aid,))
+                sorttitles.forget(c, aid)                                                 # (its title may be read again)
             elif title:
                 for how in {'is_a' if i.startswith('type:') else 'part_of' for i in ids}:
                     c.execute('DELETE FROM subject_links WHERE a = ? AND how = ?', (title, how))
@@ -1519,9 +1591,10 @@ def branches_of_people(con, tree):
 def show(con, tree, say=None):
     """The tree: each branch with its sources and moments, what has no branch yet, and the thin branches."""
     say = say or print
+    from . import sorttitles
     clips = _clips(con)
     per = defaultdict(lambda: [0, 0])
-    unsorted_, n_none = [], 0
+    unsorted_, n_none, n_nothing, read = [], 0, 0, sorttitles.reads(con)
     title_fr = {t: tree.part_of.get(t, set()) for t in {tree.same[s] for s in tree.titles}}
     # a collection under a shared world is a level under it, unless one of its films is in no shared world
     level = {f: tree.notes.get(f, {}).get('level') for f in tree.names if f.startswith('franchise:')}
@@ -1535,8 +1608,9 @@ def show(con, tree, say=None):
     for aid, title, _off, n in clips:
         b = tree.branch(aid)
         if b is None or not any(b):
-            if NONE in tree.labels.get(aid, ()):              # (by hand: it belongs to nothing)
-                n_none += 1
+            if NONE in tree.labels.get(aid, ()):              # (by hand, or read: it belongs to nothing)
+                n_none += tree.labels[aid][NONE] != READ
+                n_nothing += tree.labels[aid][NONE] == READ
             else:
                 unsorted_.append((aid, title, n))
             continue
@@ -1604,6 +1678,10 @@ def show(con, tree, say=None):
         say(f'      ... and {len(videos) - SHOWN_UNSORTED} more with moments')
     if n_none:
         say(f'  Put under nothing by hand: {n_none:,} source(s)')
+    if n_nothing:
+        say(f'  Of no film, anime or game (a person at an event, an interview, a song): {n_nothing:,} source(s)')
+    for ln in sorttitles.lines(con, tree, read):
+        say('  ' + ln)
     if unsorted_:
         say('      sort one by hand: python run.py library --put <source> "<title (year), franchise or type>"')
     weak = thin(con, tree)

@@ -481,10 +481,11 @@ class Snapshot:
         self._ranks, self._mvec, self._sims = {}, {}, {}
         self._them, self._theirs, self._roles, self.others = {}, {}, {}, {}
         self.tree, self._places, self._far, self._asked = None, {}, {}, (None, None)     # EK-023: the branches (librarytree.py)
-        from . import librarytree, linknames, lowquality
+        from . import librarytree, linknames, lowquality, sorttitles
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
         self.climb, self.steps, self.heights = lowquality.climb_on(), {}, {}      # EK-024: how far each source is from the official one
         with library.connect() as con:
+            who = sorttitles.who_is_in(con)                      # EK-031: who a helper read out of a title that names nobody
             for aid, title, official, folder, status, low, data in con.execute(
                     'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
                 rec = json.loads(data or '{}')
@@ -493,6 +494,7 @@ class Snapshot:
                     self.low[aid] = why
                 self.steps[aid], self.heights[aid] = lowquality.step(aid, rec, low), rec.get('height')
                 names = linknames.known_title(title, rec)
+                names = f'{names} ({who[aid]})'.strip() if aid in who else names
                 if folder and names and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title, or a
                     self.videos.append({'id': aid, 'title': names, 'official': bool(official), 'folder': folder,    # name)
                                         'status': status or 'ok', 'link': bool(linknames.said(rec))})

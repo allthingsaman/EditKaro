@@ -253,6 +253,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
+| "sort my library" | Claude's helpers read the titles of the clips that are on no shelf yet, once each, and put the sure ones under their film, show, anime or game ([docs/library.md](library.md)) |
 | **"fresh footage"** | every film, show and game of this video is checked for new official clips now, whatever the date |
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |

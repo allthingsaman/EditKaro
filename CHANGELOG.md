@@ -11,6 +11,13 @@
     above the apps' buttons. The phone's page hides the words? Then the computer's page is used. A word far right in a wide table is
     in the picture now, in wide videos too (it was cut off, or refused as "keeps moving"). A PDF can't be laid out again: when its marked
     words stay small, you are told.
+  - **The titles only a person understands get their shelf.** "Hanuman burns Lanka, the last episode" names no title, so the tree left it out;
+    about half of a real library was "not sorted yet". Say "sort my library": Claude's helpers read those titles, and what was seen in
+    the clips, once each (`library --sort-titles`, then `--take`). Only sure answers count, and a new title must be known to TMDB or Wikidata. **Fan dubs
+    and reactions** become the last choice, like a clip filmed in a cinema. A copy first, everything counted, `--sort-titles --undo` takes
+    it all back. After a video, `final` says when 30 or more new clips wait.
+  - **A picture from TMDB goes by the film's number,** not by its words: "Ramayan (poster)" may be a poster of another film of that name.
+  - **Fixed on the way:** a page on which Wikidata says "too many questions" was read as "nobody knows this title".
 
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow

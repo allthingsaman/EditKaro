@@ -68,6 +68,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | A game with your webcam noticed, and cut as one | when it sees one | "treat it as a normal video" |
 | The short plan, and the storyboard before B-roll | full edit | "no plan, just edit" |
 | B-roll, full screen; the library first, then the internet | full edit | "B-roll only where I name someone", "quick B-roll" |
+| Your library's clips sorted by film, show, anime and game | the new clips, in every video | `"library_tree": false` |
 | New official videos of your films looked for | every 7 days for a new film, every 30 for others | `"library_fresh": false` |
 | **Proof cards:** the real page for a fact you state | full edit, any kind of video, about one a minute | "no proof cards", or **No proof here** at one beat |
 | Effects on your hands, moving graphics, words behind you, sounds | full edit | "no gesture effects", "no motion graphics", "no sound effects" |
@@ -90,6 +91,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | "make it 10 minutes" | a list of what could go; nothing leaves before your yes, the full version stays |
 | "put it in story order" | your topics in order, a short list first |
 | "fresh footage" | everything checked for newer official clips now |
+| "sort my library" | the clips whose title only a person understands are read once and get their shelf |
 | "save the video" | a video file (else you export in DaVinci Resolve) |
 | "this video, 0:45-1:20: copy its motion graphics" | a moment of another video as the example |
 | "small pictures beside me" | B-roll in a corner instead of full screen, where you ask for it |

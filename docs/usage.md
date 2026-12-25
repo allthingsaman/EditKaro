@@ -603,6 +603,10 @@ python run.py library --tree             # EK-023: a copy of the library first, 
                                          #   per branch, what has no branch yet, who needs more or better clips
 python run.py library --tree --undo      # EK-023: take the sorting off again (--again: ask about every title once more)
 python run.py library --put <source or title> "<title (year), franchise or type>"   # EK-023: put it right by hand: that always wins
+python run.py library --sort-titles         # EK-031: the clips no code could sort, in packets for Claude's helpers (--dry: how many)
+python run.py library --sort-titles --take  # EK-031: check the helpers' answers and put the sure ones on their shelves (--dry: only show;
+                                            #   --from <folder>: answers that lie in another folder)
+python run.py library --sort-titles --undo  # EK-031: take all of that off again
 python run.py library --fresh            # EK-024: which titles were checked for newer official footage, when, and the next date
 python run.py library --fresh "Ramayan (1987)"   # EK-024: check one title now and list what is new (fetches nothing)
 python run.py library --clearer --dry    # EK-024: moments you have only from an unofficial video that an official video of the
@@ -690,10 +694,21 @@ folders: no file moves, and a crossover film sits in both its franchises.
 - **What it is not sure of stays "not sorted yet".** It is listed, and still looked at for every place, so nothing hides. Put one
   right by hand: `python run.py library --put yt:abc123 "Ramayan (1987)"`, or a whole title: `--put "Lanka Fighters (2023)"
   games`. Two franchises: `"A franchise + B franchise"`. `none`: it belongs to nothing. `auto`: forget what you put.
+- **Titles that only a person understands (EK-031).** "Hanuman burns Lanka, the last episode" names no title, so code leaves it. Say
+  "sort my library": `library --sort-titles` writes such clips in packets of about 150 (the title, the channel, who was seen, what
+  happens), one helper reads each packet, and `--take` checks the answers:
+  - a title that is new to the library must be known to TMDB or Wikidata, by its name and year; a title nobody knows, two films of one name,
+    or a "not sure" stays unsorted. Works without a TMDB key too, then slowly (Wikidata wants about a second for each question);
+  - what you put by hand is never changed. A service that is down: the clip waits, and the next `--take` asks again;
+  - **fan dubs** (fans' own voices over a scene; an official Hindi version is none) and **reactions** become the last choice, like a clip
+    filmed in a cinema: `library --low` lists them, `--not-low <clip>` takes one back;
+  - a copy of the library first (`before-titles-...`), everything counted before and after, `--sort-titles --undo` brings it all back.
+  Each clip is read once, ever. At the end of a video `final` says when 30 or more new clips wait.
+- **Pictures from TMDB** go by the film's number in their name, not by their words: "Ramayan (poster)" may be another film of that name.
 - **Thin branches,** at the end of the tree: the people and characters of your videos with no clip, only low-quality ones, no
   official one, or only clips you used in your last 3 videos. A list, nothing is searched.
 - **Your own franchise names:** `data/franchises.txt`, one line each (`Marvel Cinematic Universe = MCU`).
-- **The way back:** `--tree --undo`, or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
+- **The way back:** `--tree --undo` (what the helpers read goes too), or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
   `~/.cache/editkaro/library-backups/` (`before-tree-...`; the first one is never deleted).
 
 **Newer and clearer footage (EK-024).** The library keeps what it knows, so without this it would show the same old clips when a

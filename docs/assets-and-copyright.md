@@ -155,7 +155,7 @@ https://developer.themoviedb.org/docs/faq
   use downloads it again.
 - **Which franchise a title belongs to (EK-023, checked 2026-12-25).** For `library --tree` EditKaro asks TMDB for a film or show
   by its title and year: its type, its film series, the shared film world and "anime" keywords, its actors. Only titles are
-  sent, never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
+  sent (also the ones a helper read out of your clips' titles, EK-031), never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
 
 - **A title's official videos (EK-024, checked 2026-12-25).** In the same way EditKaro asks TMDB for the list of a title's videos. It
   gets names, dates and links to YouTube, never the videos. What the library remembers of a check is replaced by the next one, and forgotten after 6 months.

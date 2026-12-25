@@ -1,5 +1,6 @@
-"""EK-023: the library sorted like a tree (type, franchise, title, character). All made up: two Ramayan series, an anime, a game
-and a crossover; TMDB and Wikidata are stand-ins; your own library is never opened."""
+"""EK-023: the library sorted like a tree (type, franchise, title, character), and EK-031: the titles code could not sort, read by a
+helper. All made up: two Ramayan series, an anime, a game and a crossover; TMDB and Wikidata are stand-ins; your own library is
+never opened."""
 import datetime
 import hashlib
 import json
@@ -13,7 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import library, libraryfirst as lfirst, librarytree as lt, research  # noqa: E402
+from editkaro import library, libraryfirst as lfirst, librarytree as lt, lowquality, research, sorttitles as st  # noqa: E402
 from tests import test_library as tl  # noqa: E402
 
 KEY = 'made-up'
@@ -62,6 +63,7 @@ class Services:
                 'keywords': {'keywords' if kind == 'movie' else 'results': words}, 'external_ids': {'wikidata_id': f'Q{i}'},
                 'belongs_to_collection': {'name': x['collection']} if x.get('collection') else None,
                 **({'last_air_date': f"{x['last']}-01-01"} if x.get('last') else {}),
+                **({'release_date': f'{year}-01-01'} if kind == 'movie' else {}),
                 'credits': {'cast': [{'name': n, 'character': c} for n, c in x.get('cast') or []]}}
 
     def wikidata(self, p):
@@ -69,12 +71,16 @@ class Services:
             return {'search': [{'id': q, 'label': e['label'], 'description': e['description']} for q, e in ENTITIES.items()
                                if p['search'].lower() in e['label'].lower()]}
 
+        if p['action'] == 'query':                    # (by TMDB's number: haswbstatement:P4947=77)
+            return {'query': {'search': [{'title': q} for q, e in ENTITIES.items() if p['srsearch'].endswith('=' + e.get('tmdb', '?'))]}}
+
         def claim(v):
             return {'mainsnak': {'datavalue': {'value': v}}}
         out = {}
         for q in p['ids'].split('|'):
             e = ENTITIES.get(q) or {}
-            out[q] = {'labels': {'en': {'value': e.get('label', '')}} if e else {}, 'claims': {
+            out[q] = {'labels': {'mul' if e.get('mul') else 'en': {'value': e.get('label', '')}} if e else {}, 'descriptions': {
+                'en': {'value': e.get('description', '')}} if e else {}, 'claims': {
                 **({'P577': [claim({'time': f"+{e['year']}-01-01T00:00:00Z"})]} if e.get('year') else {}),
                 **{k: [claim({'id': x}) for x in e[k]] for k in ('P179', 'P8345') if e.get(k)}}}
         return {'entities': out}
@@ -560,6 +566,261 @@ class AnOlderLibrary(TreeBase):
         con.close()
         self.assertEqual(version, 9)
         self.assertNotIn('by', cols)
+
+
+class TitlesReadByAHelper(TreeBase):
+    """EK-031: the clips code could not sort: packets, answers checked, shelves, the last choice, undone."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.root / 'library-sort'
+        p = mock.patch.object(st, 'folder', lambda: self.d)
+        p.start()
+        self.addCleanup(p.stop)
+        self.sorted_()
+        self.source('yt:lastfight', 'the last fight, episode 78', [(0.0, 5.0, 'Ram, no one', 'Ram draws his bow at the ten-headed king', 'action', 'wide')])
+        self.source('yt:dub', 'Hanuman but we did the voices', [])
+        self.source('yt:react', 'Grandma sees the bow break for the first time', [])
+        self.source('yt:interview', 'Dara Singh at the wrestling hall', [])
+        self.source('yt:pack', 'Bhim scenes for edits', [])
+        self.source('yt:reactsorted', 'Our reaction to Ramayan (1987)', [])
+        library.remember('giphy:a1', {'source': 'giphy', 'title': 'GIF on GIPHY: bow GIF by Somebody (by Somebody)', 'author': 'Somebody'})
+        library.remember('tmdb:8:poster:x.jpg', {'source': 'tmdb', 'title': 'Race to Lanka (poster)'})
+        self.say(lt.sort)
+        self.unsorted = {'yt:nolabel', 'yt:lastfight', 'yt:dub', 'yt:react', 'yt:interview', 'yt:pack', 'giphy:a1'}
+
+    def numbers(self):
+        """The packets made -> {source: its number}."""
+        self.assertEqual(self.say(st.packets)[0], 1)
+        return {v: int(k) for k, v in json.loads((self.d / 'packets.json').read_text(encoding='utf-8'))['items'].items()}
+
+    def answer(self, shelves=(), none=(), not_sure=None, kinds=None, who=None):
+        """An answer by source ids; what it does not name is not sure."""
+        n = self.numbers()
+        named = {a for *_x, ids in shelves for a in ids} | set(none)
+        x = {'version': 1, 'none': [n[a] for a in none], 'kinds': {k: [n[a] for a in v] for k, v in (kinds or {}).items()},
+             'not_sure': [i for a, i in n.items() if a not in named and a != 'yt:reactsorted'] if not_sure is None else not_sure,
+             'shelves': [{'title': t, 'year': y, 'type': ty, 'franchise': f, 'clips': [n[a] for a in ids]} for t, y, ty, f, ids in shelves],
+             'who': {str(n[a]): v for a, v in (who or {}).items()}}
+        (self.d / 'packet-01.json').write_text(json.dumps(x), encoding='utf-8')
+        return n
+
+    GOOD = {'shelves': [('Ramayan', 1987, 'movies', 'Ramayan World', ['yt:lastfight', 'yt:dub', 'yt:react']), (None, None, 'movies', 'RWU', ['yt:nolabel'])],
+            'none': ['yt:interview'], 'kinds': {'fan dub': ['yt:dub'], 'reaction': ['yt:react', 'yt:reactsorted'], 'scene pack': ['yt:pack']},
+            'who': {'yt:lastfight': ['Ravan (Arvind Trivedi)']}}
+
+    def test_a_packet_holds_what_nobody_could_sort_and_what_is_known_of_it(self):
+        n = self.numbers()
+        self.assertEqual(set(n), self.unsorted | {'yt:reactsorted'})                   # (a TMDB picture is sorted by its number)
+        text = (self.d / 'packet-01.txt').read_text(encoding='utf-8')
+        self.assertIn(f"{n['yt:lastfight']} | YouTube | the last fight, episode 78 | who: Ram | what: Ram draws his bow", text)
+        self.assertIn(f"{n['giphy:a1']} | GIF | bow GIF by Somebody", text)
+        for words in ('Ramayan (1987)', 'Ramayan World', 'Arjun', 'WRITE ', 'ON A SHELF ALREADY'):
+            self.assertIn(words, text)
+        self.assertLess(text.index('the last fight'), text.index('ON A SHELF ALREADY'))
+        self.assertLess(text.index('ON A SHELF ALREADY'), text.index('Our reaction to Ramayan'))
+        self.assertEqual(self.branch('tmdb:8:poster:x.jpg')[0], ['Race to Lanka (2021)'])
+
+    def test_a_tmdb_picture_is_of_the_film_with_its_number_not_of_its_words(self):
+        library.remember('tmdb:4:poster:y.jpg', {'source': 'tmdb', 'title': 'Mahabharat (poster)'})        # number 4 is another film
+        library.remember('tmdb:6:poster:z.jpg', {'source': 'tmdb', 'title': 'Twin Name (poster)'})
+        self.say(lt.sort)
+        self.assertEqual(self.branch('tmdb:4:poster:y.jpg')[0], ['Lanka and Kurukshetra (2025)'])
+        self.assertEqual(self.branch('tmdb:6:poster:z.jpg')[0], ['Twin Name (2001)'])
+        self.web.down = {'tmdb'}                                                       # no key: Wikidata keeps the number too
+        with mock.patch.dict(ENTITIES, {'Q77': {'label': 'Setu', 'mul': True, 'description': '1999 film', 'year': '1999', 'tmdb': '77'}}):
+            library.remember('tmdb:77:poster:s.jpg', {'source': 'tmdb', 'title': 'Setu Bandhan (poster)'})
+            self.say(lt.sort)
+        self.assertEqual(self.branch('tmdb:77:poster:s.jpg')[0], ['Setu (1999)'])
+
+    def test_a_title_that_came_in_this_way_never_moves_other_clips(self):
+        """"Setu" is a plain word: another clip called so stays where it is, unless its year stands there or a plan names the film."""
+        self.source('yt:bridge', 'Setu | Official Clip', [])
+        self.source('yt:bridge99', 'Setu (1999) | Official Clip', [])
+        with mock.patch('tests.test_librarytree.FILMS', FILMS + [('movie', 77, 'Setu', 1999, {'cast': []})]):
+            library.remember('tmdb:77:poster:s.jpg', {'source': 'tmdb', 'title': 'Setu (poster)'})
+            self.say(lt.sort)
+            self.assertEqual(self.branch('tmdb:77:poster:s.jpg')[0], ['Setu (1999)'])
+            self.assertIsNone(self.branch('yt:bridge'))
+            self.assertEqual(self.branch('yt:bridge99')[0], ['Setu (1999)'])
+            self.plan(*self.ALL, tl._item('P9', 9, 'vibe', who='Hanuman', what='Hanuman builds a bridge', film=('Setu', 1999)))
+            lfirst.record_subjects(self.pdir)
+        self.assertEqual(self.branch('yt:bridge')[0], ['Setu (1999)'])
+
+    def test_a_plan_s_title_without_a_year_keeps_its_clips(self):
+        """A plan says only "Race" (all of its films); then "Race (2008)" comes in by a reading: the clips of "Race" stay."""
+        self.plan(*self.ALL, tl._item('P9', 9, 'vibe', who='Arjun', what='Arjun smiling', film=('Race', None)))
+        lfirst.record_subjects(self.pdir)
+        self.source('yt:chariot', 'The chariot | Race | Official Clip', [])
+        self.say(lt.sort)
+        self.assertEqual(self.branch('yt:chariot')[0], ['Race'])
+        with mock.patch('tests.test_librarytree.FILMS', FILMS + [('movie', 9, 'Race', 2008, {'collection': 'Race Collection', 'cast': []})]):
+            self.answer([('Race', 2008, 'movies', None, ['yt:lastfight'])])
+            self.say(st.take)
+        self.assertEqual(self.branch('yt:lastfight')[0], ['Race (2008)'])
+        self.assertEqual(self.branch('yt:chariot')[0], ['Race'])
+
+    def test_sure_answers_go_on_their_shelves_and_unsure_ones_stay(self):
+        self.answer(**self.GOOD)
+        skip = ('subjects', 'subject_links', 'source_subjects', 'meta', 'title_reads', 'sources')
+        was, titles = self.everything(*skip), self.rows('SELECT id, title, official, data FROM sources')
+        (r, whole), text = self.say(st.take)
+        self.assertTrue(whole)
+        self.assertIn('nothing lost', text)
+        self.assertEqual(self.branch('yt:lastfight'), (['Ramayan (1987)'], ['Ramayan World'], ['Movies and shows']))
+        self.assertEqual(self.branch('yt:nolabel')[:2], ([], ['Ramayan World']))
+        self.assertIsNone(self.branch('yt:pack'))                                     # not sure: not sorted, and always looked at
+        self.assertIsNone(self.branch('yt:interview'))
+        self.assertEqual(self.rows("SELECT subject, by FROM source_subjects WHERE source = 'yt:interview'"), [(lt.NONE, 'read')])
+        self.assertEqual((self.everything(*skip), self.rows('SELECT id, title, official, data FROM sources')), (was, titles))
+        self.assertTrue(list((library.db_path().parent / 'library-backups').glob('before-titles-*.db')))
+        self.assertTrue(list(self.d.glob('taken-*/packet-01.json')))
+        _s, text = self.say(lt.sort)
+        for words in ('Of no film, anime or game', 'the last choice', '1 fan dub(s)'):
+            self.assertIn(words, text)
+
+    def test_fan_dubs_and_reactions_are_the_last_choice_and_a_mark_by_hand_stays(self):
+        self.say(lowquality.mark, 'yt:react', low=False)
+        self.answer(**self.GOOD)
+        self.say(st.take)
+        with library.connect() as con:
+            low = lowquality.grades(con)
+        self.assertIn('yt:dub', low)
+        self.assertIn('yt:reactsorted', low)                                          # (on its shelf already: only its kind was read)
+        self.assertNotIn('yt:react', low)                                             # he said it is not low
+        self.assertNotIn('yt:pack', low)
+        self.assertTrue(self.snap().is_low('yt:dub'))
+
+    def test_who_was_read_finds_the_video_by_that_name(self):
+        self.answer(**self.GOOD)
+        self.say(st.take)
+        self.assertIn('Ravan (Arvind Trivedi)', next(v['title'] for v in self.snap().videos if v['id'] == 'yt:lastfight'))
+
+    def test_a_second_time_changes_nothing_and_reads_nothing_again(self):
+        self.answer(**self.GOOD)
+        self.say(st.take)
+        was, asked = self.everything(), len(self.web.asked)
+        _r, text = self.say(st.take, next(self.d.glob('taken-*')))
+        self.assertIn('nothing new', text)
+        self.assertEqual((self.everything(), len(self.web.asked)), (was, asked))
+        self.assertEqual(self.say(st.packets)[0], 0)                                  # each clip once, the unsure ones too
+        self.say(lt.sort)
+        self.assertEqual(self.branch('yt:lastfight')[0], ['Ramayan (1987)'])           # the tree's own sorting leaves them
+        self.source('yt:new', 'the jump, once more', [])
+        self.assertEqual({k for k in self.numbers()}, {'yt:new'})
+
+    def test_a_title_nobody_knows_and_two_films_of_one_name_stay_unsorted(self):
+        self.answer(shelves=[('The Film That Never Was', 1999, 'movies', None, ['yt:lastfight']), ('Twin Name', 2001, 'movies', None, ['yt:pack']),
+                             (None, None, 'movies', 'A Series Nobody Knows', ['yt:react']), ('Lanka Fighters', 2023, 'movies', None, ['yt:dub'])])
+        _r, text = self.say(st.take)
+        for aid in ('yt:lastfight', 'yt:pack', 'yt:react', 'yt:dub'):                  # (the last: read as a film, known as a game)
+            self.assertIsNone(self.branch(aid), aid)
+        self.assertIn('The Film That Never Was', text)
+        self.assertFalse(self.rows("SELECT 1 FROM subjects WHERE name LIKE '%Never Was%'"))
+        self.assertEqual(self.say(st.packets)[0], 0)
+
+    def test_the_actor_tells_two_films_of_one_name_apart(self):
+        self.answer(shelves=[('Twin Name', 2001, 'movies', None, ['yt:pack'])], who={'yt:pack': ['Bhim (Dara Singh)']})
+        self.say(st.take)
+        self.assertEqual(self.branch('yt:pack')[0], ['Twin Name (2001)'])
+
+    def test_a_new_title_and_a_game_get_their_shelf(self):
+        self.answer(shelves=[('Vanara Saga', 2024, 'anime', None, ['yt:pack']), (None, None, 'games', None, ['yt:react'])])
+        self.say(st.take)
+        self.assertEqual(self.branch('yt:pack'), (['Vanara Saga (2024)'], ['Ramayan World'], ['Anime']))
+        self.assertEqual(self.branch('yt:react'), ([], [], ['Games']))
+
+    def test_without_an_answer_from_the_services_the_clip_waits_and_is_not_read_twice(self):
+        self.answer(shelves=[('Setu', 1999, 'movies', 'Ramayan World', ['yt:pack'])])
+        self.web.down = {'tmdb', 'wikidata'}
+        _r, text = self.say(st.take)
+        self.assertIn('wait', text)
+        self.assertIsNone(self.branch('yt:pack'))
+        self.assertEqual(self.say(st.packets)[0], 0)
+        self.web.down = set()
+        with mock.patch('tests.test_librarytree.FILMS', FILMS + [('movie', 77, 'Setu', 1999, {'cast': []})]):
+            self.say(st.take)
+        self.assertEqual(self.branch('yt:pack')[:2], (['Setu (1999)'], ['Ramayan World']))     # its franchise: from the reading
+
+    def test_undo_brings_everything_back(self):
+        was = self.everything('meta')
+        self.answer(shelves=[*self.GOOD['shelves'], ('Vanara Saga', 2024, 'anime', None, ['yt:pack'])], kinds=self.GOOD['kinds'])
+        self.say(st.take)
+        self.assertNotEqual(self.everything('meta', 'title_reads'), was)
+        n, text = self.say(st.undo)
+        self.assertEqual(n, 8)
+        self.assertEqual(self.everything('meta', 'title_reads'), {k: v for k, v in was.items() if k != 'title_reads'})
+        self.assertIn('--from', text)
+        self.say(st.take, next(self.d.glob('taken-*')))                                # the answers are still good
+        self.assertEqual(self.branch('yt:lastfight')[0], ['Ramayan (1987)'])
+        self.say(lt.undo)                                                              # the whole tree off: the reading too
+        self.assertEqual(self.rows('SELECT * FROM source_subjects'), [])
+        self.assertEqual(self.rows('SELECT id FROM sources WHERE low IS NOT NULL'), [])
+
+    def test_what_he_put_by_hand_always_wins(self):
+        self.answer(**self.GOOD)
+        self.say(lt.put, 'yt:lastfight', 'games')
+        self.say(st.take)
+        self.assertEqual(self.branch('yt:lastfight'), ([], [], ['Games']))
+        self.say(lt.put, 'yt:nolabel', 'Ramayan (2026)')                               # over what was read
+        self.assertEqual(self.branch('yt:nolabel')[0], ['Ramayan (2026)'])
+        self.say(st.undo)
+        self.assertEqual(self.branch('yt:nolabel')[0], ['Ramayan (2026)'])
+        self.say(lt.put, 'yt:interview', 'games')
+        self.say(lt.put, 'yt:interview', 'auto')
+        self.assertIn('yt:interview', self.numbers())                                  # (forgotten: it may be read again)
+
+    def test_a_wrong_answer_file_is_not_taken_and_says_why(self):
+        n = self.answer(not_sure=[99])
+        (r, whole), text = self.say(st.take)
+        self.assertEqual((r, whole), (None, False))
+        for words in ('NOT TAKEN', '99 not in this packet', 'have no answer'):
+            self.assertIn(words, text)
+        for bad, words in (({'shelves': [{'title': 'Ramayan', 'type': 'movies', 'clips': [1]}]}, 'needs its year'),
+                           ({'shelves': [{'title': 'Ramayan', 'year': 1987, 'clips': [1]}]}, '"type"'),
+                           ({'none': ['1-x']}, 'no number'), ({'none': [1], 'not_sure': [1]}, 'under "none" and "not_sure"'),
+                           ({'kinds': {'vlog': [1]}}, 'is no kind')):
+            (self.d / 'packet-01.json').write_text(json.dumps(bad), encoding='utf-8')
+            self.assertIn(words, self.say(st.take)[1])
+        (self.d / 'packet-01.json').write_text('{"version": 1,', encoding='utf-8')
+        self.assertIn('not readable', self.say(st.take)[1])
+        self.assertEqual(self.rows("SELECT 1 FROM source_subjects WHERE by = 'read'"), [])
+        self.assertTrue((self.d / 'packet-01.txt').exists())
+        self.assertEqual(len(n), len(self.unsorted) + 1)
+
+    def test_anything_else_that_changes_puts_everything_back(self):
+        write = st.Reading.write
+        for harm in ("DELETE FROM moments WHERE source = 'yt:leap'", "UPDATE sources SET title = 'x' WHERE id = 'yt:leap'",
+                     "UPDATE sources SET low = '{\"low\": true, \"by\": \"you\"}' WHERE id = 'yt:leap'", "DELETE FROM subject_links WHERE by = 'plan'"):
+            self.answer(**self.GOOD)
+            was = self.everything('meta')
+
+            def bad(r, con):
+                write(r, con)
+                con.execute(harm)
+            with mock.patch.object(st.Reading, 'write', bad), self.assertRaises(lt.SortError):
+                self.say(st.take)
+            now = self.everything('meta')
+            self.assertEqual({k: v for k, v in now.items() if v or k in was}, was, harm)
+            (self.d / 'packet-01.json').unlink()
+
+    def test_the_command_and_a_dry_run(self):
+        def run(*argv):
+            with mock.patch('sys.argv', ['library', '--sort-titles', *argv]):
+                return self.say(library.main)[1]
+        self.assertIn('nobody read their titles yet', run('--dry'))
+        self.assertFalse(self.d.exists())
+        self.answer(**self.GOOD)
+        was = self.everything()
+        self.assertIn('nothing was written', run('--take', '--dry'))
+        self.assertEqual(self.everything(), was)
+        self.assertIn('not taken yet', run())                                          # answers wait: no new packets over them
+        self.assertIn('read and sorted', run('--take'))
+        self.assertIn('is taken off again', run('--undo'))
+        self.assertIn('nothing to take off', run('--undo'))
+        (self.d / 'packets.json').unlink(missing_ok=True)
+        with self.assertRaises(SystemExit), mock.patch('sys.argv', ['library', '--sort-titles', '--take']):
+            self.say(library.main)
 
 
 if __name__ == '__main__':
