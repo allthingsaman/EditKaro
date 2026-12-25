@@ -950,6 +950,19 @@ character in the wrong film. Now:
 in the library is another person, or another film's)", and which titles are looked through. **Switch:**
 `"library_low_last": false` (low clips count like any other). The rule about names has no switch: it is a fix.
 
+**Its own branch first (EK-023, `editkaro/librarytree.py`).** After `python run.py library --tree` every source whose title is
+sure has a label: a title, its franchise(s), its type. For a place that names a title, `rank` takes the moments of that title and
+the ones not sorted yet; when none of the sorted ones is good, those of the same franchise join; then everything.
+- **Sure only.** A title is named whole, not as the start of a longer one ("Ramayan 2"), and a name that is also a plain word or a
+  character's needs its year, a place of its own between bars, or somebody of that film beside it. The film kept with a source is
+  not used: it is the film of the video it was searched for.
+- **Another version is never offered** to a place that names a title: the game's clip for the film, the same character played by
+  another actor. A moment that names the place's own actor always may be.
+- **The label decides what film a clip is from** where there is one, before the words of its title.
+- **Off:** `"library_tree": false`, or a library that was never sorted: the same moments in the same order as before.
+- Measured on a copy of a real library (2,208 sources, 142 places of a real plan): the same 50 places covered, none lost; the clip
+  that was used in the end is among the 3 offered 45 times of 110 (44 before), the very seconds 27 times (25 before).
+
 **Everything known about a source is kept**, used or not (`about`: what it is, its vibe, who is in it, its quality;
 `looked`: what was seen and not picked, and why). The judge may write both in its answer (`"about"`, `"looked"`); when it
 picked nothing for a place its reason is kept on the library candidates it saw. A later video shows them to the judge on
