@@ -67,6 +67,7 @@ TITLES_SHOWN = 3         # EK-018: the library's own videos named for a place by
 TITLE_NOISE = {'official', 'trailer', 'teaser', 'movie', 'full', 'best', 'edit', 'pack', 'scenes', 'moments', 'clips', 'hindi',
                'season', 'episode', 'part', 'marvel', 'studios', 'theaters', 'shows', 'walks', 'looks', 'face', 'facing', 'behind'}
 TITLE_KINDS = {'trailer', 'teaser', 'official', 'season', 'episode', 'finale'}   # ... these count in the place's own film ("the trailer")
+NAMES_KEPT = 1_000_000    # EK-023: a name is compared with each different "who" text once for the whole edit (2,802 texts, 150 names)
 _words_cache = {}
 
 
@@ -84,7 +85,7 @@ def _today():
     return datetime.date.today().isoformat()
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _whole(who, name):
     """`who` names this person whole: the name's words in order, or all of them in one part of it ("Devi Sita" for
     "Sita Devi")."""
@@ -101,7 +102,7 @@ def _people(who):
     return [p for part in WHO_SPLIT.split(who or '') for p in re.split(r'[()\[\]]', part) if p.strip()]
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _shares_a_name(who, name):
     """One telling word of the name is in `who` (a first name, a surname; not a colour or a title), and it is not part of
     somebody else's name: the word beside it is no other name ("Ram Kumar" shares "Ram" with "Ram Gopal" and is not him)."""
@@ -109,6 +110,9 @@ def _shares_a_name(who, name):
     if any(w in WEAK_NAME_WORDS for w in words):       # "Mighty Thor" is not "Thor", "Black Widow" is not a black top:
         return False                                   # a name with a colour or a title in it must match whole
     telling = {w for w in words if len(w) >= 4}
+    text = _norm(who)
+    if not any(w in text for w in telling):            # (most texts: a quick no)
+        return False
 
     def another_name(tok):
         w = (_norm(tok).split() or [''])[0]
@@ -133,7 +137,7 @@ def names_moment(who, name, title='', films=()):
     return _shares_a_name(who, name) and (_titled(title, name) or any(_titled(title, f) for f in films if f))
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _titled(title, name, year=None):
     """A source's title names this film or person (assets.names_it, remembered: the same titles are asked for every place)."""
     from .assets import names_it
@@ -152,7 +156,7 @@ def in_its_film(item, title):
     return bool(film) and _titled(title, film, year)
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _shares_word(who, name):
     """Loosely the same name (one telling word in common): how a moment was matched before EK-018, for the dry run's words."""
     have = set(_norm(who).split())
@@ -457,7 +461,7 @@ class Snapshot:
         self.moments, self.sources, self.recent, self.used = [], {}, [], {}
         self.subjects, self.links, self.fts = {}, [], False
         self._ranks, self._mvec, self._sims = {}, {}, {}
-        self._them, self._roles, self.others = {}, {}, {}
+        self._them, self._theirs, self._roles, self.others = {}, {}, {}, {}
         from . import lowquality
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
         with library.connect() as con:
@@ -565,9 +569,7 @@ class Snapshot:
         if key in self._sims or not self._mvec:
             return self._sims.get(key, {})
         from . import meaning
-        them = self._asks(item, names, films)
-        named = [m['id'] for m in self.moments if m['id'] in self._mvec and m['s']['who']
-                 and them(m['s']['who'], self.sources[m['source']]['title'])]
+        named = [m['id'] for m in self._of_them(item, names, films)[0] if m['id'] in self._mvec]
         text = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])).strip()
         q = meaning.embed([text], 'query') if named and text else None
         self._sims[key] = {mid: float(self._mvec[mid] @ q[0]) for mid in named} if q is not None else {}
@@ -691,11 +693,30 @@ class Snapshot:
             def ask(who, title):
                 k = (who, title)
                 if k not in memo:
-                    memo[k] = any(names_moment(who, x, title, films) for x in mine) or \
-                        any(_whole(who, x) for x in others) and in_its_film(item, title)
+                    if who not in memo:               # (the same who text comes in many videos: its names compared once)
+                        memo[who] = (any(_whole(who, x) for x in mine), [x for x in mine if _shares_a_name(who, x)],
+                                     any(_whole(who, x) for x in others))
+                    whole, shared, other = memo[who]
+                    memo[k] = bool(who) and (whole or any(names_moment(who, x, title, films) for x in shared) or
+                                             other and in_its_film(item, title))
                 return memo[k]
             self._them[key] = ask
         return self._them[key]
+
+    def _of_them(self, item, names, films=()):
+        """(the library's moments that show this place's person, the first who-text that only shares a word of the name):
+        looked through once for every person and film a plan asks for (EK-023), not once for every place."""
+        ask = self._asks(item, names, films)
+        if ask not in self._theirs:
+            mine, other = [], None
+            for m in self.moments:
+                who = m['s']['who']
+                if who and ask(who, self.sources[m['source']]['title']):
+                    mine.append(m)
+                elif who and other is None and any(_shares_word(who, x) for x in names if x):
+                    other = who
+            self._theirs[ask] = (mine, other)
+        return self._theirs[ask]
 
     def sure_of(self, item, s, title, films=()):
         """EK-018: enough to cover a place without looking further: the person's full name (on screen or in the title), or
@@ -822,8 +843,7 @@ class Snapshot:
             pts += max(0.0, WORDS_UP - 0.1 * pos)
             notes.append('words match')
         title = self.sources[aid]['title']
-        from .assets import names_it
-        if any(names_it(title, f) for f in films if f):
+        if any(_titled(title, f) for f in films if f):
             pts += LINKED_UP
         used, down = self.history(aid)
         if used:
@@ -850,20 +870,17 @@ class Snapshot:
         ('low': why) comes after all the others, one of them past the first n; a moment that shares a name and is somebody
         else's is left out (its words in self.others, for the dry run)."""
         from . import research
-        from .assets import names_it
         taken = taken if taken is not None else set()
         out, gone = [], []
         other_actors, my_actors = rivals
         film = str((item.get('subject') or {}).get('title') or '')
-        sims, them = self.meanings_for(item, names, films), self._asks(item, names, films)
-        for m in self.moments:
+        sims, (theirs, other) = self.meanings_for(item, names, films), self._of_them(item, names, films)
+        if other:
+            self.others.setdefault(item.get('id'), other)
+        for m in theirs:
             aid, s = m['source'], m['s']
             title = self.sources[aid]['title']
-            if not s['who'] or not them(s['who'], title):
-                if s['who'] and item.get('id') not in self.others and any(_shares_word(s['who'], x) for x in names if x):
-                    self.others[item.get('id')] = s['who']
-                continue
-            if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
+            if any(_titled(title, r) for r in other_actors) and not any(_titled(title, x) for x in my_actors):
                 continue                                  # another actress's Jean Grey: not this place's
             fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, playful)
             alone = fit is None and self.by_meaning_alone(item, names, aid, s, title, films)
@@ -882,7 +899,7 @@ class Snapshot:
                                  if x)
             out.append({'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
                         'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
-                        'film_ok': not film or bool(names_it(title, film)), 'meaning': sims.get(m['id']),
+                        'film_ok': not film or _titled(title, film), 'meaning': sims.get(m['id']),
                         'meaning_only': alone, 'sure': self.sure_of(item, s, title, films), 'low': self.is_low(aid)})
         out.sort(key=lambda x: -x['total'])
         if sims:
