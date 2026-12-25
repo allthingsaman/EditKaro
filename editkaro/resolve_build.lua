@@ -371,6 +371,7 @@ build = function(res, plan)
     return ok and done and ok2 and dur == c.frames
   end
   local end_fix, failed, zoomed, links, leveled, to_level, long = nil, {}, 0, {}, 0, 0, {}
+  local to_switch, switched = 0, 0
   for _, c in ipairs(clips) do if c.volume then to_level = to_level + 1 end end
   for _, c in ipairs(clips) do
     local mpi = items[c.path]
@@ -404,6 +405,14 @@ build = function(res, plan)
         got = with_linked(got)
         for _, it in ipairs(got) do                       -- picture and sound come back; the zoom sticks to the picture
           if c.transform and it:SetProperties(c.transform) then zoomed = zoomed + 1 end
+          if c.crop then                                  -- EK-029: two people side by side: each picture's sides cut off
+            pcall(function() return it:SetProperties(c.crop) end)
+          end
+          if c.off then                                   -- EK-029: the camera not chosen: on its track, switched off
+            to_switch = to_switch + 1
+            local ok, done = pcall(function() return it:SetClipEnabled(false) end)
+            if ok and done then switched = switched + 1 end
+          end
           if c.color then it:SetClipColor(c.color) end
           if c.volume then                                -- 1.1.0: a take evened out with the next (the sound's volume)
             local ok, done = pcall(function() return it:SetProperties({AudioVolume = c.volume}) end)
@@ -430,6 +439,14 @@ build = function(res, plan)
   if n_links > 0 then
     say(string.format("the voice track plays the cleaned voice: %d of %d clips linked to their picture%s", linked,
                       n_links, linked < n_links and " (select a picture and its voice, right-click > Link Clips)" or ""))
+  end
+  for _, n in ipairs(plan.audio_off or {}) do             -- EK-029: the second recording's own sound: there, not heard
+    pcall(function() return timeline:SetTrackEnable("audio", n, false) end)
+  end
+  if to_switch > 0 then
+    say(string.format("two recordings: %d clip(s) of the view that is not shown are switched off (select one and press D "
+                      .. "to show it)%s", to_switch, switched >= to_switch and "" or
+                      ": this Resolve could not switch all of them off from a script, press D on them yourself"))
   end
   if to_level > 0 then
     say(string.format("the voice evened out on %d clip(s) where one take is much louder than the next%s", to_level,

@@ -49,6 +49,32 @@
     takes 2 to 3 % longer. A copy made before stays as it is. The way back: settings `"blur_keep_wrist": false`.
   - **A picture from TMDB goes by the film's number,** not by its words: "Ramayan (poster)" may be a poster of another film of that name.
   - **Fixed on the way:** a page on which Wikidata says "too many questions" was read as "nobody knows this title".
+- **Two recordings at once, phase 1: together in time** (EK-029). "These two belong together: `<camera>`, `<screen>`" (or two cameras):
+  `python run.py pair "<camera>" "<screen>"`.
+  - **Lined up by their sound,** over the whole length, then checked sample by sample at the start, in the middle and at the end: all three
+    within one picture. A clock that runs a little fast or slow is measured and put right at every cut, so nothing drifts.
+  - **It never guesses.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro says which
+    it is and asks for one moment that is in both (`--same "0:42=0:12"`).
+  - **One cut for both:** a sentence that goes is cut out of both at the same moment.
+  - **The clearer sound of the two** is heard; with a microphone for each person, everyone from their own one (`--sound` changes it).
+  - **In Resolve** the second recording is on V2 right above your camera, switched off, its sound on A2, switched off.
+  - The way back: one file is edited as before; `pair <project> --alone` forgets the second one.
+- **Two recordings at once, phase 2: a tutorial** (EK-029).
+  - **Your screen while you work on it** or point at it (Hindi, Hinglish and English words, `data/look_words.txt`), with you small in a free
+    corner that stays the same; your face large in the opening, for a joke, an opinion, the goodbye, and while nothing happens on the screen. A
+    view stays at least about 3 seconds.
+  - **The screen closer where you work,** 125 to 160 %, slowly in and out, never under you in the corner.
+  - **Nothing private is readable:** e-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are blurred by
+    themselves, in the saved video and in Resolve, and listed on the storyboard: "leave E2 visible" when it is fine.
+  - Every change of view is a beat with its reason; "Beat 4: show my face" changes it (`python run.py views`), and it stays through a new cut.
+  - The way back: settings `"auto_views": false`: lined up, you choose the views in Resolve.
+- **Two recordings at once, phase 3: a podcast** (EK-029).
+  - **Whoever talks is seen,** a quarter of a second after the voice. With a microphone each that is easy. With one for both, a small model
+    (26 MB, free also for videos that earn money) tells the two voices apart, and who moves along with each voice says whose it is. "Haan", "right" and turns under about a second change nothing.
+  - **Both side by side** in the first and last seconds, when both laugh or talk at once, and in quick back and forth; the listener for about
+    2 seconds when their face says a lot. "Beat 9: show the guest" changes it.
+  - **When it isn't clear whose voice is whose** it doesn't guess: both stay side by side and one question comes, "who talks at 0:12?"
+    (`views --talks "0:12=Ram"`), with a picture of both. One answer settles the whole talk.
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes

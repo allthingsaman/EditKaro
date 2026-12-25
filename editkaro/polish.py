@@ -356,6 +356,9 @@ def make_input(pdir, quiet=False):
         out.insert(-1, row)
     for row in gameviews.polish_lines(pdir, timeline) if gameviews.on(timeline) else []:      # EK-028
         out.insert(-1, row)
+    from .twoviews import polish_lines                  # EK-029
+    for row in polish_lines(timeline):
+        out.insert(-1, row)
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
         extra = [f'{p} {fmt_ts(x)} {w[:50]}' for x, y, p, w in v2 if a - 0.2 <= x < b + 0.2]
@@ -395,7 +398,8 @@ def change_times(timeline, plan=None):
             if z.get('kind') == 'punch':
                 out += [sec(z['f0']), sec(z['f1'])]
         out += [float(x['t']) for x in timeline.get('transitions') or []]
-        return sorted(out)
+        from .twoviews import changes                   # EK-029: another view, the screen closer
+        return sorted(out + changes(timeline))
     for z in plan.get('zooms') or []:
         if z.get('at'):
             t0 = z['at']['t']
@@ -886,6 +890,8 @@ def covered_fn(timeline):
     fps = rate(timeline['fps'])
     spans = [(float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
              for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full']
+    from .twoviews import hides_you                      # EK-029: where the other recording is seen
+    spans += [(float(Fraction(a) / fps), float(Fraction(b) / fps)) for a, b in hides_you(timeline)]
 
     def covered(t0, t1):
         if t1 <= t0:
@@ -1512,6 +1518,8 @@ def build(pdir, quiet=False):
         timeline['media'][mid] = {'path': str(path), 'kind': kind, 'polish': True, 'edit_copy': None, **more}
 
     gaming = gameviews.on(timeline)
+    from . import twoviews                              # EK-029: the views once more, with the reader's marks
+    twoviews.again(pdir, timeline)
     centres = gameviews.centres(timeline) if gaming else face_centres(pdir, timeline)
     v2s = sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f'])
     # 0. side pictures (a box beside your face): first, so a punch-in beside one is not taken for hidden
@@ -1601,6 +1609,7 @@ def build(pdir, quiet=False):
         piece = next((p for p in timeline['tracks']['V1'] if p['rec_f'] <= frame(t0) < p['rec_f'] + p['len_f']), None)
         face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
         side = 'right' if face and face[0] < 0.42 and face[1] > 0.55 else 'left'
+        side = twoviews.side_of_text(timeline, frame(t0), side)
         png = pol / 'overlays' / f"{it.get('id') or f'T{k + 1:02d}'}.png"
         text_png(png, it['text'].strip(), W, H, side, it.get('kind', 'other'))
         mid = f"txt-{png.stem}"

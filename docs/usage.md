@@ -156,6 +156,81 @@ V5, the blurred game on V2. Settings `"gaming_face_moves": "large"`: only the bi
 In cut.json Claude can answer for each stretch: `"game": {"Q3": "keep", "Q4": [812.0, 819.5]}` (only that much goes). Settings: `"gaming"`
 and `"gaming_quiet_s"`. `takes` needs about a quarter of the piece's length to look at the game (59 s for 4 minutes, on the graphics card).
 
+### pair: two recordings at once (EK-029)
+
+```
+python run.py pair "<camera>" "<screen>"                          a tutorial: your camera and your screen
+python run.py pair "<camera 1>" "<camera 2>" --names "Ram, Sita"  a podcast: a camera for each person
+python run.py pair <project>                                      how the two are lined up
+python run.py pair <project> --same "0:42=0:12"                   one moment that is in both, when EditKaro can't find it
+python run.py pair <project> --sound second                       whose sound the video plays: first, second or both
+python run.py pair <project> --alone                              forget the second recording
+```
+
+You say: **"These two belong together: `<camera>`, `<screen>`"**. Give the camera first (when you give the screen first, EditKaro
+sees it and turns them round).
+
+**How they are lined up.** Both recordings heard the same voice. EditKaro looks for pieces of the second one's sound in the first one,
+over the whole length, and checks the result at the start, in the middle and at the end: all three must be within one picture. Two
+recorders never run at exactly the same speed (a few hundredths of a second in ten minutes): that is measured and put right at every
+cut, so nothing drifts, however long the video is. Where only one of the two was running (the other started later or stopped sooner), that one is
+seen.
+
+**When it can't be sure, it asks.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro
+says which it is and asks for one moment that is in both: "the clap is at 0:42 in the camera and at 0:12 on the screen". It never
+guesses. **Clap once at the start** and let the screen recorder record your microphone too, then this never happens.
+
+**The cut.** The camera decides: every sentence that goes is cut out of both recordings at the same moment. One file each: a recording in
+several parts can't be paired yet.
+
+**The sound.** By itself the clearer one of the two is heard. With a microphone for each person, whoever talks is heard from their own
+one, and the other one is lower meanwhile. `--sound` changes it.
+
+**In DaVinci Resolve** your camera is on V1, the second recording on V2 right above it, everything else higher. What isn't shown is there
+too, switched off: select the clip and press **D** to show it. The second recording's own sound is on A2, switched off.
+
+### views: which of the two is seen (EK-029)
+
+```
+python run.py views <project>                       what is seen when, and why
+python run.py views <project> --beat 4 guest        that beat of the storyboard: me, screen, only-screen, guest, both, whole, auto
+python run.py views <project> --show "1:20-1:40=me" the same by the times of the edit
+python run.py views <project> --corner "top left"   you always in this corner ("auto": the freest one)
+python run.py views <project> --size 0.35           you larger in the corner (a share of the picture's height)
+python run.py views <project> --leave E2            something found on your screen stays readable (--blur E2: blurred again)
+python run.py views <project> --hide "1:20-1:30=0.6,0.1,0.3,0.1"   blur a place yourself: from the left, from the top, wide, high
+python run.py views <project> --talks "0:12=Ram"    a podcast: who talks at one moment, when EditKaro asks or has the two the wrong way round
+python run.py views <project> --auto                forget everything you said here
+```
+
+You don't need the command: say it to Claude ("Beat 4: show my face", "keep me in the top left corner", "leave E2 visible").
+
+**A tutorial.** Your screen is seen while something happens there or you point at it ("yahan click karo", "as you can see"), with you
+small in a corner. Your face is large in the opening, for a joke, an opinion, the goodbye, and while you talk and nothing happens on the
+screen. A view stays at least about three seconds. The corner is the one your screen needs least, and it stays the same; when no corner is
+free, the screen is shown alone. While you work in one part of the screen the picture goes closer there (125 to 160 %), slowly in and out.
+
+**A podcast.** Whoever talks is seen. A short "haan" or "right" doesn't change the picture, the change comes a little after the voice, and no
+view is shorter than about two seconds. Both are seen side by side at the start, at the end, and when both laugh or talk at once. Now and
+then, at a strong laugh or a surprised face, the one who listens is seen for a moment.
+
+**Who talks:** the louder microphone, when each person has one. With one microphone for both, a small model tells the two voices apart (26 MB,
+fetched once; it compares voices, not words, so the language should not matter; tried on an English talk so far), and EditKaro looks at
+who moves along with which voice. When that isn't clear it doesn't guess: both stay side by side, and it asks one thing, "who talks at
+0:12?", with a picture of both. The answer (`views <project> --talks "0:12=Ram"`) settles the whole video. The same sentence turns the two
+round when they are the wrong way.
+
+**What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
+screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
+file of its own, so the text isn't in it). The storyboard lists each one (E1, E2 ...): "leave E2 visible" when it is fine. EditKaro writes
+down only the first letters. Look yourself too: it reads the screen where a page changed, and a word it can't read is not found.
+
+What you say is kept in `views.json` by the moment of your recording, so it stays through a new cut. Settings `"auto_views": false`: no view
+is chosen (your camera is shown, the screen waits on its track); a blur stays a blur.
+
+A screen recording with pictures at uneven times (many screen recorders do that) is copied once with an even beat, because DaVinci Resolve
+drifts on such files.
+
 ### transcribe: the words and sound events
 ```
 python run.py transcribe <project> [--again] [--lang hinglish] [--model large-v3-turbo] [--device cpu] [--verbatim]
@@ -1340,6 +1415,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
 | `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
+| `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |

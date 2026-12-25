@@ -86,6 +86,10 @@ as a PDF, "show it", "leave it"). On a beat with a page he found nothing himself
 **A gaming video (EK-028):** every beat starts with its view ("the game with your webcam", "your face large", "the game closer (130 %)"),
 the fails and the reactions that stayed small are beats too (with the reason; a clear smile has a button, "Make it large"), and a still of the game comes at least every 20 seconds.
 
+**Two recordings at once (EK-029):** every change of view is a beat with its reason ("Your screen, you small in the corner (bottom right) (you say
+"click karo")", "Ram, full screen (Ram talks)"), so is the screen closer (C1 ...) and everything blurred on his screen (E1 ...): say the E list
+in one line above the page.
+
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
 in the video, not for the main hook"):** a passage that plays twice (in the cold open and later) changes only where his
@@ -108,6 +112,8 @@ of working").
 | A gaming video (EK-030), "Make my face large here (M03)." (the button on a smile) | polish.json `"faces": {"M03": "asked"}`, then `polish --check`, `--build` |
 | A gaming video (EK-030), "Beat 9: slower" / "not so sudden" / "bigger" | polish.json `"faces"`: that F-id `"creep"` / `"glide"` / `"large"` |
 | A gaming video, "Beat 5: this isn't the third try" / "no attempt counter" | polish.json `"attempts"`: `{"X2": false}` / `false` |
+| Two recordings (EK-029), "Beat 4: show my face" / "show the guest" / "both" / "the screen alone" / "not closer there" | `python run.py views <project> --beat 4 me` / `guest` / `both` / `only-screen` / `whole`, then the storyboard again |
+| Two recordings, "leave E2 visible" / "blur my screen at 1:20" / "me at the top left" | `views <project> --leave E2` / `--hide "1:20-1:30=x,y,w,h"` (look at the still for the place) / `--corner "top left"` |
 | "Beat 7: small, in the corner" | that B-roll item in plan.json: `"asked": true, "layout": "corner"` (EK-019: B-roll is full screen unless he asks) |
 | "the hook in colour" / "no COMING UP" | cut.json opening: `"look": {"style": "none"}`, then `cut`, `broll --place`, `polish --build` |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |

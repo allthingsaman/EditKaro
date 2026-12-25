@@ -292,6 +292,10 @@ doesn't keep.
   one highlight box at a time on the thing named.
 - Don't cut while the cursor moves; chapters and step titles ("Step 3: Export"); check captions for product terms.
 - Blur private information (emails, keys, notifications).
+- **Two recordings, his camera and his screen (EK-029).** The screen while he works on it or points at it ("yahan click karo"), he small in
+  one free corner, the same one for the whole chapter. His face full screen for the opening, the result, an opinion, a joke and the goodbye. A
+  view stays at least about 3 seconds, and the change falls on a cut or the start of a sentence. What he points at is never under him, a
+  pop-up or a graphic.
 
 ## explainer (educational)
 - Show each graphic or picture at the moment its words describe it; label parts next to the part, not in a bar.
@@ -307,6 +311,8 @@ doesn't keep.
   hold shots at least ~2-3 s; offset the camera change from the voice change by a few frames.
 - Reaction shots after a strong line or a laugh (1-3 s); reactions also cover cuts in a long answer.
 - Open with a 15-40 s teaser of the best moment ("coming up"), then the wide shot, then the introductions.
+- **Two cameras (EK-029).** Both side by side in the first seconds, when both laugh and in quick back and forth; else whoever talks. The
+  one who listens only for a real laugh or surprise, about 2 seconds, never over the end of an answer.
 - A name lower third on each person's first close-up. Music only as a sting at segment breaks and very low under the
   outro.
 

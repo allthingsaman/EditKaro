@@ -566,7 +566,7 @@ class TheList(unittest.TestCase):
         self.assertIn('not tried here yet', rows['palm'][1])
         self.assertEqual([k for k, (on, _) in rows.items() if on],
                          ['speech', 'pictures', 'words', 'outline', 'blur-video', 'room-over', 'recording', 'save-video', 'upload-video',
-                          'teaser', 'pieces', 'stills', 'polish-video', 'proof-page'])
+                          'teaser', 'pieces', 'stills', 'polish-video', 'proof-page', 'screen', 'screen-closer', 'second-even'])
         self.assertEqual(self.rows({'video_gpu': False})['pieces'], (False, 'settings "video_gpu" is false'))
         rows = self.rows({'vision_gpu': False, 'device': 'cpu', 'encoder': 'x264'})
         self.assertEqual(rows['pictures'], (False, 'settings "vision_gpu" is false'))

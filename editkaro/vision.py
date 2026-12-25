@@ -52,7 +52,12 @@ MODELS = {
     # file and its tokenizer; a fixed version (checked 2026-12-17)
     'meaning': (MEANING_REPO + 'onnx/model_quantized.onnx', 'indic-e5-small-v2-int8.onnx', '53 MB'),
     'meaning-tokenizer': (MEANING_REPO + 'tokenizer.json', 'indic-e5-small-v2-tokenizer.json', '5 MB'),
+    # whose voice it is, in a talk with one microphone for two people (EK-029, whotalks.py): WeSpeaker's ResNet34, its makers' own
+    # ONNX file, CC BY 4.0 (free also for videos that earn money); a fixed version (checked 2026-12-26)
+    'who': ('https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/f0c48c298fd835726c27956a5d617bad7115627e/'
+            'voxceleb_resnet34_LM.onnx', 'voxceleb_resnet34_LM.onnx', '26 MB'),
 }
+SHA256 = {'who': '7bb2f06e9df17cdf1ef14ee8a15ab08ed28e8d0ef5054ee135741560df2ec068'}      # checked when it comes
 SAME_PERSON = 0.36            # SFace: two faces with a fingerprint likeness (cosine) at least this are one person
                               # (OpenCV's own threshold is 0.363)
 FACE_MIN = 0.04               # faces smaller than this share of the picture's height are left out
@@ -81,6 +86,11 @@ def model_file(name, quiet=False):
                     if not chunk:
                         break
                     f.write(chunk)
+            if name in SHA256:
+                import hashlib
+                if hashlib.sha256(tmp.read_bytes()).hexdigest() != SHA256[name]:
+                    tmp.unlink()
+                    raise ValueError('not the file it should be')
             tmp.replace(path)
             return path
         except Exception as e:                      # network trouble: retry, then give up quietly

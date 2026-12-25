@@ -203,17 +203,17 @@ def with_look(timeline, folder, enc_args=None):
 
     def clips():
         """(track, number, clip, its media, where it is a video: what _copy_video needs, else None)"""
-        for name in ('V1', 'V2'):
+        for name in ('V1', 'O1', 'O2', 'V2'):           # (O1, O2: EK-029, the second recording)
             for k, it in enumerate(tl['tracks'].get(name) or []):
-                if not it.get('cold_open') or it.get('placeholder'):
+                if not it.get('cold_open') or it.get('placeholder') or it.get('enabled') is False:
                     continue
                 m = tl['media'][it['media']]
-                src, a, _, fps, _ = (picture_for if name == 'V1' else media_for)(tl, it, False)
+                src, a, _, fps, _ = (picture_for if name != 'V2' else media_for)(tl, it, False)
                 ln = float(Fraction(int(it['len_f'])) / tl_fps)
                 if m.get('kind') == 'still' or Path(src).suffix.lower() in PICTURES:
                     yield name, k, it, m, src, ln, None
                 else:
-                    f = tl_fps if name == 'V1' else fps
+                    f = tl_fps if name != 'V2' else fps
                     yield name, k, it, m, src, ln, (str(src), float(a), float(a) + ln + 2 / float(f), f)
     # EK-016: the videos first, three at a time (each one once); then every clip takes its own
     from . import card
@@ -229,7 +229,7 @@ def with_look(timeline, folder, enc_args=None):
                 continue
             got = {'path': str(out), 'fps': f'{f.numerator}/{f.denominator}', 'offset': None,
                    'duration': round(ln + 2 / float(f), 4)}
-        if name == 'V1':                                # the picture only: its sound (A1) stays the recording's
+        if name != 'V2':                                # the picture only: its sound (A1) stays the recording's
             it['picture'] = {**got, 'from': it['src_in']}
         else:
             mid = f"bw-{it['media']}-{k}"

@@ -97,6 +97,11 @@ storyboard before B-roll shows a green card for each ("No proof here" is one cli
 helper looks for the ones without a link, and `capture` makes the real page a moving clip, the line marked, the site and the date always
 seen (`proof.py`, `capture.py`, `proofpages.py`, `proofclip.py`; `"proof_cards": false`). Only what the page really says: never draw,
 complete or go around a wall; a number that differs is shown to him first.
+EK-029 (26 Dec 2026, for 2.3.0): two recordings at once ("these two belong together: <camera>, <screen>"): a tutorial or a podcast. `pair` lines
+them up by their sound (start, middle and end must agree within a picture, else it asks for one moment that is in both, never a guess;
+`alongside.py`), the cut goes through both, `views` chooses which is seen (`twoviews.py`; tutorial: `screenlook.py`, private things on the
+screen blurred by themselves; podcast: `whotalks.py`), `sidebyside.py` draws it; the second one on V2 in Resolve, switched off where it isn't
+shown; `"auto_views": false`. One file each.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

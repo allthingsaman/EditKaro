@@ -257,6 +257,10 @@ def build(resolve, plan):
         for it in got:                                  # picture and sound come back; the zoom sticks to the picture
             if c.get('transform') and it.SetProperties(c['transform']):
                 zoomed += 1
+            if c.get('crop'):                           # EK-029: two people side by side: each picture's sides cut off
+                call(it, 'SetProperties', c['crop'])
+            if c.get('off'):                            # EK-029: the camera not chosen: on its track, switched off
+                call(it, 'SetClipEnabled', False)
             if c.get('color'):
                 it.SetClipColor(c['color'])
             if c.get('volume'):                         # 1.1.0: a take evened out with the next (the sound's volume)
@@ -279,6 +283,8 @@ def build(resolve, plan):
         say('the voice track plays the cleaned voice: %d of %d clips linked to their picture%s'
             % (linked, len(groups), ' (select a picture and its voice, right-click > Link Clips)' if linked < len(groups)
                else ''))
+    for n in plan.get('audio_off') or []:                   # EK-029: the second recording's own sound: there, not heard
+        call(timeline, 'SetTrackEnable', 'audio', n, False)
     if long:
         say("%d picture(s) kept Resolve's own length (this Resolve can't trim from a script): shorten them to their "
             "marker by hand: %s" % (len(long), ', '.join(long[:12])))

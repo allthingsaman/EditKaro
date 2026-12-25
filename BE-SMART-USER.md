@@ -21,6 +21,7 @@ A clean recording needs less fixing, less deciding, less usage.
 | Say your edit wishes **while recording**: "yahan zoom karo", "yahan meri website dikhana", "screen pe likh dena 50 crore", "ye part hata dena" | Claude doesn't have to guess: the words are cut out and the wish is done. |
 | Record in a quiet place, mic close | No voice cleanup needed (it's automatic when noisy, but clean sound is always better). |
 | **Streaming or recording a game? Record your voice and the game on separate sound tracks** (your recording program's settings: the mic on track 2, the game on track 1), and the webcam as its own file too when you can | One mixed sound can't be taken apart: the game can't be made quieter under your words, and a small webcam gets soft when it is shown large. EditKaro edits the mixed one today; separate files are the next step. |
+| **Two recordings at once (a tutorial, a podcast)? Clap once at the start**, and let the screen recorder record your microphone too. For a podcast: a microphone for each person | Both are lined up by their sound, for sure and in seconds; and who talks is clear without a question |
 | HDR and Log off on the phone (unless you'll grade colour) | No washed-out picture to fix. |
 | Keep the recording files where they are until the video is posted | EditKaro and Resolve read them there. |
 
@@ -197,6 +198,9 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "edit this stream: (link), from 1:02:00 to 1:07:00" · "treat it as a normal video" | A piece of a stream or a long recording; a gaming video corrected |
 | "edit this stream, 10 minutes: (link or file)" · "without scene 4" · "take 9 too" · "make the other one too" | A whole stream becomes a video; your changes to its list |
 | "my face large at 3:24" · "my face stays small at 0:41" · "not so sudden" · "no attempt counter" | A gaming video: a large face added or taken out, a softer movement, the "Attempt 2" text off |
+| "these two belong together: (camera), (screen)" · "a podcast: (Ram's camera), (Sita's camera)" | Two recordings at once: a tutorial or a podcast, lined up and cut together (EK-029) |
+| "Beat 4: show my face" · "Beat 9: show the guest" · "both there" · "keep me in the top left corner" | Which of the two is seen, or where you sit on your screen |
+| "leave E2 visible" · "blur my screen at 1:20" | Something found on your screen stays readable, or one more place is blurred |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

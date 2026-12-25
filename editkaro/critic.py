@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from . import gameviews
+from . import gameviews, twoviews
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -105,6 +105,10 @@ KINDS = {
     'missed_reaction': ('should', 'a real laugh, shock or cheer, and his face stayed small'),
     'action_cut': ('must', 'a cut inside a fight, a fail or a line of the game\'s characters'),
     'quiet_left': ('should', 'a long stretch left in where nothing happens in the game and he says nothing'),
+    # EK-029: only with two recordings at once (his camera and his screen, or two people)
+    'private_seen': ('must', 'an e-mail address, a key, a phone number or a message on his screen that can be read'),
+    'wrong_view': ('should', 'the view does not show what the words are about, or who is talking'),
+    'covers_work': ('should', 'he in the corner (or a pop-up) hides what he works on'),
     'random_zoom': ('could', 'a zoom that feels random'),
     'sound_too_much': ('could', 'a sound that may be too much'),
     'effect_idea': ('could', 'a place where an effect would help'),
@@ -131,7 +135,8 @@ AREAS = {
     'broll': ('B-roll', ('wrong_subject', 'proof_mismatch', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
                          'unrelated_clip', 'repeat', 'watermark', 'low_quality')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
-                                             'effect_idea', 'made_up_reaction', 'missed_reaction')),
+                                             'effect_idea', 'made_up_reaction', 'missed_reaction', 'private_seen', 'wrong_view',
+                                             'covers_work')),
     'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
     'rules': ('his rules', ('face_on_punchline', 'face_gone', 'clip_too_short', 'title_without_clip')),
 }
@@ -239,7 +244,8 @@ def on_screen(pdir, timeline, t, index):
     if not v1:
         out.insert(0, 'NOTHING from his recording here')
     elif not full:
-        view = gameviews.on_screen(timeline, f)         # EK-028: the game, his face large, or the game closer
+        view = gameviews.on_screen(timeline, f) or twoviews.on_screen(timeline, f)     # EK-028: the game, his face large, or the game
+        #                                                                         closer; EK-029: which of two recordings
         out[:0] = view[0] if view else ['him']
         ids[:0] = view[1] if view else []
     z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
@@ -881,7 +887,7 @@ def head_lines(pdir, timeline, tiles, rnd):
         out.append(f"OPENING: the video starts at {op.get('line')} (the warm-up before it is cut)")
     else:
         out.append('OPENING: as recorded')
-    out += gameviews.critic_lines(pdir, timeline)
+    out += gameviews.critic_lines(pdir, timeline) + twoviews.critic_lines(timeline)
     if gameviews.on(timeline):
         return out + rule_lines()
     out.append('HIS FACE ON SCREEN, EACH MINUTE (code' + ('' if share_rule() else '; a number, no rule: a long run of clips '

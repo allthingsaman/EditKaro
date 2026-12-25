@@ -372,6 +372,7 @@ def plan_input(pdir, quiet=False):
         save_json(pdir / 'broll' / 'face.json', face)
     film = film_of(project)
     from .common import genre_of, kind_line
+    from . import twoviews                              # EK-029
     from .gaming import BROLL_LINE
     style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     from . import lessons
@@ -379,7 +380,7 @@ def plan_input(pdir, quiet=False):
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
-            *([BROLL_LINE] if timeline.get('gaming') else []),
+            *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline),
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']

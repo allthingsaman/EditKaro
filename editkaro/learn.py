@@ -519,11 +519,13 @@ def meanings(timeline):
                       and z['scale'] > 1.0), None)
             info['zoom'] = (z.get('kind') or 'punch') if z else ('jump' if p.get('zoom') else None)
         out.setdefault('V1', []).append(info)
+    from .export import lanes
+    number = {tr: ('V' if kind == 'video' else 'A') + str(k) for kind in ('video', 'audio') for tr, k, _ in lanes(shown, kind)}
     for tr, items in shown['tracks'].items():
-        if tr in ('V1', 'A1'):
+        if tr in ('V1', 'A1', 'O1', 'O2', 'OA'):            # (EK-029: the second recording's tracks are left out below)
             continue
         for it in items:
-            out.setdefault(tr, []).append({'cat': category(tr, it, media), 'rec_f': it['rec_f'], 'len_f': it['len_f'],
+            out.setdefault(number.get(tr, tr), []).append({'cat': category(tr, it, media), 'rec_f': it['rec_f'], 'len_f': it['len_f'],
                                            'label': it.get('label') or it.get('name') or '', 'layout': it.get('layout'),
                                            'mood': it.get('mood'), 'plan': it.get('plan'), 'text': it.get('text')})
     return out
@@ -1037,6 +1039,11 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
                          f'({len(plan.get("clips") or [])} clips): compared with the one in Resolve')
     else:
         items0, fps0, v0_from = plan_items(plan), tl_fps, 'the Resolve files (EditKaro\'s timeline was not in the project)'
+    from .alongside import resolve_tracks
+    second = resolve_tracks(timeline)                   # EK-029: which of two cameras is shown: not learned from (yet)
+    if second:
+        items0, items1 = ([x for x in items if x['track'] not in second] for items in (items0, items1))
+        notes.append('two recordings at once: which of the two is shown is not compared')
     voices = {norm(c['path']) for c in plan.get('clips') or [] if c.get('voice')}
     if v0:
         fixed = calibrate(items0, items1, plan)

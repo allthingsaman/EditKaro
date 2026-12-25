@@ -37,7 +37,8 @@ LEGACY = ('plan', 'research', 'polish', 'critic')        # the steps that had a 
 CRITIC_SEES = set('''wrong_subject black_or_empty card_left text_over_face text_cut_off face_on_punchline logo_or_other_film
 hook_spoils mood_mismatch unrelated_clip repeat face_gone clip_too_short watermark title_without_clip retake_left slow_start random_zoom
 sound_too_much effect_idea cut_in_word too_many_sounds music_too_loud nothing_new fumble_left join_heard too_much_broll
-face_hidden_long clip_too_long layout_wanted low_quality made_up_reaction missed_reaction action_cut quiet_left'''.split())
+face_hidden_long clip_too_long layout_wanted low_quality made_up_reaction missed_reaction action_cut quiet_left
+private_seen wrong_view covers_work'''.split())
 
 TITLE = {
     'cut': 'LESSONS (the owner\'s own rules for this video\'s cut, strongest first; follow them)',

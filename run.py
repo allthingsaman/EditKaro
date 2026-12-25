@@ -5,6 +5,8 @@
     python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
     python run.py stream "<link or file>" --to 10   the best parts of a whole live stream as one video: a list first (EK-030;
                                                --open, --approve, --undo)
+    python run.py pair "<camera>" "<screen>"   two recordings at once: a tutorial or a podcast, lined up by their sound (EK-029; --same)
+    python run.py views <project>              two recordings: which one is seen when, what is blurred (--beat 4 guest, --leave E2; EK-029)
     python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)
     python run.py sample                       no recording ready? the sample that comes with EditKaro (EK-026; --check, --pictures)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
@@ -78,6 +80,8 @@ COMMANDS = {
     'ingest': 'editkaro.ingest',
     'gamecam': 'editkaro.gamecam',  # EK-028
     'stream': 'editkaro.stream',  # EK-030
+    'pair': 'editkaro.alongside',  # EK-029
+    'views': 'editkaro.twoviews',
     'transcribe': 'editkaro.transcribe',
     'takes': 'editkaro.takes',
     'cut': 'editkaro.cut',

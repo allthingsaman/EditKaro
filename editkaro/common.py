@@ -217,6 +217,9 @@ DEFAULT_SETTINGS = {
                                  # the long ones; auto: tight for a video made with `stream`, else calm
     'gaming_face_moves': 'auto',  # how your face gets large: auto (the picture glides, jumps or creeps to your webcam, by the
                                  # moment), "large" (always the big face in the middle, as before)
+    # EK-029 (two recordings at once: your camera and your screen, or two cameras)
+    'auto_views': True,          # EditKaro chooses which of the two is seen when (a tutorial, a podcast); false = both lined up
+                                 # and cut together, the camera shown, the other one on its track in Resolve, switched off
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)
