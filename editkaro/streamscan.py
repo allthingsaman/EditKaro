@@ -315,7 +315,8 @@ def breaks(arrays, look, words, total):
         for t, x in look.get('text') or []:
             if x.get('break'):
                 told[max(0, int(t - LOOK_S)):int(t + LOOK_S) + 1] = True
-        flags = calm | told
+        gone = ~np.array([here[max(0, i - 3):i + 4].any() for i in range(n)])
+        flags = told | (calm & gone if here.any() else calm)     # (he sits there: a pause menu, a calm scene of the game, no break)
     elif len(loud):
         flags = np.pad(loud < -55.0, (0, max(0, n - len(loud))), constant_values=True)
     else:
@@ -331,8 +332,6 @@ def breaks(arrays, look, words, total):
         i, j = int(a), int(b)
         if b - a < BREAK_S or talk[i:j].mean() > BREAK_TALK:
             continue
-        if change is not None and here[i:j].mean() > 0.2 and not told[i:j].mean() > 0.3:
-            continue                                    # he sits there: a pause menu, no break
         out.append((float(a), float(min(b, total))))
     return out
 

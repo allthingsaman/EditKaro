@@ -77,6 +77,7 @@ class TheBreaks(unittest.TestCase):
         change = np.full(n, 12.0, np.float32)
         change[int(BREAK[0] * ss.FPS):int(BREAK[1] * ss.FPS)] = 0.4
         change[int(1000 * ss.FPS):int(1100 * ss.FPS)] = 0.2      # a pause menu: he sits there and talks
+        change[int(BREAK[1] * ss.FPS):int((BREAK[1] + 120) * ss.FPS)] = 1.0       # and a calm scene of the game right after the break
         return {'change': change, 'cam': np.full(n, 2.0, np.float32), 'bright': np.full(n, 90.0, np.float32)}
 
     def look(self):
