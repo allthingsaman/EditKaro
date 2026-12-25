@@ -130,7 +130,7 @@ def measure(timeline, folder, workers=4):
     todo = []
     for it in timeline['tracks'].get('V2') or []:
         p = Path((timeline['media'].get(it['media']) or {}).get('path') or '')
-        if not it.get('ring') and it.get('src_out') and p.is_file() and p.suffix.lower() not in PICTURE_EXT:
+        if not it.get('ring') and not it.get('overlay') and it.get('src_out') and p.is_file() and p.suffix.lower() not in PICTURE_EXT:
             todo.append((p, float(it['src_in']), float(it['src_out'])))
     if todo and mode() != 'as_is':
         with ThreadPoolExecutor(workers) as ex:
@@ -142,7 +142,7 @@ def as_shown(pic, m, it, W, H, folder):
     settings "broll_fit": "fill" cropped to fill the W x H frame. The storyboard's and the critic's stills."""
     from PIL import ImageOps
     how = mode()
-    if how == 'as_is' or not it.get('src_out'):
+    if how == 'as_is' or not it.get('src_out') or it.get('overlay'):
         return pic
     _, box, size = boxes(m['path'], float(it['src_in']), float(it['src_out']), folder)
     cut = bars_cut(box, *size) if size else None

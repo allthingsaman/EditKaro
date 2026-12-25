@@ -311,7 +311,7 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     W, H = timeline['width'], timeline['height']
     if size and H > size:
         W, H = int(round(W * size / H / 2)) * 2, size
-    zoom_on = cfg.get('jump_zoom', False) if jump_zoom is None else jump_zoom
+    zoom_on = (cfg.get('jump_zoom', False) and not timeline.get('gaming')) if jump_zoom is None else jump_zoom
     scale = float(cfg.get('jump_zoom_scale', 1.08))
     enc_args, enc_name = video_encoder(encoder or cfg.get('encoder', 'auto'), H)
     work = pdir / '.render'

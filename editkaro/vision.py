@@ -392,29 +392,39 @@ def ocr_engine(side=960):
 
 def read_text(img, min_score=0.6):
     """Text on a BGR picture: (share of the picture it covers, the words, [(x0, y0, x1, y1) boxes as shares])."""
+    lines, area = _read(img, min_score)
+    return area, ' '.join(t for t, _ in lines), [b for _, b in lines]
+
+
+def read_lines(img, min_score=0.6):
+    """Every piece of text on a BGR picture with its place: [(text, (x0, y0, x1, y1) as shares)] (EK-028)."""
+    return _read(img, min_score)[0]
+
+
+def _read(img, min_score):
+    """([(text, box)], the share of the picture they cover)."""
     eng = ocr_engine()
     if eng is None:
-        return 0.0, '', []
+        return [], 0.0
     h, w = img.shape[:2]
     try:
         res = eng(img)
     except Exception:
         if not card() or _LOADED.get('ocr-processor'):
-            return 0.0, '', []
+            return [], 0.0
         _LOADED['ocr-processor'] = True             # the card stopped: the processor reads this one and the rest
         for k in [k for k in _LOADED if k.startswith('ocr-') and k != 'ocr-processor']:
             del _LOADED[k]
-        return read_text(img, min_score)
+        return _read(img, min_score)
     boxes, txts, scs = getattr(res, 'boxes', None), getattr(res, 'txts', None), getattr(res, 'scores', None)
     if boxes is None or txts is None:
-        return 0.0, '', []
-    area, words, out = 0.0, [], []
+        return [], 0.0
+    area, out = 0.0, []
     for b, t, s in zip(boxes, txts, scs if scs is not None else [1.0] * len(txts)):
         if s < min_score or not str(t).strip():
             continue
         xs, ys = [float(p[0]) for p in b], [float(p[1]) for p in b]
         x0, x1, y0, y1 = max(0.0, min(xs)), min(float(w), max(xs)), max(0.0, min(ys)), min(float(h), max(ys))
         area += (x1 - x0) * (y1 - y0) / (w * h)
-        words.append(str(t).strip())
-        out.append((round(x0 / w, 3), round(y0 / h, 3), round(x1 / w, 3), round(y1 / h, 3)))
-    return round(float(min(1.0, area)), 4), ' '.join(words), out
+        out.append((str(t).strip(), (round(x0 / w, 3), round(y0 / h, 3), round(x1 / w, 3), round(y1 / h, 3))))
+    return out, round(float(min(1.0, area)), 4)

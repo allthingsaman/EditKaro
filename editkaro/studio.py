@@ -153,6 +153,8 @@ def decisions(pdir):
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
     placed = {}
     for it in tl['tracks'].get('V2') or []:
+        if it.get('view'):                               # (EK-028: the blurred game behind his face)
+            continue
         t0 = float(Fraction(it['rec_f']) / fps)
         placed[it.get('plan')] = (t0, float(Fraction(it['len_f']) / fps))
     for iid, (t0, ln) in placed.items():

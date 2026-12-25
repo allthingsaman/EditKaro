@@ -81,6 +81,9 @@ found yet, one left out, one added since: name those first, they are what's new 
 page could not be shown, with why (blocked, paid, another number): say each in one line, with what he can give (a link, the page saved
 as a PDF, "show it", "leave it"). On a beat with a page he found nothing himself for, ask him to look at the link once: you found it.
 
+**A gaming video (EK-028):** every beat starts with its view ("the game with your webcam", "your face large", "the game closer (130 %)"),
+the fails and the reactions that stayed small are beats too (with the reason), and a still of the game comes at least every 20 seconds.
+
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
 in the video, not for the main hook"):** a passage that plays twice (in the cold open and later) changes only where his
@@ -99,6 +102,8 @@ of working").
 | "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
+| A gaming video (EK-028), "Beat 9: my face stays small" / "Beat 9: my face large" | polish.json `"faces"`: that beat's F-id `"no"` / `"asked"` (no F-id there: an entry with its words), then `polish --check`, `--build` |
+| A gaming video, "Beat 5: this isn't the third try" / "no attempt counter" | polish.json `"attempts"`: `{"X2": false}` / `false` |
 | "Beat 7: small, in the corner" | that B-roll item in plan.json: `"asked": true, "layout": "corner"` (EK-019: B-roll is full screen unless he asks) |
 | "the hook in colour" / "no COMING UP" | cut.json opening: `"look": {"style": "none"}`, then `cut`, `broll --place`, `polish --build` |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |

@@ -1955,3 +1955,66 @@ picture and the camera moves over it, which needs cutting out and resizing 60 ti
 strip are all it adds. **Written on the graphics card** (6.6 seconds of clip, everything included): 1080p at 30 pictures a second 4.0 to
 4.9 s on the card, 5.2 to 5.6 on the processor; 4K at 60: 24.6 to 26.5 against 34.7 to 41.2. The drawing itself stays on the processor: it is
 most of the time, but only seconds a video.
+
+## A game with a small webcam: can it be read, and what is dead air (2026-12-25, EK-028 phase 1)
+
+**Tried on** two pieces of one real stream (1080p, 60 pictures a second, 4 and 5 minutes; a round webcam of 320 pixels at the right edge, his
+face about 110 pixels high).
+
+**Do the face and expression models read a face that small?** Yes, when the webcam is cut out and enlarged twice.
+- The face was found in every picture looked at. Read as it is in the whole picture, characters of the game are found as well, so only the
+  webcam's box is looked at.
+- The expression model tells a real grin from talk: four real grins gave 0.88 to 1.00 for happiness. Its false friend is a mouth open on
+  "ee": 0.66 to 0.91 for up to half a second. So a laugh counts from 0.95 held for 0.4 s; right after a fail screen 0.80 is enough.
+- **Shock is hardly ever seen:** in nine minutes surprise went over 0.55 at eight moments, for one or two looks each (0.76 at most). One was
+  real (the second after a fail screen); at the highest he wiped his nose. So surprise alone needs 0.85 for 0.3 s; a shorter, weaker one counts only
+  when his head jerks at the same moment, or right after a fail screen.
+- The hands are found when they are up beside the face; the webcam shows no more of them.
+
+**What is on the screen.** The words of the game (OpenCV's text finder and RapidOCR, already here) say most: a fail screen, a task, a subtitle. The
+game's characters are hardly in the transcript, so without the subtitles a cutscene looks like silence. The same line at four looks or more is a
+task that stays on the screen, not speech. What the picture shows (SigLIP 2 with seven kinds: a fight, a ride, a menu, a map, a cutscene, loading, a break screen) is right
+about a ride and a menu, and unsure between a fight and a cutscene; it only decides rides, menus and break screens.
+
+**First tries that were wrong:** 8 seconds of silence behind a wall in a gunfight is part of the fight. Now 8 s is enough only on a ride or
+walk; everything else needs 12 s, and nothing goes where the pictures look like a fight. And an animated film without a face looks like a game
+(75 % of the pictures), so a game without a webcam is only a "maybe".
+
+**Speed:** the look takes 59 s for 4 minutes and 75 s for 5 (the picture model, the words and the expression on the graphics card).
+
+**A crash worth knowing:** the picture model through DirectML, used again in a process that has loaded the sound model (YAMNet) in between,
+ends the process every time ("access violation"). The look runs in a process of its own, in the order pictures, sound, face.
+
+**One piece of a link:** yt-dlp's `--download-sections "*62-82"` without forced cuts copies the pictures as they are (no new encoding) and starts on the
+nearest full picture before; the sound and picture stay together. ffmpeg reads the piece's own start time, so nothing is shifted.
+
+### His face large, and the game closer (phase 2)
+**When.** A strong look is only an offer: Claude sees each as a row of five pictures. On the lively 4 minutes code offered one (after the fail
+screen; it is real). On the calm 5 minutes: none. The first version turned down two real laughs there, because lines of the game's characters were
+on the screen; see "The game's lines" below.
+
+**A start with the head.** After a fail he turned away first and only then made a face, so the expression alone came 1.5 s late. How far his face
+moves from one look to the next (8 a second; over 12 % of its own height, for a quarter of a second) finds the beginning. Two looks within
+2.5 s after a fail are one reaction.
+
+**How large.** Four ways compared by eye at two moments: 540 pixels (half the height), the same 1.25 times closer inside the circle, 620 pixels, and 540
+over the game only darker, not blurred. Half the height and 1.25 times closer won: his eyes and mouth are clear, and his own coloured ring falls
+away for a clean white edge. 620 is softer and shows no more. Over a sharp game the eye doesn't know where to look; blurred and a quarter
+darker, it does. The size is a setting, for the owner's own eye.
+
+**On which track.** His face with soft edges needs a see-through picture, so it is one on V5 (as the effects are), and the blurred game lies on V2. A
+crop in Resolve itself can't make a circle from a script.
+
+**The game's lines** are read 4 times a second around each reaction and each closer picture: the look every 2 seconds (enough for the cut) can miss
+a short line. The first version kept his face small while a line was on the screen. In a story game that is nearly always, so most real laughs
+stayed small. Now the letters are cut out of the recording (what is brighter than its surroundings and as thin as a letter, inside the box the text
+model found) and laid sharp, with a soft dark edge, on the blurred game under his face. The line stands at 88 % of the height, his face ends at 78 %.
+
+**A line of one or two words** ("Sita?") was skipped at first, because a game's own signs are that short too. It counts when it stands exactly where, and
+is as big as, at least three longer lines of the same recording.
+
+**The last check** (8 minutes nobody had built on: a hospital, a chase, a motel). His reactions were written down by eye first, two looks a second: 4 strong
+ones, 2 small ones. Code offered 6: all 4 strong ones and 2 wrong ones (his hands at his face, pointing while he talks), both turned down when
+looked at. The 2 small smiles were missed. The check also found the two faults above (his face hid two short lines, a closer
+picture cut one off); they were corrected afterwards, so for them this piece is no longer an honest test. And it called 8 seconds of a chase a
+quiet ride: the look by eye kept them.

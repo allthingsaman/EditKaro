@@ -529,8 +529,8 @@ SMALL_NUMBERS = 'an 8-bit model: the card\'s part (DirectML) can\'t run it; mill
 # is on the card ("card"; "tries": it tries itself here once, model()) or why the processor does it ("why")
 MODELS = {
     'speech': {'name': 'speech to text', 'in': 'transcribe, qa --listen', 'card': 'device'},
-    'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search', 'card': 'vision_gpu'},
-    'words': {'name': 'words on a picture', 'in': 'the B-roll search', 'card': 'vision_gpu'},
+    'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search, takes (a game)', 'card': 'vision_gpu'},
+    'words': {'name': 'words on a picture', 'in': 'the B-roll search, takes (a game)', 'card': 'vision_gpu'},
     'outline': {'name': 'you apart from the room', 'in': 'blur, words behind you', 'card': 'background_blur_gpu'},
     'outline-fine': {'name': 'the same, by the better model', 'in': 'blur', 'card': 'background_blur_gpu'},
     'siglip-text': {'name': 'a description to match pictures', 'in': 'the B-roll search', 'why': SMALL_NUMBERS},

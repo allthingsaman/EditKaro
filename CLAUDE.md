@@ -76,6 +76,10 @@ EK-024 (25 Dec 2026, for 2.3.0): newer and clearer footage. A video's titles are
 `library --fresh <title>`), a character without an official clip is searched again in every video (`"library_climb"`, steps in `library
 --low`), the very same shot in an official video comes first (`sameshot.py`, `library --clearer`, `--not-same`; the old clip stays), his
 links keep the names he gave them for (`linknames.py`, `library --who`); "official" = `data/official_channels.txt` alone.
+EK-028 (25 Dec 2026, on `develop`, for 2.3.0): a gaming video with his webcam is seen by itself (`gamecam`, `ingest --from --to` for a piece of a stream), silence is cut only where nothing happens in the game (`gamescan.py`, `gamecut.py`, the Q list), his face is read in the webcam only (`gaming.py`), and polish has three views (`gameviews.py`: `"faces"`, `"where"`, `"attempts"`; `"gaming": false`, `"gaming_quiet_s"`, `"gaming_face_size"`).
+EK-027 (25 Dec 2026, for 2.3.0): `shorten`, "make it N minutes", only when he asks: a list first, his yes, the full version stays
+(`shorten <project> --to 10`, `--approve --keep 2,5`, `--undo`). EK-026 (25 Dec 2026): the Code tab guide (`docs/code-tab.md`) and "try the
+sample" (`sample`; the edit-video skill, step 0a); its video and pictures are not in the repo before his yes.
 Next: his next new video on 2.2.0 (measured from start to end with `timing`); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.

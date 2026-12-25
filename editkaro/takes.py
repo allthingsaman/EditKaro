@@ -999,6 +999,15 @@ def group_text(g):
 
 
 def header(project, data, extra=''):
+    if data.get('game'):                                 # EK-028
+        from .gamecut import text
+        return [f"# Fumbles in the gaming video \"{project.get('title') or project.get('name')}\" "
+                f"({fmt_ts(project.get('duration') or 0)}, lines L1-L{data['lines']}){extra}",
+                f"# {len(data['groups'])} group(s) to decide"
+                + (': ' + ', '.join(f'{v} {k}' for k, v in data['counts'].items() if v) if data['groups'] else ''),
+                '# format: takes A, B, C in time order (X = a suggested removal) with [start-end] in recording seconds.',
+                '# Rules: .claude/skills/edit-video/references/deciding-takes.md, "A gaming video".',
+                *text(data, project.get('name') or 'PROJECT')]
     p, ht = data['pauses'], data['head_tail']
     rows = [f"# Retakes and problems in \"{project.get('title') or project.get('name')}\" "
             f"({fmt_ts(project.get('duration') or 0)}, lines L1-L{data['lines']}){extra}",
@@ -1094,11 +1103,15 @@ def run(pdir, quiet=False, embed=None, actions=None):
         audio, _ = sf.read(str(pdir / 'audio16k.wav'), dtype='float32')
     except Exception:
         pass
+    from . import gamecut
+    game = gamecut.for_takes(pdir, project, words, cfg, quiet)    # EK-028: None for every video that isn't a game
+    if game:
+        cfg = gamecut.settings_for(cfg)
     groups, keys = build(pdir, project, words, lines, sounds, cfg, audio)
     counts = {k: sum(1 for g in groups if g['kind'] == k) for k in PRIORITY}
     from . import thoughts
     again, problems, reading, to_read = [], [], None, []
-    if thoughts.on(cfg):                                 # EK-019: the same thought in other words
+    if thoughts.on(cfg) and not game:                    # EK-019: the same thought in other words
         embed = embed or thoughts.embedder()
         again, gone, reading, problems = thoughts.build(pdir, project, words, lines, keys, groups, sounds, audio, embed)
         if not thoughts.fresh(reading, project, lines):
@@ -1109,7 +1122,10 @@ def run(pdir, quiet=False, embed=None, actions=None):
     data = {'v': TAKES_V, 'groups': groups, 'counts': counts, 'lines': len(lines),
             'max_pause': cfg.get('max_pause', 0.6), 'pauses': pause_info(words, cfg, sounds),
             'head_tail': head_tail_info(words, lines, total), 'far': far, 'after_goodbye': late,
-            'actions': find_actions(pdir, project, words, lines, cfg) if actions is None else actions, 'thoughts': again}
+            'actions': ([] if game else find_actions(pdir, project, words, lines, cfg)) if actions is None else actions,
+            'thoughts': again}
+    if game:
+        data.update(game=game, max_pause=None)
     tokens, parts = write(pdir, project, data)
     data['tokens'], data['parts'] = tokens, parts
     data['groups'] = groups + data.pop('thoughts')       # one list for `cut`; the M groups last
@@ -1117,7 +1133,13 @@ def run(pdir, quiet=False, embed=None, actions=None):
     save_json(pdir / 'takes.json', data)
     if not quiet:
         print(f"-> {len(groups)} group(s)" + (': ' + ', '.join(f'{v} {k.lower()}' for k, v in counts.items() if v) if groups else ': nothing to decide'))
-        print(f"   pauses: {data['pauses']['count']} to shorten ({fmt_ts(data['pauses']['saved'])} saved)")
+        if game:
+            q = game['list']
+            print(f"   a gaming video: {len(q)} quiet stretch(es) of the game go by themselves "
+                  f"({fmt_ts(sum(x['range'][1] - x['range'][0] for x in q))}); look at game/quiet-NN.jpg first" if q else
+                  '   a gaming video: something is said or happens all the way, nothing is cut for being quiet')
+        else:
+            print(f"   pauses: {data['pauses']['count']} to shorten ({fmt_ts(data['pauses']['saved'])} saved)")
         print(f"   takes.txt: about {tokens} tokens")
         if parts:
             print(f"   long: also split into {len(parts)} parts for helper agents: "

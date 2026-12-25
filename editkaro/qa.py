@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 from fractions import Fraction
 
+from . import gamecut
 from .common import die, fmt_ts, load_json, part_zero, project_dir, rate
 from .timeline import INSIDE, word_range
 
@@ -296,7 +297,7 @@ def check(pdir):
     # 4. things to look at
     for r in removals:
         a, b = r['range']
-        if not r.get('restored') and b - a > 60 and r['kind'] not in ('dead air', 'shorter'):
+        if not r.get('restored') and b - a > 60 and r['kind'] not in ('dead air', 'shorter') and r['kind'] not in gamecut.WHY:
             look.append(f"removal #{r['num']} is {b - a:.0f} s long ({fmt_ts(a)}): on purpose?")
     short = [it for it in timeline['tracks']['V1'] if it['len_f'] * frame < 0.3]
     if short:
@@ -310,7 +311,8 @@ def check(pdir):
 def broll_checks(pdir, timeline, frame, fail, look, ok):
     """Phase 3: the B-roll files are there and long enough, nothing overlaps on V2, every marker has its to-do
     line, every placed piece is credited."""
-    v2 = timeline['tracks'].get('V2') or []
+    from .gameviews import broll_tracks
+    v2 = broll_tracks(timeline).get('V2') or []          # (EK-028: the blurred game behind his face is no B-roll)
     bm = [m for m in timeline['markers'] if m.get('by') == 'broll']
     if not v2 and not bm:
         return

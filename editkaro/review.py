@@ -7,6 +7,7 @@
     ("keep 4", or tell Claude "keep #4");
   * at the end, "please check by watching": the 3-5 riskiest cuts.
 """
+from . import gamecut
 from .common import fmt_ts, part_zero
 
 KIND_NAMES = {'retake': 'repeated lines (retakes)', 'thought': 'the same thought said again in other words',
@@ -14,7 +15,7 @@ KIND_NAMES = {'retake': 'repeated lines (retakes)', 'thought': 'the same thought
               'cue': 'talking to yourself', 'unclear': 'unclear mumbles', 'extra': 'other removals (setup chatter ...)',
               'shorter': 'taken out to make it shorter, on your yes',
               'manual': 'removed by hand', 'dead air': 'dead air at the start or end',
-              'lone word': 'a lone "to"/"so" left by a removed take'}
+              'lone word': 'a lone "to"/"so" left by a removed take', **gamecut.KIND_NAMES}
 
 
 def risk(r):

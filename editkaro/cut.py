@@ -150,6 +150,9 @@ def removals_of(cut, takes, total):
         warns.append(f"{len(left)} thought(s) maybe said twice, not decided: {', '.join(left[:15])}{' ...' if len(left) > 15 else ''}"
                      ' (they stay whole)')
     missing = [gid for gid in groups if gid not in decided and gid not in left]
+    if missing and takes.get('game'):                    # EK-028: live talk repeats itself; what isn't decided stays whole
+        warns.append(f"{len(missing)} group(s) not decided: {', '.join(missing[:15])} (live talk: they stay whole)")
+        missing = []
     if missing:
         errors.append(f'{len(missing)} group(s) not decided: {", ".join(missing[:15])}'
                       + (' ...' if len(missing) > 15 else '') + ' (decide every group; "keep": "all" leaves one as it is)')
@@ -309,6 +312,9 @@ def check(pdir, project, words, takes, cut, cfg):
     """-> (removals, errors, warnings) for cut.json."""
     total = project.get('duration') or words[-1]['e']
     removals, errors, warns = removals_of(cut, takes, total)
+    from . import gamecut                                # EK-028: a gaming video's quiet stretches ([] for every other one)
+    errors += gamecut.problems(takes, cut)
+    removals += gamecut.removals(takes, cut)
     restored = cut.get('restored') or []
     active = [r for r in removals if not is_restored(r, restored)]
     cues = cue_keys()
@@ -336,7 +342,7 @@ def check(pdir, project, words, takes, cut, cfg):
                           f'(at {fmt_ts(words[p]["s"])}), words nothing kept within {EDGE_NEAR_S:.0f} s says, though the '
                           f'rest of it is said again. Keep them (move the removal\'s {side} past them), or add '
                           f'"edge_ok": "<why>" to the decision if they are not for the viewer.')
-        if b - a > LONG_REMOVAL_S:
+        if b - a > LONG_REMOVAL_S and not r.get('game'):
             warns.append(f"a long removal: {fmt_ts(a)}-{fmt_ts(b)} ({b - a:.0f} s, {r['group'] or r['kind']}): check it")
     spans = sorted((r['range'][0], r['range'][1], r['group'] or r['kind']) for r in active if not r.get('keep_only'))
     for (a, b, x), (c, d, y) in zip(spans, spans[1:]):
@@ -351,6 +357,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     total = project['duration']
     sources = project['sources']
     tl_fps = rate(project['fps'])
+    from . import gamecam, gamecut
+    game = gamecam.game(project, cfg) if takes.get('game') else None     # EK-028: silence is judged with the game
+    if game:
+        cfg = gamecut.settings_for(cfg)
     pad_out, pad_in = tl.pads(cfg)
     restored = cut.get('restored') or []
     for r in removals:
@@ -381,7 +391,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     gone = tl.removed_mask(words, [r['range'] for r in active])
     regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p + acts, max_pause, protect)
     # the dead air at both ends: numbered removals too, so `keep` can bring them back
-    for a, b, which in tl.head_tail(words, gone, total, acts):
+    for a, b, which in [] if game else tl.head_tail(words, gone, total, acts):
         r = {'range': [a, b], 'kind': 'dead air', 'group': None, 'label': which,
              'reason': 'silence before the first word' if which == 'head' else 'silence after the last word',
              'sure': True}
@@ -398,6 +408,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     pieces = tl.snap_pieces(stretches, sources, words)
     n_frames = tl.rec_map(pieces, tl_fps, sources)
     fades = tl.piece_fades(pieces, words)
+    if game:
+        fades = gamecut.soft(pieces, fades, words)
 
     # numbers: every removal (also restored ones) in time order, so the numbers stay put after a `keep`
     real.sort(key=lambda r: r['range'][0])
@@ -555,6 +567,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                   'pauses': pause_n, 'pause_saved': round(saved_pause, 1),
                   'fillers': sum(1 for c in pauses if c[2] == 'filler')},
     }
+    if game:
+        timeline['gaming'] = {'webcam': game['cam']}     # (no zoom by itself, no blur, his face only in the webcam)
     if cold_open:
         timeline['cold_open'] = cold_open
         if cold_open.get('look'):                       # (polish draws it again with the logo and your colours)
@@ -623,7 +637,7 @@ def run(pdir, only_check=False):
         print('-> cut.json is fine. next: python run.py cut ' + pdir.name)
         return
     timeline, numbered = build(pdir, project, words, takes, cut, cfg, removals)
-    if cfg.get('level_voice', True):                     # 1.1.0: one take much louder than the next: evened out
+    if cfg.get('level_voice', True) and not timeline.get('gaming'):     # 1.1.0: one take much louder than the next: evened out
         from .finalcheck import level_voice
         try:
             level_voice(pdir, timeline, numbered)

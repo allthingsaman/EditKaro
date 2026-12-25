@@ -2,6 +2,35 @@
 
 ## 2.3.0 (being built)
 
+- **Gaming videos with your webcam, phase 2: the views** (EK-028).
+  - **Your face large on a real reaction,** 1 to 3 seconds: a laugh, a shock, right after a fail, both fists up. EditKaro measures the moments in
+    your webcam, Claude looks at pictures of each and answers it, and in doubt your face stays small. At most two a minute, never before a
+    fail's title was read.
+  - **What the game's characters say stays readable** under your large face: their line is kept sharp in its own place on the blurred game.
+    A line of one word ("Sita?") counts too, when it stands where the longer ones do.
+  - **The game closer** (120 to 150 %) on what you point at with your words, never while the game's characters speak; your webcam stays as
+    it is.
+  - **"Attempt 2"** when the same task comes back after a fail. At most one sound a minute, quieter than usual.
+  - **In Resolve** your large face is a clip on V5 and the blurred game behind it one on V2: move or delete them.
+  - **The storyboard** says the view of every beat, and where a reaction stayed small and why. The critic knows four more mistakes: a made-up
+    reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch left in.
+  - **Fixed on the way, for every video:** in a saved preview, a text pop-up after the first half minute was never seen (its slide was counted
+    from the video's start, so it waited below the picture). In Resolve they were always right.
+  - "My face large at 3:24", "my face stays small at 0:41". The size: settings `"gaming_face_size"` (half the picture's height).
+- **Gaming videos with your webcam, phase 1: the cut** (EK-028). The owner plays and talks, his webcam small on the game; EditKaro looked
+  for one big face and treated every silence as dead air.
+  - **One piece of a long stream:** `ingest "<link>" --from 1:02:00 --to 1:07:00` downloads only that piece (a file works too). Every time
+    you are told is the stream's own: "1:03:20 in your 2:31:00 stream".
+  - **It sees a game by itself** (`gamecam`): a small steady face with a round or square border and a game around it. One line says where
+    the webcam is, and "treat it as a normal video" or a box corrects it. A game without a webcam is only a "maybe": an animated film looks
+    the same to the computer.
+  - **Silence is judged with the game.** Loading, menus left open, break screens and the middle of long empty rides go. Shots, a fail screen
+    and the seconds before it, what the game's characters say, a new task, your reactions and every word you say stay. Each stretch is a
+    numbered removal with a row of pictures, so "keep #3" works.
+  - **A soft fade at every cut,** at a quiet moment of the game, never on your words.
+  - **Your face, expression and hands are read inside the webcam only,** enlarged. No jump zoom, no blur, no voice cleaning by itself.
+  - Tried on two pieces of a real stream: 5:00 became 3:51 (three rides and one empty stretch out), and a 4-minute gunfight stayed whole.
+  - **The way back:** settings `"gaming": false`. A talking video is cut exactly as before (a test compares it with the version before).
 - **EditKaro without a terminal or a code editor** (EK-026): one page, [docs/code-tab.md](docs/code-tab.md), for the Claude app's
   **Code** tab: installing the app, choosing the folder, setting EditKaro up, the first edit, how often it asks, what to do when something
   goes wrong. Checked against the app's own help pages on 25 Dec 2026, with a drawing (called one) instead of anyone's screen. Linked from

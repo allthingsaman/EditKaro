@@ -1,5 +1,7 @@
 """0.8.0: captions (.srt, the cold open, burned in), the pop-ups' motion, and the checks on the finished file (the
 voice's level where takes meet, every join heard again, picture and sound in sync)."""
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -120,7 +122,7 @@ class PopUpMotion(unittest.TestCase):
             ov = overlays(tl, Path('/tmp'))
         text = next(o for o in ov if o[2] == 10.0)
         self.assertIn('fade=t=in', text[4])
-        self.assertIn('10.000+0.25-t', text[6])                       # the slide, as an overlay position
+        self.assertIn('T0+0.25-t', text[6])                           # the slide, as an overlay position
         logo = next(o for o in ov if o[2] == 0.0)
         self.assertEqual(logo[6], 0)                                  # the logo stays still
         with mock.patch('editkaro.common.settings', return_value={'text_motion': False}):
@@ -160,6 +162,26 @@ class PreviewInStretches(unittest.TestCase):
             self.assertEqual((x, y), (100, 50))                                   # where the box sits
             self.assertEqual(Image.open(path).size, (200, 42))                    # only the letters' box
             self.assertEqual(_cropped(Path(d) / 'missing.png', d), (Path(d) / 'missing.png', 0, 0))
+
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_a_pop_up_in_a_later_stretch_is_seen(self):
+        """EK-028: its slide was counted from the video's start, so after the first half minute it stayed below the picture."""
+        from editkaro import preview
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            img = Image.new('RGBA', (320, 180), (0, 0, 0, 0))
+            img.paste((255, 255, 255, 255), (20, 20, 120, 60))
+            img.save(d / 't.png')
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=black:s=320x180:r=10:d=60', '-c:v', 'libx264',
+                            '-preset', 'ultrafast', str(d / 'c.mp4')], check=True)
+            tl = {'width': 320, 'height': 180, 'fps': '10/1', 'frames': 600, 'media': {'t': {'path': str(d / 't.png'), 'kind': 'still'}},
+                  'tracks': {'V2': [], 'V3': [{'media': 't', 'rec_f': 500, 'len_f': 30}], 'V4': []}, 'markers': []}
+            out = preview._overlaid(d / 'c.mp4', tl, preview.overlays(tl, d), ['-c:v', 'libx264', '-preset', 'ultrafast'], d, True)
+            px = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '51.5', '-i', str(out), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
+                                capture_output=True).stdout
+            self.assertGreater(np.frombuffer(px, np.uint8).reshape(180, 320)[25:55, 30:110].mean(), 200)
 
 
 class FramesExactly(unittest.TestCase):

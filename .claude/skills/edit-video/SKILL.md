@@ -61,6 +61,15 @@ It probes the files, checks for a variable frame rate, writes the 16 kHz sound a
 at a time** (the laptop has 14 GB of memory; a past session crashed it by running several): never
 start render, export --make-copies or another ingest while one is running.
 
+**A piece of a long stream or recording (EK-028):** "from 1:02:00 to 1:07:00" → `--from 1:02:00 --to 1:07:00` (a link: only that piece is
+fetched). Every time you tell him is the stream's own ("1:03:20 in your 2:31:00 stream"), as `takes` and `questions` print it.
+
+**A gaming video (EK-028):** `ingest` finds a game with his webcam by itself and says it in one line (`-> a gaming video: ...`); pass that
+line on to him. "Not a gaming video" / "treat it as a normal video": `gamecam <project> --normal`. The webcam is somewhere else: look at a
+picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `gamecam.jpg` or a picture yourself; a game without his
+webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
+in `references/deciding-takes.md`.
+
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
 **The kind of video:** while it transcribes (or from the first lines of `takes.txt`), decide what kind of video this
