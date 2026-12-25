@@ -101,6 +101,11 @@ for each key the first time it needs it.
 - **What EditKaro does:** keeps movie snippets short (the style card decides; usually 2-5 seconds),
   talks over them (your voice continues on A1, the clip's own sound is off by default), logs each one
   in `credits.md`, and warns you about the risky ones (section 6).
+- **Looking for newer official videos (EK-024, checked 2026-12-25)** opens no video page and needs no login. EditKaro reads the
+  channel's public news list (`youtube.com/feeds/videos.xml`: its 15 newest videos, made by YouTube for feed readers) and asks
+  YouTube's public "who made this" address (`youtube.com/oembed`) for a video's title and channel. A few questions a video of yours,
+  4 at a time. The news list sometimes fails for hours: then it is asked again at your next video. Only a new video that fits a
+  place of yours is downloaded, small first, at the steady pace of every B-roll search.
 - **Downloading from YouTube:** YouTube's Terms of Service say you may not "access, reproduce, download,
   distribute ... any Content except: (a) as expressly authorized by the Service; or (b) with prior
   written permission from YouTube and, if applicable, the respective rights holders"
@@ -108,12 +113,6 @@ for each key the first time it needs it.
   therefore against YouTube's terms, even though it is common among reviewers. This was your decision
   (decision 3 in `decisions.md`); EditKaro keeps the downloads small (low resolution for searching, then
   only the short pieces it uses, at full quality) and never re-uploads whole videos.
-
-- **Looking for newer official videos (EK-024, checked 2026-12-25)** opens no video page and needs no login. EditKaro reads the
-  channel's public news list (`youtube.com/feeds/videos.xml`: its 15 newest videos, made by YouTube for feed readers) and asks
-  YouTube's public "who made this" address (`youtube.com/oembed`) for a video's title and channel. A few questions a video of yours,
-  4 at a time. The news list sometimes fails for hours: then it is asked again at your next video. Only a new video that fits a
-  place of yours is downloaded, small first, at the steady pace of every B-roll search.
 
 ### 3.2 TMDB (posters, backdrops, stills)
 
