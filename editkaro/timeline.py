@@ -134,7 +134,8 @@ def removal_regions(words, removals, total, pad_out, pad_in, keep=(), max_pause=
     keep: [(a, b)] pauses Claude keeps on purpose (cut.json "keep_pauses"): an edge never reaches into one
     (1.1.0: a beat after the last kept word, such as getting up and leaving after "bye bye", stays).
     max_pause (1.1.0): a removal with no word inside, in a pause longer than this, takes the pause with it
-    (`_pause_around`; protect: laughter it never reaches into)."""
+    (`_pause_around`; protect: laughter it never reaches into).
+    A removal with "exact" (EK-030, a gaming video) never takes the silence outside its range with it: the game goes on there."""
     gone = removed_mask(words, [r['range'] for r in removals])
     starts = [w['s'] for w in words]
     out = []
@@ -162,6 +163,8 @@ def removal_regions(words, removals, total, pad_out, pad_in, keep=(), max_pause=
                     start = max(start, y)
                 if hi_w <= x < end:
                     end = min(end, x)
+            if r.get('exact'):
+                start, end = max(start, min(a, lo_w - EDGE_GAP)), min(end, max(b, hi_w + EDGE_GAP))
         else:
             # no word inside (a cough, dead air): the range as given, moved off any word it touches
             start, end = a, b

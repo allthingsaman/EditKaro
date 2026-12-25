@@ -387,6 +387,14 @@ class Pauses(unittest.TestCase):
         self.assertLessEqual(a, 0.48)               # before word b (removed)
         self.assertAlmostEqual(b, 2.35)             # c removed, the pause after it too, 0.15 s kept before d
 
+    def test_in_a_gaming_video_the_silence_beside_a_removal_stays(self):     # EK-030: a man on fire, without a word
+        words = [W('a', 0.0, 0.4), W('b', 3.0, 3.4), W('c', 9.0, 9.4)]
+        for exact, want in ((True, (2.5, 4.0)), (False, (0.65, 8.85))):
+            a, b, _ = tl.removal_regions(words, [{'range': [2.5, 4.0], 'exact': exact}], 12.0, 0.25, 0.15)[0]
+            self.assertEqual((round(a, 2), round(b, 2)), want)
+        a, b, _ = tl.removal_regions(words, [{'range': [3.1, 9.2], 'exact': True}], 12.0, 0.25, 0.15)[0]    # never through a word
+        self.assertTrue(a <= 3.0 and 3.4 <= b, (a, b))
+
 
 class Frames(unittest.TestCase):
     def test_snap_to_frame_grid(self):

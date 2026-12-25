@@ -389,6 +389,9 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
     gone = tl.removed_mask(words, [r['range'] for r in active])
+    if game:                                         # (silence next to a removal can be a car on fire: it stays as judged)
+        for r in active:
+            r['exact'] = bool(r.get('game')) or r['kind'] == 'extra'
     regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p + acts, max_pause, protect)
     # the dead air at both ends: numbered removals too, so `keep` can bring them back
     for a, b, which in [] if game else tl.head_tail(words, gone, total, acts):
