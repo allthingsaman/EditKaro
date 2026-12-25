@@ -32,13 +32,32 @@ goes depends on your computer.
 **Doesn't work on:** 32-bit computers, and Windows laptops with an ARM processor (like Snapdragon): the speech engine
 has no version for them. Apple Silicon Macs (M1 or newer) work, without an NVIDIA card (slow transcription).
 
+## What each part needs
+Everything runs without a graphics card too, only slower. "The card" is found and used by itself; `python run.py gpu` lists what runs where.
+
+| Part | Needs | Without it |
+|---|---|---|
+| **Writing down your words** (every edit) | an NVIDIA card with 4 GB for full speed | the processor: about 6 times as long |
+| **The clean cut, zooms, words, sounds, the storyboard** | nothing special | - |
+| **"Try the sample"** | nothing: no card, no login, no internet search | - |
+| **B-roll** | internet; on Windows any graphics card with DirectX 12 makes the looking 4 times as fast | the processor looks at the pictures |
+| **The background blur** (only after your yes) | any card with DirectX 12 on Windows (it uses 0.8 GB of its memory); about 1-2 GB of disk for every blurred minute, and as much again until the clean-up | the processor: about 4 times as long (almost an hour becomes almost four) |
+| **... with the better outline model** | Windows, a card with 4 GB (1.5 GB of it free: close games and DaVinci Resolve), a 16:9 recording, your yes to its licence | the other model does it |
+| **Your hands and face** (effects on gestures) | nothing special; faster with a card | - |
+| **Moving graphics** | Node.js 22.19 or newer, 0.5 GB (`install.py` sets it up) | plain text pop-ups |
+| **Proof cards** (the real page as a moving clip) | internet, and the browser that comes with the moving graphics | your own PDFs and pictures still work; web pages don't |
+| **A game with your webcam** | nothing special | a small webcam gets a bit soft when your face is shown large (318 pixels wide was) |
+| **DaVinci Resolve** | a graphics card with 2 GB, 16 GB of memory | it may be slow, or not start |
+| **A YouTube login file** | only when YouTube asks for it | videos that ask are left out |
+| **Free keys** (Gemini, Tumblr, KLIPY, TMDB) | your choice | everything works; a few more GIFs and maps with them |
+
 ## Graphics cards
 
 | Your graphics card | What happens |
 |---|---|
 | **NVIDIA, 4 GB or more** | ✅ Fast. `install.py` finds it and sets it up by itself. The speech model uses about 2.3 GB of the card's memory. |
 | **NVIDIA, 2-3 GB** | May work: if the card runs out of memory, EditKaro falls back to the processor (slow). |
-| **AMD or Intel graphics** | EditKaro uses the processor (slow). DaVinci Resolve runs on them on Windows and Mac. |
+| **AMD or Intel graphics** | On Windows (DirectX 12) the blur, the B-roll search and the hands and face run on the card. Writing down your words runs on the processor (slow). Tested only on an NVIDIA card so far. DaVinci Resolve runs on them on Windows and Mac. |
 | **Mac (any)** | EditKaro uses the processor (slow, but fine for short videos). DaVinci Resolve runs well on Apple Silicon. |
 
 DaVinci Resolve 21 on Linux wants NVIDIA driver 580.119.02 or newer. On a laptop where the screen runs on the built-in
@@ -57,11 +76,11 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 
 ## Disk space
 
-**EditKaro itself** (measured on Windows 11, December 2026, version 2.2.0, everything installed):
+**EditKaro itself** (measured on Windows 11, 25 December 2026, the coming version 2.3.0, everything installed):
 
 | Part | With an NVIDIA card | Without |
 |---|---|---|
-| EditKaro's own files | 50 MB | 50 MB |
+| EditKaro's own files (10 MB of them: the practice recording for "try the sample") | 65 MB | 65 MB |
 | Speech models, which write down what you say (shared with ClipKaro) | 3.2 GB | 1.7 GB |
 | NVIDIA's files, so the speech model runs on the card | 1.9 GB | - |
 | Other AI models: the blur, faces and hands, the B-roll search, sounds, text on screen | 0.8 GB | 0.8 GB |
@@ -70,8 +89,8 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 | Moving graphics (Node.js, the engine and its browser) | 0.5 GB | 0.5 GB |
 | **Together** | **about 8 GB** | **about 4.5 GB** |
 
-Not in the table, because EditKaro never fetches it by itself: the better outline model for the blur (109 MB, optional, non-commercial use
-only; `docs/usage.md`, "blur").
+Not in the table, because it comes only after your yes: the better outline model for the blur (109 MB, for non-commercial use only;
+[usage.md](usage.md), "blur"). Without it the blur works with the other model.
 
 You can leave out the moving graphics: `python install.py --no-graphics`. The AI models come one by one, the first time a step
 needs them.
@@ -99,6 +118,8 @@ Measured on a laptop with an RTX 3050 (4 GB), 14 GB of memory, Fedora 43, Novemb
 | Writing down the words, 2 min 36 s of Hinglish | 40 s on the NVIDIA card; 4 min on the processor |
 | Edit copies, 2 min 38 s of 720p | 7 s |
 | B-roll search | a few minutes per new trailer (each one is looked through once and remembered) |
+| The background blur (4K 60 fps, 25 Dec 2026, Windows) | about 5 min for each minute you are on screen; a 16-minute review about 55 min (worked out from a timed 3-minute piece) |
+| "Try the sample" | 1 min 39 s of computer time, plus a few minutes of Claude's reading |
 | The clean cut and the preview with everything (B-roll, zooms, text, sounds), 4 min 52 s at 1080p | about 3½ min |
 | The quality check (`qa`) | under a minute |
 

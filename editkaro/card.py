@@ -625,7 +625,7 @@ def listing(cfg=None, tried=_tried):
             out.append(('model', key, on, why))
         else:
             on, why = _add_on_state(m['card'], cfg)
-            if key == 'outline-fine':                   # (never fetched by itself: its makers allow no commercial use)
+            if key == 'outline-fine':                   # (fetched only after his yes to its licence: `blur --get-model`)
                 from . import matanyone
                 off = ('' if matanyone.chosen(cfg) else 'not switched on: docs/usage.md, "The better outline model"') \
                     or matanyone.why_not(cfg=cfg)

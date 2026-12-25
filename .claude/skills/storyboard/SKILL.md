@@ -56,8 +56,9 @@ whole plan beat by beat (`storyboard/pre-broll-storyboard.html`, called "<the vi
 B-roll"; `--name "..."` sets the name). `--first --open` (in the background) shows it with the answer boxes and ends
 when he presses a button; `--first --replies` lists his answers; `--first --approve` takes his "go ahead", and only
 then may the researchers and the search start (`broll` stops before it; `--anyway`).
-EK-025: green cards are facts he states (`python run.py proof <project>`); every beat has a second box for a link or the path
-of a file, checked when he presses a button and put in its place by itself (`--replies` shows it as `| his link: ...`).
+EK-025: green cards are facts he states (`python run.py proof <project>`). Every beat has two boxes: **Your feedback** (any words of his), and one for a link
+or the path of a file, checked when he presses a button and put in its place by itself (`--replies` shows it as `| his link: ...`). "No proof here" on a
+green card is one click; the page takes that card out by itself (then `broll --check`).
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 2.1.0 (vision 009): in a full edit, `export` and `qa` (and the caption check) run just before this page (the full-edit

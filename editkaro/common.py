@@ -215,6 +215,8 @@ DEFAULT_SETTINGS = {
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)
+    'background_blur': 'ask',               # EK-022: never without his yes: asked once, when the edit is approved (bgblur.mode)
+    'background_blur_model': 'matanyone-e',  # ... the better outline model, once its files are here (matanyone.py); 'rvm': today's
 }
 
 # filler sounds: never words with a meaning, so a shortened pause may drop them (settings "cut_fillers").

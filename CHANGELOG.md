@@ -2,6 +2,16 @@
 
 ## 2.3.0 (being built)
 
+- **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
+  - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
+    non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes
+    `python run.py blur --get-model --agree` fetches them, each one checked, the licence beside them. Until then, or after a no, today's model does the
+    blur. The way back: settings `"background_blur_model": "rvm"`. The blur itself still never starts without your yes.
+  - **Both boxes of the storyboard have their name** (EK-025): "Your feedback" and, below it, the one for a link or a file. Beside the thick green link
+    box the feedback box was easy to miss. On a green card **"No proof here"** is one click, and the card is taken out by itself.
+  - **"Try the sample" comes with EditKaro now** (EK-026): the recording and four pictures, 10 MB, each with its source and licence.
+  - **Clearer pages:** [what is on by itself, what asks you, what you ask for](BE-SMART-USER.md); [what each part of EditKaro
+    needs](docs/requirements.md) and what happens without it; [the B-roll library as a picture](docs/library.md).
 - **Gaming videos with your webcam, phase 2: the views** (EK-028).
   - **Your face large on a real reaction,** 1 to 3 seconds: a laugh, a shock, right after a fail, both fists up. EditKaro measures the moments in
     your webcam, Claude looks at pictures of each and answers it, and in doubt your face stays small. At most two a minute, never before a
@@ -124,10 +134,9 @@
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now
     decides only where the outline model itself is unsure. This changes today's model too, for everybody: 28 to 99 % fewer pixels of
     you lost at the six pieces measured. A sliver of an ornament by the neck can stay sharp instead.
-  - **A better outline model, for whoever switches it on:** settings `"background_blur_model": "matanyone-e"`. It keeps a raised hand
-    whole and doesn't take a bag behind you for a part of you. **Non-commercial use only** (its makers' licence), so it is off by default,
-    EditKaro neither contains nor downloads it, and the licence is said once when it starts. How: `docs/usage.md`, "The better
-    outline model". A vertical recording, files missing or a full card: today's model does it, and one line says why.
+  - **A better outline model** (settings `"background_blur_model": "matanyone-e"`). It keeps a raised hand
+    whole and doesn't take a bag behind you for a part of you. **Non-commercial use only** (its makers' licence), so its files come only
+    after your yes (above). How: `docs/usage.md`, "The better outline model". A vertical recording, files missing or a full card: today's model does it, and one line says why.
   - **A hand that comes in from the side stays sharp.** The better model missed such a hand for a sixth of a second; now it is seen at
     once and given back.
   - **Both models are compared before the long run,** at the 12 hardest moments of each recording. Where they differ in something that

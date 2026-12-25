@@ -184,9 +184,12 @@ storyboard), a full edit after "approved" (the full-edit skill, step 4.6).
    "L12-L18"` (lines, or the time in his own recording: `"2:10-2:25"`).
 2. **Else** `python3 run.py blur <project> --offer` (a few minutes, alone, in the background). It ends with `ASK HIM`, or
    says why there is nothing to ask (a plain wall, a no, copies made already). A line `! the two outline models differ`
-   (only with the better model switched on): look at the `blur/CHECK-*.jpg` it names (the recording | today's model | the
+   (only when the better model is here): look at the `blur/CHECK-*.jpg` it names (the recording | today's model | the
    better one). A hand, hair or clothes of his blurred in the last column: `blur <project> --model today`, then `--offer`
    again; you can't tell: show him that picture too. A chair, a bag or the wall: nothing to do.
+   `ASK HIM ONCE` about the better outline model (its files are not here yet): put it into the same message, with its terms in plain words
+   ("sharper edges, 109 MB once; its makers allow only non-commercial use, so for a video that earns money it is your decision"). Yes: `python3 run.py
+   blur --get-model --agree`, then `--offer` again. No: `"background_blur_model": "rvm"` into `settings.local.json`. Never `--agree` without his yes.
 3. **Ask him in one short message:** the full paths of `blur/BEFORE.jpg`, `AFTER.jpg` and `EDGE.jpg` (his edge close up, before
    | after; look at them yourself first: if something of him is blurred, say so), the minutes it printed, and "Do you want
    it? A scene can stay sharp: tell me which."

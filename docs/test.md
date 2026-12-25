@@ -848,6 +848,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **On another computer, without an NVIDIA card:** how long does it take there? On your computer's processor: see the changelog.
 - [ ] 👀 **The Code tab guide** ([code-tab.md](code-tab.md)) with somebody who has never seen EditKaro: where do they stop?
 
+## After your review of 25 December 2026
+- [x] ✅ **The better blur model on another computer:** asked first, fetched only after a yes, a wrong or missing file thrown away, today's model meanwhile
+  (tests, and once with the real 109 MB from a folder). **Not yet from the real page:** its files must be put on EditKaro's release page first.
+- [x] ✅ **The storyboard's two boxes** and "No proof here": clicked in a real browser, sent, and the card was gone from the plan.
+- [ ] 👀 **On your next full edit:** do you see at once where your feedback goes, on a green card too?
+
 ## The blur only when you say yes (EK-022 phase 1)
 - [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
   copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right

@@ -268,8 +268,8 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    a key) and ends by itself when he presses **Send my changes** or **Looks good, go ahead**, printing his answers
    (you're told when it ends). In the chat, 3-4 lines: what it shows (how many beats and pictures to find, the
    opening, the effects and graphics, anything you're unsure of), that he can write under any beat and press one
-   button at the end, or answer here; with green proof cards: that he can paste a link or a file's path in a card's box, and
-   that you look for the ones he leaves empty. Ask nothing else while the page waits. If he answers in the chat instead, stop
+   button at the end, or answer here; with green proof cards: that he can paste a link or a file's path in a card's lower box, press
+   "No proof here" or write his feedback in the upper one, and that you look for the ones he leaves empty. Ask nothing else while the page waits. If he answers in the chat instead, stop
    the page (its task) and go on from his words.
 6. **His answers** (`python run.py storyboard <project> --first --replies`: one line per answer, with the beat, its
    line and ids; the file is `storyboard/first-replies.json`):

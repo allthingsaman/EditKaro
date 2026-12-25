@@ -111,7 +111,8 @@ Big words in your brand's colours, behind you: the title of a list, a name, the 
 
 A busy room goes soft, your face, hair and hands stay sharp. Only when you say yes: once you approve the edit, you see one
 moment before and after, and how many minutes it takes. Then only the parts where you are on screen are blurred, never
-B-roll, and a scene you name stays sharp ("blur it, but not where I show my room").
+B-roll, and a scene you name stays sharp ("blur it, but not where I show my room"). Want it for sure? Say "blur the room behind me" with your
+request, and you are not asked.
 
 ### 🫶 Effects on your hands
 
@@ -212,6 +213,13 @@ search that worked or failed, in one SQLite database on your computer. The next 
 already knows needs no new search. Deleting downloads frees space but never forgets what was learned.
 `python run.py library` shows what it holds.
 
+<p align="center">
+  <img src="docs/media/library-map.png" width="800" alt="How the B-roll library works. You say a line; the library is asked first, on the right shelf. A good clip there: no internet search, only a quick look for newer official videos. Nothing or a poor copy: the internet search, your links first, then official videos, fan edits, GIFs. A judge looks at the pictures, the clip goes into your video and back into the library. Below, the shelves: type, franchise, title, who. And which clip wins: the right person, film and scene first; then official, then a clear fan edit, a poor copy last.">
+</p>
+
+It is sorted like shelves (movies, anime, games, then the franchise, the title, the character), looks for newer official videos by itself, and
+takes a poor copy last. The whole story on one page: [docs/library.md](docs/library.md).
+
 <details>
 <summary>The library's tables</summary>
 <p align="center">
@@ -272,6 +280,15 @@ Then:
 3. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
    export, posting and the clean-up, step by step.
 
+### 🎚️ What is on, and what waits for you
+| | What | To change it, say |
+|---|---|---|
+| **By itself**, in a full edit | retakes and pauses out · your face in the middle · B-roll full screen, the library first · zooms, words, moving graphics, sounds · proof cards for the facts you state · effects on your hands · the critic · a noisy voice cleaned · a game with a webcam noticed | "B-roll only where I name someone", "no motion graphics", "no proof cards", "no gesture effects", "no critic", "treat it as a normal video" |
+| **It asks you** | the plan · the storyboard, before and after the clips are found · the background blur, at the very end | "no plan, just edit", "no blur" or "blur the room" in your first message |
+| **Only when you ask** | "make it 10 minutes" · story order · "fresh footage" · a saved video file · a moment to copy from another video · posting and shorts · "try the sample" | the words on the left |
+
+Every switch: [BE-SMART-USER.md](BE-SMART-USER.md#3-what-is-on-by-itself-and-what-you-ask-for) and [docs/usage.md](docs/usage.md#settingsjson).
+
 ### 💾 How big it is, and what computer it needs
 | | Minimum (works, but slow) | Recommended |
 |---|---|---|
@@ -281,10 +298,10 @@ Then:
 | **Memory** | 8 GB (16 GB with DaVinci Resolve) | 16 GB |
 | **System** | Windows 10, macOS 13 (Apple Silicon) or 64-bit Linux | Windows 11, macOS 14 or a current Linux |
 
-EditKaro's own files are only 50 MB. The rest is what works on your computer: the models that write down what you say (3.2 GB),
+EditKaro's own files are only 65 MB. The rest is what works on your computer: the models that write down what you say (3.2 GB),
 NVIDIA's files for them (1.9 GB), the other AI models (0.8 GB), and the video, graphics and Python tools (about 2 GB). On top come
-DaVinci Resolve (about 5 GB) and 2-3 GB for each full edit. One model is optional and off: a better outline for the blur (109 MB, for
-non-commercial use only). Every number: [docs/requirements.md](docs/requirements.md).
+DaVinci Resolve (about 5 GB) and 2-3 GB for each full edit. One model comes only after your yes: a better outline for the blur (109 MB, for
+non-commercial use only; without it the other model does the blur). What each part needs, and every number: [docs/requirements.md](docs/requirements.md).
 
 ### 🔑 When YouTube asks you to sign in
 EditKaro looks for B-roll on YouTube, and most videos need no login. Now and then YouTube wants proof that you are a

@@ -187,6 +187,7 @@ python run.py blur <project> --keep-sharp "L12-L18, 2:10-2:25"     scenes that s
 python run.py blur <project> --check       is the room behind you busy or plain? (a few seconds; makes nothing)
 python run.py blur <project> --test        stills of four moments, before | after, and your edges close up
 python run.py blur <project> --model today|better     which outline model does this video (see "The better outline model")
+python run.py blur --get-model             the better outline model: what it is and its licence; with --agree it is fetched, once
 ```
 **When you are asked.** Once, when the edit is as you want it (a full edit: after you approved the final storyboard) and before
 Resolve opens. `--offer` really blurs three seconds at the moment that is hardest to cut out (a raised hand, hair against
@@ -206,11 +207,13 @@ In Resolve your clips stay in one piece: the parts that are not blurred are pack
 recording. If you take a full-screen clip away in Resolve, the room under it is sharp there. In EditKaro, `blur` again
 makes only what is missing (`export` says so).
 
-**How it works.** An AI model (107 MB, downloaded once) finds you in every frame, hair and ears included; your camera doesn't
+**How it works.** An AI model finds you in every frame (the better one, once you said yes to its licence, else today's: 107 MB,
+downloaded once), hair and ears included; your camera doesn't
 move, so the empty wall behind you is learned from the moments you moved aside. Where the model is not sure about a spot and it
 matches that wall (an ornament by your neck), it is cut away; where the model is sure, nothing is. Your outline is grown a little
-and softened, so your edges stay sharp. This model has weak spots: a raised hand in front of something dark can be blurred for a
-moment, and a dark bag behind you can stay sharp (look at `EDGE.jpg` before you say yes). One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+and softened, so your edges stay sharp. Today's model has weak spots: a raised hand in front of something dark can be blurred for a
+moment, and a dark bag behind you can stay sharp; the better one keeps both right, but a black watch in front of something black
+can go soft for a moment (look at `EDGE.jpg` before you say yes). One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
 minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
 the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
 blur too.
@@ -235,23 +238,24 @@ looks at 8 moments of your talking clips and measures how much of the room aroun
 things on the wall): a plain wall, its grain or a door frame is about 0 %, one poster and a cabinet 0.45 %, your room
 4 %; from 0.3 % it counts as busy. `"always"` blurs even a plain wall; `"off"`: never, and you are never asked.
 
-**The better outline model (off by default, for your own private videos only).** EditKaro can use a second model, MatAnyone-E. It
-keeps raised hands whole, its edge is calmer, and it doesn't take a bag behind you for a part of you. Two things to know first:
-- **Its makers allow only non-commercial use** (S-Lab License 1.0). A video that earns money is probably not that. Read the licence on
-  the makers' page (github.com/Shuyun-Wang/MatAnyone-E) and decide yourself. So EditKaro doesn't contain it, doesn't download it, and
-  is not switched to it by itself.
-- **The files are not ready to download.** EditKaro needs three files, `begin.onnx`, `look.onnx` and `keep.onnx` (109 MB). The makers give
-  the model in another form; turning it into these three is a programmer's job (docs/research.md, "A better outline for the
-  blur").
-
-With the files: put them into `~/.cache/editkaro/models/matanyone-e/`, and `"background_blur_model": "matanyone-e"` into
-`settings.local.json`. It needs Windows, a graphics card with 4 GB and a 16:9 recording. `python run.py gpu` says whether it is
-used. When it can't be (a vertical recording, files missing, no room on the card), today's model does the work and one line says why. Was
-the card full? Close DaVinci Resolve and run `blur` again: only those parts are made again.
+**The better outline model (switched on; its files come after one yes).** EditKaro has two outline models. The better one, MatAnyone-E, keeps
+raised hands whole, its edge is calmer, and it doesn't take a bag behind you for a part of you.
+```
+python run.py blur --get-model             what it is, its licence, and how to say yes or no
+python run.py blur --get-model --agree     your yes: 109 MB, once
+```
+- **Read this first: its makers allow only non-commercial use** (S-Lab License 1.0). A video that earns money is probably not that. The
+  licence is on the makers' page (github.com/Shuyun-Wang/MatAnyone-E): you decide, and it is your responsibility. That is why its files are not part of
+  EditKaro and never come by themselves: Claude asks you once, with the first blur. EditKaro changed the makers' model into another form
+  (their licence allows that); the licence lies beside the files.
+- **Your no:** `"background_blur_model": "rvm"` in `settings.local.json`. Today's model (free for every use) does every blur, and you are not asked again.
+- **What it needs:** Windows, a graphics card with 4 GB, and a 16:9 recording. `python run.py gpu` says whether it is used. When it can't be (a
+  vertical recording, no files yet, no room on the card), today's model does the work and one line says why. Was the card full? Close DaVinci Resolve
+  and run `blur` again: only those parts are made again.
 
 Before the long run both models look at the 12 hardest moments of each recording. Where the better one leaves out a part of you, or keeps a
 piece of the room, you get close-ups in `blur/CHECK-<recording>.jpg` (the recording | today's model | the better one), and nothing stops.
-**The way back:** `blur <project> --model today` for one video, or take the line out of `settings.local.json`. The copies are then made again.
+**The way back:** `blur <project> --model today` for one video. The copies are then made again.
 
 ### export: the DaVinci Resolve files
 ```
@@ -1260,7 +1264,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur_visible_only` | not set | EK-022: `true`: only what the edit shows of you is blurred; `false`: the parts under full-screen clips too, as before. Not set: `true`, but `false` with `"background_blur": "auto"` or `"always"`, so those two do what they always did |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about four times as fast); `false`: on the processor |
-| `background_blur_model` | not set | EK-022: `"matanyone-e"`: the better outline model, when its files are on this computer; **non-commercial use only** (see `blur`). Not set: today's model |
+| `background_blur_model` | `"matanyone-e"` | EK-022: the better outline model, used as soon as its files are on this computer (`blur --get-model`; **non-commercial use only**, see `blur`); until then, and where it can't, today's model does the blur. `"rvm"`: always today's model, and you are never asked |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
 | `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), single pictures of a 4K recording for the storyboard, the critic and the reader are read there too, and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
 | `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |

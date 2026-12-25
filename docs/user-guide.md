@@ -155,9 +155,10 @@ They are big: Claude tells you the size and your free space and asks first:
   want changed (for a pile of photos: the people you want), then press **Send my changes** or **Looks good, go
   ahead**. Nothing is searched before you say go ahead.
 - **Green cards: proof for a fact you state** (EK-025). You say "the Ramayan has 24,000 verses": that page shows a green card at the
-  line, with a box. Paste the link that proves it (an article, a government page), or the path of a PDF or a picture on this
-  computer. Leave it empty and Claude looks for the source. **Every other beat has the same box** for a clip or a picture you found
-  yourself. Opinions get no card, and a video without facts looks as before. "Beat 7: no proof" takes one out; "no proof cards" for
+  line. **Under every beat are two boxes:** *Your feedback* (any wish, in your words) and, below it, one for a link or a file. At a green card
+  paste the page that proves it (an article, a government page), or the path of a PDF or a picture on this computer; leave it empty and
+  Claude looks for the source. No proof wanted there? Press **No proof here**. At every other beat the lower box is for a clip or a picture you
+  found yourself. Opinions get no card, and a video without facts looks as before. "Beat 7: no proof" takes one out; "no proof cards" for
   the whole video.
 - **What happens with it:** the real page comes on screen while you say the fact, runs down to the sentence and marks it, with the site's name
   and the date always there. Is your number not the one on the page? You are shown both first, and you decide; your words are never changed.
@@ -169,7 +170,9 @@ They are big: Claude tells you the size and your free space and asks first:
   way, or say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
 - Then **one question: the room behind you, blurred or not?** You get one picture before, one after, your edge close up, and the
   minutes it takes for this video. "Yes", "no", or "yes, but not the scene where I show my room". Only the parts where you are on
-  screen are blurred. Answer before you edit in Resolve: a blur made later comes in a new timeline. A plain wall: no question.
+  screen are blurred. Answer before you edit in Resolve: a blur made later comes in a new timeline. A plain wall: no question. With your
+  first blur Claude also asks once about the better outline model (109 MB; its makers allow non-commercial use only). A no is fine: the
+  other model does it.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
   in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
   `P8.mp4`) and say "I put my files in".

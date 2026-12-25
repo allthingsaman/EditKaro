@@ -1876,8 +1876,12 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
 kept the backpack instead; the winner's outline is also 2 to 4 times calmer. SAM2Matting was as good and 2.5 times slower.
 - It runs as three ONNX files (109 MB) at 1280 x 720 on the onnxruntime EditKaro already has; at 1920 x 1080 hair and fingers looked the
   same and it took twice as long. PyTorch (3.3 GB) was only needed to make the files, and is not needed to run them.
-- **It may only be used non-commercially** (S-Lab License 1.0). So it is off by default, EditKaro neither ships nor downloads it, and
-  `editkaro/matanyone.py` is our own code: it knows only what goes into the three graphs and what comes out.
+- **It may only be used non-commercially** (S-Lab License 1.0). `editkaro/matanyone.py` is our own code: it knows only what goes into the three graphs
+  and what comes out. At first it was off by default and never downloaded. **Changed the same day, the owner's decision** ("I want you to do that", about having the better
+  model on GitHub): the switch is on for everybody. The licence, read again on 25 December 2026, allows "redistribution and use for non-commercial purpose in source and
+  binary forms, with or without modification", with the licence beside it. So the three files wait on EditKaro's own release page (`blur-model-1`) with that
+  licence, never in the repo (109 MB would stay in its history for good, and the repo itself is MIT), and `blur --get-model` says the terms
+  and fetches them only after a yes (`--agree`). Each file is checked by its SHA-256.
 - Its memory keeps the first picture for the whole recording. So it starts at one good moment (of up to 120 looked at, the one with the least
   room in the outline), and every stretch starts again from there.
 

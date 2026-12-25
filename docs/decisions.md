@@ -178,6 +178,15 @@ section, never rewritten, so the history stays readable.
   choice at every step; then, after a look, "yes, merge develop into main and tag 2.2.0". The demo in the README is your own finished
   film review on YouTube; the old GIFs stay, two new ones came with it.
 
+## 2026-12-25: your review of the seven new features
+- **"No flaws, some confusion":** the gaming video, "make it 10 minutes", the library and the blur stay as they are.
+- **The better blur model for everybody:** its switch is on in EditKaro itself. Whoever uses it says yes once to its licence (non-commercial), then its
+  files are fetched. The blur still never starts by itself: at the end, after your yes, or when you ask for it in your message.
+- **Both boxes on the storyboard:** your feedback and the link, each with its name, and "No proof here" on a proof card.
+- **The sample comes with EditKaro** (voice 1, four pictures with their licences).
+- **Clear pages:** what is on by itself and what you ask for (BE-SMART-USER.md), what each part needs (docs/requirements.md), the library as a picture
+  (docs/library.md).
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

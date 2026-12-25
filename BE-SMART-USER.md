@@ -55,7 +55,50 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 
 ---
 
-## 3. Edit like a pro
+## 3. What is on by itself, and what you ask for
+
+**On by itself.** You do nothing. Don't want it? Say the words on the right in your first message, or change the setting for good
+(`settings.local.json`; every key: [docs/usage.md](docs/usage.md#settingsjson)).
+
+| What | When | To switch it off |
+|---|---|---|
+| Retakes, stumbles and long pauses out | every edit | - ("keep #12" brings one back) |
+| A small zoom on every other piece, your face in the middle | every edit | `"jump_zoom": false`, `"center_face": false` |
+| A noisy recording's voice cleaned | when it is measured as noisy | `"voice_clean": "off"` |
+| A game with your webcam noticed, and cut as one | when it sees one | "treat it as a normal video" |
+| The short plan, and the storyboard before B-roll | full edit | "no plan, just edit" |
+| B-roll, full screen; the library first, then the internet | full edit | "B-roll only where I name someone", "quick B-roll" |
+| New official videos of your films looked for | every 7 days for a new film, every 30 for others | `"library_fresh": false` |
+| **Proof cards:** the real page for a fact you state | full edit, any kind of video, about one a minute | "no proof cards", or **No proof here** at one beat |
+| Effects on your hands, moving graphics, words behind you, sounds | full edit | "no gesture effects", "no motion graphics", "no sound effects" |
+| The hook in black and white with "COMING UP" | a video over 10 minutes that opens with later lines | `"teaser_look": "none"` |
+| The critic | full edit | "no critic" |
+
+**It asks you first.** Nothing happens before your yes.
+
+| What | When it asks | To answer early |
+|---|---|---|
+| **The background blur** | once, at the very end, when you approved the edit: one picture before, one after, and the minutes | "blur the room behind me" or "no blur" in your first message |
+| The better outline model for the blur (109 MB, non-commercial use only) | once, with your first blur | "yes, get the better blur model" / "no, keep the other one" |
+| The colours of your channel | once a channel | "my colours are yellow and black" |
+| Cleaning up after your export | after every video | "clean up, keep the edit" |
+
+**Only when you say it.**
+
+| Say | What you get |
+|---|---|
+| "make it 10 minutes" | a list of what could go; nothing leaves before your yes, the full version stays |
+| "put it in story order" | your topics in order, a short list first |
+| "fresh footage" | everything checked for newer official clips now |
+| "save the video" | a video file (else you export in DaVinci Resolve) |
+| "this video, 0:45-1:20: copy its motion graphics" | a moment of another video as the example |
+| "small pictures beside me" | B-roll in a corner instead of full screen, where you ask for it |
+| "post it", "clip this" | the posting texts; shorts (with PostKaro and ClipKaro) |
+| "try the sample" | a made-up recording edited in a few minutes, to see how it works |
+
+---
+
+## 4. Edit like a pro
 
 1. **Read the plan, then say "yes, start"** (1.3.0): a minute of your time before the expensive part. Correct what it
    got wrong ("1:35 is just a joke", "open with the Hanuman line"): every later step follows it. (With "no plan, just
@@ -68,12 +111,14 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 3. **Paste the proof while you look at the first storyboard** (EK-025). A fact you state gets a green card with a box. You read it somewhere
    this week? Paste that link: it is faster and surer than a search. Is it a paid article, or a site that turns programs away? Save the
    page as a PDF first and paste the file's path. Give the official page when there is one. Your number is not the page's number? You see
-   both and decide. Say the fact with its number and you get the best cards: "24,000 verses", not "a lot of verses".
+   both and decide. Say the fact with its number and you get the best cards: "24,000 verses", not "a lot of verses". It works in every kind of
+   video: a review, news, an explainer, a podcast. No proof wanted at one beat? Press **No proof here**, or write it in the feedback box.
 4. **The blurred background: decide once, at the end** (EK-022). When you approve the edit you see one moment before and
    after and the minutes, and say yes or no, before Resolve opens. Why not earlier: it is the slowest step of all, about
    5 minutes for each minute you are on screen in 4K 60 fps (almost an hour for a 16-minute video). If you like
    the video better without it, that time is saved, and a part you change is not blurred twice. Say it before you edit in
-   Resolve: a blur made later comes in a new timeline, without your changes.
+   Resolve: a blur made later comes in a new timeline, without your changes. Record with something light behind your hair and hands:
+   black in front of black is the one thing the blur still gets wrong for a moment.
 5. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
    right-click your timeline → Duplicate Timeline (v2, v3 ...): your save points.
 6. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't
@@ -91,7 +136,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 
 ---
 
-## 4. Save tokens: the habits
+## 5. Save tokens: the habits
 
 1. **Choose the lightest request** that gives the video what it needs (section 2). A clean cut plus your own touches
    in Resolve is often enough.
@@ -110,7 +155,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 
 ---
 
-## 5. Disk and memory: no sudden "disk full" or crash
+## 6. Disk and memory: no sudden "disk full" or crash
 
 | Habit | Why |
 |---|---|
@@ -126,16 +171,19 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 
 ---
 
-## 6. Everything you can say, at a glance
+## 7. Everything you can say, at a glance
 
 | Say | When |
 |---|---|
+| "try the sample" | No recording ready? See a real edit in a few minutes |
 | "edit this video: (path)" / "edit these, part 1 first: (path) (path)" | Start (Claude asks once: just the mistakes out, or the full edit?) |
 | "just remove the mistakes: (path)" | The clean cut, no question |
 | "edit the whole video: (path)" | The full pro edit (a link works too: "edit the whole video: https://...") |
 | "it's a funny parody" · "keep my face most of the time" · "real movie scenes" · "fast and punchy" · "cold open" | With the request: followed in the plan |
 | "yes, start" · "theek hai, start karo" · "change: ..." · "no plan, just edit" | The plan before a full edit (1.3.0) |
 | "no critic" | A full edit without the critic's look before the storyboard (1.4.0) |
+| "make it 10 minutes" · "keep 2 and 5" · "the full length after all" | A shorter video: a list first, your yes, the full version stays |
+| "put it in story order" · "use the recorded order" | Your topics in order, only when you ask |
 | "quick B-roll" | A full edit with the plain clip search: no researchers (1.5.0; cheaper, fewer fan edits) |
 | "fresh footage" | Check every title of this video for new official clips now (by itself: every 7 days for a new title, every 30 for others) |
 | "no Gemini" | The researchers' clips mapped by Claude's sheets alone, not by Gemini (1.5.0) |
@@ -162,7 +210,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 
 ---
 
-## 7. With the other two apps
+## 8. With the other two apps
 
 - **DaVinci Resolve** (free): where you check, finish and export. EditKaro opens it with the edit one click away.
 - **ClipKaro** makes the vertical Instagram teaser from your finished video (and Shorts if you like: "clip this:
