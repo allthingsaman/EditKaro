@@ -120,6 +120,14 @@ from videos the library already had; their titles now bring 16 of them to the ju
 - [ ] 🧪 **Mark a clip yourself:** `python run.py library --low <link or title> --why "filmed in a cinema"`, then
   `python run.py library --low`: it is in the list.
 
+## EK-023: the library as a tree (a minute, and your next video)
+
+How Claude tested it: 40 new tests with made-up clips (two Ramayan series, an anime, a game, a crossover), and on copies of your
+library: 1,117 of 2,208 sources sorted, nothing lost, about 130 labels looked at by eye. No real search was run with it yet.
+- [ ] 👀 **Look at the tree:** `python run.py library --tree`. A clip in the wrong branch? `python run.py library --put <source>
+  "<title (year)>"`.
+- [ ] 👀 **Your next video with B-roll:** no clip of a game under a film, and none of the other actor's version.
+
 ## 2.0.0: equipped before the big test (the big test, then your next video)
 
 How Claude tested it: tests for every part (over 100 new; `python run.py test --full` draws real graphics), your look

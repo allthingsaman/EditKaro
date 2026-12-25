@@ -130,6 +130,9 @@ https://developer.themoviedb.org/docs/faq
   EditKaro's asset library gives every TMDB item an expiry date six months after download and deletes
   it after that, its file and its record: the one exception to "the library keeps what it learned" (010). The next
   use downloads it again.
+- **Which franchise a title belongs to (EK-023, checked 2026-12-25).** For `library --tree` EditKaro asks TMDB for a film or show
+  by its title and year: its type, its film series, the shared film world and "anime" keywords, its actors. Only titles are
+  sent, never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
 
 ### 3.3 Wikimedia Commons
 
@@ -147,6 +150,10 @@ Checked 2026-11-17: https://commons.wikimedia.org/wiki/Commons:Reusing_content_o
 - **Not used automatically:** licences with "NC" (no commercial use) or "ND" (no changes).
 - **People in photos:** "personality rights" can still apply, especially for commercial use. EditKaro
   warns when a Commons photo shows an identifiable person.
+
+**Wikidata (EK-023, checked 2026-12-25)** says which series a game (or a film TMDB cannot place) belongs to. It is free, needs no key,
+and its facts are public domain (CC0), so they may be kept. EditKaro asks one question a second, waits when it is told to, and sends
+only the title.
 
 ### 3.4 Pexels
 
@@ -357,6 +364,7 @@ None of their footage is ever placed in your videos, and the contact sheets stay
 |---|---|
 | TMDB API terms | https://www.themoviedb.org/api-terms-of-use |
 | TMDB FAQ (cost, commercial use, image ownership, credit) | https://developer.themoviedb.org/docs/faq |
+| Wikidata data access and licence | https://www.wikidata.org/wiki/Wikidata:Data_access |
 | Pexels licence | https://www.pexels.com/license/ |
 | Pexels API rules | https://www.pexels.com/api/documentation/ |
 | Pixabay content licence | https://pixabay.com/service/license-summary/ |

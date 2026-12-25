@@ -132,6 +132,13 @@ low-quality library clip (under 480 lines, soft, another channel's watermark, fi
 a better copy is searched first, and it comes last on the judge's sheet, marked. When he says a clip is poor or came from a
 cinema hall, mark it at once: `python run.py library --low <source, title or link> --why "filmed in a cinema"` (`--not-low`
 takes it back; `library --low` lists them). When `--place` prints "a better copy, ..., instead of ...", tell him in one line.
+**Its own branch first (EK-023; `"library_tree": false` = everything at once, as before).** The library is sorted by type, franchise and
+title (`python run.py library --tree`; `--dry` writes nothing; new clips are sorted by themselves once it ran). A place that names a
+title gets that title's clips first, then its franchise's, and goes wider when they have nothing good; the judge's line says `of
+<title>` or `ANOTHER FRANCHISE`. When he says a clip belongs to another film or game, put it right: `python run.py library --put
+<source or title> "<title (year), franchise or type>"` (his word always wins). For a video about a game or an anime the plan's
+`subject.medium` says so (the planner writes it). The end of `--tree` lists who has too few or only poor clips: tell him when his
+next video is about one of them.
 **By meaning too (2.1.0, vision 010 phase 5; `"library_meaning": false` = words alone).** The library moments that fit
 are ordered half by points, half by closeness in meaning (`editkaro/meaning.py`, a 58 MB model fetched once); a scene
 described in other words can reach the judge `(by meaning alone)` but never covers a place, so its internet search runs.

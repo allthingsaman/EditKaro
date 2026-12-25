@@ -26,6 +26,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -162,11 +163,24 @@ def _norm_text(s):
     return ' '.join(re.sub(r'[^a-z0-9]+', ' ', s).split())
 
 
+@functools.lru_cache(maxsize=20_000)
+def _letters(s):
+    return Counter(s)
+
+
 def _close(a, b, least=0.85):
-    """The two are spelled nearly the same (difflib's ratio; its two quick upper limits first: the same answer, sooner)."""
+    """The two are spelled nearly the same (difflib's ratio). Its two quick upper limits first, counted here (EK-023:
+    difflib prepares every pair before it can say no, and a plan's places ask a million times): the same answer, sooner."""
+    n = len(a) + len(b)
+    if not n:
+        return True
+    if 2.0 * min(len(a), len(b)) / n < least:
+        return False
+    have, want = _letters(a), _letters(b)
+    if 2.0 * sum(min(k, have[ch]) for ch, k in want.items() if ch in have) / n < least:
+        return False
     import difflib
-    m = difflib.SequenceMatcher(None, a, b)
-    return m.real_quick_ratio() >= least and m.quick_ratio() >= least and m.ratio() >= least
+    return difflib.SequenceMatcher(None, a, b).ratio() >= least
 
 
 def names_it(title, name, year=None):
@@ -180,6 +194,8 @@ def names_it(title, name, year=None):
     names = [n] + ([n[1:]] if n[0] == 'the' and len(n) > 2 else [])
     for nm in ([] if found else names):
         k, want = len(nm), ' '.join(nm)
+        if len(want) < FUZZY_FROM and want not in ' '.join(t):       # (a short name must be there letter by letter)
+            continue
         for i in range(len(t) - k + 1):
             win = ' '.join(t[i:i + k])
             same = win == want or (len(want) >= FUZZY_FROM and _close(win, want))

@@ -1609,7 +1609,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     from . import libraryfirst
     snap, only, expanded = None, set(), {}
     if answers and libraryfirst.on():            # 2.1.0 (010 phase 3): the library first
-        libraryfirst.record_subjects(pdir)
+        libraryfirst.record_subjects(pdir, ask=False)      # (its new titles were asked for with the research)
         libraryfirst.keep_answers(pdir)
         snap = libraryfirst.Snapshot(pdir.name)
         only = libraryfirst.library_only_ids(pdir)
@@ -1762,6 +1762,8 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     if answers:
         whole_sources(pdir, finds, pools, subs, answers, snap.low if snap else {})
         save_json(pdir / 'broll' / 'finds.json', finds)
+        from . import librarytree                           # EK-023: the videos this search brought get their branch
+        librarytree.keep_up()
         if not quiet:
             print(research.report_line(pdir))
     if not changed and judge_files(pdir, 'txt'):

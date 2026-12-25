@@ -851,7 +851,8 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
     scene may also get a stretch that doesn't name them, when two or more of its words match. 2.1.0 (library first):
     adjust(asset, stretch, item) -> (points, note) or (None, why): the library's own ranking (words, used before,
     looked at before, gone) laid over the fit; the note goes to the judge. EK-018: a stretch of a low-quality library
-    source ('low': why; adjust.low) comes after all the others, one of them past the first n."""
+    source ('low': why; adjust.low) comes after all the others, one of them past the first n. EK-023: one that is surely
+    from another franchise (adjust.far) comes after the rest."""
     dur = float(item.get('dur', 3.0) or 3.0)
     taken = taken if taken is not None else set()
     found, notes, by_meaning = [], {}, set()
@@ -875,6 +876,7 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
                 sc, notes[key] = sc + pts, note
             found.append((sc - (1.0 if key in taken else 0.0), src, s, key))
     found.sort(key=lambda x: -x[0])
+    far = getattr(adjust, 'far', None) or (lambda aid, item: False)
     if adjust and hasattr(adjust, 'meaning'):         # 010 phase 5: the library's moments also by their meaning
         from .libraryfirst import join_meaning
         cos = {f[3]: adjust.meaning(f[1]['asset'], f[2], item) if f[1].get('library') else None for f in found}
@@ -883,6 +885,7 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
             if c is not None:
                 notes[key] = '; '.join(x for x in (notes.get(key), f'meaning {c:.2f}' +
                                                    (' (by meaning alone)' if key in by_meaning else '')) if x)
+    found.sort(key=lambda f: bool(f[1].get('library')) and far(f[1]['asset'], item))    # EK-023: another franchise's last
     is_low = getattr(adjust, 'low', None) or (lambda aid: '')
     low = {f[3]: why for f in found if f[1].get('library') and not f[1].get('given') and (why := is_low(f[1]['asset']))}
     out = []

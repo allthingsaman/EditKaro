@@ -114,7 +114,9 @@ the line is missing.
    scene whose description shares no word with the place: found by its meaning; check that the pictures really show
    that scene). Give a clear `why` when you pick **none** of them: the place then
    goes to the internet search right away, and your reason is kept so a later video does not offer it for the same kind
-   of place again. Never pick a library moment only because it came first.
+   of place again. Never pick a library moment only because it came first. EK-023: `of <title>` says which film, show or game the
+   source is surely from; `ANOTHER FRANCHISE than this place asks for: <title>` (or `ANOTHER TITLE`) means the right name in the
+   wrong film: pick it only when the place needs just the person (a mood, an introduction), never for a scene of the named title.
 **Low quality last (EK-018):** a candidate marked `LOW QUALITY, from your library (<why>): only if nothing better` is a poor
    copy (small, soft, a watermark, filmed in a cinema hall). Pick any other candidate that shows the right thing before it;
    pick it only when none does, and say so in `why`.

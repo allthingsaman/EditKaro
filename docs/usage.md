@@ -519,6 +519,11 @@ python run.py library --keep <source>    # 010 phase 2: never delete this source
 python run.py library --low              # EK-018: the low-quality sources, with why, and the better copies found
 python run.py library --low <source> --why "filmed in a cinema"   # mark one yourself: its name (yt:...), some words of its
                                          #   title, or its link (--not-low <source>: never call it low)
+python run.py library --tree --dry       # EK-023: what would be sorted by type, franchise and title (writes nothing)
+python run.py library --tree             # EK-023: a copy of the library first, then sort what is new, and show the tree: clips
+                                         #   per branch, what has no branch yet, who needs more or better clips
+python run.py library --tree --undo      # EK-023: take the sorting off again (--again: ask about every title once more)
+python run.py library --put <source or title> "<title (year), franchise or type>"   # EK-023: put it right by hand: that always wins
 python run.py library --searches [--person NAME]   # 011 phase 5: the B-roll searches that worked and failed, by person
 python run.py library --history <video or person>  # 010 phase 4: where each clip went (line, layout, why) and what happened
                                          #   to it (approved, replaced or removed by you, flagged, kept in your final edit)
@@ -584,6 +589,26 @@ low-quality clip still ends up in the edit, the critic is told. `"library_low_la
 A place also counts as covered only when the moment is surely that person: the full name, or the character in the right
 film. One shared first name, or another role of the same actor, is not enough. And before the internet is searched, the
 library's own videos whose titles name the place's film or person are looked through ("IN YOUR LIBRARY, by title").
+
+**The library as a tree (EK-023).** You make film reviews, anime reviews and gaming videos, so the library is sorted like this:
+**type** (movies and shows, anime, games), then **franchise**, then **title**, then **character or person**. These are labels, not
+folders: no file moves, and a crossover film sits in both its franchises.
+- **Once, by you or Claude:** `python run.py library --tree --dry` shows what would go where and writes nothing.
+  `python run.py library --tree` makes a copy of the library, sorts, and counts everything before and after: if anything but the
+  labels changed, it puts all of it back. After that, new clips are sorted by themselves during every edit.
+- **What it does for a video:** a place that names a title gets the clips of that title first, then of its franchise, then
+  everything. It only goes wider when the nearer branch has nothing good. The judge reads "of Ramayan (1987)" or "ANOTHER
+  FRANCHISE than this place asks for".
+- **The same character in several versions.** Ram of the 1987 series, of a new film and of a game are one character with three
+  versions. A place about the film never gets the game's clip or the other actor's. A place that names no title may use all.
+- **What it is not sure of stays "not sorted yet".** It is listed, and still looked at for every place, so nothing hides. Put one
+  right by hand: `python run.py library --put yt:abc123 "Ramayan (1987)"`, or a whole title: `--put "Lanka Fighters (2023)"
+  games`. Two franchises: `"A franchise + B franchise"`. `none`: it belongs to nothing. `auto`: forget what you put.
+- **Thin branches,** at the end of the tree: the people and characters of your videos with no clip, only low-quality ones, no
+  official one, or only clips you used in your last 3 videos. A list, nothing is searched.
+- **Your own franchise names:** `data/franchises.txt`, one line each (`Marvel Cinematic Universe = MCU`).
+- **The way back:** `--tree --undo`, or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
+  `~/.cache/editkaro/library-backups/` (`before-tree-...`; the first one is never deleted).
 
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
@@ -1052,6 +1077,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
 | `library_first` | `true` | 2.1.0 (010 phase 3): the B-roll library is asked first for every place: a place with a good moment there goes to the judge without an internet search, a person whose places are all covered needs no researcher. The judge decides; a place it turns down is searched on the internet right away (`broll <project> --turned-down`). `false`: the research exactly as before, the library never asked first |
 | `library_low_last` | `true` | EK-018: a low-quality clip of the B-roll library (under 480 lines, soft, another channel's watermark, filmed in a cinema hall) never covers a place: a better copy of the same moment is searched first, official uploads first, and the low one goes to the judge last, marked. See and mark them: `python run.py library --low`. `false`: they count like any other library clip, as before |
+| `library_tree` | `true` | EK-023: a place looks in its own title and franchise of the B-roll library first, then wider, and never gets another version of the character (the game's, for the film). New clips are sorted by themselves once you ran `library --tree`. `false`: everything is searched at once, as before |
 | `library_meaning` | `true` | 2.1.0 (010 phase 5): the library's moments are also found by what they mean, not only by matching words: "Ram aur Sita ka pyaar" finds "a romantic moment in the garden". It only changes the order of the moments that already fit (the closest in meaning comes first), and brings one scene described in other words to the judge, which never stops the internet search on its own. A small model (about 58 MB) downloads once the first time; the first search works out every moment's meaning (about 20 seconds), later ones take no time. `false`: words alone, as before |
 | `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |

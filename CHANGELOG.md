@@ -12,6 +12,26 @@
     full one too" makes a second project (`shorten <project> --full`) and says what it costs.
   - **How:** one helper reads your lines as text and weighs each part from 1 to 5; code does the sums with the real cut.
   - **The way back:** don't ask for a length and nothing is different. After a yes: `python run.py shorten <project> --undo`.
+
+- **The B-roll library sorted like a tree** (EK-023): type (movies and shows, anime, games), franchise, title, character. The owner
+  doesn't want "one cluttered pile that gets slower as it grows".
+  - **Sort it once:** `python run.py library --tree --dry` shows what would go where and writes nothing; `python run.py library
+    --tree` makes a copy, sorts, counts everything before and after, and puts all of it back if anything but the labels changed.
+    New clips are sorted by themselves from then on. No file moves.
+  - **A place looks in its own title first,** then its franchise, then everything, and goes wider only when the nearer clips are not
+    good. The judge reads "of Ramayan (1987)" or "ANOTHER FRANCHISE than this place asks for".
+  - **A crossover sits in both its franchises.**
+  - **Versions of a character:** a place about the film never gets the game's clip, or the same character by another actor.
+  - **Thin branches:** the end of the list says who has no clip, only poor ones, no official one, or only clips used lately.
+  - **Never a guess:** what is not sure stays "not sorted yet", is listed, and is still looked at for every place. Your word wins:
+    `python run.py library --put <source or title> "<title (year), franchise or type>"`.
+  - **On a copy of a real library** (2,208 sources): 1,117 sorted. The last plan's 142 places: the same 50 covered, none lost; the
+    clip used in the end was among the 3 offered 45 times of 110 (44 before), the very seconds 27 times (25 before).
+  - **Faster too:** those 142 places take 12 seconds instead of 20. In a library made 10 times bigger for the test (words alone, without
+    the search by meaning): 17 instead of 47. Most of it comes from comparing each name once for the whole edit.
+  - TMDB and Wikidata are asked which franchise a title belongs to (only titles are sent). A TMDB answer is forgotten after 6 months
+    and asked again, as its terms say.
+  - **The way back:** `python run.py library --tree --undo`, or settings `"library_tree": false`.
 - **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
   got blur", and "wherever it can use graphic card, it should".
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now

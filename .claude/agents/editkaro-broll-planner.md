@@ -93,6 +93,9 @@ The rules:
    character; a person item's title is the person. **`subject.who`** names the character the clip shows and its
    actor: `"Hanuman (Dara Singh)"`, `"Raghav (Prabhas)"` (a person item: leave it out). The search uses it
    for fan edits, scene packs and GIFs when no official video shows the moment (rule 23).
+   EK-023, two optional words for the library's tree, **only when you are sure**: `subject.franchise`, the series or shared film world
+   the title belongs to (`"Ramayan"`; a crossover names both: `"Ramayan + Mahabharat"`), and `subject.medium`: `"game"` for a video
+   game or `"anime"` for an anime (leave it out for a film or a show). Not sure: leave them out, code asks for the rest.
 6. **GIF slots** only where the card puts memes (jokes, sarcasm, shock) and never against the RULES; `emotion` is
    one word (facepalm, shocked, laughing, slow-clap, cringe, angry, sad, confused, mind-blown, celebrate).
 7. **Keep the face** where it matters: the verdict, a strong emotion, a direct appeal to viewers (`keep_face`).
