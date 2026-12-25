@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import (OUTPUT, die, fmt_size, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
+from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -47,6 +47,7 @@ OVER, UNDER = 1.08, 0.92      # the length is met between these shares of what h
 CLOSER = 1.16                 # `cut` looks closer than the list and finds more that happens (his stream: 597 s said, 695 s played)
 WORDS_S = {'cuda': (0.5, 0.7), 'cpu': (1.5, 4.0)}      # seconds a second of stream for its words (his 2:34:07: 0.67 on the card)
 FETCH_S = 1 / 20              # the download (his: 13 minutes came in 40 s; a slow line takes longer)
+JUMP_S = 90.0                 # more than this gone between two scenes: a place card may be needed ("Thodi der baad: hospital")
 BEEP_S = 1.0                  # the TV beep after the opening
 MANY = 1.25                   # "there are 14 good minutes": said when there is this much more than he asked for
 OPENING_MOST, OPENING_S = 4, (8.0, 30.0)
@@ -790,6 +791,30 @@ def approve(pdir, note=''):
     print(f'next: python run.py takes {dst.name}   (then the edit goes on as with every gaming video, on {dst.name})')
     print(f'the way back: python run.py stream {pdir.name} --undo')
     return dst
+
+
+def jumps(project, timeline):
+    """Where a video made from a stream leaves out more than JUMP_S between two scenes: [(clean time, seconds left out, what comes)]."""
+    from .common import own_time
+    scenes, clips, out = (project.get('stream') or {}).get('scenes') or [], timeline['tracks']['V1'], []
+    for a, b in zip(scenes, scenes[1:]):
+        gone = own_time(project['sources'], b['range'][0] + 0.05)[1] - own_time(project['sources'], a['range'][1] - 0.05)[1]
+        c = next((c for c in clips if c['rec_range'][1] > b['range'][0] + 0.05 and c['rec_range'][0] < b['range'][1]), None)
+        if gone >= JUMP_S and c:
+            out.append((round(c['rec_in'] + max(0.0, b['range'][0] - c['rec_range'][0]), 1), round(gone), b['what']))
+    return out
+
+
+def jump_line(project, timeline):
+    """The line of polish-input.txt that asks for a place card there."""
+    js = jumps(project, timeline)
+    if not js:
+        return []
+    return ['THE STORY JUMPS (part of the stream between two scenes is gone): ' + '; '.join(
+        f'{fmt_ts(t)}, {own_clock(gone)} later: "{what}"' for t, gone, what in js)
+        + '. Where a viewer would ask "where are we now?", a small place card on the first words there: graphics "topic", "words": '
+        '{"kicker": "Thodi der baad", "text": "Hospital"} (in the language of ON-SCREEN TEXT); at most one a jump, none where the '
+        'picture, a fail or "Attempt 2" says it already.']
 
 
 def undo(pdir):

@@ -171,6 +171,8 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
   (`--check` says so: their words would be cut off). No line like that: no zoom.
 - **attempts:** "Attempt 2" shows by itself when the same task comes back after a fail. The input says what was seen; `false`: he does
   something else, `"new"`: the count starts again, `"attempts": false`: none at all.
+- **THE STORY JUMPS** (EK-030, a video made from a stream): scenes that lay minutes apart now follow each other. Where a viewer would ask "where
+  are we now?", one place card on the first words there: a `topic` graphic, `"words": {"kicker": "Thodi der baad", "text": "Hospital"}`, 3 s.
 - **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 

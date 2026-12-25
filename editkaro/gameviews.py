@@ -428,6 +428,8 @@ def polish_lines(pdir, timeline):
                                        + (' (the same task again)' if x['again'] else ' (the same task was not seen again)') for x in ts)
                  + '. "Attempt 2" shows when the next try starts, by itself only after "the same task again"; "attempts": '
                  '{"X1": true} he tries the same thing again, false = no, "new" = something else starts.')
+    from .stream import jump_line
+    L += jump_line(load_json(Path(pdir) / 'project.json') or {}, timeline)
     h = gaming.happened(pdir, timeline)
     if h['story']:
         L.append('THE GAME\'S CHARACTERS SAY (nothing covers or cuts these): ' + ' | '.join(

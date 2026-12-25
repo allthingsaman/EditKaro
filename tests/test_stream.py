@@ -282,6 +282,15 @@ class TheVideo(unittest.TestCase):
         a, b = stream.around(100.0, 200.0, [{'s': 98.0, 'e': 99.5}, {'s': 100.0, 'e': 101.0}, {'s': 201.0, 'e': 202.0}])
         self.assertEqual((round(a, 2), round(b, 2)), (99.6, 200.9))
 
+    def test_where_the_story_jumps(self):
+        src = [{'path': 'x.mp4', 'in': a, 'offset': o, 'duration': 100.0, 'file_duration': TOTAL} for a, o in ((100.0, 0.0), (230.0, 100.0), (1000.0, 200.0))]
+        project = {'sources': src, 'stream': {'scenes': [{'range': [o + 0.2, o + 99.8], 'what': w} for o, w in ((0.0, 'the plan'), (100.0, 'the walk'), (200.0, 'the bridge falls'))]}}
+        clip = lambda a, b, at: {'rec_range': [a, b], 'rec_in': at}
+        tl = {'tracks': {'V1': [clip(0.0, 60.0, 0.0), clip(100.0, 140.0, 60.0), clip(210.0, 250.0, 100.0)]}}
+        self.assertEqual(stream.jumps(project, tl), [(100.0, 670, 'the bridge falls')])                 # (30 s gone between the first two: no card)
+        self.assertIn('1:40.0, 11:10 later: "the bridge falls"', stream.jump_line(project, tl)[0])
+        self.assertEqual(stream.jump_line({'sources': src}, tl), [])                                    # a normal gaming video
+
     def test_undo_keeps_the_project_aside(self):
         dst, _ = quiet(stream.approve, self.p)
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
