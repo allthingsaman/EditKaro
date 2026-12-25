@@ -79,6 +79,16 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
+## 0b. A gaming video (EK-028)
+`ingest` says `-> a gaming video: ...` when the recording is a game with his webcam in it (the edit-video skill, step 1; not right:
+`gamecam <project> --normal` or `--box`). Everything below stays the same path, with these differences:
+- **The cut:** the quiet stretches of takes.txt (`references/deciding-takes.md`, "A gaming video"); follow the playbook's gaming section.
+- **The reader** gets the whole game with his webcam larger under it, and lines about the game: fail screens, loud moments, tasks, what the
+  characters say, his measured reactions. The plan is about what happens in the game, not about films he names.
+- **B-roll only where he asks for it,** or names another game, a film or a person and it helps to see it. None is normal: then no
+  researchers, no search, and no purple cards.
+- **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
+
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, the reading for thoughts said twice
 (`takes --by-meaning`, EK-019), cut.json, `cut --check`, `cut`.

@@ -208,6 +208,11 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
     import soundfile as sf
     cfg = settings()
     mode = str(cfg.get('voice_clean', 'auto')).lower()
+    from .gamecam import game
+    if game(pdir, cfg) and mode != 'always':            # EK-028: his voice and the game are one sound: cleaning takes the game out
+        if not quiet:
+            print('-> a gaming video: the voice is not cleaned (the game is on the same sound track and would go too)')
+        return {}
     limit = cfg.get('voice_clean_limit_db')
     found = measure(pdir)
     vdir = pdir / 'voice'

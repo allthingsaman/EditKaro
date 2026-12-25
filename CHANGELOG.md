@@ -2,6 +2,20 @@
 
 ## 2.3.0 (being built)
 
+- **Gaming videos with your webcam, phase 1: the cut** (EK-028). The owner plays and talks, his webcam small on the game; EditKaro looked
+  for one big face and treated every silence as dead air.
+  - **One piece of a long stream:** `ingest "<link>" --from 1:02:00 --to 1:07:00` downloads only that piece (a file works too). Every time
+    you are told is the stream's own: "1:03:20 in your 2:31:00 stream".
+  - **It sees a game by itself** (`gamecam`): a small steady face with a round or square border and a game around it. One line says where
+    the webcam is, and "treat it as a normal video" or a box corrects it. A game without a webcam is only a "maybe": an animated film looks
+    the same to the computer.
+  - **Silence is judged with the game.** Loading, menus left open, break screens and the middle of long empty rides go. Shots, a fail screen
+    and the seconds before it, what the game's characters say, a new task, your reactions and every word you say stay. Each stretch is a
+    numbered removal with a row of pictures, so "keep #3" works.
+  - **A soft fade at every cut,** at a quiet moment of the game, never on your words.
+  - **Your face, expression and hands are read inside the webcam only,** enlarged. No jump zoom, no blur, no voice cleaning by itself.
+  - Tried on two pieces of a real stream: 5:00 became 3:51 (three rides and one empty stretch out), and a 4-minute gunfight stayed whole.
+  - **The way back:** settings `"gaming": false`. A talking video is cut exactly as before (a test compares it with the version before).
 - **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
   got blur", and "wherever it can use graphic card, it should".
   - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now

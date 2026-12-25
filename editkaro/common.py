@@ -202,6 +202,12 @@ DEFAULT_SETTINGS = {
     'resolve_clean_voice': True,  # Resolve reads your original files (Windows, Mac, --originals): its voice track plays
                                   # the cleaned voice of a noisy recording (false: the recording's own sound, as before)
     'resolve_app': '',           # where DaVinci Resolve is, when it isn't in the usual place (e.g. "D:\\Resolve\\Resolve.exe")
+    # EK-028 (gaming videos with a webcam)
+    'gaming': True,              # `ingest` looks whether the recording is a game (a webcam in a corner that never moves) and
+                                 # edits it as one: silence judged with the game, your face large only on a real reaction;
+                                 # false = every video as a talking video. One video: "treat it as a normal video"
+    'gaming_quiet_s': 8,         # a ride or walk where nothing is said and nothing happens for longer than this many
+                                 # seconds loses its middle (2 s stay at each end); a larger number cuts less
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)
@@ -693,6 +699,8 @@ def _own_name(src):
 
 
 def _own_length(src):
+    if src.get('stream_s'):
+        return own_clock(float(src['stream_s']))
     return own_clock(float(src.get('file_duration') or float(src.get('in', 0.0)) + float(src.get('duration', 0.0))))
 
 
@@ -702,16 +710,20 @@ def own_files(sources):
 
 
 def own_time(sources, t):
-    """EK-019: (the part, its file's own second) at second t of the recording."""
+    """EK-019: (the part, its file's own second) at second t of the recording. EK-028: of a piece fetched from a long
+    stream (ingest --from), the stream's own second."""
     src = next((s for s in reversed(sources) if t >= float(s.get('offset', 0.0)) - 1e-6), sources[0])
-    return src, max(0.0, t - part_zero(src))
+    return src, max(0.0, t - part_zero(src)) + float(src.get('stream_at') or 0.0)
 
 
 def own_video(sources, src):
     """A recording as the owner knows it, by its length: "your 3:13 video" (two of one length: the file's name too)."""
+    if src.get('stream_at') and not src.get('stream_s'):       # a link that does not say how long it is
+        return 'your stream'
     length = _own_length(src)
     twin = {_own_name(s) for s in sources if _own_length(s) == length} != {_own_name(src)}
-    return f'your {length} video' + (f' ({_own_name(src)})' if twin else '')
+    what = 'stream' if src.get('stream_at') or src.get('stream_s') else 'video'
+    return f'your {length} {what}' + (f' ({_own_name(src)})' if twin else '')
 
 
 def own_where(sources, t):

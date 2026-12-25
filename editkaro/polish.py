@@ -771,7 +771,7 @@ def routine_zooms(pdir, timeline):
     "center_face" is off, or polish laid its own (then those count)."""
     cfg = settings()
     if timeline.get('zooms') is not None or not cfg.get('center_face', True) or not cfg.get('jump_zoom_resolve', True) \
-            or not timeline['tracks']['V1']:
+            or not timeline['tracks']['V1'] or timeline.get('gaming'):    # (EK-028: a game is not centred on him)
         return None
     centres = face_centres(Path(pdir), timeline)
     return plan_zooms(timeline, [], centres, {}, lambda a, b: 0.0,

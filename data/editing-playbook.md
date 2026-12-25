@@ -302,9 +302,16 @@ doesn't keep.
   outro.
 
 ## gaming (let's play, stream highlights)
-- Cut anything that doesn't change the story: loading, travel, menus, repeated failures, commentary narrating the
-  obvious. Keep comedic silence after a fail and tension pauses.
-- The game's own sound plays through scares and cues; the voice comes back after.
+- **The game decides what is dead air (EK-028).** His silence in a fight, before a fall or in a cutscene is part of the video. Cut only
+  where nothing is said and nothing happens: loading, a menu or map left open, a break screen, the middle of a long ride. The start and
+  end of a ride stay, so the viewer knows where he went.
+- Cut what doesn't change the story: repeated failures, commentary narrating the obvious. Keep comedic silence after a fail and tension
+  pauses.
+- **Live talk is not a script.** "chalo chalo chalo", a shout said three times, a question asked again: no retakes. Take out only a sentence
+  he clearly starts again.
+- What the game's characters say is the story: never cut into a line of theirs, never cover one.
+- The game's own sound plays through scares and cues; the voice comes back after. Game and voice are one sound: a soft fade at each cut,
+  at a quiet moment.
 - Zoom (120-150 %, 1-3 s) onto what matters (the kill feed, the funny detail) or the facecam on big reactions only.
 - Show progress on screen ("Attempt 3"); a shape: cold-open payoff 5-12 s, setup, attempts, turning point, payoff,
   next tease.

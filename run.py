@@ -2,6 +2,8 @@
 (Copied from ClipKaro's run.py and adapted: same launcher, EditKaro's commands.)
 
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
+    python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
+    python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
     python run.py takes <project>              find the retakes, restarts, fumbles, cues and dead air
     python run.py takes <project> --by-meaning the thoughts said again in other words, after the reading (EK-019)
@@ -68,6 +70,7 @@ PY = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'
 
 COMMANDS = {
     'ingest': 'editkaro.ingest',
+    'gamecam': 'editkaro.gamecam',  # EK-028
     'transcribe': 'editkaro.transcribe',
     'takes': 'editkaro.takes',
     'cut': 'editkaro.cut',

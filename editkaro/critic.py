@@ -451,6 +451,14 @@ def write_sheets(pdir, timeline, tiles, out_dir, prefix='sheet'):
 
 # ---------------------------------------------------------------- the facts code can measure
 
+def _his_box(img, timeline):
+    """What nothing may cover: his face; EK-028: in a gaming video the webcam's box, and no face the game shows."""
+    if not timeline.get('gaming'):
+        return _face_box(img)
+    cam, k = timeline['gaming'].get('webcam'), img.width / timeline['width']
+    return (cam['x'] * k, cam['y'] * k, (cam['x'] + cam['w']) * k, (cam['y'] + cam['h']) * k) if cam else None
+
+
 def _face_box(img):
     """His face's box (x0, y0, x1, y1) in pixels in a Pillow picture, or None."""
     import cv2
@@ -608,7 +616,7 @@ def measure(pdir, timeline, tiles, quiet=False):
         if cover(full, t - 0.05, t + 0.05) > 0:
             continue                                     # a full-screen clip there: his face isn't on screen
         base = still(pdir, timeline, t, cache, base_only=True)
-        face = _face_box(base)
+        face = _his_box(base, timeline)
         if not face:
             continue
         sx, sy = base.width / w0, base.height / h0
@@ -631,7 +639,7 @@ def measure(pdir, timeline, tiles, quiet=False):
             if cover(full, t - 0.05, t + 0.05) > 0:
                 continue
             base = still(pdir, timeline, t, cache, base_only=True)
-            face = _face_box(base)
+            face = _his_box(base, timeline)
             if not face:
                 continue
             bw, bh = base.width * box.get('w', box['scale']), base.height * box.get('h', box['scale'])
@@ -705,7 +713,7 @@ def measure(pdir, timeline, tiles, quiet=False):
             f'least {DUCK_MIN_DB:g}): his words compete with it', 'a quieter or calmer track (polish.json "music"), '
             'then polish --build', [])
     most = float(settings().get('still_note_s', STILL_NOTE_S) or 0)
-    if most > 0:
+    if most > 0 and not timeline.get('gaming'):          # (a game moves by itself)
         for a, b in still_stretches(change_times(timeline), total, most):
             add('nothing_new', a, b, f'{b - a:.0f} s with nothing new on screen ({fmt_ts(a)}-{fmt_ts(b)}): no clip, '
                 'pop-up, punch-in or graphic (jump cuts don\'t count)', 'a punch-in on its strongest line, a pop-up or '

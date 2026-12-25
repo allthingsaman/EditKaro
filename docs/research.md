@@ -1882,3 +1882,34 @@ step of 255 on average. `python run.py gpu` shows the line with both numbers. On
 of it 100 seconds for the two walls, the start and the comparison of both models. A part costs 0.055 s a picture and half a second more; a packed part
 0.014 s a picture. For the 16-minute edit (11.7 minutes blurred, 135 parts, four recordings) that gives about 54 minutes; phase 1 needed 87, and the way
 before that 114. Worked out, not timed.
+
+## A game with a small webcam: can it be read, and what is dead air (2026-12-25, EK-028 phase 1)
+
+**Tried on** two pieces of one real stream (1080p, 60 pictures a second, 4 and 5 minutes; a round webcam of 320 pixels at the right edge, his
+face about 110 pixels high).
+
+**Do the face and expression models read a face that small?** Yes, when the webcam is cut out and enlarged twice.
+- The face was found in every picture looked at. Read as it is in the whole picture, characters of the game are found as well, so only the
+  webcam's box is looked at.
+- The expression model tells a real grin from talk: four real grins gave 0.88 to 1.00 for happiness. Its false friend is a mouth open on
+  "ee": 0.66 to 0.91 for up to half a second. So a laugh counts from 0.95 held for 0.4 s; right after a fail screen 0.80 is enough.
+- **Shock is hardly ever seen:** surprise never went over 0.5 in nine minutes, also with an open mouth. The rule for it exists, but no real one
+  has been seen yet.
+- The hands are found when they are up beside the face; the webcam shows no more of them.
+
+**What is on the screen.** The words of the game (OpenCV's text finder and RapidOCR, already here) say most: a fail screen, a task, a subtitle. The
+game's characters are hardly in the transcript, so without the subtitles a cutscene looks like silence. The same line at four looks or more is a
+task that stays on the screen, not speech. What the picture shows (SigLIP 2 with seven kinds: a fight, a ride, a menu, a map, a cutscene, loading, a break screen) is right
+about a ride and a menu, and unsure between a fight and a cutscene; it only decides rides, menus and break screens.
+
+**First tries that were wrong:** 8 seconds of silence behind a wall in a gunfight is part of the fight. Now 8 s is enough only on a ride or
+walk; everything else needs 12 s, and nothing goes where the pictures look like a fight. And an animated film without a face looks like a game
+(75 % of the pictures), so a game without a webcam is only a "maybe".
+
+**Speed:** the look takes 59 s for 4 minutes and 75 s for 5 (the picture model, the words and the expression on the graphics card).
+
+**A crash worth knowing:** the picture model through DirectML, used again in a process that has loaded the sound model (YAMNet) in between,
+ends the process every time ("access violation"). The look runs in a process of its own, in the order pictures, sound, face.
+
+**One piece of a link:** yt-dlp's `--download-sections "*62-82"` without forced cuts copies the pictures as they are (no new encoding) and starts on the
+nearest full picture before; the sound and picture stay together. ffmpeg reads the piece's own start time, so nothing is shifted.

@@ -32,6 +32,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
+| "edit this stream: (link or path), from 1:02:00 to 1:07:00" | EK-028: only that piece is fetched and edited; every time you are told is the stream's own ("1:03:20 in your 2:31:00 stream") |
+| "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
@@ -72,6 +74,38 @@ Files in recording order. Your files are used where they are (never copied or mo
 - `--force`: start again with other files or another order (the old results are kept aside in a
   `replaced-...` folder inside the project).
 - A YouTube link works too, for testing with a public video.
+- `--from 1:02:00 --to 1:07:00` (EK-028): only that piece of a long stream or recording. Of a link, only the piece is
+  downloaded (it can start a few seconds early, on the nearest full picture). One of the two alone works too. Every time
+  you are told is the stream's own: "1:03:20 in your 2:31:00 stream".
+
+### gamecam: a gaming video with your webcam (EK-028)
+```
+python run.py gamecam <project>                         what EditKaro sees, with a picture (gamecam.jpg)
+python run.py gamecam <project> --box 1580,380,320,320 --round     your webcam is here (pixels from the top left; --round: a circle)
+python run.py gamecam <project> --no-webcam             a game without you in the picture
+python run.py gamecam <project> --normal                not a gaming video: edit it as a normal one
+```
+`ingest` does this by itself: 24 pictures of the recording, a few seconds. A small face that stays in one spot near a side, with a
+border around it, and a game around it: that is a gaming video, and one line says where the webcam was found. A talking video, slides
+or a vlog stay normal videos. A game without a webcam is only a "maybe" (an animated film looks the same to the computer): it stays a
+normal video until you say `--no-webcam`.
+
+**What is different in a gaming video:**
+- **Silence is judged with the game.** In a talking video a pause is dead air. In a game you are often quiet because something happens.
+  So no pause and no "um" goes by itself. `takes` lists the stretches where nothing is said **and** nothing happens (Q1, Q2 ...), with a
+  row of pictures each (`game/quiet-01.jpg`): a black or frozen picture, a menu or map left open, a break screen ("Be Right Back"), the
+  middle of a long ride or walk. `cut` takes them out, and each is a numbered removal, so "keep #3" brings it back.
+- **What always stays:** everything you say, what the game's characters say (read from the subtitles), shots, explosions, crashes, a new
+  task on the screen, a fail screen (WASTED, GAME OVER, YOU DIED) with the 4 seconds before it, and your reactions.
+- **Retakes** are only a hint: "chalo chalo chalo" is live talk, not a script. What Claude doesn't answer stays.
+- **A soft fade at every cut:** game and voice are one sound, so the cut looks for a quiet moment near its edge and fades a little longer.
+  An explosion or music is not chopped, and the fade never touches your words.
+- **Your face is looked for in the webcam only:** a character's face in the game is never taken for yours.
+- **Nothing moves by itself:** no zoom on every other piece, no "face in the middle", no blurred room, no voice cleaning (it would eat the
+  game's sound; `"voice_clean": "always"` still does it).
+
+In cut.json Claude can answer for each stretch: `"game": {"Q3": "keep", "Q4": [812.0, 819.5]}` (only that much goes). Settings: `"gaming"`
+and `"gaming_quiet_s"`. `takes` needs about a quarter of the piece's length to look at the game (59 s for 4 minutes, on the graphics card).
 
 ### transcribe: the words and sound events
 ```
@@ -1049,6 +1083,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `broll_flash` | `0.4` | 1.1.0: the shortest a B-roll may be when its right shot is shorter than 1 s (trailers cut fast) or the plan asks for a quick burst; `0`: never under 1 s (as before) |
 | `broll_fit` | `"blur"` | 1.1.0: a full-screen B-roll of another shape (a portrait photo, a trailer with black bars) is shown whole over a blurred copy of itself in Resolve too (export makes small files in `resolve/fit/`); `"fill"`: cropped to fill the frame; `"as_is"`: as it is (before 1.1.0: your face or black bars around it) |
 | `titles_follow_footage` | `true` | 1.1.0: a film's title shows exactly while that film's clips are on screen, and is left out when they never show; `false`: 3-4 s from the word (as before) |
+| `gaming` | `true` | EK-028: a recording of a game with your webcam in it is edited as one (`gamecam`); `false`: every video as a talking video. One video: "treat it as a normal video" |
+| `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |

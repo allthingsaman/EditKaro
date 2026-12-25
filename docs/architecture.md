@@ -21,6 +21,7 @@ For Claude, other AI helpers, and anyone reading the code. The owner's guide is
 ```
 raw video(s)
   ✅ ingest       probe, order the parts, VFR check, 16 kHz sound            -> project.json, audio16k.wav
+     gamecam      (EK-028) a game with a webcam? where?                       -> project.json "genre", "webcam"
   ✅ transcribe   words with times, sound events, tidy                         -> transcript/, sounds.json
   ✅ takes        candidate problems: retakes, restarts, fumbles, cues, dead air -> takes.json, takes.txt
   ✅ (Claude)     which take stays, what goes, and why                         -> cut.json
@@ -60,6 +61,11 @@ raw video(s)
               "vfr_check": {"rate_diff": 0.0, "odd_steps": 0.0, "sampled_steps": 747},
               "audio_codec": "aac", "audio_tracks": 1, "sample_rate": 48000, "mic_track": null, "size": 1734000000}]}
 ```
+
+EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as a normal one), `"webcam": {"x", "y", "w", "h", "shape": "circle" |
+"rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
+`"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
+piece). `common.own_where` says times in the whole stream.
 
 ### transcript/words.json
 `[{"w": "Ravan", "s": 192.4, "e": 192.71, "p": 0.97, "part": 0}, {"w": "nahi", ..., "unsure": true}, ...]`
@@ -161,6 +167,12 @@ A1 and the markers.
 | blue | GIF slot | Phase 3 |
 | purple | B-roll still needed | Phase 3 |
 
+- **A gaming video (EK-028)** has `"gaming": {"webcam": {box} | null}`: every step that would look for his face, zoom, blur or clean the voice by
+  itself asks this first. `takes.json` has `"game"`: `list` (the Q stretches: id, range, whole, kind, sheet), `fails`, `reactions`, `story`, `tasks`; cut.json
+  `"game"` answers them. What was measured is in `game/scan.json` (4 times a second: how much the game changes, how dark, how much the webcam moves,
+  how loud; every 2 s: what the picture shows and the words on it; the sound events) and `game/face.json` (his face, expression and hands 8 times
+  a second, inside the webcam).
+
 ### removals.json
 Every removal in time order, numbered as in review.md: `[{"num", "range", "cut", "kind", "group",
 "label", "text", "reason", "sure", "restored", "clean_at", "said_again"}]`. `keep` reads it.
@@ -173,6 +185,10 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `transcribe.py` | language, model choice, transcription in pieces, repairs, words with parts, transcript.txt; verbatim option | `fetch.py` (most of it, copied) |
 | `sound.py` | YAMNet sound events in 60 s blocks | `sound.py`, `speakers.model_file` |
 | `tidy.py` | made-up words during laughter/noise, loops → unsure | `tidy.py` |
+| `gamecam.py` | (EK-028) is it a game, where the webcam is (a steady small face, its round or square border, the picture around it), `gamecam <project>` | `facecam.py` (the finding, made smaller) |
+| `gamescan.py` | (EK-028) the look at the game, in a process of its own: numbers 4 times a second, SigLIP and OCR every 2 s, YAMNet, his face at 8 times a second in the enlarged webcam -> `game/` | new |
+| `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
+| `gaming.py` | (EK-028) his reactions (a laugh, a shock, after a fail, both hands up), what the game shows in the edit's times | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |

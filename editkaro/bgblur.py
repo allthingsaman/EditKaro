@@ -1306,13 +1306,19 @@ def answer(pdir):
     return got if got in (True, False) else None
 
 
+def in_game(pdir):
+    """EK-028: a gaming video has no room behind him to blur: the game fills the picture."""
+    from .gamecam import game
+    return bool(game(pdir))
+
+
 def wanted(pdir, cfg=None):
     """Is the blur wanted for this video? True / False / None (the room not measured yet). settings "background_blur":
     "ask" (EK-022, the owner, 2026-12-25: never by itself): only after his yes. "auto" (the default from 1.2.0 to 2.2.0:
     "if the background is not purely plain, then we should apply the blur filter by default"): when the room is busy;
     "always"; "off": never by itself. `blur --off` on a video wins."""
     m = mode(cfg)
-    if answer(pdir) is False or m == 'off':
+    if answer(pdir) is False or m == 'off' or in_game(pdir):
         return False
     if m == 'ask':
         return answer(pdir) is True
@@ -1612,6 +1618,9 @@ def offer(pdir, strength=None):
         die(f'no timeline.json in {name}: run `python run.py cut {name}` first')
     cfg = settings()
     said = answer(pdir)
+    if in_game(pdir):
+        print('-> a gaming video: the game fills the picture, there is no room to blur, nothing to ask')
+        return {'ask': False}
     if mode(cfg) == 'off':
         print('-> settings "background_blur" is "off": he is never asked (nothing to show)')
         return {'ask': False}
@@ -1839,6 +1848,10 @@ def main():
         return
     if a.offer:
         offer(pdir, a.strength)
+        return
+    if in_game(pdir):
+        print('-> a gaming video: the game fills the picture, there is no room to blur (python run.py gamecam '
+              f'{pdir.name} --normal if it is not one)')
         return
     if a.test:
         test(pdir, a.strength)

@@ -464,6 +464,8 @@ def measure(pdir, quiet=False, again=False):
     timeline = load_json(Path(pdir) / 'timeline.json')
     if not timeline:
         return None
+    if timeline.get('gaming'):                           # EK-028: inside the webcam only, looked at when the cut was made
+        return samples(pdir)
     path = read_dir(pdir) / 'face-hands.json'
     old = load_json(path, {}) or {}
     have = {} if again or old.get('v') != GESTURES_V or old.get('fps') != SAMPLE_FPS else \
@@ -512,6 +514,8 @@ def samples(pdir):
     """[{'t' clean second, 'f' file second, 'face', 'ex', 'hands'}] for the cut as it is now, from what was measured
     (stretches not measured yet are left out: nothing is looked at here)."""
     timeline = load_json(Path(pdir) / 'timeline.json')
+    if (timeline or {}).get('gaming'):
+        return in_webcam(pdir, timeline)
     got = load_json(Path(pdir) / 'read' / 'face-hands.json', {}) or {}
     if not timeline or got.get('v') != GESTURES_V:
         return []
@@ -521,6 +525,23 @@ def samples(pdir):
         x = have.get(_key(src, a, b)) or {}
         for s in x.get('samples') or []:
             out.append(dict(s, t=round(clean + s['f'] - a, 2), ar=x.get('ar') or 16 / 9))
+    return out
+
+
+def in_webcam(pdir, timeline):
+    """EK-028: samples() of a gaming video, from game/face.json (his face and hands inside the webcam, as shares of the whole
+    picture); [] without a webcam: a face in the game is not his."""
+    from . import gamescan
+    doc = gamescan.fresh(pdir, 'face.json') or {}
+    by = {}
+    for s in doc.get('samples') or []:
+        by.setdefault(s['part'], []).append(s)
+    out = []
+    ar = timeline['width'] / timeline['height']
+    parts = [m.get('part', 0) for it in timeline['tracks']['V1']
+             if (m := timeline['media'].get(it['media']) or {}).get('kind') in (None, 'raw')]
+    for (src, a, b, clean), part in zip(pieces(timeline), parts):
+        out += [dict(s, t=round(clean + s['f'] - a, 2), ar=ar) for s in by.get(part, []) if a <= s['f'] < b]
     return out
 
 

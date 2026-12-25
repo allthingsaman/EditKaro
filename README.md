@@ -131,6 +131,14 @@ For a list of people: everyone you name drops in around you while you name them,
 Twelve kinds, in your colours and font, on their own track in DaVinci Resolve: a like or subscribe button that gets
 clicked, a number badge for each pick in your list, name tags, title cards, a topic tag, words behind your head.
 
+### 🎮 A game with your webcam
+
+Give a piece of a stream ("edit this stream: https://..., from 1:02:00 to 1:07:00"): only that piece is downloaded. EditKaro sees that it
+is a game and where your webcam sits, and edits it as a gaming video:
+- **Your silence is judged with the game.** A fight, a fail or a cutscene stays even when you say nothing. Loading, menus left open, break
+  screens and the middle of long empty rides go, with a soft fade in the sound.
+- **Your face is looked for in the webcam only,** and nothing zooms or gets blurred by itself.
+
 ### 📺 A cold open, then a TV beep
 
 <p align="center">

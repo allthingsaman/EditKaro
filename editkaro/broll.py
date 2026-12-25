@@ -357,19 +357,23 @@ def plan_input(pdir, quiet=False):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
     (pdir / 'broll').mkdir(exist_ok=True)
     face = load_json(pdir / 'broll' / 'face.json')
-    if not face or face.get('built') != timeline.get('built'):
+    if timeline.get('gaming'):                          # EK-028: a face in the game is not his, and he looks at the game
+        face = {'stretches': []}
+    elif not face or face.get('built') != timeline.get('built'):
         print('-> face check (where your face could be covered) ...', flush=True)
         face = face_check(pdir, timeline, quiet=quiet)
         face['built'] = timeline.get('built')
         save_json(pdir / 'broll' / 'face.json', face)
     film = film_of(project)
     from .common import genre_of, kind_line
+    from .gaming import BROLL_LINE
     style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     from . import lessons
     rule_rows = lessons.lines(pdir, 'plan')             # your learned rules that fit this video (LESSONS), or all of them (RULES)
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
+            *([BROLL_LINE] if timeline.get('gaming') else []),
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -379,7 +383,7 @@ def plan_input(pdir, quiet=False):
     from .reader import line_marks
     from .pictures import rule_lines, to_the_end
     before = (load_json(pdir / 'plan.json', {}) or {}).get('items') or []
-    for row in to_the_end(float(timeline.get('duration') or 0), before) + rule_lines():     # EK-019
+    for row in ([] if timeline.get('gaming') else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
         head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))

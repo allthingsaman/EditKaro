@@ -20,6 +20,7 @@ A clean recording needs less fixing, less deciding, less usage.
 | Say **"ek baar phir se"** (or clap once) before a retake | Makes it even surer, with fewer unsure (yellow) markers to check. |
 | Say your edit wishes **while recording**: "yahan zoom karo", "yahan meri website dikhana", "screen pe likh dena 50 crore", "ye part hata dena" | Claude doesn't have to guess: the words are cut out and the wish is done. |
 | Record in a quiet place, mic close | No voice cleanup needed (it's automatic when noisy, but clean sound is always better). |
+| **Streaming or recording a game? Record your voice and the game on separate sound tracks** (your recording program's settings: the mic on track 2, the game on track 1), and the webcam as its own file too when you can | One mixed sound can't be taken apart: the game can't be made quieter under your words, and a small webcam gets soft when it is shown large. EditKaro edits the mixed one today; separate files are the next step. |
 | HDR and Log off on the phone (unless you'll grade colour) | No washed-out picture to fix. |
 | Keep the recording files where they are until the video is posted | EditKaro and Resolve read them there. |
 
@@ -48,6 +49,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | A review or explainer you want to look pro | "edit the whole video". |
 | A long video (40+ minutes) on a small plan | "edit this video" + "polish it": B-roll only where it matters ("B-roll only for the films I name"). |
 | You already have the pictures and clips | Put them into `output/<project>/mine/` **before** "add B-roll" (best named in the order you talk about them: `01-website.mp4`, `02-dashboard.png`): no searching or judging needed for those. |
+| A piece of a long stream | "edit this stream: (link), from 1:02:00 to 1:07:00": only that piece is downloaded and read. Pick the piece yourself: finding the best moments of a whole stream is not built yet. |
 | A vertical video for Shorts / Reels | Just record it vertical: EditKaro edits it as vertical (titles clear of the apps' buttons, B-roll as a band). |
 
 ---
@@ -135,6 +137,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "no motion graphics" | A full edit without the moving graphics (2.0.0; the plain text pop-ups stay) |
 | "this video, 0:45-1:20: copy its motion graphics" | A moment of another video to copy from (2.0.0; a link; your own videos are never sent) |
 | "learn from my edit" | After Workspace > Scripts > EditKaro save my edit in Resolve: your repeated changes offered as rules (2.0.0) |
+| "edit this stream: (link), from 1:02:00 to 1:07:00" · "treat it as a normal video" | A piece of a stream or a long recording; a gaming video corrected |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

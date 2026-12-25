@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 from fractions import Fraction
 
+from . import gamecut
 from .common import die, fmt_ts, load_json, part_zero, project_dir, rate
 from .timeline import INSIDE, word_range
 
@@ -296,7 +297,7 @@ def check(pdir):
     # 4. things to look at
     for r in removals:
         a, b = r['range']
-        if not r.get('restored') and b - a > 60 and r['kind'] != 'dead air':
+        if not r.get('restored') and b - a > 60 and r['kind'] != 'dead air' and r['kind'] not in gamecut.WHY:
             look.append(f"removal #{r['num']} is {b - a:.0f} s long ({fmt_ts(a)}): on purpose?")
     short = [it for it in timeline['tracks']['V1'] if it['len_f'] * frame < 0.3]
     if short:

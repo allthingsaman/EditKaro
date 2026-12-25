@@ -293,7 +293,7 @@ def jump_zoom(timeline, k):
     settings "jump_zoom_resolve": false = plain cuts in Resolve (before 0.12.1)."""
     cfg = settings()
     if timeline.get('zooms') is not None or not cfg.get('jump_zoom', True) or not cfg.get('jump_zoom_resolve', True) \
-            or k % 2 == 0:
+            or k % 2 == 0 or timeline.get('gaming'):    # EK-028: nothing zooms by itself in a gaming video
         return None
     from .render import ZOOM_Y
     s = float(cfg.get('jump_zoom_scale', 1.08))
