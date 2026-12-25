@@ -894,12 +894,15 @@ def _answer_boxes(b, plan, hint):
     """The two boxes of a beat, each with its name over it (the owner, 25 Dec 2026: on a proof card he saw only the link's):
     his feedback, always; and (EK-025) a link, or the path of a file on this computer (proof.check_source checks it). On a
     proof card "No proof here" is one click (proof.take_answers does it by itself)."""
+    from .gameviews import MAYBE_SAY
     from .proof import BOX_HELP, NO_PROOF, PROOF_FEEDBACK, box_hint
     n = b['n']
     kind, name, link = box_hint(b['ids'], any((plan.get(i) or {}).get('type') not in (None, 'keep_face') for i in b['ids']))
     proof = kind == 'proof'
     return (f'<div class="ask first"><label for="say{n}">Your feedback</label>'
             + (f'<button type="button" class="quick" data-for="{n}" data-say="{html.escape(NO_PROOF)}">No proof here</button>' if proof else '')
+            + ''.join(f'<button type="button" class="quick" data-for="{n}" data-say="{MAYBE_SAY} ({i[6:]}).">Make it large</button>'      # EK-030
+                      for i in b['ids'] if str(i).startswith('maybe-'))
             + f'</div>\n<textarea data-n="{n}" id="say{n}" placeholder="{html.escape(PROOF_FEEDBACK if proof else hint)}"></textarea>'
             f'\n<div class="ask"><label for="src{n}">{html.escape(name)}</label> <small>{"empty: I look for it myself" if proof else "optional"}</small></div>'
             f'<input class="src {kind}" id="src{n}" type="text" data-src="{n}" placeholder="{html.escape(link)}" title="{html.escape(BOX_HELP)}" '

@@ -307,7 +307,9 @@ def tile_times(timeline, beat_list):
         plain.append(a + min(0.3, (b - a) / 2))
         if b - a >= LONG_CLIP_S:
             plain.append(b - 0.35)
-    for it in timeline['tracks'].get('V5') or []:
+    from . import gameviews
+    moved = [it for it in gameviews.face_views(timeline) if it.get('move')] if gameviews.on(timeline) else []
+    for it in (timeline['tracks'].get('V5') or []) + moved:     # (EK-030: the picture moving to his webcam too)
         a, b = _span(it, fps)
         if str(it.get('view') or '').startswith('Z'):    # (EK-028: his webcam over a closer game: nothing moves in)
             plain.append(a + (b - a) / 2)

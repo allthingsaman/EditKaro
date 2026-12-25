@@ -107,6 +107,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_arrange.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_shorten.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_stream.py', top_level_dir=str(ROOT)))   # EK-030
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_face_moves.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_blur.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_outline.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_together.py', top_level_dir=str(ROOT)))

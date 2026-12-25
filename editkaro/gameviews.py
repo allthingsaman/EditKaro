@@ -17,6 +17,10 @@ How it is laid (`lay`, called by `polish --build`), so that he can change it in 
   V3  "Attempt 3" when he tries again after a fail
   V5  his webcam alone, see-through around it: large in the middle ("F01 face"), or as it was while the game is closer
       ("Z1 webcam"): a clip he can move, make smaller or delete
+EK-030: mostly his face gets large another way, as edited gaming videos do it: the whole picture moves to his webcam ("glide",
+"jump", "creep": facemoves.py), one clip on V2 ("F01"). The big one in the middle ("large") stays for the strongest one or two
+(settings "gaming_face_moves": "large" = only that one, as before). A clear smile that is no reaction yet is a "maybe" (M01 ...):
+the storyboard offers it with a button.
 A webcam of 320 pixels is soft when it is large, so it gets at most half the picture's height (settings "gaming_face_size").
 """
 import hashlib
@@ -29,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import gaming
+from . import facemoves as fm, gaming
 from .common import fmt_ts, load_json, own_where, rate, rebuild_all, save_json, settings
 
 FACE_SIZE = 0.5                   # his face large: this share of the picture's height ...
@@ -53,7 +57,8 @@ AGAIN_S = 240.0                   # a task seen before a fail and again within t
 SOUNDS_PER_MIN, SOUND_LOWER_DB = 1, 5.0   # few and quiet: the game has its own
 FILL_S = 20.0                     # a still of the game at least this often on the storyboard
 KIND_WORDS = {'laugh': 'you laugh', 'shock': 'a shock', 'fail': 'right after the fail', 'cheer': 'both hands up',
-              'asked': 'you asked for it'}
+              'asked': 'you asked for it', 'smile': 'a smile', 'dry': 'a dry line, in black and white'}
+MAYBE_SAY = 'Make my face large here'         # what the button of a "maybe" writes in the feedback box
 
 
 def on(timeline):
@@ -64,6 +69,18 @@ def sounds_per_min(timeline, cfg, default):
     """The cap on sound effects a minute: 1 in a gaming video, where the game has its own (settings "sounds_per_min" when lower)."""
     cap = float(cfg.get('sounds_per_min', default) or 0)
     return min(cap, SOUNDS_PER_MIN) if on(timeline) and cap > 0 else cap
+
+
+def moves(cfg=None):
+    """Does the picture move to his webcam (EK-030), or is his face only ever the big one in the middle, as before?"""
+    return fm.on(settings() if cfg is None else cfg)
+
+
+def face_views(timeline):
+    """The clips that show his face large: the big one (V5), the moved picture (V2)."""
+    tr = timeline['tracks']
+    return sorted([it for it in tr.get('V5') or [] if it.get('view') and str(it['view'])[:1] != 'Z']
+                  + [it for it in tr.get('V2') or [] if it.get('view') and it.get('move')], key=lambda it: it['rec_f'])
 
 
 def centres(timeline):
@@ -198,16 +215,16 @@ def window(r, piece, shut):
     return 'no second free for it (a cut or the fail\'s title is there)'
 
 
-def spread(ms):
-    """At most PER_MIN in any minute and APART_S between two: the strongest stay, the others get a "why"."""
+def spread(ms, per_min=PER_MIN, apart=APART_S):
+    """At most `per_min` in any minute and `apart` s between two: the strongest stay, the others get a "why"."""
     kept = []
     for m in sorted((m for m in ms if m.get('b') is not None and not m['why']),
                     key=lambda m: (m['kind'] in ('fail', 'cheer'), m['score'], m['b'] - m['a']), reverse=True):
-        if any(abs(m['t'] - k['t']) < APART_S for k in kept):
+        if any(abs(m['t'] - k['t']) < apart for k in kept):
             m['why'] = 'another one is too close'
-        elif any(sum(1 for k in kept + [m] if s <= k['t'] < s + 60.0) > PER_MIN for s in [x['t'] for x in kept + [m]]
+        elif any(sum(1 for k in kept + [m] if s <= k['t'] < s + 60.0) > per_min for s in [x['t'] for x in kept + [m]]
                  if s <= m['t'] < s + 60.0):
-            m['why'] = f'already {PER_MIN} within a minute'
+            m['why'] = f'already {per_min} within a minute'
         else:
             kept.append(m)
     return ms
@@ -224,7 +241,11 @@ def moments(pdir, timeline, project=None):
         return []
     scan = gamescan.fresh(pdir, 'scan.json')
     rows = near_words(pdir, project, [(r['a'], r['b']) for r in rs])
-    shut = closed(scan, rows, readable(timeline['gaming']['webcam'], timeline['width'], timeline['height']))
+    cam, W, H, cfg = timeline['gaming']['webcam'], timeline['width'], timeline['height'], settings()
+    move = moves(cfg)
+    clear = fm.readable(cam, W, H, fm.scale_of(cam, W, H, share_of(cfg))) if move else readable(cam, W, H)
+    shut = closed(scan, rows, clear)
+    looks = (gamescan.fresh(pdir, 'face.json') or {}) if move else {}
     said = story_rows(scan, rows)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     out = []
@@ -246,7 +267,49 @@ def moments(pdir, timeline, project=None):
         shift = m['t'] - r['peak']
         m['a'], m['b'] = round(got[0] + shift, 2), round(got[1] + shift, 2)
         m['lines'] = [ln for _, ln in gaming.same_lines([(t, ln) for t, lines in said if got[0] <= t <= got[1] for ln, _ in lines])]
-    return spread(out)
+        if move:
+            from . import gamecut
+            m['offer'] = fm.offer(r, looks.get('samples') or [], 1 / float(looks.get('fps') or 8), gamecut.fails(scan) if scan else ())
+            x = max([piece['rec_range'][0], r['peak'] - fm.CREEP_S] + [b for a, b, _ in shut if a < r['peak'] and b > r['peak'] - fm.CREEP_S])
+            if r['peak'] - x >= fm.CREEP_LEAST:         # (room to creep up to it)
+                m['creep'] = [round(x + shift, 2), round(max(m['b'], m['t'] + 0.6), 2)]
+            elif m['offer'] == 'creep':
+                m['offer'] = 'jump'
+    if not move:
+        return spread(out)
+    together(out, looks.get('samples') or [], [(gaming.clean_of(timeline, a), why) for a, _, why in shut])
+    return spread(out, fm.PER_MIN, fm.APART_S) + maybes(timeline, project, looks, rs, out, shut)
+
+
+def together(ms, samples, shut):
+    """Two reactions fm.TOGETHER_S apart with a lively face between them become one, the second says so."""
+    last = None
+    for m in (m for m in ms if m['b'] is not None and not m['why']):
+        if last and 0 <= m['a'] - last['b'] < fm.TOGETHER_S and m['b'] - last['a'] <= fm.TOGETHER_MOST \
+                and not any(t is not None and last['b'] <= t <= m['a'] for t, _ in shut) and fm.lively(samples, last['span'][1], m['span'][0]):
+            last.setdefault('own', [last['a'], last['b']])
+            last['b'], last['score'] = m['b'], max(last['score'], m['score'])
+            m['why'] = f"one with {last['id']}"
+        else:
+            last = m
+
+
+def maybes(timeline, project, looks, rs, ms, shut):
+    """Clear smiles that are no reaction yet, as `moments` lists them: the strongest few, far from what is large already. He says yes
+    to one with a button on the storyboard. The numbers count all of them in the recording."""
+    out = []
+    for n, (a, b, peak, score) in enumerate(fm.smiles(looks.get('samples') or [], looks.get('fps') or 8, rs), 1):
+        piece = next((it for it in timeline['tracks']['V1'] if (it.get('rec_range') or (1, 0))[0] <= peak < (it.get('rec_range') or (1, 0))[1]), None)
+        got = window({'a': a, 'b': b, 'peak': peak}, piece['rec_range'], shut) if piece else ''
+        if isinstance(got, str):
+            continue
+        t = gaming.clean_of(timeline, peak)
+        if any(m['b'] is not None and not m['why'] and m['a'] - fm.APART_S < t < m['b'] + fm.APART_S for m in ms):
+            continue
+        out.append({'id': f'M{n:02d}', 'kind': 'smile', 'maybe': True, 'score': score, 'rec': peak, 'span': [a, b], 'why': '', 'offer': 'glide', 't': round(t, 2),
+                    'a': round(got[0] + t - peak, 2), 'b': round(got[1] + t - peak, 2), 'where': own_where(project.get('sources') or [], peak), 'said': ''})
+    best = sorted(out, key=lambda m: m['score'] * min(2.0, m['span'][1] - m['span'][0]), reverse=True)[:fm.MAYBE_MOST]
+    return sorted(best, key=lambda m: m['t'])
 
 
 def tries(pdir, timeline):
@@ -343,7 +406,10 @@ def polish_lines(pdir, timeline):
          'moments get nothing. "zooms": only where his words point at something you can see in the game, each with "where": [x, y] '
          f'(shares of the picture) and "scale" {ZOOM[0]:g}-{ZOOM[1]:g}. No words behind him, no hearts, no music (the game has its own) '
          f'unless he asked; at most {SOUNDS_PER_MIN} sound a minute.']
-    if ms:
+    if ms and moves():
+        sheet(pdir, timeline, ms)
+        L += move_lines(ms)
+    elif ms:
         sheet(pdir, timeline, ms)
         L.append('HIS REACTIONS, measured. LOOK at game/faces.jpg and answer EVERY one marked "?" in polish.json, "faces": '
                  '{"F01": "large", "F02": "no"}: large only when you see a real laugh, shock or cheer about what just happened; '
@@ -369,6 +435,28 @@ def polish_lines(pdir, timeline):
     return L
 
 
+def move_lines(ms):
+    """His reactions for polish-input.txt when the picture can move to his webcam (EK-030)."""
+    L = ['HIS REACTIONS, measured. LOOK at game/faces.jpg and answer EVERY one marked "?" in polish.json, "faces": {"F01": "glide", "F02": '
+         '"no"}. How his face gets large: "glide" = the picture moves to his webcam in a third of a second (a laugh, a joke, a word to the '
+         'viewers); "jump" = there in one frame (a scream, a crash, rage); "creep" = slowly over 2-3 s, there when it happens (dread, a '
+         f'stare before it goes wrong); "large" = big in the middle over the blurred game, at most {fm.BIG_MOST} in the whole video, for its '
+         'strongest moment; "no" = he only talks, or it is nothing (teeth while he talks are no laugh). Code offers one after each; look, '
+         'then decide. A made-up reaction is worse than a missed one; three in a row of the same kind look like a machine.',
+         f'A dry line said with a straight face (the reader marked it "sarcasm"): "D1": {{"anchor": {{...}}, "move": "jump", "grey": true}} = his '
+         f'face large in black and white, at most once in {fm.GREY_APART / 60:.0f} minutes.']
+    for m in ms:
+        when = f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t']) if m['t'] is not None else '-'
+        if m.get('maybe'):
+            L.append(f"  {m['id']} maybe {when} a smile {m['score']:.2f}  \"{m['said']}\"  [answer it only when you see a real laugh; else his "
+                     'storyboard offers it to him]')
+            continue
+        L.append(f"  {m['id']} {'?' if not m['why'] else 'no:'} {when} {m['kind']} {m['score']:.2f}" + (f" ({m['why']})" if m['why'] else
+                 f" [code would: {m.get('offer', 'glide')}" + ('' if m.get('creep') else '; no room to creep') + ']') + f"  \"{m['said']}\""
+                 + (f"  [the game says meanwhile, it stays readable: \"{' / '.join(m['lines'])[:90]}\"]" if m.get('lines') and not m['why'] else ''))
+    return L
+
+
 def answers(plan):
     a = (plan or {}).get('faces')
     return {str(k).upper(): v for k, v in a.items()} if isinstance(a, dict) else {}
@@ -377,20 +465,46 @@ def answers(plan):
 def chosen(pdir, timeline, plan, ms=None):
     """The moments his face is large: [moment], from Claude's answers and what he asked for (a "faces" entry with "at", as
     `check` found its words)."""
-    said = answers(plan)
+    said, move = answers(plan), moves()
     ms = moments(pdir, timeline) if ms is None else ms
-    out = [m for m in ms if m['a'] is not None and (said.get(m['id']) == 'asked' or said.get(m['id']) == 'large' and not m['why'])]
+    yes = ('large', *(fm.MOVES if move else ()))
+    out = [with_move(m, said[m['id']], move) for m in ms if m['a'] is not None
+           and (said.get(m['id']) == 'asked' or said.get(m['id']) in yes and not m['why'])]
     total = float(timeline['duration'])
     for k, v in said.items():
         if isinstance(v, dict) and v.get('at'):
-            s = min(LONGEST, max(SHORTEST, float(v.get('s') or 2.0)))
+            how = v.get('move') if v.get('move') in yes else 'glide' if move else 'large'
+            s = min(fm.TOGETHER_MOST if how in fm.MOVES else LONGEST, max(SHORTEST, float(v.get('s') or 2.0)))
             a = max(0.0, float(v['at']['t']) - 0.1)
             it = next((x for x in timeline['tracks']['V1'] if _sec(timeline, x['rec_f']) <= a < _sec(timeline, x['rec_f'] + x['len_f'])), None)
             b = min(total, a + s, _sec(timeline, it['rec_f'] + it['len_f']) if it else total)
             if b - a >= 0.5:
-                out.append({'id': k, 'kind': 'asked', 'score': 1.0, 'a': round(a, 2), 'b': round(b, 2), 't': a, 'why': '', 'said': ''})
-    out.sort(key=lambda m: m['a'])
-    return [m for k, m in enumerate(out) if not any(x['b'] > m['a'] for x in out[:k])]
+                out.append({'id': k, 'kind': 'dry' if v.get('grey') else 'asked', 'score': 1.0, 'a': round(a, 2), 'b': round(b, 2), 't': a, 'why': '',
+                            'said': '', 'move': how, 'grey': bool(v.get('grey')) and how in fm.MOVES})
+    out.sort(key=lambda m: m['t'])
+    kept = []
+    for m in out:
+        back = kept[-1]['b'] + 0.3 if kept else 0.0
+        if m.get('move') == 'creep' and m['a'] < back:  # (it creeps from where the one before ends, or it glides)
+            m = {**m, 'a': round(back, 2)} if m['t'] - back >= fm.CREEP_LEAST else {**m, 'move': 'glide', 'a': round(max(back, m['t'] - 0.6), 2)}
+        if not kept or kept[-1]['b'] <= m['a'] and m['b'] - m['a'] >= 0.5:
+            kept.append(m)
+    return kept
+
+
+def with_move(m, said, move):
+    """The moment m the way it was answered: its movement, and the seconds that belong to it."""
+    how = 'large' if not move else m.get('offer') or 'glide' if said == 'asked' else said
+    m = {**m, 'move': how}
+    if how == 'creep':
+        if m.get('creep'):
+            m['a'], m['b'] = m['creep']
+        else:
+            m['move'] = 'glide'
+    elif how == 'large' and move:
+        a, b = m.get('own') or [m['a'], m['b']]
+        m['a'], m['b'] = a, min(b, a + LONGEST)
+    return m
 
 
 def _sec(timeline, f):
@@ -405,7 +519,8 @@ def check(pdir, timeline, plan, anchor=None):
     ids = {m['id']: m for m in ms}
     if raw is not None and not isinstance(raw, dict):
         return ['"faces" must be {"F01": "large" | "no"}'], notes
-    said = answers(plan)
+    said, move = answers(plan), moves()
+    yes = ('large', *(fm.MOVES if move else ()))
     for k, v in said.items():
         if isinstance(v, dict):
             got = anchor(v.get('anchor')) if anchor else None
@@ -417,16 +532,32 @@ def check(pdir, timeline, plan, anchor=None):
                 notes.append(f'faces {k}: its words were cut out of the clean video: skipped')
             else:
                 raw[next(x for x in raw if str(x).upper() == k)]['at'] = got
+            if v.get('move') is not None and v['move'] not in yes:
+                problems.append(f"faces {k}: \"move\" is one of {', '.join(yes)}")
         elif k not in ids:
             problems.append(f'faces: there is no {k} (polish-input.txt lists them)')
-        elif v not in ('large', 'no', 'asked'):
-            problems.append(f'faces {k}: "large", "no", or "asked" (he asked for it)')
-        elif v in ('large', 'asked') and ids[k]['a'] is None or v == 'large' and ids[k]['why']:
+        elif v not in (*yes, 'no', 'asked'):
+            problems.append(f"faces {k}: " + ', '.join(f'"{x}"' for x in yes) + ', "no", or "asked" (he asked for it)')
+        elif v == 'creep' and ids[k]['a'] is not None and not ids[k].get('creep'):
+            problems.append(f'faces {k}: no room to creep up to it there (a cut, or the fail\'s title): "glide" or "jump"')
+        elif v in (*yes, 'asked') and ids[k]['a'] is None or v in yes and ids[k]['why']:
             problems.append(f"faces {k}: not large there: {ids[k]['why']}" + ('' if ids[k]['a'] is None else
                             ' ("asked" when he asked for it himself)'))
-    missing = [m['id'] for m in ms if not m['why'] and m['id'] not in said]
+    missing = [m['id'] for m in ms if not m['why'] and not m.get('maybe') and m['id'] not in said]
     if missing:
-        problems.append(f"faces: look at game/faces.jpg and answer {', '.join(missing)}: \"large\" only for a real reaction, else \"no\"")
+        problems.append(f"faces: look at game/faces.jpg and answer {', '.join(missing)}: " + ('"glide", "jump", "creep" or "large"' if move else '"large"')
+                        + ' only for a real reaction, else "no"')
+    if move:
+        big = [k for k, v in said.items() if v == 'large' or isinstance(v, dict) and v.get('move') == 'large' and not v.get('asked')]
+        if len(big) > fm.BIG_MOST:
+            problems.append(f"faces: \"large\" (big in the middle) at most {fm.BIG_MOST} times in a video, {', '.join(big)} are {len(big)}: the others "
+                            '"glide", "jump" or "creep"')
+        grey = sorted((v['at']['t'], k) for k, v in said.items() if isinstance(v, dict) and v.get('grey') and v.get('at') and not v.get('asked'))
+        problems += [f'faces {b}: black and white again {y - x:.0f} s after {a}: at most once in {fm.GREY_APART / 60:.0f} minutes'
+                     for (x, a), (y, b) in zip(grey, grey[1:]) if y - x < fm.GREY_APART]
+        dry = dry_lines(pdir)
+        problems += [f'faces {k}: black and white only on a line the reader marked "sarcasm" (or "asked": true, when he asked)' for _, k in grey
+                     if str((said[k].get('anchor') or {}).get('line')) not in dry]
     if isinstance(plan.get('attempts'), dict):
         have = {x['id'] for x in tries(pdir, timeline)}
         for k, v in plan['attempts'].items():
@@ -462,6 +593,12 @@ def check(pdir, timeline, plan, anchor=None):
     if any(s.get('music') for s in plan.get('sections') or []):
         notes.append('music: the game has its own sound; a music bed under it only when he asked')
     return problems, notes
+
+
+def dry_lines(pdir):
+    """The lines the reader marked as dry ("sarcasm")."""
+    doc = load_json(Path(pdir) / 'read' / 'reader.json', {}) or {}
+    return {str(x.get('line')) for x in doc.get('lines') or [] if isinstance(x, dict) and x.get('mark') == 'sarcasm'}
 
 
 # ---------------------------------------------------------------- the game closer
@@ -642,13 +779,18 @@ def _write(frames, out_dir, sig, W, H, fps):
     return {'pattern': str(pics / 'f_%04d.png'), 'first': 1, 'last': n, 'frames': n, 'mov': str(mov)}
 
 
-def face_size(cam, W, H, cfg=None):
-    """(width, height) of his large webcam in pixels."""
+def share_of(cfg=None):
+    """His large webcam as a share of the picture's height (settings "gaming_face_size")."""
     try:
         share = float((settings() if cfg is None else cfg).get('gaming_face_size', FACE_SIZE))
     except (TypeError, ValueError):
         share = FACE_SIZE
-    h = min(max(0.25, share), 0.9) * min(H, W)
+    return min(max(0.25, share), 0.9)
+
+
+def face_size(cam, W, H, cfg=None):
+    """(width, height) of his large webcam in pixels."""
+    h = share_of(cfg) * min(H, W)
     w = h * cam['w'] / cam['h']
     k = min(1.0, 0.9 * W / w)
     return int(w * k) // 2 * 2, int(h * k) // 2 * 2
@@ -853,8 +995,23 @@ def lay(pdir, plan, timeline, add_media, report):
             continue
         n = min(frame(m['b']), it['rec_f'] + it['len_f']) - f0
         media, fid = timeline['media'][it['media']], m['id']
+        moved = m.get('move') in fm.MOVES
+        if moved:
+            n, cut = until(timeline, f0, frame(m['b']) - f0)
         if any(v['rec_f'] < f0 + n and v['rec_f'] + v['len_f'] > f0 for v in timeline['tracks'].get('V2') or []):
             report.append(f"{fid}: a clip plays at {fmt_ts(m['a'])}: your face not large there")
+            continue
+        if moved:
+            s, name = fm.scale_of(cam, W, H, share_of()), f"{fid}-{m['move']}.mp4"
+            pieces = fm.parts(timeline, f0, n)
+            n = sum(p[2] for p in pieces)
+            ss = fm.scales(m['move'], n, fps, s, arrive=frame(m['t']) - f0, cut_after=cut)
+            clip = fm.draw(folder / name, pieces, ss, cam, W, H, fps, s, says, m.get('grey'))
+            kept |= {name, f"{fid}-{m['move']}.json"}
+            add_media(f'view-{fid}', clip, 'asset', fps=f'{fps.numerator}/{fps.denominator}', duration=round(n / float(fps), 6), width=W, height=H)
+            put('V2', f'view-{fid}', {'rec_f': f0, 'len_f': n, 'layout': 'full', 'overlay': True, 'view': fid, 'id': fid, 'move': m['move'],
+                                      'why': KIND_WORDS[m['kind']], 'label': f"{fid} your face large ({m['move']})"})
+            report.append(f"{fid}: your face large at {fmt_ts(m['a'])}, {n / float(fps):.1f} s ({KIND_WORDS[m['kind']]}; {fm.WORDS[m['move']]})")
             continue
         got = make('large', folder / fid, media, it, f0, n, cam, W, H, fps)
         back = behind(folder / f'{fid}-behind.mp4', media, it, f0, n, cam, W, H, fps, says)
@@ -884,7 +1041,7 @@ def lay(pdir, plan, timeline, add_media, report):
             shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
     if cam:
         no = [k for k, v in said.items() if v == 'no']
-        n = sum(1 for v in timeline['tracks'].get('V5') or [] if v.get('view') and str(v['view'])[:1] != 'Z')
+        n = len(face_views(timeline))
         report.append(f'your face large: {n} time(s)' + (f"; looked at and left small: {', '.join(no)}" if no else ''))
     for t, n in attempts(tries(pdir, timeline), plan.get('attempts')):
         png = Path(pdir) / 'polish' / 'overlays' / f'attempt-{n}.png'
@@ -896,6 +1053,21 @@ def lay(pdir, plan, timeline, add_media, report):
             put('V3', f'try-{n}-{frame(t)}', {'rec_f': frame(t), 'len_f': end - frame(t), 'kind': 'text', 'id': f'try{n}', 'text': f'Attempt {n}',
                                               'label': f'Attempt {n}'})
             report.append(f'"Attempt {n}" at {fmt_ts(t)}')
+
+
+def until(timeline, f0, n):
+    """(frames, True when a cut ends it) of a moved picture: when the recording is cut right after it, it stays until the cut, and
+    the cut brings the normal picture back."""
+    near = int(round((fm.OUT_S + 0.05) * float(rate(timeline['fps']))))
+    end = f0 + n
+    v1 = sorted(timeline['tracks']['V1'], key=lambda x: x['rec_f'])
+    for it, then in zip(v1, v1[1:] + [None]):
+        stop = it['rec_f'] + it['len_f']
+        if then and then['media'] == it['media'] and abs(float(then['src_in']) - float(it['src_out'])) < 0.05:
+            continue                                    # (the recording just goes on: no cut to be seen)
+        if it['rec_f'] < end <= stop + near and stop > f0 and stop - near <= end:
+            return stop - f0, True
+    return n, False
 
 
 def counter(path, text, W, H, cam):
@@ -918,7 +1090,7 @@ def view_at(timeline, t, who='your'):
     f = int(Fraction(t).limit_denominator(100000) * rate(timeline['fps']) + Fraction(1, 1000))
     for it in timeline['tracks'].get('V2') or []:
         if it['rec_f'] <= f < it['rec_f'] + it['len_f'] and it.get('layout', 'full') == 'full':
-            return f'{who} face large' if it.get('view') else 'a clip, full screen'
+            return f'{who} face large' + (f" ({it['move']})" if it.get('move') else '') if it.get('view') else 'a clip, full screen'
     z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1']), None)
     cam = f' with {who} webcam' if timeline['gaming'].get('webcam') else ''
     return f"the game closer ({z['scale']:.0%}){cam}" if z else f'the game{cam}'
@@ -927,13 +1099,16 @@ def view_at(timeline, t, who='your'):
 def events(pdir, timeline):
     """The storyboard's own rows of a gaming video: his face large, a reaction that stays small (and why), the fails."""
     out, large = [], set()
-    for it in timeline['tracks'].get('V5') or []:
-        if it.get('view') and str(it['view'])[:1] != 'Z':
-            large.add(it['view'])
-            out.append((_sec(timeline, it['rec_f']), f"Your face large ({it.get('why')}, {_sec(timeline, it['len_f']):.1f} s; {it['view']})",
-                        [it['view']]))
+    for it in face_views(timeline):
+        large.add(it['view'])
+        how = f"; {fm.WORDS[it['move']]}" if it.get('move') else ''
+        out.append((_sec(timeline, it['rec_f']), f"Your face large ({it.get('why')}, {_sec(timeline, it['len_f']):.1f} s; {it['view']}{how})", [it['view']]))
     said = answers(load_json(Path(pdir) / 'polish.json', {}))
     for m in moments(pdir, timeline):
+        if m.get('maybe'):                              # (its id makes the storyboard's button)
+            if m['id'] not in large and m['id'] not in said:
+                out.append((m['t'], f"You smile ({m['id']}): your face stays small. Want it large? One click", [f"maybe-{m['id']}"]))
+            continue
         if m['id'] not in large and m['t'] is not None:
             say = KIND_WORDS[m['kind']]
             out.append((m['t'], f"{say[0].upper()}{say[1:]} ({m['id']}): "
@@ -969,9 +1144,9 @@ def on_screen(timeline, f):
     """(words, ids) of the view at timeline frame f for the critic, None in a talking video."""
     if not on(timeline):
         return None
-    tr = timeline['tracks']
-    face = next((it for it in tr.get('V5') or [] if it.get('view') and str(it['view'])[:1] != 'Z'
-                 and it['rec_f'] <= f < it['rec_f'] + it['len_f']), None)
+    face = next((it for it in face_views(timeline) if it['rec_f'] <= f < it['rec_f'] + it['len_f']), None)
+    if face and face.get('move'):
+        return [f"his face LARGE {face['view']} ({face['move']}: the whole picture moved to his webcam, the game goes on beside him)"], [face['view']]
     if face:
         return [f"his face LARGE {face['view']}, the game blurred behind it"], [face['view']]
     k, z = next(((k, z) for k, z in enumerate(timeline.get('zooms') or [], 1) if z['f0'] <= f < z['f1']), (0, None))
@@ -986,8 +1161,8 @@ def critic_lines(pdir, timeline):
          '(F01 ...) only for a real reaction, the game closer (120-150 %) only for what he talks about. Look for made_up_reaction, '
          'missed_reaction, action_cut and quiet_left (your list); random_zoom for a closer picture that shows nothing he talks '
          'about. No B-roll, no pop-ups and long stretches of only the game are normal.']
-    large = {it.get('view') for it in timeline['tracks'].get('V5') or []}
-    small = [m for m in moments(pdir, timeline) if m['t'] is not None and m['id'] not in large]
+    large = {it.get('view') for it in face_views(timeline)}
+    small = [m for m in moments(pdir, timeline) if m['t'] is not None and m['id'] not in large and not m.get('maybe')]
     if small:
         L.append('HIS REACTIONS THAT STAYED SMALL (code measured them; look at his webcam there): ' + '; '.join(
             f"{m['id']} {fmt_ts(m['t'])} {m['kind']}" + (f" ({m['why']}: right to stay small)" if m['why'] else '') for m in small))

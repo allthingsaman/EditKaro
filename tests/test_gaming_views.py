@@ -19,6 +19,15 @@ sys.path.insert(0, str(ROOT))
 from editkaro import gameviews as gv  # noqa: E402
 
 CAM = {'x': 960, 'y': 200, 'w': 216, 'h': 216, 'shape': 'circle'}
+BIG = mock.patch.object(gv, 'moves', lambda *_: False)   # settings "gaming_face_moves": "large" (the others: test_face_moves.py)
+
+
+def setUpModule():
+    BIG.start()
+
+
+def tearDownModule():
+    BIG.stop()
 
 
 def timeline(total=120.0, pieces=None, cam=CAM):
