@@ -14,9 +14,9 @@ hundredth of a second (sample/expected.json). `--check` compares by the sound: i
 more, in the seconds of a good line nothing may be missing (0.2 s either way). Before there is a cut it says which mistakes `takes`
 found: that part needs no Claude, so the Windows check on GitHub runs it on every change.
 
-Writing the words down takes a minute on an NVIDIA card and many minutes on a processor (minutes of waiting are no first look at
-an editor), so without a card the words that came with the sample are used (sample/words.json, heard by the same speech model on a
-card), and it says so.
+Writing the words down takes a minute on an NVIDIA card. A processor took 3 min 15 s on a good laptop with nothing else running,
+and 17 minutes on a busy one, with the smaller model, which hears where a word starts less exactly (5 of the 6 mistakes found). So
+without a card the words that came with the sample are used (sample/words.json, heard on a card), and it says so.
 
 The sample's project is marked as a test (project.json "test"): nothing in it is learned as a habit of yours.
 Where every file of the sample comes from: sample/LICENCES.md. The way back: delete the folder sample/; nothing else needs it.
@@ -75,16 +75,16 @@ def the_project():
 # ---------------------------------------------------------------- starting it
 
 def words_that_came_with_it(pdir):
-    """No NVIDIA card here: the words the speech model heard on ours, instead of many minutes on the processor."""
+    """No NVIDIA card here: the words the speech model heard on ours, instead of minutes on the processor."""
     from .transcribe import write_transcript
     came = load_json(FOLDER / WORDS) or {}
     if not came.get('words'):
         return
     project = update_project(pdir, {'language': 'hinglish', 'asr_model': came['model'], 'asr_device': 'came with the sample'})
     write_transcript(pdir, came['words'], project)
-    print('-> no NVIDIA card is used here, and a processor needs many minutes to write the words down: the words that came with\n'
-          '   the sample are used. For your own video that wait is real: one to four times as long as the video, or more.\n'
-          '   (to try it with the sample: python run.py sample --again --listen)', flush=True)
+    print('-> no NVIDIA card is used here, so the words that came with the sample are used: a processor needs 3 to 15 minutes to\n'
+          '   write them down. For your own video that wait is real: about twice as long as the video, more on a busy or older\n'
+          '   computer. (to try it with the sample: python run.py sample --again --listen)', flush=True)
 
 
 def start(again=False, lang='hinglish', device=None, listen=False):

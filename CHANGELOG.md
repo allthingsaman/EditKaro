@@ -12,6 +12,10 @@
   - **It knows how good it was:** `python run.py sample --check` compares the cut with the right answers, which are known to the hundredth of
     a second because a program made the recording: which mistakes are gone, which good lines are whole.
   - **No NVIDIA card?** It is quick all the same: the words were written down beforehand. It says so, and that your own videos take longer there.
+  - **Measured:** on a laptop with an NVIDIA card 1 min 39 s of computer time from "try the sample" to the finished video, with Claude's reading a few
+    minutes. All 6 mistakes gone, all 13 good lines whole, 1:32 became 0:53.
+  - **Its recording and pictures are not in here yet:** they wait for the owner to hear the voice and see the video. Until then the command says that the
+    sample is not in this copy.
   - **EditKaro's own test too:** a new version that finds fewer of its mistakes, or cuts them worse, fails its tests. The check on a real
     Windows computer (GitHub) edits it on every change, without Claude.
   - **For your own pictures:** end the note next to a file in `mine/` with `licence: ...`, and the credits say that instead of "unclear".

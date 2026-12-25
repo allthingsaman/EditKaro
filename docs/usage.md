@@ -384,15 +384,15 @@ python run.py sample              # start it: its words written down, its mistak
 python run.py sample --check      # how good the edit is, against the known answers
 python run.py sample --pictures   # after the cut: the four pictures that come with it, over their words
 python run.py sample --again      # from the beginning (the old one is kept aside)
-python run.py sample --again --listen   # your processor writes the words down, also when that takes many minutes
+python run.py sample --again --listen   # no NVIDIA card: let your processor write the words down after all
 ```
 - **What it is:** EditKaro's mascot talks for a minute and a half in Hinglish, with mistakes made on purpose: a line said three times, a sentence that
   stops halfway, "ek minute, phir se", a six-second pause, a stutter. The voice is a computer's. Say "try the sample" and Claude edits it as it would
   edit your video.
 - **`--check` knows the right answers,** because a program made the recording. It listens: in the seconds of a mistake nothing may be heard any more,
   and in the seconds of a good line nothing may be missing. Before the cut it says which mistakes `takes` found.
-- **No NVIDIA card?** Writing the words down takes a processor many minutes, so the words that came with the sample are used, and it says so. For your own
-  video that wait is real: [requirements.md](requirements.md).
+- **No NVIDIA card?** The words that came with the sample are used, and it says so: a processor needs 3 to 15 minutes to write them down. For your own
+  video that wait is real, about twice as long as the video: [requirements.md](requirements.md).
 - **What it can't show:** a drawing is not a person. The room behind you blurred, your gestures, words behind your head, and the search for film clips need a
   real recording: the README's moving pictures show those.
 - **What it learns about you: nothing.** The project is marked as a test. Delete `output/sample` when you like.
