@@ -32,7 +32,7 @@ from .common import (ROOT, die, fmt_ts, is_sentence_end, load_json, norm_token, 
                      settings, sound_key)
 from . import move
 from .broll import word_kept
-from .cut import build as build_cut, check as check_cut_json, load_all, load_cut, removals_of, run as run_cut
+from .cut import SHORTER, build as build_cut, check as check_cut_json, load_all, load_cut, removals_of, run as run_cut
 from .takes import TAKE_KINDS
 from .timeline import overlap, removed_mask
 
@@ -265,6 +265,17 @@ def order_words(path=None):
     return out
 
 
+def said(words, ws, table, kind, start=False):
+    """The words of a line (ws: its kept words) that are a phrase of this kind (order_words), or None. start: its first words."""
+    ks = [i for i in ws if sound_key(norm_token(words[i]['w']))]
+    keys = [sound_key(norm_token(words[i]['w'])) for i in ks]
+    for ph in table.get(kind) or []:
+        for i in range(1 if start else max(0, len(keys) - len(ph) + 1)):
+            if tuple(keys[i:i + len(ph)]) == ph:
+                return ' '.join(words[j]['w'] for j in ks[i:i + len(ph)]).strip(' ,.')
+    return None
+
+
 def to_listen(rows, words, order, table=None):
     """Lines that may no longer fit where they play: [(line, why)]."""
     table = table or order_words()
@@ -276,13 +287,7 @@ def to_listen(rows, words, order, table=None):
     out = []
 
     def says(n, kind, start=False):
-        keys = [k for k in (sound_key(norm_token(words[i]['w'])) for i in by[n]['ws']) if k]
-        for ph in table.get(kind) or []:
-            for i in range(1 if start else max(0, len(keys) - len(ph) + 1)):
-                if tuple(keys[i:i + len(ph)]) == ph:
-                    ks = [i for i in by[n]['ws'] if sound_key(norm_token(words[i]['w']))]
-                    return ' '.join(words[j]['w'] for j in ks[i:i + len(ph)]).strip(' ,.')
-        return None
+        return said(words, by[n]['ws'], table, kind, start)
     for k, n in enumerate(ns):
         late = [m for m in ns[:k] if new_at[m] > new_at[n]]                # said before it, now after it
         hit = says(n, 'back')
@@ -602,7 +607,8 @@ def carry(cut, takes, removals, new_takes, table, line_map, held):
         for x in carried(r['range'], table):
             out['extra_removals'].append({'range': x, 'reason': r.get('reason') or f"{r['kind']} (decided before the story order)",
                                           'sure': bool(r.get('sure', True)), 'said_once_ok': r.get('said_once_ok') or CARRIED,
-                                          'edge_ok': r.get('edge_ok') or CARRIED})
+                                          'edge_ok': r.get('edge_ok') or CARRIED,
+                                          **({'by': 'shorten'} if r['kind'] == SHORTER else {})})     # (EK-027: still his to undo)
     for d in cut.get('decisions') or []:
         g = groups.get(d.get('group'))
         h, labels = same_group(g, [x for x in new_takes.get('groups') or [] if x['id'] not in done], table) if g else (None, {})
@@ -621,7 +627,7 @@ def carry(cut, takes, removals, new_takes, table, line_map, held):
         nd['said_once_ok'], nd['edge_ok'] = d.get('said_once_ok') or CARRIED, d.get('edge_ok') or CARRIED
         out['decisions'].append(nd)
     for r in removals:
-        if r['kind'] in ('extra', 'opening'):
+        if r['kind'] in ('extra', 'opening', SHORTER):
             loose(r)
     for key in ('manual_removals', 'keep_pauses', 'restored'):
         got = [{**x, 'range': y} for x in cut.get(key) or [] for y in
@@ -711,12 +717,14 @@ def play_in(pdir, new, note, cfg=None):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
     table = shifts(old, new)
     held = kept_actions(takes, cut, cfg)
+    from . import shorten                                # EK-027: the list of what goes for the length keeps to its lines
+    length = shorten.before_move(pdir)
     safe = pdir / 'arrange-before'                       # everything as it was, until the new order is checked
     shutil.rmtree(safe, ignore_errors=True)
     safe.mkdir()
     touched = ['project.json', 'transcript', 'audio16k.wav', 'sounds.json', 'takes.json', 'takes.txt', 'takes-parts',
                'takes-meaning', 'takes-actions', 'cut.json', 'timeline.json', 'removals.json', 'review.md', 'brief.json',
-               'read/reader.json', 'read/marks.json']
+               'read/reader.json', 'read/marks.json', 'read/shorten.json', 'read/shorten-input.txt', 'shorten.json']
     for f in touched:
         src, dst = pdir / f, safe / f
         if src.is_dir():
@@ -771,6 +779,7 @@ def play_in(pdir, new, note, cfg=None):
                     m['lines'] = [line_map.get(n, n) for n in m.get('lines') or []]
                     m['line'] = line_map.get(m.get('line'), m.get('line'))
             save_json(pdir / f, new_doc)
+        shorten.after_move(pdir, length, line_map)
     except BaseException as e:
         for f in touched:
             src, dst = safe / f, pdir / f

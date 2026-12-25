@@ -422,6 +422,8 @@ def open_in_resolve(pdir, launch_it=True, quiet=False, anyway=False):
     print(f'   It ' + (f'opens your project "{there}"' if there else f'makes the project "{plan["project"]}"') +
           f' {"and adds" if there else "with"} the timelines "{base}" and "{work}" '
           f'(edit "{work}"; duplicate it before a big change), and sets the Deliver page to save in')
+    for m in plan.get('more') or []:                     # EK-027
+        print(f'   And "{m["timelines"]["base"]}": the whole video before it was made shorter ({len(m["clips"])} clips, no B-roll).')
     print(f'   {d["dir"]} as {d["name"]}: an MP4 where your Resolve makes one, else {first_big["label"]} '
           f'({first_big["size"]}; {d["free"]}), which  python run.py final {pdir.name}  turns into the MP4.')
     if d.get('mp4_size'):

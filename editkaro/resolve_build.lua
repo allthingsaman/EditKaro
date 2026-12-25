@@ -267,7 +267,8 @@ local function set_deliver(project, d)
   return false
 end
 
-local function build(res, plan)
+local build
+build = function(res, plan)
   local project = pick_project(res:GetProjectManager(), plan)
   if not project then
     say("open a project first (File > New Project), then run this again")
@@ -449,17 +450,23 @@ local function build(res, plan)
     say(string.format("not placed (%d): %s", #failed, table.concat(first, ", ")))
   end
   for _, n in ipairs(plan.by_hand or {}) do say("by hand: " .. n) end
-  local work = plan.timelines and plan.timelines.work
+  local work, opened = plan.timelines and plan.timelines.work, timeline
   if work then                                            -- 0.11.0: you edit a copy; EditKaro's edit stays as it was
     local wname = (nth == 1) and work or string.format("%s (%d)", work, nth)
     local ok, copy = pcall(function() return timeline:DuplicateTimeline(wname) end)
     if ok and copy then
       project:SetCurrentTimeline(copy)
+      opened = copy
       say('your working copy: "' .. wname .. '" (open now). "' .. name .. '" stays as EditKaro made it; '
           .. "before a big change, right-click your timeline in the media pool > Duplicate Timeline")
     else
       say('make your working copy yourself: right-click "' .. name .. '" in the media pool > Duplicate Timeline')
     end
+  end
+  for _, m in ipairs(plan.more or {}) do                  -- EK-027: the full version of a video made shorter, next to it
+    local fine, why = pcall(build, res, m)
+    if not fine then say("the full version could not be built (" .. tostring(why) .. ")") end
+    project:SetCurrentTimeline(opened)                    -- your edit stays the one that is open
   end
   local ok, err = pcall(set_deliver, project, plan.deliver)
   if not ok then say("Deliver page not set (" .. tostring(err) .. "): pick the folder and format yourself") end

@@ -902,6 +902,9 @@ def write_page(pdir, timeline, bs, d, first=False):
     from .arrange import story_line
     if story_line(pdir):                                # EK-021: he asked for his video by topic
         head.append(f'<b>Story order:</b> {html.escape(story_line(pdir))}')
+    from .shorten import story_line as length_line
+    if length_line(pdir):                               # EK-027: he asked for a length
+        head.append(f'<b>The length:</b> {html.escape(length_line(pdir))}')
     from .pictures import face_line
     share = face_line(timeline)
     if share:                                           # EK-019: a number, no rule: he says so when it is too much

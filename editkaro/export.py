@@ -872,9 +872,10 @@ def snapshots_dir():
 def save_script():
     """2.0.0: the text of "EditKaro save my edit": where to write, and the two timelines' names."""
     from .handoff import BASE_TIMELINE, WORK_TIMELINE
+    from .shorten import FULL_TIMELINE
     text = Path(__file__).with_name('resolve_save.lua').read_text(encoding='utf-8')
     return (text.replace('{{SNAPSHOTS}}', str(snapshots_dir().resolve())).replace('{{BASE}}', BASE_TIMELINE)
-            .replace('{{WORK}}', WORK_TIMELINE))
+            .replace('{{WORK}}', WORK_TIMELINE).replace('{{FULL}}', FULL_TIMELINE))
 
 
 def install_script(plan=None):
@@ -901,12 +902,14 @@ def install_script(plan=None):
         return None
 
 
-def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False, voices=None):
+def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False, voices=None, more=None):
     from .common import CACHE
     from .handoff import deliver
     plan = resolve_plan(timeline, name, use_copies, voices)
     plan['project'] = project_name or pdir.name         # 0.11.0: the button makes (or opens) this Resolve project ...
     plan['originals'] = bool(originals)                 # (export --originals: `resolve` asks for no edit copies)
+    if more:                                            # EK-027: timelines built after this one (the full version)
+        plan['more'] = more
     try:                                                # ... and sets its Deliver page (folder, name, format)
         plan['deliver'] = deliver(pdir, plan['width'], plan['height'], float(rate(plan['fps'])),
                                   float(Fraction(plan['frames_total']) / rate(plan['fps'])))
@@ -1001,8 +1004,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     tl_otio = otio_timeline(shown, name, use_copies, voices=voices)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies, voices), encoding='utf-8')
+    from .shorten import for_resolve                    # EK-027: he asked for a length: the full version is a timeline too
+    full, full_sharp = for_resolve(pdir, rdir, project, name, use_copies, voices)
     edit_json, script = write_resolve_plan(pdir, shown, name, use_copies, project.get('title') or pdir.name, originals,
-                                         voices)
+                                         voices, [full] if full else None)
     from .captions import write_all
     n_cues = write_all(pdir, timeline)                  # 0.8.0: resolve/captions.srt (File > Import > Subtitle)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
@@ -1050,6 +1055,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        if full:
+            print(f"   and the full version ({fmt_ts(float(Fraction(full['frames_total']) / rate(full['fps'])))}) as a timeline of its "
+                  f"own, \"{full['timelines']['base']}\": the clean cut only, no B-roll or finishing touches"
+                  + (f' (the background is sharp in {full_sharp} clip(s) that are only there)' if full_sharp else ''))
         if voices:
             print(f"   the voice track (A1) plays the cleaned voice ({', '.join(Path(w).name for w in voices.values())}): "
                   'Resolve reads your original files, and their own sound is the noisy one (settings '

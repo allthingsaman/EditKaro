@@ -37,6 +37,7 @@
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
     python run.py move <project> L104-L118 --after L25   play lines somewhere else (a part recorded again later; 1.1.0)
     python run.py arrange <project>            "Story order": the video by topic, only when you ask (EK-021; --approve, --undo)
+    python run.py shorten <project> --to 10    "Make it 10 minutes", only when you ask: what could go, for your yes (EK-027; --undo)
     python run.py qa <project>                 automatic checks of the result
     python run.py together <project>           the checks before the final storyboard, side by side (EK-016)
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
@@ -85,6 +86,7 @@ COMMANDS = {
     'fixword': 'editkaro.fixword',
     'move': 'editkaro.move',
     'arrange': 'editkaro.arrange',  # EK-021
+    'shorten': 'editkaro.shorten',  # EK-027
     'gpu': 'editkaro.gpu',
     'together': 'editkaro.together',  # EK-016
     'timing': 'editkaro.timing',

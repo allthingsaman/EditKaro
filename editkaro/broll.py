@@ -3347,6 +3347,11 @@ def main():
         why = gate(pdir)
         if why:
             die(why)
+    if (searching or a.plan) and not a.anyway:          # EK-027: he asked for a length: his list first
+        from .shorten import waiting
+        why = waiting(pdir)
+        if why:
+            die(why)
     if a.research:
         from . import libraryfirst, research
         if a.dry:

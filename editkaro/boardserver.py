@@ -212,10 +212,11 @@ def handler(board):
     return H
 
 
-def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
-    """Serve the page until he presses a button (or `wait` seconds pass); print his answers. -> the answers or None."""
+def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S, board=None, what=None, answer=None):
+    """Serve the page until he presses a button (or `wait` seconds pass); print his answers. -> the answers or None.
+    board, what, answer: another page than the storyboard's (shorten.py): its Board, its name, his answers as text."""
     from .firstboard import replies_text
-    board = Board(pdir, first, port)
+    board = board or Board(pdir, first, port)
     if not board.page.exists() or not board.made:
         raise SystemExit(f'no storyboard page yet: python run.py storyboard {Path(pdir).name}'
                          + (' --first' if first else ''))
@@ -223,8 +224,8 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
     httpd.daemon_threads = True
     url = f'http://127.0.0.1:{board.port}/?k={board.key}'
     name = board.made.get('name') or Path(pdir).name
-    print(f'-> "{name}": {"storyboard before B-roll" if first else "final storyboard"}, open for his answers:\n'
-          f'   {url}\n   (only on this computer; it stops when he presses "Send my changes" or "Looks good", '
+    print(f'-> "{name}": {what or ("storyboard before B-roll" if first else "final storyboard")}, open for his answers:\n'
+          f'   {url}\n   (only on this computer; it stops when he presses {"a button" if what else chr(34) + "Send my changes" + chr(34) + " or " + chr(34) + "Looks good" + chr(34)}, '
           f'or after {wait // 3600} hours)', flush=True)
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
@@ -240,5 +241,5 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
               f'{board.draft.name}). Open it again with the same command.')
         return None
     print('SUBMITTED')
-    print(replies_text(pdir, first), flush=True)
+    print(answer() if answer else replies_text(pdir, first), flush=True)
     return load_json(board.out)

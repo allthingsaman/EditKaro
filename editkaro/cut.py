@@ -44,6 +44,7 @@ EDGE_NEAR_S = 20.0        # ... within this many seconds of the removal are name
 EDGE_SKIP = ('cue', 'instruction', 'manual', 'opening', 'dead air', 'unclear', 'lone word')   # ... except these removals
 EDGE_HEAD_S = 20.0        # ... and the setup chatter in the first and last 20 seconds of the recording
 LONG_REMOVAL_S = 60.0     # a single removal longer than this gets a warning (check it)
+SHORTER = 'shorter'       # EK-027: what the owner let go to make the video shorter (shorten.py)
 SAMPLE_RATE = 48000
 COLORS = {'removal': 'red', 'unsure': 'yellow', 'gif': 'blue', 'broll': 'purple'}   # the meaning of each colour
 
@@ -159,7 +160,8 @@ def removals_of(cut, takes, total):
             continue
         if not (x.get('reason') or '').strip():
             errors.append(f'extra_removals[{k}] {fmt_ts(r[0])}: give a reason (why it goes)')
-        out.append({'range': list(r), 'kind': 'extra', 'group': None, 'label': None, 'reason': x.get('reason', ''),
+        out.append({'range': list(r), 'kind': SHORTER if x.get('by') == 'shorten' else 'extra', 'group': None, 'label': None,
+                    'reason': x.get('reason', ''),
                     'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None,
                     'edge_ok': x.get('edge_ok')})
     op = cut.get('opening') or {}
@@ -310,6 +312,9 @@ def check(pdir, project, words, takes, cut, cfg):
     restored = cut.get('restored') or []
     active = [r for r in removals if not is_restored(r, restored)]
     cues = cue_keys()
+    # EK-027: the takes were decided for the whole video, so they are checked against it: a retake whose good take he let go
+    # for the length was still said again; what he let go himself (his yes to the list) needs no "said once"
+    active = [r for r in active if r['kind'] != SHORTER]
     cov = said_once(words, active, float(cfg.get('retake_window', 180)), cues)
     edges = edge_lost(words, active, cues, total)
     for k, r in enumerate(active):
@@ -355,6 +360,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
     from .actions import kept as kept_actions
     acts = kept_actions(takes, cut, cfg)             # 2.1.0: actions with no words stay (settings "keep_action")
+    short = [r['range'] for r in active if r['kind'] == SHORTER]
+    if short:                                        # EK-027: a pause or an action kept for a line goes with that line
+        from .shorten import still_held
+        keep_p, acts = still_held(words, short, keep_p), still_held(words, short, acts)
     sounds = load_json(pdir / 'sounds.json', {}) or {}
     protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
     max_pause = float(cfg.get('max_pause', 0.6))
@@ -621,6 +630,9 @@ def run(pdir, only_check=False):
         except (OSError, ValueError, KeyError) as e:
             print(f'   ! the voice levels could not be measured ({e}): left as recorded', flush=True)
     save_json(pdir / 'timeline.json', timeline)
+    if project.get('shortened'):                        # EK-027: the full version stays, next to the short one
+        from .shorten import keep_full
+        keep_full(pdir, project, words, takes, cut, cfg)
     save_json(pdir / 'removals.json', [{k: r.get(k) for k in ('num', 'range', 'cut', 'kind', 'group', 'label', 'text',
                                                               'reason', 'sure', 'restored', 'clean_at', 'said_again')}
                                        for r in numbered])
@@ -631,6 +643,10 @@ def run(pdir, only_check=False):
     print(f"-> clean timeline: {fmt_ts(s['raw'])} -> {fmt_ts(s['clean'])} ({gone / max(1e-6, s['raw']):.0%} removed), "
           f"{s['pieces']} pieces, {len(timeline['markers'])} marker(s)")
     print(f"-> {pdir / 'timeline.json'}\n-> {path}")
+    if project.get('target_minutes') or project.get('shortened'):
+        from .shorten import after_cut                  # EK-027: he asked for a length
+        for ln in after_cut(pdir, project, timeline):
+            print(ln)
     print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
 
 
