@@ -49,7 +49,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import card as hw, matanyone
+from . import card as hw, matanyone, wrist
 from .common import CACHE, die, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, save_json, settings, update_project
 from .matanyone import Stopped
 from .seen import (HANDLE_S, common_to, join, named_scenes, seen_spans, shown_pieces, talking_spans, tile, to_the_cuts,
@@ -771,6 +771,7 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
     import threading
     from concurrent.futures import ThreadPoolExecutor
     m = outline(sess) if finder is None else finder.rewind()
+    strap = wrist.for_stretch(plate, settings())        # (the watch the model leaves out of you)
     inp = reader(src, t0, n, W, H, fps)
     plate_ready(plate)
     jobs, failed = queue.Queue(maxsize=2 * WORKERS + 2), []
@@ -813,6 +814,8 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
                     gone = 0 if has_person(alpha) else gone + 1
                     if gone and gone % patience == 0 and lost_him(sess, rgb):
                         raise Stopped('it lost him', lost=True)
+                if strap is not None:
+                    alpha = strap(rgb, alpha)
                 if pending is not None:
                     emit(pending, cv2.addWeighted(prev, 0.5, alpha, 0.5, 0) if prev is not None else alpha)
                     pending = None
@@ -891,7 +894,7 @@ def work_left(pdir, timeline, cfg=None, strength=None):
     size = lambda spans: sum(b - a for a, b in spans)       # noqa: E731
     for src, spans in spans_by.items():
         must, soft = see[src]
-        have = parts_made(work_dir(pdir, src)) if made[src].get('sig') == wants[src] else {'blur': [], 'sharp': []}
+        have = parts_made(work_dir(pdir, src)) if made_so(made[src].get('sig'), wants[src]) else {'blur': [], 'sharp': []}
         new = 0
         for span in spans:
             for a, b, kind in tile(span, soft, must, leave[src], have) or []:
@@ -938,17 +941,23 @@ def model_for(m, cfg=None, project=None):
     return (MODEL, why) if why else (matanyone.version(), '')
 
 
-def sig(strength, model=MODEL):
+def sig(strength, model=MODEL, cfg=None):
     """What a copy was made with: made another way, it is made again."""
     return {'version': VERSION, 'model': model, 'ratio': RATIO, 'step': STEP, 'strength': round(float(strength), 3),
-            'edge': [EDGE_LO, EDGE_HI, GROW_PX, FEATHER_PX], 'key': [KEY_T0, KEY_T1, SURE_FROM, SURE, SURE_NEAR]}
+            'edge': [EDGE_LO, EDGE_HI, GROW_PX, FEATHER_PX], 'key': [KEY_T0, KEY_T1, SURE_FROM, SURE, SURE_NEAR],
+            **({'wrist': wrist.VERSION} if wrist.wanted(cfg or {}) else {})}
+
+
+def made_so(have, want):
+    """Was a copy made the way it should be? One from before the watch step (EK-031) stays: no long job for a rare, small gain."""
+    return have == want or bool(have) and 'wrist' not in have and {**have, 'wrist': want.get('wrist')} == want
 
 
 def wants_for(pdir, timeline, spans_by, cfg, strength):
     """{recording: sig() of the copy it should have}. By what is switched on and there, never by what went wrong in a run: else
     one full card would have the whole copy made again."""
     project = load_json(Path(pdir) / 'project.json', {}) or {}
-    return {src: sig(strength, model_for(media_of(timeline, src), cfg, project)[0]) for src in spans_by}
+    return {src: sig(strength, model_for(media_of(timeline, src), cfg, project)[0], cfg) for src in spans_by}
 
 
 def media_of(timeline, src):
@@ -980,7 +989,7 @@ def unchanged(pdir, state, spans_by, wants, strength, timeline, sound_for):
     for src, spans in spans_by.items():
         f = files[src]
         m = next((x for x in timeline['media'].values() if x.get('path') == src), None)
-        if m is None or f.get('sig') != wants[src] or f.get('sound') != str(sound_for(m)):
+        if m is None or not made_so(f.get('sig'), wants[src]) or f.get('sound') != str(sound_for(m)):
             return False
         if any(x[3] for x in f.get('by_today') or []) and matanyone.has_room():
             return False                                # (the card was full then: the better model has room now)
@@ -1013,7 +1022,7 @@ def made_before(work, want, sound):
     camera), 'looked' (those looked at for that), 'by_today' ([first, after the last, why, can another run do better?]: parts
     of the better model's copy that today's model made)."""
     old = load_json(work / 'made-with.json', {}) or {}
-    if old.get('sig') != want or old.get('sound') != str(sound):
+    if not made_so(old.get('sig'), want) or old.get('sound') != str(sound):
         for p in [*work.glob('p*.mov'), *work.glob('s*.mov')]:
             p.unlink()
         old = {}
@@ -1549,6 +1558,8 @@ def compare(pdir, who, finder, timeline, src, plate, quiet=False, moments=None):
             finder.rewind()
             for rgb in got:
                 better = finder(rgb)
+            if strap := wrist.for_stretch(plate, settings()):
+                better = strap(rgb, better)
             spots = differ(today, better, rgb, plate)
             if spots:
                 rows.append((spots[0], f, rgb, [shape8(x, rgb, plate) for x in (today, better)]))
@@ -1783,6 +1794,8 @@ def test(pdir, strength=None, n=4):
         proc.wait()
         if alpha is None:
             continue
+        if strap := wrist.for_stretch(plate, cfg):
+            alpha = strap(rgb, alpha)
         a = shape(alpha, rgb, plate)
         bg = background(rgb, a, sigma)
         big = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t - 1 / float(fps):.6f}', '-i', m['path'], '-frames:v', '1',

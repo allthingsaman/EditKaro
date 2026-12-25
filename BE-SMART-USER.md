@@ -120,7 +120,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
    5 minutes for each minute you are on screen in 4K 60 fps (almost an hour for a 16-minute video). If you like
    the video better without it, that time is saved, and a part you change is not blurred twice. Say it before you edit in
    Resolve: a blur made later comes in a new timeline, without your changes. Record with something light behind your hair and hands:
-   black in front of black is the one thing the blur still gets wrong for a moment.
+   black in front of black is the one thing the blur still gets wrong for a moment (a dark watch in front of a black bag; its lit face is kept, EK-031).
 5. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
    right-click your timeline → Duplicate Timeline (v2, v3 ...): your save points.
 6. **Go marker to marker:** purple = put your clip over the purple card, the same length; yellow = EditKaro wasn't

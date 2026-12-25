@@ -16,6 +16,11 @@
     the clips, once each (`library --sort-titles`, then `--take`). Only sure answers count, and a new title must be known to TMDB or Wikidata. **Fan dubs
     and reactions** become the last choice, like a clip filmed in a cinema. A copy first, everything counted, `--sort-titles --undo` takes
     it all back. After a video, `final` says when 30 or more new clips wait.
+  - **Your watch stays sharp with your hand** in the blurred background (`wrist.py`). In front of something dark the outline model left a dark watch
+    out for a few pictures. Now what it leaves out right at the wrist is put back, when it is not in the learned empty room; a shadow, a line along the
+    arm and the room itself never are. In 10 seconds of an older recording with a black bag behind the owner: the watch face whole in all 6 places where it was
+    blurred, nothing else in those 420 pictures changed. In his last review nothing changed: the better model had the watch right there. The blur
+    takes 2 to 3 % longer. A copy made before stays as it is. The way back: settings `"blur_keep_wrist": false`.
   - **A picture from TMDB goes by the film's number,** not by its words: "Ramayan (poster)" may be a poster of another film of that name.
   - **Fixed on the way:** a page on which Wikidata says "too many questions" was read as "nobody knows this title".
 

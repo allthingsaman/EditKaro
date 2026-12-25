@@ -212,8 +212,12 @@ downloaded once), hair and ears included; your camera doesn't
 move, so the empty wall behind you is learned from the moments you moved aside. Where the model is not sure about a spot and it
 matches that wall (an ornament by your neck), it is cut away; where the model is sure, nothing is. Your outline is grown a little
 and softened, so your edges stay sharp. Today's model has weak spots: a raised hand in front of something dark can be blurred for a
-moment, and a dark bag behind you can stay sharp; the better one keeps both right, but a black watch in front of something black
-can go soft for a moment (look at `EDGE.jpg` before you say yes). One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+moment, and a dark bag behind you can stay sharp; the better one keeps both right. **Your watch stays sharp with your hand** (EK-031): when
+the model leaves something out right at your wrist, and that something is not in the learned empty room, it is put back, in that picture and
+the next ones. The room is never put back: a shadow, a line along your arm or a spot that was never learned stays blurred. So a black strap
+in front of something just as black can still go soft for a moment (look at `EDGE.jpg` before you say yes). Off: settings
+`"blur_keep_wrist": false`. A copy made before this step stays as it is, so nothing long starts by itself; `blur <project>
+--strength 0.51` (a hair more than 0.5) makes it again, with the step. One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
 minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
 the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
 blur too.
@@ -1288,6 +1292,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about four times as fast); `false`: on the processor |
 | `background_blur_model` | `"matanyone-e"` | EK-022: the better outline model, used as soon as its files are on this computer (`blur --get-model`; **non-commercial use only**, see `blur`); until then, and where it can't, today's model does the blur. `"rvm"`: always today's model, and you are never asked |
+| `blur_keep_wrist` | `true` | EK-031: a watch or strap the outline model leaves out at your wrist stays sharp with your hand; never the room around it. `false`: exactly the model's outline, as before |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
 | `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), single pictures of a 4K recording for the storyboard, the critic and the reader are read there too, and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
 | `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |

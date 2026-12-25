@@ -1908,6 +1908,23 @@ backpack and the arm of the chair for him (21,920 pixels a picture), so a dark s
 **Tried and left out: his black watch in front of the black backpack.** The idea was to add small patches today's model is sure of when they touch
 his arm. In 480 pictures that gave 12 patches of him and 162 of the room.
 
+**Found another way (EK-031, 26 December 2026, `wrist.py`).** Not a model's opinion now but the learned empty room: what lies beside the outline and is not in the
+room there, at a wrist the hand finder sees. Tried on 21 pieces of two recordings, 1,367 looks (every second picture), with both outline models:
+
+| | put back | of that his | of that the room |
+|---|---|---|---|
+| the better model, his last review (20 pieces with raised hands) | 0 | | |
+| the better model, black bag behind him (10 s) | 6 | 6 (the watch face) | 0 |
+| today's model, all 21 pieces | 3 | 3 (watch, shirt, sleeve) | 0 |
+
+- What had to be ruled out, each seen in a trial picture: the arm's shadow (the same colours, 0.6 to 0.76 of the light; a watch 0.12 or 2.7), a thin line of
+  wall along the arm (a watch is at least 14 pixels deep), something hanging behind him that had moved a little, and black before black, where nobody can tell.
+- The hand finder's direction of the forearm is off by up to 40 degrees when the hand is bent, so a circle around the wrist, not the narrow oval first planned.
+- The hand is not found in every picture: a watch found once is followed for up to 12 looks (0.4 s).
+- The time: 5 to 10 ms a look beside the model's 80 (nearly always nothing is found and the hand finder isn't asked). Whole runs of 420 and 192 pictures, four with
+  and four without: 2 to 3 % longer.
+- One look is left as it was: a lit watch face in front of the wall, 1/30 of a second. Making the rule looser for it let the room in.
+
 **He leaves the picture and comes back** (a made-up clip from his own pictures: he slides out, 4 seconds of empty room, he slides in; then cuts):
 nothing of the empty room is kept, he is whole again 0.1 seconds after he comes in. If the better model sees no one for a second, today's model
 looks at the same picture; if he is there, that stretch is made by today's.

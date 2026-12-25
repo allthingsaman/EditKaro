@@ -14,7 +14,7 @@ from unittest import mock
 
 import numpy as np
 
-from editkaro import bgblur, card, matanyone
+from editkaro import bgblur, card, matanyone, wrist
 from editkaro.common import ROOT, load_json, save_json
 from tests import test_blur
 from tests.test_blur import FFMPEG, HT, W
@@ -310,6 +310,134 @@ class WhatItMisses(unittest.TestCase):
         self.assertAlmostEqual(float(graphs['begin'].last['mask'][0, 0, 8, 15]), 90 / 255, places=5)
         self.assertEqual((f.shown, f.learned), (1, 2))                                          # a second page: the first one stays
         self.assertEqual(int(f.have['mem_feat_lv2'][0, 0]), 200)
+
+
+class AtTheWrist(unittest.TestCase):
+    """EK-031, wrist.Wrist: a black watch the model left out of him is given back; the room, a shadow and a lamp never are."""
+    SKIN, WATCH = (205, 140, 120), (18, 18, 22)
+
+    def setUp(self):
+        room = np.random.default_rng(7).integers(170, 190, (540, 960, 1)).repeat(3, 2).astype(np.uint8)
+        self.room = cv2_big(room)
+        self.plate = {'ref': bgblur.plate_small(self.room), 'ok': np.ones((540, 960), bool)}
+        self.asked = []
+
+    def picture(self, watch=WATCH, at=(1300, 700)):
+        """His hand above a watch and the arm below it; the model's outline has the hand and the arm, not the watch."""
+        pic, him = self.room.copy(), np.zeros((1080, 1920), np.uint8)
+        x, y = at
+        for y0, y1, colour in ((y - 220, y, self.SKIN), (y, y + 70, watch), (y + 70, 1080, self.SKIN)):
+            pic[y0:y1, x:x + 130] = colour
+            if colour is not watch:
+                him[y0:y1, x:x + 130] = 255
+        return pic, him
+
+    def finds(self, x=1365, y=690, r=170, times=99):
+        def find(rgb, near_x, near_y):
+            self.asked.append((round(near_x), round(near_y)))
+            return [(x, y, r)] if len(self.asked) <= times else []
+        return find
+
+    def kept(self, got, at=(1300, 700)):
+        x, y = at
+        return float((got[y + 8:y + 62, x + 8:x + 122] > 200).mean())
+
+    def test_the_strap_is_his_and_the_room_is_not(self):
+        pic, him = self.picture()
+        got = wrist.Wrist(self.plate, self.finds())(pic, him)
+        self.assertGreater(self.kept(got), 0.98)
+        there = him.copy()
+        there[690:780, 1290:1440] = 255
+        self.assertEqual(int(got[there == 0].max()), 0)                                         # no ring of sharp room around it
+        self.assertLess(abs(self.asked[0][0] - 1365) + abs(self.asked[0][1] - 735), 12)
+
+    def test_a_hand_at_the_edge_of_the_picture(self):
+        pic, him = self.picture(at=(1790, 900))
+        got = wrist.Wrist(self.plate, self.finds(1855, 890))(pic, him)
+        self.assertGreater(self.kept(got, (1790, 900)), 0.95)
+
+    def test_without_a_hand_nothing_is_added(self):
+        pic, him = self.picture()
+        self.assertIs(wrist.Wrist(self.plate, lambda *a: [])(pic, him), him)                    # a black thing beside him: not at a wrist
+        self.assertIs(wrist.Wrist(self.plate, self.finds(1365, 100, 120))(pic, him), him)       # a hand far from it
+        self.assertIs(wrist.Wrist(None, self.finds())(pic, him), him)                           # no learned room: nothing to compare with
+
+    def test_the_hand_finder_is_not_even_asked_when_nothing_is_left_out(self):
+        pic, him = self.picture()
+        him[700:770, 1300:1430] = 255
+        self.assertIs(wrist.Wrist(self.plate, self.finds())(pic, him), him)
+        shade = self.room.copy()
+        shade[700:900, 1430:1560] = (self.room[700:900, 1430:1560] * 0.7).astype(np.uint8)      # his arm's shadow on the wall
+        shade[him > 0] = pic[him > 0]
+        self.assertIs(wrist.Wrist(self.plate, self.finds())(shade, him), him)
+        self.assertEqual(self.asked, [])
+
+    def left_out(self, pic, him):
+        return wrist.Wrist(self.plate, self.finds())(pic, him) is not him
+
+    def test_a_thin_line_and_a_dark_room_do_not_join(self):
+        pic, him = self.picture(watch=(204, 139, 119))
+        him[700:770, 1300:1430] = 255
+        pic[620:760, 1430:1450] = 30                                                            # a line along his arm: the edge of something
+        self.assertFalse(self.left_out(pic, him))
+        pic[620:760, 1430:1500] = 30                                                            # (as wide as a watch: it would)
+        self.assertTrue(self.left_out(pic, him))
+        self.room[600:900, 1200:1550] = 60                                                      # a black bag behind the black watch
+        self.plate['ref'] = bgblur.plate_small(self.room)
+        pic, him = self.picture()
+        self.assertFalse(self.left_out(pic, him))
+        self.assertTrue(self.left_out(self.picture(watch=(120, 125, 130))[0], him))             # its face shines: that is told from the bag
+
+    def test_something_of_the_room_that_moved_a_little_stays_blurred(self):
+        for x in range(1430, 1590, 80):                                                         # a garland behind his arm: gold and red
+            self.room[600:760, x:x + 40], self.room[600:760, x + 40:x + 80] = (220, 180, 40), (120, 20, 30)
+        self.plate['ref'] = bgblur.plate_small(self.room)
+        mine = np.zeros((270, 480), np.uint8)
+        mine[160:180, 350:390] = 255                                                            # (found beside his watch by mistake)
+        got = wrist.Wrist(self.plate).fine(np.roll(self.room, 6, 1), mine)
+        self.assertLess(float((got[640:720, 1400:1560] > 60).mean()), 0.01)
+
+    def test_a_spot_that_is_not_at_a_wrist_is_left_alone_for_a_while(self):
+        w = wrist.Wrist(self.plate, self.finds(1365, 100, 120))
+        for _ in range(wrist.ASK_EVERY):
+            w(*self.picture())
+        self.assertEqual(len(self.asked), 1)
+        for _ in range(wrist.ASK_EVERY):
+            w(*self.picture())
+        self.assertEqual(len(self.asked), 2)
+
+    def test_a_copy_made_before_stays_and_the_way_back_makes_it_again(self):
+        now, off = bgblur.sig(0.5), bgblur.sig(0.5, cfg={'blur_keep_wrist': False})
+        self.assertEqual((now['wrist'], 'wrist' in off), (wrist.VERSION, False))
+        self.assertTrue(bgblur.made_so(off, now))                                               # from before the step: no long job for it
+        self.assertFalse(bgblur.made_so(now, off))                                              # switched off after it was made with it
+        self.assertFalse(bgblur.made_so({**now, 'wrist': 0}, now))
+        self.assertFalse(bgblur.made_so(bgblur.sig(0.8, cfg={'blur_keep_wrist': False}), now))
+        self.assertFalse(bgblur.made_so(None, now))
+        self.assertIsNone(wrist.for_stretch(self.plate, {'blur_keep_wrist': False}))
+        self.assertIsNone(wrist.for_stretch(None, {}))
+        self.assertIsNotNone(wrist.for_stretch(self.plate, {}))
+
+    def test_the_room_never_joins_where_it_was_not_learned(self):
+        pic, him = self.picture()
+        self.plate['ok'][:] = False
+        self.assertIs(wrist.Wrist(self.plate, self.finds())(pic, him), him)
+
+    def test_it_is_followed_when_the_hand_is_not_found_for_a_moment(self):
+        w = wrist.Wrist(self.plate, self.finds(times=1))
+        got = [w(*self.picture(at=(1300 + 6 * k, 700))) for k in range(wrist.KEEP_LOOKS + 4)]
+        held = [self.kept(g, (1300 + 6 * k, 700)) > 0.9 for k, g in enumerate(got)]
+        self.assertEqual(held, [True] * (wrist.KEEP_LOOKS + 1) + [False] * 3)
+        self.assertLess(len(self.asked), wrist.KEEP_LOOKS)                                      # not at every picture
+        w.rewind()
+        self.assertFalse(self.kept(w(*self.picture())) > 0.9)                                   # another stretch: from the beginning
+
+    def test_where_the_watch_sits(self):
+        hand = np.zeros((21, 2))
+        hand[0], hand[9], hand[5], hand[17] = (500, 500), (500, 400), (460, 410), (540, 410)    # a hand pointing up
+        x, y, r = wrist.reach_of(hand)
+        self.assertEqual(round(x), 500)
+        self.assertTrue(500 < y < 560 and 60 < r < 100)
 
 
 def cv2_big(pic):

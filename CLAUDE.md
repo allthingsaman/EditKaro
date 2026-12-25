@@ -80,6 +80,11 @@ EK-028 (25 Dec 2026, on `develop`, for 2.3.0): a gaming video with his webcam is
 EK-027 (25 Dec 2026, for 2.3.0): `shorten`, "make it N minutes", only when he asks: a list first, his yes, the full version stays
 (`shorten <project> --to 10`, `--approve --keep 2,5`, `--undo`). EK-026 (25 Dec 2026): the Code tab guide (`docs/code-tab.md`) and "try the
 sample" (`sample`; the edit-video skill, step 0a; in the repo since his yes of 25 Dec 2026).
+EK-031 (25 Dec 2026, for 2.3.0), from his review: a blocked proof page gives way to the next of up to 4 (`proof/tried.json`, `triedpages.py`; every page
+tried is told, and a pasted one is recognised, `--again`), a proof page in a vertical video is laid out narrow, and "sort my library":
+`library --sort-titles`, the `editkaro-library-sorter` helper reads the titles code can't sort, `--take` checks and shelves them
+(`sorttitles.py`, `--undo`; fan dubs and reactions are the last choice; `final` says when 30 new clips wait), and a watch the outline model
+leaves out at the wrist stays sharp in the blur, never the room (`wrist.py`, `"blur_keep_wrist"`).
 Next: his next new video on 2.2.0 (measured from start to end with `timing`); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
@@ -203,4 +208,5 @@ fan edits and scene packs, then GIFs; an official clip that came out since is of
 is the same scene and clearer (EK-024); a clip starts and ends on its subject; a film's title shows only with its clip;
 the room behind the speaker is blurred only after a yes, asked once
 when the edit is approved (EK-022); a song at the end is heard; a change touches only the part pointed at;
-a fact stated is offered the real page that proves it, and a page that is blocked is told, never rebuilt (EK-025).
+a fact stated is offered the real page that proves it, and a page that is blocked is told, never rebuilt (EK-025): the next good page is
+taken, and all that were tried are named, so none is sent twice (EK-031).
