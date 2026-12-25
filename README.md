@@ -36,6 +36,9 @@ you:  edit the whole video: C:\Users\me\Videos\ramayana raw.mp4
 ```
 Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
+> 🖱️ **No terminal, no code editor?** EditKaro works in the Claude app for Windows, Mac and Linux too, in its **Code** tab:
+> [the one-page guide](docs/code-tab.md).
+
 > 🆕 **New in 2.2:** a faster edit (the graphics card does more, and the checks run side by side); a B-roll search that
 > keeps going when YouTube refuses; an opening that looks like a teaser, in black and white; your video in story order,
 > when you ask; and a thought said twice in other words is found too. [What's new](CHANGELOG.md).
@@ -218,7 +221,8 @@ timeline, writes the Resolve files and opens Resolve. Everything runs on your co
 
 ## Get started
 **The easy way:** open [Claude Code](https://claude.com/claude-code) in the folder where EditKaro should go (on Windows
-a Terminal in `C:\Users\<you>`) and say: **install https://github.com/allthingsaman/EditKaro**
+a Terminal in `C:\Users\<you>`) and say: **install https://github.com/allthingsaman/EditKaro**. Never used a terminal? The
+[Claude app](docs/code-tab.md) does the same.
 
 **By hand, on Windows** (in Terminal):
 ```powershell

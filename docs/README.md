@@ -7,6 +7,7 @@ Resolve, where you finish it. Start with the page that fits you.
 | Page | What it holds |
 |---|---|
 | [../BE-SMART-USER.md](../BE-SMART-USER.md) | **Use it smartly:** record so the edit is easy, the right request for each video, what to type, saving your Claude plan, disk and memory |
+| [code-tab.md](code-tab.md) | **No terminal, no code editor:** EditKaro in the Claude app's Code tab, one page from installing the app to your first edit |
 | [user-guide.md](user-guide.md) | **Start here: the best way to use EditKaro.** Step by step from your raw footage to Resolve, your export and the clean-up; what to say; keeping your disk and memory safe |
 | [vision.md](vision.md) | What EditKaro does and doesn't do, and what "good" looks like |
 | [resolve.md](resolve.md) | DaVinci Resolve for beginners: installing it, opening EditKaro's timeline, markers, fixing a cut, adding a GIF, rendering for YouTube |

@@ -2,6 +2,10 @@
 
 ## 2.3.0 (being built)
 
+- **EditKaro without a terminal or a code editor** (EK-026): one page, [docs/code-tab.md](docs/code-tab.md), for the Claude app's
+  **Code** tab: installing the app, choosing the folder, setting EditKaro up, the first edit, how often it asks, what to do when something
+  goes wrong. Checked against the app's own help pages on 25 Dec 2026, with a drawing (called one) instead of anyone's screen. Linked from
+  the top of the README, the installation page and the user guide.
 - **"Make it 10 minutes": a shorter video, only when you ask** (EK-027). The owner: an option, only when he gives a length in his message.
   - **You see a list first,** before any clip is searched: what could go, the least important first, where it is in your own recording, why, and
     how long the video is then. In the chat, or on a page with a tick box a row. "Yes", or "keep 2 and 5".

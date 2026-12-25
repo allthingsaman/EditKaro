@@ -20,6 +20,9 @@ DaVinci Resolve is installed separately: [resolve.md](resolve.md).
 4. When it says "Setup complete", start Claude Code inside the EditKaro folder and say
    `edit this video: <path>`.
 
+**You don't use a terminal or a code editor?** The Claude app for your computer does the same in its **Code** tab, step by step on
+one page: [code-tab.md](code-tab.md).
+
 The rest of this page is the same setup by hand.
 
 ## What gets installed
