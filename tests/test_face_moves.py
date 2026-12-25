@@ -228,7 +228,8 @@ class ThePictures(unittest.TestCase):
         got, was = self.read(tl['media'][it['media']]['path'], n=30), self.read(self.dir / 'raw.mp4', 1.0, 30)
         self.assertLess(np.abs(got[0] - was[0]).mean(), 1.5)                     # the recording's own picture, its own colours
         self.assertLess(np.abs(got[29] - was[29]).mean(), 1.5)
-        s = fm.scale_of(self.CAM, self.W, self.H, 0.5)
+        s = fm.scale_of(self.CAM, self.W, self.H, 0.5, 'glide')
+        self.assertGreater(fm.scale_of(self.CAM, self.W, self.H, 0.5, 'jump'), s)     # a scream comes nearer than a laugh
         x0, x1, y0, y1 = self.him(got[14])
         want = fm.cam_at(self.CAM, self.W, self.H, s)
         self.assertAlmostEqual((y1 - y0) / 100, s, delta=0.08)

@@ -50,7 +50,8 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | A review or explainer you want to look pro | "edit the whole video". |
 | A long video (40+ minutes) on a small plan | "edit this video" + "polish it": B-roll only where it matters ("B-roll only for the films I name"). |
 | You already have the pictures and clips | Put them into `output/<project>/mine/` **before** "add B-roll" (best named in the order you talk about them: `01-website.mp4`, `02-dashboard.png`): no searching or judging needed for those. |
-| A piece of a long stream | "edit this stream: (link), from 1:02:00 to 1:07:00": only that piece is downloaded and read. Pick the piece yourself: finding the best moments of a whole stream is not built yet. |
+| A piece of a long stream | "edit this stream: (link), from 1:02:00 to 1:07:00": only that piece is downloaded and read. |
+| A whole live stream | "edit this stream, 10 minutes: (link or file)": it is read from start to end, and you get its best scenes as one story, with tick boxes. Do it soon: Twitch deletes old streams after days or weeks. It costs more of your Claude plan than a piece (a stream of 2.5 hours: 6 helpers read it), and about 12 GB of free disk. |
 | A vertical video for Shorts / Reels | Just record it vertical: EditKaro edits it as vertical (titles clear of the apps' buttons, B-roll as a band). |
 
 ---
@@ -192,7 +193,8 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "this video, 0:45-1:20: copy its motion graphics" | A moment of another video to copy from (2.0.0; a link; your own videos are never sent) |
 | "learn from my edit" | After Workspace > Scripts > EditKaro save my edit in Resolve: your repeated changes offered as rules (2.0.0) |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" · "treat it as a normal video" | A piece of a stream or a long recording; a gaming video corrected |
-| "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | A gaming video: a large face added or taken out, the "Attempt 2" text off |
+| "edit this stream, 10 minutes: (link or file)" · "without scene 4" · "take 9 too" · "make the other one too" | A whole stream becomes a video; your changes to its list |
+| "my face large at 3:24" · "my face stays small at 0:41" · "not so sudden" · "no attempt counter" | A gaming video: a large face added or taken out, a softer movement, the "Attempt 2" text off |
 | "the film is (name, year)" | Reviews: tell it up front |
 | "Brand: allthings" | Which channel the video is for (its logo, outro, fonts): tell it up front when you have several |
 | "add B-roll" · "polish it" · "make the style card" · "let me review it" | Add one layer |

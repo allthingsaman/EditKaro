@@ -144,17 +144,25 @@ The input has a `GAMING VIDEO` line. The game with his small webcam is the norma
 playbook's gaming section, then answer these in polish.json (nothing else is needed):
 ```json
 {"version": 1, "sections": [], "text": [], "sfx": [], "transitions": [],
- "faces": {"F01": "large", "F02": "no", "H1": {"anchor": {"line": "L33", "say": "maza aa gaya"}, "s": 2}},
+ "faces": {"F01": "glide", "F02": "no", "F03": "jump", "H1": {"anchor": {"line": "L33", "say": "maza aa gaya"}, "move": "glide", "s": 2}},
  "zooms": [{"anchor": {"line": "L13", "say": "pehle isko"}, "where": [0.22, 0.45], "scale": 1.35, "why": "the cart he points at"}],
  "attempts": {"X1": true}}
 ```
 - **faces: his face large, 1 to 3 seconds.** Look at `game/faces.jpg` first: a row per reaction (the game there, then his webcam from just
-  before it to just after). Answer **every** one marked `?`: `"large"` only when you see a real laugh, a shock or a cheer about what just
+  before it to just after). Answer **every** one marked `?` with a movement (below) only when you see a real laugh, a shock or a cheer about what just
   happened in the game. Teeth while he talks, a cough, wiping his nose, looking at the chat: `"no"`. **A made-up reaction is worse than a
   missed one**: unsure is no. The ones marked `no:` say why (another one is too close, his face would cover a line of the game's characters);
-  leave them. `the game says meanwhile ...`: that line stays sharp under his face, so it is no reason for "no". Code keeps them to two a minute, 8 seconds apart, and off the fail's title for its first second.
+  leave them. `the game says meanwhile ...`: that line stays sharp in its place, so it is no reason for "no". Code keeps them to three a minute, 6 seconds apart, and off the fail's title for its first second.
+- **How it gets large (EK-030):** `"glide"`: the whole picture moves to his webcam in a third of a second and back (a laugh, a joke, a word to
+  the viewers); `"jump"`: there in one picture and gone in one (a scream, a crash, rage); `"creep"`: slowly over 2 to 3 s, there when it happens
+  (dread, a stare before it goes wrong); `"large"`: big in the middle over the blurred game, for the one or two strongest moments of the
+  video. The input says what code would do (`[code would: glide]`): look, then decide. Not the same one every time.
+- **A `maybe` (M01 ...)** is a clear smile, no reaction yet. Leave it out: the storyboard offers it to him with a button ("Make it large" → `"M01":
+  "asked"`). Answer it yourself only when the pictures show a real laugh.
+- **A dry line** the reader marked `sarcasm`, said with a straight face: `"D1": {"anchor": {...}, "move": "jump", "grey": true, "s": 2}` = his face large
+  in black and white. At most once in 3 minutes, and only where it is really funny. None is fine.
 - **He asks for one himself** ("my face large at 3:24"): `"F02": "asked"` when a reaction is there (it goes over the reasons), else an entry
-  of your own (`"H1"`: its words, `"s"` 1 to 3 seconds). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
+  of your own (`"H1"`: its words, `"move"`, `"s"` 1 to 6 seconds). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
 - **zooms: the game closer**, only where his words point at something you can see ("pehle isko", "that car"). Look at the frame
   (`python run.py look <project>`, or the reader's pictures), then give `"where"`: [x, y] of that thing as shares of the picture, and
   `"scale"` 1.2 to 1.5. It lasts as long as the words (1.5 to 4 s; `"s": 1.2` for fewer); his webcam stays as it is. `--check` draws
@@ -166,8 +174,9 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 - **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 
-`--build` lays his face on V5 over a blurred, darker copy of the game on V2, both clips of their own, so he can move or delete them in
-Resolve; deleting both brings the normal picture back.
+`--build` lays a moved picture as one clip on V2 ("F01 your face large (glide)"): deleting it in Resolve brings the normal picture back. A `"large"`
+one is his face on V5 over a blurred, darker copy of the game on V2: two clips, delete both. Settings `"gaming_face_moves": "large"`: only the
+big one, at most two a minute, as before EK-030.
 
 ## 3. Check, build, preview, export
 ```

@@ -510,8 +510,9 @@ def make(w, rows, choice, target):
     free = {n: {number_of(k) for k in (x.get('without') or {})} for n, x in asked.items()}
     take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free)
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
-            'why': str((asked.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.')} for r in rows if r['kind'] != 'nothing']
-    good = sum(by[n]['secs'] for n in set(asked) | set(spare))
+            'why': str((asked.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
+           for r in rows if r['kind'] != 'nothing']
+    good = sum(r['secs'] for r in rows if r['n'] in asked or r['kind'] != 'nothing' and r['strength'] >= 4)
     return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(rows, choice, target), 'target': target,
             'title': str(choice['title']).strip(), 'story': str(choice['story']).strip(), 'length': length, 'good': round(good, 1),
             'opening': choice.get('opening') or [], 'left_out': choice.get('left_out') or [],
@@ -543,7 +544,7 @@ def owner_lines(doc, total):
     if doc['opening']:
         out.append('It opens with: ' + ', then '.join(f"\"{x['say']}\" ({x['at']})" for x in doc['opening']) + '.')
     if doc['good'] >= target * MANY:
-        out.append(f"**There are {own_clock(doc['good'])} good minutes; you asked for {own_clock(target)}.** The rest is below; a longer video is one word.")
+        out.append(f"**There are {own_clock(doc['good'])} good minutes in this stream; you asked for {own_clock(target)}.** A longer video is one word.")
     elif now < target * UNDER:
         out.append(f"**Only {own_clock(now)} is good enough;** you asked for {own_clock(target)}. Longer would mean filler.")
     left = sorted((r for r in doc['rows'] if not r['take'] and r['strength'] >= 3), key=lambda r: (not r['spare'], -r['strength'], r['n']))
@@ -844,7 +845,7 @@ def report(pdir, w, doc):
     print('\n'.join(owner_lines(doc, w.total)))
     ticked = {r['n'] for r in doc['rows'] if r['take']}
     for r in doc['rows']:
-        lost = [m for m in r['needs'] if r['take'] and m not in ticked]
+        lost = [m for m in r['needs'] if r['take'] and m not in ticked and m not in r.get('alone', ())]
         if lost:
             print(f"NOTE {r['n']} needs {', '.join(map(str, lost))} before it, and that is left out: does it still make sense?")
     print(f'next: show him the list as it is (or the page: python run.py stream {name} --open, in the background). His yes: python run.py '

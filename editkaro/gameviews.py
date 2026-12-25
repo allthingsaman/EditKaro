@@ -1002,7 +1002,7 @@ def lay(pdir, plan, timeline, add_media, report):
             report.append(f"{fid}: a clip plays at {fmt_ts(m['a'])}: your face not large there")
             continue
         if moved:
-            s, name = fm.scale_of(cam, W, H, share_of()), f"{fid}-{m['move']}.mp4"
+            s, name = fm.scale_of(cam, W, H, share_of(), m['move']), f"{fid}-{m['move']}.mp4"
             pieces = fm.parts(timeline, f0, n)
             n = sum(p[2] for p in pieces)
             ss = fm.scales(m['move'], n, fps, s, arrive=frame(m['t']) - f0, cut_after=cut)

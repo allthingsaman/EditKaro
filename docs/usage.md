@@ -35,6 +35,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
 | "edit this stream: (link or path), from 1:02:00 to 1:07:00" | EK-028: only that piece is fetched and edited; every time you are told is the stream's own ("1:03:20 in your 2:31:00 stream") |
 | "my face large at 3:24" / "my face stays small at 0:41" / "no attempt counter" | EK-028, a gaming video: one large face added or taken out; the "Attempt 2" text off |
+| "edit this stream, 10 minutes: (link or path)" | EK-030: the whole stream is fetched and read; you get a list of its best scenes as one story, with tick boxes; after your yes they become a video of about that length (`stream`) |
+| "without scene 4" / "take 9 too" / "make it 15 minutes" / "make the other one too" | your changes to that list; a stream often holds a second story |
 | "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
@@ -107,20 +109,47 @@ normal video until you say `--no-webcam`.
 - **Nothing moves by itself:** no zoom on every other piece, no "face in the middle", no blurred room, no voice cleaning (it would eat the
   game's sound; `"voice_clean": "always"` still does it).
 
+### stream: a whole live stream becomes a video (EK-030)
+```
+python run.py stream "<link or file>" --to 10      the whole stream: fetched once, its words, a quick look; then what comes next
+python run.py stream <stream>                      the next step, until the list is there
+python run.py stream <stream> --open               the list as a page: a picture, why it is good, how long it plays, a tick box a scene
+python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length
+python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
+python run.py stream <stream> --other              the second story of the same stream, as its own list
+python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
+```
+- **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
+  fetches nothing.
+- **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
+  the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
+  picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
+- **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
+  first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
+- **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
+  gaming edit goes on. Every time you are told is your stream's own.
+- **A tighter cut:** there, every gap from 1.5 s on where nothing is said **and** nothing happens goes (settings `"gaming_pace"`), and so do the dull
+  middles of long scenes. Each is a numbered removal, so "keep #12" works.
+
 **The three views (`polish`):**
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
 - **Your face large, 1 to 3 seconds,** on a real reaction: a laugh, a shock, right after a fail, both fists up. EditKaro measures your
   expression inside the webcam, makes a picture of every strong moment (`game/faces.jpg`), and Claude looks at each before it answers. At
-  most two a minute, never in the first second of a fail screen. When the game's characters speak meanwhile, their line stays sharp in its own
-  place under your face, and where your face would cover it (a very large `"gaming_face_size"`, a game that writes in the middle), your face
-  stays small. When in doubt it stays small too. "My face large at 3:24" puts one there; "my face stays small at 0:41" takes one out.
+  most three a minute, never in the first second of a fail screen. When the game's characters speak meanwhile, their line stays sharp in its own
+  place, and where your face would cover it, your face stays small. When in doubt it stays small too. "My face large at 3:24" puts one
+  there; "my face stays small at 0:41" takes one out.
+- **How it gets large (EK-030)** depends on the moment, as in the edited gaming videos measured for it ([knowledge/gaming.md](knowledge/gaming.md)). The whole
+  picture moves to your webcam, the game stays in it: it **glides** there on a laugh, **jumps** on a scream or a crash, **creeps** slowly while
+  you see it coming. Only the one or two strongest moments get your face big in the middle over a blurred game. Two laughs close together are one.
+- **A smile that is no laugh yet** stays small, and the storyboard has a button there: **Make it large**.
+- **A dry line** can go black and white for its two seconds, at most once in 3 minutes.
 - **The game closer** (120 to 150 %) for a few seconds, only on what you point at with your words, never while the game's characters speak
   (a closer picture would cut their line off). Your webcam doesn't grow with it.
 - **"Attempt 2"** in a corner when the same task comes back after a fail. Few and quiet sounds: at most one a minute.
 
-A webcam of 320 pixels gets soft when it is large, so your face takes at most half the picture's height, over a blurred copy of the game
-(settings `"gaming_face_size"`). In DaVinci Resolve your large face is a clip on V5 and the blurred game behind it one on V2: move them, or
-delete both, and the normal picture is back. The storyboard says the view of every beat, and also where a reaction stayed small and why.
+A webcam of 320 pixels gets soft when it is large, so it takes at most half the picture's height (settings `"gaming_face_size"`). In DaVinci Resolve a
+picture that moves to your webcam is one clip on V2: delete it, and the normal picture is back. Your face big in the middle is two: your face on
+V5, the blurred game on V2. Settings `"gaming_face_moves": "large"`: only the big one in the middle, at most two a minute, as before. The storyboard says the view of every beat, and also where a reaction stayed small and why.
 
 In cut.json Claude can answer for each stretch: `"game": {"Q3": "keep", "Q4": [812.0, 819.5]}` (only that much goes). Settings: `"gaming"`
 and `"gaming_quiet_s"`. `takes` needs about a quarter of the piece's length to look at the game (59 s for 4 minutes, on the graphics card).
@@ -1278,6 +1307,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming` | `true` | EK-028: a recording of a game with your webcam in it is edited as one (`gamecam`); `false`: every video as a talking video. One video: "treat it as a normal video" |
 | `gaming_face_size` | `0.5` | EK-028: how large your face gets on a real reaction in a gaming video, as a share of the picture's height (0.25 to 0.9). A small webcam gets soft when it is larger |
 | `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
+| `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
+| `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |

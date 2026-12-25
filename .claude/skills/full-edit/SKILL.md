@@ -91,11 +91,15 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
   characters say, his measured reactions. The plan is about what happens in the game, not about films he names.
 - **B-roll only where he asks for it,** or names another game, a film or a person and it helps to see it. None is normal: then no
   researchers, no search, and no purple cards.
-- **Polish** (its skill, "2b. A gaming video"): his face large for 1 to 3 seconds on real reactions only, the game closer on what he
+- **Polish** (its skill, "2b. A gaming video"): the picture glides, jumps or creeps to his webcam for 1 to 3 seconds on real reactions only, the game closer on what he
   points at, "Attempt 3" when he tries again, few and quiet sounds. Look at `game/faces.jpg` yourself before you answer.
 - **The critic** gets four more kinds (a made-up reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch).
   When it calls a large face made up: that face goes back to `"no"`, without a second opinion.
 - **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
+- **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes
+  (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes
+  (`<stream>-10min`); project.json `"stream"` has the title, the story, each scene with why it was chosen, and the opening. The opening for
+  cut.json is printed by `stream --approve`; look at its moments before you take it over.
 
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, the reading for thoughts said twice

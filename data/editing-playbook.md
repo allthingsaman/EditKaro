@@ -322,9 +322,17 @@ doesn't keep.
 - The game's own sound plays through scares and cues; the voice comes back after. Game and voice are one sound: a soft fade at each cut,
   at a quiet moment.
 - **Three views (EK-028):** the game with his webcam where it is (normal), his face large for 1-3 s on a big reaction (a real laugh, a
-  shock, just after a fail), the game closer (120-150 %) on what he points at. At most about two large faces a minute, never before the
-  fail's title was read; a line of the game's characters stays readable under his face, and a closer picture never cuts one off. A made-up reaction is worse than a missed one. A calm moment gets nothing.
-- A large face from a small webcam is soft: at most about half the picture's height, over the blurred game.
+  shock, just after a fail), the game closer (120-150 %) on what he points at. Never before the fail's title was read; a line of the game's
+  characters stays readable, and a closer picture never cuts one off. A made-up reaction is worse than a missed one. A calm moment gets nothing.
+- **How his face gets large (EK-030, measured in edited videos):** the whole picture moves to his webcam, the game stays in it. A laugh or a
+  joke: it glides (a third of a second). A scream, a crash, rage: it jumps. Dread, a stare before it goes wrong: it creeps for 2-3 s and is there
+  when it happens. His face big in the middle over the blurred game only for the one or two strongest moments. At most three a
+  minute, 6 s apart; two laughs close together are one. Vary them: the same movement every time looks like a machine.
+- A dry line said with a straight face may go black and white, at most once in 3 minutes.
+- A large face from a small webcam is soft: at most about half the picture's height.
+- **A video from a whole stream (EK-030):** one game, one story, in the order it happened (only the opening peeks ahead); a setup stays with its
+  payoff; the strongest scene is in; it ends right after the payoff, no goodbye. Loud is a hint, not a reason. Inside a scene about half
+  stays: driving, looting, a second explanation go when both sides still make sense. Short gaps with nothing said and nothing happening go too.
 - Show progress on screen ("Attempt 3"); a shape: cold-open payoff 5-12 s, setup, attempts, turning point, payoff,
   next tease.
 - Sound effects quiet and few; heavy hits only at key moments.

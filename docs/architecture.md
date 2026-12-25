@@ -193,6 +193,9 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `gamescan.py` | (EK-028) the look at the game, in a process of its own: numbers 4 times a second, SigLIP and OCR every 2 s, YAMNet, his face at 8 times a second in the enlarged webcam -> `game/` | new |
 | `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
 | `gaming.py` | (EK-028) his reactions (a laugh, a shock, a start with the head, after a fail, both hands up), what the game shows in the edit's times | new |
+| `streamscan.py` | (EK-030) the quick look at a whole stream: 4 small grey pictures a second, one larger picture every 4 s, his webcam 2 times a second, loudness -> `stream/scan.npz`, `pics/`, `looks.json`, `face.json`; break screens, marks | `eagleeye.py`, `kind.py` (the ideas, made smaller) |
+| `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
+| `facemoves.py` | (EK-030) the picture that moves to his webcam: how far, how fast (`scales`), which one (`offer`), the "maybe" smiles, the clip itself in the video's own colours, the game's lines kept in place | new |
 | `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |

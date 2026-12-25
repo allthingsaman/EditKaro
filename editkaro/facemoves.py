@@ -31,6 +31,7 @@ IN_S, OUT_S = 0.35, 0.3
 CREEP_S, CREEP_LEAST = 2.5, 1.5    # it takes this long; less room than CREEP_LEAST before it happens: no creep
 MORE = 0.03                       # while it stays, it goes on this much closer
 TIMES = (1.5, 2.2)                # his face gets this much bigger
+STRONGER = 1.15                   # a jump (a scream, a crash) goes this much further than the others
 PER_MIN, APART_S = 3, 6.0         # at most this many in any minute, at least this far apart
 TOGETHER_S, TOGETHER_MOST = 4.0, 6.0   # two reactions this near with a lively face between them are one, up to this long
 LIVELY = 0.5
@@ -48,9 +49,11 @@ def on(cfg):
 
 # ---------------------------------------------------------------- how far, how fast
 
-def scale_of(cam, W, H, share):
-    """How much closer the picture comes: his webcam gets about `share` of the picture's height, his face TIMES as big."""
-    return round(min(TIMES[1], max(TIMES[0], float(share) * min(H, W) / cam['h'])), 3)
+def scale_of(cam, W, H, share, move='jump'):
+    """How much closer the picture comes: his webcam gets about `share` of the picture's height, his face TIMES as big. (Without a
+    movement: the furthest any of them goes.)"""
+    s = float(share) * min(H, W) / cam['h'] * (STRONGER if move == 'jump' else 1.0)
+    return round(min(TIMES[1], max(TIMES[0], s)), 3)
 
 
 def target(cam, W, H, s):
@@ -59,7 +62,7 @@ def target(cam, W, H, s):
     w, h = W / s, H / s
     x = min(max(0.0, cam['x'] + cam['w'] / 2 - w / 2), W - w)
     y = min(max(0.0, cam['y'] + cam['h'] / 2 - h / 2), H - h)
-    return x * s / (s - 1), y * s / (s - 1)
+    return min(W, x * s / (s - 1)), min(H, y * s / (s - 1))
 
 
 def cam_at(cam, W, H, s):

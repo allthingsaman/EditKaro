@@ -49,8 +49,9 @@ Write the file the `WRITE` line names:
   happened before your part. Empty when it stands alone.
 - `line`: the strongest thing said in it, copied from the input as it is written there, with its time.
 - `skip`: stretches **inside** the scene that can go because what comes before and after still makes sense without them: driving, walking,
-  looting, waiting, a side talk, a second explanation. From the end of one sentence to the start of another. Mark generously in a long scene: a good
-  scene of four minutes is often two in the video. Never inside a joke, a fight, or between a setup and its payoff. (Silent gaps go by themselves:
+  looting, waiting, a side talk, a second explanation, a try that adds nothing to the one before. From the end of one sentence to the start of
+  another. **Professionals keep about half of a good scene** (measured): look for what can go in every scene of strength 3 and more that is longer than
+  40 seconds, and mark it generously. Never inside a joke, a fight, or between a setup and its payoff. (Silent gaps go by themselves:
   don't list them.)
 
 ## JOB: CHOOSE

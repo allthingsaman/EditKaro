@@ -83,7 +83,7 @@ page could not be shown, with why (blocked, paid, another number): say each in o
 as a PDF, "show it", "leave it"). On a beat with a page he found nothing himself for, ask him to look at the link once: you found it.
 
 **A gaming video (EK-028):** every beat starts with its view ("the game with your webcam", "your face large", "the game closer (130 %)"),
-the fails and the reactions that stayed small are beats too (with the reason), and a still of the game comes at least every 20 seconds.
+the fails and the reactions that stayed small are beats too (with the reason; a clear smile has a button, "Make it large"), and a still of the game comes at least every 20 seconds.
 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
@@ -104,6 +104,8 @@ of working").
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
 | A gaming video (EK-028), "Beat 9: my face stays small" / "Beat 9: my face large" | polish.json `"faces"`: that beat's F-id `"no"` / `"asked"` (no F-id there: an entry with its words), then `polish --check`, `--build` |
+| A gaming video (EK-030), "Make my face large here (M03)." (the button on a smile) | polish.json `"faces": {"M03": "asked"}`, then `polish --check`, `--build` |
+| A gaming video (EK-030), "Beat 9: slower" / "not so sudden" / "bigger" | polish.json `"faces"`: that F-id `"creep"` / `"glide"` / `"large"` |
 | A gaming video, "Beat 5: this isn't the third try" / "no attempt counter" | polish.json `"attempts"`: `{"X2": false}` / `false` |
 | "Beat 7: small, in the corner" | that B-roll item in plan.json: `"asked": true, "layout": "corner"` (EK-019: B-roll is full screen unless he asks) |
 | "the hook in colour" / "no COMING UP" | cut.json opening: `"look": {"style": "none"}`, then `cut`, `broll --place`, `polish --build` |

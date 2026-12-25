@@ -12,6 +12,7 @@ are ("widely agreed" or "one source").
 | [picture.md](picture.md) | judging and fixing exposure, low light, noise, white balance, skin, highlights, phone Log/HDR, frame rate, shake, matching cameras; what free DaVinci Resolve can and can't do (52 rules) |
 | [sound.md](sound.md) | measuring and cleaning the voice, EQ, compression, crossfades, room tone, breaths, sync, loudness, music under speech, sound effects (47 rules) |
 | [broll-research.md](broll-research.md) | 12 December 2026: what the owner's review of his first full edit taught (blank screens, repeats, titles, loudness, B-roll on the explanation), how he searches for B-roll, and the plan for a researcher that searches like him |
+| [gaming.md](gaming.md) | 25 December 2026: eight edited gaming videos measured: how the player's face gets large, and how a 2.5-hour stream became a 16-minute video |
 
 Many numbers come from one source and are starting points to tune on real videos. Nothing here was tested on the
 owner's own footage yet.

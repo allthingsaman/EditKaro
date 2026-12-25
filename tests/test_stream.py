@@ -200,7 +200,7 @@ class TheLength(unittest.TestCase):
                 project = {}
             doc = stream.make(W, rows, choice(ids, spare=[f'S{n}' for n in spare]), target)
             return ' '.join(stream.owner_lines(doc, 6000))
-        self.assertIn('There are 8:30 good minutes; you asked for 5:00', says([1, 2, 3, 4, 5], [6], 300))
+        self.assertIn('There are 7:30 good minutes in this stream; you asked for 5:00', says([1, 2, 3, 4, 5], [6], 300))
         self.assertIn('Only 5:00 is good enough', says([2, 3, 5], [], 900))
         self.assertNotIn('good minutes', says([2, 3, 5], [], 300))
 

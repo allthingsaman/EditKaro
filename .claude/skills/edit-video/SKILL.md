@@ -70,6 +70,19 @@ picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `g
 webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
 in `references/deciding-takes.md`.
 
+**A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10`
+in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
+Then it says what comes next, one step at a time:
+1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
+2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
+3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
+   (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
+4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
+   Nothing is cut before it.
+5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
+   go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
+   "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).
+
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
 **The kind of video:** while it transcribes (or from the first lines of `takes.txt`), decide what kind of video this

@@ -74,6 +74,11 @@ fight or a fail stays even when you say nothing, and only loading, open menus, b
 three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
 at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
+**The whole stream, and you don't know which piece (EK-030)?** "edit this stream, 10 minutes: https://...". EditKaro fetches all of it, reads it from
+start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
+good and how long it plays. Tick what you want ("without scene 4", "take 9 too"). Nothing is cut before your yes. Then it goes on as with every
+gaming video, only cut tighter.
+
 What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
 opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
 behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur" (or "blur
@@ -244,6 +249,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit the whole video: <path>" / "full edit: <path>" | the clean cut, a short plan for your yes, B-roll, polish, the storyboard, then Resolve |
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
+| "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
