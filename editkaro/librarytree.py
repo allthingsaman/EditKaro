@@ -1473,7 +1473,7 @@ def thin(con, tree=None):
     tree = tree or Tree(con)
     low = lowquality.grades(con)
     official = {aid for (aid,) in con.execute('SELECT id FROM sources WHERE official = 1')}
-    used, theirs, out = _recent_uses(con, USED_LAST), moments_of(con, tree), []
+    used, out = _recent_uses(con, USED_LAST), []
 
     def fresh(m):
         return not any(a is None or b is None or (m[1] < b and m[2] > a) for a, b in used.get(m[0], ()))
@@ -1491,7 +1491,15 @@ def thin(con, tree=None):
         if why:
             out.append({'id': sid, 'name': name, 'branch': branch, 'clips': len(ms), 'sources': len({m[0] for m in ms}),
                         'low': sum(m[0] in low for m in ms), 'why': why})
-    in_ = defaultdict(set)
+    for sid, _who, name, branch, ms in branches_of_people(con, tree):
+        look(sid, name, branch, ms)
+    return sorted(out, key=lambda x: (-('no clip yet' in x['why']) - ('only low-quality clips' in x['why']), -len(x['why']), x['clips'], x['name']))
+
+
+def branches_of_people(con, tree):
+    """[(id, the character's or person's id, name, the titles they are in, their moments)] of the people and characters of his
+    videos: a character's version on its own when there is more than one; an actor only when no character of his is known."""
+    theirs, out, in_ = moments_of(con, tree), [], defaultdict(set)
     for (a, how, b) in tree.links:
         if how == 'in' and a in tree.people:
             in_[a].add(tree.same.get(b, b))
@@ -1502,10 +1510,10 @@ def thin(con, tree=None):
         if len(versions) > 1:
             for vid, v in versions.items():
                 mine = [m for m in ms if (br := tree.branch(m[0])) and br[0] & v['titles']]
-                look(vid, tree.names.get(vid, vid), ', '.join(sorted(tree.names.get(t, t) for t in v['titles'])[:2]), mine)
+                out.append((vid, pid, tree.names.get(vid, vid), ', '.join(sorted(tree.names.get(t, t) for t in v['titles'])[:2]), mine))
         else:
-            look(pid, p['name'], ', '.join(sorted(tree.names.get(t, t) for t in in_[pid])[:2]), ms)
-    return sorted(out, key=lambda x: (-('no clip yet' in x['why']) - ('only low-quality clips' in x['why']), -len(x['why']), x['clips'], x['name']))
+            out.append((pid, pid, p['name'], ', '.join(sorted(tree.names.get(t, t) for t in in_[pid])[:2]), ms))
+    return out
 
 
 def show(con, tree, say=None):

@@ -759,7 +759,8 @@ def _fetch_source(h, film, seen):
     if fp is None:
         return None
     assets.remember(aid, source=assets.SITES[site][0], url=assets.source_url(site, h['id']), title=h['title'],
-                    channel=h['channel'], official=h['official'], duration=h['duration'], folder=f"{site}/{h['id']}",
+                    channel=h['channel'], channel_id=h.get('channel_id'), published=h.get('published'),       # (EK-024)
+                    official=h['official'], duration=h['duration'], folder=f"{site}/{h['id']}",
                     licence='studio copyright; used as short review clips' if h['official'] else
                     h.get('licence') or 'unofficial upload: copyright unclear', film=film)
     return {'asset': aid, 'title': h['title'], 'official': h['official'], 'fp': fp, 'video': str(copy)}
@@ -1059,7 +1060,7 @@ def search_item(item, film, extra=None, project=None, thorough=False):
                           keep_others=2)
     if scene and status == 'none' and any(c['asset'] == scene for c in cands):
         status = 'weak'                                             # (no moment stands out, but it is the scene: the judge)
-    titled = [s for s in pool if s.get('by_title') and item.get('id') in (s.get('for') or [])]
+    titled = [s for s in pool if (s.get('by_title') or s.get('fresh')) and item.get('id') in (s.get('for') or [])]
     if titled and status != 'strong' and not {c['asset'] for c in cands[:SHEET_SHOWN]} & {s['asset'] for s in titled}:
         best, _s = moments.candidates(titled, texts, dur, want_text, n=1)     # EK-018: the library's own video that names
         for c in best:                                                        # this place in its title: seen by the judge
@@ -1114,14 +1115,19 @@ def search_item(item, film, extra=None, project=None, thorough=False):
             if src and not c.get('video'):
                 c['video'] = src['video']
         cands = given_first(cands, given_ids, mine)
-    cands, status = low_last(cands, status, low, is_low, given_ids)
+    snap = extra.get('snapshot')
+    cinema = (lambda aid: snap.steps.get(aid) == 0) if snap and snap.climb else None
+    cands, status = low_last(cands, status, low, is_low, given_ids, cinema)
     cands = small_gifs_last(cands, given_ids)[:6]
+    newer = {s['asset']: s['fresh'] for s in pool if s.get('fresh')}
     for k, c in enumerate(cands, 1):
         c['c'] = f'C{k}'
         if c['asset'] in given_ids:
             c['given'] = True
         if scene and c['asset'] == scene:
             c['scene'] = True
+        if c['asset'] in newer:                 # EK-024: a newer official video: the judge is told so
+            c['fresh'] = newer[c['asset']]
     out = {'status': status, 'tried': tried, 'candidates': cands, 'suggest': cands[0]['c'] if cands else None,
            'loose': loose}
     if run is not None:                         # 2.1.0: the need, the steps taken, and why a place may stay empty
@@ -1159,10 +1165,11 @@ def measure_links(sources):
             pass
 
 
-def low_last(cands, status, low, is_low, given_ids=()):
+def low_last(cands, status, low, is_low, given_ids=(), cinema=None):
     """EK-018: a place's low-quality library clips ('low': why, for the judge) -> (candidates, status). A clear match that
     is not low: they are left out. Else one of them, the last on the judge's sheet, and the judge always chooses (never
-    the quick check). The owner's own links are not touched. low: the ones the library's maps gave."""
+    the quick check). The owner's own links are not touched. low: the ones the library's maps gave. cinema (EK-024):
+    is it filmed in a cinema? Then a sharp still picture stands before it on the sheet: it may be used instead."""
     for c in cands:
         if not c.get('still') and c['asset'] not in given_ids and is_low(c['asset']):
             c['low'] = is_low(c['asset'])
@@ -1170,6 +1177,12 @@ def low_last(cands, status, low, is_low, given_ids=()):
     low = low + [c for c in cands if c.get('low')]
     if not low or (status == 'strong' and fine and not cands[0].get('low')):
         return fine, status
+    still = next((c for c in fine if c.get('still')), None) if cinema and cinema(low[0]['asset']) else None
+    if still and still not in fine[:SHEET_SHOWN - 1]:
+        fine = [c for c in fine if c is not still]
+        fine.insert(SHEET_SHOWN - 2, still)
+    if still:
+        still['instead'] = True
     return fine[:SHEET_SHOWN - 1] + low[:1] + fine[SHEET_SHOWN - 1:], 'weak'
 
 
@@ -1599,7 +1612,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     redo |= {i for i in by_id if i in finds and not (finds[i]['candidates'] and finds[i]['candidates'][0].get('yours'))}
     # 1.5.0, the researcher: its answers steer the search, and each subject's pool (its links, its searches, the
     # library's mapped sources) is gathered once and mapped (Gemini when on)
-    from . import assets, downloads, estimate, research, youtube
+    from . import assets, downloads, estimate, fresh, research, youtube
     answers = research.load(pdir) if research.mode(pdir) == 'deep' else {}
     if research.mode(pdir) == 'deep' and not answers and list(research.rdir(pdir).glob('research-*.txt')) and not quiet:
         print(f'-> the researchers\' answers are missing: the plain search (python run.py broll {pdir.name} --research --check)')
@@ -1613,6 +1626,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
         libraryfirst.keep_answers(pdir)
         snap = libraryfirst.Snapshot(pdir.name)
         only = libraryfirst.library_only_ids(pdir)
+        fresh.at_search(pdir, todo, finds, snap, only, quiet)       # EK-024: newer official footage, once a video
 
     def pool_of(key):
         if key not in pools:
@@ -1657,7 +1671,9 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
                     extra.update(snapshot=snap, lib_names=names_x, films=films_x, rivals=riv, is_low=snap.is_low,
                                  adjust=libraryfirst.adjuster(snap, names_x, films_x, riv))
                     top, gone = snap.rank(it, names_x, films_x, light, set(), rivals=riv)
-                    extra['low'] = libraryfirst.best_and_low(snap, it, top)[1]      # EK-018: only a low-quality one fits
+                    best, extra['low'] = libraryfirst.best_and_low(snap, it, top)   # EK-018: only a low-quality one fits
+                    if not best and not extra['low']:
+                        extra['low'] = snap.low_link(it, names_x, films_x)          # EK-024: his low link of this person
                     if it['id'] in only and it['id'] not in redo and not before.get('library_turned_down'):
                         extra.update(library_only=True, names=names_x)
             f = search_gif(it) if it['type'] == 'gif_slot' else \
@@ -1679,6 +1695,8 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
         f['what'], f['mine'] = it.get('what'), it.get('mine')
         if it.get('sources'):
             f['sources'] = it['sources']
+        if it.get('fresh'):
+            f['fresh'] = it['fresh']
         if before.get('library_turned_down'):               # the judges turned its library moments down: it stays
             f['library_turned_down'] = True                 # a place for the internet
         waits = youtube.since(m) + (pools[x['subject']]['refused'] if extra and not f.get('library_only') else [])
@@ -1756,10 +1774,14 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
         said = run.finish()
         if not quiet:
             print(said, flush=True)
+    from . import linknames                                 # EK-024: his links keep the name he gave them for
+    linknames.keep_all(pdir, todo, project)
     left = waiting()                                        # (still refused: kept in finds.json for the next search)
     if left and not quiet:
         print(line_left(left, [it['id'] for it in todo if (finds.get(it['id']) or {}).get('refused')], pdir.name), flush=True)
     if answers:
+        if snap:                                            # EK-024: the same shots found in an official video, the climb
+            fresh.after_search(pdir, todo, finds, pools, snap, searched, quiet)
         whole_sources(pdir, finds, pools, subs, answers, snap.low if snap else {})
         save_json(pdir / 'broll' / 'finds.json', finds)
         from . import librarytree                           # EK-023: the videos this search brought get their branch
@@ -1783,7 +1805,8 @@ def _to_search(it, f, ext, redo):
     """Does this place need the search: it has no find yet, or its plan, file, links or research changed since."""
     return not (f and f.get('what') == it.get('what') and f.get('mine') == it.get('mine')
                 and f.get('research') == (ext.get(it['id']) or {}).get('stamp')
-                and (f.get('sources') or None) == (it.get('sources') or None) and it['id'] not in redo)
+                and (f.get('sources') or None) == (it.get('sources') or None) and it['id'] not in redo
+                and set(it.get('fresh') or ()) <= set(f.get('fresh') or ()))         # (EK-024: "fresh footage" found more)
 
 
 def _work(pdir, todo, finds, ext, redo, only):
@@ -1856,9 +1879,9 @@ def whole_sources(pdir, finds, pools, subs, answers, low=None):
     in broll/research/pools.json, so a judge's "W3" always means the same source): the judges look through the
     unmapped ones whole and may pick from any of them. Pools not gathered in this run come from pools.json. low
     (EK-018): {asset: why} of the library's low-quality sources: they come last, marked."""
-    from . import research
+    from . import fresh, research
     path = research.rdir(pdir) / 'pools.json'
-    saved = load_json(path, {}) or {}
+    saved, newer = load_json(path, {}) or {}, fresh.marks(pdir)
     reg = saved.get('_w') or {}
     out = {'_w': reg}
     for key, g in subs.items():
@@ -1888,7 +1911,9 @@ def whole_sources(pdir, finds, pools, subs, answers, low=None):
             if not f or (f.get('candidates') and f['candidates'][0].get('yours')):
                 continue
             f['subject'] = key
-            mine = [w for w in ws if not f.get('library_only') or w['asset'] in lib_ids]   # (library first: its sources only)
+            new_here = {a for a, m in newer.items() if it['id'] in m['for']}               # EK-024: and its newer videos
+            mine = [{**w, 'fresh': fresh.words(newer[w['asset']])} if w['asset'] in new_here else w for w in ws
+                    if not f.get('library_only') or w['asset'] in lib_ids | new_here]      # (library first: its sources only)
             f['candidates'] = [c for c in f.get('candidates') or [] if not c.get('whole')] + \
                 [{**w, 'out': round(min(float(it.get('dur', 3.0)), w['shot'][1]), 3)} for w in mine]
     save_json(path, out)
@@ -2037,7 +2062,8 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
         where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
             (f", frames shown {run[0]:.1f}-{run[1]:.1f} s" if run else '')
         how = f"the map says: {c['mapped']}" if c.get('mapped') else f"z {c['z']}"
-        lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | {how}{_quality(c, ix)}")
+        lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | {how}{_quality(c, ix)}"
+                     + (' | the library only has a clip filmed in a cinema: this picture may stand in for it' if c.get('instead') else ''))
     ws = [c['c'] for c in f['candidates'] if c.get('whole') and c['c'] in (shown_w or ())]
     if ws:
         lines.append(f"  ALSO: {', '.join(ws)} (the subject's sources: see SUBJECT and WHOLE above)")
@@ -2286,7 +2312,7 @@ def subject_head(pdir, key, ids, finds, ix, d):
     n_sheets, mapped, shown = 0, [], set()
     budget = min(WHOLE_SHEETS_MAX, WHOLE_PER_PLACE * len(all_ids))
     for c in ws:
-        if research.load_map(c['asset']):
+        if research.mapped_whole(c['asset']):
             mapped.append(c)
             continue
         tiles = whole_tiles(c, research.POOL_WHOLE_MAX_S)
@@ -3142,6 +3168,8 @@ def credit_kind(c, a_ix):
 
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
+    if c.get('fresh'):                          # EK-024: beside the library's clips
+        kind = f"{c['fresh']} ({kind})"
     if is_gif(c):
         site = c.get('site') or 'GIPHY'
         kind = f'a GIF on {site}, {"from an official account" if c.get("official") else "NOT official, fan-made" if _fan(c) else "NOT official"}'
@@ -3333,6 +3361,9 @@ def main():
     ap.add_argument('--turned-down', action='store_true', dest='turned_down',
                     help='2.1.0: the places whose library moments the judges turned down are searched on the internet '
                          'now (then the judges look at the new sheets)')
+    ap.add_argument('--fresh', action='store_true',
+                    help='EK-024: "fresh footage": every title of this video is checked for newer official videos now, then '
+                         'the search (--dry: only shown, nothing fetched)')
     ap.add_argument('--anyway', action='store_true',
                     help='2.1.0: search (or research) before the storyboard before B-roll got his yes')
     a = ap.parse_args()
@@ -3343,7 +3374,7 @@ def main():
         die('which project? python run.py broll <project> --plan')
     pdir = project_dir(a.project)
     searching = (not (a.plan or a.check or a.place or a.sharp or a.look or a.sketch or a.steps or a.hunt)
-                 or (a.research and not a.check and not a.dry))
+                 or (a.research and not a.check and not a.dry)) and not (a.fresh and a.dry)
     if searching and not a.anyway:                      # 2.1.0: a full edit shows him the places first
         from .firstboard import gate
         why = gate(pdir)
@@ -3369,6 +3400,10 @@ def main():
                     print(f'-> {kept} answer(s) kept in the B-roll library for later videos')
         else:
             research_inputs(pdir, again=a.again is not None)
+    elif a.fresh:
+        from . import fresh
+        if fresh.now(pdir, dry=a.dry) and not a.dry:
+            search_all(pdir)
     elif a.hunt:
         from . import gifhunt
         gifhunt.check(pdir) if a.check else gifhunt.run(pdir)

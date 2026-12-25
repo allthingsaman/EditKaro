@@ -6,6 +6,7 @@ be find the same b-roll with better quality ... And if not, then you could use t
     python run.py library --low                                        the low-quality sources, with why
     python run.py library --low <source> --why "filmed in a cinema"    mark one by hand
     python run.py library --not-low <source>                           never call it low, whatever was measured
+    python run.py library --who <source> "Hanuman (Dara Singh) in Ramayan (1987)"    who is in a link of yours (linknames.py)
 
 What makes a source low (quality.grade): a picture under 480 lines, a soft one, a channel's mark on an upload that is not
 official, a title that says it was filmed off a screen; and a mark: by hand, or by a judge who saw it ("low" in its
@@ -13,6 +14,12 @@ answer: no number tells a clip filmed in a cinema; the methods that measure it w
 in three). A mark by hand wins over the judge's and the numbers. Files are never deleted here: only the rank changes.
 His own link, given for this video, is never moved down: he chose it for this video.
 Settings "library_low_last": false = as before (a low moment covers a place like any other).
+
+EK-024, the climb: every video has a step (STEPS): 0 filmed in a cinema or off a screen, 1 low quality, 2 clear but not
+official, 3 official. A character whose best clip is under 3 is searched again in every video that names them (fresh.py),
+one step up each time something is found, until the official one is there. A clearer clip is written down as the same
+moment only when that is sure: its pictures are the same (sameshot.py), or the judge says so; else only for that place.
+The old clip is never deleted, and comes back when the clearer one goes. Settings "library_climb": false = as EK-018.
 """
 import datetime
 import json
@@ -28,6 +35,23 @@ PLACED_MOST = 10            # low-quality clips named to the critic, the worst f
 def on():
     """settings "library_low_last" (default on)."""
     return settings().get('library_low_last', True) is not False
+
+
+def climb_on():
+    """settings "library_climb" (default on)."""
+    return on() and settings().get('library_climb', True) is not False
+
+
+OFFICIAL = 3
+STEPS = ('filmed in a cinema or off a screen', 'low quality', 'clear, not official', 'official')
+
+
+def step(aid, rec, raw=None):
+    """EK-024: how far a source is on the way to the clearest official one: 0 to 3 (STEPS). raw: its kept mark."""
+    from . import quality
+    if grade(aid, rec, raw)[0] == 'low':
+        return 0 if quality.off_a_screen(rec, _mark(raw)) else 1
+    return OFFICIAL if (rec or {}).get('official') else 2
 
 
 def _today():
@@ -150,18 +174,34 @@ def measure(aid):
 # ---------------------------------------------------------------- the better copies
 
 def replaced(con, project=None):
-    """{(low source, the start of its moment): [{'better', 'scene', 'project', 'item'}]}."""
+    """{(low source, the start of its moment): [{'better', 'scene', 'project', 'item', 'how'}]}. The ones he said are not the
+    same (`library --not-same`) are left out."""
     out = {}
-    for low, a, better, scene, proj, item in con.execute(
-            'SELECT low, start_s, better, scene, project, item FROM better_copies ORDER BY date, rowid'):
-        out.setdefault((low, round(a, 2)), []).append({'better': better, 'scene': bool(scene), 'project': proj, 'item': item})
+    for low, a, better, scene, proj, item, how in con.execute(
+            "SELECT low, start_s, better, scene, project, item, how FROM better_copies WHERE COALESCE(how, '') != 'you' "
+            'ORDER BY date, rowid'):
+        out.setdefault((low, round(a, 2)), []).append({'better': better, 'scene': bool(scene), 'project': proj, 'item': item,
+                                                       'how': how or ''})
     return out
+
+
+def same_scene(con, m, v, pick, item):
+    """EK-024: is the judge's choice surely the low clip's own moment, in a better copy? Its pictures are the same, or the place
+    asks for that exact scene and the judge says so ("same_scene": true) -> the word for `how`, or '' (not sure)."""
+    from . import sameshot
+    recs = {aid: json.loads(d or '{}') for aid, d in con.execute('SELECT id, data FROM sources WHERE id IN (?, ?)',
+                                                                 (m['asset'], v['cand']['asset']))}
+    got = sameshot.compare(sameshot._load(m['asset'], recs.get(m['asset'])),
+                           sameshot._load(v['cand']['asset'], recs.get(v['cand']['asset'])), m['a'], m['b'])
+    if got and got['at'] < float(v.get('out') or 0) and got['at'] + m['b'] - m['a'] > float(v.get('in') or 0):
+        return sameshot.HOW
+    return 'judge' if item.get('clip_kind') == 'scene' and (pick or {}).get('same_scene') is True else ''
 
 
 def better_found(pdir, picks=None):
     """After the judges: a place whose low-quality library moment waited (finds "library_low") and that got a clip that is
-    not low: the two are linked -> [a line for each]. The low moment is not offered there again; for an exact scene, not
-    in any later video either."""
+    not low: the two are linked -> [a line for each]. The low moment is not offered there again; when it is surely the same
+    scene (EK-024: same_scene()), not in any later video either. From a clip filmed in a cinema a low one is a step up too."""
     from . import broll, library
     from .common import load_json
     pdir = Path(pdir)
@@ -173,22 +213,25 @@ def better_found(pdir, picks=None):
     items = {it['id']: it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items') or []}
     lines = []
     with library.connect(write=True) as con:
-        low_now = grades(con)
+        steps = {aid: step(aid, json.loads(data or '{}'), raw) for aid, raw, data in con.execute('SELECT id, low, data FROM sources')}
         titles = dict(con.execute('SELECT id, title FROM sources'))
         for iid, m in waiting.items():
             if iid not in items:
                 continue
             v = broll.verdict(items[iid], finds[iid], picks)
             c = v.get('cand') or {}
-            con.execute('DELETE FROM better_copies WHERE project = ? AND item = ?', (pdir.name, iid))   # (chosen again)
+            con.execute("DELETE FROM better_copies WHERE project = ? AND item = ? AND COALESCE(how, '') != 'you'",
+                        (pdir.name, iid))                                                             # (chosen again)
+            up = steps.get(c.get('asset'), 2) > steps.get(m['asset'], 1) if climb_on() else steps.get(c.get('asset'), 2) > 1
             if v['state'] != 'pick' or c.get('still') or c.get('gif') or c.get('yours') or not c.get('asset') \
-                    or c['asset'] == m['asset'] or c['asset'] in low_now:
+                    or c['asset'] == m['asset'] or not up:
                 continue
-            scene = items[iid].get('clip_kind') == 'scene'
-            con.execute('INSERT INTO better_copies (low, start_s, better, better_in, better_out, scene, project, item, date) '
-                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                        (m['asset'], round(float(m['a']), 2), c['asset'], v.get('in'), v.get('out'), int(scene), pdir.name,
-                         iid, _today()))
+            pick = next((p for p in picks['picks'] if p.get('item') == iid), None)
+            how = same_scene(con, m, v, pick, items[iid]) if climb_on() else 'judge' if items[iid].get('clip_kind') == 'scene' else ''
+            con.execute('INSERT OR IGNORE INTO better_copies (low, start_s, better, better_in, better_out, scene, project, item, '
+                        'date, how) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                        (m['asset'], round(float(m['a']), 2), c['asset'], v.get('in'), v.get('out'), int(bool(how)), pdir.name,
+                         iid, _today(), how))
             lines.append(f"{iid}: a better copy, \"{str(titles.get(c['asset']) or c['asset'])[:TITLE_AT_MOST]}\", instead of "
                          f"the library's \"{str(titles.get(m['asset']) or m['asset'])[:TITLE_AT_MOST]}\" ({m.get('why')})")
     return lines
@@ -221,13 +264,57 @@ def placed(timeline, most=PLACED_MOST):
 
 # ---------------------------------------------------------------- the list
 
+def ladder(con):
+    """EK-024: the characters and people of his videos whose best clip is not official yet -> [{'name', 'branch', 'step', 'best',
+    'clips', 'searched': [(date, project, found)]}], the worst first. The steps: STEPS."""
+    from . import librarytree, linknames
+    tree = librarytree.Tree(con)
+    recs = {aid: (json.loads(data or '{}'), raw) for aid, data, raw in con.execute('SELECT id, data, low FROM sources')}
+    steps = {aid: step(aid, rec, raw) for aid, (rec, raw) in recs.items()}
+    links, climbs, out = {}, {}, []
+    for aid, sid in con.execute("SELECT source, subject FROM source_subjects WHERE by = 'link'"):
+        if linknames.said((recs.get(aid) or ({},))[0]):
+            links.setdefault(sid, []).append(aid)
+    for who, date, project, found in con.execute('SELECT who, date, project, found FROM climbs ORDER BY date DESC, rowid DESC'):
+        climbs.setdefault(who, []).append((date, project, len(json.loads(found or '[]'))))
+    for sid, who, name, branch, ms in librarytree.branches_of_people(con, tree):
+        theirs = {m[0] for m in ms} | (set(links.get(who, ())) if sid == who else set())
+        if not theirs:
+            continue
+        best = max(sorted(theirs), key=lambda a: steps.get(a, 2))
+        if steps.get(best, 2) < OFFICIAL:
+            out.append({'name': name, 'branch': branch, 'step': steps.get(best, 2), 'best': best, 'clips': len(ms) or len(theirs),
+                        'searched': climbs.get(who, [])})
+    return sorted(out, key=lambda x: (x['step'], -x['clips'], x['name']))
+
+
+LADDER_SHOWN = 25           # characters `library --low` lists that are clear but not official (the low ones: all)
+
+
+def ladder_lines(con):
+    rows = ladder(con)
+    n = {k: sum(r['step'] == k for r in rows) for k in range(OFFICIAL)}
+    out = [f'-> on the way to an official clip: {len(rows)} character(s) and people ({n[0]} only {STEPS[0]}, {n[1]} only {STEPS[1]}, '
+           f'{n[2]} {STEPS[2]}); each is searched again in every video that names them'
+           + ('' if climb_on() else ' (off: settings "library_climb")')]
+    for r in [r for r in rows if r['step'] < 2] + [r for r in rows if r['step'] == 2][:LADDER_SHOWN]:
+        last = r['searched'][0] if r['searched'] else None
+        out.append(f"  step {r['step']} of {OFFICIAL}  {r['name']}" + (f" ({r['branch']})" if r['branch'] else '')
+                   + f": {STEPS[r['step']]}, best {r['best']}"
+                   + (f"; last searched {last[0]} in {last[1]}: {last[2] or 'nothing'} found" if last else ''))
+    if n[2] > LADDER_SHOWN:
+        out.append(f'  ... and {n[2] - LADDER_SHOWN} more with a clear clip that is not official')
+    return out
+
+
 def listing():
-    """`library --low`: the low-quality sources, marked ones first, with why, and which better copies were found."""
-    from . import library
+    """`library --low`: the low-quality sources, marked ones first, with why, and which better copies were found. EK-024: with
+    the step of each, and how far each character got."""
+    from . import library, linknames
     with library.connect() as con:
         rows = con.execute('SELECT id, title, low, data, (SELECT COUNT(*) FROM moments m WHERE m.source = s.id AND '
                            'm.latest = 1) FROM sources s ORDER BY rowid').fetchall()
-        better = replaced(con)
+        better, way = replaced(con), ladder_lines(con)
         titles = {r[0]: r[1] for r in rows}
     said, found, cleared, unmeasured = [], [], [], 0
     for aid, title, raw, data, n in sorted(rows, key=lambda r: -r[4]):      # the ones with moments first
@@ -240,12 +327,14 @@ def listing():
         if g != 'low':
             continue
         by = f" (marked by {m['by']}, {m.get('date') or '?'})" if m else ' (measured)'
-        name = str(title or rec.get('url') or '').strip()[:TITLE_AT_MOST]
-        lines = [f'  {aid}  "{name}"  {why}{by}' + (f', {n} moment(s)' if n else '')]
+        names = linknames.said(rec)
+        name = str(title or (f'your link: {names}' if names else rec.get('url')) or '').strip()[:TITLE_AT_MOST]
+        lines = [f'  {aid}  "{name}"  {why}{by}' + (f', {n} moment(s)' if n else '')
+                 + (f', step {step(aid, rec, raw)}' if climb_on() else '')]
         for (low, _a), found_ in better.items():
             if low == aid:
                 lines += [f"      a better copy was found: {b['better']} \"{str(titles.get(b['better']) or '')[:50]}\" "
-                          f"({b['item']} of {b['project']})" for b in found_]
+                          + ('(the same pictures)' if b['item'] == '*' else f"({b['item']} of {b['project']})") for b in found_]
         (said if m else found).append('\n'.join(lines))
     out = [f"-> {len(said) + len(found)} low-quality source(s) in the B-roll library: a better copy is searched first, they "
            'come last' + ('' if on() else ' (settings "library_low_last" is false: they count like any other now)')]
@@ -255,4 +344,5 @@ def listing():
     if unmeasured:
         out.append(f'  not measured yet: {unmeasured} video(s) (each is measured the first time it would cover a place)')
     out.append('  mark one: python run.py library --low <source> --why "filmed in a cinema"; take it back: --not-low <source>')
+    out += way
     return '\n'.join(out)
