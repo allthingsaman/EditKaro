@@ -913,7 +913,7 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 
 ## A live stream becomes a YouTube video (EK-030)
 - [x] ✅ **Your own stream of 20 December (2 h 34 min), from start to end:** fetched, its words written down, read by six helpers, 104 scenes, a
-  list of 15 with one story ("We Only Had to Pick Up One Bag"), cut to 10:33, your face large at five real reactions, saved as a video.
+  list of 15 with one story ("We Only Had to Pick Up One Bag"), cut to 10:34, your face large at six moments, saved as a video.
   The list was approved by Claude for this test, because you were away.
 - [x] ✅ **Against a professional:** on a stream whose edited video exists, 79 % of what EditKaro chose the editor had used too (by chance it
   would be 24 %), the same story and the same ending. Only words and sound were compared, not the pictures.
