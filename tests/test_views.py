@@ -282,6 +282,23 @@ class Closer(Base):
         self.assertLessEqual(got[0]['f1'], 8 * 30)      # (what is closer on the old page is not shown on the new one)
         self.assertGreaterEqual(got[1]['f0'], 7.9 * 30)
 
+    def test_a_page_that_opened_in_a_cut(self):
+        """A sentence was cut out, and in it another page opened: the picture doesn't glide there, and nothing of the old place is shown."""
+        scr = screen(40, [(0, 10, (0.6, 0.6, 0.8, 0.8)), (15, 15.4, (0, 0, 1, 1)), (20, 30, (0.1, 0.1, 0.3, 0.3))])
+        base = [{'src_in': 0.0, 'rec_f': 0, 'len_f': 300}, {'src_in': 20.0, 'rec_f': 300, 'len_f': 300}]
+        cell = {'f0': 0, 'f1': 600, 'view': 'second'}
+        self.assertEqual([(p['f0'], p['f1']) for p in tv.pages(cell, scr, base, 30.0)], [(0, 300), (300, 600)])
+        same = screen(40, [(0, 10, (0.6, 0.6, 0.8, 0.8)), (20, 30, (0.1, 0.1, 0.3, 0.3))])
+        self.assertEqual(len(tv.pages(cell, same, base, 30.0)), 1)
+        tl, pj = project([(0.0, 300), (20.0, 300)])
+        self.lay(tl, pj, lambda: lines(('yahan click karo', 0, 5), ('yahan click karo', 5, 10), ('ab yahan click karo', 10, 15), ('aur yahan', 15, 20)), scr)
+        for it in tl['tracks']['O1']:
+            keys = (it.get('closer') or {}).get('keys')
+            if keys:
+                ends = [sidebyside.window(keys, float(it['src_in']) + s) for s in (0.0, it['len_f'] / 30)]
+                for x, y, w in ends:
+                    self.assertTrue(x > 0.5 if it['rec_f'] < 300 else x < 0.5, (it['rec_f'], x))
+
     def test_the_way_there_is_smooth(self):
         keys = tv.path_keys([{'f0': 60, 'f1': 200, 'x': 0.4, 'y': 0.4, 'w': 0.7}, {'f0': 200, 'f1': 300, 'x': 0.6, 'y': 0.5, 'w': 0.7}],
                             {'f0': 0, 'f1': 400}, 30.0)
@@ -574,6 +591,22 @@ class Podcast(Base):
         self.assertAlmostEqual(sidebyside.seen_at(half['box'], CAM, W, H)[0], 0.5, places=3)
         self.assertTrue(all(it['enabled'] for it in tl['tracks']['O2']))     # the first camera's half: only where both are seen
         self.assertEqual(sum(it['len_f'] for it in tl['tracks']['O2']), 8 * 30)
+
+    def test_only_where_the_other_camera_was_running(self):
+        """The second camera started 6.3 seconds later: until then the first one, also when he asked for the other."""
+        tl, pj = project([(0.0, 90 * 30)], 'podcast', names=['Ram', 'Laxman'], shift=6.3, second=70.0)
+        rows = [(0, 20, 2), (20, 60, 1), (60, 90, 2)]
+        got = self.lay(tl, pj, rows)
+        self.assertEqual((got[0]['view'], got[0]['f1'], got[0]['why']), ('first', 189, "Laxman's camera was not running here"))
+        self.assertEqual(got[1]['view'], 'second')
+        self.assertEqual((got[-1]['view'], got[-1]['f0']), ('first', round(76.3 * 30)))
+        there = {f for it in tl['tracks']['O1'] for f in range(it['rec_f'], it['rec_f'] + it['len_f'])}
+        for c in got:
+            self.assertTrue(c['view'] == 'first' or set(range(c['f0'], c['f1'])) <= there, c)
+        tv.tell(self.pdir, tl, 'second', 2.0, 9.0)
+        got = self.lay(tl, pj, rows)
+        self.assertEqual([(c['view'], c['f1']) for c in got[:1]], [('first', 189)])
+        self.assertEqual(tv.view_at(tl, 8 * 30)['why'], 'you asked for it')
 
     def test_both_when_both_laugh_or_talk(self):
         tl, pj = self.talk()

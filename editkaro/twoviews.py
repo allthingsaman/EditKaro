@@ -285,6 +285,37 @@ def overlaid(rows, timeline, said):
     return rows
 
 
+def there_only(rows, base, total, fps, least, why):
+    """The first recording wherever the second one was not running (it started later, or stopped sooner): whoever talks, and also over his own
+    choice, because there is no picture to show."""
+    def cut_out(rows, gone):
+        out = []
+        for c in rows:
+            at = c['f0']
+            for a, b in gone:
+                a, b = max(a, at), min(b, c['f1'])
+                if b <= a or c['view'] == 'first':
+                    continue
+                if a > at:
+                    out.append({**c, 'f0': at, 'f1': a})
+                out.append({'f0': a, 'f1': b, 'view': 'first', 'why': why, 'fixed': True})
+                at = b
+            if at < c['f1']:
+                out.append({**c, 'f0': at})
+        return out
+    gone, at = [], 0
+    for it in sorted(base, key=lambda it: it['rec_f']):
+        if it['rec_f'] > at:
+            gone.append((at, it['rec_f']))
+        at = max(at, it['rec_f'] + it['len_f'])
+    if at < total:
+        gone.append((at, total))
+    if not gone or all(c['view'] == 'first' for c in rows):
+        return rows
+    held = [(a, min(total, a + least)) if a == 0 else (max(0, b - least), b) for a, b in gone]     # (never a flash of it)
+    return cut_out(settle(cut_out(rows, [(min(a, x), max(b, y)) for (a, b), (x, y) in zip(gone, held)]), least), gone)
+
+
 # ---------------------------------------------------------------- the corner, and closer
 
 def corners(rows, scr, base, boxes, said, fps):
@@ -420,6 +451,17 @@ def _frame_for(box, face, ink=None):
     return tuple(round(v, 4) for v in best[1:]) if best else None
 
 
+def pages(c, scr, base, fps):
+    """One stretch in parts: a new one where a cut took out the moment another page opened. (Across it the picture doesn't glide: it is a
+    cut, and what was closer on the old page is nothing on the new one.)"""
+    at = [c['f0']]
+    for p, q in zip(base, base[1:]):
+        s = sorted((float(p['src_in']) + p['len_f'] / fps, float(q['src_in'])))
+        if at[-1] < q['rec_f'] < c['f1'] and s[1] - s[0] > 1 / fps and scr.big(*s):
+            at.append(q['rec_f'])
+    return [{**c, 'f0': a, 'f1': b} for a, b in zip(at, [*at[1:], c['f1']])]
+
+
 def path_keys(zs, c, fps):
     """The closer picture's way through one stretch: [[frame, x, y, width]]."""
     ease, full, out = int(round(sidebyside.EASE_S * fps)), [0.5, 0.5, 1.0], []
@@ -508,8 +550,8 @@ def lay(pdir, project, timeline, quiet=True):
         rows = snapped(settle(cells(pdir, timeline, tog, base, fps), int(round(HOLD_S * fps))), timeline, fps)
     if auto:
         rows = settle(overlaid(rows, timeline, said), int(round(LEAST_S * fps)))
-        if any(c.get('yours') for c in rows):           # (the second recording may not be there: then the first)
-            rows = [{**c, 'view': 'first'} if c['view'] != 'first' and not spans(base, c['f0'], c['f1'], fps) else c for c in rows]
+        rows = there_only(rows, base, total, fps, int(round(LEAST_S * fps)),
+                          'the screen was not recorded here' if tutorial else f"{note['names'][1]}'s camera was not running here")
     size = min(0.6, max(0.12, float(said.get('size') or sidebyside.CORNER_H)))
     if tutorial:
         boxes = {n: sidebyside.corner_box(face1, m1, W, H, n, size) for n in sidebyside.CORNERS}
@@ -531,9 +573,10 @@ def lay(pdir, project, timeline, quiet=True):
     if scr and auto:
         for c in rows:
             if c['view'] in ('corner', 'second'):
-                got = closer(c, scr, base, fps, rects.get(c.get('corner')), whole)
-                zs += got
-                keys += path_keys(got, c, fps)
+                for part in pages(c, scr, base, fps):
+                    got = closer(part, scr, base, fps, rects.get(c.get('corner')), whole)
+                    zs += got
+                    keys += [path_keys(got, part, fps)] * len(got)
     for k, z in enumerate(zs, 1):
         z['id'] = f'C{k}'
     note['closer'] = zs
@@ -584,10 +627,10 @@ def _tracks(pdir, timeline, tog, rows, zs, keys, hide, boxes, face1, m1, m2, W, 
         if spots:
             want['hide'] = spots
         if it['enabled'] and any(z['f0'] <= it['rec_f'] < z['f1'] for z in zs):
-            z = next(z for z in zs if z['f0'] <= it['rec_f'] < z['f1'])
-            i = [k for k, (f, *_) in enumerate(keys) if z['f0'] <= f <= z['f1']]
-            i = range(max(0, i[0] - 1), min(len(keys), i[-1] + 2)) if i else ()
-            want['keys'] = [[round(s0 + (keys[k][0] - it['rec_f']) / fps, 4), *keys[k][1:]] for k in i]
+            z, way = next((z, way) for z, way in zip(zs, keys) if z['f0'] <= it['rec_f'] < z['f1'])
+            i = [k for k, (f, *_) in enumerate(way) if z['f0'] <= f <= z['f1']]
+            i = range(max(0, i[0] - 1), min(len(way), i[-1] + 2)) if i else ()
+            want['keys'] = [[round(s0 + (way[k][0] - it['rec_f']) / fps, 4), *way[k][1:]] for k in i]
         if want:
             it['closer'] = want
         out.append(it)
