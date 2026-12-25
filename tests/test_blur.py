@@ -166,6 +166,9 @@ class OnlyWhereHeIsSeen(unittest.TestCase):
         self.assertEqual(self.soft(t)[0], [[250, 750]])                         # photos around his face: he is seen
         t = with_clips(clip(4, 10))
         self.assertEqual(self.soft(t, cfg={'background_blur_visible_only': False})[1], [[250 - H, 750 + H]])   # the way back
+        for old in ('auto', 'always'):                  # these two do exactly what they did: all of his talking
+            self.assertEqual(self.soft(t, cfg={'background_blur': old})[1], [[250 - H, 750 + H]])
+            self.assertNotEqual(self.soft(t, cfg={'background_blur': old, 'background_blur_visible_only': True})[1], [[250 - H, 750 + H]])
 
     def test_a_short_clip_is_not_worth_a_part_of_its_own(self):
         self.assertEqual(self.soft(with_clips(clip(5, 6.5)))[1], [[250 - H, 750 + H]])   # 0.5 s would be left
@@ -252,6 +255,10 @@ class OnlyWhereHeIsSeen(unittest.TestCase):
         self.assertAlmostEqual(got[0][1], 15, delta=0.11)
         self.assertEqual(look(lambda t: True)[0], [])                           # his face turned away, not gone
         self.assertEqual(look(lambda t: not 12 <= t < 13)[0], [])               # a second out of the picture: still his shot
+        for there, want in ((True, []), (False, [[0.0, 40.0]])):                # "auto", as before: three moments, all or nothing
+            with mock.patch.object(bgblur, 'stretch_has_person', return_value=there), \
+                    mock.patch.object(bgblur.subprocess, 'Popen', side_effect=AssertionError('looked closer')):
+                self.assertEqual(bgblur.away(None, 'rec.mp4', 0.0, 40.0, W_, H_, seen, only=False), want)
 
 
 class TheCopy(unittest.TestCase):

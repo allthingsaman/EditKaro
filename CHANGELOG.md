@@ -15,8 +15,8 @@
   - **`resolve` makes the Resolve files again by itself** when you said yes or no after `export`.
   - **Fixed: the blurred picture was sometimes one frame ahead of your voice** (17 ms), on phone recordings whose pictures come a
     little unevenly. New copies are frame on frame with the recording. Copies made before stay as they are.
-  - **The way back:** settings `"background_blur": "auto"` (a busy room blurred by itself, as before), `"background_blur_visible_only":
-    false` (the parts under full-screen clips too).
+  - **The way back:** settings `"background_blur": "auto"`: a busy room blurred by itself, all of your talking, exactly as before. Or
+    `"background_blur_visible_only": false`: still asked, but the parts under full-screen clips are blurred too.
 
 ## 2.2.0 (2026-12-24): a faster edit, and your film review as defaults
 Built from the owner's full edit of a film review (22-23 December) and his review of it. Nothing to install again: `git pull`, then

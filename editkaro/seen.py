@@ -82,9 +82,12 @@ def talking_spans(timeline):
 
 
 def visible_only(cfg=None):
-    """Only where you are seen (EK-022)? settings "background_blur_visible_only": false = under the clips too, as before."""
+    """Only where you are seen (EK-022)? settings "background_blur_visible_only": true or false; not set: yes, but with
+    "background_blur": "auto" or "always" all of it, under the clips too: those two do exactly what they did before."""
+    from .bgblur import mode
     cfg = settings() if cfg is None else cfg
-    return cfg.get('background_blur_visible_only', True) is not False
+    got = cfg.get('background_blur_visible_only')
+    return mode(cfg) not in ('auto', 'always') if got is None else got is not False
 
 
 def hides(it, m, W=0, H=0):

@@ -14,7 +14,7 @@ videos in which I speak in front of the camera", never the B-roll or other clips
 EK-022 (25 Dec 2026, the owner): never by itself. When the edit is approved he sees one moment before and after with the
 minutes, and says yes or no (settings "background_blur": "ask"; "auto": a busy room by itself, as before). And only where
 you are seen: what a full-screen clip hides, a shot without you and the scenes you name are packed into the copy as they
-were recorded, without the model, so your clips stay in one piece ("background_blur_visible_only": false: all of it).
+were recorded, without the model, so your clips stay in one piece ("background_blur_visible_only": false, or "auto": all of it).
 
 Only your talking clips (V1) where you are in front of the camera: never B-roll, pictures, effects, or a stretch
 without you in front of the camera (a laptop shot: the model would find the faces on its screen; such a stretch stays
@@ -441,12 +441,13 @@ def faces_seen(pdir):
     return {k: np.array(sorted(v)) for k, v in out.items()}
 
 
-def away(sess, src, a, b, W, H, faces=None):
+def away(sess, src, a, b, W, H, faces=None, only=True):
     """The shots without you in a-b seconds of a recording: [[t0, t1], ...], each at least AWAY_S long (EK-022: "a shot
     without you stays as it was recorded"). Three moments are looked at first; where your face was not seen for a while
-    (faces: faces_seen's seconds; None: not known), one picture a second."""
+    (faces: faces_seen's seconds; None: not known), one picture a second. only=False: all of a-b or nothing, by the three
+    moments, as before EK-022 (visible_only)."""
     there = stretch_has_person(sess, src, a, b, W, H)
-    if b - a < 2 * AWAY_S:
+    if b - a < 2 * AWAY_S or not only:
         return [] if there else [[a, b]]
     doubt = [[a, b]]
     if there and faces is not None:
@@ -797,7 +798,7 @@ def make(pdir, strength=None, quiet=False):
             new = [x for _, parts in tiles for x in parts or [] if x[2] == 'blur' and x[:2] not in have['blur']
                    and without([x[:2]], looked)]
             for a, b, _ in new:
-                for t0, t1 in away(sess, src, a / float(fps), b / float(fps), W, H, seen_at):
+                for t0, t1 in away(sess, src, a / float(fps), b / float(fps), W, H, seen_at, visible_only(cfg)):
                     g = [max(a, int(round(t0 * float(fps)))), min(b, int(round(t1 * float(fps))))]
                     if g != [a, b]:
                         g = common_to(to_the_cuts(timeline, src, [g]), [[a, b]])[0]

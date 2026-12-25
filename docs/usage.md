@@ -143,7 +143,7 @@ It takes two to three minutes itself. A plain wall is not asked about. "Blur the
 is the answer, and nothing is asked.
 
 **What is blurred.** Only your talking clips, and only where they are on screen, with half a second around it:
-- the parts under a full-screen clip stay as recorded (settings `"background_blur_visible_only": false` blurs them too);
+- the parts under a full-screen clip stay as recorded (settings `"background_blur_visible_only": false` blurs them too, as `"auto"` does);
 - a shot without you (a laptop, the room alone) stays as recorded;
 - a scene you name stays as recorded: lines (`L12-L18`), or the time in your own recording (`2:10-2:25`; with several
   recordings `part 2 0:30-0:50`);
@@ -175,7 +175,8 @@ leaves nothing half-made. How strong: settings `"background_blur_strength"` (0 l
 track it, and put the effect "Defocus Background" on the same node. The edge is soft and there is no automatic
 outline: Magic Mask is only in the paid Studio version. (From Resolve's manual; not tried here in the free version.)
 
-**The way back.** Settings `"background_blur": "auto"`: a busy room is blurred without asking, as from 1.2.0 to 2.2.0. `--check`
+**The way back.** Settings `"background_blur": "auto"`: a busy room is blurred without asking, as from 1.2.0 to 2.2.0, the parts
+under full-screen clips too (with `"background_blur_visible_only": true` only where you are seen). `--check`
 looks at 8 moments of your talking clips and measures how much of the room around you is edges (posters, shelves,
 things on the wall): a plain wall, its grain or a door frame is about 0 %, one poster and a cabinet 0.45 %, your room
 4 %; from 0.3 % it counts as busy. `"always"` blurs even a plain wall; `"off"`: never, and you are never asked.
@@ -1014,7 +1015,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
 | `background_blur` | `"ask"` | EK-022: `"ask"`: nothing is blurred before your yes; you are asked once, when the edit is approved (`blur --offer`). `"auto"`: the room behind you is blurred by itself when it isn't plain (`blur --check`), as from 1.2.0 to 2.2.0; `"always"`: a plain wall too; `"off"`: never, and never asked |
-| `background_blur_visible_only` | `true` | EK-022: only what the edit shows of you is blurred; `false`: the parts under full-screen clips and the shots without you go through the blur too (as before) |
+| `background_blur_visible_only` | not set | EK-022: `true`: only what the edit shows of you is blurred; `false`: the parts under full-screen clips too, as before. Not set: `true`, but `false` with `"background_blur": "auto"` or `"always"`, so those two do what they always did |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
 | `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |

@@ -1802,7 +1802,10 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   recording's own clock. Checked on the real recording at 6 places: the old way one picture off at several, the new way at
   none. Copies made before stay as they are.
 - **The hardest moment, for the AFTER picture:** of 12 moments spread over what the edit shows of him, and his gestures, the one where the
-  model is least sure along his outline. It really found today's weak spot: a raised forearm, with faint cuts in its edge.
+  model is least sure along his outline. It found real weak spots: faint cuts in a raised forearm, and a piece of his dark hair gone soft in
+  front of a dark frame on the wall. Looked at with and without the learned wall at both moments: the wall step makes these cuts, not the
+  model (it takes away 1.5 and 1.8 % of his outline; most of it is wall between his neck and the ornaments, rightly, but his hair and arm lose
+  a little too). So a better model alone does not mend it: phase 2 has to look at the wall step as well.
 - **The minutes said against the minutes taken,** on two 50-second pieces of the review (copies, 9 and 10 parts):
 
   | Piece | Said by `--offer` | Taken |
