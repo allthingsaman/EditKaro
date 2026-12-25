@@ -94,11 +94,11 @@ class OnlyAfterHisYes(unittest.TestCase):
             self.assertEqual(load_json(pdir / 'project.json'), {'title': 'Lanka', 'background_blur': True})
 
     def test_the_minutes_are_near_the_measured_ones(self):
-        # 50 seconds of a real edit on an RTX 3050 laptop card (25 Dec 2026): 268 s for 1,929 blurred pictures in 9 parts and 1,394 packed
-        # ones, at 0.104-0.128 s a picture
-        left = {'blur': 1929, 'sharp': 1394, 'parts': 9, 'plates': 0}
-        self.assertLess(abs(bgblur.seconds_for(left, gpu=True) - 268), 0.1 * 268)
-        self.assertLess(abs(bgblur.seconds_for(left, 0.128, True) - 268), 0.2 * 268)
+        # 2:57 of a real edit on an RTX 3050 laptop card (25 Dec 2026, EK-022 phase 2): 557 s for 6,365 blurred pictures in 29 parts,
+        # 4,283 packed ones and one wall still to learn, at 0.053-0.058 s a picture
+        left = {'blur': 6365, 'sharp': 4283, 'parts': 29, 'plates': 1}
+        self.assertLess(abs(bgblur.seconds_for(left, gpu=True) - 557), 0.1 * 557)
+        self.assertLess(abs(bgblur.seconds_for(left, 0.053, True) - 557), 0.1 * 557)
         self.assertEqual(bgblur.seconds_for({**left, 'blur': 0, 'sharp': 0, 'parts': 0}, gpu=True), 0)
 
     def test_resolve_sees_an_answer_given_after_the_export(self):
@@ -143,7 +143,7 @@ class OnlyAfterHisYes(unittest.TestCase):
             save_json(pdir / 'timeline.json', with_clips())
             save_json(bgblur.state_file(pdir), {'room': {'detail': 0.0, 'busy': False}})
             with mock.patch.object(bgblur, 'session', return_value=mock.Mock(on_gpu=False)), \
-                    mock.patch.object(bgblur, 'hard_moment', side_effect=AssertionError('no pictures')):
+                    mock.patch.object(bgblur, 'hard_moments', side_effect=AssertionError('no pictures')):
                 got = self._run(pdir, '--offer')
             self.assertIn('plain', got)
             self.assertNotIn('ASK', got)
@@ -247,7 +247,7 @@ class OnlyWhereHeIsSeen(unittest.TestCase):
                     mock.patch.object(bgblur.hw, 'sampled', side_effect=lambda job, src, rate, w, h: ([], f'{rate}')), \
                     mock.patch.object(bgblur, 'outline', return_value=lambda rgb: rgb[..., 0].astype(np.float32) / 255), \
                     mock.patch.object(bgblur.subprocess, 'Popen', side_effect=popen):
-                return bgblur.away(None, 'rec.mp4', 0.0, 40.0, W_, H_, seen), asked
+                return bgblur.away(None, 'rec.mp4', 0.0, 40.0, 4 * W_, 4 * H_, seen), asked
         got, asked = look(lambda t: not 11 <= t < 15)
         self.assertEqual([(round(a), n) for a, n in asked], [(10, 6), (11, 10), (15, 11)])   # only where his face was missing
         self.assertEqual(len(got), 1)                                           # 2 s or more, then where exactly
@@ -258,7 +258,7 @@ class OnlyWhereHeIsSeen(unittest.TestCase):
         for there, want in ((True, []), (False, [[0.0, 40.0]])):                # "auto", as before: three moments, all or nothing
             with mock.patch.object(bgblur, 'stretch_has_person', return_value=there), \
                     mock.patch.object(bgblur.subprocess, 'Popen', side_effect=AssertionError('looked closer')):
-                self.assertEqual(bgblur.away(None, 'rec.mp4', 0.0, 40.0, W_, H_, seen, only=False), want)
+                self.assertEqual(bgblur.away(None, 'rec.mp4', 0.0, 40.0, 4 * W_, 4 * H_, seen, only=False), want)
 
 
 class TheCopy(unittest.TestCase):

@@ -503,7 +503,7 @@ class WindowsResolveFixes(unittest.TestCase):
                 self.assertTrue(state['on'])
             src.write_bytes(b'x' * 200)                                      # the recording changed: works again
             self.assertFalse(bgblur.unchanged(pdir, state, bgblur.talking_spans(
-                json.loads((pdir / 'timeline.json').read_text())), bgblur.sig(0.5), 0.5,
+                json.loads((pdir / 'timeline.json').read_text())), {str(src): bgblur.sig(0.5)}, 0.5,
                 json.loads((pdir / 'timeline.json').read_text()), lambda m: m['path']))
 
     def test_blur_with_the_copy_locked_leaves_no_tmp_and_keeps_both_changes(self):

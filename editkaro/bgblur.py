@@ -10,6 +10,7 @@ videos in which I speak in front of the camera", never the B-roll or other clips
     python run.py blur <project> --off      your no, or back to your original picture (the copies stay until the clean-up)
     python run.py blur <project> --keep-sharp "L12-L18"     blur, but not this scene (lines, or times of the recording)
     python run.py blur <project> --test     stills of a few moments, before and after (blur/test-*.jpg); nothing else
+    python run.py blur <project> --model today|better     which outline model does this video (EK-022 phase 2)
 
 EK-022 (25 Dec 2026, the owner): never by itself. When the edit is approved he sees one moment before and after with the
 minutes, and says yes or no (settings "background_blur": "ask"; "auto": a busy room by itself, as before). And only where
@@ -20,17 +21,21 @@ Only your talking clips (V1) where you are in front of the camera: never B-roll,
 without you in front of the camera (a laptop shot: the model would find the faces on its screen; such a stretch stays
 as it is). An AI model, Robust Video Matting (ResNet-50, ONNX, 107 MB, downloaded once; docs/research.md), finds you
 in every frame: one outline that follows you from frame to frame, hair and ears included. Your camera doesn't move,
-so the empty wall behind you is learned from the frames where you moved aside ("the plate"): near your outline,
-whatever matches the wall exactly is cut away (an ornament touching your neck, a dark thing behind your hair). Then
-the outline is grown a little and softened, so your edges are never blurred, and the background is blurred around it
-(your colours don't bleed into it). Only the stretches the edit uses (with half a second of room each side) are made,
+so the empty wall behind you is learned from the frames where you moved aside ("the plate"): where the model is unsure
+about a spot and it matches the wall exactly, it is cut away (an ornament touching your neck, a dark thing behind your
+hair); where the model is sure, nothing is (EK-022 phase 2: that made small cuts in his hair and arm). Then the outline is
+grown a little and softened, so your edges are never blurred, and the background is blurred around it (your colours don't
+bleed into it). Only the stretches the edit uses (with half a second of room each side) are made,
 one copy per recording (resolve/media/<name>.blur.mov; H.265 on the NVIDIA encoder, or the edit copies' format where
 Resolve needs edit copies), and V1 points at them in Resolve; your voice (A1) stays as it was.
 The model looks at every other frame (the ones between are blended). On Windows it runs on the graphics card through
 DirectML (an add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of card): about
-0.1 s a frame with the outline and the blur, so 6 minutes of 4K 60 fps take about 40 minutes. Elsewhere, or with
-settings "background_blur_gpu": false, on the processor: about 0.2 s a frame, 80 minutes. Run it in the background,
+0.06 s a frame with the outline and the blur, so 6 minutes of 4K 60 fps take about 25 minutes. Elsewhere, or with
+settings "background_blur_gpu": false, on the processor: about 0.22 s a frame, 80 minutes. Run it in the background,
 alone (one heavy job at a time). Stopped halfway, it goes on where it stopped the next time.
+EK-022 phase 2: a better outline model, MatAnyone-E, for whoever has its files and switches it on (settings
+"background_blur_model": "matanyone-e"; NON-COMMERCIAL use only; matanyone.py, docs/usage.md). What it can't do, today's
+model does, and one line says so. Before the long run both look at the hardest moments of each recording (compare()).
 """
 import argparse
 import hashlib
@@ -44,8 +49,9 @@ from pathlib import Path
 
 import numpy as np
 
-from . import card as hw
+from . import card as hw, matanyone
 from .common import CACHE, die, fmt_size, fmt_ts, load_json, project_dir, rate, replace_file, save_json, settings, update_project
+from .matanyone import Stopped
 from .seen import (HANDLE_S, common_to, join, named_scenes, seen_spans, shown_pieces, talking_spans, tile, to_the_cuts,
                    visible_only, without)
 
@@ -53,7 +59,8 @@ MODEL = 'rvm_resnet50_fp32'
 MODEL_URL = 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx'
 MODEL_SHA256 = '25db300fcb6ee27f941a1b52c97856e8d1f13c7f35817f81a612f89af0e8a85c'
 MODEL_SIZE = '107 MB'
-VERSION = 3                 # of the way a copy (and the plate) is made: one made another way is made again
+VERSION = 4                 # of the way a copy is made: one made another way is made again
+PLATE_VERSION = 3           # of the way the wall is learned: one learned another way is learned again
 WORK_W = 1920               # the model sees the picture this wide (and the outline is drawn at this size)
 RATIO = 0.25                # ... and looks for you at a quarter of that (480 x 270; the owner's choice of four, 1.1.5)
 STEP = 2                    # the model looks at every STEP-th frame; the ones between get the outline of both sides
@@ -63,26 +70,36 @@ GROW_PX = 2                 # then grown by this (at WORK_W): your edges never i
 FEATHER_PX = 1.5            # and softened by this
 MIN_BLOB = 0.003            # parts of the outline smaller than this (of the picture) not touching you are dropped
 PERSON_MIN = 0.04           # you are in front of the camera: a shape at least this big touching the bottom edge
-BAND_PX = 31                # the plate trims only this close to your outline (never deeper inside you)
+SURE_FROM, SURE = 0.6, 0.9  # EK-022: what looks like the wall is cut away only where the model itself is unsure about you: fully
+                            # under SURE_FROM, never from SURE up ...
+SURE_NEAR = 1               # ... and never this close (pixels at half size) to a spot it is sure of: your hair in front of a
+                            # black thing, your arm in front of a brown frame are you, whatever their colour
+WATCH_SIZE = (480, 270)     # Watch looks at pictures this small (today's model sees the same there, in 27 ms instead of 65)
+SKIN = ((40, 135, 85), (255, 180, 130))     # ... for these colours (brightness, red, blue: a hand, a face)
+MISSED = 62                 # ... in a spot of at least this many pixels there: 32 x 32 at WORK_W
+WATCH_REST = 15             # ... and asks again about a spot that is not you after this many looks (half a second)
 PLATE_SAMPLES = 120         # moments sampled per recording for the plate (a spot you usually stand in front of
                             # is seen rarely: an ornament by your neck in about 1 of 15)
 PLATE_MIN_N, PLATE_MAX_SPREAD = 3, 24.0  # a plate pixel counts when seen this often, this steady (0-255); its own
                                          # spread widens its match (sequins sparkle: a plain wall is held strictly)
 PLATE_FEW, PLATE_FEW_SPREAD = 6, 8.0     # seen fewer times than this: only when those moments agree this closely
 PLATE_SIGMA = 1.5           # the plate and each picture compared at half size, smoothed this much
-KEY_T0, KEY_T1 = 10.0, 26.0     # near your outline: this close to the plate = wall (cut away); this far = you
+KEY_T0, KEY_T1 = 10.0, 26.0     # this close to the plate = the wall; this far = not the wall
 BLUR_W = 640                # the background is blurred at this width (then scaled up: it is a blur anyway)
 STRENGTH = 0.5              # settings "background_blur_strength", 0-1
+AHEAD = 6                   # pictures read ahead while the model looks at one
 WORKERS = 3                 # frames shaped and blurred at once beside the model (the processor's threads)
 ROOM_BUSY = 0.003           # 1.2.0: the room behind counts as busy (not plain) from this share of edges: a plain wall,
                             # its grain or a door frame ~0; one poster and a cabinet 0.45 %; his room 4 %
 ROOM_MOMENTS = 8            # ... measured at this many moments of your talking clips
-SPEED = {True: 0.104, False: 0.21}      # seconds a frame, on the graphics card / the processor (measured, 1.1.5)
+SPEED = {True: 0.058, False: 0.22}      # seconds a frame, on the graphics card (either model) / the processor (25 Dec 2026)
 # EK-022: only where you are seen
 AWAY_S = 2.0                # you out of the picture at least this long: a shot without you, left as it was recorded
 OFFER_LOOKS = 12            # moments looked at to find a hard one for the pictures of --offer
+CHECK_MOMENTS = 12          # the hardest moments at which both models are compared before the long run ...
+CHECK_SPOT = 0.0015         # ... and the smallest spot (of the picture) that counts: 56 x 56 pixels at WORK_W
 OFFER_S = 3.0               # ... and this much around it is really blurred: the AFTER picture, and the speed here
-SHARP_SPEED = 0.017         # seconds a frame packed without the model (4K 60 fps, measured 25 Dec 2026)
+SHARP_SPEED = 0.014         # seconds a frame packed without the model (4K 60 fps, measured 25 Dec 2026)
 PART_S = 1.5                # seconds a new part takes besides its frames (is someone there, ffmpeg's start)
 START_S = 25.0              # seconds before the first part: the model onto the card, the shots without you looked for
 PLATE_S = 75.0              # seconds the wall takes, once a recording
@@ -159,26 +176,140 @@ def session(gpu=None):
     return hw.session(model_file(), 'outline', gpu, if_free=False)
 
 
-def outline(sess):
-    """A new outline finder for one stretch: rgb picture -> how much of each pixel is you (0-1, the same size).
-    EK-022: the one place that knows which model it is. A second model (phase 2) is another class like Matte, opened in
-    session(), chosen here and named in sig() (another model = the copies made again)."""
-    return Matte(sess)
+def outline(sess, ratio=RATIO):
+    """A new outline finder for one stretch: rgb picture -> how much of each pixel is you (0-1, the same size). ratio 1.0: for
+    pictures that are small already (small_size).
+    The better model (EK-022 phase 2, matanyone.py) has a finder of its own a recording; this one is always there: it finds the
+    first outline the better one starts from, learns the wall, and takes over when the better one can't."""
+    return Matte(sess, ratio)
+
+
+def small_size(W, H):
+    """The size at which today's model really looks for you: as sure of you there as with the big picture, in 27 ms instead of 65;
+    only the fine edge is missing. Enough for "is he there?"."""
+    return int(W * RATIO) // 2 * 2, int(H * RATIO) // 2 * 2
+
+
+class Finders:
+    """Who finds you in this run: today's model, and the better one where it is switched on and can (EK-022 phase 2). It is
+    opened the first time it is needed; what it can't do, today's does, and `by_today` says which and why."""
+
+    def __init__(self, cfg=None, project=None, quiet=False):
+        self.cfg, self.project, self.quiet = settings() if cfg is None else cfg, project or {}, quiet
+        self.sess = session()
+        self.asked, self.model = False, None
+
+    @property
+    def on_gpu(self):
+        return bool(getattr(self.sess, 'on_gpu', False))
+
+    def better(self):
+        """The better model, or None when it can't run now (one line has said why)."""
+        if not self.asked:
+            self.asked, self.model = True, matanyone.open_model(self.cfg, self.quiet)
+        return self.model
+
+    def start(self, pdir, m, src, spans, W, H, plate, seen=None):
+        """The better model at a good moment of this recording, or None: today's does it."""
+        if model_for(m, self.cfg, self.project)[0] == MODEL or self.better() is None:
+            return None
+        try:
+            return matanyone.start(pdir, self.model, self.sess, src, spans, W, H, plate, seen, self.quiet)
+        except Stopped as e:
+            self.card_stopped(e)
+            return None
+
+    def card_stopped(self, e):
+        """The card stopped in the better model: today's goes on, opened again (what stopped the card can have hit it too)."""
+        if not self.quiet:
+            print(f'   ! {e}: today\'s model does the rest', flush=True)
+        self.model.close()
+        self.model = self.sess = None                   # (all of it closed first: matanyone.Model)
+        self.sess = session()
+
+    def stretch(self, finder, src, sound, t0, n, fps, dst, *more):
+        """blur_stretch by the better model, else by today's. -> why today's did it: (the reason, can another run do better?);
+        None when it is as it should be."""
+        why = ('it was not there', True)
+        if finder is not None and self.model is not None:
+            try:
+                blur_stretch(self.sess, src, sound, t0, n, fps, dst, *more, finder)
+                return None
+            except Stopped as e:
+                why = (str(e), not e.lost)
+                if not e.lost:
+                    self.card_stopped(e)
+                elif not self.quiet:
+                    print(f'   the better model lost you at {fmt_ts(t0)}-{fmt_ts(t0 + n / float(fps))}: today\'s model does this stretch',
+                          flush=True)
+        elif self.model is not None:
+            why = ('no good moment to start from', False)
+        blur_stretch(self.sess, src, sound, t0, n, fps, dst, *more)
+        return why
 
 
 class Matte:
     """The model with its memory of the frames before (one per stretch)."""
 
-    def __init__(self, sess):
+    def __init__(self, sess, ratio=RATIO):
         self.sess = sess
         self.rec = [np.zeros([1, 1, 1, 1], np.float32)] * 4
-        self.ratio = np.array([RATIO], np.float32)
+        self.ratio = np.array([ratio], np.float32)
 
     def __call__(self, rgb):
         x = rgb.astype(np.float32).transpose(2, 0, 1)[None] / 255.0
         _, pha, *self.rec = self.sess.run(None, {'src': x, 'r1i': self.rec[0], 'r2i': self.rec[1], 'r3i': self.rec[2],
                                                  'r4i': self.rec[3], 'downsample_ratio': self.ratio})
         return pha[0, 0]
+
+
+class Watch:
+    """What the better model leaves out of you: a hand that comes in from the side of the picture, not joined to the rest of you
+    (its memory doesn't know it; it was blurred for about 10 pictures). At every look, a millisecond on the processor: is there
+    something of the colour of skin outside your outline that is not the learned wall? Only then today's model looks too; what it is
+    sure of is what was left out. Skin only: a black bag or the arm of a chair it takes for you as well."""
+
+    def __init__(self, sess, plate):
+        import cv2
+        self.sess, self.plate = sess, None
+        if plate is not None:
+            def small(x):
+                return cv2.resize(x.astype(np.uint8), WATCH_SIZE, interpolation=cv2.INTER_AREA)
+            sp = plate.get('spread')
+            self.plate = plate_ready({'ref': small(plate['ref']), 'ok': small(plate['ok'] * 255) > 250,
+                                      'spread': None if sp is None else small(sp)})
+        self.rewind()
+
+    def rewind(self):
+        self.rest, self.seen = 0, 0                     # (looks to leave a spot alone that today's model said is not you; its size)
+
+    def __call__(self, rgb, alpha):
+        """-> what was left out of you, 0-255 at the picture's size, or None."""
+        import cv2
+        pic, half = (cv2.resize(x, WATCH_SIZE, interpolation=cv2.INTER_AREA) for x in (rgb, alpha))
+        k3 = np.ones((3, 3), np.uint8)
+        spot = cv2.bitwise_and(cv2.inRange(cv2.cvtColor(pic, cv2.COLOR_RGB2YCrCb), *SKIN), cv2.inRange(cv2.dilate(half, k3), 0, 60))
+        if cv2.countNonZero(spot) < MISSED:
+            return None
+        if self.plate is not None:
+            wall = wall_match(cv2.GaussianBlur(pic, (0, 0), PLATE_SIGMA / 2), half, self.plate)
+            spot = cv2.bitwise_and(spot, cv2.inRange(wall, 0, 127))
+        spot = cv2.morphologyEx(spot, cv2.MORPH_OPEN, k3)
+        size = cv2.countNonZero(spot)
+        self.rest -= 1
+        if size < MISSED or (self.rest > 0 and size < 1.5 * self.seen + MISSED):
+            return None
+        m = Matte(self.sess, 1.0)
+        for _ in range(WARM):
+            today = as8(m(pic))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.bitwise_and(spot, cv2.inRange(today, 230, 255)))
+        big = st[:, cv2.CC_STAT_AREA] >= MISSED
+        big[0] = False
+        if not big.any():
+            self.rest, self.seen = WATCH_REST, size
+            return None
+        near = cv2.dilate(big.astype(np.uint8)[lab], np.ones((11, 11), np.uint8))
+        return cv2.resize(cv2.multiply(today, near), rgb.shape[1::-1], interpolation=cv2.INTER_LINEAR)
 
 
 # ---------------------------------------------------------------- the outline
@@ -188,12 +319,20 @@ def strength_sigma(strength):
     return 1.5 + 7.0 * min(1.0, max(0.0, float(strength)))
 
 
+def as8(alpha):
+    """An outline as 0-255 (the finders give 0-1 or 0-255)."""
+    import cv2
+    return alpha if alpha.dtype == np.uint8 else cv2.convertScaleAbs(alpha, alpha=255)
+
+
 def has_person(alpha):
     """Someone in front of the camera: a shape of at least PERSON_MIN of the picture touching its bottom edge (not
     the faces on a laptop screen)."""
     import cv2
-    H, W = alpha.shape
-    n, lab, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.5).astype(np.uint8))
+    a = as8(alpha)
+    a = a[::2, ::2] if a.shape[0] >= 720 else a
+    H, W = a.shape
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((a > 127).astype(np.uint8))
     return any(stats[k, cv2.CC_STAT_AREA] >= PERSON_MIN * W * H and stats[k, cv2.CC_STAT_TOP] + stats[k, cv2.CC_STAT_HEIGHT] >= H - 2
                for k in range(1, n))
 
@@ -216,65 +355,80 @@ def plate_ready(plate):
     plate['ref_f'] = ref
     plate['lit'] = (plate['ok'] & (ref.min(axis=2) > 20) & (sp <= 8))[::4, ::4]
     plate['lo'] = np.where(plate['ok'], KEY_T0 + sp, -999).astype(np.float32)   # (untrusted: always you)
-    plate['width'] = (KEY_T1 - KEY_T0 + 0.5 * sp).astype(np.float32)          # (set last: the sign it is ready)
+    plate['per'] = (255.0 / (KEY_T1 - KEY_T0 + 0.5 * sp)).astype(np.float32)
+    plate['width'] = True                               # (set last: the sign it is ready)
     return plate
 
 
-def plate_key(rgb, a, plate):
-    """1 where the picture is not the wall, 0 where it matches the plate (near your outline only); None without a
-    plate. plate: {'ref' (half size, uint8), 'ok'} from make_plate."""
+def wall_match(small, half, plate):
+    """How well each spot matches the learned wall (0-255; 255: it is the wall; a spot never learned: 0). small: the picture
+    as plate_small makes it; half: your outline at that size (0-255)."""
     import cv2
-    if plate is None:
-        return None
     plate_ready(plate)
     ref = plate['ref_f']
-    img = plate_small(rgb)
-    h, w = ref.shape[:2]
-    bg = plate['lit'] & (cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)[::4, ::4] < 0.02)
+    bg = plate['lit'] & (half[::4, ::4] < 5)
     gain = np.ones(3, np.float32)
     if bg.sum() > 300:                                  # the phone's exposure moves a little: the plate follows it
-        gain = np.clip(np.median(img[::4, ::4][bg].astype(np.float32) / np.maximum(ref[::4, ::4][bg], 1), axis=0), 0.7, 1.4)
-    d = cv2.split(cv2.absdiff(img, cv2.convertScaleAbs(cv2.multiply(ref, np.array([*gain, 0], np.float64)))))
-    diff = cv2.max(cv2.max(d[0], d[1]), d[2]).astype(np.float32)
-    key = np.clip((diff - plate['lo']) / plate['width'], 0.0, 1.0)
-    return cv2.resize(key, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_LINEAR)
+        gain = np.clip(np.median(small[::4, ::4][bg].astype(np.float32) / np.maximum(ref[::4, ::4][bg], 1), axis=0), 0.7, 1.4)
+    d = cv2.split(cv2.absdiff(small, cv2.convertScaleAbs(cv2.multiply(ref, np.array([*gain, 0], np.float64)))))
+    diff = cv2.max(cv2.max(d[0], d[1]), d[2])
+    other = cv2.multiply(cv2.subtract(diff, plate['lo'], dtype=cv2.CV_32F), plate['per'])
+    return cv2.subtract(255, cv2.convertScaleAbs(cv2.min(cv2.max(other, 0), 255)))
+
+
+_X = np.arange(256, dtype=np.float32) / 255
+PUSHED_OUT = np.rint(np.clip((_X - EDGE_LO) / (EDGE_HI - EDGE_LO), 0, 1) * 255).astype(np.uint8)
+UNSURE = np.rint(np.clip((SURE - _X) / (SURE - SURE_FROM), 0, 1) * 255).astype(np.uint8)
+ROOM_WEIGHT = np.square(1 - _X)                         # how much a pixel of the room counts in the blur around you
+
+
+def shape8(alpha, rgb=None, plate=None):
+    """The model's outline -> the one used (0-255): pushed out (an unsure edge counts as you), grown GROW_PX, cut away where the
+    model is unsure and the picture matches the learned wall, small loose bits dropped, softened.
+    EK-022 phase 2: until then everything within 31 pixels of the edge that matched the wall was cut, also where the model
+    was sure: small cuts in his hair and arm wherever their colour was the wall's behind them."""
+    import cv2
+    a8 = as8(alpha)
+    H, W = a8.shape
+    w, h = W // 2, H // 2
+    a = cv2.dilate(cv2.LUT(a8, PUSHED_OUT), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * GROW_PX + 1,) * 2))
+    if rgb is not None and plate is not None:
+        half = cv2.resize(a8, (w, h), interpolation=cv2.INTER_AREA)
+        unsure = cv2.LUT(cv2.dilate(half, np.ones((2 * SURE_NEAR + 1,) * 2, np.uint8)), UNSURE)
+        wall = cv2.multiply(wall_match(plate_small(rgb), half, plate), unsure, scale=1 / 255)
+        a = cv2.multiply(a, cv2.subtract(255, cv2.resize(wall, (W, H), interpolation=cv2.INTER_LINEAR)), scale=1 / 255)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA) > 127).astype(np.uint8))
+    big = stats[:, cv2.CC_STAT_AREA] >= MIN_BLOB * w * h
+    if n > 1 and not big[1:].all():
+        big[0] = False
+        keep = cv2.dilate(np.where(big, 255, 0).astype(np.uint8)[lab], np.ones((5, 5), np.uint8))
+        a = cv2.min(a, cv2.resize(keep, (W, H), interpolation=cv2.INTER_NEAREST))
+    return cv2.GaussianBlur(a, (0, 0), FEATHER_PX)
 
 
 def shape(alpha, rgb=None, plate=None):
-    """The model's outline -> the one used: pushed out (an unsure edge counts as you), grown GROW_PX, near the edge
-    cut where it matches the plate, small loose bits dropped, softened."""
-    import cv2
-    H, W = alpha.shape
-    a = np.clip((alpha - EDGE_LO) / (EDGE_HI - EDGE_LO), 0.0, 1.0).astype(np.float32)
-    a = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * GROW_PX + 1,) * 2))
-    key = plate_key(rgb, alpha, plate) if rgb is not None else None
-    if key is not None:
-        inner = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 3) > BAND_PX
-        key = cv2.morphologyEx(key, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))   # (no single-pixel holes in you)
-        a = np.where(inner, a, a * key)
-    n, lab, stats, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8))
-    keep = [k for k in range(1, n) if stats[k, cv2.CC_STAT_AREA] >= MIN_BLOB * W * H]
-    if n > 1 and len(keep) < n - 1:
-        mask = cv2.dilate(np.isin(lab, keep).astype(np.uint8), np.ones((7, 7), np.uint8))
-        a = a * mask
-    return cv2.GaussianBlur(a, (0, 0), FEATHER_PX)
+    """shape8 as 0-1 numbers."""
+    return shape8(alpha, rgb, plate).astype(np.float32) / 255
 
 
 def background(rgb, a, sigma):
     """The picture blurred where it is wall, with your colours kept out of it (each pixel of the blur is the wall's
     own average around it; where only you are around, a plain blur, which you cover anyway)."""
     import cv2
+    a = as8(a)
     H, W = a.shape
     bw, bh = BLUR_W, int(round(BLUR_W * H / W))
     small = cv2.resize(rgb, (bw, bh), interpolation=cv2.INTER_AREA).astype(np.float32)
-    w = cv2.resize(1.0 - a, (bw, bh), interpolation=cv2.INTER_AREA)
-    w = w * w
-    num = cv2.GaussianBlur(small * w[..., None], (0, 0), sigma)
+    w = cv2.LUT(cv2.resize(a, (bw, bh), interpolation=cv2.INTER_AREA), ROOM_WEIGHT)
+    num = cv2.GaussianBlur(cv2.multiply(small, cv2.merge([w, w, w])), (0, 0), sigma)
     den = cv2.GaussianBlur(w, (0, 0), sigma)
-    plain = cv2.GaussianBlur(small, (0, 0), sigma)
-    t = np.clip(den / 0.05, 0.0, 1.0)[..., None]
-    out = t * (num / np.maximum(den, 1e-4)[..., None]) + (1 - t) * plain
-    return cv2.resize(np.clip(out, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_LINEAR)
+    t = cv2.min(cv2.multiply(den, 1 / 0.05), 1.0)
+    share = cv2.divide(t, cv2.max(den, 1e-4))
+    out = cv2.multiply(num, cv2.merge([share, share, share]))
+    if cv2.minMaxLoc(t)[0] < 1:
+        rest = cv2.subtract(1.0, t)
+        out = cv2.add(out, cv2.multiply(cv2.GaussianBlur(small, (0, 0), sigma), cv2.merge([rest, rest, rest])))
+    return cv2.resize(cv2.convertScaleAbs(out), (W, H), interpolation=cv2.INTER_LINEAR)
 
 
 # ---------------------------------------------------------------- reading and writing pictures
@@ -330,41 +484,53 @@ def frames_of(proc, W, H):
 
 # ---------------------------------------------------------------- the plate
 
-def make_plate(sess, src, spans, W, H, quiet=False):
-    """The wall behind you, learned from PLATE_SAMPLES moments of the used stretches (as plate_small sees them): per
-    pixel the middle value of the moments where the model saw no one there, each moment's brightness evened out first
-    (the phone's exposure drifts), and whether it is steady enough to trust. -> {'ref', 'ok'} or None."""
-    import cv2
-    total = sum(b - a for a, b in spans)
-    if total <= 0:
-        return None
-    pics, masks, moments = [], [], []
-    k_er = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    for k in range(PLATE_SAMPLES):
-        at = (k + 0.5) * total / PLATE_SAMPLES
-        for a, b in spans:
+def spread_over(spans, n):
+    """n moments spread evenly over these stretches: [the stretch's place in the list, the moment in it from its start]."""
+    total, out = sum(b - a for a, b in spans), []
+    for k in range(n if total > 0 else 0):
+        at = (k + 0.5) * total / n
+        for i, (a, b) in enumerate(spans):
             if at <= b - a:
-                moments.append(a + at)
+                out.append((i, at))
                 break
             at -= b - a
+    return out
 
-    def grab(t):
-        proc = reader(src, max(0.0, t - 0.1), 4, W, H)
-        got = list(frames_of(proc, W, H))
-        proc.wait()
-        return got
-    for got in hw.together(grab, moments, min(3, hw.at_once())):    # (EK-022: opening the file took most of the time)
-        m = outline(sess)
-        last = alpha = None
-        for rgb in got:
-            alpha, last = m(rgb), rgb
-        if alpha is None or not has_person(alpha):
-            continue
-        small = plate_small(last)
-        h, w = small.shape[:2]
-        bg = cv2.erode((cv2.resize(alpha, (w, h), interpolation=cv2.INTER_AREA) < 0.02).astype(np.uint8), k_er) > 0
+
+def pictures_near(src, t, W, H):
+    """Four pictures up to second t: the model needs a few to settle."""
+    proc = reader(src, max(0.0, t - 0.1), 4, W, H)
+    got = list(frames_of(proc, W, H))
+    proc.wait()
+    return got
+
+
+def looked_at(sess, src, spans, n, W, H):
+    """n moments spread over the used stretches where he is in front of the camera: (second, the picture as plate_small makes
+    it, his outline at that size, 0-1)."""
+    import cv2
+    moments = [spans[i][0] + at for i, at in spread_over(spans, n)]
+    for t, got in zip(moments, hw.together(lambda t: pictures_near(src, t, W, H), moments, min(3, hw.at_once()))):
+        m, alpha = outline(sess, 2 * RATIO), None       # (EK-022: opening the file took most of the time: 3 at once)
+        for rgb in got:                                 # (at half size, where the wall is compared anyway: half the time)
+            alpha = m(cv2.resize(rgb, (W // 2, H // 2), interpolation=cv2.INTER_AREA))
+        if alpha is not None and has_person(alpha):
+            yield t, plate_small(got[-1]), alpha
+
+
+def make_plate(sess, src, spans, W, H, quiet=False, seen=None):
+    """The wall behind you, learned from PLATE_SAMPLES moments of the used stretches (as plate_small sees them): per
+    pixel the middle value of the moments where the model saw no one there, each moment's brightness evened out first
+    (the phone's exposure drifts), and whether it is steady enough to trust. seen (a list): gets the moments looked at, for
+    the better model's start. -> {'ref', 'ok'} or None."""
+    import cv2
+    pics, masks = [], []
+    k_er = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    for t, small, half in looked_at(sess, src, spans, PLATE_SAMPLES, W, H):
         pics.append(small)
-        masks.append(bg)
+        masks.append(cv2.erode((half < 0.02).astype(np.uint8), k_er) > 0)
+        if seen is not None:
+            seen.append((t, small, as8(half)))
     if len(pics) < PLATE_MIN_N:
         return None
     x = np.stack(pics).astype(np.float32)
@@ -395,11 +561,11 @@ def make_plate(sess, src, spans, W, H, quiet=False):
             'spread': np.clip(sp, 0, 255).astype(np.uint8), 'count': np.minimum(cnt, 255).astype(np.uint8)}
 
 
-def plate_for(pdir, sess, src, spans, W, H, quiet=False):
+def plate_for(pdir, sess, src, spans, W, H, quiet=False, seen=None):
     """make_plate, kept in blur/plate-<name>.npz for the next run (the same recording, the same way of learning it)."""
     f = Path(pdir) / 'blur' / f'plate-{Path(src).stem}.npz'
     st = os.stat(src)
-    key = np.array([st.st_size, int(st.st_mtime), PLATE_SAMPLES, W, H, VERSION], np.int64)
+    key = np.array([st.st_size, int(st.st_mtime), PLATE_SAMPLES, W, H, PLATE_VERSION], np.int64)
     if f.exists():
         try:
             z = np.load(f)
@@ -407,7 +573,7 @@ def plate_for(pdir, sess, src, spans, W, H, quiet=False):
                 return {'ref': z['ref'], 'ok': z['ok'], 'spread': z['spread']}
         except (OSError, ValueError, KeyError):
             pass
-    plate = make_plate(sess, src, spans, W, H, quiet)
+    plate = make_plate(sess, src, spans, W, H, quiet, seen)
     if plate is not None:
         f.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(f, key=key, ref=plate['ref'], ok=plate['ok'], spread=plate['spread'], count=plate['count'])
@@ -418,17 +584,23 @@ def plate_for(pdir, sess, src, spans, W, H, quiet=False):
 
 def stretch_has_person(sess, src, a, b, W, H):
     """A quick look at three moments of a stretch (the model warmed on each): is someone in front of the camera?"""
-    seen = 0
-    for f in (0.2, 0.5, 0.8):
-        m = outline(sess)
+    W, H = small_size(W, H)
+
+    def grab(f):
         proc = reader(src, a + f * (b - a), 1, W, H)
-        alpha = None
-        for rgb in frames_of(proc, W, H):
+        got = list(frames_of(proc, W, H))
+        proc.wait()
+        return got
+    seen = 0
+    for got in hw.together(grab, (0.2, 0.5, 0.8), min(3, hw.at_once())):
+        m, alpha = outline(sess, 1.0), None
+        for rgb in got:
             for _ in range(WARM):
                 alpha = m(rgb)
-        proc.wait()
         seen += alpha is not None and has_person(alpha)
-    return seen >= 2
+        if seen >= 2:
+            return True
+    return False
 
 
 def faces_seen(pdir):
@@ -453,13 +625,15 @@ def away(sess, src, a, b, W, H, faces=None, only=True):
     if there and faces is not None:
         at = [a, *faces[(faces >= a) & (faces <= b)], b]
         doubt = [[x, y] for x, y in zip(at, at[1:]) if y - x >= AWAY_S]
+    W, H = small_size(W, H)
+
     def looks(x, y, per_s):
         """[is he there?] at per_s pictures a second from x to y."""
         read, vf = hw.sampled('recording', src, per_s, W, H)
         proc = subprocess.Popen(['ffmpeg', '-v', 'error', *read, '-ss', f'{x:.3f}', '-t', f'{y - x:.3f}', '-i', str(src), '-an',
                                  '-vf', f'{vf},format=rgb24', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        m, got = outline(sess), []
+        m, got = outline(sess, 1.0), []
         for rgb in frames_of(proc, W, H):
             for _ in range(1 if got else WARM - 1):     # (each picture twice: it doesn't lean on the one before)
                 m(rgb)
@@ -485,10 +659,48 @@ def away(sess, src, a, b, W, H, faces=None, only=True):
     return out if out or there or read_any else [[a, b]]
 
 
-def part_args(src, sound, t0, n, fps, enc):
+def laid_over(own, pipe_in, fps, w, h, card):
+    """ffmpeg's filter that puts the blurred room (the pictures on input pipe_in: the room and, as their see-through part, the
+    outline of him) and the recording's own picture (`own`) together, w x h, as [v]. card: the recording's picture never
+    leaves the graphics card; only the room is laid over it there (EK-022 phase 2)."""
+    room = f'[{pipe_in}:v]setpts=N*{fps.denominator}/{fps.numerator}/TB,'
+    big = f'scale={w}:{h}:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p'
+    if card:                                            # (overlay_cuda hands on 2176 lines for 2160: pad_cuda cuts them again)
+        return (f'{room}lutrgb=a=negval,{big},hwupload_cuda[room];{own},scale_cuda=format=yuv420p[own];'
+                f'[own][room]overlay_cuda,pad_cuda={w}:{h}:0:0[v]')
+    return (f'{room}{big},split[bgl][ml];[ml]alphaextract[m];{own},format=yuv420p[o];'
+            f'[o][m]alphamerge[fg];[bgl]format=yuv420p[bg];[bg][fg]overlay=format=yuv420,format=yuv420p[v]')
+
+
+def lays_on_card(src, w, h):
+    """Can the card lay the room over this recording's picture? Tried once a run with two pictures of it: the same as the
+    processor's (less than 1.5 steps of 255 apart, and 998 of 1,000 points less than 9: the two mix the colours of a sharp edge a
+    little differently). 4K 60 fps: 17 ms a picture instead of 29, a third of the processor's work."""
+    def tries():
+        pics = np.zeros((2, h // 2, w // 2, 4), np.uint8)
+        pics[..., :3], pics[..., 3] = (120, 90, 60), np.linspace(0, 255, w // 2).astype(np.uint8)
+        got = []
+        for card in (False, True):
+            read = [*hw.reads(src), *(['-hwaccel_output_format', 'cuda'] if card else [])]
+            own = '[0:v]setpts=N*1/30/TB'
+            r = subprocess.run(['ffmpeg', '-v', 'error', *read, '-i', str(src), '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s',
+                                f'{w // 2}x{h // 2}', '-framerate', '30', '-i', '-', '-filter_complex',
+                                laid_over(own, 1, Fraction(30), w, h, card) + (';[v]hwdownload,format=yuv420p[out]' if card else ';[v]null[out]'),
+                                '-map', '[out]', '-frames:v', '2', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
+                               input=pics.tobytes(), capture_output=True)
+            got.append(np.frombuffer(r.stdout, np.uint8))
+        a, b = got
+        if not len(a) == len(b) == 2 * w * h * 3 // 2:
+            return False
+        apart = np.abs(a.astype(np.int16) - b)
+        return float(apart.mean()) < 1.5 and float((apart > 8).mean()) < 0.002
+    return hw.tried_once('room-over', src, tries)
+
+
+def part_args(src, sound, t0, n, fps, enc, card=False):
     """What ffmpeg gets for n frames of a recording from t0, blurred or not, so that the parts are alike and can be joined
-    without packing them again: (its inputs, the number of the input after them, the filter of the recording's own picture,
-    the sound, how it is written)."""
+    without packing them again: (how it reads the recording, its inputs, the number of the input after them, the filter of the
+    recording's own picture, the sound, how it is written). card: the pictures stay on the graphics card."""
     dur = n / float(fps)
     seek, steady = by_the_clock(t0, fps)
     other = sound and str(sound) != str(src)
@@ -498,34 +710,55 @@ def part_args(src, sound, t0, n, fps, enc):
     amap = (['-map', '1:a:0', '-ac', '2', '-af', 'alimiter=limit=0.97:level=false:latency=1'] if other else
             ['-map', '0:a?', '-af', f'atrim=start={t0 - seek:.6f},asetpts=PTS-STARTPTS'])
     # (both pictures counted frame by frame from 0: the recording's at a steady rate, as the reader gives them)
-    own = f'[0:v]{steady},setpts=N*{fps.denominator}/{fps.numerator}/TB,format=yuv420p'
-    end = ['-frames:v', str(n), '-fps_mode', 'cfr', '-r', f'{fps.numerator}/{fps.denominator}', *(enc or []),
+    own = f'[0:v]{steady},setpts=N*{fps.denominator}/{fps.numerator}/TB'
+    read = hw.ffmpeg_args('blur-video', src)['read']
+    enc = list(enc or [])
+    if card:
+        read += ['-hwaccel_output_format', 'cuda']
+        enc = [x for i, x in enumerate(enc) if '-pix_fmt' not in (x, enc[i - 1] if i else '')]
+    end = ['-frames:v', str(n), '-fps_mode', 'cfr', '-r', f'{fps.numerator}/{fps.denominator}', *enc,
            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
            '-c:a', 'pcm_s16le', '-ar', '48000', '-t', f'{dur:.6f}']
-    return ins, 2 if other else 1, own, amap, end
+    return read, ins, 2 if other else 1, own, amap, end
 
 
-def sharp_stretch(src, sound, t0, n, fps, dst, enc):
-    """EK-022: a part of the copy as it was recorded (n frames from t0): no model, no blur, packed as the blurred ones."""
-    ins, _, own, amap, end = part_args(src, sound, t0, n, fps, enc)
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', *hw.ffmpeg_args('blur-video', src)['read'], *ins,
-                        '-filter_complex', f'{own}[v]', '-map', '[v]', *amap, *end, str(dst)],
+def on_card(src, w, h, enc):
+    """Do this recording's pictures stay on the graphics card from its file to the copy? (An 8-bit recording, the card's
+    encoder, and the card lays the room over them as the processor does; settings "video_gpu": false = the processor.)"""
+    return ('hevc_nvenc' in (enc or []) and hw.allowed('video_gpu') and bool(hw.reads(src)) and hw.stays(src, hw.reads(src)) == 'nv12'
+            and lays_on_card(src, w, h))
+
+
+def sharp_stretch(src, sound, t0, n, fps, dst, enc, card=False):
+    """EK-022: a part of the copy as it was recorded (n frames from t0): no model, no blur, packed as the blurred ones.
+    card: on_card()."""
+    read, ins, _, own, amap, end = part_args(src, sound, t0, n, fps, enc, card)
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', *read, *ins, '-filter_complex',
+                        f"{own}{',scale_cuda=format=yuv420p' if card else ',format=yuv420p'}[v]", '-map', '[v]', *amap, *end, str(dst)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         die(f'the part at {fmt_ts(t0)} failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-6:]))
 
 
-def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=None, progress=None):
-    """One stretch of a recording (n frames from t0) with the background blurred -> dst (a .mov with the sound)."""
+def lost_him(sess, rgb):
+    """The better model has seen no one for a while: is that so? Today's model looks at the same picture."""
+    m = outline(sess)
+    for _ in range(WARM):
+        alpha = m(rgb)
+    return has_person(alpha)
+
+
+def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=None, progress=None, finder=None):
+    """One stretch of a recording (n frames from t0) with the background blurred -> dst (a .mov with the sound).
+    finder: the better model's (matanyone.py), at its good moment; it raises Stopped when it can't go on (nothing is left
+    behind then: the caller makes the stretch with today's)."""
     SW, SH = src_size
     W, H = work_size(SW, SH)
-    ins, pipe_in, own, amap, end = part_args(src, sound, t0, n, fps, enc)
-    pts = f'setpts=N*{fps.denominator}/{fps.numerator}/TB'
-    graph = (f'[{pipe_in}:v]{pts},scale={SW}:{SH}:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p,'
-             f'split[bgl][ml];[ml]alphaextract[m];{own}[o];'
-             f'[o][m]alphamerge[fg];[bgl]format=yuv420p[bg];[bg][fg]overlay=format=yuv420,format=yuv420p[v]')
+    card = on_card(src, SW, SH, enc)
+    read, ins, pipe_in, own, amap, end = part_args(src, sound, t0, n, fps, enc, card)
+    graph = laid_over(own, pipe_in, fps, SW, SH, card)
     err = open(Path(dst).with_suffix('.log'), 'w', encoding='utf-8')
-    out = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *hw.ffmpeg_args('blur-video', src)['read'], *ins,
+    out = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *read, *ins,
                             '-f', 'rawvideo', '-pix_fmt', 'rgba',
                             '-s', f'{W}x{H}', '-framerate', f'{fps.numerator}/{fps.denominator}', '-i', '-',
                             '-filter_complex', graph, '-map', '[v]', *amap, *end, str(dst)],
@@ -534,16 +767,17 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
     import queue
     import threading
     from concurrent.futures import ThreadPoolExecutor
-    m = outline(sess)
+    m = outline(sess) if finder is None else finder.rewind()
     inp = reader(src, t0, n, W, H, fps)
     plate_ready(plate)
     jobs, failed = queue.Queue(maxsize=2 * WORKERS + 2), []
     pool = ThreadPoolExecutor(WORKERS)
 
     def one(rgb, alpha):                                 # (beside the model, several frames at once: the outline, the blur)
-        a = shape(alpha, rgb, plate)
-        bg = background(rgb, a, sigma)
-        return cv2.merge([*cv2.split(bg), (a * 255 + 0.5).astype(np.uint8)]).tobytes()
+        a = shape8(alpha, rgb, plate)
+        out = cv2.cvtColor(background(rgb, a, sigma), cv2.COLOR_RGB2RGBA)
+        cv2.insertChannel(a, out, 3)
+        return out
 
     def write():                                         # (in order)
         while (job := jobs.get()) is not None:
@@ -563,15 +797,21 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
         jobs.put(pool.submit(one, rgb, alpha))
 
     prev, pending, k = None, None, -1
+    warm, gone, patience = getattr(m, 'warm', WARM), 0, max(1, int(round(float(fps) / STEP)))
+    stopped = None
     try:
-        for k, rgb in enumerate(frames_of(inp, W, H)):
+        for k, rgb in enumerate(hw.read_ahead(frames_of(inp, W, H), AHEAD)):
             if k == 0:
-                for _ in range(WARM - 1):
+                for _ in range(warm - 1):
                     m(rgb)
             if k % STEP == 0 or k == n - 1:
                 alpha = m(rgb)
+                if finder is not None:                  # (no one for a second: really?)
+                    gone = 0 if has_person(alpha) else gone + 1
+                    if gone and gone % patience == 0 and lost_him(sess, rgb):
+                        raise Stopped('it lost him', lost=True)
                 if pending is not None:
-                    emit(pending, (prev + alpha) / 2 if prev is not None else alpha)
+                    emit(pending, cv2.addWeighted(prev, 0.5, alpha, 0.5, 0) if prev is not None else alpha)
                     pending = None
                 emit(rgb, alpha)
                 prev = alpha
@@ -583,9 +823,21 @@ def blur_stretch(sess, src, sound, t0, n, fps, dst, src_size, enc, sigma, plate=
             emit(pending, prev if prev is not None else np.ones((H, W), np.float32))
     except (BrokenPipeError, OSError):
         pass
+    except Exception as e:                              # (Stopped, or the model itself: nothing half-made stays behind)
+        stopped = e
+        failed.append(e)
     jobs.put(None)
     worker.join()
     pool.shutdown()
+    if stopped:
+        for p in (inp, out):
+            p.kill()
+            p.wait()
+        inp.stdout.close()
+        err.close()
+        for f in (Path(dst), Path(dst).with_suffix('.log')):
+            f.unlink(missing_ok=True)
+        raise stopped
     try:
         out.stdin.close()
     except OSError:
@@ -619,22 +871,24 @@ def work_dir(pdir, src):
     return Path(pdir) / 'resolve' / 'media' / f'.{Path(src).stem}.blur-parts'
 
 
-def work_left(pdir, timeline, cfg=None):
-    """What a run of `blur` would have to do now: {'blur': frames through the model, 'sharp': frames only packed, 'parts':
+def work_left(pdir, timeline, cfg=None, strength=None):
+    """What a run of `blur` would have to do now (parts made another way are made again): {'blur': frames through the model, 'sharp': frames only packed, 'parts':
     new blurred parts, 'plates': recordings whose wall is not learned, 'hidden': frames under full-screen clips, 'named',
     'talking': all}."""
+    cfg = settings() if cfg is None else cfg
     named, _ = named_scenes(pdir, timeline)
     spans_by = talking_spans(timeline)
-    gone = {src: [x[:2] for x in (load_json(work_dir(pdir, src) / 'made-with.json', {}) or {}).get('skipped') or []]
-            for src in spans_by}
+    made = {src: load_json(work_dir(pdir, src) / 'made-with.json', {}) or {} for src in spans_by}
+    gone = {src: [x[:2] for x in made[src].get('skipped') or []] for src in spans_by}
+    wants = wants_for(pdir, timeline, spans_by, cfg, cfg.get('background_blur_strength', STRENGTH) if strength is None else strength)
     leave = {src: join((named.get(src) or []) + gone[src]) for src in spans_by}
     see = seen_spans(timeline, spans_by, leave, cfg)
-    every = seen_spans(timeline, spans_by, leave, {**(settings() if cfg is None else cfg), 'background_blur_visible_only': False})
+    every = seen_spans(timeline, spans_by, leave, {**cfg, 'background_blur_visible_only': False})
     n = {'blur': 0, 'sharp': 0, 'parts': 0, 'plates': 0, 'hidden': 0, 'named': 0, 'talking': 0}
     size = lambda spans: sum(b - a for a, b in spans)       # noqa: E731
     for src, spans in spans_by.items():
         must, soft = see[src]
-        have = parts_made(work_dir(pdir, src))
+        have = parts_made(work_dir(pdir, src)) if made[src].get('sig') == wants[src] else {'blur': [], 'sharp': []}
         new = 0
         for span in spans:
             for a, b, kind in tile(span, soft, must, leave[src], have) or []:
@@ -663,9 +917,33 @@ def state_file(pdir):
     return pdir / 'blur' / 'blur.json'
 
 
-def sig(strength):
-    return {'version': VERSION, 'model': MODEL, 'ratio': RATIO, 'step': STEP, 'strength': round(float(strength), 3),
-            'edge': [EDGE_LO, EDGE_HI, GROW_PX, FEATHER_PX], 'key': [KEY_T0, KEY_T1, BAND_PX]}
+def model_for(m, cfg=None, project=None):
+    """The outline model for a recording: the better one when it is switched on and can do it (its files, a 16:9 picture, the
+    card), else today's. -> (its name for sig(), why the better one is not used: '' when it is, or was never asked for).
+    project.json "background_blur_model" wins over the settings (`blur --model`)."""
+    cfg = settings() if cfg is None else cfg
+    said = (project or {}).get('background_blur_model')
+    if not matanyone.chosen({'background_blur_model': said} if said else cfg):
+        return MODEL, ''
+    why = matanyone.why_not(int(m.get('width') or 1920), int(m.get('height') or 1080), cfg)
+    return (MODEL, why) if why else (matanyone.version(), '')
+
+
+def sig(strength, model=MODEL):
+    """What a copy was made with: made another way, it is made again."""
+    return {'version': VERSION, 'model': model, 'ratio': RATIO, 'step': STEP, 'strength': round(float(strength), 3),
+            'edge': [EDGE_LO, EDGE_HI, GROW_PX, FEATHER_PX], 'key': [KEY_T0, KEY_T1, SURE_FROM, SURE, SURE_NEAR]}
+
+
+def wants_for(pdir, timeline, spans_by, cfg, strength):
+    """{recording: sig() of the copy it should have}. By what is switched on and there, never by what went wrong in a run: else
+    one full card would have the whole copy made again."""
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    return {src: sig(strength, model_for(media_of(timeline, src), cfg, project)[0]) for src in spans_by}
+
+
+def media_of(timeline, src):
+    return next((x for x in timeline['media'].values() if x.get('path') == src), {})
 
 
 def copy_file(pdir, src):
@@ -681,10 +959,10 @@ def stat_of(path):
     return [st.st_size, int(st.st_mtime)]
 
 
-def unchanged(pdir, state, spans_by, want, strength, timeline, sound_for):
+def unchanged(pdir, state, spans_by, wants, strength, timeline, sound_for):
     """2.1.0: True when the blurred copies are already made for exactly these stretches: same strength and settings,
     the same recordings (size and date), the same stretches, the same sound, the copies still there. EK-022: and
-    everything of you the video shows is blurred in them, the scenes he named are not."""
+    everything of you the video shows is blurred in them, the scenes he named are not. wants: wants_for()."""
     if not state.get('on') or abs(float(state.get('strength') or 0) - float(strength)) > 1e-9:
         return False
     files = state.get('files') or {}
@@ -693,8 +971,10 @@ def unchanged(pdir, state, spans_by, want, strength, timeline, sound_for):
     for src, spans in spans_by.items():
         f = files[src]
         m = next((x for x in timeline['media'].values() if x.get('path') == src), None)
-        if m is None or f.get('sig') != want or f.get('sound') != str(sound_for(m)):
+        if m is None or f.get('sig') != wants[src] or f.get('sound') != str(sound_for(m)):
             return False
+        if any(x[3] for x in f.get('by_today') or []) and matanyone.has_room():
+            return False                                # (the card was full then: the better model has room now)
         if f.get('src') != stat_of(src) or f.get('spans') != [list(s) for s in spans]:
             return False
         if f.get('copy') and not Path(f['copy']).exists():
@@ -720,18 +1000,17 @@ def blurred_in(f, fps):
 
 def made_before(work, want, sound):
     """The stretches already made in work/ (an interrupted run goes on where it stopped): kept when they were made
-    the same way (made-with.json), else deleted. -> the stretches found with no one in front of the camera."""
-    made = work / 'made-with.json'
-    old = load_json(made, {}) or {}
-    if old.get('sig') == want and old.get('sound') == str(sound):
-        skipped = [list(x) for x in old.get('skipped') or []]
-        looked = [list(x) for x in old.get('looked') or []]
-    else:
+    the same way (made-with.json), else deleted. -> made-with.json: 'skipped' (the stretches found with no one in front of the
+    camera), 'looked' (those looked at for that), 'by_today' ([first, after the last, why, can another run do better?]: parts
+    of the better model's copy that today's model made)."""
+    old = load_json(work / 'made-with.json', {}) or {}
+    if old.get('sig') != want or old.get('sound') != str(sound):
         for p in [*work.glob('p*.mov'), *work.glob('s*.mov')]:
             p.unlink()
-        skipped, looked = [], []
-    save_json(made, {'sig': want, 'sound': str(sound), 'skipped': skipped, 'looked': looked})
-    return skipped
+        old = {}
+    made = {'sig': want, 'sound': str(sound), **{k: [list(x) for x in old.get(k) or []] for k in ('skipped', 'looked', 'by_today')}}
+    save_json(work / 'made-with.json', made)
+    return made
 
 
 def make(pdir, strength=None, quiet=False):
@@ -750,14 +1029,14 @@ def make(pdir, strength=None, quiet=False):
     fps = rate(timeline['fps'])
     need, _ = copies_wanted(project, cfg)
     state = load_json(state_file(pdir), {}) or {}
-    want = sig(strength)
     files = {}
     spans_by = talking_spans(timeline)
+    wants = wants_for(pdir, timeline, spans_by, cfg, strength)
     total_fr = sum(fb - fa for spans in spans_by.values() for fa, fb in spans)
     named, lost = named_scenes(pdir, timeline)
     for x in lost:
         print(f'   ! blur_keep_sharp: "{x}" is not in this edit (a line like L12-L18, or times of the recording like 2:10-2:25)')
-    if unchanged(pdir, state, spans_by, want, strength, timeline, lambda m: sound_of(pdir, m)):
+    if unchanged(pdir, state, spans_by, wants, strength, timeline, lambda m: sound_of(pdir, m)):
         if project.get('background_blur') is not True:  # (turned off since: on again, nothing to make)
             update_project(pdir, {'background_blur': True})
         if not quiet:
@@ -768,9 +1047,12 @@ def make(pdir, strength=None, quiet=False):
         print(f'-> background blur: {len(spans_by)} recording(s), {fmt_ts(total_fr / float(fps))} of your talking clips '
               f'(strength {strength:.2f})', flush=True)
     enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)   # (it asks ffmpeg: after the check)
-    sess = session()
+    who = Finders(cfg, project, quiet)
+    if any(w['model'] != MODEL for w in wants.values()):
+        who.better()                                    # (now: whether it can run decides what is made again below)
     if not quiet:
-        print('   the model runs on the ' + ('graphics card' if getattr(sess, 'on_gpu', False) else 'processor'), flush=True)
+        print('   the model runs on the ' + ('graphics card' if who.on_gpu else 'processor')
+              + (': the better one (settings "background_blur_model")' if who.model else ''), flush=True)
     sigma = strength_sigma(strength)
     t_start = time.time()
     faces = faces_seen(pdir)
@@ -784,8 +1066,17 @@ def make(pdir, strength=None, quiet=False):
         sound = sound_of(pdir, m)
         work = work_dir(pdir, src)
         work.mkdir(parents=True, exist_ok=True)
-        skipped = made_before(work, want, sound)
-        looked = [list(x) for x in (load_json(work / 'made-with.json', {}) or {}).get('looked') or []]
+        why = model_for(m, cfg, project)[1]
+        if why and not quiet:
+            print(f'   {Path(src).name}: today\'s model does it, not the better one: {why}', flush=True)
+        made = made_before(work, wants[src], sound)
+        skipped = made['skipped']
+        if who.model and any(x[3] for x in made['by_today']):      # made by today's when the card was full: now by the better one
+            for x in made['by_today']:
+                if x[3]:
+                    part_file(work, x[0], x[1], 'blur').unlink(missing_ok=True)
+            made['by_today'] = [x for x in made['by_today'] if not x[3]]
+            save_json(work / 'made-with.json', made)
         have = parts_made(work)
         seen_at = faces.get(Path(src).name)
 
@@ -796,9 +1087,9 @@ def make(pdir, strength=None, quiet=False):
         tiles = plan()
         while True:
             new = [x for _, parts in tiles for x in parts or [] if x[2] == 'blur' and x[:2] not in have['blur']
-                   and without([x[:2]], looked)]
+                   and without([x[:2]], made['looked'])]
             for a, b, _ in new:
-                for t0, t1 in away(sess, src, a / float(fps), b / float(fps), W, H, seen_at, visible_only(cfg)):
+                for t0, t1 in away(who.sess, src, a / float(fps), b / float(fps), W, H, seen_at, visible_only(cfg)):
                     g = [max(a, int(round(t0 * float(fps)))), min(b, int(round(t1 * float(fps))))]
                     if g != [a, b]:
                         g = common_to(to_the_cuts(timeline, src, [g]), [[a, b]])[0]
@@ -806,15 +1097,15 @@ def make(pdir, strength=None, quiet=False):
                     if not quiet:
                         print(f'   {fmt_ts(g[0] / float(fps))}-{fmt_ts(g[1] / float(fps))}: no one in front of the camera: '
                               'left as it is', flush=True)
-                looked = join(looked + [[a, b]])
-                save_json(work / 'made-with.json', {'sig': want, 'sound': str(sound), 'skipped': skipped, 'looked': looked})
+                made['looked'] = join(made['looked'] + [[a, b]])
+                save_json(work / 'made-with.json', made)
             if not new:
                 break
             tiles = plan()
-        jobs.append((src, spans, sound, work, skipped, have, tiles, (W0, H0), (W, H)))
+        jobs.append((src, spans, sound, work, made, have, tiles, (W0, H0), (W, H)))
 
     # how much there is, and the time (a part only packed counts for less)
-    light = SHARP_SPEED / SPEED[bool(getattr(sess, 'on_gpu', False))]
+    light = SHARP_SPEED / SPEED[who.on_gpu]
     every = [(x, x[:2] in j[5][x[2]]) for j in jobs for _, parts in j[6] for x in parts or []]
     size = {k: sum(x[1] - x[0] for x, _ in every if x[2] == k) for k in ('blur', 'sharp')}
     left = {k: sum(x[1] - x[0] for x, made in every if x[2] == k and not made) for k in ('blur', 'sharp')}
@@ -827,8 +1118,9 @@ def make(pdir, strength=None, quiet=False):
         out_fr = total_fr - size['blur'] - size['sharp']
         print(f"   blurred: {fmt_ts(size['blur'] / float(fps))} where you are seen; as recorded: "
               f"{fmt_ts((size['sharp'] + out_fr) / float(fps))} (under full-screen clips, without you, or a scene you named)\n"
-              f"   to make now: about {about(seconds_for(left, speed, getattr(sess, 'on_gpu', False)))}", flush=True)
+              f"   to make now: about {about(seconds_for(left, speed, who.on_gpu))}", flush=True)
     done_fr, said, t_run, before = [0.0], [0], time.time(), [0.0]
+    aside, plates = [0.0], [left['plates']]             # (seconds spent on the walls, and how many are still to learn)
 
     def progress(nf, made=True):
         done_fr[0] += nf
@@ -839,17 +1131,26 @@ def make(pdir, strength=None, quiet=False):
             return
         said[0] = pct
         el = time.time() - t_run
-        rest = el / (done_fr[0] - before[0]) * max(0, to_make - (done_fr[0] - before[0]))
+        rest = (el - aside[0]) / (done_fr[0] - before[0]) * max(0, to_make - (done_fr[0] - before[0])) + plates[0] * PLATE_S
         print(f'   {pct} % ({fmt_ts(el)} so far, about {fmt_ts(rest)} left)', flush=True)
 
-    for src, spans, sound, work, skipped, have, tiles, src_size, (W, H) in jobs:
+    for src, spans, sound, work, made, have, tiles, src_size, (W, H) in jobs:
         kept = [(span, parts) for span, parts in tiles if parts]
         if not quiet:
             print(f'-> {Path(src).name}: {len(spans)} stretch(es)'
                   + (f', {len(spans) - len(kept)} with nothing to blur (not copied)' if len(kept) < len(spans) else ''), flush=True)
-        plate = None
+        plate = finder = None
+        card = on_card(src, *src_size, enc)
+        better = wants[src]['model'] != MODEL
         if any(x[2] == 'blur' and x[:2] not in have['blur'] for _, parts in kept for x in parts):
-            plate = plate_for(pdir, sess, src, [[fa / float(fps), fb / float(fps)] for fa, fb in spans], W, H, quiet)
+            seconds, seen, t_aside = [[fa / float(fps), fb / float(fps)] for fa, fb in spans], [], time.time()
+            plates[0] -= not (pdir / 'blur' / f'plate-{Path(src).stem}.npz').exists()
+            plate = plate_for(pdir, who.sess, src, seconds, W, H, quiet, seen)
+            finder = who.start(pdir, media_of(timeline, src), src, seconds, W, H, plate, seen) if better else None
+            del seen
+            if finder is not None:
+                compare(pdir, who, finder, timeline, src, plate, quiet)
+            aside[0] += time.time() - t_aside
         for _, parts in kept:
             for fa, fb, kind in parts:
                 part = part_file(work, fa, fb, kind)
@@ -858,9 +1159,14 @@ def make(pdir, strength=None, quiet=False):
                     continue
                 tmp = part.with_name(part.stem + '.tmp.mov')
                 if kind == 'blur':
-                    blur_stretch(sess, src, sound, fa / float(fps), fb - fa, fps, tmp, src_size, enc, sigma, plate, progress)
+                    at = done_fr[0]
+                    why = who.stretch(finder, src, sound, fa / float(fps), fb - fa, fps, tmp, src_size, enc, sigma, plate, progress)
+                    done_fr[0] = at + fb - fa           # (a stretch begun by one model and made by the other counts once)
+                    if better and why:
+                        made['by_today'].append([fa, fb, *why])
+                        save_json(work / 'made-with.json', made)
                 else:
-                    sharp_stretch(src, sound, fa / float(fps), fb - fa, fps, tmp, enc)
+                    sharp_stretch(src, sound, fa / float(fps), fb - fa, fps, tmp, enc, card)
                     progress((fb - fa) * light)
                 tmp.replace(part)
         dst = copy_file(pdir, src)
@@ -884,16 +1190,24 @@ def make(pdir, strength=None, quiet=False):
         for (fa, fb), _ in kept:                        # one row a stretch, whatever it is made of: a clip stays in one piece
             cmap.append([round(fa / float(fps), 6), round(fb / float(fps), 6), round(at / float(fps), 6)])
             at += fb - fa
-        files[src] = {'copy': str(dst) if kept else None, 'map': cmap, 'skipped': skipped, 'sig': want,
+        now = [x[:2] for _, parts in kept for x in parts if x[2] == 'blur']
+        files[src] = {'copy': str(dst) if kept else None, 'map': cmap, 'skipped': made['skipped'], 'sig': wants[src],
+                      'by_today': [x for x in made['by_today'] if x[:2] in now],
                       'sound': str(sound), 'made': time.strftime('%Y-%m-%d %H:%M'), 'src': stat_of(src),
                       'spans': [list(s) for s in spans], 'named': named.get(src) or [],
                       'sharp': [x[:2] for _, parts in kept for x in parts if x[2] == 'sharp']}
         if not quiet and kept:
             print(f'   {dst.name}: {fmt_size(dst.stat().st_size)}', flush=True)
+        short = [x for x in files[src]['by_today'] if x[3]]
+        if short:
+            print(f"   ! {len(short)} part(s), {fmt_ts(sum(x[1] - x[0] for x in short) / float(fps))}, by today's model, not the better one "
+                  f'({short[0][2]}). For the better one: close DaVinci Resolve and run `blur {pdir.name}` again (only those parts)',
+                  flush=True)
     took = time.time() - t_start
     told = state.get('offer') or {}                     # (the minutes he was told, when this run was all of it)
     offered = told.get('seconds') if (told.get('left') or {}).get('blur') == left['blur'] else None
     state = {'on': True, 'strength': strength, 'files': files, 'room': state.get('room'), 'offer': state.get('offer'),
+             'checked': (load_json(state_file(pdir), {}) or {}).get('checked') or {},
              'took': {'seconds': round(took, 1), 'frames': left['blur'], 'packed': left['sharp'], 'parts': left['parts']}}
     save_json(state_file(pdir), state)
     update_project(pdir, {'background_blur': True})     # 2.1.0: fresh, so what changed meanwhile (the name) stays
@@ -1115,14 +1429,14 @@ def turn_off(pdir):
 
 # ---------------------------------------------------------------- his yes or no (EK-022)
 
-def hard_moment(pdir, sess, timeline):
-    """The moment of the edit whose edges are hardest to cut out (hair against the room, a raised hand, a movement): of
-    OFFER_LOOKS moments spread over what the video shows of him, and his gestures, the one where the model is least sure
-    along his outline. -> (the recording, frame, his outline there) or None when he is nowhere."""
+def hard_moments(pdir, sess, timeline, only=None):
+    """The moments of the edit whose edges are hardest to cut out (hair against the room, a raised hand, a movement): of
+    OFFER_LOOKS moments spread over what the video shows of him, and his gestures, those where today's model is least sure along
+    his outline first. -> [(how unsure, the recording, frame, his outline there 0-255)]. only: of this recording."""
     fps = float(rate(timeline['fps']))
     named, _ = named_scenes(pdir, timeline)
     see = [(path, a, b) for path, (must, _) in seen_spans(timeline, leave=named, cfg={'background_blur_visible_only': True}).items()
-           for a, b in must]
+           for a, b in must if only in (None, path)]
     total = sum(b - a for _, a, b in see)
     looks = []
     for k in range(OFFER_LOOKS if total else 0):
@@ -1148,16 +1462,8 @@ def hard_moment(pdir, sess, timeline):
         extra = looks[OFFER_LOOKS:]
         looks = looks[:OFFER_LOOKS] + extra[::max(1, len(extra) // OFFER_LOOKS)][:OFFER_LOOKS]
 
-    def grab(x):
-        path, f = x
-        m = media[Path(path).name]
-        W, H = work_size(int(m.get('width') or timeline['width']), int(m.get('height') or timeline['height']))
-        proc = reader(path, max(0.0, (f - 5) / fps), 6, W, H, rate(timeline['fps']))
-        got = list(frames_of(proc, W, H))
-        proc.wait()
-        return got
-    best = None
-    for (path, f), got in zip(looks, hw.together(grab, looks, min(3, hw.at_once()))):
+    out = []
+    for (path, f), got in zip(looks, hw.together(lambda x: up_to(media[Path(x[0]).name], x[1], timeline), looks, min(3, hw.at_once()))):
         mt, alpha = outline(sess), None
         for j, rgb in enumerate(got):
             for _ in range(WARM - 1 if j == 0 else 0):
@@ -1165,10 +1471,97 @@ def hard_moment(pdir, sess, timeline):
             alpha = mt(rgb)
         if alpha is None or not has_person(alpha):
             continue
-        unsure = float(((alpha > 0.05) & (alpha < 0.95)).mean())
-        if best is None or unsure > best[0]:
-            best = (unsure, path, f, alpha)
-    return best[1:] if best else None
+        a = as8(alpha)
+        out.append((float(((a > 12) & (a < 242)).mean()), path, f, a))
+    return sorted(out, key=lambda x: -x[0])
+
+
+def hard_moment(pdir, sess, timeline):
+    """The hardest one: (the recording, frame, his outline there) or None when he is nowhere."""
+    return next((x[1:] for x in hard_moments(pdir, sess, timeline)), None)
+
+
+def up_to(m, f, timeline, n=6):
+    """The n pictures of a recording that end with frame f (a model needs a few to settle)."""
+    fps = rate(timeline['fps'])
+    W, H = work_size(int(m.get('width') or timeline['width']), int(m.get('height') or timeline['height']))
+    proc = reader(m['path'], max(0.0, (f - n + 1) / float(fps)), n, W, H, fps)
+    got = list(frames_of(proc, W, H))
+    proc.wait()
+    return got
+
+
+def differ(today, better, rgb, plate):
+    """Where the two models disagree about you, and it matters: [(how many pixels, 'left out' | 'room kept', x, y)], at the
+    work size. 'left out': today's model is sure it is you, it is not the learned wall, and the better one leaves it out (it
+    would be blurred). 'room kept': the better one is sure it is you, and it is the learned wall."""
+    import cv2
+    H, W = today.shape
+    a, b = shape8(today, rgb, plate), shape8(better, rgb, plate)
+    wall = np.zeros((H, W), np.uint8)
+    if plate is not None:
+        half = cv2.resize(better, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+        wall = cv2.resize(wall_match(plate_small(rgb), half, plate), (W, H), interpolation=cv2.INTER_LINEAR)
+    out = []
+    for what, spots in (('left out', (today > 230) & (a > 200) & (b < 50) & (wall < 128)), ('room kept', (better > 230) & (a < 50) & (wall > 230))):
+        n, _, st, mid = cv2.connectedComponentsWithStats(cv2.morphologyEx(spots.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+        out += [(int(st[k, cv2.CC_STAT_AREA]), what, int(mid[k][0]), int(mid[k][1])) for k in range(1, n)
+                if st[k, cv2.CC_STAT_AREA] >= CHECK_SPOT * W * H]
+    return sorted(out, reverse=True)
+
+
+def compare(pdir, who, finder, timeline, src, plate, quiet=False, moments=None):
+    """Spec step 9: before the long run both models look at the CHECK_MOMENTS hardest moments of a recording, once. Where they
+    differ in something that matters: close-ups in blur/CHECK-<name>.jpg (the recording | today's model | the better one) and one
+    line. It never stops anything. moments: hard_moments(), when they were just looked for (enough of this recording's: used)."""
+    import cv2
+    state = load_json(state_file(pdir), {}) or {}
+    if (state.get('checked') or {}).get(src) == stat_of(src):
+        return
+    m, fps = media_of(timeline, src), rate(timeline['fps'])
+    moments = [x for x in moments or [] if x[1] == src]
+    if len(moments) < CHECK_MOMENTS:
+        moments = hard_moments(pdir, who.sess, timeline, src) or moments
+    moments = moments[:CHECK_MOMENTS]
+    rows, sigma = [], strength_sigma(settings().get('background_blur_strength', STRENGTH))
+    try:
+        for (_, _, f, today), got in zip(moments, hw.together(lambda x: up_to(m, x[2], timeline), moments, min(3, hw.at_once()))):
+            if not got:
+                continue
+            finder.rewind()
+            for rgb in got:
+                better = finder(rgb)
+            spots = differ(today, better, rgb, plate)
+            if spots:
+                rows.append((spots[0], f, rgb, [shape8(x, rgb, plate) for x in (today, better)]))
+    except Stopped as e:
+        who.card_stopped(e)
+        return
+    pic = Path(pdir) / 'blur' / f'CHECK-{Path(src).stem}.jpg'
+    pic.unlink(missing_ok=True)
+    state = load_json(state_file(pdir), {}) or {}
+    state['checked'] = {**(state.get('checked') or {}), src: stat_of(src)}
+    save_json(state_file(pdir), state)
+    if not moments or not rows:
+        if moments and not quiet:
+            print(f'   both outline models agree about you at the {len(moments)} hardest moments of {Path(src).name}', flush=True)
+        return
+    out = []
+    for (_, what, x, y), f, rgb, shapes in sorted(rows, key=lambda r: -r[0][0])[:4]:
+        H, W = rgb.shape[:2]
+        w, h = W // 4, H // 3
+        x0, y0 = min(max(0, x - w // 2), W - w), min(max(0, y - h // 2), H - h)
+        row = [rgb]
+        for a in shapes:
+            k = (a.astype(np.float32) / 255)[..., None]
+            row.append((rgb * k + background(rgb, a, sigma) * (1 - k)).astype(np.uint8))
+        out.append(np.hstack([p[y0:y0 + h, x0:x0 + w] for p in row]))
+    pic.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(pic), cv2.cvtColor(np.vstack(out), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    times = ', '.join(f"{fmt_ts(r[1] / float(fps))} ({r[0][1]})" for r in rows[:4])
+    print(f'   ! the two outline models differ at {len(rows)} of the {len(moments)} hardest moments of {Path(src).name}: {times}\n     look at '
+          f"{pic} (the recording | today's model | the better one). A part of you blurred in the last column: "
+          f"`blur {Path(pdir).name} --model today`, else nothing to do", flush=True)
 
 
 def one_frame(src, f, fps, W, H):
@@ -1184,7 +1577,8 @@ def edge_box(alpha, W, H):
     """Where to look closest: the box (x, y, w, h, on a W x H picture, a quarter of it wide) with the most unsure edge."""
     import cv2
     h, w = alpha.shape
-    soft = ((alpha > 0.05) & (alpha < 0.95)).astype(np.float32)
+    a = as8(alpha)
+    soft = ((a > 12) & (a < 242)).astype(np.float32)
     bw, bh = w // 4, h // 3
     near = cv2.boxFilter(soft, -1, (bw, bh), normalize=False, borderType=cv2.BORDER_CONSTANT)
     inner = near[bh // 2:h - bh // 2, bw // 2:w - bw // 2]
@@ -1219,7 +1613,8 @@ def offer(pdir, strength=None):
     named, lost = named_scenes(pdir, timeline)
     for x in lost:
         print(f'   ! blur_keep_sharp: "{x}" is not in this edit')
-    sess = session()
+    who = Finders(cfg, load_json(pdir / 'project.json', {}))
+    sess = who.sess
     state = load_json(state_file(pdir), {}) or {}
     room = state.get('room') or room_check(pdir, timeline, sess)
     if room is None:
@@ -1229,11 +1624,11 @@ def offer(pdir, strength=None):
         print(f"-> the room behind him is plain ({room['detail']:.1%} of it edges; busy from {ROOM_BUSY:.1%}): no blur needed, "
               f'nothing to ask (he wants it anyway: python run.py blur {name})')
         return {'ask': False}
-    hard = hard_moment(pdir, sess, timeline)
-    if hard is None:
+    hard = hard_moments(pdir, sess, timeline)
+    if not hard:
         print('-> he is nowhere to be seen in this edit (full-screen clips over all of it): nothing to blur, nothing to ask')
         return {'ask': False}
-    src, f, alpha = hard
+    _, src, f, alpha = hard[0]
     fps = rate(timeline['fps'])
     m = next(x for x in timeline['media'].values() if x.get('path') == src)
     SW, SH = int(m.get('width') or timeline['width']), int(m.get('height') or timeline['height'])
@@ -1242,7 +1637,15 @@ def offer(pdir, strength=None):
     out = pdir / 'blur'
     out.mkdir(parents=True, exist_ok=True)
     spans = [[a / float(fps), b / float(fps)] for a, b in talking_spans(timeline)[src]]
-    plate = plate_for(pdir, sess, src, spans, W, H, quiet=True)
+    seen = []
+    plate = plate_for(pdir, sess, src, spans, W, H, True, seen)
+    why = model_for(m, cfg, who.project)[1]
+    if why:
+        print(f"   today's outline model does it, not the better one: {why}")
+    finder = who.start(pdir, m, src, spans, W, H, plate, seen)
+    del seen
+    if finder is not None:
+        compare(pdir, who, finder, timeline, src, plate, moments=hard)
     need, _ = copies_wanted(load_json(pdir / 'project.json', {}) or {}, cfg)
     enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)
     last = int(float(m.get('duration') or 1e9) * float(fps)) - 2
@@ -1252,8 +1655,8 @@ def offer(pdir, strength=None):
     ticks = [time.time()]
     try:
         # really made, as the copy would be: what he sees is what he gets, and the speed is this computer's now
-        blur_stretch(sess, src, sound_of(pdir, m), a / float(fps), n, fps, tmp, (SW, SH), enc, strength_sigma(strength), plate,
-                     lambda k: ticks.append(time.time()))
+        who.stretch(finder, src, sound_of(pdir, m), a / float(fps), n, fps, tmp, (SW, SH), enc, strength_sigma(strength), plate,
+                    lambda k: ticks.append(time.time()))
         took, size = time.time() - ticks[0], tmp.stat().st_size
         before, after = one_frame(src, f, fps, SW, SH), one_frame(tmp, f - a, fps, SW, SH)
     finally:
@@ -1262,8 +1665,8 @@ def offer(pdir, strength=None):
         die('the pictures could not be read back from the recording')
     # the frames' own speed: from the first 60 made to the last (the start is counted per part)
     speed = (ticks[-1] - ticks[1]) / (60 * (len(ticks) - 2)) if len(ticks) > 2 else max(0.0, took - PART_S) / n
-    left = work_left(pdir, timeline, cfg)
-    sec = seconds_for(left, speed, getattr(sess, 'on_gpu', False))
+    left = work_left(pdir, timeline, cfg, strength)
+    sec = seconds_for(left, speed, who.on_gpu)
     small = (min(1920, SW), int(round(min(1920, SW) * SH / SW / 2)) * 2)
 
     def save(pic, to):
@@ -1335,7 +1738,7 @@ def test(pdir, strength=None, n=4):
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob('test-*.jpg'):
         old.unlink()
-    sess = session()
+    who = Finders(cfg, load_json(pdir / 'project.json', {}))
     sigma = strength_sigma(strength)
     plates = {}
     for k, (_, it, m) in enumerate(pick, 1):
@@ -1343,20 +1746,22 @@ def test(pdir, strength=None, n=4):
         W, H = work_size(SW, SH)
         if m['path'] not in plates:
             spans = [[fa / float(fps), fb / float(fps)] for fa, fb in talking_spans(timeline).get(m['path'], [])]
-            plates[m['path']] = plate_for(pdir, sess, m['path'], spans, W, H, quiet=True)
+            plate = plate_for(pdir, who.sess, m['path'], spans, W, H, quiet=True)
+            plates[m['path']] = plate, who.start(pdir, m, m['path'], spans, W, H, plate)
+        plate, finder = plates[m['path']]
         t = (it['src_in'] + it['src_out']) / 2
-        mt = outline(sess)
+        mt = outline(who.sess) if finder is None else finder.rewind()
         proc = reader(m['path'], t - 30 / float(fps), 30, W, H)
         rgb = alpha = None
         for j, rgb in enumerate(frames_of(proc, W, H)):
             if j == 0:
-                for _ in range(WARM - 1):
+                for _ in range(getattr(mt, 'warm', WARM) - 1):
                     mt(rgb)
             alpha = mt(rgb)
         proc.wait()
         if alpha is None:
             continue
-        a = shape(alpha, rgb, plates[m['path']])
+        a = shape(alpha, rgb, plate)
         bg = background(rgb, a, sigma)
         big = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t - 1 / float(fps):.6f}', '-i', m['path'], '-frames:v', '1',
                               '-vf', 'scale=in_color_matrix=bt709,format=rgb24', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
@@ -1395,6 +1800,8 @@ def main():
                                                                         'or times of the recording); "none" clears them')
     ap.add_argument('--test', action='store_true', help='stills of a few moments, before and after; nothing else')
     ap.add_argument('--check', action='store_true', help='is the room behind you busy or plain? a few seconds; makes nothing')
+    ap.add_argument('--model', choices=('today', 'better'), default=None, help='this video by today\'s outline model, or by the better '
+                    'one when its files are here (docs/usage.md); kept, makes nothing now')
     ap.add_argument('--strength', type=float, default=None, help='0 (light) - 1 (strong); default settings '
                                                                   '"background_blur_strength" (0.5)')
     a = ap.parse_args()
@@ -1403,6 +1810,11 @@ def main():
         keep_sharp(pdir, a.keep_sharp)
         if not a.yes and not a.off:                     # (with --yes, his answer is kept too)
             return
+    if a.model:
+        update_project(pdir, {'background_blur_model': matanyone.NAME if a.model == 'better' else 'rvm'})
+        print(f"-> kept: {'the better' if a.model == 'better' else 'today' + chr(39) + 's'} outline model for this video; python run.py blur {pdir.name} "
+              'makes the copies with it (all of them again if they were made with the other one)')
+        return
     if a.off:
         turn_off(pdir)
         print(f'-> the background blur is off: the next export points at your original picture '

@@ -431,10 +431,12 @@ class SeventhLook(unittest.TestCase):
         frame[120:, 180:300] = (200, 30, 40)                                    # you: a red shirt from the bottom edge
         alpha = np.zeros((H, W), np.float32)
         alpha[120:, 180:300] = 1.0
-        alpha[100:160, 150:180] = 1.0                                           # the model's mistake: the wall beside you
+        alpha[100:160, 150:180] = 0.55                                          # the model is not sure: the wall beside you
+        frame[200:240, 220:260] = wall[200:240, 220:260]                        # EK-022: you, exactly the colour of the wall there
         plate = {'ref': bgblur.plate_small(wall), 'ok': np.ones((H // 2, W // 2), bool)}
         a = bgblur.shape(alpha, frame, plate)
-        self.assertGreater(a[200, 240], 0.99)                                   # you: kept
+        self.assertGreater(a[180, 240], 0.99)                                   # you: kept
+        self.assertGreater(a[205:235, 225:255].min(), 0.99)                     # ... whatever your colour, where the model is sure
         self.assertGreater(a[150, 181], 0.5)                                    # your edge: kept (grown, not cut)
         self.assertLess(a[130, 160], 0.1)                                       # the ornament: cut away
         self.assertGreater(bgblur.shape(alpha)[130, 160], 0.9)                  # (without the plate it stayed)
@@ -564,15 +566,15 @@ class SeventhLook(unittest.TestCase):
             want = bgblur.sig(0.5)
             for name in ('p0-100.mov', 'p200-300.mov'):
                 (work / name).write_bytes(b'x')
-            self.assertEqual(bgblur.made_before(work, want, 'voice.wav'), [])     # no record: made another way
+            self.assertEqual(bgblur.made_before(work, want, 'voice.wav')['skipped'], [])     # no record: made another way
             self.assertEqual(list(work.glob('p*.mov')), [])
             (work / 'p0-100.mov').write_bytes(b'x')
             js = json.loads((work / 'made-with.json').read_text(encoding='utf-8'))
             js['skipped'] = [[400, 500, 'no one in front of the camera']]
             (work / 'made-with.json').write_text(json.dumps(js), encoding='utf-8')
-            self.assertEqual(bgblur.made_before(work, want, 'voice.wav'), [[400, 500, 'no one in front of the camera']])
+            self.assertEqual(bgblur.made_before(work, want, 'voice.wav')['skipped'], [[400, 500, 'no one in front of the camera']])
             self.assertTrue((work / 'p0-100.mov').exists())                       # kept
-            self.assertEqual(bgblur.made_before(work, bgblur.sig(0.8), 'voice.wav'), [])
+            self.assertEqual(bgblur.made_before(work, bgblur.sig(0.8), 'voice.wav')['skipped'], [])
             self.assertFalse((work / 'p0-100.mov').exists())                      # another strength: made again
 
 
