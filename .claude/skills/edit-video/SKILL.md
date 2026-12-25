@@ -75,8 +75,10 @@ in `references/deciding-takes.md`.
 ask for them once in a podcast, they are used on the storyboard). It lines both up by their sound and says how sure it is: pass that on in
 one line. **`!! I could not line up`:** never guess and never go on; ask him for one moment that is in both ("the clap: when in the camera, when
 on the screen?"), then `pair <project> --same "0:42=0:12"`. Then takes, cut.json and `cut` as with any video: the words are the first
-recording's, and both are cut together. `cut` chooses the views and prints nothing you must answer; `python run.py views <project>` lists
-them. **Read its E list** (what was found private on his screen: blurred by itself) and tell him in one line; "leave E2 visible" →
+recording's, and both are cut together. `cut` chooses the views; `python run.py views <project>` lists them. **A podcast, and it prints
+`! who talks: ... Who talks at 2:15?`:** look at the picture it names (both people while that one voice talks: whose mouth and hands move?)
+and at the words (who asks, who answers, who is called by name), then `views <project> --talks "2:15=Ram"`. Ask him only when you can't tell.
+**Read its E list** (what was found private on his screen: blurred by itself) and tell him in one line; "leave E2 visible" →
 `views <project> --leave E2`. "Show my face at 1:20" → `views <project> --show "1:20-1:26=me"`.
 
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.

@@ -6,6 +6,8 @@
              --corner "top left"     you always in this corner of the screen ("auto": the freest one)
              --size 0.35             how large you are there (a share of the picture's height)
              --leave E2              E2 stays readable       --hide "1:20-1:30=0.6,0.1,0.3,0.1"   blur a place yourself
+             --talks "0:12=Ram"      who talks at one moment of the edit (a podcast: when EditKaro can't tell whose voice is whose, or has
+                                     the two the wrong way round)
              --auto                  forget everything you said here
 
 A tutorial (your camera and your screen): your screen, with you small in a free corner, while something happens there or you point
@@ -40,6 +42,7 @@ CORNER_MOVE = 5.0               # changing the corner costs this much: only when
 CORNER_PARTS_S = 8.0
 CLOSER_LEAST_S = 3.5
 CLOSER = (1.25, 1.6)            # the screen closer, at least and at most
+WRITTEN = 12                    # a block this full of edges (0 to 100) has letters in it
 STEP_S = 0.5
 FACE_MARKS = {'setup': 'a joke', 'punchline': 'a joke', 'sarcasm': 'a cheeky aside', 'sincere': 'you mean it', 'cta': 'you ask them something',
               'shows': 'you show something to the camera', 'intro': 'you introduce someone'}
@@ -341,7 +344,8 @@ def closer(c, scr, base, fps, face, whole=()):
             if c['f1'] - b <= 0.8 * fps:
                 b = c['f1']
             if b - a >= CLOSER_LEAST_S * fps and cur['n'] >= 3:
-                got = _frame_for(cur['box'], face)
+                ink = [scr.written(x, y) for x, y, _ in spans(base, a, b, fps)]
+                got = _frame_for(cur['box'], face, np.max(ink, axis=0) if ink else None)
                 if got:
                     out.append({'f0': a, 'f1': b, 'x': got[0], 'y': got[1], 'w': got[2]})
         cur = None
@@ -376,31 +380,43 @@ def _around(boxes):
     return min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
 
 
-def _frame_for(box, face):
-    """(middle x, middle y, width) of the closer picture for what happens in a box, kept clear of you in the corner; or None."""
-    x0, y0, x1, y1 = box
-    w = min(1 / CLOSER[0], max(1 / CLOSER[1], 1.5 * max(x1 - x0, y1 - y0)))
-    cx = min(max((x0 + x1) / 2, w / 2), 1 - w / 2)
-    cy = min(max((y0 + y1) / 2, w / 2), 1 - w / 2)
+def _cuts(ink, cx, cy, w):
+    """How many of the closer picture's four sides cut through something written (0 to 4)."""
+    rows, cols = ink.shape
+    x0, y0, x1, y1 = cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2
+    r = slice(int(y0 * rows), max(int(y0 * rows) + 1, int(np.ceil(y1 * rows - 1e-6))))
+    c = slice(int(x0 * cols), max(int(x0 * cols) + 1, int(np.ceil(x1 * cols - 1e-6))))
+    n = 0.0
+    for at, size, line in ((x0, cols, lambda k: ink[r, k]), (x1, cols, lambda k: ink[r, k]), (y0, rows, lambda k: ink[k, c]), (y1, rows, lambda k: ink[k, c])):
+        if 0.004 < at < 0.996:
+            n += min(1.0, float((line(min(size - 1, int(at * size))) > WRITTEN).sum()) / 2)
+    return n
 
-    def hidden(cx, cy):
+
+def _frame_for(box, face, ink=None):
+    """(middle x, middle y, width) of the closer picture for what happens in a box: clear of you in the corner, and if it can be with no word
+    cut at its sides (ink: `Screen.written`); or None."""
+    x0, y0, x1, y1 = box
+    least = min(1 / CLOSER[0], max(1 / CLOSER[1], 1.5 * max(x1 - x0, y1 - y0)))
+
+    def hidden(cx, cy, w):
         if not face:
             return 0.0
         t = ((x0 - cx) / w + 0.5, (y0 - cy) / w + 0.5, (x1 - cx) / w + 0.5, (y1 - cy) / w + 0.5)
         ix, iy = min(t[2], face[2]) - max(t[0], face[0]), min(t[3], face[3]) - max(t[1], face[1])
         return max(0.0, ix) * max(0.0, iy) / max(1e-6, (t[2] - t[0]) * (t[3] - t[1]))
-    if hidden(cx, cy) > 0.05:                           # the picture moves towards your corner, so the work moves away from it
-        best = None
-        for gx in np.linspace(w / 2, 1 - w / 2, 9):
-            for gy in np.linspace(w / 2, 1 - w / 2, 9):
-                inside = x0 >= gx - w / 2 - 0.01 and x1 <= gx + w / 2 + 0.01 and y0 >= gy - w / 2 - 0.01 and y1 <= gy + w / 2 + 0.01
-                if inside and hidden(gx, gy) <= 0.05:
-                    d = abs(gx - cx) + abs(gy - cy)
-                    best = min(best, (d, float(gx), float(gy))) if best else (d, float(gx), float(gy))
-        if not best:
-            return None
-        cx, cy = best[1:]
-    return round(float(cx), 4), round(float(cy), 4), round(float(w), 4)
+    best = None
+    for w in np.linspace(least, 1 / CLOSER[0], 4) if least < 1 / CLOSER[0] - 0.01 else [least]:
+        cx = min(max((x0 + x1) / 2, w / 2), 1 - w / 2)
+        cy = min(max((y0 + y1) / 2, w / 2), 1 - w / 2)
+        for gx in [cx, *np.linspace(w / 2, 1 - w / 2, 17)]:
+            for gy in [cy, *np.linspace(w / 2, 1 - w / 2, 17)]:
+                if x0 < gx - w / 2 - 0.01 or x1 > gx + w / 2 + 0.01 or y0 < gy - w / 2 - 0.01 or y1 > gy + w / 2 + 0.01 or hidden(gx, gy, w) > 0.05:
+                    continue
+                cost = 0.5 * (abs(gx - cx) + abs(gy - cy)) / w + (w - least) + (0.2 * _cuts(ink, gx, gy, w) if ink is not None else 0.0)
+                if best is None or cost < best[0] - 1e-9:
+                    best = (cost, float(gx), float(gy), float(w))
+    return tuple(round(v, 4) for v in best[1:]) if best else None
 
 
 def path_keys(zs, c, fps):
@@ -474,6 +490,8 @@ def lay(pdir, project, timeline, quiet=True):
     auto = settings().get('auto_views', True) is not False
     rows = [{'f0': 0, 'f1': total, 'view': 'first', 'why': 'you choose the views yourself ("auto_views": false)' if not auto else ''}]
     scr = (screenlook.load(pdir) or (screenlook.run(pdir, tog['second'], quiet) if here else None)) if tutorial else None
+    if scr:                                             # a message that pops up is not what you do there
+        scr = scr.without([s for x in screenlook.items(pdir) if x['kind'] == 'message' for s in x['spots']])
     face1 = face_of(pdir, m1)
     boxes = {}
     if auto and tutorial and scr:
@@ -534,7 +552,7 @@ def _tracks(pdir, timeline, tog, rows, zs, keys, hide, boxes, face1, m1, m2, W, 
                 lo, hi = max(a, s0), min(b, s1)
                 if hi - lo <= 0.02:
                     continue
-                fa, fb = f + int(np.floor((lo - s0) * fps)), f + int(np.ceil((hi - s0) * fps))
+                fa, fb = f + int(np.floor((lo - s0) * fps)), min(int(timeline['frames']), f + int(np.ceil((hi - s0) * fps)))
                 if x['blurred']:
                     cuts |= {fa, fb}
                     places.append((fa, fb, a, b, box))
@@ -854,6 +872,7 @@ def main():
     ap.add_argument('--leave', action='append', metavar='E2')
     ap.add_argument('--blur', action='append', metavar='E2', help='blur it again after --leave')
     ap.add_argument('--hide', action='append', metavar='"1:20-1:30=x,y,w,h"')
+    ap.add_argument('--talks', metavar='"0:12=Ram"')
     ap.add_argument('--auto', action='store_true')
     a = ap.parse_args()
     pdir = project_dir(a.project)
@@ -878,6 +897,13 @@ def main():
         got['corner'] = None if a.corner.lower() == 'auto' else name
     if a.size:
         got['size'] = a.size
+    if a.talks:
+        from .edits import parse_time
+        when, sep, word = a.talks.rpartition('=')
+        who = view_named(word, timeline) if sep else None
+        if who not in ('first', 'second') or timeline['together']['kind'] != 'podcast':
+            die(f'--talks "{a.talks}": in a podcast, a moment of the edit and who talks there: "0:12={timeline["together"]["names"][0]}"')
+        got['talks'] = {'at': round(raw_at(timeline, int(parse_time(when.strip()) * float(rate(timeline['fps'])))), 3), 'who': 1 if who == 'first' else 2}
     known = {x['id'] for x in private(pdir, got)}
     for x in [*(a.leave or []), *(a.blur or [])]:
         if x.upper() not in known:
@@ -894,7 +920,7 @@ def main():
         fps = float(rate(timeline['fps']))
         for p, q, _ in spans(timeline['tracks']['O1'], int(s0 * fps), int(np.ceil(s1 * fps)), fps):
             got.setdefault('hide', []).append({'a': round(p, 3), 'b': round(q, 3), 'box': [x0, y0, min(1.0, x0 + w), min(1.0, y0 + h)]})
-    changed = any((a.auto, a.beat, a.show, a.corner, a.size, a.leave, a.blur, a.hide))
+    changed = any((a.auto, a.beat, a.show, a.corner, a.size, a.leave, a.blur, a.hide, a.talks))
     if changed:
         keep(pdir, got)
     alongside.lay(pdir, load_json(pdir / 'project.json'), timeline, quiet=False)

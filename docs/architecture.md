@@ -71,8 +71,8 @@ piece). `common.own_where` says times in the whole stream.
 EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
 "sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
 whose sound the video plays when it isn't its own (`alongside/together.wav`). `alongside/`: `screen.npz` (what moves on the screen, 5 times a second in
-48 x 27 blocks), `private.json` (what nobody should read: the kind, the first letters, where and when), `talk.npz` (a podcast: mouths, looks and
-voices 10 times a second), `faces.json`, `closer/` (stretches that go closer or are blurred). `views.json`: what he said about the views, by the
+48 x 27 blocks), `private.json` (what nobody should read: the kind, the first letters, where and when), `talk.npz` (a podcast: how both move and
+look 15 times a second, voice prints twice a second), `who.jpg` (both faces while one voice talks, when it has to be asked whose it is), `faces.json`, `closer/` (stretches that go closer or are blurred). `views.json`: what he said about the views, by the
 moments of the first recording.
 
 ### transcript/words.json
@@ -209,7 +209,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
 | `alongside.py` | (EK-029) two recordings lined up by their sound (sound prints over the whole length, a line through them, then sample by sample at three places), refused when not sure; whose sound; the second one's tracks; `pair` | new |
 | `twoviews.py` | (EK-029) which of the two is seen and why: a tutorial's views, the corner, closer, what he said (`views.json`); the storyboard's, the critic's and the helpers' words for them; `views` | new |
-| `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else the mouths, which teach the two voices), "haan" ignored, both, the listener's look | the mouth from `speakers.face_activity` |
+| `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else voice prints say when, and who moves along with each voice says whose it is; not clear: one question), "haan" ignored, both, the listener's look | new |
 | `screenlook.py` | (EK-029) what happens on a screen recording and where, and what nobody should read (the proof cards' text reader) | new |
 | `sidebyside.py` | (EK-029) two recordings in one picture: boxes, closer, the blur, the stills, the saved video | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |

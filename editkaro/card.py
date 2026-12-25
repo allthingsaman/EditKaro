@@ -272,12 +272,14 @@ def model(path, key, exam, options=None, again=False):
 def openers():
     """{key: opens this model, tried again} of every model that tries itself (`gpu --try`). Only the ones whose file is
     here: nothing is downloaded for a list."""
-    from . import sound, vision, voice
+    from . import sound, vision, voice, whotalks
     out = {k: (lambda k=k: vision.open_small(k, again=True)) for k in vision.SMALL_MODELS if vision.here(k)}
     if sound.MODEL_PATH.exists():
         out['sounds'] = lambda: sound.open_model(again=True)
     if (CACHE / 'models' / f'{voice.MODEL}.onnx').exists():
         out['voice'] = lambda: voice.open_model(again=True)
+    if vision.here('who'):
+        out['who'] = lambda: whotalks.open_model(again=True)
     return out
 
 
@@ -540,6 +542,7 @@ MODELS = {
     'palm': {'name': 'where your hands are', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
     'hand': {'name': 'the shape of your hands', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
     'expressions': {'name': 'your expression', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
+    'who': {'name': 'whose voice it is', 'in': 'pair (a podcast)', 'card': 'models_gpu', 'tries': True},
     'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},

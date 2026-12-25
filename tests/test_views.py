@@ -254,6 +254,26 @@ class Closer(Base):
             self.assertLessEqual(max(0, ix) * max(0, iy) / ((t[2] - t[0]) * (t[3] - t[1])), 0.051)
         self.assertIsNone(tv._frame_for((0.85, 0.85, 0.99, 0.99), face))
 
+    def test_no_word_is_cut_at_its_sides(self):
+        ink = np.zeros((sl.ROWS, sl.COLS), np.uint8)
+        ink[8:12, 2:8] = 30                             # words on the left, reaching into the picture around the work
+        box = (0.3, 0.3, 0.6, 0.5)
+        plain, moved = tv._frame_for(box, None), tv._frame_for(box, None, ink)
+        self.assertGreater(tv._cuts(ink, *plain), 0)
+        self.assertEqual(tv._cuts(ink, *moved), 0)
+        self.assertLessEqual(moved[0] - moved[2] / 2, box[0] + 0.011)       # the work is still in it
+        self.assertGreaterEqual(moved[0] + moved[2] / 2, box[2] - 0.011)
+
+    def test_a_message_is_not_his_work(self):
+        spot = (0.72, 0.05, 0.98, 0.2)
+        scr = screen(20, [(5, 9, spot)])
+        base, cell = [{'src_in': 0.0, 'rec_f': 0, 'len_f': 600}], {'f0': 0, 'f1': 600, 'view': 'second'}
+        self.assertTrue(tv.closer(cell, scr, base, 30.0, None))
+        quiet = scr.without([(4.8, 9.2, spot)])
+        self.assertEqual(tv.closer(cell, quiet, base, 30.0, None), [])
+        self.assertEqual(quiet.share(4, 10), 0.0)
+        self.assertGreater(scr.share(4, 10), 0.5)       # (the first one is as it was)
+
     def test_a_new_page_is_seen_whole(self):
         got = tv.closer({'f0': 0, 'f1': 600, 'view': 'second'}, screen(20, [(1, 19, (0.2, 0.2, 0.4, 0.4)), (8, 8.4, (0, 0, 1, 1))]),
                         [{'src_in': 0.0, 'rec_f': 0, 'len_f': 600}], 30.0, None)
@@ -285,6 +305,18 @@ class Private(Base):
             self.assertEqual(sl.private([(text, box)]), [], text)
         got = sl.private([('Phone', (0.1, 0.3, 0.2, 0.33)), ('Access token', (0.1, 0.5, 0.2, 0.53)), ('88h2k19s', (0.3, 0.5, 0.4, 0.53))])
         self.assertEqual([(g[0], round(g[2][0], 1)) for g in got], [('field', 0.3)])
+        got = sl.private([('API key', (0.1, 0.5, 0.2, 0.53)), ('sk-ayodhya-8f3k2m9q7x4b', (0.3, 0.5, 0.6, 0.53))])
+        self.assertEqual([g[0] for g in got], ['key'])  # one thing, said once
+        self.assertEqual(sl.masked('OTP 481 902', 'code'), '')
+
+    def test_what_stands_in_a_message_is_one_thing_with_it(self):
+        scr = screen(30)
+        for t in (10, 14):
+            scr.ch[t * sl.FPS, 1:5, 36:47] = True
+        scr = sl.Screen({'ch': scr.ch, 'ink': scr.ink, 'keys': [0, 11 * sl.FPS]})
+        seen = iter([[], [('OTP 481 902', (0.78, 0.08, 0.95, 0.12))]])
+        got = sl.find(scr, lambda t: np.zeros((400, 800, 3), np.uint8), lambda img: next(seen))
+        self.assertEqual([(g['id'], g['kind'], g['text']) for g in got], [('E1', 'message', 'with a one-time code')])
 
     def test_how_long_it_stands_there(self):
         """From the page that brought it to the page that took it away; a scroll in between: both places."""
@@ -379,53 +411,115 @@ class HisWords(Base):
 
 
 class WhoTalks(unittest.TestCase):
-    """A made-up talk: the mouths, the voices and the microphones follow a known order of turns."""
+    """A made-up talk: the voices, the faces, the hands and the microphones follow a known order of turns."""
 
-    def talk(self, n=3000, seed=3, voices=True, mics=False):
-        rng = np.random.default_rng(seed)
+    def talk(self, seconds=240, seed=3, alike=0.2, moves=1.0, mics=None, one=False):
+        rng, n = np.random.default_rng(seed), seconds * wt.FPS
         truth, k, w = np.zeros(n, int), 0, 1
         while k < n:
-            m = int(rng.uniform(25, 150))
-            truth[k:k + m], w, k = w, 3 - w, k + m
-        talk = rng.random(n // 10).repeat(10) > 0.12
+            m = int(rng.uniform(2.5, 15) * wt.FPS)
+            truth[k:k + m], w, k = w, 3 - w if not one else w, k + m
+        talk = rng.random(n // 15 + 1).repeat(15)[:n] > 0.1
+        loud = np.where(talk, -20 + 6 * np.sin(np.arange(n) * 2.1) + rng.normal(0, 3, n), -60).astype(np.float32)
 
-        def mouth(who):                                 # (a listener laughs and chews too)
-            idle = rng.gamma(1.5, 0.5, n) + (rng.random(n // 50).repeat(50) > 0.85) * rng.gamma(2, 1.0, n)
-            return (idle + np.where((truth == who) & talk, rng.gamma(2, 1.2, n), 0)).astype(np.float32)
-        shape = np.array([[np.sin(j / 3 + s) * 3 for j in range(wt.BANDS)] for s in (0, 0.6 if voices else 0)])[truth - 1]
-        e = np.full((n, 2), -90.0, np.float32)
+        def body(who):                                  # (a listener nods and scratches too)
+            v = rng.gamma(2, 1.0, (n, wt.GRID ** 2 + 1))
+            own = (truth == who) & talk
+            v[:, 24:28] += moves * np.where(own, np.clip(loud + 28, 0, 20), 0)[:, None] * 0.25
+            v[:, -1] = 0.02 * rng.gamma(2, 1.0, n) + 0.03 * moves * own
+            return v.astype(np.float32)
+        at = np.arange(0.75, seconds - 0.8, wt.PRINT_HOP_S)
+        at = at[talk[(at * wt.FPS).astype(int)]]
+        base = rng.normal(0, 1, (3, 256))
+        who = [base[2] * np.sqrt(alike) + v * np.sqrt(1 - alike) for v in base[:2]]
+        p = np.array([who[truth[int(t * wt.FPS)] - 1] for t in at]) + rng.normal(0, 0.8, (len(at), 256))
+        e = np.full((n, 2), -20.0) + rng.normal(0, 2, (n, 2))
         if mics:
-            e = np.where(talk[:, None], np.stack([np.where(truth == 1, -20, -34), np.where(truth == 2, -26, -40)], 1), -60) + rng.normal(0, 2, (n, 2))
-        got = {'m1': mouth(1), 'm2': mouth(2), 'b': (shape + rng.normal(0, 6, (n, wt.BANDS))).astype(np.float32), 'mics': e,
-               'loud': np.where(talk, -20, -60).astype(np.float32), 'faces': np.array([1.0, 0.9])}
+            e[:, 0] += np.where(truth == 1, mics, 0)
+            e[:, 1] += np.where(truth == 2, mics, 0)
+        e[~talk] = -60
+        got = {'m1': body(1), 'm2': body(2), 'loud': loud, 'mics': e.astype(np.float32), 'apart': np.array(bool(mics and mics >= 12)),
+               'prints': (p / np.linalg.norm(p, axis=1, keepdims=True)).astype(np.float32), 'at': at.astype(np.float32), 'faces': np.array([1.0, 0.9])}
         return got, truth, talk
 
-    def test_from_the_mouths_and_the_voices(self):
-        for seed in (3, 8, 11):
-            got, truth, talk = self.talk(seed=seed)
-            who, _, _, how = wt.who_talks(got, [])
-            self.assertGreater(np.mean(who[talk] == truth[talk]), 0.93)
-            self.assertIn('voice', how)
+    def right(self, got, truth, talk, told=None):
+        who, _, both, how = wt.who_talks(got, [], told)
+        self.assertGreater(np.mean(who[talk] == truth[talk]), 0.95, how)
+        return both, how
 
-    def test_two_voices_alike(self):
-        """The voices teach nothing: they don't count, the mouths alone still do most of it."""
-        got, truth, talk = self.talk(voices=False)
-        who, _, _, how = wt.who_talks(got, [])
-        self.assertEqual(how, 'whose mouth moves')
-        self.assertGreater(np.mean(who[talk] == truth[talk]), 0.8)
+    def test_the_voices_say_when_the_faces_say_whose(self):
+        for seed in (3, 8, 11):
+            _, how = self.right(*self.talk(seed=seed))
+            self.assertEqual(how, 'the two voices, and who moves with each voice')
+
+    def test_the_nearer_camera_hears_its_own_person_louder(self):
+        got, truth, talk = self.talk(moves=0.0, mics=4.0)
+        _, how = self.right(got, truth, talk)
+        self.assertIn('louder', how)
 
     def test_a_microphone_each(self):
-        got, truth, talk = self.talk(mics=True)
-        got['faces'] = np.array([0.0, 0.0])                                  # (no face needed)
-        who, _, both, how = wt.who_talks(got, [])
-        self.assertGreater(np.mean(who[talk] == truth[talk]), 0.93)
+        got, truth, talk = self.talk(mics=14.0)
+        got.update(faces=np.array([0.0, 0.0]), prints=np.zeros((0, 1)), at=np.zeros(0))          # (no face and no voice model needed)
+        both, how = self.right(got, truth, talk)
         self.assertEqual(how, 'each has a microphone')
         self.assertLess(both.mean(), 0.1)
 
-    def test_nobody_can_tell(self):
+    def test_not_clear_whose_is_asked_never_guessed(self):
+        got, truth, talk = self.talk(moves=0.0)
+        with self.assertRaises(wt.CantTell) as e:
+            wt.who_talks(got, [])
+        t = e.exception.at                              # the moment asked about is a clear one, and his answer settles the whole talk
+        self.assertTrue(talk[int(t * wt.FPS)])
+        self.assertGreater(len(e.exception.more), 2)
+        self.right(got, truth, talk, (t, int(truth[int(t * wt.FPS)])))
+        who = wt.who_talks(got, [], (t, 3 - int(truth[int(t * wt.FPS)])))[0]
+        self.assertLess(np.mean(who[talk] == truth[talk]), 0.05)
+
+    def test_faces_that_are_not_seen(self):
         got, _, _ = self.talk()
         got['faces'] = np.array([1.0, 0.1])
-        self.assertIsNone(wt.who_talks(got, []))
+        self.assertRaises(wt.CantTell, wt.who_talks, got, [])
+        got.update(prints=np.zeros((0, 1)), at=np.zeros(0))                  # and without the voice model: no moment to ask about
+        with self.assertRaises(wt.CantTell) as e:
+            wt.who_talks(got, [])
+        self.assertIsNone(e.exception.at)
+
+    def test_only_one_of_them_talks(self):
+        got, truth, talk = self.talk(one=True)
+        self.assertIsNone(wt.two_voices(got['prints'])[0])
+        _, how = self.right(got, truth, talk)
+        self.assertIn('only one voice', how)
+
+    def test_the_sound_as_the_model_was_taught_it(self):
+        t = np.arange(wt.SR) / wt.SR
+        s = wt.sound_shape(0.1 * np.sin(2 * np.pi * 1000 * t))
+        self.assertEqual(s.shape, (98, 80))             # 25 ms windows, every 10 ms, only whole ones
+        mel = lambda f: 1127 * np.log(1 + f / 700)      # noqa: E731
+        want = (mel(1000) - mel(20)) / ((mel(8000) - mel(20)) / 81) - 1
+        self.assertAlmostEqual(float(s.mean(axis=0).argmax()), want, delta=0.6)
+        self.assertAlmostEqual(float(wt.loudness(np.full(wt.SR, 0.1, np.float32))[3]), -20.0, places=2)
+
+    def test_a_print_only_where_somebody_talks(self):
+        x = np.random.default_rng(0).normal(0, 0.1, 70 * wt.SR).astype(np.float32)
+        x[20 * wt.SR:40 * wt.SR] *= 0.001
+        seen = []
+
+        class Model:
+            def run(self, _, feed):
+                seen.append(feed['feats'].shape)
+                return [np.tile(np.arange(1, 9, dtype=np.float32), (len(feed['feats']), 1))]
+        prints, at = wt.voice_prints(x, Model())
+        self.assertEqual(set(seen), {(wt.BATCH, 148, 80)} if seen[0][1] == 148 else {(wt.BATCH, 150, 80)})
+        self.assertFalse(((at > 20.5) & (at < 39.5)).any())
+        self.assertTrue(at[0] == 0.75 and at[-1] > 68 and np.allclose(np.diff(at)[:20], 0.5))
+        self.assertTrue(np.allclose(np.linalg.norm(prints, axis=1), 1))
+
+    def test_a_change_of_voice_goes_to_a_breath(self):
+        who, talk = np.ones(20 * wt.FPS, int), np.ones(20 * wt.FPS, bool)
+        who[10 * wt.FPS:] = 2
+        words = [{'w': 'a', 's': 0.0, 'e': 9.3}, {'w': 'b', 's': 9.7, 'e': 9.95}, {'w': 'c', 's': 10.1, 'e': 20.0}]
+        got = wt.turns(who, talk, words, lambda said: False)
+        self.assertEqual([(round(a, 2), round(b, 2), w) for a, b, w in got], [(0.0, 9.3, 1), (9.7, 20.0, 2)])
 
     def test_a_haan_changes_nothing(self):
         yes = wt.listens_only(TABLE)
@@ -433,25 +527,26 @@ class WhoTalks(unittest.TestCase):
             self.assertTrue(yes(text.split()), text)
         for text in ('haan lekin Ravan', 'right side par'):
             self.assertFalse(yes(text.split()), text)
-        who = np.ones(400, int)
-        talk = np.ones(400, bool)
-        who[100:120] = 2                                # two seconds: "haan bilkul"
-        who[200:209] = 2                                # under a second: anything
-        who[300:400] = 2
-        words = [{'w': 'haan', 's': 10.2, 'e': 10.6}, {'w': 'bilkul', 's': 10.8, 'e': 11.6}, {'w': 'Ravan', 's': 20.1, 'e': 20.6}]
+        s = wt.FPS
+        who = np.ones(40 * s, int)
+        talk = np.ones(40 * s, bool)
+        who[10 * s:12 * s] = 2                          # two seconds: "haan bilkul"
+        who[20 * s:21 * s - 2] = 2                      # under a second: anything
+        who[30 * s:40 * s] = 2
+        words = [{'w': 'haan', 's': 10.2, 'e': 10.75}, {'w': 'bilkul', 's': 10.8, 'e': 11.6}, {'w': 'Ravan', 's': 20.1, 'e': 20.6}]
         self.assertEqual(wt.turns(who, talk, words, yes), [(0.0, 30.0, 1), (30.0, 40.0, 2)])
         words[1]['w'] = 'Ravan'                         # a real answer
         self.assertEqual(len(wt.turns(who, talk, words, yes)), 4)
 
-    def test_a_head_that_moves_is_no_mouth(self):
+    def test_where_the_face_moves(self):
         rng = np.random.default_rng(1)
         a = rng.uniform(0, 255, (360, 640)).astype(np.float32)
-        a = (a + np.roll(a, 1, 1) + np.roll(a, 1, 0)) / 3
-        box = (200, 100, 120, 150)
-        head = np.roll(a, 3, 1)
         lips = a.copy()
         lips[200:240, 230:290] = np.roll(a, 3, 1)[200:240, 230:290]
-        self.assertGreater(wt.mouth(a, lips, box), 3 * wt.mouth(a, head, box))
+        m = wt.moved(a, lips, (200, 100, 120, 150)).reshape(wt.GRID, wt.GRID)
+        self.assertGreater(m[3:6, 2:5].max(), 5)
+        self.assertEqual(m[0].max(), 0.0)
+        self.assertTrue(np.isnan(wt.moved(a, a, (639, 359, 1, 1))).all())
 
 
 class Podcast(Base):
@@ -512,11 +607,11 @@ class Podcast(Base):
         c = [c for c in got if 'while' in c['why']]
         self.assertEqual([(x['view'], x['why']) for x in c], [('second', 'Laxman laughs while Ram talks')])
         self.assertAlmostEqual((c[0]['f1'] - c[0]['f0']) / 30, 2.4, places=1)
-        look = np.zeros((900, 2))
+        look = np.zeros((90 * wt.FPS, 2))
         look[:, 0] = 0.7                                                     # someone who smiles all the time
         self.assertEqual(wt.looks(look), [])
         look[:, 0] = 0.1
-        look[400:412, 0] = 0.95
+        look[40 * wt.FPS:int(41.2 * wt.FPS), 0] = 0.95
         (t, _, word), = wt.looks(look)
         self.assertTrue(40 <= t <= 41.2 and word == 'laughs')
 

@@ -1,33 +1,42 @@
 """EK-029: a talk between two people from two recordings: who talks when, so the viewer sees the one who talks.
 
-Three signs, no new model:
-  - a microphone each: whoever is louder in their own one;
-  - the mouth: how much it moves, less how much the whole head moves (from ClipKaro's speakers.face_activity, same owner, MIT);
-  - the voice: the moments where only one mouth moves teach what each voice sounds like, and that settles the unclear ones.
-The two together say who talks every tenth of a second; a short "haan", "right" or "hmm" changes nothing.
+With a microphone each: whoever is louder in their own one. With one for both, two questions, two answers:
+  - when does another voice talk? Every half second of speech becomes a voice print (WeSpeaker's ResNet34, 26 MB, CC BY 4.0: one
+    small model that knows voices, not words, so the language doesn't matter), and the prints fall into two groups;
+  - whose voice is it? The voice that is louder in one camera's own sound belongs there; else the person who moves along with it (the
+    mouth and the head follow the sound, the hands move while one talks): looked at over the whole talk, so a face from the side is enough.
+When the second question has no clear answer nothing is guessed: one moment is asked for ("who talks at 0:12?"), with a picture of both
+faces while that voice talks (alongside/who.jpg): Claude can mostly answer it from the picture and the words.
 
 `twoviews` turns it into views: the one who talks, a quarter of a second after the voice; both side by side in the first and the last
 seconds, when both laugh or talk at once, and when they answer each other quickly; the listener for two seconds when their face says a
-lot. When there is no mouth to see and one microphone for both, nobody can tell: both side by side all the way, and it says so.
+lot. A short "haan", "right" or "hmm" changes nothing.
 """
 import subprocess
 from pathlib import Path
 
 import numpy as np
 
-from .common import ROOT, load_json, save_json
+from .common import ROOT, fmt_ts, load_json, save_json
 
-TALK_V = 1
-FPS = 10
+TALK_V = 3
+FPS = 15
 SW, SH = 640, 360
-FACE_EVERY = 5                  # the face is looked for in every fifth picture, its look read there too
+GRID = 7                        # the face and a little around it in 7 x 7 parts
+FACE_EVERY = 8                  # the face is looked for in every eighth picture, its look read there too
 SR = 16000
-BANDS = 24
-SMOOTH_S = 1.0
-SWITCH = 14.0                   # another person needs about a second of clear signs
+PRINT_S, PRINT_HOP_S = 1.5, 0.5
+BATCH = 16
+ALIKE = 0.6                     # two groups of voice prints more alike than this are one voice
+FEWEST = 10                     # a voice: at least this many prints (5 s)
+OWN_DB = 2.0                    # a voice this much louder in one camera's own sound belongs to it
+CLEAR = 3.0                     # whose voice it is, by the faces: this many times the noise (5 minutes of faces from the side: 2)
+BLOCK_S = 5.0
+SWITCH = 14.0                   # another person needs about half a second of clear signs
 AFTER_S = 0.25                  # the picture changes this long after the voice does
 SHORT_S = 1.2                   # a turn shorter than this is no turn
 YES_S = 2.5                     # "haan haan, bilkul": no turn either, up to this long
+BREATH_S = 0.8                  # a change goes to the longest breath this close
 OPEN_S = 4.0                    # both, at the start and the end
 LAUGH_S = 1.0
 BOTH_S = 1.5                    # both talk at once for this long
@@ -36,7 +45,14 @@ LOOK_ON, LOOK_UP = 0.6, 0.35    # the listener's smile or surprise, and how far 
 LOOK_S = (0.7, 1.7)             # shown from this much before its strongest moment to this much after
 LOOK_APART_S = 20.0
 LOOK_EDGE_S = 3.0
-CLEAR = 0.65                    # the voice must agree with the clear mouths at least this often to count
+
+
+class CantTell(Exception):
+    """Who talks can't be told; the text says why. at: a moment to ask about, when that would settle it."""
+
+    def __init__(self, why, at=None, more=()):
+        super().__init__(why)
+        self.at, self.more = at, list(more)             # (more: other moments of the same voice)
 
 
 # ---------------------------------------------------------------- the pictures
@@ -56,28 +72,29 @@ def _pictures(path):
     p.wait()
 
 
-def mouth(prev, now, box):
-    """How much the mouth moved between two grey pictures, less the rest of the face: 0 when only the head moves."""
+def moved(prev, now, box):
+    """How much each of GRID x GRID parts of the face and a little around it changed between two grey pictures (box: x, y, width, height)."""
+    import cv2
     x, y, w, h = box
-
-    def moved(a, b):
-        y0, y1 = int(max(0, y + h * a)), int(min(prev.shape[0], y + h * b))
-        x0, x1 = int(max(0, x + w * 0.2)), int(min(prev.shape[1], x + w * 0.8))
-        if y1 - y0 < 3 or x1 - x0 < 3:
-            return 0.0
-        return float(np.abs(now[y0:y1, x0:x1] - prev[y0:y1, x0:x1]).mean())
-    return max(0.0, moved(0.6, 1.05) - moved(0.1, 0.45))
+    half = 0.75 * max(w, h)
+    x0, x1 = int(max(0, x + w / 2 - half)), int(min(prev.shape[1], x + w / 2 + half))
+    y0, y1 = int(max(0, y + h / 2 - half)), int(min(prev.shape[0], y + h / 2 + half))
+    if x1 - x0 < GRID or y1 - y0 < GRID:
+        return np.full(GRID * GRID, np.nan, np.float32)
+    a, b = (cv2.resize(p[y0:y1, x0:x1], (8 * GRID, 8 * GRID), interpolation=cv2.INTER_AREA) for p in (prev, now))
+    return np.abs(b - a).reshape(GRID, 8, GRID, 8).mean(axis=(1, 3)).reshape(-1)
 
 
 def faces_moving(path, find=None, feel=None):
-    """(mouth: how much it moves, look: {'happiness', 'surprise'}, share of pictures with a face) FPS times a second."""
+    """(`moved` FPS times a second and, as its last number, how much of the whole picture moved, look: [happiness, surprise], share of
+    pictures with a face) of one recording."""
     import cv2
     from . import gestures, vision
     find = find or (lambda img: vision.faces(img, 0.08))
     if feel is None:
         sess = gestures._session('expressions')
         feel = (lambda img, box: gestures.expressions(img, box, sess)) if sess is not None else lambda img, box: None
-    move, look, prev, box, seen, n = [], [], None, None, 0, 0
+    move, look, prev, tiny, box, seen, n = [], [], None, None, None, 0, 0
     ex = (0.0, 0.0)
     for k, img in enumerate(_pictures(path)):
         grey = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
@@ -88,99 +105,185 @@ def faces_moving(path, find=None, feel=None):
             seen += bool(got)
             e = feel(img, box) if box else None
             ex = (e.get('happiness', 0.0), e.get('surprise', 0.0)) if e else (0.0, 0.0)
-        move.append(mouth(prev, grey, box) if prev is not None and box else np.nan)
+        face = moved(prev, grey, box) if prev is not None and box else np.full(GRID * GRID, np.nan, np.float32)
+        small = cv2.resize(grey, (SW // 4, SH // 4), interpolation=cv2.INTER_AREA)
+        move.append(np.append(face, float((np.abs(small - tiny) > 10).mean()) if tiny is not None else 0.0))
         look.append(ex)
-        prev = grey
-    return np.array(move, np.float32), np.array(look, np.float32).reshape(-1, 2), seen / max(1, n)
+        prev, tiny = grey, small
+    return np.array(move, np.float32).reshape(-1, GRID * GRID + 1), np.array(look, np.float32).reshape(-1, 2), seen / max(1, n)
 
 
 # ---------------------------------------------------------------- the sound
 
-def bands(x):
-    """The shape of the voice FPS times a second: BANDS loudnesses (dB) without how loud it is, and the loudness itself."""
-    n = SR // FPS
+def loudness(x):
+    """How loud it is (dB) FPS times a second."""
     x = np.asarray(x, np.float32)
-    x = x[:len(x) // n * n]
-    if not len(x):
-        return np.zeros((0, BANDS), np.float32), np.zeros(0, np.float32)
-    edges = 700 * (10 ** (np.linspace(2595 * np.log10(1 + 90 / 700), 2595 * np.log10(1 + 7000 / 700), BANDS + 1) / 2595) - 1)
-    f = np.fft.rfftfreq(n, 1 / SR)
-    pick = [np.flatnonzero((f >= a) & (f < max(b, a + SR / n))) for a, b in zip(edges, edges[1:])]
-    out, loud = [], []
-    w = np.hanning(n).astype(np.float32)
-    for k in range(0, len(x), n * 600):                 # (a minute at a time)
-        part = x[k:k + n * 600].reshape(-1, n)
-        p = np.abs(np.fft.rfft(part * w)) ** 2
-        b = 10 * np.log10(np.stack([p[:, i].mean(axis=1) for i in pick], axis=1) + 1e-9)
-        loud.append(10 * np.log10((part ** 2).mean(axis=1) + 1e-10))
-        out.append(b - b.mean(axis=1, keepdims=True))
-    return np.concatenate(out).astype(np.float32), np.concatenate(loud).astype(np.float32)
+    n = int(len(x) / SR * FPS)
+    at = np.round(np.arange(n + 1) * SR / FPS).astype(int)
+    if not n:
+        return np.zeros(0, np.float32)
+    s = np.concatenate([[0.0], np.cumsum(x.astype(np.float64) ** 2)])
+    return (10 * np.log10((s[at[1:]] - s[at[:-1]]) / np.diff(at) + 1e-10)).astype(np.float32)
 
 
-def smooth(x, s=SMOOTH_S):
-    """The mean over s seconds around every moment (gaps left out)."""
-    k = max(1, int(round(s * FPS)))
-    ok = np.isfinite(x)
-    c = np.ones(k)
-    top = np.convolve(np.where(ok, x, 0.0), c, 'same')
-    return top / np.maximum(np.convolve(ok.astype(float), c, 'same'), 1e-6)
+_MEL = {}
 
 
-def as_long(x, n, fill=0.0):
-    out = np.full((n, *x.shape[1:]), fill, np.float32)
-    out[:min(n, len(x))] = x[:n]
+def sound_shape(x, bands=80):
+    """The sound as the voice model was taught it: 80 pitches, 100 times a second (what Kaldi calls fbank: 25 ms windows, Hamming)."""
+    size, hop, n_fft = 400, 160, 512
+    if len(x) < size:
+        return np.zeros((0, bands), np.float32)
+    if not _MEL:
+        def mel(f):
+            return 1127 * np.log(1 + f / 700)
+        lo, hi, at = mel(20.0), mel(SR / 2), mel(np.arange(n_fft // 2) * SR / n_fft)
+        d = (hi - lo) / (bands + 1)
+        m = np.zeros((bands, n_fft // 2 + 1), np.float32)
+        for k in range(bands):
+            m[k, :-1] = np.clip(np.minimum((at - lo - k * d) / d, (lo + (k + 2) * d - at) / d), 0, None)
+        _MEL.update(m=m, w=(0.54 - 0.46 * np.cos(2 * np.pi * np.arange(size) / (size - 1))).astype(np.float32))
+    f = np.lib.stride_tricks.sliding_window_view(np.asarray(x, np.float32) * 32768, size)[::hop]
+    f = f - f.mean(axis=1, keepdims=True)
+    f = np.concatenate([f[:, :1] * 0.03, f[:, 1:] - 0.97 * f[:, :-1]], axis=1) * _MEL['w']
+    return np.log(np.maximum((np.abs(np.fft.rfft(f, n_fft)) ** 2) @ _MEL['m'].T, 1.1920929e-07)).astype(np.float32)
+
+
+def voice_exam(session):
+    x = np.random.default_rng(0).normal(0, 1, (BATCH, 150, 80)).astype(np.float32)
+    return [session.run(None, {'feats': x})[0]]
+
+
+def open_model(again=False):
+    """The small model that knows voices, on the card or the processor, whichever is faster here; None without its file."""
+    from . import card, vision
+    path = vision.model_file('who')
+    return card.model(path, 'who', voice_exam, vision._options, again) if path else None
+
+
+def voice_prints(x, session):
+    """(prints, their middles in seconds): one for every PRINT_S of the sound where somebody talks."""
+    n, hop = int(PRINT_S * 100), int(PRINT_HOP_S * 100)
+    loud = loudness(x)
+    talk = loud > np.percentile(loud, 95) - 22 if len(loud) else loud > 0
+    prints, at, todo, when = [], [], [], []
+
+    def go():
+        m = len(todo)
+        got = session.run(None, {'feats': np.stack(todo + [todo[-1]] * (BATCH - m))})[0][:m]
+        prints.extend(got / np.maximum(1e-9, np.linalg.norm(got, axis=1, keepdims=True)))
+        at.extend(when)
+        todo.clear()
+        when.clear()
+    for a in range(0, len(x), 60 * SR):                 # (a minute at a time, and the window that reaches over)
+        s = sound_shape(x[a:a + 60 * SR + int(PRINT_S * SR)])
+        for k in range(0, min(60 * 100, len(s) - n + 1), hop):
+            t = a / SR + k / 100
+            if talk[int(t * FPS):int((t + PRINT_S) * FPS)].mean() < 0.5:
+                continue
+            todo.append(s[k:k + n] - s[k:k + n].mean(axis=0))
+            when.append(t + PRINT_S / 2)
+            if len(todo) == BATCH:
+                go()
+    if todo:
+        go()
+    return np.array(prints, np.float32).reshape(len(at), -1), np.array(at, np.float32)
+
+
+# ---------------------------------------------------------------- whose voice when
+
+def two_voices(prints):
+    """(for every print how much more it is like voice A than like voice B, how alike the two voices are); (None, 1.0): one voice only."""
+    if len(prints) < 2 * FEWEST:
+        return None, 1.0
+    rng, found = np.random.default_rng(0), []
+    mid = prints.mean(axis=0)
+    far = np.argsort(prints @ mid)[:max(FEWEST // 2, len(prints) // 20)]
+    for k in range(24):
+        c = prints[rng.choice(len(prints), 2, False)] if k else np.stack([mid, prints[far].mean(axis=0)])
+        who = None
+        for _ in range(50):
+            c = c / np.maximum(1e-9, np.linalg.norm(c, axis=1, keepdims=True))
+            new = np.argmax(prints @ c.T, axis=1)
+            if who is not None and (new == who).all():
+                break
+            who = new
+            c = np.stack([prints[who == j].sum(axis=0) if (who == j).any() else c[j] for j in (0, 1)])
+        if min(np.bincount(who, minlength=2)) >= FEWEST:
+            found.append((float((prints * c[who]).sum()), float(c[0] @ c[1]), c))
+    good = [f for f in found if f[1] <= ALIKE]
+    if not good:
+        return None, min((f[1] for f in found), default=1.0)
+    _, alike, c = max(good, key=lambda f: f[0])
+    d = prints @ (c[0] - c[1])
+    return d / max(1e-6, float(np.median(np.abs(d)))), alike
+
+
+def _steady(v, s=2.0):
+    """v less its own mean over s seconds around, in its own spread."""
+    k = max(1, int(s * FPS))
+    one = np.convolve(np.ones(len(v)), np.ones(k), 'same')
+    if v.ndim == 1:
+        v = v - np.convolve(v, np.ones(k), 'same') / one
+    else:
+        v = np.stack([c - np.convolve(c, np.ones(k), 'same') / one for c in v.T], axis=1)
+    return v / (v.std(axis=0) + 1e-6)
+
+
+def _follows(move, loud, rows, most=15000):
+    """How well a face's movement tells the loudness in these moments: one number for every BLOCK_S (learned from the other ones)."""
+    rows = rows[(rows >= 3) & (rows < len(loud) - 3)][:most]
+    part = rows // int(BLOCK_S * FPS)
+    names = np.unique(part)
+    if len(names) < 4:
+        return {}
+    f = np.concatenate([move[rows + s] for s in (-3, -2, -1, 0, 1, 2)], axis=1)       # (the mouth opens a little before the sound)
+    fold = np.searchsorted(names, part) % 4
+    out = {}
+    for t in range(4):
+        a, b = fold != t, fold == t
+        w = np.linalg.solve(f[a].T @ f[a] + 1000 * np.eye(f.shape[1]), f[a].T @ loud[rows[a]])
+        p = f[b] @ w
+        p = (p - p.mean()) / (p.std() + 1e-9)
+        for n in np.unique(part[b]):
+            k = part[b] == n
+            if k.sum() >= FPS:
+                out[int(n)] = float((p[k] * loud[rows[b][k]]).mean())
     return out
 
 
-def mouths(m1, m2, talk):
-    """Which mouth moves more, -1 (the second one's) to 1 (the first one's): each against its own calm and its own talking."""
-    out = []
-    for m in (m1, m2):
-        s = smooth(np.log1p(m))
-        v = s[talk & np.isfinite(s)]
-        if len(v) < 20:
-            return None
-        lo, hi = np.percentile(v, [10, 90])
-        out.append((s - lo) / max(1e-3, hi - lo))
-    return np.clip(out[0] - out[1], -1, 1)
+def _t(v):
+    """How far a mean is from nothing, counted in its own noise."""
+    v = np.asarray(v, float)
+    return float(v.mean() / (v.std(ddof=1) / np.sqrt(len(v)) + 1e-9)) if len(v) >= 4 else 0.0
 
 
-def voices(b, clear, talk):
-    """What the clear moments teach: a score like `mouths` from the sound alone, and how often it agrees with them. b: `bands`,
-    clear: 1 / -1 / 0 (who talks for sure, 0: not clear)."""
-    x = np.stack([smooth(b[:, k]) for k in range(b.shape[1])] + [np.sqrt(np.maximum(0, smooth(b[:, k] ** 2) - smooth(b[:, k]) ** 2))
-                                                                 for k in range(b.shape[1])], axis=1)
-    who = np.flatnonzero(talk & (clear != 0))
-    if min(int((clear[who] == 1).sum()), int((clear[who] == -1).sum())) < 40:
-        return np.zeros(len(b)), 0.0
-    x = (x - x[talk].mean(axis=0)) / (x[talk].std(axis=0) + 1e-6)
-
-    def teach(rows):
-        a, c = x[rows][clear[rows] == 1], x[rows][clear[rows] == -1]
-        if min(len(a), len(c)) < 15:
-            return None
-        cov = np.cov(a.T) + np.cov(c.T)
-        w = np.linalg.solve(cov + 0.5 * np.trace(cov) / len(cov) * np.eye(len(cov)), a.mean(axis=0) - c.mean(axis=0))
-        s = x @ w
-        mid = (s[rows][clear[rows] == 1].mean() + s[rows][clear[rows] == -1].mean()) / 2
-        return (s - mid) / (s[talk].std() + 1e-6)
-    part = (who // (20 * FPS)) % 2                      # (taught on every other 20 seconds, checked on the rest)
-    agree = []
-    for k in (0, 1):
-        s = teach(who[part != k])
-        if s is not None and (part == k).any():
-            rows = who[part == k]
-            agree += [np.mean(np.sign(s[rows][clear[rows] == c]) == c) for c in (1, -1) if (clear[rows] == c).any()]
-    s = teach(who)
-    return (np.clip(s / 1.5, -1, 1), float(np.mean(agree))) if s is not None and agree else (np.zeros(len(b)), 0.0)
+def whose(v1, v2, loud, a, b=None):
+    """Which face goes with which voice: above 0: voice A is the first camera's, below: the second one's; the size counts in noise.
+    v1, v2: how the two move (`faces_moving`); a, b: the moments of each voice (b None: only one voice)."""
+    y = _steady(np.maximum(loud, np.percentile(loud, 5)))
+    f1, f2 = (_steady(np.log1p(np.nan_to_num(v[:, :-1]))) for v in (v1, v2))
+    signs = []
+    for rows, way in ((a, 1), (b, -1)):
+        if rows is None:
+            continue
+        p, q = _follows(f1, y, rows), _follows(f2, y, rows)
+        signs.append(way * _t([p[k] - q[k] for k in p if k in q]))
+    if b is not None:                                   # and who moves more while they talk
+        for v, way in ((v1, 1), (v2, -1)):
+            m = np.sqrt(np.nan_to_num(v[:, -1]))        # (the whole picture: the hands count too)
+            m = m - np.convolve(m, np.ones(60 * FPS), 'same') / np.convolve(np.ones(len(m)), np.ones(60 * FPS), 'same')
+            block = [np.array([m[r[r // int(BLOCK_S * FPS) == n]].mean() for n in np.unique(r // int(BLOCK_S * FPS))]) for r in (a, b)]
+            if min(map(len, block)) >= 4:
+                signs.append(way * float((block[0].mean() - block[1].mean()) / np.sqrt(sum(x.var(ddof=1) / len(x) for x in block) + 1e-9)))
+    return float(np.sum(signs) / np.sqrt(len(signs))) if signs else 0.0
 
 
 def path_of(score, talk):
     """Who talks at every moment, 1 or 2, from a score (1: surely the first, -1: surely the second): changes only when the signs are
-    clear for about a second (the cheapest way through)."""
-    e = np.where(talk, 1.5 * score, 0.0)
-    cost = np.zeros((len(e), 2))
-    back = np.zeros((len(e), 2), int)
+    clear for about half a second (the cheapest way through)."""
+    e = np.where(talk, 15.0 / FPS * score, 0.0)
+    cost, back = np.zeros((len(e), 2)), np.zeros((len(e), 2), int)
     for k in range(len(e)):
         prev = cost[k - 1] if k else np.zeros(2)
         for s, own in enumerate((-e[k], e[k])):
@@ -208,6 +311,11 @@ def turns(who, talk, words, yes):
         t = np.flatnonzero(talk[a:b])
         if len(t):
             rows.append([(a + int(t[0])) / FPS, (a + int(t[-1]) + 1) / FPS, int(who[a])])
+    gaps = [(y['s'] - x['e'], x['e'], y['s']) for x, y in zip(words, words[1:]) if y['s'] - x['e'] >= 0.12]
+    for p, q in zip(rows, rows[1:]):                    # a change of voice goes to the longest breath close to it
+        near = [g for g in gaps if abs((g[1] + g[2]) / 2 - q[0]) <= BREATH_S and p[0] < g[1] and g[2] < q[1]]
+        if near and q[0] - p[1] < BREATH_S:
+            _, p[1], q[0] = max(near)
     keep = []
     for k, (a, b, w) in enumerate(rows):
         said = [x['w'] for x in words if a - 0.1 <= (x['s'] + x['e']) / 2 <= b + 0.1]
@@ -230,8 +338,8 @@ def _key(pj):
 
 
 def run(pdir, pj, quiet=False):
-    """What both recordings show and sound like, once (alongside/talk.npz): the mouths and looks 10 times a second in the first
-    recording's time, the voice's shape, and who is louder in their own microphone."""
+    """What both recordings show and sound like, once (alongside/talk.npz), in the first recording's time: how the faces move and look
+    FPS times a second, how loud each one's own sound is, and the voice prints when there is one microphone for both."""
     from . import alongside
     import soundfile as sf
     d = Path(pdir) / 'alongside'
@@ -243,26 +351,39 @@ def run(pdir, pj, quiet=False):
     tog, main = pj['together'], pj['sources'][0]
     n = int(np.ceil(float(main.get('file_duration') or main['duration']) * FPS))
     if not quiet:
-        print('-> who talks when: the mouths, the looks and the voices of both ...', flush=True)
+        print('-> who talks when: the faces and the voices of both ...', flush=True)
     m1, l1, s1 = faces_moving(main['path'])
     m2, l2, s2 = faces_moving(tog['second']['path'])
     at = np.round(((np.arange(n) + 0.5) / FPS - tog['shift']) * tog['speed'] * FPS - 0.5).astype(int)      # the second one's picture there
-    ok = (at >= 0) & (at < len(m2))
-    m2b, l2b = np.full(n, np.nan, np.float32), np.zeros((n, 2), np.float32)
-    m2b[ok], l2b[ok] = m2[at[ok]], l2[at[ok]]
-    x, _ = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')
-    b, loud = bands(x if x.ndim == 1 else x[:, 0])
-    del x
-    e = np.full((n, 2), -90.0, np.float32)
-    if (tog.get('mics') or {}).get('apart_db', 0) >= alongside.FAR_DB:
-        e[:, 0] = as_long(bands(alongside.decode(main['path'], main.get('mic_track')))[1], n, -90)
-        v = bands(alongside.decode(tog['second']['path'], tog['second'].get('mic_track')))[1]
+
+    def there(v, fill):
+        out = np.full((n, *v.shape[1:]), fill, np.float32)
         ok = (at >= 0) & (at < len(v))
-        e[ok, 1] = v[at[ok]]
-    got = {'m1': as_long(m1, n, np.nan), 'm2': m2b, 'l1': as_long(l1, n), 'l2': l2b, 'b': as_long(b, n), 'loud': as_long(loud, n, -90), 'mics': e,
+        out[ok] = v[at[ok]]
+        return out
+
+    def here(v, fill):
+        out = np.full((n, *v.shape[1:]), fill, np.float32)
+        out[:min(n, len(v))] = v[:n]
+        return out
+    x, _ = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')
+    x = x if x.ndim == 1 else x[:, 0]
+    e = np.stack([here(loudness(alongside.decode(main['path'], main.get('mic_track'))), -90),
+                  there(loudness(alongside.decode(tog['second']['path'], tog['second'].get('mic_track'))), -90)], axis=1)
+    apart = (tog.get('mics') or {}).get('apart_db', 0) >= alongside.FAR_DB
+    prints, when = np.zeros((0, 1), np.float32), np.zeros(0, np.float32)
+    if not apart:
+        session = open_model()
+        if session is None:
+            print('   ! the small model that knows voices (26 MB) could not be fetched: run it again with internet', flush=True)
+        else:
+            prints, when = voice_prints(x, session)
+    got = {'m1': here(m1, np.nan).astype(np.float16), 'm2': there(m2, np.nan).astype(np.float16), 'l1': here(l1, 0), 'l2': there(l2, 0),
+           'loud': here(loudness(x), -90), 'mics': e, 'apart': np.array(apart), 'prints': prints.astype(np.float16), 'at': when,
            'faces': np.array([s1, s2], np.float32)}
     np.savez_compressed(str(f), **got)
-    save_json(d / 'talk.json', {'key': key, 'faces': [round(s1, 2), round(s2, 2)]})
+    if prints.size or apart:                            # (without the model: looked at again the next time)
+        save_json(d / 'talk.json', {'key': key, 'faces': [round(s1, 2), round(s2, 2)]})
     return got
 
 
@@ -278,35 +399,57 @@ def talking(got, words):
     return loud > np.percentile(loud, 95) - 22
 
 
-def who_talks(got, words):
-    """(who: 1 | 2 every tenth of a second, talk: somebody talks, both: both at once, how: in words) or None when nobody can tell."""
+def smooth(x, s):
+    """The mean over s seconds around every moment."""
+    k = np.ones(max(1, int(round(s * FPS))))
+    return np.convolve(x, k, 'same') / np.convolve(np.ones(len(x)), k, 'same')
+
+
+def who_talks(got, words, told=None):
+    """(who: 1 | 2 FPS times a second, talk: somebody talks, both: both at once, how: in words). told: (second, 1 | 2), what he said about one
+    moment. CantTell when nobody can."""
     talk = talking(got, words)
-    e = got['mics']
-    if (e > -89).any():
+    e, n = got['mics'].astype(float), len(talk)
+    ok = (e > -89).all(axis=1)
+    if bool(got['apart']):
         a, b = e[:, 0], e[:, 1]
-        even = float(np.percentile(a, 95) - np.percentile(b, 95))
+        even = float(np.percentile(a[ok], 95) - np.percentile(b[ok], 95)) if ok.any() else 0.0
         d = smooth(a - b - even, 0.4)
-        both = np.minimum(a - even, b) > np.percentile(b, 95) - 14
-        both &= np.abs(d) < 4
+        both = (np.minimum(a - even, b) > np.percentile(b, 95) - 14) & (np.abs(d) < 4)
         return path_of(np.clip(d / 5, -1, 1), talk), talk, both, 'each has a microphone'
-    none = np.zeros(len(talk), bool)
-    if min(got['faces']) < 0.4:
-        return None
-    m = mouths(got['m1'], got['m2'], talk)
-    if m is None:
-        return None
-    score, how = m, 'whose mouth moves'
-    for _ in range(3):                                  # the clear moments teach the voices, the voices make more moments clear
-        v = np.abs(score[talk])
-        if not len(v):
-            return None
-        hi = max(0.25, float(np.percentile(v, 60)))
-        clear = np.where(score >= hi, 1, np.where(score <= -hi, -1, 0))
-        s, agree = voices(got['b'], clear, talk)
-        if agree < CLEAR:
-            break
-        score, how = np.clip(0.5 * m + min(1.0, 1.6 * agree - 0.6) * s, -1, 1), f'whose mouth moves and whose voice it is ({agree:.0%} clear)'
-    return path_of(score, talk), talk, none, how
+    none, at = np.zeros(n, bool), got['at'].astype(float)
+    if not len(at):
+        raise CantTell('the voices could not be compared')
+    d, alike = two_voices(got['prints'].astype(np.float32))
+    t = (np.arange(n) + 0.5) / FPS
+    k = np.clip(np.searchsorted(at, t), 1, len(at) - 1)
+    close = np.minimum(np.abs(t - at[k - 1]), np.abs(t - at[k])) < 1.2 * PRINT_HOP_S
+    sure = np.interp(t, at, d) if d is not None else np.ones(n)         # above: voice A there, below: voice B
+    a, b = (np.flatnonzero((way * sure > 0.4) & talk & close) for way in (1, -1))
+    way, how = 0, ''
+    if told:
+        i = int(np.argmin(np.abs(at - told[0])))
+        way, how = (1 if (d is None or d[i] > 0) == (told[1] == 1) else -1), 'you said who talks at one moment'
+    if not way and d is not None and min(np.count_nonzero(ok[a]), np.count_nonzero(ok[b])) >= 2 * FPS:
+        more = float(np.median((e[:, 0] - e[:, 1])[a[ok[a]]]) - np.median((e[:, 0] - e[:, 1])[b[ok[b]]]))
+        if abs(more) >= OWN_DB:
+            way, how = (1 if more > 0 else -1), 'which camera hears each voice louder'
+    if not way and min(got['faces']) >= 0.4:
+        z = whose(got['m1'].astype(np.float32), got['m2'].astype(np.float32), got['loud'], a, b if d is not None else None)
+        if abs(z) >= CLEAR:
+            way, how = (1 if z > 0 else -1), 'who moves with each voice'
+    if not way:
+        best = [int(i) for i in np.argsort(-d if d is not None else np.abs(at - at.mean()))]      # moments of voice A, the clearest first
+        apart = []
+        for i in best:
+            if all(abs(at[i] - x) >= 4 for x in apart) and (d is None or d[i] > 0.4):
+                apart.append(float(at[i]))
+        raise CantTell('the two voices are clear, but not which face each one belongs to' if d is not None else
+                       'only one voice talks, and it is not clear whose', apart[0], apart[1:6])
+    if d is None:
+        return np.full(n, 1 if way > 0 else 2), talk, none, 'only one voice talks: ' + how
+    score = np.interp(t, at, np.clip(1.5 * d, -1, 1))
+    return path_of(way * score, talk), talk, none, 'the two voices, and ' + how
 
 
 def looks(look):
@@ -344,17 +487,53 @@ def cells(pdir, timeline, tog, base, fps):
         return [{**side[0], 'view': 'first', 'why': ''}]
     got = run(pdir, pj)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
-    told = who_talks(got, words)
-    if not told:
-        print('   ! nobody can tell who talks here (a face is not seen well enough, and there is one microphone for both): both are '
-              f'side by side all the way. Say who when: python run.py views {Path(pdir).name} --show "0:10-0:30={names[0]}"', flush=True)
+    from .twoviews import answers, frames_of
+    said = answers(pdir).get('talks')
+    try:
+        who, talk, both, how = who_talks(got, words, (said['at'], said['who']) if said else None)
+    except CantTell as e:
+        clear = [(m, f) for m in ([e.at, *e.more] if e.at is not None else []) for f in frames_of(timeline, m, m + 0.04)[:1]]
+        ask = f'Say who when: python run.py views {Path(pdir).name} --show "0:10-0:30={names[0]}"'
+        if clear:
+            m, (f, _) = clear[0]
+            line = ' '.join(w['w'] for w in words if m - 3 <= w['s'] <= m + 3)
+            sheet = faces_sheet(pdir, pj, [m for m, _ in clear], names)
+            ask = (f'Who talks at {fmt_ts(f / fps)} of the edit' + (f' ("... {line} ...")' if line else '') + '? python run.py views '
+                   f'{Path(pdir).name} --talks "{fmt_ts(f / fps)}={names[0]}"  (or {names[1]})' + (f'\n     both faces while that voice talks: {sheet}'
+                                                                                                 if sheet else ''))
+        print(f'   ! who talks: {e}. Both are side by side until it is known.\n     {ask}', flush=True)
         return side
-    who, talk, both, how = told
     print(f'   who talks: from {how}', flush=True)
     rows = turns(who, talk, words, listens_only(order_words(ROOT / 'data' / 'look_words.txt')))
     laughs = [(a, b) for a, b in _laughs(pdir) if b - a >= LAUGH_S]
     return views(rows, laughs, [(a / FPS, b / FPS) for a, b in runs(both) if b - a >= BOTH_S * FPS], (looks(got['l1']), looks(got['l2'])),
                  timeline, names, fps, base)
+
+
+def faces_sheet(pdir, pj, moments, names):
+    """alongside/who.jpg: both people, three pictures each, at moments where one of the two voices talks: whose mouth is it?"""
+    import cv2
+    from .screenlook import picture
+    tog, rows = pj['together'], []
+    for path, of in ((pj['sources'][0]['path'], lambda t: t), (tog['second']['path'], lambda t: (t - tog['shift']) * tog['speed'])):
+        row = []
+        for m in moments[:4]:
+            for s in (-0.25, 0.0, 0.25):
+                img = picture(path, of(m + s))
+                if img is None:
+                    return None
+                h = 240
+                row.append(cv2.resize(img, (int(img.shape[1] * h / img.shape[0]), h), interpolation=cv2.INTER_AREA)[:, :])
+        w = min(p.shape[1] for p in row)
+        row = [p[:, (p.shape[1] - w) // 2:(p.shape[1] - w) // 2 + w] for p in row]
+        rows.append(np.vstack([np.hstack(row[k:k + 6]) for k in range(0, len(row), 6) if len(row[k:k + 6]) == 6 or len(row) < 6]))
+    for r, name in zip(rows, names):
+        cv2.rectangle(r, (0, 0), (18 * len(name) + 20, 34), (0, 0, 0), -1)
+        cv2.putText(r, name.encode('ascii', 'replace').decode(), (8, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    w = min(r.shape[1] for r in rows)
+    out = Path(pdir) / 'alongside' / 'who.jpg'
+    cv2.imencode('.jpg', np.vstack([r[:, :w] for r in rows]))[1].tofile(str(out))
+    return out
 
 
 def _laughs(pdir):

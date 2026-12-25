@@ -18,7 +18,7 @@ import numpy as np
 
 from .common import load_json, save_json
 
-LOOK_V = 1
+LOOK_V = 2
 FPS = 5
 SW, SH = 480, 270
 BLOCK = 10
@@ -103,6 +103,14 @@ class Screen:
         self.size = self.ch.reshape(self.n, -1).sum(axis=1) if self.n else np.zeros(0, int)
         self.act = self._active()
 
+    def without(self, spots):
+        """The same screen as if nothing happened in these places then: [(from, to, box)] (a message that pops up is not his work)."""
+        ch = self.ch.copy()
+        for a, b, box in spots:
+            i, j = self.span(a, b)
+            ch[i:j, region(box)] = False
+        return Screen({'ch': ch, 'ink': self.ink, 'keys': self.keys}, self.fps)
+
     def _active(self):
         """Something really happens in this picture: not only the text cursor blinking where it blinked before."""
         act = self.size > 0
@@ -161,6 +169,11 @@ class Screen:
         written = float(np.minimum(1.0, ink[:, r[0], r[1]] / 18.0).mean()) if len(ink) else 0.0
         return moves + written
 
+    def written(self, a, b):
+        """How full each block is with letters and lines at any time in a-b (ROWS x COLS, 0 to 100)."""
+        ink = self.ink[int(a // 2):int(b // 2) + 1]
+        return ink.max(axis=0) if len(ink) else np.zeros((ROWS, COLS), np.uint8)
+
 
 # ---------------------------------------------------------------- what nobody should read
 
@@ -181,7 +194,7 @@ def masked(text, kind):
     t = re.sub(r'\s+', '', text)
     if kind == 'email':
         return t[:2] + '...@' + t.split('@')[-1]
-    return t[:3] + '...' if kind == 'key' else '...' + t[-2:]
+    return '' if kind == 'code' else t[:3] + '...' if kind == 'key' else '...' + t[-2:]
 
 
 def private(lines):
@@ -223,7 +236,7 @@ def private(lines):
         near.sort(key=lambda r: (abs((r[1][1] + r[1][3]) - (y0 + y1)) > (y1 - y0), r[1][0]))
         if near and value(near[0][0]):
             add('field', near[0][0], near[0][1])
-    return out
+    return [r for r in out if r[0] != 'field' or not any(o[0] != 'field' and over(o[2], r[2]) > 0.6 for o in out)]     # (said once)
 
 
 def value(text):
@@ -346,6 +359,12 @@ def find(scr, grab, reader=None, quiet=True):
         it['spots'].sort(key=lambda s: s[0])
     for a, b, box in messages(scr):
         items.append({'kind': 'message', 'text': '', 'spots': [[a, b, tuple(round(v, 4) for v in box)]]})
+    for m in [it for it in items if it['kind'] == 'message']:           # what stands in a message is one thing with it
+        a, b, box = m['spots'][0]
+        inside = [it for it in items if it is not m and all(a - 1 <= s[0] and s[1] <= b + 1 and over(s[2], box) > 0.8 for s in it['spots'])]
+        if inside:
+            m['text'] = 'with ' + ' and '.join(dict.fromkeys(KINDS[it['kind']] for it in inside))
+            items = [it for it in items if not any(it is x for x in inside)]
     items.sort(key=lambda it: it['spots'][0][0])
     for n, it in enumerate(items, 1):
         it['id'] = f'E{n}'

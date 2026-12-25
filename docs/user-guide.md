@@ -79,7 +79,8 @@ together: `<camera>`, `<screen>`". EditKaro lines them up by their sound and cut
 you work or point at something, with you small in a corner, and your face for the opening, a joke, an opinion and the goodbye; e-mail addresses,
 keys and messages on your screen are blurred by themselves. In a podcast the one who talks is seen, both when both laugh.
 - **Before you record:** clap once at the start where both recordings hear it, and let the screen recorder record your microphone too.
-  For a podcast, a microphone for each person is best; with one for both EditKaro watches whose mouth moves, so both faces must be seen well.
+  For a podcast, a microphone for each person is best. With one for both EditKaro tells the two voices apart by itself, and may ask you
+  once: "who talks at 0:12?"
 - **When it can't line them up** it says why and asks for one moment that is in both: "0:42 in the camera is 0:12 on the screen".
 - **On the storyboard** every change of view is a beat with its reason. "Beat 4: show my face", "Beat 9: show the guest", "both there".
 

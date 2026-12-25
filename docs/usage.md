@@ -167,6 +167,7 @@ python run.py views <project> --corner "top left"   you always in this corner ("
 python run.py views <project> --size 0.35           you larger in the corner (a share of the picture's height)
 python run.py views <project> --leave E2            something found on your screen stays readable (--blur E2: blurred again)
 python run.py views <project> --hide "1:20-1:30=0.6,0.1,0.3,0.1"   blur a place yourself: from the left, from the top, wide, high
+python run.py views <project> --talks "0:12=Ram"    a podcast: who talks at one moment, when EditKaro asks or has the two the wrong way round
 python run.py views <project> --auto                forget everything you said here
 ```
 
@@ -179,9 +180,12 @@ free, the screen is shown alone. While you work in one part of the screen the pi
 
 **A podcast.** Whoever talks is seen. A short "haan" or "right" doesn't change the picture, the change comes a little after the voice, and no
 view is shorter than about two seconds. Both are seen side by side at the start, at the end, and when both laugh or talk at once. Now and
-then, at a strong laugh or a surprised face, the one who listens is seen for a moment. Who talks: the louder microphone when each person
-has one; with one microphone for both, whose mouth moves, together with the voices. When even that isn't clear, both stay side by side for
-the whole video, and EditKaro says so.
+then, at a strong laugh or a surprised face, the one who listens is seen for a moment.
+
+**Who talks:** the louder microphone, when each person has one. With one microphone for both, a small model tells the two voices apart (26 MB,
+fetched once; it knows voices, not words, so Hindi is fine), and EditKaro looks at who moves along with which voice. When that isn't clear
+it doesn't guess: both stay side by side, and it asks one thing, "who talks at 0:12?", with a picture of both. The answer
+(`views <project> --talks "0:12=Ram"`) settles the whole video. The same sentence turns the two round when they are the wrong way.
 
 **What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
 screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
