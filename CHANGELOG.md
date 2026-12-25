@@ -9,6 +9,7 @@
   - **It never guesses.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro says which
     it is and asks for one moment that is in both (`--same "0:42=0:12"`).
   - **One cut for both:** a sentence that goes is cut out of both at the same moment.
+  - **One started later or stopped sooner?** There the other one is seen.
   - **The clearer sound of the two** is heard; with a microphone for each person, everyone from their own one (`--sound` changes it).
   - **In Resolve** the second recording is on V2 right above your camera, switched off, its sound on A2, switched off.
   - The way back: one file is edited as before; `pair <project> --alone` forgets the second one.
