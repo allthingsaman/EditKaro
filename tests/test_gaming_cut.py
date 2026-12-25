@@ -181,6 +181,30 @@ class Reactions(unittest.TestCase):
         self.assertEqual(gaming.find(s, 8.0), [])
         self.assertEqual(gaming.find(s, 8.0, [(3.0, 5.0, 'wasted')])[0]['kind'], 'fail')
 
+    def test_he_throws_his_head_back_right_after_a_fail(self):
+        s = self.samples()
+        for k in range(40, 44):                          # away and back, look after look
+            s[k]['face'] = [0.76 if k % 2 else 0.8, 0.4, 0.06, 0.12]
+        self.assertEqual(gaming.find(s, 8.0), [])        # in a calm moment that is nothing: people move
+        got = gaming.find(s, 8.0, [(4.6, 6.0, 'wasted')])
+        self.assertEqual([r['kind'] for r in got], ['fail'])
+        self.assertAlmostEqual(got[0]['a'], 5.1, delta=0.13)
+
+    def test_he_turns_away_first_and_then_laughs_one_reaction(self):
+        s = self.samples([(7.2, 7.8, 0.97)])
+        for k in range(40, 44):
+            s[k]['face'] = [0.76 if k % 2 else 0.8, 0.4, 0.06, 0.12]
+        got = gaming.find(s, 8.0, [(4.6, 6.0, 'wasted')])
+        self.assertEqual(len(got), 1)
+        self.assertGreater(got[0]['peak'], 7.0)          # (his face large at the laugh at least)
+
+    def test_a_short_shock_only_with_a_start(self):
+        s = self.samples()
+        s[80]['ex'] = s[81]['ex'] = {'happiness': 0.05, 'surprise': 0.75}
+        self.assertEqual(gaming.find(s, 8.0), [])        # (he wiped his nose)
+        s[79]['face'] = [0.76, 0.4, 0.06, 0.12]
+        self.assertEqual([r['kind'] for r in gaming.find(s, 8.0)], ['shock'])
+
     def test_both_hands_up_with_a_smile(self):
         self.assertEqual(gaming.find(self.samples([(5, 6, 0.6)], [(5, 6)]), 8.0)[0]['kind'], 'cheer')
         self.assertEqual(gaming.find(self.samples([], [(5, 6)]), 8.0), [])       # hands that only talk

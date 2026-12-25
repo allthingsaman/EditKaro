@@ -1893,8 +1893,9 @@ face about 110 pixels high).
   webcam's box is looked at.
 - The expression model tells a real grin from talk: four real grins gave 0.88 to 1.00 for happiness. Its false friend is a mouth open on
   "ee": 0.66 to 0.91 for up to half a second. So a laugh counts from 0.95 held for 0.4 s; right after a fail screen 0.80 is enough.
-- **Shock is hardly ever seen:** surprise never went over 0.5 in nine minutes, also with an open mouth. The rule for it exists, but no real one
-  has been seen yet.
+- **Shock is hardly ever seen:** in nine minutes surprise went over 0.55 at eight moments, for one or two looks each (0.76 at most). One was
+  real (the second after a fail screen); at the highest he wiped his nose. So surprise alone needs 0.85 for 0.3 s; a shorter, weaker one counts only
+  when his head jerks at the same moment, or right after a fail screen.
 - The hands are found when they are up beside the face; the webcam shows no more of them.
 
 **What is on the screen.** The words of the game (OpenCV's text finder and RapidOCR, already here) say most: a fail screen, a task, a subtitle. The
@@ -1913,3 +1914,22 @@ ends the process every time ("access violation"). The look runs in a process of 
 
 **One piece of a link:** yt-dlp's `--download-sections "*62-82"` without forced cuts copies the pictures as they are (no new encoding) and starts on the
 nearest full picture before; the sound and picture stay together. ffmpeg reads the piece's own start time, so nothing is shifted.
+
+### His face large, and the game closer (phase 2)
+**When.** A strong look is only an offer: Claude sees each as a row of five pictures. On the lively 4 minutes code offered one (after the fail
+screen; it is real) and turned down two real laughs, because lines of the game's characters were on the screen. On the calm 5 minutes: none.
+
+**A start with the head.** After a fail he turned away first and only then made a face, so the expression alone came 1.5 s late. How far his face
+moves from one look to the next (8 a second; over 12 % of its own height, for a quarter of a second) finds the beginning. Two looks within
+2.5 s after a fail are one reaction.
+
+**How large.** Four ways compared by eye at two moments: 540 pixels (half the height), the same 1.25 times closer inside the circle, 620 pixels, and 540
+over the game only darker, not blurred. Half the height and 1.25 times closer won: his eyes and mouth are clear, and his own coloured ring falls
+away for a clean white edge. 620 is softer and shows no more. Over a sharp game the eye doesn't know where to look; blurred and a quarter
+darker, it does. The size is a setting, for the owner's own eye.
+
+**On which track.** His face with soft edges needs a see-through picture, so it is one on V5 (as the effects are), and the blurred game lies on V2. A
+crop in Resolve itself can't make a circle from a script.
+
+**The game's lines** are read 4 times a second around each reaction: the look every 2 seconds (enough for the cut) can miss a short line, and his
+face would cover it.

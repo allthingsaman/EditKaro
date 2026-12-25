@@ -206,6 +206,8 @@ DEFAULT_SETTINGS = {
     'gaming': True,              # `ingest` looks whether the recording is a game (a webcam in a corner that never moves) and
                                  # edits it as one: silence judged with the game, your face large only on a real reaction;
                                  # false = every video as a talking video. One video: "treat it as a normal video"
+    'gaming_face_size': 0.5,     # your face large on a real reaction: this share of the picture's height (0.25-0.9; a small webcam
+                                 # gets soft when it is larger)
     'gaming_quiet_s': 8,         # a ride or walk where nothing is said and nothing happens for longer than this many
                                  # seconds loses its middle (2 s stay at each end); a larger number cuts less
     # 1.1.1

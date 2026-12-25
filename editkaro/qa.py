@@ -311,7 +311,8 @@ def check(pdir):
 def broll_checks(pdir, timeline, frame, fail, look, ok):
     """Phase 3: the B-roll files are there and long enough, nothing overlaps on V2, every marker has its to-do
     line, every placed piece is credited."""
-    v2 = timeline['tracks'].get('V2') or []
+    from .gameviews import broll_tracks
+    v2 = broll_tracks(timeline).get('V2') or []          # (EK-028: the blurred game behind his face is no B-roll)
     bm = [m for m in timeline['markers'] if m.get('by') == 'broll']
     if not v2 and not bm:
         return

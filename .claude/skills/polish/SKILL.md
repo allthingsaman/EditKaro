@@ -139,6 +139,36 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
   or before it when it points back), even beyond the card's rate; the text exactly as asked. Skip one only when it is
   impossible or against the RULES, and say so in `notes`.
 
+## 2b. A gaming video (EK-028)
+The input has a `GAMING VIDEO` line. The game with his small webcam is the normal picture, and calm moments get **nothing**. Read the
+playbook's gaming section, then answer these in polish.json (nothing else is needed):
+```json
+{"version": 1, "sections": [], "text": [], "sfx": [], "transitions": [],
+ "faces": {"F01": "large", "F02": "no", "H1": {"anchor": {"line": "L33", "say": "maza aa gaya"}, "s": 2}},
+ "zooms": [{"anchor": {"line": "L13", "say": "pehle isko"}, "where": [0.22, 0.45], "scale": 1.35, "why": "the cart he points at"}],
+ "attempts": {"X1": true}}
+```
+- **faces: his face large, 1 to 3 seconds.** Look at `game/faces.jpg` first: a row per reaction (the game there, then his webcam from just
+  before it to just after). Answer **every** one marked `?`: `"large"` only when you see a real laugh, a shock or a cheer about what just
+  happened in the game. Teeth while he talks, a cough, wiping his nose, looking at the chat: `"no"`. **A made-up reaction is worse than a
+  missed one**: unsure is no. The ones marked `no:` say why (a line of the game's characters is on the screen, another one is too close);
+  leave them. Code keeps them to two a minute, 8 seconds apart, and off the fail's title for its first second.
+- **He asks for one himself** ("my face large at 3:24"): `"F02": "asked"` when a reaction is there (it goes over the reasons), else an entry
+  of your own (`"H1"`: its words, `"s"` 1 to 3 seconds). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
+- **zooms: the game closer**, only where his words point at something you can see ("pehle isko", "that car"). Look at the frame
+  (`python run.py look <project>`, or the reader's pictures), then give `"where"`: [x, y] of that thing as shares of the picture, and
+  `"scale"` 1.2 to 1.5. It lasts as long as the words (1.5 to 4 s; `"s": 1.2` for fewer); his webcam stays as it is. `--check` draws
+  `game/closer.jpg` (start, middle, end, a box around what will be seen): the game's camera turns, so look at it, and shorten, move or drop
+  a closer picture that loses its thing. Never while the game's characters speak
+  (`--check` says so: their words would be cut off). No line like that: no zoom.
+- **attempts:** "Attempt 2" shows by itself when the same task comes back after a fail. The input says what was seen; `false`: he does
+  something else, `"new"`: the count starts again, `"attempts": false`: none at all.
+- **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
+- No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
+
+`--build` lays his face on V5 over a blurred, darker copy of the game on V2, both clips of their own, so he can move or delete them in
+Resolve; deleting both brings the normal picture back.
+
 ## 3. Check, build, preview, export
 ```
 python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)

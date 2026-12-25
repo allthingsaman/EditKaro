@@ -1,0 +1,883 @@
+"""The views of a gaming video (EK-028 phase 2): the game, his face large, the game closer.
+
+  the game          with his webcam where it is: the normal picture, nothing to plan
+  his face large    1 to 3 seconds, only where he really reacts (a laugh, a shock, right after a fail, both fists up), about
+                    twice a minute at most, never over a line of the game's story and never before the fail's title was read
+  the game closer   120 to 150 % on what he talks about ("zooms" in polish.json with "where"); his webcam stays as it is
+
+Who decides: code measures his reactions (`gaming.find`) and finds the seconds for each (`moments`); Claude looks at them
+(game/faces.jpg) and answers every one in polish.json, "faces": {"F01": "large", "F02": "no"}. A made-up reaction is worse
+than a missed one, so an answer that is missing stops `polish --check`. What he asks for himself: "F02": "asked", or a
+place of his own, "H1": {"anchor": {"line": "L6", "say": "..."}, "s": 2}.
+
+How it is laid (`lay`, called by `polish --build`), so that he can change it in Resolve:
+  V1  the recording, untouched (a closer game is Resolve's own zoom)
+  V2  a blurred, darker copy of the game, his webcam taken out of it ("F01 behind")
+  V3  "Attempt 3" when he tries again after a fail
+  V5  his webcam alone, see-through around it: large in the middle ("F01 face"), or as it was while the game is closer
+      ("Z1 webcam"): a clip he can move, make smaller or delete
+A webcam of 320 pixels is soft when it is large, so it gets at most half the picture's height (settings "gaming_face_size").
+"""
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+from . import gaming
+from .common import fmt_ts, load_json, own_where, rate, rebuild_all, save_json, settings
+
+FACE_SIZE = 0.5                   # his face large: this share of the picture's height ...
+FACE_CROP = 1.25                  # ... and this much closer inside the webcam (its own coloured ring falls away)
+LONGEST, SHORTEST = 3.0, 1.0      # seconds
+BEFORE, AFTER = 0.25, 0.35        # it comes this long before the grin starts and stays this long after it
+PER_MIN, APART_S = 2, 8.0         # at most this many in any minute, at least this far apart
+TITLE_S = 1.0                     # a fail screen's title is seen this long before his face covers it
+NEAR_S, NEAR_FPS = 3.5, 4         # the game's words are read this often, this long around a reaction
+WORD_A, WORD_B = 0.3, 0.4         # a story line seen on one of these pictures was there this long before and after
+POP_S = 0.12                      # it grows in this fast, and then slowly on: PUSH closer by the end
+PUSH = 0.03
+GLOW = 0.045                      # a round webcam's ring glows this far outside it (a share of its width)
+DARK = 0.72                       # the blurred game behind it, this bright
+ZOOM = (1.2, 1.5)                 # the game closer
+ZOOM_DEFAULT = 1.3
+TRY_TEXT_S = 2.5                  # "Attempt 3" stays this long
+LOADS_S = 8.0                     # a black picture that begins this soon after a fail belongs to it: the next try starts after it
+AGAIN_S = 240.0                   # a task seen before a fail and again within this long after it: he tries it again
+SOUNDS_PER_MIN, SOUND_LOWER_DB = 1, 5.0   # few and quiet: the game has its own
+FILL_S = 20.0                     # a still of the game at least this often on the storyboard
+KIND_WORDS = {'laugh': 'you laugh', 'shock': 'a shock', 'fail': 'right after the fail', 'cheer': 'both hands up',
+              'asked': 'you asked for it'}
+
+
+def on(timeline):
+    return bool((timeline or {}).get('gaming'))
+
+
+def sounds_per_min(timeline, cfg, default):
+    """The cap on sound effects a minute: 1 in a gaming video, where the game has its own (settings "sounds_per_min" when lower)."""
+    cap = float(cfg.get('sounds_per_min', default) or 0)
+    return min(cap, SOUNDS_PER_MIN) if on(timeline) and cap > 0 else cap
+
+
+def centres(timeline):
+    """{V1 index: (cx, cy)}: where he is in every piece: his webcam (what is drawn stays away from it)."""
+    cam = timeline['gaming'].get('webcam')
+    at = ((cam['x'] + cam['w'] / 2) / timeline['width'], (cam['y'] + cam['h'] / 2) / timeline['height']) if cam else None
+    return {k: at for k in range(len(timeline['tracks']['V1']))}
+
+
+def broll_tracks(timeline):
+    """The tracks with only the B-roll on V2 (the blurred game behind his face is no clip anybody chose)."""
+    tr = timeline['tracks']
+    return {**tr, 'V2': [it for it in tr.get('V2') or [] if not it.get('view')]} if on(timeline) else tr
+
+
+def plain(timeline):
+    """The same timeline with only the B-roll on V2 (for what counts, measures or lists clips)."""
+    return {**timeline, 'tracks': broll_tracks(timeline)} if on(timeline) else timeline
+
+
+# ---------------------------------------------------------------- the seconds for his face
+
+def near_words(pdir, project, reactions):
+    """[(recording second, [story lines], fail title or None)] read NEAR_FPS times a second around every reaction, kept in
+    game/near.json."""
+    from . import gamescan
+    scan = gamescan.fresh(pdir, 'scan.json')
+    path = Path(pdir) / 'game' / 'near.json'
+    key = hashlib.md5(json.dumps([scan and scan.get('key'), [r['peak'] for r in reactions], NEAR_S, NEAR_FPS]).encode()).hexdigest()
+    old = load_json(path, {}) or {}
+    if old.get('key') == key:
+        return [tuple(r) for r in old['rows']]
+    from .common import part_zero
+    rows, seen = [], set()
+    for r in reactions:
+        a, b = max(0.0, r['a'] - NEAR_S), min(float(project['duration']) - 0.1, r['b'] + NEAR_S)
+        src = next((s for s in reversed(project['sources']) if a >= s['offset'] - 1e-6), project['sources'][0])
+        b = min(b, float(src['offset']) + float(src['duration']) - 0.05)
+        for t, img in _frames(src['path'], a - part_zero(src), b - a, NEAR_FPS, gamescan.W, gamescan.H):
+            t = round(a + t, 2)
+            if t in seen:
+                continue
+            seen.add(t)
+            got = gamescan.read_screen(img)
+            rows.append((t, got.get('sub') or [], got.get('fail')))
+    rows.sort(key=lambda x: x[0])
+    save_json(path, {'key': key, 'rows': rows})
+    return rows
+
+
+def _frames(path, start, length, fps, w, h):
+    """(seconds from start, picture) `fps` times a second."""
+    size = w * h * 3
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, start):.3f}', '-i', str(path), '-t', f'{length:.3f}', '-vf',
+                          f'fps={fps},scale={w}:{h}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
+    k = 0
+    while True:
+        buf = p.stdout.read(size)
+        if len(buf) < size:
+            break
+        yield k / fps, np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+        k += 1
+    p.stdout.close()
+    p.wait()
+
+
+def closed(scan, rows):
+    """[(a, b, why)] in recording seconds where his face never comes large: a line of the game's story, a fail's title."""
+    from . import gamecut
+    tasks = [ln for _, ln in gamecut.screen_lines(scan['shows'])[1]] if scan else []
+    out = [(t - WORD_A, t + WORD_B, 'story') for t, lines, _ in rows
+           if any(not any(gamecut.alike(ln, k) for k in tasks) for ln in lines)]
+    out += [(t - gamecut.STORY_BEFORE, t + gamecut.STORY_AFTER, 'story') for t, _ in gamecut.screen_lines(scan['shows'])[0]
+            if not rows or not any(abs(t - r[0]) < 1.0 for r in rows)] if scan else []
+    titles = [t for t, _, f in rows if f] + ([a for a, _, _ in gamecut.fails(scan)] if scan else [])
+    first = []
+    for t in sorted(titles):                            # (a title that stays is read once, at its start)
+        if not first or t - first[-1][1] > 6.0:
+            first.append([t, t])
+        first[-1][1] = t
+    return sorted(out + [(a - 0.3, a + TITLE_S, 'title') for a, _ in first])
+
+
+def window(r, piece, shut):
+    """The seconds (recording) his face is large for the reaction r inside `piece` (a, b), or a few words why not."""
+    lo, hi = max(piece[0], r['a'] - BEFORE), min(piece[1], r['b'] + AFTER)
+    free, at = [], piece[0]
+    for a, b, _ in shut:                                # what is open inside the piece
+        if a > at:
+            free.append((at, min(a, piece[1])))
+        at = max(at, b)
+    if at < piece[1]:
+        free.append((at, piece[1]))
+    best = None
+    for a, b in free:
+        x, y = max(a, lo), min(b, hi)
+        real = min(b, r['b']) - max(a, r['a'])          # how much of the reaction itself is seen
+        if real < min(0.35, 0.6 * (r['b'] - r['a'])):
+            continue
+        if y - x < SHORTEST:                            # a little longer after it, then before it
+            y = min(b, x + SHORTEST)
+            x = max(a, y - SHORTEST)
+        if y - x < SHORTEST - 0.02:
+            continue
+        score = (x <= r['peak'] <= y, real)
+        if best is None or score > best[0]:
+            if y - x > LONGEST:                         # a long laugh: its strongest seconds
+                x = min(max(x, r['peak'] - LONGEST * 0.4), y - LONGEST)
+                y = x + LONGEST
+            best = (score, round(x, 2), round(y, 2))
+    if best:
+        return best[1], best[2]
+    if any(a < r['b'] and b > r['a'] for a, b, why in shut if why == 'story'):
+        return 'a line of the game\'s characters is on the screen'
+    return 'no second free for it (a cut or the fail\'s title is there)'
+
+
+def spread(ms):
+    """At most PER_MIN in any minute and APART_S between two: the strongest stay, the others get a "why"."""
+    kept = []
+    for m in sorted((m for m in ms if m.get('b') is not None and not m['why']),
+                    key=lambda m: (m['kind'] in ('fail', 'cheer'), m['score'], m['b'] - m['a']), reverse=True):
+        if any(abs(m['t'] - k['t']) < APART_S for k in kept):
+            m['why'] = 'another one is too close'
+        elif any(sum(1 for k in kept + [m] if s <= k['t'] < s + 60.0) > PER_MIN for s in [x['t'] for x in kept + [m]]
+                 if s <= m['t'] < s + 60.0):
+            m['why'] = f'already {PER_MIN} within a minute'
+        else:
+            kept.append(m)
+    return ms
+
+
+def moments(pdir, timeline, project=None):
+    """His reactions with the seconds his face could be large: [{'id', 'kind', 'score', 'rec', 't', 'a', 'b' (clean seconds,
+    or None), 'why' ('' = nothing speaks against it), 'said'}]. The numbers count all his reactions in the recording, so a
+    changed cut doesn't move them."""
+    from . import gamescan
+    project = project or load_json(Path(pdir) / 'project.json', {}) or {}
+    rs = gaming.reactions(pdir)
+    if not rs or not (timeline.get('gaming') or {}).get('webcam'):
+        return []
+    scan = gamescan.fresh(pdir, 'scan.json')
+    shut = closed(scan, near_words(pdir, project, rs))
+    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    out = []
+    for n, r in enumerate(rs, 1):
+        m = {'id': f'F{n:02d}', 'kind': r['kind'], 'score': r['score'], 'rec': r['peak'], 'span': [r['a'], r['b']], 'a': None, 'b': None, 't': None,
+             'why': '', 'where': own_where(project.get('sources') or [], r['peak']),
+             'said': ' '.join(w['w'] for w in words if r['a'] - 2.0 < w['e'] and w['s'] < r['b'] + 1.5)[:80]}
+        out.append(m)
+        piece = next((it for it in timeline['tracks']['V1'] if (it.get('rec_range') or (1, 0))[0] <= r['peak']
+                      < (it.get('rec_range') or (1, 0))[1]), None)
+        if not piece:
+            m['why'] = 'cut out of the video'
+            continue
+        got = window(r, piece['rec_range'], shut)
+        m['t'] = round(gaming.clean_of(timeline, r['peak']), 2)
+        if isinstance(got, str):
+            m['why'] = got
+            continue
+        shift = m['t'] - r['peak']
+        m['a'], m['b'] = round(got[0] + shift, 2), round(got[1] + shift, 2)
+    return spread(out)
+
+
+def tries(pdir, timeline):
+    """His fails and whether he tries again: [{'id': 'X1', 'title', 't' (clean), 'next' (clean second the next try starts, or
+    None), 'again': the same task is on the screen before and after it}]."""
+    from . import gamecut, gamescan
+    scan = gamescan.fresh(pdir, 'scan.json')
+    if not scan:
+        return []
+    fails = gamecut.fails(scan)
+    tasks = [(t, ln) for t, _, x in scan['shows'] for ln in x.get('sub') or []]
+    _, stays = gamecut.screen_lines(scan['shows'])
+    fps, dark = scan['fps'], scan['dark']
+    out = []
+    for n, (a, b, title) in enumerate(fails, 1):
+        edge = fails[n][0] if n < len(fails) else a + AGAIN_S
+        back = fails[n - 2][1] if n > 1 else a - AGAIN_S
+        before = {ln for _, ln in stays if any(back < t < a and gamecut.alike(x, ln) for t, x in tasks)}
+        after = {ln for _, ln in stays if any(b < t < min(edge, b + AGAIN_S) and gamecut.alike(x, ln) for t, x in tasks)}
+        t = b + 1.0                                     # the next try starts after the title and the black picture (loading)
+        for x, y in gamecut.runs_of([d < gamecut.BLACK for d in dark], 0.0, 1 / fps):
+            if x < t + LOADS_S and y > t and y - x >= 0.4:
+                t = y + 0.25
+        nxt = next((c for k in range(40) if (c := gaming.clean_of(timeline, t + 0.5 * k)) is not None), None) \
+            if int(t * fps) < len(dark) else None
+        out.append({'id': f'X{n}', 'title': title, 't': gaming.clean_of(timeline, a), 'next': None if nxt is None else round(nxt, 2),
+                    'again': bool(before & after) or bool(after and any(gamecut.alike(x, y) for x in before for y in after))})
+    return out
+
+
+def attempts(ts, said):
+    """[(clean second, number)] of the "Attempt N" words. said: polish.json "attempts": {"X1": true | false | "new"} or false
+    (none at all); what isn't answered: only when the same task came back."""
+    if said is False:
+        return []
+    said = {str(k).upper(): v for k, v in said.items()} if isinstance(said, dict) else {}
+    out, n = [], 1
+    for x in ts:
+        v = said.get(x['id'], x['again'])
+        if v is True and x['next'] is not None:
+            n += 1
+            out.append((x['next'], n))
+        else:                                           # "new" or false: something else starts, the count too
+            n = 1
+    return out
+
+
+# ---------------------------------------------------------------- what Claude sees and writes
+
+def sheet(pdir, timeline, ms, name='faces.jpg'):
+    """game/faces.jpg: a row per reaction: the game there, then his webcam larger, five times from just before it to just after."""
+    import cv2
+    from .common import imwrite, open_video, part_zero
+    project = load_json(Path(pdir) / 'project.json', {}) or {}
+    cam, path = timeline['gaming']['webcam'], Path(pdir) / 'game' / name
+    path.unlink(missing_ok=True)
+    if not ms or not cam:
+        return None
+    th, bar = 216, 24
+    gw, fw = 384, int(th * cam['w'] / cam['h'])
+    out = np.full((len(ms) * (th + bar), gw + 5 * (fw + 4), 3), 18, np.uint8)
+    caps = {}
+    for r, m in enumerate(ms):
+        y = r * (th + bar)
+        head = f"{m['id']}  {m['kind']}  " + (f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t'] or 0)) \
+            + ('' if not m['why'] else '   not large: ' + m['why'])
+        cv2.putText(out, head.encode('ascii', 'replace').decode(), (6, y + 17), 0, 0.5, (90, 220, 255), 1, cv2.LINE_AA)
+        a, b = m['span'][0] - 0.3, m['span'][1] + 0.3
+        for k, t in enumerate([m['rec']] + [a + (b - a) * j / 4 for j in range(5)]):
+            t = max(0.0, t)
+            src = next((s for s in reversed(project['sources']) if t >= s['offset'] - 1e-6), project['sources'][0])
+            cap = caps.get(src['path']) or caps.setdefault(src['path'], open_video(src['path']))
+            cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t - part_zero(src)) * 1000)
+            ok, img = cap.read()
+            if not ok:
+                continue
+            if k == 0:
+                out[y + bar:y + bar + th, :gw] = cv2.resize(img, (gw, th), interpolation=cv2.INTER_AREA)
+            else:
+                c = img[cam['y']:cam['y'] + cam['h'], cam['x']:cam['x'] + cam['w']]
+                x = gw + 4 + (k - 1) * (fw + 4)
+                out[y + bar:y + bar + th, x:x + fw] = cv2.resize(c, (fw, th), interpolation=cv2.INTER_CUBIC)
+    for cap in caps.values():
+        cap.release()
+    imwrite(path, out, [1, 86])
+    return path
+
+
+def polish_lines(pdir, timeline):
+    """The gaming part of polish-input.txt."""
+    ms, ts = moments(pdir, timeline), tries(pdir, timeline)
+    L = ['GAMING VIDEO: three views (the polish skill, "A gaming video"). The game with his webcam is the normal picture: calm '
+         'moments get nothing. "zooms": only where his words point at something you can see in the game, each with "where": [x, y] '
+         f'(shares of the picture) and "scale" {ZOOM[0]:g}-{ZOOM[1]:g}. No words behind him, no hearts, no music (the game has its own) '
+         f'unless he asked; at most {SOUNDS_PER_MIN} sound a minute.']
+    if ms:
+        sheet(pdir, timeline, ms)
+        L.append('HIS REACTIONS, measured. LOOK at game/faces.jpg and answer EVERY one marked "?" in polish.json, "faces": '
+                 '{"F01": "large", "F02": "no"}: large only when you see a real laugh, shock or cheer about what just happened; '
+                 'teeth while he talks are none. A made-up reaction is worse than a missed one.')
+        for m in ms:
+            when = f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t']) if m['t'] is not None else '-'
+            L.append(f"  {m['id']} {'?' if not m['why'] else 'no:'} {when} {m['kind']} {m['score']:.2f}"
+                     + (f" ({m['why']})" if m['why'] else '') + f"  \"{m['said']}\"")
+    elif timeline['gaming'].get('webcam'):
+        L.append('HIS REACTIONS: none strong enough. His face stays small.')
+    if ts:
+        L.append('FAILS: ' + '; '.join(f"{x['id']} {x['title'].upper()}" + (f" at {fmt_ts(x['t'])}" if x['t'] is not None else '')
+                                       + (f", the next try from {fmt_ts(x['next'])}" if x['next'] is not None else '')
+                                       + (' (the same task again)' if x['again'] else ' (the same task was not seen again)') for x in ts)
+                 + '. "Attempt 2" shows when the next try starts, by itself only after "the same task again"; "attempts": '
+                 '{"X1": true} he tries the same thing again, false = no, "new" = something else starts.')
+    h = gaming.happened(pdir, timeline)
+    if h['story']:
+        L.append('THE GAME\'S CHARACTERS SAY (nothing covers or cuts these): ' + ' | '.join(
+            f'{fmt_ts(t)} "{ln[:60]}"' for t, ln in gaming.same_lines(h['story'])[:60]))
+    return L
+
+
+def answers(plan):
+    a = (plan or {}).get('faces')
+    return {str(k).upper(): v for k, v in a.items()} if isinstance(a, dict) else {}
+
+
+def chosen(pdir, timeline, plan, ms=None):
+    """The moments his face is large: [moment], from Claude's answers and what he asked for (a "faces" entry with "at", as
+    `check` found its words)."""
+    said = answers(plan)
+    ms = moments(pdir, timeline) if ms is None else ms
+    out = [m for m in ms if m['a'] is not None and (said.get(m['id']) == 'asked' or said.get(m['id']) == 'large' and not m['why'])]
+    total = float(timeline['duration'])
+    for k, v in said.items():
+        if isinstance(v, dict) and v.get('at'):
+            s = min(LONGEST, max(SHORTEST, float(v.get('s') or 2.0)))
+            a = max(0.0, float(v['at']['t']) - 0.1)
+            it = next((x for x in timeline['tracks']['V1'] if _sec(timeline, x['rec_f']) <= a < _sec(timeline, x['rec_f'] + x['len_f'])), None)
+            b = min(total, a + s, _sec(timeline, it['rec_f'] + it['len_f']) if it else total)
+            if b - a >= 0.5:
+                out.append({'id': k, 'kind': 'asked', 'score': 1.0, 'a': round(a, 2), 'b': round(b, 2), 't': a, 'why': '', 'said': ''})
+    out.sort(key=lambda m: m['a'])
+    return [m for k, m in enumerate(out) if not any(x['b'] > m['a'] for x in out[:k])]
+
+
+def _sec(timeline, f):
+    return float(Fraction(f) / rate(timeline['fps']))
+
+
+def check(pdir, timeline, plan, anchor=None):
+    """(problems, notes) of polish.json's gaming parts. anchor(it) finds an entry's words (polish._anchor)."""
+    problems, notes = [], []
+    raw, cam = plan.get('faces'), timeline['gaming'].get('webcam')
+    ms = moments(pdir, timeline)
+    ids = {m['id']: m for m in ms}
+    if raw is not None and not isinstance(raw, dict):
+        return ['"faces" must be {"F01": "large" | "no"}'], notes
+    said = answers(plan)
+    for k, v in said.items():
+        if isinstance(v, dict):
+            got = anchor(v.get('anchor')) if anchor else None
+            if not cam:
+                problems.append(f'faces {k}: there is no webcam in this video')
+            elif isinstance(got, str):
+                problems.append(f'faces {k}: {got}')
+            elif got is None:
+                notes.append(f'faces {k}: its words were cut out of the clean video: skipped')
+            else:
+                raw[next(x for x in raw if str(x).upper() == k)]['at'] = got
+        elif k not in ids:
+            problems.append(f'faces: there is no {k} (polish-input.txt lists them)')
+        elif v not in ('large', 'no', 'asked'):
+            problems.append(f'faces {k}: "large", "no", or "asked" (he asked for it)')
+        elif v in ('large', 'asked') and ids[k]['a'] is None or v == 'large' and ids[k]['why']:
+            problems.append(f"faces {k}: not large there: {ids[k]['why']}" + ('' if ids[k]['a'] is None else
+                            ' ("asked" when he asked for it himself)'))
+    missing = [m['id'] for m in ms if not m['why'] and m['id'] not in said]
+    if missing:
+        problems.append(f"faces: look at game/faces.jpg and answer {', '.join(missing)}: \"large\" only for a real reaction, else \"no\"")
+    if isinstance(plan.get('attempts'), dict):
+        have = {x['id'] for x in tries(pdir, timeline)}
+        for k, v in plan['attempts'].items():
+            if str(k).upper() not in have or v not in (True, False, 'new'):
+                problems.append(f'attempts {k}: must name a fail (X1 ...) with true, false or "new"')
+    story = gaming.happened(pdir, timeline)['story']
+    for k, z in enumerate(plan.get('zooms') or [], 1):
+        name = z.get('id') or f'zoom {k}'
+        w = z.get('where')
+        if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in w)):
+            problems.append(f'{name}: "where": [x, y] in a gaming video (0-1): what he talks about, seen in the game')
+            continue
+        s = z.get('scale', ZOOM_DEFAULT)
+        if not isinstance(s, (int, float)) or not ZOOM[0] <= s <= ZOOM[1]:
+            problems.append(f'{name}: "scale" must be {ZOOM[0]:g}-{ZOOM[1]:g}')
+            continue
+        if place(w, s, cam, timeline['width'], timeline['height']) is None:
+            problems.append(f'{name}: the webcam covers that spot when the game is closer: leave it out')
+        if z.get('at'):
+            a, b = z['at']['t'], zoom_end(z)
+            hit = [ln for t, ln in story if a - 0.6 < t < b + 0.6]
+            if hit:
+                problems.append(f'{name}: the game\'s characters speak there ("{hit[0][:40]}") and a closer picture cuts their words off')
+    if plan.get('zooms') and not any('"where"' in p for p in problems) and closer_sheet(pdir, timeline, plan):
+        notes.append('zooms: look at game/closer.jpg (start, middle, end of each): what he talks about must be inside the box in all '
+                     'three; the game\'s camera turned away: "s": 1 to 4 (seconds), another "where", or leave it out')
+    for g in plan.get('graphics') or []:
+        if g.get('kind') == 'behind':
+            problems.append(f"{g.get('id', 'a graphic')}: no words behind his head in a gaming video (he sits in the webcam)")
+    if plan.get('effects'):
+        notes.append('effects: they are drawn over his hands in a talking video; in a gaming video leave them out unless he asked')
+    if any(s.get('music') for s in plan.get('sections') or []):
+        notes.append('music: the game has its own sound; a music bed under it only when he asked')
+    return problems, notes
+
+
+# ---------------------------------------------------------------- the game closer
+
+def place(where, scale, cam, W, H):
+    """(scale, cx, cy) of a closer game around `where` that keeps his webcam out of the picture (it is laid back over it as it
+    was), or None when that can't be done by a scale of at most ZOOM[1]."""
+    x, y = float(where[0]), float(where[1])
+
+    def inside(s, x, y):
+        h = 0.5 / s
+        return min(max(x, h), 1 - h), min(max(y, h), 1 - h)
+    if not cam:
+        return (float(scale), *(round(v, 4) for v in inside(scale, x, y)))
+    left, top, wide, high = still_box(cam, W, H)        # (with the glow of its ring)
+    a, b, c, d = left / W, (left + wide) / W, top / H, (top + high) / H
+    best = None
+    s = float(scale)
+    while s <= ZOOM[1] + 1e-9:
+        h = 0.5 / s
+        cx, cy = inside(s, x, y)
+        if cx + h <= a or cx - h >= b or cy + h <= c or cy - h >= d:
+            best = (round(s, 3), round(cx, 4), round(cy, 4))
+            break
+        for nx, ny in ((a - h, cy), (b + h, cy), (cx, c - h), (cx, d + h)):     # moved just clear of the webcam
+            if h - 1e-9 <= nx <= 1 - h + 1e-9 and h - 1e-9 <= ny <= 1 - h + 1e-9 and abs(nx - x) < h * 0.9 and abs(ny - y) < h * 0.9:
+                far = abs(nx - x) + abs(ny - y)
+                if best is None or far < best[3]:
+                    best = (round(s, 3), round(nx, 4), round(ny, 4), far)
+        if best:
+            break
+        s += 0.01
+    return best[:3] if best else None
+
+
+def zoom_end(z):
+    if isinstance(z.get('s'), (int, float)):            # Claude saw the game's camera turn away from it
+        return z['at']['t'] + min(4.0, max(1.0, float(z['s'])))
+    return min(max(float(z['at']['t_end']), z['at']['t'] + 1.5), z['at']['t'] + 4.0)
+
+
+def closer_sheet(pdir, timeline, plan, name='closer.jpg'):
+    """game/closer.jpg: a row per closer game: its whole picture at the start, the middle and the end, a box around what will
+    be seen (the game's own camera may turn away from it meanwhile)."""
+    import cv2
+    from .common import imwrite, open_video
+    path, W, H, cam = Path(pdir) / 'game' / name, timeline['width'], timeline['height'], timeline['gaming'].get('webcam')
+    path.unlink(missing_ok=True)
+    rows, fps, w, h = [], rate(timeline['fps']), 480, 270
+    for k, z in enumerate(plan.get('zooms') or [], 1):
+        got = place(z['where'], float(z.get('scale', ZOOM_DEFAULT)), cam, W, H) if z.get('at') and z.get('where') else None
+        if not got:
+            continue
+        row = np.full((h + 24, 3 * w + 8, 3), 18, np.uint8)
+        a, b, seen = z['at']['t'], zoom_end(z), 0
+        cv2.putText(row, f"{z.get('id') or f'zoom {k}'}  {fmt_ts(a)}-{fmt_ts(b)}  {got[0]:.0%}  {z.get('why', '')}".encode('ascii', 'replace').decode(),
+                    (6, 17), 0, 0.5, (90, 220, 255), 1, cv2.LINE_AA)
+        for j, t in enumerate((a + 0.05, (a + b) / 2, b - 0.1)):
+            f = int(t * float(fps))
+            it = next((x for x in timeline['tracks']['V1'] if x['rec_f'] <= f < x['rec_f'] + x['len_f']), None)
+            if not it:
+                continue
+            cap = open_video(timeline['media'][it['media']]['path'])
+            cap.set(cv2.CAP_PROP_POS_MSEC, (float(it['src_in']) + (f - it['rec_f']) / float(fps)) * 1000)
+            ok, img = cap.read()
+            cap.release()
+            if not ok:
+                continue
+            img = cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+            s, cx, cy = got
+            cv2.rectangle(img, (int((cx - 0.5 / s) * w), int((cy - 0.5 / s) * h)), (int((cx + 0.5 / s) * w) - 1, int((cy + 0.5 / s) * h) - 1),
+                          (90, 220, 255), 2)
+            cv2.circle(img, (int(z['where'][0] * w), int(z['where'][1] * h)), 5, (0, 0, 255), -1)
+            row[24:, j * (w + 4):j * (w + 4) + w] = img
+            seen += 1
+        rows += [row] if seen else []
+    if not rows:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    imwrite(path, np.vstack(rows), [1, 86])
+    return path
+
+
+def zooms(timeline, plan, faces, report):
+    """timeline["zooms"] of a gaming video (none by itself), cut at the pieces of V1 and never under his large face."""
+    fps, out = rate(timeline['fps']), []
+    cam = timeline['gaming'].get('webcam')
+
+    def frame(t):
+        return int(round(Fraction(t).limit_denominator(100000) * fps))
+    last = 0
+    for k, z in enumerate(plan.get('zooms') or []):
+        if not z.get('at'):
+            continue
+        got = place(z['where'], float(z.get('scale', ZOOM_DEFAULT)), cam, timeline['width'], timeline['height'])
+        f0, f1 = max(last, frame(z['at']['t'])), frame(zoom_end(z))
+        for m in faces:
+            a, b = frame(m['a']), frame(m['b'])
+            if a < f1 and b > f0:
+                f0, f1 = (f0, a) if a - f0 >= f1 - b else (b, f1)
+        if not got or f1 - f0 < frame(0.8):
+            report.append(f"the game closer {z.get('id') or k + 1}: no room there: left out")
+            continue
+        last = f1
+        for it in timeline['tracks']['V1']:
+            a, b = max(f0, it['rec_f']), min(f1, it['rec_f'] + it['len_f'])
+            if b > a:
+                out.append({'f0': a, 'f1': b, 'scale': got[0], 'cx': got[1], 'cy': got[2], 'kind': 'punch',
+                            'why': z.get('why', ''), 'beat': k, 'game': True})
+    return sorted(out, key=lambda z: z['f0'])
+
+
+# ---------------------------------------------------------------- the pictures
+
+def _disc(cam, w, h, soft=1.0):
+    """The webcam's own shape as a mask (h x w, 0-1): a circle, or a square with round corners."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) + 0.5
+    if cam.get('shape') == 'circle':
+        d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)) * min(w, h) / 2
+        return np.clip((min(w, h) / 2 - 1.0 - d) / soft + 0.5, 0, 1)
+    r = 0.06 * min(w, h)
+    dx, dy = np.maximum(np.abs(xx - w / 2) - (w / 2 - r), 0), np.maximum(np.abs(yy - h / 2) - (h / 2 - r), 0)
+    return np.clip((r - 1.0 - np.hypot(dx, dy)) / soft + 0.5, 0, 1)
+
+
+def _read(path, t, n, fps, vf, w, h):
+    """n pictures (h x w x 3, RGB) from second t of a file, frame on frame with the timeline (half a frame early, so the picture
+    at t is the first one; its own time then counts from 0, else it would come twice and he would be a frame late)."""
+    half = 0.5 / float(fps)
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, t - half):.6f}', '-i', str(path), '-vf',
+                        f'{vf},setpts=PTS-STARTPTS,fps={fps.numerator}/{fps.denominator}', '-frames:v', str(n), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                       capture_output=True, check=True).stdout
+    size = w * h * 3
+    got = [np.frombuffer(p[k * size:(k + 1) * size], np.uint8).reshape(h, w, 3) for k in range(len(p) // size)]
+    return got + [got[-1]] * (n - len(got)) if got else []
+
+
+def _write(frames, out_dir, sig, W, H, fps):
+    """RGBA pictures as out_dir/frames-<sig>/f_0001.png ... and one see-through .mov (as effects.render does)."""
+    from PIL import Image
+    from . import card
+    out_dir = Path(out_dir)
+    pics = out_dir / f'frames-{sig[:8]}'
+    shutil.rmtree(out_dir, ignore_errors=True)
+    pics.mkdir(parents=True)
+
+    def save(x):
+        Image.fromarray(x[1]).save(pics / f'f_{x[0]:04d}.png', compress_level=2)
+        return x[0]
+    n = max(card.together(save, enumerate(frames, 1)), default=0)
+    mov = pics.with_suffix('.mov')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fps.numerator}/{fps.denominator}', '-i', str(pics / 'f_%04d.png'),
+                    '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-qscale:v', '3',
+                    '-vendor', 'apl0', str(mov)], check=True)
+    return {'pattern': str(pics / 'f_%04d.png'), 'first': 1, 'last': n, 'frames': n, 'mov': str(mov)}
+
+
+def face_size(cam, W, H, cfg=None):
+    """(width, height) of his large webcam in pixels."""
+    try:
+        share = float((settings() if cfg is None else cfg).get('gaming_face_size', FACE_SIZE))
+    except (TypeError, ValueError):
+        share = FACE_SIZE
+    h = min(max(0.25, share), 0.9) * min(H, W)
+    w = h * cam['w'] / cam['h']
+    k = min(1.0, 0.9 * W / w)
+    return int(w * k) // 2 * 2, int(h * k) // 2 * 2
+
+
+def large_frames(cams, cam, W, H, w, h, fps):
+    """The large face, frame by frame (H x W x 4): a white edge, a soft shadow, a quick grow at the start, then slowly closer."""
+    import cv2
+    edge, pad = max(3, int(h * 0.011)), int(h * 0.12)
+    pw, ph = w + 2 * pad, h + 2 * pad
+    disc = _disc(cam, w, h)
+    ring = np.zeros((ph, pw), np.float32)
+    ring[pad - edge:ph - pad + edge, pad - edge:pw - pad + edge] = _disc(cam, w + 2 * edge, h + 2 * edge)
+    shadow = cv2.GaussianBlur(np.roll(ring, int(h * 0.015), 0), (0, 0), h * 0.035) * 0.6
+    out_a = np.clip(ring + shadow * (1 - ring), 0, 1)
+    n = len(cams)
+    bw, bh = min(W, int(pw * (1 + PUSH)) // 2 * 2 + 4), min(H, int(ph * (1 + PUSH)) // 2 * 2 + 4)     # all it ever covers
+    x0, y0 = (W - bw) // 2, (H - bh) // 2
+    for k, c in enumerate(cams):
+        rgb = np.zeros((ph, pw, 3), np.float32)         # times its alpha: black shadow, white edge, him inside it
+        rgb += ring[..., None] * 255
+        inner = rgb[pad:pad + h, pad:pad + w]
+        rgb[pad:pad + h, pad:pad + w] = inner * (1 - disc[..., None]) + c.astype(np.float32) * disc[..., None]
+        t = k / float(fps)
+        x = min(1.0, (t + 0.5 / float(fps)) / POP_S)
+        s = (0.86 + 0.14 * (1 - (1 - x) ** 3)) * (1 + PUSH * k / max(1, n))
+        M = np.float32([[s, 0, W / 2 - x0 - s * pw / 2], [0, s, H / 2 - y0 - s * ph / 2]])
+        pic = cv2.warpAffine(np.dstack([rgb, out_a * 255]).astype(np.float32), M, (bw, bh), flags=cv2.INTER_LINEAR)
+        a = pic[..., 3:4]
+        rgb8 = np.where(a > 0.5, pic[..., :3] / np.maximum(a, 1e-3) * 255, 0)
+        full = np.zeros((H, W, 4), np.uint8)
+        full[y0:y0 + bh, x0:x0 + bw] = np.dstack([np.clip(rgb8, 0, 255), np.clip(a * min(1.0, 0.4 + x), 0, 255)]).astype(np.uint8)
+        yield full
+
+
+def still_box(cam, W, H):
+    """(x, y, w, h) cut out for his webcam as it is: a round one with the glow of its ring, a square one as it is."""
+    g = int(round(cam['w'] * GLOW)) if cam.get('shape') == 'circle' else 0
+    x, y = max(0, cam['x'] - g), max(0, cam['y'] - g)
+    return x, y, min(W, cam['x'] + cam['w'] + g) - x, min(H, cam['y'] + cam['h'] + g) - y
+
+
+def still_frames(cams, cam, W, H):
+    """His webcam as it is, at its own place, nothing around it but its own glow (while the game is closer)."""
+    x, y, w, h = still_box(cam, W, H)
+    if cam.get('shape') == 'circle':
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) + 0.5
+        r = min(cam['w'], cam['h']) / 2
+        d = np.hypot(xx + x - cam['x'] - cam['w'] / 2, yy + y - cam['y'] - cam['h'] / 2)
+        disc = np.clip(1 - (d - r) / max(1.0, cam['w'] * GLOW), 0, 1) ** 1.5
+    else:
+        disc = _disc(cam, w, h)
+    disc = (disc * 255).astype(np.uint8)
+    for c in cams:
+        out = np.zeros((H, W, 4), np.uint8)
+        out[y:y + h, x:x + w] = np.dstack([c, disc])
+        yield out
+
+
+def make(kind, out_dir, media, item, f0, n, cam, W, H, fps, cfg=None):
+    """Draws "large" or "webcam" for n frames from timeline frame f0 of the V1 clip `item`. Kept while nothing changed.
+    -> effects.render's result."""
+    out_dir = Path(out_dir)
+    t = float(item['src_in']) + float(Fraction(f0 - item['rec_f']) / fps)
+    w, h = face_size(cam, W, H, cfg) if kind == 'large' else (cam['w'], cam['h'])
+    st = Path(media['path']).stat() if Path(media['path']).is_file() else None
+    sig = hashlib.md5(json.dumps([kind, media['path'], st and st.st_size, round(t, 5), n, cam, W, H, str(fps), w, h]).encode()
+                      + Path(__file__).read_bytes()).hexdigest()
+    old = load_json(out_dir / 'made.json', {}) or {}
+    got = old.get('got') or {}
+    if old.get('sig') == sig and not rebuild_all() and got.get('mov') and Path(got['mov']).is_file() \
+            and Path(got['pattern'] % got['last']).is_file():
+        return {**got, 'cached': True}
+    if kind == 'large':
+        cw, ch = cam['w'] / FACE_CROP, cam['h'] / FACE_CROP
+        x, y = cam['x'] + (cam['w'] - cw) / 2, cam['y'] + (cam['h'] - ch) * 0.45
+        vf = (f'crop={int(cw) // 2 * 2}:{int(ch) // 2 * 2}:{int(x)}:{int(y)},scale={w}:{h}:flags=lanczos,'
+              'unsharp=7:7:0.6:7:7:0.0')
+        cams = _read(media['path'], t, n, fps, vf, w, h)
+        got = _write(large_frames(cams, cam, W, H, w, h, fps), out_dir, sig, W, H, fps)
+    else:
+        x, y, w, h = still_box(cam, W, H)
+        cams = _read(media['path'], t, n, fps, f'crop={w}:{h}:{x}:{y}:exact=1', w, h)
+        got = _write(still_frames(cams, cam, W, H), out_dir, sig, W, H, fps)
+    save_json(out_dir / 'made.json', {'sig': sig, 'got': got})
+    return got
+
+
+def behind(out, media, item, f0, n, cam, W, H, fps):
+    """The game blurred and darker, his webcam taken out of it: a silent clip of n frames. Kept while nothing changed."""
+    from . import card
+    out = Path(out)
+    t = float(item['src_in']) + float(Fraction(f0 - item['rec_f']) / fps)
+    x, y = max(1, cam['x'] - 6), max(1, cam['y'] - 6)
+    w, h = min(W - 2 - x, cam['w'] + 12), min(H - 2 - y, cam['h'] + 12)
+    vf = (f'delogo=x={x}:y={y}:w={w}:h={h},scale={W // 8 // 2 * 2}:{H // 8 // 2 * 2}:flags=area,gblur=sigma=5,'
+          f'scale={W}:{H}:flags=bicubic,colorchannelmixer=rr={DARK}:gg={DARK}:bb={DARK},'
+          f'setpts=PTS-STARTPTS,fps={fps.numerator}/{fps.denominator},format=yuv420p')
+    sig = hashlib.md5(json.dumps([media['path'], round(t, 5), n, vf]).encode()).hexdigest()
+    note = out.with_suffix('.json')
+    if not rebuild_all() and out.is_file() and (load_json(note, {}) or {}).get('sig') == sig:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0.0, t - 0.5 / float(fps)):.6f}', '-i', str(media['path']), '-an', '-vf', vf,
+                    '-frames:v', str(n), *card.x264_or_card('polish-video', H, 18, ('-pix_fmt', 'yuv420p')), str(out)], check=True)
+    save_json(note, {'sig': sig})
+    return out
+
+
+# ---------------------------------------------------------------- laid on the timeline
+
+def clear(timeline):
+    """What an earlier build laid (polish empties V3 to V6 itself)."""
+    if on(timeline):
+        timeline['tracks']['V2'] = [it for it in timeline['tracks'].get('V2') or [] if not it.get('view')]
+
+
+def lay(pdir, plan, timeline, add_media, report):
+    """`polish --build`'s call for a gaming video: the zooms, his face large, the counter."""
+    W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
+    cam, folder = timeline['gaming'].get('webcam'), Path(pdir) / 'polish' / 'views'
+    said, v1 = answers(plan), timeline['tracks']['V1']
+
+    def frame(t):
+        return int(round(Fraction(t).limit_denominator(100000) * fps))
+
+    def on_v1(f):
+        return next((it for it in v1 if it['rec_f'] <= f < it['rec_f'] + it['len_f']), None)
+
+    def put(track, mid, item):
+        timeline['tracks'].setdefault(track, []).append({'media': mid, 'src_in': 0.0, 'src_out': round(item['len_f'] / float(fps), 6), **item})
+        timeline['tracks'][track].sort(key=lambda x: x['rec_f'])
+    faces = chosen(pdir, timeline, plan) if cam else []
+    timeline['zooms'] = zooms(timeline, plan, faces, report)
+    kept = set()
+    for m in faces:
+        f0 = frame(m['a'])
+        it = on_v1(f0)
+        if not it:
+            continue
+        n = min(frame(m['b']), it['rec_f'] + it['len_f']) - f0
+        media, fid = timeline['media'][it['media']], m['id']
+        if any(v['rec_f'] < f0 + n and v['rec_f'] + v['len_f'] > f0 for v in timeline['tracks'].get('V2') or []):
+            report.append(f"{fid}: a clip plays at {fmt_ts(m['a'])}: your face not large there")
+            continue
+        got = make('large', folder / fid, media, it, f0, n, cam, W, H, fps)
+        back = behind(folder / f'{fid}-behind.mp4', media, it, f0, n, cam, W, H, fps)
+        kept |= {fid, f'{fid}-behind.mp4', f'{fid}-behind.json'}
+        s = f'{fps.numerator}/{fps.denominator}'
+        add_media(f'view-{fid}-behind', back, 'asset', fps=s, duration=round(n / float(fps), 6), width=W, height=H)
+        add_media(f'view-{fid}', got['mov'], 'video', fps=s, duration=round(n / float(fps), 6), width=W, height=H,
+                  frames_pattern=got['pattern'], frames_first=got['first'], frames_last=got['last'])
+        put('V2', f'view-{fid}-behind', {'rec_f': f0, 'len_f': n, 'layout': 'full', 'overlay': True, 'view': fid, 'id': fid,
+                                         'label': f'{fid} behind your face'})
+        put('V5', f'view-{fid}', {'rec_f': f0, 'len_f': n, 'kind': 'view', 'view': fid, 'id': fid, 'why': KIND_WORDS[m['kind']],
+                                  'label': f'{fid} your face large'})
+        report.append(f"{fid}: your face large at {fmt_ts(m['a'])}, {n / float(fps):.1f} s ({KIND_WORDS[m['kind']]})"
+                      + (' (kept from the last build)' if got.get('cached') else ''))
+    for k, z in enumerate(timeline['zooms'] if cam else [], 1):      # the webcam over a closer game, as it was
+        it = on_v1(z['f0'])
+        n, zid = z['f1'] - z['f0'], f'Z{k}'
+        got = make('webcam', folder / zid, timeline['media'][it['media']], it, z['f0'], n, cam, W, H, fps)
+        kept.add(zid)
+        add_media(f'view-{zid}', got['mov'], 'video', fps=f'{fps.numerator}/{fps.denominator}', duration=round(n / float(fps), 6),
+                  width=W, height=H, frames_pattern=got['pattern'], frames_first=got['first'], frames_last=got['last'])
+        put('V5', f'view-{zid}', {'rec_f': z['f0'], 'len_f': n, 'kind': 'view', 'view': zid, 'id': zid, 'label': f'{zid} your webcam'})
+        report.append(f"the game closer at {fmt_ts(z['f0'] / float(fps))}, {n / float(fps):.1f} s, {z['scale']:.0%}"
+                      + (f" ({z['why']})" if z.get('why') else ''))
+    for old in folder.iterdir() if folder.is_dir() else ():
+        if old.name not in kept:
+            shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+    if cam:
+        no = [k for k, v in said.items() if v == 'no']
+        n = sum(1 for v in timeline['tracks'].get('V5') or [] if v.get('view') and str(v['view'])[:1] != 'Z')
+        report.append(f'your face large: {n} time(s)' + (f"; looked at and left small: {', '.join(no)}" if no else ''))
+    for t, n in attempts(tries(pdir, timeline), plan.get('attempts')):
+        png = Path(pdir) / 'polish' / 'overlays' / f'attempt-{n}.png'
+        png.parent.mkdir(parents=True, exist_ok=True)
+        counter(png, f'Attempt {n}', W, H, cam)
+        add_media(f'try-{n}-{frame(t)}', png, 'still')
+        end = min(timeline['frames'], frame(t + TRY_TEXT_S))
+        if end - frame(t) >= frame(1.0):
+            put('V3', f'try-{n}-{frame(t)}', {'rec_f': frame(t), 'len_f': end - frame(t), 'kind': 'text', 'id': f'try{n}', 'text': f'Attempt {n}',
+                                              'label': f'Attempt {n}'})
+            report.append(f'"Attempt {n}" at {fmt_ts(t)}')
+
+
+def counter(path, text, W, H, cam):
+    """"Attempt 3": the pop-ups' own look, in the top corner his webcam isn't in (a map or a task sits at the bottom)."""
+    from PIL import Image
+    from .polish import text_png
+    left = not cam or cam['x'] + cam['w'] / 2 > W / 2 or cam['y'] > H / 3
+    x, y, w, h = text_png(path, text, W, H, 'left')
+    img = Image.open(path).convert('RGBA')
+    box = img.crop((x, y, x + w, y + h))
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    out.paste(box, (int(W * 0.05) if left else int(W * 0.95) - w, int(H * 0.16)))
+    out.save(path)
+
+
+# ---------------------------------------------------------------- in words: the storyboard, the critic
+
+def view_at(timeline, t, who='your'):
+    """What the viewer sees at clean second t, in words."""
+    f = int(Fraction(t).limit_denominator(100000) * rate(timeline['fps']) + Fraction(1, 1000))
+    for it in timeline['tracks'].get('V2') or []:
+        if it['rec_f'] <= f < it['rec_f'] + it['len_f'] and it.get('layout', 'full') == 'full':
+            return f'{who} face large' if it.get('view') else 'a clip, full screen'
+    z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1']), None)
+    cam = f' with {who} webcam' if timeline['gaming'].get('webcam') else ''
+    return f"the game closer ({z['scale']:.0%}){cam}" if z else f'the game{cam}'
+
+
+def events(pdir, timeline):
+    """The storyboard's own rows of a gaming video: his face large, a reaction that stays small (and why), the fails."""
+    out, large = [], set()
+    for it in timeline['tracks'].get('V5') or []:
+        if it.get('view') and str(it['view'])[:1] != 'Z':
+            large.add(it['view'])
+            out.append((_sec(timeline, it['rec_f']), f"Your face large ({it.get('why')}, {_sec(timeline, it['len_f']):.1f} s; {it['view']})",
+                        [it['view']]))
+    said = answers(load_json(Path(pdir) / 'polish.json', {}))
+    for m in moments(pdir, timeline):
+        if m['id'] not in large and m['t'] is not None:
+            say = KIND_WORDS[m['kind']]
+            out.append((m['t'], f"{say[0].upper()}{say[1:]} ({m['id']}): "
+                        + ('your face stays small' if m['why'] or m['id'] in said else 'your face large there, or not: not looked at yet')
+                        + (f", {m['why']}" if m['why'] else ''), [m['id']]))
+    for t, title in gaming.happened(pdir, timeline)['fails']:
+        out.append((t, f'{title.upper()} on the screen (it stays, with the seconds before it)', []))
+    return out
+
+
+def with_views(beats, timeline):
+    """Every beat says which view it is."""
+    for b in beats:
+        if on(timeline) and not b.get('view') and not {'cold_open', 'tv_break', 'outro'} & set(b.get('ids') or []):
+            b['view'] = view_at(timeline, min(b['t'] + 0.3, float(timeline['duration']) - 0.05))
+            b['what'].insert(0, f"The view: {b['view']}")
+    return beats
+
+
+def fill(rows, timeline):
+    """More rows where nothing is planned for long: the game goes on, so he sees the whole edit in stills."""
+    if not on(timeline):
+        return rows
+    at, total = sorted(r[0] for r in rows), float(timeline['duration'])
+    more = []
+    for a, b in zip(at, at[1:] + [total]):
+        n = int((b - a) // FILL_S)
+        more += [(a + (b - a) * k / (n + 1), 'The game goes on', []) for k in range(1, n + 1)]
+    return sorted(rows + more, key=lambda r: r[0])
+
+
+def on_screen(timeline, f):
+    """(words, ids) of the view at timeline frame f for the critic, None in a talking video."""
+    if not on(timeline):
+        return None
+    tr = timeline['tracks']
+    face = next((it for it in tr.get('V5') or [] if it.get('view') and str(it['view'])[:1] != 'Z'
+                 and it['rec_f'] <= f < it['rec_f'] + it['len_f']), None)
+    if face:
+        return [f"his face LARGE {face['view']}, the game blurred behind it"], [face['view']]
+    k, z = next(((k, z) for k, z in enumerate(timeline.get('zooms') or [], 1) if z['f0'] <= f < z['f1']), (0, None))
+    cam = ', his small webcam as always' if timeline['gaming'].get('webcam') else ''
+    return ([f"the game closer {z['scale']:.0%}{cam}"], [f'Z{k}']) if z else ([f'the game{cam}'], [])
+
+
+def critic_lines(pdir, timeline):
+    if not on(timeline):
+        return []
+    L = ['GAMING VIDEO: the game is the picture and he sits small in the webcam: that is right, not a fault. His face comes large '
+         '(F01 ...) only for a real reaction, the game closer (120-150 %) only for what he talks about. Look for made_up_reaction, '
+         'missed_reaction, action_cut and quiet_left (your list); random_zoom for a closer picture that shows nothing he talks '
+         'about. No B-roll, no pop-ups and long stretches of only the game are normal.']
+    large = {it.get('view') for it in timeline['tracks'].get('V5') or []}
+    small = [m for m in moments(pdir, timeline) if m['t'] is not None and m['id'] not in large]
+    if small:
+        L.append('HIS REACTIONS THAT STAYED SMALL (code measured them; look at his webcam there): ' + '; '.join(
+            f"{m['id']} {fmt_ts(m['t'])} {m['kind']}" + (f" ({m['why']}: right to stay small)" if m['why'] else '') for m in small))
+    return L

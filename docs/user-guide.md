@@ -65,8 +65,9 @@ if it has spaces.
 
 **A gaming video or a stream (EK-028)?** Say which piece: "edit this stream: https://... from 1:02:00 to 1:07:00". EditKaro sees by itself
 that it is a game and where your webcam sits, and says so in one line. Then it cuts another way: your silence is judged with the game, so a
-fight or a fail stays even when you say nothing, and only loading, open menus, break screens and long empty rides go. Not right? "treat it
-as a normal video", or "my webcam is at the top left".
+fight or a fail stays even when you say nothing, and only loading, open menus, break screens and long empty rides go. Your face comes large for a second or
+three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
+at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
 What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
 opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
@@ -217,6 +218,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
+| "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |

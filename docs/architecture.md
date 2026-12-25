@@ -173,6 +173,10 @@ A1 and the markers.
   how loud; every 2 s: what the picture shows and the words on it; the sound events) and `game/face.json` (his face, expression and hands 8 times
   a second, inside the webcam).
 
+- **Its views (`polish --build`):** an item with `"view": "F01"` is his large face (V5, `"kind": "view"`) or the blurred game behind it (V2,
+  `"overlay": true`, no `plan`); `"view": "Z1"` is his webcam as it was over a closer game. They are no B-roll: whatever counts, checks or lists
+  clips takes `gameviews.broll_tracks(timeline)`. A closer game is a zoom with `"game": true`.
+
 ### removals.json
 Every removal in time order, numbered as in review.md: `[{"num", "range", "cut", "kind", "group",
 "label", "text", "reason", "sure", "restored", "clean_at", "said_again"}]`. `keep` reads it.
@@ -188,7 +192,8 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `gamecam.py` | (EK-028) is it a game, where the webcam is (a steady small face, its round or square border, the picture around it), `gamecam <project>` | `facecam.py` (the finding, made smaller) |
 | `gamescan.py` | (EK-028) the look at the game, in a process of its own: numbers 4 times a second, SigLIP and OCR every 2 s, YAMNet, his face at 8 times a second in the enlarged webcam -> `game/` | new |
 | `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
-| `gaming.py` | (EK-028) his reactions (a laugh, a shock, after a fail, both hands up), what the game shows in the edit's times | new |
+| `gaming.py` | (EK-028) his reactions (a laugh, a shock, a start with the head, after a fail, both hands up), what the game shows in the edit's times | new |
+| `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |

@@ -51,6 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
+from . import gameviews
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -98,6 +99,11 @@ KINDS = {
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
     'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 2.0.0
     'slow_start': ('should', 'the opening takes long to get to the point'),                       # 2.0.0
+    # EK-028: only in a gaming video (his webcam over the game)
+    'made_up_reaction': ('must', 'his face large where he only talks: no laugh, shock or cheer there'),
+    'missed_reaction': ('should', 'a real laugh, shock or cheer, and his face stayed small'),
+    'action_cut': ('must', 'a cut inside a fight, a fail or a line of the game\'s characters'),
+    'quiet_left': ('should', 'a long stretch left in where nothing happens in the game and he says nothing'),
     'random_zoom': ('could', 'a zoom that feels random'),
     'sound_too_much': ('could', 'a sound that may be too much'),
     'effect_idea': ('could', 'a place where an effect would help'),
@@ -119,12 +125,12 @@ SAME = {'wrong_subject': 'subject', 'logo_or_other_film': 'subject'}   # two cri
 # belongs to one of six areas; code adds up what is still open (the critic gives kinds, never a number: an AI judge's
 # 1-10 is poorly calibrated, a fixed list with weights added up by code can be traced: docs/research.md, section 27).
 AREAS = {
-    'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard')),
+    'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard', 'action_cut', 'quiet_left')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
     'broll': ('B-roll', ('wrong_subject', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
                          'unrelated_clip', 'repeat', 'watermark', 'low_quality')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
-                                             'effect_idea')),
+                                             'effect_idea', 'made_up_reaction', 'missed_reaction')),
     'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
     'rules': ('his rules', ('face_on_punchline', 'face_gone', 'clip_too_short', 'title_without_clip')),
 }
@@ -176,7 +182,8 @@ def _plain(s):
 def full_spans(timeline):
     """The stretches a full-screen clip covers his face (as broll.face_first counts them)."""
     fps = rate(timeline['fps'])
-    return sorted(_span(it, fps) for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full')
+    return sorted(_span(it, fps) for it in gameviews.broll_tracks(timeline).get('V2') or []
+                  if it.get('layout', 'full') == 'full')
 
 
 # ---------------------------------------------------------------- what is on screen at a second (facts, no reasons)
@@ -211,7 +218,7 @@ def on_screen(pdir, timeline, t, index):
         sig.append(('V1', timeline['media'][v1['media']].get('path'), round(v1['src_in'] + t - _sec(v1['rec_f'], fps), 1)))
     full = False
     for it in tr.get('V2') or []:
-        if not _covers(it, f):
+        if not _covers(it, f) or it.get('view'):        # (EK-028: the blurred game behind his large face is no clip)
             continue
         m = timeline['media'][it['media']]
         a, b = _span(it, fps)
@@ -231,11 +238,13 @@ def on_screen(pdir, timeline, t, index):
     if not v1:
         out.insert(0, 'NOTHING from his recording here')
     elif not full:
-        out.insert(0, 'him')
+        view = gameviews.on_screen(timeline, f)         # EK-028: the game, his face large, or the game closer
+        out[:0] = view[0] if view else ['him']
+        ids[:0] = view[1] if view else []
     z = next((z for z in timeline.get('zooms') or [] if z['f0'] <= f < z['f1'] and z['scale'] > 1.0), None)
     if z:
         sig.append(('Z', z['scale'], z.get('cx'), z.get('cy')))
-        if z.get('kind') != 'jump' and not full:
+        if z.get('kind') != 'jump' and not full and not z.get('game'):
             out.append(f"punch-in {z['scale'] * 100:.0f} %")
             ids.append(f"Z{z['beat']}" if z.get('beat') is not None else 'zoom')
     for it in tr.get('V3') or []:
@@ -247,7 +256,10 @@ def on_screen(pdir, timeline, t, index):
         out.append('the logo')
         sig.append(('V4',))
     for it in tr.get('V5') or []:
-        if _covers(it, f):
+        if it.get('view'):                              # (named above; its picture is part of the fingerprint)
+            if _covers(it, f):
+                sig.append(('V5', it['view'], round(t - _sec(it['rec_f'], fps), 1)))
+        elif _covers(it, f):
             out.append(f"effect {it.get('id')} {str(it.get('label') or '').split(' ', 1)[-1]}")
             ids.append(it.get('id'))
             sig.append(('V5', it.get('id'), round(t - _sec(it['rec_f'], fps), 1), _shown(timeline['media'][it['media']])))
@@ -296,6 +308,9 @@ def tile_times(timeline, beat_list):
             plain.append(b - 0.35)
     for it in timeline['tracks'].get('V5') or []:
         a, b = _span(it, fps)
+        if str(it.get('view') or '').startswith('Z'):    # (EK-028: his webcam over a closer game: nothing moves in)
+            plain.append(a + (b - a) / 2)
+            continue
         strips.append((it.get('id') or 'effect', a, min(b, a + STRIP_S)))
     seen = set()
     for it in sorted(timeline['tracks'].get('V6') or [], key=lambda x: x['rec_f']):   # 2.0.0: a graphic's arrival
@@ -492,7 +507,7 @@ def measure(pdir, timeline, tiles, quiet=False):
     from .storyboard import _grab, still
     fps = rate(timeline['fps'])
     total = float(timeline['duration'])
-    tr = timeline['tracks']
+    tr = gameviews.broll_tracks(timeline)
     words, rows, _ = _said_index(pdir, timeline)
     lm = line_marks(pdir)
     full = full_spans(timeline)
@@ -761,7 +776,7 @@ def hears_cut(pdir, timeline, quiet=False):
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     decided = {d.get('group'): d for d in (load_json(Path(pdir) / 'cut.json', {}) or {}).get('decisions') or []}
     found = []
-    for g in takes.get('groups') or []:
+    for g in takes.get('groups') or [] if not gameviews.on(timeline) else []:     # (EK-028: live talk over a game keeps these)
         if g.get('kind') not in ('BROKEN', 'SAID_AGAIN', 'FUMBLE'):
             continue
         d = decided.get(g['id']) or {}
@@ -858,6 +873,9 @@ def head_lines(pdir, timeline, tiles, rnd):
         out.append(f"OPENING: the video starts at {op.get('line')} (the warm-up before it is cut)")
     else:
         out.append('OPENING: as recorded')
+    out += gameviews.critic_lines(pdir, timeline)
+    if gameviews.on(timeline):
+        return out + rule_lines()
     out.append('HIS FACE ON SCREEN, EACH MINUTE (code' + ('' if share_rule() else '; a number, no rule: a long run of clips '
                'that fit his words is fine') + '): ' + ' | '.join(face_per_minute(timeline)))
     out += rule_lines()

@@ -159,7 +159,7 @@ def overlays(timeline, work):
             path, x, y = _cropped(m['path'], work)       # 0.10.1: only the box the letters fill (memory)
             if tr == 'V3' and motion and t1 - t0 > 0.8:  # 0.8.0: in with a fade and a small slide up, out with a fade
                 f += f',fade=t=in:st=0:d={TEXT_IN_S}:alpha=1,fade=t=out:st={t1 - t0 - TEXT_OUT_S:.3f}:d={TEXT_OUT_S}:alpha=1'
-                y = f"'{y}+max(0,({t0:.3f}+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"
+                y = f"'{y}+max(0,(T0+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"   # (T0: see _overlaid)
             out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(path)], t0, t1, f, x, y))
     for it in timeline['tracks'].get('V5') or []:       # 1.1.3: effects (a see-through animation the size of the frame)
         m = timeline['media'][it['media']]
@@ -376,6 +376,8 @@ def _overlaid(src, timeline, ovs, enc_args, work, quiet):
             ins += args
             graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
             eof = 'repeat' if kind == 'card' else 'pass'  # a card is one picture, held
+            y = str(y).replace('T0', f'{t0 - a:.4f}')     # EK-028: counted from this stretch's start (counted from the video's
+            #                                               start, a pop-up after the first half minute slid in from far below)
             graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action={eof}:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
             last = f'v{k}'
         out = work / f'part{n:03d}.mp4'

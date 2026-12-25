@@ -59,6 +59,10 @@ KINDS = {
     'fumble_left': 'a fumble the cut kept',
     'join_heard': 'a join where a word is cut off',
     'low_quality': 'a low-quality clip',
+    'made_up_reaction': 'his face large with no real reaction (a gaming video)',        # EK-028
+    'missed_reaction': 'a real reaction whose face stayed small (a gaming video)',
+    'action_cut': "a cut inside a fight, a fail or a line of the game's characters",
+    'quiet_left': 'a long stretch of the game left in where nothing happens',
     # more (vision 011)
     'too_much_broll': 'too much B-roll over his face',
     'face_hidden_long': 'his face hidden for long',

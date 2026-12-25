@@ -812,10 +812,13 @@ def resolve_plan(timeline, name, use_copies, voices=None):
     by_hand = [f"a dip to black ({d.get('dur', 0.4):.1f} s) at {fmt_ts(d['t'])} (green marker)" for d in timeline.get('transitions') or []]
     used_v = max([c['track'] for c in clips if c['track_kind'] == 'video'] or [1])
     used_a = max([c['track'] for c in clips if c['track_kind'] == 'audio'] or [1])
+    names = list(TRACK_NAMES['video'])
+    if any(it.get('view') for it in timeline['tracks'].get('V5') or []):     # EK-028: his large face in a gaming video
+        names[4] = 'Your face'
     from .handoff import BASE_TIMELINE, WORK_TIMELINE
     return {'version': 1, 'name': name, 'fps': f'{tl_fps.numerator}/{tl_fps.denominator}', 'fps_resolve': resolve_fps(tl_fps),
             'width': W, 'height': H, 'video_tracks': used_v, 'audio_tracks': used_a,
-            'video_names': TRACK_NAMES['video'][:used_v], 'audio_names': TRACK_NAMES['audio'][:used_a],
+            'video_names': names[:used_v], 'audio_names': TRACK_NAMES['audio'][:used_a],
             'clips': clips, 'markers': markers, 'by_hand': by_hand,
             # 0.11.0: the button's own project and two timelines (EditKaro's edit, untouched, and your working copy)
             'frames_total': max([c['record'] + c['frames'] for c in clips] or [0]),
@@ -1037,7 +1040,7 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else '')
               + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
         extra = ''.join(f" + {len(timeline['tracks'][t])} {what}" for t, what in
-                        (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
+                        (('V2', 'clip(s) on V2' if timeline.get('gaming') else 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
                          ('V6', 'graphic piece(s) on V6'), ('A2', 'music on A2'),
                          ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
         zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))

@@ -1,6 +1,5 @@
-"""The views of a gaming video (EK-028): his face large when he really reacts, the game closer where he talks about it.
-
-(built in phase 2; here: what counts as a reaction)
+"""His reactions in a gaming video (EK-028), and what the game shows at each moment of the edit. (How the views are laid:
+`gameviews.py`.)
 """
 from pathlib import Path
 
@@ -12,13 +11,16 @@ from .common import load_json
 # only talks must not count: a mouth open on "ee" reads as 0.6-0.9 happy for half a second, a real grin 0.95 and more.
 LAUGH_ON, LAUGH_S = 0.95, 0.4     # happiness at least this, for this long
 SHOCK_ON, SHOCK_S = 0.85, 0.3     # surprise
+START_ON, START_S = 0.70, 0.2     # ... less is enough when he starts at the same time: his head moves JERK_ON of its own height
+JERK_ON, JERK_S = 0.12, 0.25      # from one look to the next (8 a second)
 FAIL_ON, FAIL_S = 0.80, 0.35      # right after a fail screen less is enough: something did happen
 FAIL_FROM, FAIL_TO = -2.0, 6.0    # ... from this long before the screen until this long after
 CHEER_ON, CHEER_S = 0.50, 0.4     # both hands up beside his face, and at least a smile
 BROLL_LINE = ('GAMING VIDEO: the game is the picture. Plan a clip only where he asks for one, or names another game, a film or a '
               'person and it helps to see it; never over a fight, a fail or what the game\'s characters say. No face covers.')
 GAP_S = 0.26                      # one picture that missed it doesn't end it
-JOIN_S = 1.5                      # two this close are one
+JOIN_S = 1.5                      # two this close are one ...
+JOIN_FAIL_S = 2.5                 # ... after a fail: he turns away, a hand on his mouth, then he laughs about it
 
 
 def held_runs(ts, flags, hold, step, gap=GAP_S):
@@ -46,6 +48,16 @@ def hands_up(s):
     return all(np.mean([p[1] for p in h]) < chin for h in hands[:2])
 
 
+def jerks(got, fps):
+    """How far his head moved since the look before, as a share of its height (0 after a gap)."""
+    out = np.zeros(len(got))
+    for i in range(1, len(got)):
+        (x0, y0, w0, h0), (x1, y1, w1, h1) = got[i - 1]['face'], got[i]['face']
+        if got[i]['t'] - got[i - 1]['t'] <= 1.6 / fps and h0 > 0:     # (shares of a wide picture: across counts 16/9)
+            out[i] = (np.hypot((x1 + w1 / 2 - x0 - w0 / 2) * 16 / 9, y1 + h1 / 2 - y0 - h0 / 2) + abs(h1 - h0) / 2) / h0
+    return out
+
+
 def find(samples, fps, fails=()):
     """[{'a', 'b', 'peak', 'kind': 'laugh' | 'shock' | 'fail' | 'cheer', 'score'}] in the samples' own times."""
     got = [s for s in samples if s.get('face') and s.get('ex')]
@@ -55,7 +67,9 @@ def find(samples, fps, fails=()):
     happy = np.array([s['ex'].get('happiness', 0.0) for s in got])
     shock = np.array([s['ex'].get('surprise', 0.0) for s in got])
     up = np.array([hands_up(s) for s in got])
+    jerk = jerks(got, fps)
     step, out = 1 / fps, []
+    starts = np.array([bool(np.any(jerk[np.abs(ts - t) <= 0.5] >= JERK_ON)) for t in ts])
 
     def add(kind, value, flags, hold):
         for i, j in held_runs(ts, flags, hold, step):
@@ -64,19 +78,24 @@ def find(samples, fps, fails=()):
                         'kind': kind, 'score': round(float(value[k]), 2)})
     add('laugh', happy, happy >= LAUGH_ON, LAUGH_S)
     add('shock', shock, shock >= SHOCK_ON, SHOCK_S)
+    add('shock', shock, starts & (shock >= START_ON), START_S)
     near = np.zeros(len(ts), bool)
     for a, b, *_ in fails:
         near |= (ts >= a + FAIL_FROM) & (ts <= b + FAIL_TO)
     both = np.maximum(happy, shock)
     add('fail', both, near & (both >= FAIL_ON), FAIL_S)
+    add('fail', both, near & (shock >= START_ON), START_S)
+    add('fail', both, near & (jerk >= JERK_ON), JERK_S)       # he throws himself back, turns away, a hand on his mouth
     add('cheer', happy, up & (happy >= CHEER_ON), CHEER_S)
     out.sort(key=lambda r: r['a'])
-    joined = []
+    joined, first = [], ('fail', 'cheer')
     for r in out:
-        if joined and r['a'] - joined[-1]['b'] <= JOIN_S:
-            last = joined[-1]
-            if r['score'] > last['score'] or (r['kind'] in ('fail', 'cheer') and last['kind'] == 'laugh'):
+        last = joined[-1] if joined else None
+        if last and r['a'] - last['b'] <= (JOIN_FAIL_S if last['kind'] == 'fail' else JOIN_S):
+            kind = next((k for k in (last['kind'], r['kind']) if k in first), None)
+            if r['score'] > last['score']:              # (its strongest look: that is where his face is large at least)
                 last.update(kind=r['kind'], peak=r['peak'], score=r['score'])
+            last['kind'] = kind or last['kind']
             last['b'] = max(last['b'], r['b'])
         else:
             joined.append(dict(r))

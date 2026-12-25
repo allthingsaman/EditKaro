@@ -377,7 +377,10 @@ def events(pdir, timeline):
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     plan_items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
     rings_seen = set()
-    for it in timeline['tracks'].get('V2') or []:
+    from . import gameviews                             # EK-028: the views of a gaming video, in rows of their own
+    gaming = gameviews.on(timeline)
+    out += gameviews.events(pdir, timeline) if gaming else []
+    for it in gameviews.broll_tracks(timeline).get('V2') or []:
         if it.get('ring') and it.get('sketch'):         # 2.1.0: a ring or a pile of photos to find: one line
             if it['ring'] in rings_seen:
                 continue
@@ -409,12 +412,14 @@ def events(pdir, timeline):
     for z in timeline.get('zooms') or []:
         if z.get('kind') == 'jump':
             continue
-        out.append((sec(z['f0']), f"Punch-in to {z['scale'] * 100:.0f} %" + (f" ({z['why']})" if z.get('why') else ''),
+        out.append((sec(z['f0']), f"{'The game closer:' if z.get('game') else 'Punch-in to'} {z['scale'] * 100:.0f} %" + (f" ({z['why']})" if z.get('why') else ''),
                     [f"Z{z['beat']}" if z.get('beat') is not None else 'zoom']))
     for it in timeline['tracks'].get('V3') or []:
         out.append((sec(it['rec_f']), f"Text {it.get('id')}: \"{it.get('text')}\"", [it.get('id')]))
     eff = {x.get('id'): x for x in pol.get('effects') or []}
     for it in timeline['tracks'].get('V5') or []:      # 2.1.0: effects (hearts, love ...) as beats too
+        if it.get('view'):
+            continue
         e = eff.get(it.get('id')) or {}
         out.append((sec(it['rec_f']), f"Effect {it.get('id')}: {e.get('kind') or it.get('label')}"
                     + (f" ({e['why']})" if e.get('why') else ''), [it.get('id')]))
@@ -443,6 +448,8 @@ def events(pdir, timeline):
                     '(a freeze while the sound at the end plays)', ['hold']))
     if timeline.get('outro'):
         out.append((float(timeline['duration']), 'Your outro', ['outro']))
+    if gaming:
+        out = gameviews.fill(out, timeline)
     return sorted(out, key=lambda e: e[0])
 
 
@@ -498,7 +505,8 @@ def beats(pdir, timeline):
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
                            if (x is r) or (b['t'] - 0.05 <= x[2] < nxt - 0.05)]
-    return out
+    from .gameviews import with_views
+    return with_views(out, timeline)
 
 
 # ---------------------------------------------------------------- the stills (Pillow: no render)
@@ -974,10 +982,11 @@ def still_times(timeline, bs):
     ring_of = {v.get('plan'): ring_last[v['ring']] for v in v2 if v.get('ring')}
     clip_on, clip_off = {}, {}
     for v in v2:
-        if v.get('plan') and not v.get('ring'):
-            clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps)
+        vid = v.get('plan') or v.get('view')             # (EK-028: or his face large)
+        if vid and not v.get('ring'):
+            clip_on.setdefault(vid, float(Fraction(v['rec_f']) / fps)
                                + min(0.4, float(Fraction(v.get('len_f') or 0) / fps) / 2))
-            clip_off.setdefault(v['plan'], float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
+            clip_off.setdefault(vid, float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
     done = graphic_moments(timeline)
     out = []
     for b in bs:

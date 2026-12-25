@@ -56,6 +56,7 @@ CAT_WORDS = {               # (many, one)
     'broll': ('B-roll clips', 'B-roll clip'), 'picture': ('pictures', 'picture'), 'card': ('purple cards', 'purple card'),
     'text': ('text pop-ups', 'text pop-up'), 'sound': ('sound effects', 'sound effect'), 'music': ('music', 'music'),
     'effect': ('effects over the picture', 'effect over the picture'), 'graphic': ('animated graphics', 'animated graphic'),
+    'view': ('large pictures of your face over the game', 'large picture of your face over the game'),
     'logo': ('the logo', 'the logo'), 'outro': ('the outro', 'the outro'), 'hold': ('the held last frame', 'the held last frame'),
     'break': ('the TV break after the cold open', 'the TV break after the cold open'),
     'other': ('other clips (generators, adjustment clips)', 'other clip'),
@@ -484,6 +485,8 @@ def category(track, it, media):
         return 'outro'
     if it.get('hold'):
         return 'hold'
+    if it.get('view'):                                  # EK-028: his face large in a gaming video
+        return 'view'
     if m.get('kind') == 'raw':
         return 'talk'
     if it.get('kind') == 'music_bed':
