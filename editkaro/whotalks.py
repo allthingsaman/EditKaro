@@ -560,13 +560,14 @@ def views(rows, laughs, at_once, faces, timeline, names, fps, base):
     for n, spans in ((5, quick), (4, at_once), (3, laughs)):
         for a, b in spans:
             what[(raw >= a - (0.3 if n == 3 else 0)) & (raw <= b + (0.7 if n == 3 else 0.3))] = n
+    from .twoviews import HOLD_S, frames_of, settle, spans as there
     open_f = int(OPEN_S * fps)
-    if total > 5 * open_f:
-        what[:open_f], what[-open_f:] = 6, 7
+    for a, b, n in ((0, open_f, 6), (total - open_f, total, 7)) if total > 5 * open_f else ():
+        if sum(y - x for x, y, _ in there(base, a, b, fps)) > 0.98 * OPEN_S:        # (both cameras were running there)
+            what[a:b] = n
     edges = [0, *(np.flatnonzero(np.diff(what)) + 1).tolist(), total]
     out = [{'f0': a, 'f1': b, 'view': {1: 'first', 2: 'second'}.get(int(what[a]), 'both'), 'why': why[int(what[a])], 'strong': int(what[a]) in (3, 6, 7)}
            for a, b in zip(edges, edges[1:])]
-    from .twoviews import HOLD_S, frames_of, settle, spans as there
     out = settle(out, int(round(HOLD_S * fps)))
     seen = sorted([(t, s, w, 1) for t, s, w in faces[0]] + [(t, s, w, 2) for t, s, w in faces[1]], key=lambda r: -r[1])
     used = []

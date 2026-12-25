@@ -600,6 +600,7 @@ class Podcast(Base):
         self.assertEqual((got[0]['view'], got[0]['f1'], got[0]['why']), ('first', 189, "Laxman's camera was not running here"))
         self.assertEqual(got[1]['view'], 'second')
         self.assertEqual((got[-1]['view'], got[-1]['f0']), ('first', round(76.3 * 30)))
+        self.assertNotIn('both', [c['view'] for c in got])                  # (not both for a moment and then only one of them)
         there = {f for it in tl['tracks']['O1'] for f in range(it['rec_f'], it['rec_f'] + it['len_f'])}
         for c in got:
             self.assertTrue(c['view'] == 'first' or set(range(c['f0'], c['f1'])) <= there, c)

@@ -898,3 +898,20 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   Are both in the final storyboard, with the right line marked?
 - [ ] 👀 **The names behind the pages:** where you left the box empty, is the page EditKaro found a source you trust?
 - [ ] 🧪 **In Resolve:** the page clips on V2, nothing on top of them, and the sources in `credits.md`.
+
+## Two recordings at once (EK-029)
+- [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53
+  seconds) and a podcast of 5:20 (a free talk cut into two cameras, one started 6.3 seconds later and ran 0.02 % fast; the video is 4:51). Both are
+  exactly in time at the start, in the middle and at the end.
+- [x] ✅ **Refused, never guessed:** the screen of another moment, a screen without sound, and another conversation of the same two
+  people with the same microphone. After "0:10 is 0:14.2" the silent screen was lined up.
+- [x] ✅ **Who talks,** one microphone for two people: EditKaro asked once ("Who talks at 2:15?"); after the answer 99 % and 100 % of the moments
+  written down by hand were right.
+- [ ] 👀 **The samples** in `D:/EditKaro/review-26-dec/3-tutorial-and-podcast/`: are the views calm enough, is your corner the right size, is the closer
+  picture close enough?
+- [ ] 🧪 **Your own tutorial:** your camera and your screen of the same few minutes ("these two belong together: ..."). Let the screen
+  recorder record your microphone, clap once at the start. Do your lips fit your voice at the start and at the end? Is anything
+  private still readable?
+- [ ] 🧪 **Your own podcast:** two cameras, best with a microphone each. Is it the right person when somebody talks?
+- [ ] 🧪 **In Resolve:** the second recording on V2, right above your camera. Select a switched-off clip and press **D**: is it seen, in time and in its
+  corner? Is the closer picture in the right place? (Checked by reading and by tests only: Resolve was not opened.)

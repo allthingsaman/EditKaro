@@ -142,7 +142,8 @@ sees it and turns them round).
 **How they are lined up.** Both recordings heard the same voice. EditKaro looks for pieces of the second one's sound in the first one,
 over the whole length, and checks the result at the start, in the middle and at the end: all three must be within one picture. Two
 recorders never run at exactly the same speed (a few hundredths of a second in ten minutes): that is measured and put right at every
-cut, so nothing drifts, however long the video is.
+cut, so nothing drifts, however long the video is. Where only one of the two was running (the other started later or stopped sooner), that one is
+seen.
 
 **When it can't be sure, it asks.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro
 says which it is and asks for one moment that is in both: "the clap is at 0:42 in the camera and at 0:12 on the screen". It never
