@@ -105,6 +105,11 @@ the numbers below apply.
     - **A small, low-quality GIF is never full screen when a video of the moment exists** (the owner, 2026-12-23).
 10c. **A clip starts and ends on its subject:** no studio logo or title card (a studio's name on black), no shot of another
     film or character at its edges; trim inside the scene (the owner, 2026-12-12).
+10d. **A fact gets the page that proves it** (EK-025, the owner, 2026-12-25), when the viewer could ask "is that true?": money, a record, a
+   date, a law, "they said ...". Not on an opinion, a joke or what everybody knows; about one a minute. The real page, never a drawn or
+   typed one: it comes in on the fact's first word, the sentence is marked within about 2.5 s, and stays until it is read (4.5-9 s).
+   The source's name and date are on screen the whole time. The official source beats a newspaper, a newspaper beats a blog. When the page
+   says another number, he hears both before the edit is made. No page to show: his face, and he is told why.
 11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never
     under ~1 s unless it is a deliberate flash. **A clip on an explanation lasts the whole explanation** (the owner,
     2026-12-12, twice: a 5 s explanation got a 2 s clip): match the clip to the explaining words (`until`), with a

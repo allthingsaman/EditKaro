@@ -253,6 +253,29 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
    the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
 
+## 3c. The pages that prove his facts (EK-025; only with green cards; beside the researchers)
+After his yes to that storyboard. It needs no graphics card and little of anything: run it while the researchers search.
+1. `python run.py proof <project> --search` writes `proof/search-input.txt`: every fact he gave no link for. **ONE**
+   `editkaro-fact-finder` helper for all of them (prompt: "Input: output/<project>/proof/search-input.txt"; type not available
+   yet: a general helper with "You are the EditKaro fact finder. Read .claude/agents/editkaro-fact-finder.md; everything after
+   its front matter is your instructions."). Then `proof <project> --check` until no PROBLEM. Nothing to search: skip this. Also on
+   "quick B-roll" (it is one helper).
+2. `python run.py proof <project> --make` (about 15 s a page) opens each page, marks the sentence, compares the numbers and makes
+   the clips. **Read every line it prints:**
+   - `ready`: nothing to do. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
+   - `the words are not on the page`: one of the sentences it names says the fact? `--quote PR1 "<that sentence, as it is there>"`. None
+     does: say so; never a sentence that only looks like it.
+   - `!! THE NUMBERS DIFFER`: his number and the page's. Never choose for him, never touch his words. Another sentence of the same
+     page may have the very number he means (dollars and rupees, one weekend and the whole run): `--quote`.
+   - `!! ... Nothing is shown there` (blocked, paid, a login, a robot check, cookies): never go around it, never look for a copy of
+     that article elsewhere. Another page that says it is fine when **you** found the first one: `--link PR1 "<link>"`. His own link stays.
+3. **One message to him for all that is open**, in a few lines, and go on without waiting: each fact with his words, both numbers or
+   the reason, and what he can answer: "show it" (`--show PR3`), "leave it out" (`--skip PR3`), a link or a file (`--link PR3 "..."`),
+   "save it as a PDF" when the page is one he can read himself. A plain card with the source's name (`--card`) or a page without a
+   marked line (`--plain`): only when he asks for it.
+4. `broll --place` puts the clips on V2 by itself, and says `NOTE PR3: his face stays` for the others. They are also at the top of the
+   final storyboard and in `todo.md`. After an answer: the command, then `broll --place` and `polish --build`.
+
 ## 4. B-roll, polish, the critic, export and qa, the storyboard, Resolve
 1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
    the clip found (or a purple "still needed" card).

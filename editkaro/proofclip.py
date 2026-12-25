@@ -240,7 +240,7 @@ def strip(rec, W, H, accent=(255, 214, 0)):
     bh = sum(size for _, _, _, size in rows) + gap * (len(rows) - 1) + 2 * round(pad * 0.8)
     img = Image.new('RGBA', (bw, bh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, bw - 1, bh - 1), radius=round(big * 0.34), fill=(18, 21, 27, 236))
+    d.rounded_rectangle((0, 0, bw - 1, bh - 1), radius=round(big * 0.34), fill=(18, 21, 27, 250))
     d.rounded_rectangle((0, 0, bar + round(big * 0.34), bh - 1), radius=round(big * 0.34), fill=(*accent, 255))
     d.rectangle((bar, 0, bar + round(big * 0.34) + 1, bh - 1), fill=(18, 21, 27, 255))
     y = round(pad * 0.8)

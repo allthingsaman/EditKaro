@@ -77,7 +77,9 @@ python run.py storyboard <project> --replies    # his answers again, one line ea
 Tell the owner in a few lines: the number of beats, what to look at, and that he can write under any beat and press
 one button at the end (or answer in the chat: then stop the page's task). After a storyboard before B-roll (2.1.0),
 the page and `storyboard.txt` (`DIFFERENT` lines) list what came out different from it: a picture with no good clip
-found yet, one left out, one added since: name those first, they are what's new to him.
+found yet, one left out, one added since: name those first, they are what's new to him. EK-025: `PROOF NOT SHOWN` lines are facts whose
+page could not be shown, with why (blocked, paid, another number): say each in one line, with what he can give (a link, the page saved
+as a PDF, "show it", "leave it"). On a beat with a page he found nothing himself for, ask him to look at the link once: you found it.
 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
@@ -105,6 +107,8 @@ of working").
 | "a different opening" / "the cold open is too long" | `storyboard --pick` again (or edit cut.json "opening"), then `cut`, `broll --place`, `polish --build` |
 | "Beat 7: https://..." or a path (EK-025) | `python run.py proof <project> --link "Beat 7" "<it>"` (on the final storyboard: with `--final`), then `broll --check` and the change below |
 | "Beat 7: no proof" / "that is not a fact" | `python run.py proof <project> --skip PR2`, then `broll --check` |
+| "show it anyway" (his number is not the page's) | `python run.py proof <project> --show PR3`, then `broll --place` and `polish --build` |
+| "mark the other sentence" / "that is from The Hindu, 3 December" | `python run.py proof <project> --quote PR2 "<the sentence as the page has it>"` / `--label PR2 "The Hindu, 3 Dec 2026"`, then the same |
 | "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.

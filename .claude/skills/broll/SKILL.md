@@ -305,6 +305,12 @@ film or person) a ready prompt for an AI video tool. Warn once about copyright (
 for those places. His files go into `mine/`; his "not found": the item's `"none_found": true` in plan.json, then
 `--place` (the judge's unsure match goes in, or his face stays, no purple card); the critic never scores either.
 
+**The pages of his facts (EK-025)** are no B-roll: places of the type `proof` (`PR1` ...) come from `python run.py proof <project>`
+(the full-edit skill, step 3c), are never searched, judged or swapped here, and are never purple. `--place` puts their clips on V2 and
+says which are missing (`NOTE PR3: his face stays`). `mine/PR1.mp4` or `mine/PR1.jpg` goes in instead, like for any place. A PDF he
+gives for an ordinary place becomes a page there too. "Show the page that says it" without a full edit: `python run.py capture
+"<link or file>" --quote "<the words>" --project <project>` makes the clip, to drop into `mine/` under the place's name.
+
 ## Never
 - Place a weak or unsure match: it gets a purple marker and goes into `candidates.otio` instead.
 - Use clips from other creators' reviews or reactions; download a whole film; upload anything.

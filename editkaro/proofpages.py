@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 from .common import fmt_ts, load_json
-from .proof import ID, PAGE_FIELDS, check_source, clear, entry, is_file, load, on, save, sync
+from .proof import ID, PAGE_FIELDS, check_source, clear, entry, is_file, load, on, save, show_s, sync
 
 AT_ONCE = 2                     # pages opened side by side
 DEFAULT_S = 6.0                 # a clip's length when its place is not in plan.json yet
@@ -213,7 +213,7 @@ def take_found(pdir):
         line = f"{e['id']}: {pages[0]['url']}{' (official)' if pages[0]['official'] else ''}"
         if amounts(e.get('number') or e['claim']):
             if len(pages) < 2:
-                line += '. NOTE only one source for this number'
+                line += '' if pages[0]['official'] else '. NOTE only one source for this number, and not the official one'
             elif compare(pages[0]['quote'], '', pages[1]['quote'])[0] == 'differs':
                 _, a, b = compare(pages[0]['quote'], '', pages[1]['quote'])
                 line += f'. NOTE the two sources do not say the same number ({a} and {b})'
@@ -231,7 +231,7 @@ def folder_of(pdir, e):
 def _seconds(pdir, e):
     plan = load_json(Path(pdir) / 'plan.json', {}) or {}
     it = next((x for x in plan.get('items') or [] if x.get('id') == (e.get('place') or e['id'])), None)
-    return float((it or {}).get('dur') or DEFAULT_S)
+    return show_s(float((it or {}).get('dur') or DEFAULT_S), e.get('said'))
 
 
 def _accent(pdir):
@@ -408,7 +408,7 @@ def credit(pdir, it, clip_credit):
     e = _entry_of(pdir, it) or {}
     row = {**clip_credit, 'title': ' '.join(x for x in (e.get('who'), f"({e.get('when')})" if e.get('when') else '',
                                                         f"\"{e['title']}\"" if e.get('title') else '') if x),
-           'url': e.get('url') or None, 'page': e.get('who'), 'film': None}
+           'url': e.get('url') or None, 'page': e.get('who'), 'film': None, 'source_time': None}
     if row['url']:
         from . import library
         try:

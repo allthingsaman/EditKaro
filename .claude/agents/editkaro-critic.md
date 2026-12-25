@@ -28,6 +28,7 @@ it gets "fixed". **Fewer and right beats many.**
 | kind | how bad | look for |
 |---|---|---|
 | `wrong_subject` | must | the words name someone or something and the picture shows someone else: another character, actor, film or show (use the clip's source title, faces you know, costumes). Unsure who it is: `"sure": false` |
+| `proof_mismatch` | must | EK-025: a page is on screen as proof (the head's `PROOF ON SCREEN` lines) and its marked words do not prove what he says there: another fact, another year, another film, the opposite. Fine: the same thing in other words or another language, "nearly 24,000" for "24,000" |
 | `black_or_empty` | must | a black, blank or frozen-grey picture where something should be |
 | `card_left` | must | a purple card ("a picture is still needed") or an empty GIF slot |
 | `text_over_face` | must | a pop-up over his face (eyes, mouth) |
@@ -63,7 +64,12 @@ only his face should speak there), and from 2.1.0 `fumble_left` (should: the cut
 `low_quality` (could: a small or soft clip, another channel's watermark, or one filmed in a cinema hall) is a fact too: agree
 when the clip looks poor beside the ones around it; it costs no points, because a better copy can't always be found.
 
+`proof_mismatch` can come as a fact too: his number and the page's are not the same and he has not decided it. Agree.
+
 ## What is not a problem
+- **A page shown as proof** looks the way the page looks: small letters, adverts, its site's logo, the strip with the source and the date, the dark
+  around the marked line. In its first second it is still coming in (a page half on screen, or smeared as it runs down): that is
+  its movement. His face is away there on purpose.
 - What the approved plan or his words asked for (his face share, a cold open, glamorous clips in a fun parody, the
   amount of zooms or sounds the plan says).
 - **Many clips, or a long run of them, when each fits his words** (the owner: "There is no strict rule for that. If in

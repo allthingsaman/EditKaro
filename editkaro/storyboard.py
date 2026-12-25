@@ -770,6 +770,7 @@ header p { margin: 4px 0; color: var(--muted); } .how { color: var(--fg); backgr
 main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; padding: 12px 16px 20px; max-width: 1200px; margin: auto; }
 article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
 article img { width: 100%; display: block; object-fit: cover; background: #000; }
+article li { overflow-wrap: anywhere; }
 .meta { padding: 8px 12px 0; display: flex; justify-content: space-between; } .meta b { color: var(--accent); }
 .meta span { color: var(--muted); font-variant-numeric: tabular-nums; }
 ul { margin: 6px 0 6px; padding: 0 12px 0 30px; }

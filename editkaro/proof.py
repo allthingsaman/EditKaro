@@ -121,6 +121,12 @@ def marked(pdir):
             if str(x.get('claim') or x.get('note') or '').strip()]
 
 
+def show_s(spoken, said=''):
+    """How long a page is on screen: as long as he says the fact, at least long enough to read the marked words (they are
+    marked after about 2.4 s; 22 letters a second)."""
+    return min(SHOW_S[1], max(SHOW_S[0], spoken, 2.4 + len(said or '') / 22))
+
+
 def _strength(x):
     try:
         return min(3, max(1, int(x.get('strength') or 2)))
@@ -228,7 +234,7 @@ def into_plan(pdir, plan, timeline=None):
         if not spot:
             continue
         say, a, b = spot
-        dur = round(min(SHOW_S[1], max(SHOW_S[0], b - a)), 2)
+        dur = round(show_s(b - a, e.get('said')), 2)
         keep.append({'id': e['id'], 'type': 'proof', 'anchor': {'line': e['line'], 'say': say}, 'lag': 0.0, 'dur': dur,
                      'dur_range': [round(max(3.5, dur - 1.0), 2), round(dur + 0.5, 2)], 'priority': 1, 'sure': True,
                      'layout': 'full', 'what': f"The page that proves it: {e['claim']}", 'claim': e['claim'],
