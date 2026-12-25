@@ -26,7 +26,8 @@ per sentence (the planner) and contact sheets (the judge).
   then write it into project.json.
 - The style card (`styles/movie-review/style.json`): used when present; without it, built-in defaults (say so).
 - **A file YOU make for `mine/`** (a crop, a join of two clips): always write where it came from next to it, in
-  `mine/P8.source.txt` (its link; a title when the library doesn't know the link), so `credits.md` stays right.
+  `mine/P8.source.txt` (its link; a title when the library doesn't know the link; `licence: ...` at the end only when you read it on
+  the picture's own page), so `credits.md` stays right.
 - **The owner's own files** (`output/<project>/mine/`): a file named after a marker (`P8.mp4`, `P8.jpg`, `G3.gif`)
   fills that marker over anything found, with no judge; other files (best named in speaking order:
   `01-website.mp4`, `02-dashboard.png`) are listed for the planner as YOUR FILES. GIFs become mp4 copies.

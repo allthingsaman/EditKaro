@@ -9,6 +9,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 ## What to tell Claude
 | You say | What happens |
 |---|---|
+| "try the sample" | EK-026: no recording ready? A made-up one that comes with EditKaro, 90 seconds with mistakes on purpose, is edited while you watch: the clean cut, and four pictures over the words they belong to (`sample`) |
 | "edit this video: C:\Videos\ramayana raw.mp4" | 1.3.0: Claude starts writing down your words and asks once: "Just take the mistakes out, or the full edit?" |
 | "just remove the mistakes: (path)" / "clean cut: (path)" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
 | "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the checks, the storyboard, and after your "approved" Resolve opens with the edit |
@@ -376,6 +377,28 @@ AGAIN?]` (a later file says the same lines again).
   `cut.before-move-<time>.json`).
 - In Resolve each stretch is a clip of your original file, so a moved part plays from the right place in it.
 
+### sample: "Try the sample"
+For a first try, or to see on a new computer that everything works. No recording, no YouTube login, no Resolve needed.
+```
+python run.py sample              # start it: its words written down, its mistakes found (project "sample")
+python run.py sample --check      # how good the edit is, against the known answers
+python run.py sample --pictures   # after the cut: the four pictures that come with it, over their words
+python run.py sample --again      # from the beginning (the old one is kept aside)
+python run.py sample --again --listen   # no NVIDIA card: let your processor write the words down after all
+```
+- **What it is:** EditKaro's mascot talks for a minute and a half in Hinglish, with mistakes made on purpose: a line said three times, a sentence that
+  stops halfway, "ek minute, phir se", a six-second pause, a stutter. The voice is a computer's. Say "try the sample" and Claude edits it as it would
+  edit your video.
+- **`--check` knows the right answers,** because a program made the recording. It listens: in the seconds of a mistake nothing may be heard any more,
+  and in the seconds of a good line nothing may be missing. Before the cut it says which mistakes `takes` found.
+- **No NVIDIA card?** The words that came with the sample are used, and it says so: a processor needs 3 to 15 minutes to write them down. For your own
+  video that wait is real, about twice as long as the video: [requirements.md](requirements.md).
+- **What it can't show:** a drawing is not a person. The room behind you blurred, your gestures, words behind your head, and the search for film clips need a
+  real recording: the README's moving pictures show those.
+- **What it learns about you: nothing.** The project is marked as a test. Delete `output/sample` when you like.
+- Where its voice, its pictures and everything else come from, with each licence: `sample/LICENCES.md`. `sample/make_sample.py` made it.
+- Your own project is called "sample" already? This one becomes `output/editkaro-sample`.
+
 ### arrange: "Story order", your video by topic (only when you ask)
 Say it with your request ("put it in a better order", "story order") or later, before the B-roll. For a talk where a
 thought about the first topic comes at the end, or a video recorded in several parts.
@@ -671,7 +694,8 @@ photo into `mine/`).
 
 **Where a file of yours came from:** a clip cut or cropped by hand from a known video is not "your own". Write its link
 (and a title, if you like) into a small text file next to it, `mine/P8.source.txt` for `mine/P8.mp4`: `credits.md` and
-the line for the video description then name that source. No such file: "your own file", as before.
+the line for the video description then name that source. You know its licence too? End with `licence: CC0`: the credits say that instead of
+"unclear". No such file: "your own file", as before.
 
 **Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
 (`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after

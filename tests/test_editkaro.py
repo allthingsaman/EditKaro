@@ -1378,6 +1378,16 @@ class BrollPlaceProject(unittest.TestCase):
             self.assertIn('Ravan laughs', next(x for x in text.splitlines() if x.startswith('- P3 at')))
             self.assertIn('https://example.test/ravan-laughs', text)
             self.assertIn('your own file', next(x for x in text.splitlines() if x.startswith('- P1 at')))
+            # EK-026: whoever wrote the note looked the licence up: taken at its word, no warning
+            (mine / 'P3.source.txt').write_text('A museum: the bridge to Lanka https://example.test/bridge Licence: CC0 1.0, no conditions.',
+                                                encoding='utf-8')
+            (mine / 'P1.source.txt').write_text('A drawing by my sister. Licence: hers, she said yes', encoding='utf-8')
+            self.run_place(pdir, lib)
+            text = (pdir / 'credits.md').read_text(encoding='utf-8')
+            p3, p1 = (next(x for x in text.splitlines() if x.startswith(f'- {k} at')) for k in ('P3', 'P1'))
+            self.assertIn('A museum: the bridge to Lanka. CC0 1.0, no conditions. https://example.test/bridge (your copy', p3)
+            self.assertNotIn('WARNING', p3)
+            self.assertIn('A drawing by my sister. hers, she said yes. ', p1)
 
     def test_your_files_win_and_are_never_judged(self):
         """mine/P3.jpg fills marker P3 (nothing was found for it); mine/P1.gif beats the weak guess and becomes an mp4

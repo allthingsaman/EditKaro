@@ -27,6 +27,9 @@ output/*
 *-sample.*
 *voice-sample*
 
+# EK-026: the sample's own recording (made for EditKaro: sample/LICENCES.md)
+!sample/raw.mp4
+
 # DaVinci Resolve timelines made from your videos (they hold your file paths)
 *.otio
 *.drp

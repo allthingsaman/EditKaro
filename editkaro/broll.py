@@ -250,7 +250,8 @@ def your_files(pdir):
 def mine_source(path):
     """EK-020: where a hand-made file in mine/ came from (a crop of a known video, a drawing), written next to it:
     P68.mp4 -> P68.source.txt, a link and / or a few words. -> {'asset', 'title', 'url', 'author', 'official',
-    'licence'} for credits.md and the description, or None (no note: your own file)."""
+    'licence'} for credits.md and the description, or None (no note: your own file). EK-026: a note that ends with
+    "licence: ..." (whoever wrote it looked it up) is taken at its word, instead of "unclear" and a warning."""
     import hashlib
     from . import assets
     f = Path(path)
@@ -258,10 +259,13 @@ def mine_source(path):
     text = ' '.join(note.read_text(encoding='utf-8-sig', errors='replace').split()) if note.is_file() else ''
     if not text:
         return None
+    text, _, known = (x.strip() for x in re.sub(r'(?i)\blicen[cs]e:', '\0', text, count=1).partition('\0'))
+    if known:
+        text = text.rstrip('.')
     m = re.search(r'https?://\S+', text)
     if not m:
-        return {'asset': f'yours:{f.name}', 'title': text, 'url': None, 'author': None, 'official': True,
-                'licence': 'added by you'}
+        return {'asset': f'yours:{f.name}', 'title': text or f.name, 'url': None, 'author': None, 'official': True,
+                'licence': known.rstrip('.') or 'added by you'}
     url = m.group(0).rstrip('.,;)')
     kind, key = assets.link_kind(url)
     pre = assets.SITE_NAMES.get(kind, kind if kind in ('x', 'giphy') else None)
@@ -269,6 +273,8 @@ def mine_source(path):
     rec = assets.asset(aid)
     words = ' '.join(text.replace(m.group(0), ' ').split())
     official, licence = credit_kind({'asset': aid, 'licence': 'copyright with its owner, unclear'}, rec)
+    if known:
+        official, licence = True, known.rstrip('.')
     return {'asset': aid, 'title': rec.get('title') or words or url, 'url': rec.get('url') or url,
             'author': rec.get('author') or rec.get('channel'), 'official': official, 'licence': licence}
 

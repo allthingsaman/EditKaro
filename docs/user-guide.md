@@ -45,7 +45,7 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
 ## Step by step
 
 ### 1. Give Claude your video
-Open Claude Code in the EditKaro folder and type:
+Open Claude Code in the EditKaro folder (a terminal, or the Claude app's **Code** tab: [code-tab.md](code-tab.md)) and type:
 
 > edit this video: "C:\Users\you\Videos\ramayana raw.mp4"
 

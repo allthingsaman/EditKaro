@@ -828,6 +828,15 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   the real Resolve yet.
 - [ ] 👀 **The new joins, by ear:** does the talk go on as if nothing was there?
 
+## Try the sample (EK-026)
+- [ ] 👀 **The voice, by ear:** `D:/EditKaro/sample-for-your-yes/`, the three voice files. A computer speaks, and no computer can say whether it sounds
+  right to you. EditKaro's own speech model understood every line of it, that is all that was measured.
+- [ ] 👀 **The recording, its finished edit, and the table of sources and licences** in the same folder. The files come into EditKaro only after your yes.
+- [ ] 🧪 **"Try the sample"** in a new session: is the edit there in a few minutes, and does Claude say what a drawing can't show?
+- [ ] 🧪 **The same in DaVinci Resolve:** one click, the pictures on V2 over the words they belong to. Not opened for this test.
+- [ ] 🧪 **On another computer, without an NVIDIA card:** how long does it take there? On your computer's processor: see the changelog.
+- [ ] 👀 **The Code tab guide** ([code-tab.md](code-tab.md)) with somebody who has never seen EditKaro: where do they stop?
+
 ## The blur only when you say yes (EK-022 phase 1)
 - [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
   copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right

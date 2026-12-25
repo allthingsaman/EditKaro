@@ -2,6 +2,7 @@
 (Copied from ClipKaro's run.py and adapted: same launcher, EditKaro's commands.)
 
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
+    python run.py sample                       no recording ready? the sample that comes with EditKaro (EK-026; --check, --pictures)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
     python run.py takes <project>              find the retakes, restarts, fumbles, cues and dead air
     python run.py takes <project> --by-meaning the thoughts said again in other words, after the reading (EK-019)
@@ -89,6 +90,7 @@ COMMANDS = {
     'move': 'editkaro.move',
     'arrange': 'editkaro.arrange',  # EK-021
     'shorten': 'editkaro.shorten',  # EK-027
+    'sample': 'editkaro.sample',  # EK-026
     'gpu': 'editkaro.gpu',
     'together': 'editkaro.together',  # EK-016
     'timing': 'editkaro.timing',
