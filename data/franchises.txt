@@ -1,0 +1,21 @@
+# Franchises and shared film worlds, for the B-roll library's tree (EK-023: python run.py library --tree). One line is one
+# franchise: its name = its other names (a short form people write in video titles, the word the film database uses). A
+# title that belongs to one of them is sorted under the first name. Lines starting with # are notes. Add your own.
+#
+# A franchise that is not here is fine: the film database and Wikidata name most of them. Write only names that can't mean
+# anything else: a character's name ("Hanuman") is no franchise.
+Marvel Cinematic Universe = MCU = the marvel cinematic universe (mcu) = marvel cinematic universe (mcu)
+DC Extended Universe = DCEU = dc extended universe (dceu)
+DC Universe = DCU = dc universe (dcu)
+DC Animated Movie Universe = DCAMU = dc animated movie universe (dcamu)
+MonsterVerse = monsterverse
+Arrowverse = arrowverse
+YRF Spy Universe = YRF Spy Universe films
+Cop Universe = Rohit Shetty's Cop Universe
+Lokesh Cinematic Universe = LCU = lokesh cinematic universe (lcu) = lokesh kanagaraj universe
+Maddock Horror Comedy Universe = MHCU = maddock horror comedy universe (mhcu)
+Prasanth Varma Cinematic Universe = PVCU = prasanth varma cinematic universe
+Star Wars = Star Wars saga
+X-Men = X-Men film series
+Middle-earth = middle earth = The Lord of the Rings = The Hobbit
+Jurassic Park = Jurassic World
