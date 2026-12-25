@@ -2043,5 +2043,10 @@ helpers that read the whole stream choose.
 processor, one larger picture every 4 seconds from the graphics card, side by side; his face twice a second, read on the card in 3 minutes. The careful look of EK-028 (a quarter
 of the length) then runs only on the chosen parts.
 
+**Writing down the words faster?** (26 Dec 2026) They take the longest: 1 h 44 min for 2 h 34 min of stream. The speech model hears each short piece on its own;
+faster-whisper can also hear several at once. Tried on ten minutes of his stream, same model, same settings: 144 s instead of 340 s with four at once,
+slower again with eight (the 4 GB card is full). But 348 words instead of 440, and what was missing were real sentences the slow way was sure of. Not
+taken: "never lose what he said" comes before speed.
+
 **The moving picture.** DaVinci Resolve's scripts still can't set a moving zoom on the Edit page (its manual, version 21.2.1), so the moved stretch is drawn into a
 clip of its own: about 1.5 s of work for a second of it. In the recording's own colours (YUV): through RGB the shade can change by a step where the clip begins.

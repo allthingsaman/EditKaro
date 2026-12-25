@@ -14,6 +14,13 @@
     settings `"gaming_pace": "calm"`.
   - **Checked against a professional.** EditKaro read a public stream of 2 h 26 min whose edited video exists, only its words and sound. It chose the same
     story and the same ending. The professional used 79 % of what it chose; by chance it would have been 24 %.
+  - **Tried from start to end on the owner's own stream** (2 h 34 min): 104 scenes found, 15 chosen, a draft of 10:34. The trial changed eight things: the list now
+    counts the opening and guesses lengths truly (it said 10:21 where 11:56 came out); middles he said yes to are not stopped by the guard that
+    protects his words; a middle never cuts a line in two; in a gaming video a removal no longer takes the silence beside it (a man on fire was gone); the
+    waiting time is said before the download; a place card ("Thodi der baad: hospital") is asked for where the story jumps; the video has its own title in
+    Resolve; his list calls him "you".
+  - **How long it takes:** for his 2.5 hours, 1 h 44 min to write down the words (on an RTX 3050), about 10 minutes for the readers and the list, then 8 minutes
+    for the closer look at the chosen 20 minutes. Hearing several pieces of speech at once was 2.4 times as fast but lost whole sentences, so it was not taken.
 - **How your face gets large in a gaming video** (EK-030). Eight edited gaming videos were measured for it ([docs/knowledge/gaming.md](docs/knowledge/gaming.md)).
   - **The whole picture moves to your webcam,** and the game stays in it. It **glides** on a laugh, **jumps** on a scream or a crash, and **creeps** slowly
     while you see it coming. Only the one or two strongest moments get your face big in the middle, as before.

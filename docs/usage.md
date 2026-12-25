@@ -120,7 +120,8 @@ python run.py stream <stream> --other              the second story of the same 
 python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
 ```
 - **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
-  fetches nothing.
+  fetches nothing. It also says how long it takes until the list is there: about 1.5 to 2 hours for 2.5 hours of stream on an NVIDIA card, most of it
+  for writing down the words (a first real stream: 1 h 44 min). Nothing is needed from you meanwhile.
 - **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
   the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
   picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
@@ -129,7 +130,8 @@ python run.py stream <stream> --undo               back to the list; the project
 - **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
   gaming edit goes on. Every time you are told is your stream's own.
 - **A tighter cut:** there, every gap from 1.5 s on where nothing is said **and** nothing happens goes (settings `"gaming_pace"`), and so do the dull
-  middles of long scenes. Each is a numbered removal, so "keep #12" works.
+  middles of long scenes. Each is a numbered removal, so "keep #12" works. Where minutes of the stream are gone between two scenes, a small place card
+  helps the viewer ("Thodi der baad: hospital").
 
 **The three views (`polish`):**
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
