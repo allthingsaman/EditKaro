@@ -18,6 +18,8 @@
   - **Faster:** a 16-minute review takes about 54 minutes instead of 87 (worked out from a real 3-minute run). The blurred room is laid
     over your picture on the graphics card, the outline and the blur were written again for the processor, and reading, looking and
     packing no longer wait for each other. `python run.py gpu` shows each step, and why one stays on the processor.
+  - **A vertical recording could not really be blurred:** it was worked on nearly twice as big as it is, and learning the wall behind you
+    then took 10 GB of memory. Now 9 seconds of vertical video take 1 min 45 s.
   - **The way back:** `blur <project> --model today` for one video, or take the setting out. `"video_gpu": false`: the room laid over
     on the processor. Copies made before this version are made again the next time you run `blur` on that project.
 - **The background blur only when you say yes** (EK-022 phase 1). The owner: never by itself, and only where his face is on screen.

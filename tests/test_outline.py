@@ -397,6 +397,20 @@ class TakesOver(test_blur.FrameOnFrame):
                     bgblur.main()
                 self.assertEqual(load_json(pdir / 'project.json')['background_blur_model'], kept)
 
+    def test_nothing_to_make_still_says_why_it_is_todays(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdir, _ = self.project(d, [(2, 5)])
+            super().make(pdir)
+            p = load_json(pdir / 'project.json', {}) or {}
+            self.enterContext(mock.patch('editkaro.export.copies_wanted', return_value=(False, '')))
+            save_json(pdir / 'project.json', {**p, 'background_blur_model': matanyone.NAME})
+            out = io.StringIO()
+            with mock.patch.object(matanyone, 'files_missing', return_value=['look.onnx']), redirect_stdout(out), \
+                    mock.patch.object(bgblur, 'WORK_W', W):
+                bgblur.make(pdir)
+            self.assertIn("today's model did it, not the better one: its files are not here (look.onnx", out.getvalue())
+            self.assertIn('nothing changed', out.getvalue())
+
     def test_the_two_models_compared_before_the_run(self):
         with tempfile.TemporaryDirectory() as d:
             pdir, t = self.project(d, [])

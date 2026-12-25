@@ -61,7 +61,7 @@ MODEL_SHA256 = '25db300fcb6ee27f941a1b52c97856e8d1f13c7f35817f81a612f89af0e8a85c
 MODEL_SIZE = '107 MB'
 VERSION = 4                 # of the way a copy is made: one made another way is made again
 PLATE_VERSION = 3           # of the way the wall is learned: one learned another way is learned again
-WORK_W = 1920               # the model sees the picture this wide (and the outline is drawn at this size)
+WORK_W = 1920               # the longer side of the picture the model sees (and the outline is drawn at this size)
 RATIO = 0.25                # ... and looks for you at a quarter of that (480 x 270; the owner's choice of four, 1.1.5)
 STEP = 2                    # the model looks at every STEP-th frame; the ones between get the outline of both sides
 WARM = 6                    # the first frame of a stretch is shown this often first (the model follows you over time)
@@ -230,7 +230,7 @@ class Finders:
     def stretch(self, finder, src, sound, t0, n, fps, dst, *more):
         """blur_stretch by the better model, else by today's. -> why today's did it: (the reason, can another run do better?);
         None when it is as it should be."""
-        why = ('it was not there', True)
+        why = ('it could not start', True)
         if finder is not None and self.model is not None:
             try:
                 blur_stretch(self.sess, src, sound, t0, n, fps, dst, *more, finder)
@@ -434,7 +434,10 @@ def background(rgb, a, sigma):
 # ---------------------------------------------------------------- reading and writing pictures
 
 def work_size(src_w, src_h):
-    return WORK_W, int(round(WORK_W * src_h / src_w / 2)) * 2
+    """The size it works at: the longer side WORK_W. (EK-022: a vertical recording was blown up to 1920 x 3414, and learning its wall
+    took 10 GB of memory.)"""
+    k = WORK_W / max(src_w, src_h)
+    return int(round(src_w * k / 2)) * 2, int(round(src_h * k / 2)) * 2
 
 
 def encoder(codec_args=None):
@@ -903,6 +906,12 @@ def work_left(pdir, timeline, cfg=None, strength=None):
     return n
 
 
+def roughly(sec):
+    """ "about 9 min", or "under a minute"."""
+    from .estimate import about
+    return ('about ' if sec >= 60 else '') + about(sec)
+
+
 def seconds_for(left, speed=None, gpu=None):
     """About how long that takes, in seconds. speed: seconds a blurred frame, when measured here."""
     gpu = gpu_wanted() if gpu is None else gpu
@@ -1017,7 +1026,6 @@ def make(pdir, strength=None, quiet=False):
     """The blurred copies of every recording the edit's talking clips use; turns the blur on. EK-022: only where you are
     seen goes through the model; the rest of a stretch is packed as it was recorded, and a stretch with nothing to blur
     stays out of the copy (its clips show the recording)."""
-    from .estimate import about
     from .export import CODECS, copies_wanted
     from .voice import sound_of
     cfg = settings()
@@ -1040,6 +1048,10 @@ def make(pdir, strength=None, quiet=False):
         if project.get('background_blur') is not True:  # (turned off since: on again, nothing to make)
             update_project(pdir, {'background_blur': True})
         if not quiet:
+            for src in spans_by:                        # (made by today's model, though the better one was asked for: say why)
+                why = model_for(media_of(timeline, src), cfg, project)[1]
+                if why:
+                    print(f'   {Path(src).name}: today\'s model did it, not the better one: {why}', flush=True)
             print('-> nothing changed: the blurred copies are already made for this edit (the same recordings, '
                   'stretches and strength)', flush=True)
         return state
@@ -1118,7 +1130,7 @@ def make(pdir, strength=None, quiet=False):
         out_fr = total_fr - size['blur'] - size['sharp']
         print(f"   blurred: {fmt_ts(size['blur'] / float(fps))} where you are seen; as recorded: "
               f"{fmt_ts((size['sharp'] + out_fr) / float(fps))} (under full-screen clips, without you, or a scene you named)\n"
-              f"   to make now: about {about(seconds_for(left, speed, who.on_gpu))}", flush=True)
+              f"   to make now: {roughly(seconds_for(left, speed, who.on_gpu))}", flush=True)
     done_fr, said, t_run, before = [0.0], [0], time.time(), [0.0]
     aside, plates = [0.0], [left['plates']]             # (seconds spent on the walls, and how many are still to learn)
 
@@ -1212,7 +1224,7 @@ def make(pdir, strength=None, quiet=False):
     save_json(state_file(pdir), state)
     update_project(pdir, {'background_blur': True})     # 2.1.0: fresh, so what changed meanwhile (the name) stays
     if not quiet:
-        print(f'-> done in {fmt_ts(took)}' + (f' (said before: about {about(offered)})' if offered else '')
+        print(f'-> done in {fmt_ts(took)}' + (f' (said before: {roughly(offered)})' if offered else '')
               + ': the talking clips (V1) point at the blurred copies in the '
               f'next export (python run.py export {pdir.name}); `blur {pdir.name} --off` turns it off', flush=True)
     return state
@@ -1592,7 +1604,6 @@ def offer(pdir, strength=None):
     AFTER.jpg and EDGE.jpg (his edge there close up, before | after); changes nothing of the edit. -> what it found:
     {'ask': True/False, ...}."""
     import cv2
-    from .estimate import about
     from .export import CODECS, copies_wanted
     from .voice import sound_of
     name = pdir.name
@@ -1683,7 +1694,7 @@ def offer(pdir, strength=None):
     save_json(state_file(pdir), state)
     print(f'-> {out / "BEFORE.jpg"}\n-> {out / "AFTER.jpg"}\n-> {out / "EDGE.jpg"}   (his edge close up, before | after)')
     print(f'   the hardest of the moments looked at: {Path(src).name} at {fmt_ts(f / seconds)}; strength {strength:.2f}')
-    print(f"   the blur takes about {about(sec)} for this video, once: {fmt_ts(left['blur'] / seconds)} where he is seen"
+    print(f"   the blur takes {roughly(sec)} for this video, once: {fmt_ts(left['blur'] / seconds)} where he is seen"
           + (f"; {fmt_ts(left['hidden'] / seconds)} under full-screen clips stay as recorded" if left['hidden'] else '')
           + (f"; {fmt_ts(left['named'] / seconds)} he named stay sharp" if left['named'] else ''))
     import shutil
@@ -1693,7 +1704,7 @@ def offer(pdir, strength=None):
     if said is True:
         print(f'-> he said yes already: python run.py blur {name}  (alone, in the background)')
         return {'ask': False, 'seconds': sec}
-    print(f'-> ASK HIM: show the pictures and ask "Blur the room behind you? About {about(sec)}." '
+    print(f'-> ASK HIM: show the pictures and ask "Blur the room behind you? {roughly(sec).capitalize()}." '
           f'yes: python run.py blur {name}   no: python run.py blur {name} --off   '
           f'"yes, but not the scene where ...": blur {name} --keep-sharp "L12-L18", then blur {name}')
     return {'ask': True, 'seconds': sec}

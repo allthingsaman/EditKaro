@@ -818,6 +818,8 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   picture there (10,648, no drift; 7 of them one picture off, where the phone's clock is uneven); looked at by eye at 18 moments spread over it: hair, hands, ears and shirt whole.
 - [x] ✅ **You leave the picture and come back** (a made-up clip from your own pictures): nothing of the empty room is kept, you are whole
   again a tenth of a second after you come in.
+- [x] ✅ **When the better model can't:** the card full, the card stopping in the middle, its files missing, a vertical recording: today's model did it
+  each time and one line said why. The next run made only those parts again. (Full and stopping were made up for the test.)
 - [ ] 👀 **Compare the pictures** in `D:/EditKaro/tools/blur-question/`: `1-` and `2-` are the way before, `3-` and `4-` the same two moments
   now. Look at your forearm in `3-EDGE.jpg` and your hair in `4-EDGE.jpg`.
 - [ ] 🧪 **With DaVinci Resolve open while it blurs:** not tried. It needs room on the graphics card; when there is none, today's model does it

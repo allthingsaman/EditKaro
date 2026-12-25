@@ -93,6 +93,11 @@ class OnlyAfterHisYes(unittest.TestCase):
             self._run(pdir, '--keep-sharp', 'none')
             self.assertEqual(load_json(pdir / 'project.json'), {'title': 'Lanka', 'background_blur': True})
 
+    def test_a_vertical_recording_is_not_blown_up(self):
+        for src, want in (((3840, 2160), (1920, 1080)), ((1920, 1080), (1920, 1080)), ((1080, 1920), (1080, 1920)), ((2160, 3840), (1080, 1920)),
+                          ((1440, 1080), (1920, 1440))):
+            self.assertEqual(bgblur.work_size(*src), want)
+
     def test_the_minutes_are_near_the_measured_ones(self):
         # 2:57 of a real edit on an RTX 3050 laptop card (25 Dec 2026, EK-022 phase 2): 557 s for 6,365 blurred pictures in 29 parts,
         # 4,283 packed ones and one wall still to learn, at 0.053-0.058 s a picture
