@@ -2022,3 +2022,26 @@ ones, 2 small ones. Code offered 6: all 4 strong ones and 2 wrong ones (his hand
 looked at. The 2 small smiles were missed. The check also found the two faults above (his face hid two short lines, a closer
 picture cut one off); they were corrected afterwards, so for them this piece is no longer an honest test. And it called 8 seconds of a chase a
 quiet ride: the look by eye kept them.
+
+## A whole stream becomes a video, and how a face gets large (2026-12-25, EK-030)
+**What edited gaming videos do** was measured, because written guides hardly say it: [knowledge/gaming.md](knowledge/gaming.md) (eight videos, and one stream with
+the video made from it). A model that watches a video called nearly every movement of the face "instant"; code that looks at every picture found
+three kinds. So: measure movements, don't ask a model for them.
+
+**Finding the good parts.** Studies of stream highlights use the chat's speed, the voice and the webcam ([moments from the
+chat](https://www.microsoft.com/en-us/research/uploads/prod/2020/02/icde20lightor.pdf), [chat, webcam and game](https://etheses.whiterose.ac.uk/id/eprint/32406/));
+the chat of a finished stream can't be fetched. Loudness alone tells kept from dropped 70 % of the time, words 53 %, so code only points and
+helpers that read the whole stream choose.
+
+**Checked on the pair** (a stream of 2 h 26 min, its video of 16 minutes, 25 Dec 2026). The helpers had only its words and what code heard, no pictures:
+- Their strength for each half minute tells kept from dropped 0.79 of the time (1.0 = always, 0.5 = a coin), loudness 0.73 there.
+- Of what EditKaro chose, the professional used 79 % (by chance: 24 %). Both use one game's story, and end at the same landing, 40 seconds apart.
+- The professional shows short bits of many scenes (about half of each), EditKaro longer ones of fewer. After this the readers were told to mark more
+  that can go inside a scene.
+
+**The quick look** (`streamscan.py`): 2 h 34 min of 1080p at 60 pictures a second in about 6 minutes: small grey pictures from the
+processor, one larger picture every 4 seconds from the graphics card, side by side; his face twice a second, read on the card in 3 minutes. The careful look of EK-028 (a quarter
+of the length) then runs only on the chosen parts.
+
+**The moving picture.** DaVinci Resolve's scripts still can't set a moving zoom on the Edit page (its manual, version 21.2.1), so the moved stretch is drawn into a
+clip of its own: about 1.5 s of work for a second of it. In the recording's own colours (YUV): through RGB the shade can change by a step where the clip begins.

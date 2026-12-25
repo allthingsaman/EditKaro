@@ -187,6 +187,12 @@ section, never rewritten, so the history stays readable.
 - **Clear pages:** what is on by itself and what you ask for (BE-SMART-USER.md), what each part needs (docs/requirements.md), the library as a picture
   (docs/library.md).
 
+## 2026-12-25: three more tasks before 2.3.0 (EK-029 to EK-031)
+- **"Yes, I approve all three tasks, build everything in one run":** two recordings at once, a stream that becomes a video, the four fixes from your
+  review. Decisions on the way are Claude's, told at the end; 2.3.0 waits for your look.
+- **A stream becomes one story, not a pile of loud moments,** and you say yes to a list first.
+- **How your face gets large** follows what edited gaming videos do: smooth or sudden, "you need to intelligently decide".
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

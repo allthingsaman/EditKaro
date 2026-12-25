@@ -2,6 +2,25 @@
 
 ## 2.3.0 (being built)
 
+- **A live stream becomes a YouTube video** (EK-030): "edit this stream, 10 minutes: (link or file)".
+  - **You no longer pick the piece.** The whole stream is fetched once, written down and looked through. Helpers read all of it with a picture about every
+    12 seconds and write down its scenes. One helper then chooses **one story** from them, in the order it happened: a setup stays with its payoff, the
+    strongest scene is in, and it ends on the payoff.
+  - **You get a list first,** as text or as a page: a picture, what happens, where in your stream, why it is good, how long it plays, a tick box.
+    "Without scene 4", "take 9 too", "make it 15 minutes". Nothing is cut before your yes, and a second story in the same stream is offered.
+  - **It says when the length doesn't fit:** "there are 14 good minutes; you asked for 10", or "only 7 are good enough". It never fills up.
+  - **The video is a project of its own** next to the stream's, from the same file. Every time you are told is your stream's own.
+  - **A tighter cut there:** gaps from 1.5 s on go where nothing is said and nothing happens, and so do the dull middles of long scenes. The way back:
+    settings `"gaming_pace": "calm"`.
+  - **Checked against a professional.** EditKaro read a public stream of 2 h 26 min whose edited video exists, only its words and sound. It chose the same
+    story and the same ending. The professional used 79 % of what it chose; by chance it would have been 24 %.
+- **How your face gets large in a gaming video** (EK-030). Eight edited gaming videos were measured for it ([docs/knowledge/gaming.md](docs/knowledge/gaming.md)).
+  - **The whole picture moves to your webcam,** and the game stays in it. It **glides** on a laugh, **jumps** on a scream or a crash, and **creeps** slowly
+    while you see it coming. Only the one or two strongest moments get your face big in the middle, as before.
+  - **Two laughs close together are one.** A smile that is no laugh yet stays small, and the storyboard has a button there: **Make it large**.
+  - **A dry line** said with a straight face can go black and white, at most once in 3 minutes.
+  - **In Resolve** the moved picture is one clip on V2: delete it, and the normal picture is back. The way back for good: settings
+    `"gaming_face_moves": "large"`.
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes

@@ -77,6 +77,10 @@ EK-024 (25 Dec 2026, for 2.3.0): newer and clearer footage. A video's titles are
 --low`), the very same shot in an official video comes first (`sameshot.py`, `library --clearer`, `--not-same`; the old clip stays), his
 links keep the names he gave them for (`linknames.py`, `library --who`); "official" = `data/official_channels.txt` alone.
 EK-028 (25 Dec 2026, on `develop`, for 2.3.0): a gaming video with his webcam is seen by itself (`gamecam`, `ingest --from --to` for a piece of a stream), silence is cut only where nothing happens in the game (`gamescan.py`, `gamecut.py`, the Q list), his face is read in the webcam only (`gaming.py`), and polish has three views (`gameviews.py`: `"faces"`, `"where"`, `"attempts"`; `"gaming": false`, `"gaming_quiet_s"`, `"gaming_face_size"`).
+EK-030 (25 Dec 2026, on `develop`, for 2.3.0): a whole live stream becomes a video ("edit this stream, 10 minutes": `stream <link> --to 10`,
+`stream.py`, `streamscan.py`, the `editkaro-stream-reader` helpers: scenes, then one story in the order it happened; his yes to a list with tick boxes; the
+video is its own project `<stream>-10min`, cut tight, `"gaming_pace"`), and his face gets large by the whole picture moving to his webcam (`facemoves.py`: glide, jump,
+creep; the big one in the middle at most twice; a "maybe" smile with a button; `"gaming_face_moves"`; `docs/knowledge/gaming.md`).
 EK-027 (25 Dec 2026, for 2.3.0): `shorten`, "make it N minutes", only when he asks: a list first, his yes, the full version stays
 (`shorten <project> --to 10`, `--approve --keep 2,5`, `--undo`). EK-026 (25 Dec 2026): the Code tab guide (`docs/code-tab.md`) and "try the
 sample" (`sample`; the edit-video skill, step 0a; in the repo since his yes of 25 Dec 2026).
