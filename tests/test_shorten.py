@@ -438,6 +438,25 @@ class ShortenNextToTheOtherSteps(Base):
             broll.main()
         self.assertIn('first the list of what could go', said.getvalue())
 
+    def test_a_picture_on_a_line_that_left_waits_for_it(self):
+        """Asked after the B-roll: the clip on the popcorn line is skipped, and is back with the line."""
+        from editkaro import broll
+        pdir = make_project(self.d, target='0:50')
+        run(pdir)
+        save(pdir, 'plan.json', {'items': [{'id': f'P{n}', 'type': 'broll', 'anchor': {'line': f'L{n}', 'say': w}, 'what': w, 'subject': {'type': 'generic', 'name': w}}
+                                           for n, w in ((5, 'Popcorn ki line'), (7, 'Yudh ke drishya'))]})
+
+        def skipped():
+            with contextlib.redirect_stdout(io.StringIO()):
+                plan = broll.check_plan(pdir, quiet=True)[0]
+            return [it['id'] for it in plan['items'] if it.get('dropped')]
+        self.assertEqual(skipped(), [])
+        out = run(pdir, '--approve')
+        self.assertIn('places on lines that left are skipped', out)
+        self.assertEqual(skipped(), ['P5'])
+        run(pdir, '--undo')
+        self.assertEqual(skipped(), [])
+
     def test_the_list_is_part_of_the_plan_message(self):
         pdir = make_project(self.d, target='0:50')
         run(pdir)
