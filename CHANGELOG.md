@@ -6,6 +6,17 @@
   **Code** tab: installing the app, choosing the folder, setting EditKaro up, the first edit, how often it asks, what to do when something
   goes wrong. Checked against the app's own help pages on 25 Dec 2026, with a drawing (called one) instead of anyone's screen. Linked from
   the top of the README, the installation page and the user guide.
+- **"Try the sample": see an edit before you have a recording** (EK-026). A made-up recording comes with EditKaro: its mascot talks for a minute and a half in
+  Hinglish and makes mistakes on purpose. Claude takes them out and lays four pictures over the words they belong to.
+  - **No YouTube login, no search, no internet for the pictures.** They come with it, each with its source and licence (`sample/LICENCES.md`).
+  - **It knows how good it was:** `python run.py sample --check` compares the cut with the right answers, which are known to the hundredth of
+    a second because a program made the recording: which mistakes are gone, which good lines are whole.
+  - **No NVIDIA card?** It is quick all the same: the words were written down beforehand. It says so, and that your own videos take longer there.
+  - **EditKaro's own test too:** a new version that finds fewer of its mistakes, or cuts them worse, fails its tests. The check on a real
+    Windows computer (GitHub) edits it on every change, without Claude.
+  - **For your own pictures:** end the note next to a file in `mine/` with `licence: ...`, and the credits say that instead of "unclear".
+  - **Honest:** a drawing can't show the blurred room, your gestures or the search for film clips. The README's moving pictures do.
+  - **The way back:** delete the folder `sample/`; nothing else needs it.
 - **"Make it 10 minutes": a shorter video, only when you ask** (EK-027). The owner: an option, only when he gives a length in his message.
   - **You see a list first,** before any clip is searched: what could go, the least important first, where it is in your own recording, why, and
     how long the video is then. In the chat, or on a page with a tick box a row. "Yes", or "keep 2 and 5".

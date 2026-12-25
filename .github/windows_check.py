@@ -6,6 +6,8 @@
                                                                 and a Hindi pop-up drawn by EditKaro (as a PNG in the log)
     .venv/Scripts/python.exe .github/windows_check.py copies   which frame a kept-parts edit copy lands on, and how
                                                                 ffmpeg 9 reads its brightness
+    .venv/Scripts/python.exe .github/windows_check.py sample   EK-026: the sample project, its mistakes found, cut by the known
+                                                                answers and compared with them (when it is in this copy)
     python .github/windows_check.py notes [png]                 every log as notes on the run (readable without signing
                                                                 in); GitHub cuts a note at 4,096 letters: sent in parts
 """
@@ -68,6 +70,28 @@ def speech():
     if len(flat) < 10:
         sys.exit('too few words heard')
     print('SPEECH OK', flush=True)
+
+
+def sample():
+    """EK-026: the sample from its recording to the finished cut, without Claude: the retake finder must find its mistakes, and
+    a cut made from the known answers must come out right (`sample --check`), with its pictures laid on it."""
+    if not (ROOT / 'sample' / 'raw.mp4').exists():
+        print('the sample is not in this copy of EditKaro: nothing to check', flush=True)
+        return
+    ffmpeg_on_path()
+    py, pdir = sys.executable, ROOT / 'output' / 'sample'
+    run(py, 'run.py', 'sample', '--again', '--device', 'cpu')
+    subprocess.run([py, 'run.py', 'sample', '--check'], cwd=ROOT)              # (what `takes` found: read it in the log)
+    groups = json.loads((pdir / 'takes.json').read_text(encoding='utf-8'))['groups']
+    right = json.loads((ROOT / 'sample' / 'expected.json').read_text(encoding='utf-8'))
+    (pdir / 'cut.json').write_text(json.dumps({
+        'decisions': [{'group': g['id'], 'keep': 'all', 'reason': 'cut by the known answers below', 'sure': True} for g in groups],
+        'extra_removals': [{'range': [x['from'] - 0.05, x['to'] + 0.05], 'reason': x['why'], 'sure': True} for x in right['goes']]},
+        ensure_ascii=False), encoding='utf-8')
+    run(py, 'run.py', 'cut', 'sample')
+    run(py, 'run.py', 'sample', '--check')
+    run(py, 'run.py', 'sample', '--pictures')
+    print('SAMPLE OK', flush=True)
 
 
 def facts():
@@ -187,7 +211,7 @@ PART = 3900                     # GitHub keeps 4,096 letters of a note
 
 
 def notes(png=False):
-    steps = {k: os.environ.get(f'OUT_{k.upper()}', '?') for k in ('install', 'tests', 'speech', 'facts', 'copies')}
+    steps = {k: os.environ.get(f'OUT_{k.upper()}', '?') for k in ('install', 'tests', 'speech', 'sample', 'facts', 'copies')}
     if png:
         for name in ('facts', 'copies'):
             log = ROOT / f'{name}.log'
@@ -229,4 +253,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'notes':
         notes(png=sys.argv[2:] == ['png'])
     else:
-        {'speech': speech, 'facts': facts, 'copies': copies}[sys.argv[1]]()
+        {'speech': speech, 'sample': sample, 'facts': facts, 'copies': copies}[sys.argv[1]]()

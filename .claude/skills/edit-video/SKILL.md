@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for "try the sample" (a recording that comes with EditKaro), and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -20,6 +20,25 @@ deletes a leftover in Resolve in a second, but may never notice a lost line.
 If `.venv/` doesn't exist, run `python install.py` (`python3` on Linux; on a Mac `python3.13 install.py`).
 If it prints a command with `sudo` or one the owner must run, show it in ONE block and wait for "done".
 **Never run `sudo` yourself.**
+
+## 0a. "Try the sample" (EK-026)
+He has no recording ready, or wants to see it work first ("try the sample", "show me how it works", "sample chalao"). A
+90-second recording with mistakes made on purpose comes with EditKaro. Edit it as you would edit his video; nothing is asked on
+the way, no login, no internet search:
+1. `python3 run.py sample` in the background (about a minute on an NVIDIA card; without one a few seconds, because the words came with
+   the sample: when it says so, tell him his own videos will take his processor much longer). Meanwhile two lines to him: what it is,
+   and that he can watch you decide.
+2. Read `output/sample/takes.txt` and decide `cut.json` by step 3's rules, `cut sample --check`, `cut sample`. **Never open
+   `sample/expected.json` or `make_sample.py`:** the answers are in there, and the try would be worth nothing.
+3. `python3 run.py sample --check` compares the cut with the known answers. A `[!!]` line: look there in takes.txt, correct
+   cut.json, cut and check again (at most twice), and tell him honestly what was wrong the first time.
+4. `python3 run.py sample --pictures` lays the four pictures that come with it over their words.
+5. `export sample`, `qa sample`, then `resolve sample --anyway` (the sample needs no storyboard); Resolve isn't installed, or he wants
+   to watch it here: `render sample --anyway` (say where the video is). Skip everything else on the way: the names check, the reading by meaning, the blur question, the storyboards, the critic, `learn`, posting.
+6. Tell him in a few lines: how long it was and is, the mistakes that went (each in a few words), the pictures, how long it took. Then
+   what a drawing can't show: the room behind him blurred, his gestures, words behind his head, the search for film clips (the moving
+   pictures in the README show those). Last line: **now yours:** `edit this video: "<path>"`.
+"the sample is not in this copy": say so in one line, offer to update EditKaro, or to use a short video of his own.
 
 ## 1. Start the project
 **Which edit (1.3.0)?** "just remove the mistakes: <path>", "clean cut: <path>" → this skill. "edit the whole video:

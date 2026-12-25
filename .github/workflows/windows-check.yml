@@ -48,6 +48,11 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: .venv/Scripts/python.exe .github/windows_check.py speech 2>&1 | tee speech.log; exit ${PIPESTATUS[0]}
 
+      - name: The sample project, against its known answers
+        id: sample
+        if: always() && steps.install.outcome == 'success'
+        run: .venv/Scripts/python.exe .github/windows_check.py sample 2>&1 | tee sample.log; exit ${PIPESTATUS[0]}
+
       - name: Facts (text drawing, ffmpeg's parts)
         id: facts
         if: always() && steps.install.outcome == 'success'
@@ -64,6 +69,7 @@ jobs:
           OUT_INSTALL: ${{ steps.install.outcome }}
           OUT_TESTS: ${{ steps.tests.outcome }}
           OUT_SPEECH: ${{ steps.speech.outcome }}
+          OUT_SAMPLE: ${{ steps.sample.outcome }}
           OUT_FACTS: ${{ steps.facts.outcome }}
           OUT_COPIES: ${{ steps.copies.outcome }}
         run: python .github/windows_check.py notes
