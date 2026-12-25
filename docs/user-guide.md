@@ -42,6 +42,11 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
    Say **"set up Gemini"**: Claude shows you the file; you paste the key in yourself, never into the chat. Several
    free keys (from other accounts) can go in as a list: when one's free limit is used up, the next one is used.
 
+## Try it first: "try the sample"
+No recording ready yet? Say **try the sample**. EditKaro's mascot talks for a minute and a half in Hinglish and makes mistakes on purpose: a line said
+three times, a sentence that stops halfway, a six-second pause. Claude takes them out, puts four pictures over the words they belong to, and
+tells you how much it got right. It takes a few minutes, with no login and nothing to answer.
+
 ## Step by step
 
 ### 1. Give Claude your video

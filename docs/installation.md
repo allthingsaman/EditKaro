@@ -258,6 +258,8 @@ EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/ke
   (`broll_gif_sources`, `gif_hunt`).
 
 ## Check that it works
+**The nicest check:** open Claude in the EditKaro folder and say **try the sample**. A made-up recording that comes with EditKaro is edited from start
+to end in a few minutes, and Claude tells you whether every mistake in it was found ([usage.md](usage.md), "sample").
 ```bash
 python run.py test --full          # EditKaro's own tests: a tiny drawn video, start to end (about a minute)
 python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model on it

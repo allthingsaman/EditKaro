@@ -36,6 +36,9 @@ you:  edit the whole video: C:\Users\me\Videos\ramayana raw.mp4
 ```
 Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
+> 🧪 **No recording ready? Try it in a few minutes:** say `try the sample`. EditKaro's mascot talks for a minute and a half and makes
+> mistakes on purpose, and Claude edits it while you watch. No YouTube login, no Resolve needed.
+
 > 🖱️ **No terminal, no code editor?** EditKaro works in the Claude app for Windows, Mac and Linux too, in its **Code** tab:
 > [the one-page guide](docs/code-tab.md).
 
@@ -265,7 +268,7 @@ macOS and Linux, an NVIDIA card, and what each step does: [docs/installation.md]
 
 Then:
 1. Install DaVinci Resolve (free): [docs/resolve.md](docs/resolve.md).
-2. Open Claude Code in the EditKaro folder and say: `edit the whole video: "<path to your video>"`.
+2. Open Claude Code in the EditKaro folder and say `try the sample` to see an edit, then `edit the whole video: "<path to your video>"`.
 3. Read [docs/user-guide.md](docs/user-guide.md): the best way to use EditKaro, from raw footage to Resolve, your
    export, posting and the clean-up, step by step.
 

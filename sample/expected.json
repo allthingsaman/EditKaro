@@ -1,0 +1,169 @@
+{
+ "about": "The right answers for raw.mp4, made with it by make_sample.py. python run.py sample --check compares an edit with them (seconds in the recording).",
+ "video": "raw.mp4",
+ "seconds": 92.367,
+ "language": "hinglish",
+ "stays": [
+  {
+   "name": "hello",
+   "text": "नमस्ते दोस्तों! मैं हूँ एडिट करो का क्लैप बोर्ड।",
+   "from": 1.2,
+   "to": 4.516
+  },
+  {
+   "name": "today",
+   "text": "आज की तीन मज़ेदार बातें। दो चाँद की, और एक ताज महल की।",
+   "from": 5.216,
+   "to": 9.649
+  },
+  {
+   "name": "first",
+   "text": "सबसे पहली बात। साल उन्नीस सौ उनहत्तर में, इंसान ने पहली बार चाँद पर कदम रखा।",
+   "from": 26.147,
+   "to": 32.654
+  },
+  {
+   "name": "eagle",
+   "text": "जिस यान से वो उतरे, उसका नाम था ईगल।",
+   "from": 33.354,
+   "to": 36.399
+  },
+  {
+   "name": "earth",
+   "text": "और चाँद से हमारी धरती, एक छोटी सी नीली गेंद जैसी दिखती है।",
+   "from": 40.974,
+   "to": 45.603
+  },
+  {
+   "name": "prints",
+   "text": "दूसरी बात। चाँद पर हवा नहीं चलती, इसलिए वहाँ पैरों के निशान लाखों साल तक रह सकते हैं।",
+   "from": 56.093,
+   "to": 62.861
+  },
+  {
+   "name": "home",
+   "text": "अब चलते हैं अपने देश में।",
+   "from": 63.661,
+   "to": 65.709
+  },
+  {
+   "name": "taj",
+   "text": "तीसरी बात, ताज महल।",
+   "from": 71.709,
+   "to": 73.324
+  },
+  {
+   "name": "they-say",
+   "text": "कहते हैं कि,",
+   "from": 73.924,
+   "to": 74.957
+  },
+  {
+   "name": "workers",
+   "text": "ताज महल बनाने में बीस हज़ार लोग लगे।",
+   "from": 76.19,
+   "to": 79.126
+  },
+  {
+   "name": "years",
+   "text": "और पूरा होने में, करीब बाईस साल।",
+   "from": 79.726,
+   "to": 82.194
+  },
+  {
+   "name": "bye",
+   "text": "तो दोस्तों, आज के लिए बस इतना ही।",
+   "from": 83.094,
+   "to": 85.552
+  },
+  {
+   "name": "like",
+   "text": "वीडियो अच्छा लगा, तो लाइक ज़रूर करना। फिर मिलेंगे, बाय बाय!",
+   "from": 86.152,
+   "to": 90.735
+  }
+ ],
+ "goes": [
+  {
+   "name": "first-1",
+   "text": "सबसे पहली बात। साल उन्नीस सौ उनहत्तर में, इंसान ने पहली बार मंगल पर कदम रखा।",
+   "from": 10.649,
+   "to": 17.277,
+   "kind": "retake",
+   "why": "said three times, this is the first: it says Mars, not the Moon"
+  },
+  {
+   "name": "first-2",
+   "text": "सबसे पहली बात। साल उन्नीस सौ उनसठ में, इंसान ने पहली बार चाँद पर कदम रखा।",
+   "from": 18.577,
+   "to": 24.947,
+   "kind": "retake",
+   "why": "said three times, this is the second: the wrong year"
+  },
+  {
+   "name": "earth-1",
+   "text": "और चाँद से हमारी धरती, बिल्कुल एक",
+   "from": 37.199,
+   "to": 39.674,
+   "kind": "broken",
+   "why": "a sentence that stops halfway"
+  },
+  {
+   "name": "prints-1",
+   "text": "दूसरी बात। चाँद पर हवा नहीं चलती, इसलिए वहाँ पैरों के निशान दो दिन में मिट जाते हैं।",
+   "from": 46.503,
+   "to": 52.871,
+   "kind": "retake",
+   "why": "said wrong, and said again right after"
+  },
+  {
+   "name": "again",
+   "text": "एक मिनट, फिर से।",
+   "from": 53.671,
+   "to": 55.093,
+   "kind": "cue",
+   "why": "\"ek minute, phir se\": the speaker talking to himself"
+  },
+  {
+   "name": "stutter",
+   "text": "ताज, ताज,",
+   "from": 75.117,
+   "to": 76.03,
+   "kind": "stutter",
+   "why": "\"taj, taj, taj mahal\""
+  }
+ ],
+ "pauses": [
+  {
+   "from": 65.709,
+   "to": 71.709,
+   "seconds": 6.0
+  }
+ ],
+ "pictures": [
+  {
+   "file": "01-eagle.jpg",
+   "what": "the Eagle, Apollo 11's landing craft, in orbit around the Moon, just before the landing",
+   "from": 33.354,
+   "to": 36.399
+  },
+  {
+   "file": "02-earth.jpg",
+   "what": "the Earth rising over the Moon",
+   "from": 40.974,
+   "to": 45.603
+  },
+  {
+   "file": "03-footprint.jpg",
+   "what": "an astronaut's footprint in the dust of the Moon",
+   "from": 56.093,
+   "to": 62.861
+  },
+  {
+   "file": "04-taj-mahal.jpg",
+   "what": "the Taj Mahal, 4 October 2025",
+   "from": 71.709,
+   "to": 79.126
+  }
+ ]
+}

@@ -29,6 +29,8 @@ The normal **chat** can't do this: it can't open your videos or run EditKaro. It
    A step that needs your password or the administrator, it gives to you, with the exact line to run.
 5. **Start a new session in the EditKaro folder:** the same two choices, **Local**, then **Open folder…** >
    `C:\Users\<you>\EditKaro`. This matters: Claude knows how to edit only when it works in that folder.
+6. **See it work** (a few minutes, nothing to prepare): type **try the sample**. EditKaro's mascot talks for a minute and a half and makes mistakes
+   on purpose; Claude takes them out and puts four pictures in.
 
 Is the EditKaro folder on your computer already? Skip 3 and 4: open that folder and type **set this up**.
 
