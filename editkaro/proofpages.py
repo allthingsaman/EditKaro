@@ -35,6 +35,12 @@ NUMBER = re.compile(r'(?P<cur>₹|\$|€|£|\brs\.?|\binr\b|\busd\b)?\s*(?<!\w)(
                     r')(?![^\W\d_]))?\s*(?P<pct>%|per\s?cent|percent|pratishat|प्रतिशत)?\s*(?P<cur2>rupees?|rupaye|rupay|रुपये|dollars?|euros?|pounds?)?',
                     re.I)
 MONEY = {'₹': '₹', 'rs': '₹', 'inr': '₹', 'ru': '₹', 'रु': '₹', '$': '$', 'us': '$', 'do': '$', '€': '€', 'eu': '€', '£': '£', 'po': '£'}
+# what a number measures, right after it: (what, the unit in metres, kilos or minutes, its words)
+MEASURES = (('length', 1000.0, r'km|kms|kilomet(?:er|re)s?|किलोमीटर|किमी'), ('length', 1609.344, r'miles?|मील'), ('length', 1.0, r'met(?:er|re)s?|मीटर'),
+            ('length', 0.3048, r'feet|foot|ft'), ('length', 0.01, r'cm|centimet(?:er|re)s?'), ('weight', 1.0, r'kgs?|kilos?|kilograms?|किलो'),
+            ('weight', 1000.0, r'tonnes?|metric tons?'), ('weight', 0.4536, r'lbs?'), ('time', 1.0, r'minutes?|mins?|मिनट'),
+            ('time', 60.0, r'hours?|hrs?|ghante|ghanta|घंटे|घंटा'), ('time', 1440.0, r'days?|din|दिन'), ('time', 525960.0, r'years?|saal|साल'))
+MEASURE = [(what, size, re.compile(rf'[\s-]*(?:{p})(?![^\W\d_])', re.I)) for what, size, p in MEASURES]
 WORDS = {w: k for k, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
                                     'sixteen seventeen eighteen nineteen'.split())}
 WORDS.update({w: 20 + 10 * k for k, w in enumerate('twenty thirty forty fifty sixty seventy eighty ninety'.split())})
@@ -75,14 +81,21 @@ def amounts(text):
         v *= UNITS[k][1] if k is not None else 1
         cur = (m['cur'] or m['cur2'] or '').lower().strip('. ')
         money = MONEY.get(cur) or MONEY.get(cur[:2]) if cur else None
-        plain_year = k is None and not cur and not m['pct'] and re.fullmatch(r'\d{4}', raw) and 1000 <= v <= 2199
+        what, size, unit = next(((w, s, u) for w, s, p in MEASURE if (u := p.match(m.string, m.end()))), (None, 1.0, None)) \
+            if not (m['pct'] or money) else (None, 1.0, None)
+        plain_year = k is None and not cur and not m['pct'] and not what and re.fullmatch(r'\d{4}', raw) and 1000 <= v <= 2199
         out.append({'value': v, 'kind': 'percent' if m['pct'] else 'money' if money else 'year' if plain_year else 'count',
-                    'money': money, 'text': re.sub(r'\s+', ' ', m.group(0)).strip()})
+                    'money': money, 'what': what, 'size': size,
+                    'text': re.sub(r'\s+', ' ', m.group(0) + (unit.group(0) if unit else '')).strip()})
     return out
 
 
 def _same(his, src, more=False):
     a, b = his['value'], src['value']
+    if his['what'] and src['what']:                                        # "3.5 lakh km" is not "350,000 miles"
+        if his['what'] != src['what']:
+            return False
+        a, b = a * his['size'], b * src['size']
     if 'percent' in (his['kind'], src['kind']) and his['kind'] != src['kind']:
         return False
     if his['money'] and src['money'] and his['money'] != src['money']:
@@ -110,6 +123,7 @@ def compare(claim, number, quote):
     like = [s for s in src if s['kind'] == h['kind']] or [s for s in src if {s['kind'], h['kind']} <= {'money', 'count'}]
     if not like:
         return 'missing', said, ''
+    like = [s for s in like if s['what'] and (s['what'], s['size']) == (h['what'], h['size'])] or like
     nearest = min(like, key=lambda s: abs(s['value'] - h['value']) / max(1e-9, abs(h['value'])))
     return 'differs', said, nearest['text']
 

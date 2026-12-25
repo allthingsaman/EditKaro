@@ -50,8 +50,8 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 </p>
 <p align="center"><b>▶️ The whole video, as his viewers see it</b> (a film review: spoilers!)</p>
 
-Every picture below is **real EditKaro output** from the owner's own videos: his raw recording on the left, his
-finished video on the right, playing in step. The GIFs are silent: the labels say what happens.
+Every picture below is **real EditKaro output** from the owner's own videos (the proof cards: a made-up review): his raw
+recording on the left, his finished video on the right, playing in step. The GIFs are silent: the labels say what happens.
 
 ### ✂️ The clean cut: the last take stays
 
@@ -157,6 +157,20 @@ Before a single clip is searched, the storyboard before B-roll shows every beat:
 will go, what it will show, and every line you say under it. Write under any beat ("Beat 7: keep my face") and
 press one button. After the search, the final storyboard shows the real clips in the same places, for your yes
 before DaVinci Resolve.
+
+### 🟩 Proof, from the real page
+
+<p align="center">
+  <img src="docs/media/proof.gif" width="800" alt="Left: a green card from the storyboard before B-roll: 'You say: the Ramayan has 24,000 verses. To show: a page that gives the number of verses'. Right: the real Wikipedia page as it plays in the video: the page glides in, the picture moves closer, the words 'consists of nearly 24,000 shlokas' get a yellow marker while the rest goes dim, and a strip at the bottom left names the site and the date.">
+</p>
+
+You say a number, a date or a quote: the storyboard offers a green card for it, with a box for your link or your PDF
+(empty: EditKaro looks for the page itself, official ones first). Then the real page plays, that line marked, the site
+and the date always on screen.
+- **Only what the page really says.** Nothing is redrawn or completed. A page that is blocked, asks for a login or sits
+  behind a paywall is never shown: you are told, and a PDF you saved yourself works.
+- **Your number differs from the page's?** You see both and decide, before anything is made. Your words are never changed.
+- Any page, any time: `python run.py capture "<link>" --quote "<words on it>"`.
 
 ### 🧐 The critic looks before you
 

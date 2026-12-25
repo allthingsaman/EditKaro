@@ -213,6 +213,10 @@ A plain labelled card that EditKaro draws in the MP4 preview where you must add 
 for example "ADD B-ROLL: The Batman, Batman in the rain (3 s)". It shows you exactly where the gap is
 and how long it should be.
 
+**Proof card**
+A green card on the storyboard at a fact you state (a number, a date, a quote). In the video the real page that
+proves it plays there, with its line marked and the site and date on screen.
+
 **ProRes**
 A family of editing codecs (Proxy, LT, 422 and more) made by Apple and read by most editors. Like
 DNxHR, every frame is stored whole. It is the other codec choice for EditKaro's edit copies.

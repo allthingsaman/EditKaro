@@ -838,3 +838,15 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   6. Tell Claude what you saw, and delete the project copy. If everything stayed, EditKaro can get a second button, "add blur".
 - [ ] 🧪 **After a no:** try the line Claude gives you in your free Resolve: a Power Window around you, tracked, and "Defocus Background" on the
   same node. It comes from Resolve's manual; nobody has tried it in the free version yet.
+
+## Proof cards and real pages (EK-025)
+- [x] ✅ **A made-up review with four facts, from the storyboard to the clips:** two real pages found, marked and placed; one number that
+  differed from the source's, told before anything was made; one site that refuses, told, nothing shown. Four pages took 27 seconds.
+- [x] ✅ **By eye:** an encyclopedia, a space agency, a government PDF, a made-up photo of a form, wide and vertical.
+- [ ] 👀 **The samples** in `D:/EditKaro/review-25-dec/4-proof-cards/`: is the text readable, is the speed right, is the marker the way you like it?
+- [ ] 🧪 **Your next video with facts in it:** does the storyboard before B-roll have green cards at the right facts, and none at an opinion?
+  Too many or too few? (About one a minute.)
+- [ ] 🧪 **Paste a link at one green card and a PDF's path at another** (right-click the file, "Copy as path"), press the button, and say "go ahead".
+  Are both in the final storyboard, with the right line marked?
+- [ ] 👀 **The names behind the pages:** where you left the box empty, is the page EditKaro found a source you trust?
+- [ ] 🧪 **In Resolve:** the page clips on V2, nothing on top of them, and the sources in `credits.md`.

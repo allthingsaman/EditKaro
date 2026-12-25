@@ -14,6 +14,7 @@ in the raw recording comes from timeline.json, and the shift between the two (an
 edit's start) is measured by matching their sound.
 
     storyboard (also makes critic.png), how-it-works: pictures of pages, taken by Chrome or Edge with no window.
+    proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
 SQLite (a copy of ~/.cache/editkaro/library.db opened read-only with -R, so the real one is never touched; the
@@ -361,6 +362,35 @@ def storyboards(edit):
                final.crop((0, 396, 860, 790)))], 'critic')
 
 
+def proof():
+    """EK-025: a fact of a made-up review: its green card on the storyboard before B-roll, then the real page as it plays
+    in the video (Wikipedia's page of the Ramayana, CC BY-SA). No footage and no project needed; it goes online."""
+    from fractions import Fraction
+    sys.path.insert(0, str(ROOT))
+    from editkaro import capture, firstboard, proofclip
+    seconds, tmp = 6.0, Path(tempfile.mkdtemp(prefix='editkaro-proof-'))
+    rec = capture.take('https://en.wikipedia.org/wiki/Ramayana', 'consists of nearly 24,000 shlokas', tmp / 'page', 1920, 1080)
+    if rec.get('problem') or not rec.get('found'):
+        sys.exit('proof: ' + '\n'.join(capture.told(rec)))
+    clip = proofclip.make(rec, tmp / 'page', 1920, 1080, Fraction(30), seconds)
+    card = firstboard.card_png({'id': 'PR1', 'type': 'proof', 'dur': seconds, 'claim': 'the Ramayan has 24,000 verses',
+                                'proof': 'a page that gives the number of verses'}, tmp / 'card.png')
+    g = Gif(seconds)
+    i = g.input(card, length=seconds, image=True)
+    g.chains.append(f'[{i}:v]fps={FPS},scale={PW}:{PH}:flags=lanczos,setsar=1,format=yuv420p[L]')
+    g.panel([(clip, 0.0, seconds)], 'R')
+    g.text('Proof, from the real page', LX, 14, 26, 'white', 'm')
+    g.chip('FIRST', LX, 52, GREY, 'white', 60)
+    g.text('a green card on the storyboard', LX + 70, 54, 16, MUTED, 'p')
+    g.chip('THEN', RX, 52, ACCENT, 'black', 54)
+    g.text('the page itself, in your video', RX + 64, 54, 16, MUTED, 'p')
+    g.text('You say: "The Ramayan has 24,000 verses"', LX, PY + PH + 14, 16, 'white', 'p')
+    g.text('The line marked, the site and the date', RX, PY + PH + 14, 16, 'white', 'p')
+    g.text("Real output, for a made-up review. The page: Wikipedia, CC BY-SA 4.0", LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('proof')
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 HOW = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 body { margin: 0; background: #0d1117; color: #e6edf3; font: 17px/1.35 'Segoe UI', system-ui, sans-serif; }
 h1 { margin: 0; padding: 26px 32px 6px; font-size: 30px; } p.sub { margin: 0 32px 18px; color: #8b949e; font-size: 18px; }
@@ -400,13 +430,15 @@ def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
         project, names = names[1], names[2:]
+    if names == ['proof']:                               # (needs no project)
+        return proof()
     edit = Edit(project)
     print(f'the finished video runs {edit.shift} s ahead of the timeline')
     todo = demos(edit)
     todo.update({'teaser': lambda: teaser(edit), 'film-review': lambda: before_after(edit, 'film-review', [
         (406.3, 416.6, 'Every name gets its film', 'Full screen while you talk about it; back to you for your opinion')])})
-    todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works})
-    for name in names or [n for n in todo if n not in ('teaser', 'film-review')]:
+    todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works, 'proof': proof})
+    for name in names or [n for n in todo if n not in ('teaser', 'film-review', 'proof')]:
         todo[name]()
 
 

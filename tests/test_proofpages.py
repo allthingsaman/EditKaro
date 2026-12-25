@@ -48,6 +48,13 @@ class HisNumberAndThePages(unittest.TestCase):
         self.assertEqual(proofpages.compare('it crossed 500 crore', '', 'collected ₹700 crore')[0], 'differs')
         self.assertEqual(proofpages.compare('₹500 crore', '', 'made $500 crore')[0], 'differs', 'another money is another number')
         self.assertEqual(proofpages.compare('78 episodes', '', 'It is a famous serial')[0], 'missing')
+        moon = 'an average of 238,855 miles (384,400 kilometers) from Earth'
+        self.assertEqual(proofpages.compare('the Moon is 3.5 lakh km away', '3.5 lakh km', moon), ('differs', '3.5 lakh km', '384,400 kilometers'))
+        self.assertEqual(proofpages.compare('the Moon is 3.84 lakh km away', '', moon)[0], 'same')
+        self.assertEqual(proofpages.compare('it is 3.5 lakh km away', '', 'about 350,000 miles')[0], 'differs', 'kilometres are not miles')
+        self.assertEqual(proofpages.compare('a 100 mile bridge', '', 'the bridge is 161 km long')[0], 'same')
+        self.assertEqual(proofpages.compare('wo 14 saal ka vanvas', '', 'an exile of fourteen years')[0], 'same')
+        self.assertEqual(proofpages.compare('it ran 2000 days', '', 'on air for 2000 days')[0], 'same')
         self.assertEqual(proofpages.compare('he wrote it himself', '', 'He wrote it in 1987')[0], 'none')
 
 

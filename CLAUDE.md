@@ -74,6 +74,11 @@ at once (`"check_links"`), effects and the held last frame kept between polish b
 Next: his next new video on 2.2.0 (measured from start to end with `timing`); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
+EK-025 (25 Dec 2026, on `develop`): proof cards. The reader marks the facts he states (`fact`), `proof` keeps about one a minute and the
+storyboard before B-roll shows a green card for each, with a box for his link or file at every beat; after his yes the `editkaro-fact-finder`
+helper looks for the ones without a link, and `capture` makes the real page a moving clip, the line marked, the site and the date always
+seen (`proof.py`, `capture.py`, `proofpages.py`, `proofclip.py`; `"proof_cards": false`). Only what the page really says: never draw,
+complete or go around a wall; a number that differs is shown to him first.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
@@ -187,4 +192,5 @@ minutes looks like a teaser (black and white, "COMING UP") until the TV beep; th
 by itself; the search goes the creator's links, official videos,
 fan edits and scene packs, then GIFs; a clip starts and ends on its subject; a film's title shows only with its clip;
 the room behind the speaker is blurred only after a yes, asked once
-when the edit is approved (EK-022); a song at the end is heard; a change touches only the part pointed at.
+when the edit is approved (EK-022); a song at the end is heard; a change touches only the part pointed at;
+a fact stated is offered the real page that proves it, and a page that is blocked is told, never rebuilt (EK-025).
