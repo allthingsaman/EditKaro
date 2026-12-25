@@ -27,6 +27,14 @@ Pixar = UC_IRYSp4auq7hKLvziWVH6w
 DreamWorks
 Lionsgate Movies = UCJ6nMHaJPZvsJ-HmUmj1SeA
 Lionsgate Play
+"Star Wars"
+"Marvel UK"
+"IndiaMarvel"
+"X-Men Movies"
+"Harry Potter"
+"The Hunger Games"
+"Game of Thrones"
+"GameofThrones"
 A24 = UCuPivVjnfNo4mb3Oog_frZg
 Legendary
 Toho

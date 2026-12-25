@@ -120,6 +120,14 @@ the line is missing.
 **Low quality last (EK-018):** a candidate marked `LOW QUALITY, from your library (<why>): only if nothing better` is a poor
    copy (small, soft, a watermark, filmed in a cinema hall). Pick any other candidate that shows the right thing before it;
    pick it only when none does, and say so in `why`.
+**The same moment, clearer (EK-024):** when you pick another candidate and it shows the **very same shot or scene** as the LOW
+   QUALITY one on that sheet (the same people doing the same thing in the same place, not only the same character), add
+   `"same_scene": true` to the pick: the clearer one then comes instead in every later video. Not sure? Leave it out. The old
+   clip stays in the library either way.
+**Newer footage (EK-024):** a line may say `NEW, out 17 Dec 2026` (a studio put this video out since the library last looked) or
+   `searched because your library has no official clip of Hanuman yet`. Look at it first. Take it when it shows the asked moment as
+   well as the library's clip does, because it is official and clear; never only because it is new. An advert full of writing, or
+   one that shows the person for a blink, is no better.
 **A small GIF never fills the screen while a video is there (EK-019):** a candidate marked `SMALL GIF (270 lines)` looks soft
    and blocky full screen. Pick the video that shows the moment, also when the GIF shows it a little better. Only when no
    video on the sheet shows it, pick the GIF and add `"no_video": "<what the videos show instead>"` to that pick; without

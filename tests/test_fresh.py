@@ -401,6 +401,13 @@ class TheSameShot(FreshBase):
         self.assertIsNone(sameshot.compare(sameshot._load('yt:pack', assets.asset('yt:pack')),
                                            sameshot._load('yt:off', assets.asset('yt:off')), 0.0, 1.2))      # two frames
 
+    def test_official_is_a_channel_of_our_list_not_a_tick(self):
+        self.official()
+        library.remember('yt:off', {'channel': 'Funny Trailers', 'title': 'Ramayan (1987) | Official Clip'})     # ticked, but no studio
+        self.assertEqual(sameshot.look(['yt:off']), [])
+        library.remember('yt:off', {'channel': 'Ramayan Studio'})
+        self.assertEqual(len(sameshot.look(['yt:off'])), 1)
+
     def test_a_title_card_cut_in_between_is_not_the_same_stretch(self):
         self.official()
         off = self.lib / 'yt' / 'off'

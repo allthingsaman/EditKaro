@@ -1898,3 +1898,31 @@ step of 255 on average. `python run.py gpu` shows the line with both numbers. On
 of it 100 seconds for the two walls, the start and the comparison of both models. A part costs 0.055 s a picture and half a second more; a packed part
 0.014 s a picture. For the 16-minute edit (11.7 minutes blurred, 135 parts, four recordings) that gives about 54 minutes; phase 1 needed 87, and the way
 before that 114. Worked out, not timed.
+
+## Newer and clearer footage for the library (2026-12-25, EK-024)
+
+- **How to hear of a studio's new video without opening YouTube's pages?** Three free ways, none needs a login:
+  - TMDB keeps the official videos of a film or show, with the day they came out. One question gives the title's date and the list.
+  - Every channel has a public feed (`youtube.com/feeds/videos.xml`): its 15 newest videos. With `UULF` and the channel's id it lists the
+    long videos only, no Shorts.
+  - `youtube.com/oembed` says which channel a video is from. TMDB says "official" about other channels' copies too, so this is asked
+    before a video counts.
+- **The feeds fail for hours at a time** (December 2025 and again since:
+  [Google's forum](https://discuss.ai.google.dev/t/youtube-rss-feed-endpoint-returns-404-errors/113379),
+  [n8n](https://community.n8n.io/t/youtube-rss-feed-endpoint-returns-404-errors/241692), [Feeder](https://feeder.co/help/rss/youtube-feeds/)).
+  So a feed that does not answer is never "nothing new": yt-dlp's list of the channel is asked once, else the next video asks again.
+- **The YouTube Data API was not used:** it needs a key and a Google project from everybody who installs EditKaro.
+- **Is it the very same shot?** The library keeps a fingerprint of every shot's pictures already (SigLIP2). Two copies of one shot
+  were compared at one shift in time. Measured on 1,500 unofficial moments and 187 official videos of a real library:
+
+| Mean likeness | Pairs whose film was known | Of two different films |
+|---|---|---|
+| 0.97 and more | 70 | 0 |
+| from 0.965 | more | 2 |
+
+  So 0.97 it is, and at least 3 pictures, each near its place in time, none of them a title card. By eye: the weakest match of each of
+  the 29 pairs of videos was the same shot; three began or ended on a title card, which the last rule now leaves out. With our own
+  list for "official" 21 pairs stay: 203 moments. It takes 13 seconds for the whole library, on the processor (one multiplication
+  of two tables: the card would not save anything).
+- **Which new videos are worth fetching?** Of 12 new official videos of the newest film 11 were adverts ("Stronger and better together.").
+  One word shared with a place is not enough for a title that says nothing else; a character's name is.

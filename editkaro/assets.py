@@ -133,8 +133,13 @@ def official_list():
     end with "= UC..." (the channel's id: its newest videos are asked by it), and a name in quotes counts only as
     exactly that name ("Disney", never "Disney fan edits")."""
     path = DATA / 'official_channels.txt'
+    return _official_list(path, path.stat().st_mtime_ns) if path.exists() else []
+
+
+@functools.lru_cache(maxsize=4)
+def _official_list(path, stamp):
     out = []
-    for ln in path.read_text(encoding='utf-8').splitlines() if path.exists() else []:
+    for ln in path.read_text(encoding='utf-8').splitlines():
         m = CHANNEL_LINE.match(ln.strip())
         if m and not ln.strip().startswith('#'):
             name = m['name'].strip()

@@ -257,7 +257,7 @@ def channels_of(titles, tree):
         for aid, channel, data in con.execute('SELECT id, creator, data FROM sources WHERE official = 1'):
             cid = json.loads(data or '{}').get('channel_id') or ids.get(str(channel or '').lower())
             b = tree.branch(aid)
-            if not cid or not b:
+            if not cid or not b or not assets.is_official(channel, None, channel_id=cid):
                 continue
             for t in titles:
                 count[t['id']][cid] += 3 if t['id'] in b[0] else 1 if b[1] & fr[t['id']] else 0

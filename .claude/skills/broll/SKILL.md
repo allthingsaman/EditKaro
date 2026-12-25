@@ -139,6 +139,17 @@ title gets that title's clips first, then its franchise's, and goes wider when t
 <source or title> "<title (year), franchise or type>"` (his word always wins). For a video about a game or an anime the plan's
 `subject.medium` says so (the planner writes it). The end of `--tree` lists who has too few or only poor clips: tell him when his
 next video is about one of them.
+**Newer and clearer footage (EK-024; `"library_fresh": false`, `"library_climb": false` = as before; both off on "quick B-roll").** At
+the first search of a video its titles are checked for official videos that came out since the last check (7 days for a new title, 30
+for others: TMDB's list and the studios' own feeds, no video page). What fits a covered place joins the judge's sheet beside the
+library's clips, marked `NEW, out <date>`; the search prints what was found, tell him in one line. **He says "fresh footage"** (or "check
+for new clips"): write project.json `"fresh": true` before the search; for a video that was searched already, `python run.py broll
+<project> --fresh` (`--dry` first: what it would fetch), then judges for the new `judge-NN.txt`, then `--place`. A character
+whose best clip is not official is searched again in every video that names it (`library --low` says how far each one got). A clearer
+clip replaces an old one only when it is the very same shot (the pictures match, or the judge wrote `"same_scene": true`); nothing is
+deleted: `python run.py library --not-same <source>` takes a wrong pair back, `library --clearer [--dry|--undo]` does the whole
+library. "Which clip did I give for Hanuman?": his links keep their names; a nameless one gets it with `python run.py library --who
+<link> "Hanuman (Dara Singh) in Ramayan (1987)"`.
 **By meaning too (2.1.0, vision 010 phase 5; `"library_meaning": false` = words alone).** The library moments that fit
 are ordered half by points, half by closeness in meaning (`editkaro/meaning.py`, a 58 MB model fetched once); a scene
 described in other words can reach the judge `(by meaning alone)` but never covers a place, so its internet search runs.

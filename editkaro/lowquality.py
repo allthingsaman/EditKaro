@@ -46,12 +46,22 @@ OFFICIAL = 3
 STEPS = ('filmed in a cinema or off a screen', 'low quality', 'clear, not official', 'official')
 
 
+def official(aid, rec):
+    """EK-024: from a channel of our own list (data/official_channels.txt). YouTube's tick with the word "official" in the title
+    (assets.is_official's last rule, kept in older records) is not enough to call a clip the clearest there is."""
+    from . import assets
+    rec = rec or {}
+    if str(aid).startswith('yt:') and rec.get('channel'):
+        return assets.is_official(rec['channel'], None, channel_id=rec.get('channel_id'))
+    return bool(rec.get('official'))
+
+
 def step(aid, rec, raw=None):
     """EK-024: how far a source is on the way to the clearest official one: 0 to 3 (STEPS). raw: its kept mark."""
     from . import quality
     if grade(aid, rec, raw)[0] == 'low':
         return 0 if quality.off_a_screen(rec, _mark(raw)) else 1
-    return OFFICIAL if (rec or {}).get('official') else 2
+    return OFFICIAL if official(aid, rec) else 2
 
 
 def _today():
