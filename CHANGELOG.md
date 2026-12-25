@@ -2,8 +2,25 @@
 
 ## 2.3.0 (being built)
 
-- **The background blur only when you say yes** (EK-022 phase 1; the better model is phase 2). The owner: never by itself, and only
-  where his face is on screen.
+- **Nothing of you gets blurred, and the blur is a third faster** (EK-022 phase 2). The owner: "nothing from body, hair, or something
+  got blur", and "wherever it can use graphic card, it should".
+  - **No more small cuts in your hair and arm.** They came from the step that cuts away what matches the learned wall. It now
+    decides only where the outline model itself is unsure. This changes today's model too, for everybody: 28 to 99 % fewer pixels of
+    you lost at the six pieces measured. A sliver of an ornament by the neck can stay sharp instead.
+  - **A better outline model, for whoever switches it on:** settings `"background_blur_model": "matanyone-e"`. It keeps a raised hand
+    whole and doesn't take a bag behind you for a part of you. **Non-commercial use only** (its makers' licence), so it is off by default,
+    EditKaro neither contains nor downloads it, and the licence is said once when it starts. How: `docs/usage.md`, "The better
+    outline model". A vertical recording, files missing or a full card: today's model does it, and one line says why.
+  - **A hand that comes in from the side stays sharp.** The better model missed such a hand for a sixth of a second; now it is seen at
+    once and given back.
+  - **Both models are compared before the long run,** at the 12 hardest moments of each recording. Where they differ in something that
+    matters, close-ups wait in `blur/CHECK-<recording>.jpg`. Nothing stops for it.
+  - **Faster:** a 16-minute review takes about 54 minutes instead of 87 (worked out from a real 3-minute run). The blurred room is laid
+    over your picture on the graphics card, the outline and the blur were written again for the processor, and reading, looking and
+    packing no longer wait for each other. `python run.py gpu` shows each step, and why one stays on the processor.
+  - **The way back:** `blur <project> --model today` for one video, or take the setting out. `"video_gpu": false`: the room laid over
+    on the processor. Copies made before this version are made again the next time you run `blur` on that project.
+- **The background blur only when you say yes** (EK-022 phase 1). The owner: never by itself, and only where his face is on screen.
   - **One question, at the end.** When you approve the edit, and before Resolve opens, you see one BEFORE and one AFTER picture, your
     edge close up, and the minutes the blur takes for this video. The AFTER is really blurred, at the moment that is hardest to cut
     out. `python run.py blur <project> --offer`. A plain wall is not asked about.

@@ -148,16 +148,22 @@ storyboard), a full edit after "approved" (the full-edit skill, step 4.6).
    blur <project> --yes` keeps it until the end; a no: `--off`. "Not the scene where I show my room": `--keep-sharp
    "L12-L18"` (lines, or the time in his own recording: `"2:10-2:25"`).
 2. **Else** `python3 run.py blur <project> --offer` (a few minutes, alone, in the background). It ends with `ASK HIM`, or
-   says why there is nothing to ask (a plain wall, a no, copies made already).
+   says why there is nothing to ask (a plain wall, a no, copies made already). A line `! the two outline models differ`
+   (only with the better model switched on): look at the `blur/CHECK-*.jpg` it names (the recording | today's model | the
+   better one). A hand, hair or clothes of his blurred in the last column: `blur <project> --model today`, then `--offer`
+   again; you can't tell: show him that picture too. A chair, a bag or the wall: nothing to do.
 3. **Ask him in one short message:** the full paths of `blur/BEFORE.jpg`, `AFTER.jpg` and `EDGE.jpg` (his edge close up, before
    | after; look at them yourself first: if something of him is blurred, say so), the minutes it printed, and "Do you want
    it? A scene can stay sharp: tell me which."
-4. **Yes:** `blur <project>` (alone, in the background), then `polish --build` if the edit is polished (the held last frame),
+4. **Yes:** `blur <project>` (alone, in the background; the same `differ` line can come for his other recordings in its first
+   minutes: look at once), then `polish --build` if the edit is polished (the held last frame),
    `export`, `resolve`. **No:** `blur <project> --off`, tell him the line it prints (how to do it by hand in Resolve), `resolve`.
    **No answer** ("just open it"): `resolve`, nothing blurred.
 
 Tell him to decide before he edits in Resolve: a blur made later comes in a new timeline, without his changes there.
-After `keep` brings a clip back, or a full-screen clip is taken away, `blur` again makes only the new part. The way back:
+After `keep` brings a clip back, or a full-screen clip is taken away, `blur` again makes only the new part.
+"the better outline model is not used" or "part(s) by today's model": it says why. The card was full: ask him to close Resolve
+(and games), then `blur <project>` again makes only those parts. A vertical recording or files missing: nothing to do. The way back:
 settings `"background_blur": "auto"` (a busy room blurred without asking: `blur --check` after `cut`, `blur` before `export`
 when it says so); `"off"`: never, and no question.
 **His face in the middle, by itself (EK-019, the owner: "from next time on I didn't have to tell you, because these are

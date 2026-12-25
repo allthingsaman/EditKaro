@@ -249,7 +249,8 @@ Then:
 
 EditKaro's own files are only 50 MB. The rest is what works on your computer: the models that write down what you say (3.2 GB),
 NVIDIA's files for them (1.9 GB), the other AI models (0.8 GB), and the video, graphics and Python tools (about 2 GB). On top come
-DaVinci Resolve (about 5 GB) and 2-3 GB for each full edit. Every number: [docs/requirements.md](docs/requirements.md).
+DaVinci Resolve (about 5 GB) and 2-3 GB for each full edit. One model is optional and off: a better outline for the blur (109 MB, for
+non-commercial use only). Every number: [docs/requirements.md](docs/requirements.md).
 
 ### 🔑 When YouTube asks you to sign in
 EditKaro looks for B-roll on YouTube, and most videos need no login. Now and then YouTube wants proof that you are a

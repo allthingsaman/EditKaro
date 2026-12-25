@@ -70,6 +70,9 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 | Moving graphics (Node.js, the engine and its browser) | 0.5 GB | 0.5 GB |
 | **Together** | **about 8 GB** | **about 4.5 GB** |
 
+Not in the table, because EditKaro never fetches it by itself: the better outline model for the blur (109 MB, optional, non-commercial use
+only; `docs/usage.md`, "blur").
+
 You can leave out the moving graphics: `python install.py --no-graphics`. The AI models come one by one, the first time a step
 needs them.
 

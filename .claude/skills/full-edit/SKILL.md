@@ -343,7 +343,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    only then, ask him as the edit-video skill says (step 4, "The background blur": the two pictures, the edge, the minutes,
    "Do you want it?"). Yes: `blur`, `polish --build`, `export`; no: `blur <project> --off` and the line it prints. His yes to
    the storyboard still counts after the blur. If his answers on the storyboard changed what is on screen, the minutes changed
-   too: `--offer` again. "Just open it": no question, no blur.
+   too: `--offer` again. "Just open it": no question, no blur. "The two outline models differ": the edit-video skill, step 4.
    **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
    cut: `resolve` makes the Resolve files again by itself when the timeline changed since `export`; `qa --listen`
    again only when the cut changed), then `resolve <project>` and the report (the edit-video skill, steps 4-5). He said

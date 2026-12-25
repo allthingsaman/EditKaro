@@ -184,8 +184,9 @@ the numbers below apply.
 27a. **The room behind the talking head is blurred only after his yes** (EK-022, the owner, 2026-12-25; from 1.2.0 to
     2.2.0 a busy room was blurred by itself): a finished edit is asked about once, when it is approved and before
     Resolve opens, with one moment before and after and the minutes (`blur --offer`). Only where he is on screen, never
-    B-roll, a shot with no one in front of the camera, or a scene he names; his edges, hair and hands stay sharp. A
-    plain wall is not asked about.
+    B-roll, a shot with no one in front of the camera, or a scene he names; his edges, hair and hands stay sharp ("nothing
+    from body, hair, or something got blur"): a small piece of the room left sharp is the smaller mistake. A plain wall is
+    not asked about.
 27b. **His face in the middle of the picture, by itself** (the owner, 2026-12-23: "these are basic knowledge of editing"):
     a recording a little to one side is moved by code (settings `"center_face"`), one small steady zoom for the whole
     recording. Never ask him about it. Clearly at the side the whole time is on purpose, and stays.

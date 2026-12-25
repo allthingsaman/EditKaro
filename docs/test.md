@@ -813,10 +813,28 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right
   one. The minutes: 4 min 50 s said, 4 min 28 s taken; 3 min 53 s said, 4 min 12 s taken. A whole video was not blurred for this test.
 - [ ] 👀 **The question, on your next full edit:** after "approved" and before Resolve opens, do you get one BEFORE and one AFTER picture, the minutes, and
-  one question? Is anything of your hair, hands or body blurred in the AFTER? Today's model has weak spots there; the better model comes in
-  phase 2.
+  one question? Is anything of your hair, hands or body blurred in the AFTER? (The better model is switched on on your computer since phase 2.)
+- [x] ✅ **Phase 2, the better model, on a 2:57 copy of your last edit** (two recordings, 48 parts): 9 min 1 s said, 9 min 17 s taken; every
+  picture there (10,648, no drift; 7 of them one picture off, where the phone's clock is uneven); looked at by eye at 18 moments spread over it: hair, hands, ears and shirt whole.
+- [x] ✅ **You leave the picture and come back** (a made-up clip from your own pictures): nothing of the empty room is kept, you are whole
+  again a tenth of a second after you come in.
+- [ ] 👀 **Compare the pictures** in `D:/EditKaro/tools/blur-question/`: `1-` and `2-` are the way before, `3-` and `4-` the same two moments
+  now. Look at your forearm in `3-EDGE.jpg` and your hair in `4-EDGE.jpg`.
+- [ ] 🧪 **With DaVinci Resolve open while it blurs:** not tried. It needs room on the graphics card; when there is none, today's model does it
+  and one line says so.
 - [ ] 🧪 **After a yes, in Resolve:** your clips in one piece on V1, the room blurred wherever you are on screen, your lips with your voice. Take one
   full-screen clip away: the room under it is sharp. That is meant.
 - [ ] 🧪 **"Blur it, but not the scene where ...":** is that scene sharp from its start to its end?
+- [ ] 🧪 **Could the blur be added after you edited by hand?** Not tried, because it needs Resolve open. Until it is: **decide before you edit
+  by hand.** The test, on a copy (never on your real project):
+  1. Tell Claude: "make the black-and-white copy for the Resolve test". It makes a full-length grey copy of your shortest recording
+     of a finished edit (the normal blurred copy holds only the parts the edit uses, so it can't stand in for the whole recording).
+  2. In Resolve's Project Manager, right-click that project, **Duplicate**, and open the copy.
+  3. Move one cut and change one zoom on V1 on a clip from that recording, so you can see whether they stay.
+  4. In the media pool, right-click that recording, **Replace Selected Clip**, and choose the grey copy. (A script does the same with
+     `ReplaceClip`.)
+  5. Look: every clip of that recording should be black and white. Is your cut still where you put it, is the zoom there, do your lips
+     fit your voice at the start, in the middle and at the end?
+  6. Tell Claude what you saw, and delete the project copy. If everything stayed, EditKaro can get a second button, "add blur".
 - [ ] 🧪 **After a no:** try the line Claude gives you in your free Resolve: a Power Window around you, tracked, and "Defocus Background" on the
   same node. It comes from Resolve's manual; nobody has tried it in the free version yet.

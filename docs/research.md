@@ -1820,3 +1820,65 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   sharp: 18 seconds. Nothing changed: under a second.
 - **By hand in Resolve** (its installed manual, version 21, read on 25 December 2026): "Defocus Background" needs a mask and keeps the white
   part sharp; Magic Mask is marked Studio only, Power Windows with the tracker are not. Not tried in the free version yet.
+
+## A better outline for the blur, and what the graphics card does in it (2026-12-25, EK-022 phase 2)
+
+**The model.** Three were tried on 10-second pieces of his recordings (RTX 3050 laptop, 4 GB): today's (Robust Video Matting), MatAnyone-E
+(ICLR 2027) and SAM2Matting (ECCV 2026). MatAnyone-E won: today's lost his raised hand and arm in front of the black backpack and
+kept the backpack instead; the winner's outline is also 2 to 4 times calmer. SAM2Matting was as good and 2.5 times slower.
+- It runs as three ONNX files (109 MB) at 1280 x 720 on the onnxruntime EditKaro already has; at 1920 x 1080 hair and fingers looked the
+  same and it took twice as long. PyTorch (3.3 GB) was only needed to make the files, and is not needed to run them.
+- **It may only be used non-commercially** (S-Lab License 1.0). So it is off by default, EditKaro neither ships nor downloads it, and
+  `editkaro/matanyone.py` is our own code: it knows only what goes into the three graphs and what comes out.
+- Its memory keeps the first picture for the whole recording. So it starts at one good moment (of up to 120 looked at, the one with the least
+  room in the outline), and every stretch starts again from there.
+
+**The small cuts in his hair and arm came from the wall step, not from a model.** Until now whatever matched the learned wall within 31 pixels of
+the edge was cut away, also where the model was sure. Now the wall only decides where the model itself is unsure (under 0.6 fully, from 0.9 up
+never). Pixels of him lost, and of the room kept, per picture (the average; "him" and "the room" = where two other good models agree):
+
+| | hands | both arms up | hair | neck | moment 1 | moment 2 |
+|---|---|---|---|---|---|---|
+| today's model, before: him lost | 10,122 | 3,217 | 792 | 3,080 | 2,216 | 5,540 |
+| today's model, now: him lost | 7,274 | 428 | 200 | 513 | 271 | 78 |
+| the better model, before: him lost | 3,364 | 3,497 | 765 | 3,378 | 2,392 | 5,738 |
+| the better model, now: him lost | 138 | 74 | 0 | 346 | 0 | 0 |
+
+What it costs: with today's model a sliver of the ornament by his neck can stay sharp (0 to 146 pixels a picture there), and the backpack it
+takes for him stays as before or a little more (109,084 instead of 93,290 with both arms up). The better model keeps 0 to 348.
+
+**A hand that comes in from the side.** Found by the check before the long run (below): the better model did not know a hand that was not joined to the
+rest of him, and blurred it for about 10 pictures (a sixth of a second). Now a look at every picture (1 to 4 ms, on the processor) asks: is there something of the colour of
+skin outside the outline that is not the learned wall? Only then today's model looks too, and what it is sure of is shown to the better one
+once. At the two places found: 114,296 pixels left out before, 3,726 after; 80,631 before, 0 after. Without the skin rule it also took the
+backpack and the arm of the chair for him (21,920 pixels a picture), so a dark sleeve that is alone in the picture is not given back.
+
+**Tried and left out: his black watch in front of the black backpack.** The idea was to add small patches today's model is sure of when they touch
+his arm. In 480 pictures that gave 12 patches of him and 162 of the room.
+
+**He leaves the picture and comes back** (a made-up clip from his own pictures: he slides out, 4 seconds of empty room, he slides in; then cuts):
+nothing of the empty room is kept, he is whole again 0.1 seconds after he comes in. If the better model sees no one for a second, today's model
+looks at the same picture; if he is there, that stretch is made by today's.
+
+**What runs on the graphics card, measured** (4K 60 fps, for each picture of the video):
+
+| Step | On the card | On the processor | Used |
+|---|---|---|---|
+| the model (every second picture) | 40 ms (today's: 32) | 125 (today's) | card |
+| reading the recording | 10 | not measured again | card |
+| the outline finished, the room blurred, alone | 28 (OpenCV), 15 (a graph of our own, half precision) | 22, three at once | |
+| ... inside the whole run | 71 to 74 for everything | 55 for everything | **processor** |
+| the room laid over the picture and packed | 17 | 29 | card (new) |
+
+The outline and the blur are faster alone on the card, but the card is full with the model: the whole run gets slower. (Two models running there at the
+same moment also ended the program.) They stay on the processor, written again to need 22 ms a picture instead of 62; the picture moved by half a
+step of 255 on average. `python run.py gpu` shows the line with both numbers. On another card this can come out differently.
+- Laying the room over the picture on the card is tried once per recording with two pictures and compared with the processor's; the processor
+  does it when they differ, or without an NVIDIA card.
+- **A trap:** closing one of the better model's graphs while today's model was open on the card ended the whole program at today's next picture
+  (DirectML 1.24.4). So all graphs stay open to the end (0.34 GB more), and if the card stops, everything is closed before today's is opened again.
+
+**The time.** On a 2:57 copy of a real edit (two recordings, 1:46 blurred in 29 parts, 1:11 packed as recorded): 9 min 1 s said, 9 min 17 s taken,
+of it 100 seconds for the two walls, the start and the comparison of both models. A part costs 0.055 s a picture and half a second more; a packed part
+0.014 s a picture. For the 16-minute edit (11.7 minutes blurred, 135 parts, four recordings) that gives about 54 minutes; phase 1 needed 87, and the way
+before that 114. Worked out, not timed.

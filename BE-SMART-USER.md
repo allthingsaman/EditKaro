@@ -64,7 +64,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
    these", 1.4.0): the critic already caught and fixed the plain mistakes; those are the calls left for you.
 3. **The blurred background: decide once, at the end** (EK-022). When you approve the edit you see one moment before and
    after and the minutes, and say yes or no, before Resolve opens. Why not earlier: it is the slowest step of all, about
-   6 to 7 minutes for each minute you are on screen in 4K 60 fps (more than half an hour for a 6-minute video). If you like
+   5 minutes for each minute you are on screen in 4K 60 fps (almost an hour for a 16-minute video). If you like
    the video better without it, that time is saved, and a part you change is not blurred twice. Say it before you edit in
    Resolve: a blur made later comes in a new timeline, without your changes.
 4. **In Resolve, work in "v1 my edit"**; "v0 EditKaro - don't touch" is your safe starting point. Before a big change,
