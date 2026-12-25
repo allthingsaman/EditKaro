@@ -268,14 +268,14 @@ def check(pdir):
             n_mark = None
         try:
             root = ET.parse(xml_path).getroot()
-            from .export import placeholders_needed, v1_pieces
+            from .export import lanes, placeholders_needed, v1_pieces
             from .timeline import with_cold_open
             shown = with_cold_open(timeline)                # the cold open (if chosen) is in front in the files
             tracks = root.findall('.//video/track')         # V1 (cut at Phase 4's zooms), then V2-V4 when used
             got = [len(t.findall('clipitem')) for t in tracks]
             cards = len(placeholders_needed(shown))   # 0.9.3: the purple card clips on V2 are in the files only
             want = [len(v1_pieces(shown))] + [len(shown['tracks'].get(k) or []) + (cards if k == 'V2' else 0)
-                                              for k in ('V2', 'V3', 'V4', 'V5', 'V6') if shown['tracks'].get(k) or (k == 'V2' and cards)]
+                                              for k, _, _ in lanes(shown, 'video')[1:] if shown['tracks'].get(k) or (k == 'V2' and cards)]
             if got != want:
                 fail.append(f"timeline.xml has {' + '.join(map(str, got))} video clips (V1, V2 ...), "
                             f"the timeline {' + '.join(map(str, want))}")
@@ -402,10 +402,11 @@ def polish_checks(pdir, timeline, fail, look, ok):
          ok.append(f'{len(sfx)} sound effect(s), none louder than your voice'))
     plan = load_json(pdir / 'resolve' / 'edit.json')
     if plan:
-        from .export import placeholders_needed, v1_pieces
+        from .export import lanes, placeholders_needed, v1_pieces
         from .timeline import with_cold_open
         shown = with_cold_open(timeline)                # the cold open's clips are in the plan too
-        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for k in ('V2', 'V3', 'V4', 'V5', 'V6', 'A2', 'A3'))
+        want = len(v1_pieces(shown)) + sum(len(shown['tracks'].get(k) or []) for kind in ('video', 'audio')
+                                           for k, _, _ in lanes(shown, kind)[1:])
         want += len(placeholders_needed(shown))        # 0.9.3: the purple card clips
         n = sum(1 for c in plan['clips'] if not c.get('voice'))   # 0.14.0: the cleaned voice's A1 clips come extra
         (ok.append(f"edit.json: {n} clips for the one-click build in Resolve") if n == want else

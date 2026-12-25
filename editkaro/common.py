@@ -212,6 +212,9 @@ DEFAULT_SETTINGS = {
                                  # gets soft when it is larger)
     'gaming_quiet_s': 8,         # a ride or walk where nothing is said and nothing happens for longer than this many
                                  # seconds loses its middle (2 s stay at each end); a larger number cuts less
+    # EK-029 (two recordings at once: your camera and your screen, or two cameras)
+    'auto_views': True,          # EditKaro chooses which of the two is seen when (a tutorial, a podcast); false = both lined up
+                                 # and cut together, the camera shown, the other one on its track in Resolve, switched off
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)

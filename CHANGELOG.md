@@ -2,6 +2,16 @@
 
 ## 2.3.0 (being built)
 
+- **Two recordings at once, phase 1: together in time** (EK-029). "These two belong together: `<camera>`, `<screen>`" (or two cameras):
+  `python run.py pair "<camera>" "<screen>"`.
+  - **Lined up by their sound,** over the whole length, then checked sample by sample at the start, in the middle and at the end: all three
+    within one picture. A clock that runs a little fast or slow is measured and put right at every cut, so nothing drifts.
+  - **It never guesses.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro says which
+    it is and asks for one moment that is in both (`--same "0:42=0:12"`).
+  - **One cut for both:** a sentence that goes is cut out of both at the same moment.
+  - **The clearer sound of the two** is heard; with a microphone for each person, everyone from their own one (`--sound` changes it).
+  - **In Resolve** the second recording is on V2 right above your camera, switched off, its sound on A2, switched off.
+  - The way back: one file is edited as before; `pair <project> --alone` forgets the second one.
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes

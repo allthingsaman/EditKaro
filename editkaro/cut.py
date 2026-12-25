@@ -569,6 +569,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     }
     if game:
         timeline['gaming'] = {'webcam': game['cam']}     # (no zoom by itself, no blur, his face only in the webcam)
+    from . import alongside                             # EK-029: the second recording, in time with every piece
+    alongside.lay(pdir, project, timeline)
     if cold_open:
         timeline['cold_open'] = cold_open
         if cold_open.get('look'):                       # (polish draws it again with the logo and your colours)
