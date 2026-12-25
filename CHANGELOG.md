@@ -49,7 +49,6 @@
     takes 2 to 3 % longer. A copy made before stays as it is. The way back: settings `"blur_keep_wrist": false`.
   - **A picture from TMDB goes by the film's number,** not by its words: "Ramayan (poster)" may be a poster of another film of that name.
   - **Fixed on the way:** a page on which Wikidata says "too many questions" was read as "nobody knows this title".
-
 - **After the owner's review of the seven features** (25 Dec 2026: "no flaws, some confusion").
   - **The better outline model for the blur is the default for everybody** (EK-022). Until now only the owner's computer had it. Its makers allow
     non-commercial use only, so its three files (109 MB) are not in the repo: Claude asks once, with the first blur, and after a yes
