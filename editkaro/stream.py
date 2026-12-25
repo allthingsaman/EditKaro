@@ -45,6 +45,8 @@ LEAST_S = 6.0                 # a scene shorter than this is no scene
 JOIN_S = 2.0                  # two scenes this near are one stretch of the file: no cut for a breath
 OVER, UNDER = 1.08, 0.92      # the length is met between these shares of what he asked for
 CLOSER = 1.08                 # `cut` looks closer than the list and finds more that happens (his stream: 622 s said, 670 s played)
+WORDS_S = {'cuda': (0.5, 0.7), 'cpu': (1.5, 4.0)}      # seconds a second of stream for its words (his 2:34:07: 0.67 on the card)
+FETCH_S = 1 / 20              # the download (his: 13 minutes came in 40 s; a slow line takes longer)
 BEEP_S = 1.0                  # the TV beep after the opening
 MANY = 1.25                   # "there are 14 good minutes": said when there is this much more than he asked for
 OPENING_MOST, OPENING_S = 4, (8.0, 30.0)
@@ -89,6 +91,20 @@ def enough_room(size, free, path):
             '1:02:00 --to 1:32:00')
 
 
+def wait_line(length, link=True):
+    """How long until the list is there: said before anything starts, so he can leave it alone."""
+    from .gpu import pick_device
+    on = pick_device()
+    lo, hi = (length * (x + (FETCH_S if link else 0.0)) / 60 + 5 for x in WORDS_S[on])
+
+    def said(m):
+        return f'{5 * max(1, round(m / 5)):.0f} minutes' if m < 100 else f'{round(m / 30) / 2:g} hours'
+    a, b = said(lo), said(hi)
+    much = a if a == b else f"{a.split()[0]} to {b}" if a.split()[1] == b.split()[1] else f'{a} to {b}'
+    return (f'-> about {much} until the list of the best parts is there, most of it for writing down the words'
+            + ('' if on == 'cuda' else ' (no NVIDIA card here, so the processor does it)') + '. Nothing is needed from you before that.')
+
+
 def start(what, to=None, name=None, lang=None):
     """The whole stream as a project: fetched, its words, its webcam, the quick look. -> its folder. Safe to run again."""
     from .ingest import ingest, is_url
@@ -105,9 +121,13 @@ def start(what, to=None, name=None, lang=None):
             if size or length:
                 print(f"-> the stream is {own_clock(length or 0)} long" + (f', about {fmt_size(size)}' if size else ''), flush=True)
             name = name or 'stream-' + (re.findall(r'[\w-]{6,}', what.split('?')[0]) or [hashlib.sha1(what.encode()).hexdigest()[:8]])[-1]
+            if length:
+                print(wait_line(length), flush=True)
             pdir = ingest([what], name)
     else:
         pdir = ingest([what], name)
+        if not (pdir / 'transcript' / 'words.json').exists():
+            print(wait_line(float(_project(pdir)['duration']), link=False), flush=True)
     p = _project(pdir)
     p.setdefault('stream_whole', {}).update({'to': to} if to else {}, **({'link': what} if is_url(what) else {}))
     for s in p['sources']:                              # (every time he is told: "1:03:20 in your 2:34:07 stream")

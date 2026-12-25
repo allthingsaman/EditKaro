@@ -72,6 +72,7 @@ in `references/deciding-takes.md`.
 
 **A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10`
 in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
+Pass on the line with the waiting time at once (about 1 to 2 hours for a stream of 2.5 hours, on an NVIDIA card).
 Then it says what comes next, one step at a time:
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.

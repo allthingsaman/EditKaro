@@ -197,6 +197,11 @@ class TheLength(unittest.TestCase):
     def test_what_must_stay_stays(self):
         self.assertIn(1, stream.fit(self.rows(), [1, 2, 3, 4, 5], [], 300, must=[1])[0])
 
+    def test_how_long_he_waits_is_said_first(self):
+        for on, length, want in (('cuda', 9247.0, '90 minutes to 2 hours'), ('cuda', 3600.0, '40 to 50 minutes'), ('cpu', 9247.0, '4 to 10.5 hours')):
+            with mock.patch('editkaro.gpu.pick_device', return_value=on):
+                self.assertIn(want, stream.wait_line(length), stream.wait_line(length))
+
     def test_the_opening_counts(self):
         op = [{'at': '0:10', 'to': '0:14', 'say': 'a'}, {'at': '1:00', 'to': '1:05.5', 'say': 'b'}]
         self.assertEqual((stream.front(op), stream.front([])), (4 + 5.5 + stream.BEEP_S, 0.0))
