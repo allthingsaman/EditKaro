@@ -352,6 +352,31 @@ class ATutorial(Base):
         self.assertIn('your screen alone is shown. EditKaro had shown your screen, you small in the corner', self.text)
         self.quiet()
 
+    def test_the_camera_was_off_for_a_while(self):
+        """EK-036: from 0:44 to 0:50 only the screen was running: that stretch is a piece of the edit itself, and learned from like any other."""
+        t = two(self.pdir, LESSON, 'tutorial', cut=((0.0, 44 * FPS), (44.0, 6 * FPS), (50.0, 10 * FPS)))
+        t['media']['m2'] = {**t['media']['o1'], 'kind': 'raw', 'side': 'second'}
+        for tr in ('V1', 'A1'):
+            t['tracks'][tr][1].update(media='m2', src_in=54.0, src_out=60.0)              # (the screen had started 10 seconds earlier)
+        t['tracks']['O2'] = [x for x in t['tracks']['O2'] if x['rec_f'] != 44 * FPS]
+        for it in t['tracks']['O1'] + t['tracks']['OA']:
+            it.update(src_in=it['src_in'] + 10.0, src_out=it['src_out'] + 10.0)
+        mine = self.edit(t)
+        f = self.pdir / 'project.json'
+        cam, screen = t['media']['m1']['path'], t['media']['m2']['path']
+        f.write_text(json.dumps({'name': 'ayodhya', 'sources': [
+            {'path': cam, 'offset': 0.0, 'duration': 44.0}, {'path': screen, 'offset': 44.0, 'in': 54.0, 'duration': 6.0, 'side': 'second'},
+            {'path': cam, 'offset': 50.0, 'in': 50.0, 'duration': 800.0}]}), encoding='utf-8')
+        self.assertEqual(self.learned(mine), [])
+        self.quiet()
+        self.assertIn('nothing to learn', self.text)
+        mine.cut(46, 48)                                  # two seconds of it out, and one view changed after it
+        mine.at(3, 30)['enabled'] = False
+        got = self.learned(mine)
+        self.assertEqual([(r['id'], r['was'], r['now'], r['detail']) for r in got], [('W4', 'corner', 'second', 'corner:none')])
+        self.assertEqual([(round(r['a'], 1), round(r['b'], 1)) for r in self.doc['cut']['more']], [(46.0, 48.0)])
+        self.quiet('more')
+
     def test_a_blurred_place_he_uncovered(self):
         """He puts the screen's own file over EditKaro's blurred one: a warning before he uploads, nothing to learn."""
         t = two(self.pdir, LESSON, 'tutorial')

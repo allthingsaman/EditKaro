@@ -1070,7 +1070,8 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     if seen:
         seen.ready(fps0, fps1)
         views = seen.changes()
-        s1 = sorted(s1 + seen.holes(s1), key=lambda s: s['rec'])     # (a picture gone under the screen: its words are still there)
+        # (a picture gone under the screen: its words are still there. Filled in both timelines, or what EditKaro did itself would look like his)
+        s0, s1 = (sorted(s + seen.holes(s, mine), key=lambda x: x['rec']) for s, mine in ((s0, False), (s1, True)))
     mapper = Mapper(s0, fps0, s1, fps1)
     words = load_json(pdir / 'transcript' / 'words.json') or []
     sentences = load_json(pdir / 'transcript' / 'sentences.json') or []

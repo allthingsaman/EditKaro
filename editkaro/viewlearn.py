@@ -305,19 +305,21 @@ class Views:
         self.files.through = {self.files.norm(it['path']) for it in self.v0 if it['path'] and it.get('cat') in SEE_THROUGH}
         return self
 
-    def holes(self, s1):
-        """What plays where V1 has no clip of his recording (he deleted or switched off the picture that is not seen anyway): the words are
-        still there. Spans for `learn`'s comparison of the cut."""
+    def holes(self, s1, mine=True):
+        """What plays where V1 has no clip of his recording (he deleted or switched off the picture that is not seen anyway; EK-036: his camera
+        was off and the second recording is on V1): the words are still there. Spans for `learn`'s comparison of the cut, in his timeline or
+        in EditKaro's."""
         from .learn import minus
+        clips, spans, fps = (self.v1, self.s1, self.fps1) if mine else (self.v0, self.s0, self.fps0)
         have = sorted([s['rec'], s['rec'] + s['dur']] for s in s1)
-        there = sorted([it['rec'], it['rec'] + it['dur']] for it in self.v1 if (it['is'] or {}).get('who') in ('first', 'second') and opaque(it))
+        there = sorted([it['rec'], it['rec'] + it['dur']] for it in clips if (it['is'] or {}).get('who') in ('first', 'second') and opaque(it))
         out = []
-        for s in self.s1:
+        for s in spans:
             whole = [[s['rec'], s['rec'] + s['dur']]]
             for x, y in minus(minus(whole, minus(whole, there)), have):
                 if y - x >= 2:
-                    a = s['a'] + (x - s['rec']) / self.fps1
-                    out.append({**s, 'rec': x, 'dur': y - x, 'a': a, 'b': a + (y - x) / self.fps1})
+                    a = s['a'] + (x - s['rec']) / fps
+                    out.append({**s, 'rec': x, 'dur': y - x, 'a': a, 'b': a + (y - x) / fps})
         return out
 
     def left(self, a, b):
