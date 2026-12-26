@@ -23,6 +23,7 @@ from tests.test_alongside import heard_by_other, talk
 SR = al.SR
 FFMPEG = shutil.which('ffmpeg')
 DATA = Path(__file__).resolve().parent / 'data'
+FULL = os.environ.get('EDITKARO_FULL')                  # (a video is saved and read back: python run.py test --full)
 
 
 class Folder(unittest.TestCase):
@@ -174,22 +175,26 @@ def bit(x, a, b):
 
 
 class ManyToMany(unittest.TestCase):
-    """Every part finds its place by its sound. One talk of 300 s; what each file really is of it is known."""
+    """Every part finds its place by its sound. One talk of 130 s; what each file really is of it is known."""
 
     @classmethod
     def setUpClass(cls):
-        cls.x = talk(300, 11)
+        cls.x = talk(130, 11)
         cls.y = heard_by_other(cls.x, 0.0)
-        cls.ears = {}
+        cls.ears, cls.pairs = {}, {}
 
     def ear(self, side, a, b):
         if (side, a, b) not in self.ears:
             self.ears[side, a, b] = lu.Ear(bit((self.x, self.y)[side], a, b))
         return self.ears[side, a, b]
 
-    def run_it(self, cams, screens, **more):
-        """cams, screens: [(from, to)] of the talk, in the order given."""
-        return lu.everything([self.ear(0, *c) for c in cams], [self.ear(1, *s) for s in screens], 30, **more)
+    def run_it(self, cams, screens, known=None):
+        """cams, screens: [(from, to)] of the talk, in the order given. (Two files are looked at once for all tests.)"""
+        kept = {(i, j): self.pairs[c, s] for i, c in enumerate(cams) for j, s in enumerate(screens) if (c, s) in self.pairs}
+        known = kept if known is None else known
+        got = lu.everything([self.ear(0, *c) for c in cams], [self.ear(1, *s) for s in screens], 30, known=known)
+        self.pairs.update({(cams[k[0]], screens[k[1]]): v for k, v in known.items() if len(k) == 2})
+        return got
 
     def true_to_the_picture(self, got, cams, screens):
         """Every stretch, at its start and its end, against what is known; and all that both recorded is there."""
@@ -201,27 +206,26 @@ class ManyToMany(unittest.TestCase):
         self.assertEqual((got['open'], got['order'], got['pauses']), ([], None, []), got['told'])
 
     def test_a_camera_that_starts_a_new_file(self):
-        for gap in (0.0, 0.1, 90.0):
-            cams, screens = [(0.0, 90.0), (90.0 + gap, 300.0)], [(5.0, 295.0)]
+        for gap in (0.0, 0.1, 40.0):
+            cams, screens = [(0.0, 50.0), (50.0 + gap, 130.0)], [(5.0, 125.0)]
             self.true_to_the_picture(self.run_it(cams, screens), cams, screens)
 
     def test_a_screen_in_three_files_and_a_camera_in_two(self):
-        cams, screens = [(20.0, 140.0), (140.0, 300.0)], [(0.0, 60.0), (75.0, 200.0), (210.0, 290.0)]
+        cams, screens = [(8.0, 62.0), (62.0, 130.0)], [(0.0, 30.0), (36.0, 84.0), (90.0, 126.0)]
         got = self.run_it(cams, screens)
         self.true_to_the_picture(got, cams, screens)
         self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0), (0, 1), (1, 1), (1, 2)])
 
     def test_the_wrong_order_is_said_never_changed(self):
-        got = self.run_it([(0.0, 140.0), (140.0, 300.0)], [(150.0, 290.0), (5.0, 130.0)])
+        got = self.run_it([(0.0, 50.0), (50.0, 130.0)], [(54.0, 125.0), (5.0, 46.0)])
         self.assertEqual(got['order'], ([0, 1], [1, 0]))
         self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 1), (1, 0)])      # (as given: nothing changed places)
-        got = self.run_it([(150.0, 300.0), (0.0, 150.0)], [(5.0, 295.0)])
+        got = self.run_it([(50.0, 130.0), (0.0, 50.0)], [(5.0, 125.0)])
         self.assertEqual(got['order'], ([1, 0], [0]))
 
     def test_what_does_not_belong_is_named(self):
-        self.ears['silent'], self.ears['other'], self.ears['short'] = lu.Ear(np.zeros(20 * SR, np.float32)), lu.Ear(talk(60, 77)), self.ear(1, 200.0, 205.0)
-        a = [self.ear(0, 0.0, 140.0)]
-        got = lu.everything(a, [self.ear(1, 5.0, 130.0), self.ears['silent'], self.ears['other'], self.ears['short']], 30,
+        silent, other, short = lu.Ear(np.zeros(20 * SR, np.float32)), lu.Ear(talk(40, 77)), self.ear(1, 40.0, 45.0)
+        got = lu.everything([self.ear(0, 0.0, 50.0)], [self.ear(1, 5.0, 46.0), silent, other, short], 30,
                             names=(['cam.mp4'], ['s1.mp4', 's2.mp4', 's3.mp4', 's4.mp4']))
         self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0)])              # the rest stays lined up
         self.assertEqual([(o['side'], o['file']) for o in got['open']], [('second', 1), ('second', 2), ('second', 3)])
@@ -230,47 +234,53 @@ class ManyToMany(unittest.TestCase):
         self.assertIn('too short', got['open'][2]['why'])
 
     def test_two_files_at_the_same_time_can_not_be(self):
-        a, b = [self.ear(0, 0.0, 140.0)], [self.ear(1, 5.0, 130.0), self.ear(1, 60.0, 135.0)]
-        got = lu.everything(a, b, 30, names=(['cam.mp4'], ['s1.mp4', 's2.mp4']))
+        got = self.run_it([(0.0, 50.0)], [(5.0, 46.0), (20.0, 48.0)])
         self.assertEqual([s['second'] for s in got['map']], [0])
-        self.assertIn("it would have run at the same time as s1.mp4", got['open'][0]['why'])
+        self.assertIn('it would have run at the same time as screen 1', got['open'][0]['why'])
 
     def test_a_recorder_that_starts_the_next_file_early(self):
-        got = self.run_it([(0.0, 140.0)], [(5.0, 70.2), (70.0, 130.0)])
-        self.assertAlmostEqual(got['map'][0]['to'], 70.1, delta=0.05)
-        self.assertAlmostEqual(got['map'][1]['from'], 70.1, delta=0.05)
+        got = self.run_it([(0.0, 50.0)], [(5.0, 26.2), (26.0, 48.0)])
+        self.assertAlmostEqual(got['map'][0]['to'], 26.1, delta=0.05)
+        self.assertAlmostEqual(got['map'][1]['from'], 26.1, delta=0.05)
         self.assertEqual(got['open'], [])
 
     def test_a_few_seconds_over_the_edge(self):
-        for cams, screens in (([(0.0, 140.0), (140.1, 300.0)], [(20.0, 100.0), (135.0, 290.0)]),       # the screen began 5 s before the camera's new file
-                              ([(0.0, 140.0), (140.0, 300.0)], [(20.0, 146.0), (180.0, 290.0)])):       # ... or stopped 6 s after it
+        for cams, screens in (([(0.0, 50.0), (50.1, 130.0)], [(5.0, 30.0), (45.0, 125.0)]),       # the screen began 5 s before the camera's new file
+                              ([(0.0, 50.0), (50.0, 130.0)], [(5.0, 56.0), (70.0, 125.0)])):      # ... or stopped 6 s after it
             self.true_to_the_picture(self.run_it(cams, screens), cams, screens)
             kept = {}
             first, second = (self.run_it(cams, screens, known=kept) for _ in range(2))
             self.assertEqual((first['map'], first['told']), (second['map'], second['told']))             # (from what was kept: the same)
             self.assertTrue(any(v['map'] for k, v in kept.items() if k[0] == 'few'))
-        got = self.run_it([(0.0, 140.0), (170.0, 300.0)], [(20.0, 100.0), (160.0, 290.0)])               # 10 s nobody else heard: no place is made up
+        got = self.run_it([(0.0, 50.0), (80.0, 130.0)], [(5.0, 30.0), (70.0, 125.0)])                     # 10 s nobody else heard: no place is made up
         self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0), (1, 1)])
 
     def test_a_clock_that_runs_fast(self):
         fast = heard_by_other(self.x, 0.0, 1.0002)
-        cams = [self.ear(0, 0.0, 140.0), self.ear(0, 140.0, 300.0)]
-        got = lu.everything(cams, [lu.Ear(bit(fast, 10.0, 290.0))], 30)
+        cams = [(0.0, 50.0), (50.0, 130.0)]
+        got = lu.everything([self.ear(0, *c) for c in cams], [lu.Ear(bit(fast, 5.0, 125.0))], 30)
         self.assertEqual(len(got['map']), 2)
-        for s, start in zip(got['map'], (0.0, 140.0)):
+        for s, (start, _) in zip(got['map'], cams):
             for t in (s['from'], s['to']):
-                self.assertLess(abs((start + t) * 1.0002 - 10.0 - al.second_at(s, t)), 0.005, s)
+                self.assertLess(abs((start + t) * 1.0002 - 5.0 - al.second_at(s, t)), 0.005, s)
+
+    def test_minutes_before_the_camera(self):
+        """The screen recorder started 11 minutes before the camera."""
+        x = talk(720, 5)
+        got = lu.everything([lu.Ear(bit(x, 660, 715))], [lu.Ear(heard_by_other(x, 0.0))], 30)
+        self.assertEqual((len(got['map']), got['open']), (1, []))
+        self.assertLess(max(abs(al.second_at(got['map'][0], t) - 660 - t) for t in (0.0, 55.0)), 1 / 30)
 
     def test_a_moment_he_names(self):
-        a, b = [self.ear(0, 0.0, 140.0), self.ear(0, 140.0, 300.0)], [self.ear(1, 5.0, 130.0), lu.Ear(np.zeros(60 * SR, np.float32))]
+        a, b = [self.ear(0, 0.0, 50.0), self.ear(0, 50.0, 130.0)], [self.ear(1, 5.0, 46.0), lu.Ear(np.zeros(60 * SR, np.float32))]
         got = lu.everything(a, b, 30, same={(1, 1): [(30.0, 10.0)]})
         self.assertEqual(got['open'], [])
         self.assertEqual([(s['first'], s['second'], s['how']) for s in got['map']][1], (1, 1, 'by the moment you gave'))
         self.assertEqual((got['map'][1]['shift'], got['map'][1]['from'], got['map'][1]['to']), (20.0, 20.0, 80.0))
-        wrong = lu.pair_of(a[0], b[0], 30, [(80.0, 10.0)])
+        wrong = lu.pair_of(a[0], b[0], 30, [(40.0, 10.0)])
         self.assertIn("don't fit together", wrong['why'])
-        near = lu.pair_of(a[0], b[0], 30, [(80.0, 74.2)])                # (0.8 s beside it: the sound makes it exact)
-        self.assertLess(abs(al.second_at(near['map'][0], 80.0) - 75.0), 0.005)
+        near = lu.pair_of(a[0], b[0], 30, [(40.0, 34.2)])                # (0.8 s beside it: the sound makes it exact)
+        self.assertLess(abs(al.second_at(near['map'][0], 40.0) - 35.0), 0.005)
 
 
 @unittest.skipUnless(FFMPEG, 'needs ffmpeg')
@@ -310,7 +320,8 @@ class FromFilesToTheEdit(Folder):
         found = json.loads((self.out / 'ram' / 'alongside' / 'private.json').read_text(encoding='utf-8'))['items']
         self.assertEqual([it['id'] for it in found], ['E1'])                                      # (one list: the same address in every file)
         self.assertEqual(len(found[0]['spots']), 3)
-        self.saved(tl, pj)
+        if FULL:
+            self.saved(tl)
         # a line that lies over the edge of the two camera files plays right after the first one: both sides go with it
         from editkaro import move
         pdir = self.out / 'ram'
@@ -344,7 +355,7 @@ class FromFilesToTheEdit(Folder):
         names = plan['video_names']
         self.assertIn('Your screen', json.dumps(names))
 
-    def saved(self, tl, pj):
+    def saved(self, tl):
         """The saved video: every picture seen in full comes from the right file and is the right one."""
         from editkaro import render
         with contextlib.redirect_stdout(io.StringIO()), mock.patch('editkaro.voice.prepare'):
@@ -377,12 +388,15 @@ class HisAnswers(unittest.TestCase):
         cls.f = {'camera-1': ts.video(cls.tmp / 'camera-1.mov', bit(cls.x, 0, 45), 1, 15), 'camera-2': ts.video(cls.tmp / 'camera-2.mov', bit(cls.x, 45, 90), 2, 15),
                  'screen-1': ts.video(cls.tmp / 'screen-1.mov', bit(cls.y, 3, 30), 9, 15), 'screen-2': ts.video(cls.tmp / 'screen-2.mov', bit(cls.y, 40, 85), 10, 15),
                  'quiet': ts.video(cls.tmp / 'quiet.mov', np.zeros(20 * SR, np.float32), 11, 15)}
+        cls.once = ts.Once()
 
     def setUp(self):
         self.out = Path(tempfile.mkdtemp(prefix='out-', dir=self.tmp))
 
     def go(self, *args):
-        return ts.pair(self.out, *(self.f.get(a, a) for a in args))
+        self.once.looked = 0
+        with mock.patch('editkaro.lineup.pair_of', self.once):
+            return ts.pair(self.out, *(self.f.get(a, a) for a in args))
 
     def both(self, *more, screens=('screen-1', 'screen-2'), name='ram'):
         return self.go('camera-1', 'camera-2', '--with', *screens, '--name', name, '--kind', 'tutorial', '--no-transcribe', *more)
@@ -407,8 +421,8 @@ class HisAnswers(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             cut.run(self.out / 'ram')
         self.assertIn('quiet.mov is not in this edit', out.getvalue())
-        with mock.patch('editkaro.lineup.one_pair', side_effect=AssertionError('looked for again')):
-            code, said = self.go('ram', '--leave-out', 'quiet.mov', '--no-transcribe')              # (and nothing is looked for twice)
+        code, said = self.go('ram', '--leave-out', 'quiet.mov', '--no-transcribe')
+        self.assertEqual(self.once.looked, 0)                                                       # (nothing is looked for twice)
         self.assertEqual(code, 0, said)
         tog = self.project()['together']
         self.assertEqual((tog['open'], len(tog['seconds']), [Path(p).name for p in tog['left_out']]), ([], 2, ['quiet.mov']))
@@ -469,9 +483,8 @@ class HisAnswers(unittest.TestCase):
     def test_the_same_files_again(self):
         self.both()
         was = self.project()
-        with mock.patch('editkaro.lineup.one_pair', side_effect=AssertionError('looked for again')):
-            code, said = self.both()
-        self.assertEqual(code, 0, said)
+        code, said = self.both()
+        self.assertEqual((code, self.once.looked), (0, 0), said)
         self.assertIn('already exists', said)
         self.assertEqual(self.project()['together'], was['together'])
         self.assertEqual(self.project()['sources'], was['sources'])

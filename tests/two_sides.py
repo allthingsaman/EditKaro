@@ -77,6 +77,22 @@ def pair(out, *args, private=()):
     return code, said.getvalue()
 
 
+class Once:
+    """`lineup.pair_of` that looks at two files once for all tests of a class (the same recordings again and again). looked: how often `pair`
+    asked for a pair."""
+
+    def __init__(self):
+        from editkaro import lineup
+        self.real, self.kept, self.looked = lineup.pair_of, {}, 0
+
+    def __call__(self, a, b, fps, same=()):
+        self.looked += 1
+        key = (a.src['path'], b.src['path'], fps, tuple(map(tuple, same)))
+        if key not in self.kept:
+            self.kept[key] = self.real(a, b, fps, same)
+        return json.loads(json.dumps(self.kept[key], default=float))
+
+
 def words(rows, sources=None):
     """[("what is said", from)] in recording time -> the words, 0.3 s each."""
     out = []
