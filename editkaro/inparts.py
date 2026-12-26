@@ -310,7 +310,8 @@ ALONE_LEAST_S = 0.5
 
 def lonely(tog):
     """Every stretch of the second recording beside which no file of the first one ran: [{'second': its file, 'from', 'to' (its seconds),
-    'after': [file of the first side, second in it (None: at its end)], 'edge': 'before' | 'after' | ''}] in the order they were recorded."""
+    'after': [file of the first side, None: at its end, or where that one stops and where it goes on], 'edge': 'before' | 'after' | ''}] in the
+    order they were recorded."""
     out, last = [], (-1, None)
     first, own = [float(s['duration']) for s in tog['firsts']], set(tog.get('by_itself') or [])
 
@@ -334,7 +335,7 @@ def lonely(tog):
                 add(j, x, y, (p['first'], None))
         for p in tog.get('pauses') or []:
             if p['second'] == j and p['who'] == 'first':
-                add(j, *p['gap'], (p['first'], p['at']))
+                add(j, *p['alone'], (p['first'], p['cut']))
         i = rows[-1]['first']
         if rows[-1]['to'] > first[i] - 0.05:                    # it went on after this camera file
             add(j, b1, end, (i, None), '' if i + 1 < len(first) else 'after')
@@ -416,10 +417,10 @@ def parts(tog, sounds, before=None):
         main = {**{k: v for k, v in main.items() if k not in ('sound', 'offset')}, **({'sound': own} if own else {})}
         at, end = 0.0, float(main['duration'])
         for x in sorted((x for x in here if x['after'][0] == i and x['after'][1] is not None), key=lambda x: x['after'][1]):
-            cut = round(round(x['after'][1] * float(fps)) / float(fps), 6)
-            rows.append({**main, 'in': at, 'duration': round(cut - at, 6), 'file_duration': end})      # (paused inside this file)
+            stop, on = (round(round(t * float(fps)) / float(fps), 6) for t in x['after'][1])
+            rows.append({**main, 'in': at, 'duration': round(stop - at, 6), 'file_duration': end})     # (paused inside this file)
             rows.append(by_itself(x))
-            at = cut
+            at = on
         rows.append({**main, 'in': at, 'duration': round(end - at, 6), 'file_duration': end} if at else main)
         rows += [by_itself(x) for x in here if x['after'][0] == i and x['after'][1] is None]
     return with_offsets(rows)

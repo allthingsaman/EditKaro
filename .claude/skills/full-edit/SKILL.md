@@ -92,6 +92,8 @@ stays the same path, with these differences:
 - **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
   name for each person the first time they are seen.
 - **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
+- **In several files, or paused (EK-036):** the inputs say `WHAT WAS RECORDED WHEN`. Where his camera was off the screen is the only picture: no
+  punch-in, no blurred room, no B-roll over it because "his face is missing"; where the screen was off his face is right.
 - **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
   (`views <project> --show` or `--corner`).
 

@@ -286,8 +286,9 @@ def bounds(a, b, lines, same=()):
             c['gap'] = (_in_first(p, at), _in_first(q, at))
             rows[-1][1] = _in_first(p, lo)
             rows.append([_in_first(q, hi), None])
-        else:                                           # the first one stood still: the second one ran on alone
-            c['gap'] = (_in_second(p, at), _in_second(q, at))
+        else:                                           # the first one stood still: the second one ran on alone (told: from the last moment
+            c['gap'] = (_in_second(p, at), _in_second(q, at))       # both were surely there to the next one, so no word falls between them)
+            c['alone'], c['cut'] = (_in_second(p, lo), _in_second(q, hi)), (lo, hi)
             rows[-1][1] = lo
             rows.append([hi, None])
         pauses.append(c)
@@ -483,7 +484,8 @@ def pair_of(a, b, fps, same=()):
         got, pauses = one_pair(a, b, fps, same)
     except NoMatch as e:
         return {'why': str(e)}
-    return {'map': got, 'pauses': [{'who': p['who'], **{k: round(float(p[k]), 3) for k in ('lo', 'hi', 'at')}, 'gap': [round(float(x), 3) for x in p['gap']]}
+    return {'map': got, 'pauses': [{'who': p['who'], **{k: round(float(p[k]), 3) for k in ('lo', 'hi', 'at')},
+                                    **{k: [round(float(x), 3) for x in p[k]] for k in ('gap', 'alone', 'cut') if k in p}}
                                    for p in pauses]}
 
 

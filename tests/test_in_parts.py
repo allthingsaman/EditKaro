@@ -581,6 +581,8 @@ class APause(unittest.TestCase):
             self.assertAlmostEqual(p['gap'][1] - p['gap'][0], b - a, delta=1 / 30)
             self.assertAlmostEqual(p['gap'][0], a, delta=0.35)                    # (between two words both places are right)
             self.assertLess(p['hi'] - p['lo'], lu.UNSURE_S)
+            if who == 'first':                                                    # (all that the other one heard alone is in it)
+                self.assertTrue(p['alone'][0] <= a and p['alone'][1] >= b, p)
 
     def test_one_and_three_on_either_side(self):
         for gone in ([(44.0, 58.0)], [(30.0, 34.0), (62.0, 63.0), (90.0, 96.0)]):

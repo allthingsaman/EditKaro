@@ -88,7 +88,13 @@ Then it says what comes next, one step at a time:
 `ingest`: `python run.py pair "<camera>" "<screen>" [--kind tutorial|podcast] [--names "Ram, Sita"]` (the names: the first recording's person first;
 ask for them once in a podcast, they are used on the storyboard). It lines both up by their sound and says how sure it is: pass that on in
 one line. **`!! I could not line up`:** never guess and never go on; ask him for one moment that is in both ("the clap: when in the camera, when
-on the screen?"), then `pair <project> --same "0:42=0:12"`. Then takes, cut.json and `cut` as with any video: the words are the first
+on the screen?"), then `pair <project> --same "0:42=0:12"`. **In several files (EK-036):** "these belong together: <camera 1>, <camera 2> and <screen 1>,
+<screen 2>" → `pair "<camera 1>" "<camera 2>" --with "<screen 1>" "<screen 2>"`, each side in the order recorded (two or more cameras' or screens' names
+mixed up: ask which belong together; without `--with` it sorts camera and screen itself when that is clear). Pass on in a line or two what it says:
+who was paused, where only one ran, what was left out. `another order`: nothing was made; ask him, then run the command it printed. `!! ... found no place`:
+the file and the reason, and the three ways on: one moment (`--same "camera-2.mp4 0:42 = screen-1.mp4 10:12"`), `--leave-out "<file>"`,
+`--by-itself "<file>"`; never choose for him. `left out. To keep it: ...`: tell him what lies there. `! the parts of the recording changed`: the
+transcript is new, so decide the cut again. Then takes, cut.json and `cut` as with any video: the words are the first
 recording's, and both are cut together. `cut` chooses the views; `python run.py views <project>` lists them. **A podcast, and it prints
 `! who talks: ... Who talks at 2:15?`:** look at the picture it names (both people while that one voice talks: whose mouth and hands move?)
 and at the words (who asks, who answers, who is called by name), then `views <project> --talks "2:15=Ram"`. Ask him only when you can't tell.

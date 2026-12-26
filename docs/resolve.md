@@ -300,7 +300,8 @@ written inside it, because Resolve may let scripts read no file. If it isn't in 
    then B-roll, text, logo, effects, graphics. The view that isn't shown is there too, switched off: select the clip and press **D** (Enable
    Clip) to show it or to hide it. The corner's place and size are in the Inspector (Zoom, Position, Cropping). A2 is the second
    recording's own sound, switched off; music and effects are on A3 and A4. A stretch of your screen that goes closer or has something
-   blurred is a small file of its own: the text isn't in it, so nobody can take the blur off there.
+   blurred is a small file of its own: the text isn't in it, so nobody can take the blur off there. A recording in several files (EK-036) stays
+   on the same two tracks: V2 is empty where your screen was off, and where your camera was off the screen is on V1 too.
 5. Workspace → Console shows what it did ("built ...: 92 clips, 38 zooms and boxes set, 18 markers"), what this
    Resolve can save, and anything it couldn't place.
 

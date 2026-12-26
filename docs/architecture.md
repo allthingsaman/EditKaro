@@ -75,6 +75,16 @@ whose sound the video plays when it isn't its own (`alongside/together.wav`). `a
 look 15 times a second, voice prints twice a second), `who.jpg` (both faces while one voice talks, when it has to be asked whose it is), `faces.json`, `closer/` (stretches that go closer or are blurred). `views.json`: what he said about the views, by the
 moments of the first recording.
 
+EK-036, a side in several files, or paused inside one: `"together"` has `"seconds"` and `"firsts"` (every file of a side; `"second"` is the first of them),
+and instead of one shift the `"map"`: `[{"first", "second": numbers of the files, "from", "to": seconds in the first's own file, "shift", "speed",
+"checked", "agree", "how"}]`, every stretch where both ran. It speaks of files, not of parts, so `move` changes nothing in it. No `"map"`: one file each
+and one shift, as before (`alongside.stretches` reads both). Also there: `"pauses"` (`who`, `lo`, `hi`, `at`, `gap`; the camera paused: `alone`, `cut`), `"open"` (files without a place, and why),
+his answers (`"same"`, `"left_out"`, `"by_itself"`, `"keep"`, `"asked"`: the files as given), and `"alone"`: where only the second one ran (`in`: in the
+video or not). Such a stretch is a source like others with `"side": "second"` and `"grid"` (counted in the video's picture rate). `views.json`,
+`private.json` and `talk.npz` count all files of a side one after another, each starting on an even second (`alongside.zeros`, a media's `"zero"`), so
+answers stay right when a passage is moved. `alongside/`: `lineup.json` (what the sound of every two files said, so an answer costs a second),
+`together-<n>.wav`, `alone-<n>.wav`, `second-even-<n>.mp4`, `screen-<n>.npz`.
+
 ### transcript/words.json
 `[{"w": "Ravan", "s": 192.4, "e": 192.71, "p": 0.97, "part": 0}, {"w": "nahi", ..., "unsure": true}, ...]`
 (`s`/`e` recording seconds, `p` confidence 0-1, `unsure` when the speech model was guessing.)
@@ -211,6 +221,8 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `facemoves.py` | (EK-030) the picture that moves to his webcam: how far, how fast (`scales`), which one (`offer`), the "maybe" smiles, the clip itself in the video's own colours, the game's lines kept in place | new |
 | `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
 | `alongside.py` | (EK-029) two recordings lined up by their sound (sound prints over the whole length, a line through them, then sample by sample at three places), refused when not sure; whose sound; the second one's tracks; `pair` | new |
+| `lineup.py` | (EK-036) every file of one side in every file of the other one: windows, lines, pauses and their place, what can't be true together, the right order | new |
+| `inparts.py` | (EK-036) `pair` with several files or a pause: his answers, the sound of the video over all files, the second one alone as a part | new |
 | `twoviews.py` | (EK-029) which of the two is seen and why: a tutorial's views, the corner, closer, what he said (`views.json`); the storyboard's, the critic's and the helpers' words for them; `views` | new |
 | `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else voice prints say when, and who moves along with each voice says whose it is; not clear: one question), "haan" ignored, both, the listener's look | new |
 | `screenlook.py` | (EK-029) what happens on a screen recording and where, and what nobody should read (the proof cards' text reader) | new |
