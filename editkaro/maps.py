@@ -567,6 +567,12 @@ def searched(it):
     return it.get('type') != 'map'
 
 
+def turn(it):
+    """Which place gets its room first when two overlap (broll.lay_out): a map (0), then what must be there, then the rest. A map was
+    sourced on purpose; a picture beside it can be shorter."""
+    return 0 if it.get('type') == 'map' else it.get('priority', 2)
+
+
 def candidate(pdir, it):
     """The map's clip, as `broll --place` takes a file of his: placed as it is, never judged. None when it can't be shown (`why_not`)."""
     from . import proofclip
@@ -665,7 +671,7 @@ def beat_words(pdir, v, it):
     """The storyboard's words for a map on V2 (None for any other picture): what it shows, each source, and what is only "about"."""
     if (it or {}).get('type') != 'map':
         return None
-    secs = float(it.get('dur') or 0)
+    secs = float((v.get('src_out') or 0) - (v.get('src_in') or 0)) or float(it.get('dur') or 0)      # (as long as it really is there)
     if it.get('not_shown'):
         return f"Map {it['id']}: NOT DRAWN: {it['not_shown']} ({secs:.0f} s)."
     try:

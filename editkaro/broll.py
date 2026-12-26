@@ -671,7 +671,9 @@ def check_plan(pdir, quiet=False):
         pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
         if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
-            notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: the second may not fit")
+            one = next((x['id'] for x in (a, b) if x.get('type') == 'map'), None)        # EK-032: a map goes first
+            notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: "
+                         + (f'{one} goes first (a map), the other may not fit' if one else 'the second may not fit'))
     for it, gap in short_of_explanation(plan, timeline, words, lines):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
@@ -2913,7 +2915,7 @@ def place(pdir, quiet=False, draft=False):
         least = shortest(cand_len, rng[0], flash)
         if it.get('layout') == 'ring':                  # 1.1.1: a ring photo stays on: its step can be short
             least = min(least, max(RING_STEP, rng[0]))
-        wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
+        wanted.append({'id': iid, 'priority': maps.turn(it), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': cand_len, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
     from . import voiceonly

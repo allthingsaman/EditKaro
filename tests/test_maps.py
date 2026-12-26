@@ -342,6 +342,18 @@ class InTheEdit(World):
         tl = {'media': {'b1': {'asset': 'map:x/MP1'}}, 'tracks': {'V2': [{'media': 'b1', 'plan': 'MP1', 'rec_in': 3.0}]}}
         self.assertIn('Kosala (450 BC)', maps.critic_lines(self.p, tl)[1])
 
+    def test_the_storyboard_says_how_long_it_really_is_there(self):
+        it = maps.into_plan(self.p, {'items': []})['items'][0]
+        self.assertIn('full screen, 7 s', maps.beat_words(self.p, {'src_in': 0.0, 'src_out': 7.0}, it))
+
+    def test_a_map_has_its_room_before_a_picture_that_overlaps_it(self):
+        from editkaro.broll import lay_out
+        plan = [{'id': 'P1', 'type': 'broll', 'priority': 1, 'at': 0.3}, {'id': 'MP1', 'type': 'map', 'priority': 1, 'at': 1.1}]
+        wanted = [{'id': it['id'], 'priority': maps.turn(it), 't0': it['at'], 't1': it['at'] + 5.0, 'min': 1.5, 'max': 7.0, 'cand_len': 30.0,
+                   'least': 1.5} for it in plan]
+        placed, missed = lay_out(wanted, [], [], [], 20.0)
+        self.assertEqual(([p[0] for p in placed], [m[0] for m in missed]), (['MP1'], ['P1']))
+
     def test_the_licence_line_only_with_old_borders(self):
         c = {'item': 'MP1', 'clean': [0, 5]}
         old = maps.credit(self.p, {'id': 'MP1', 'what': 'Map: Kosala'}, c)

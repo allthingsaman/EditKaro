@@ -108,6 +108,7 @@ def sketch(pdir, quiet=False):
     items = {it['id']: it for it in plan['items'] if not it.get('dropped') and not it.get('removed_by_you') and 'at' in it}
     keep = [(it['at'], it['at'] + float(it.get('dur', 0))) for it in items.values() if it['type'] == 'keep_face']
     cuts = [it['rec_in'] for it in timeline['tracks']['V1'][1:]]
+    from . import maps, voiceonly                       # EK-032: a map is drawn already: the card is the map itself
     wanted = []
     for iid, it in items.items():
         if it['type'] in ('keep_face', 'gif_slot'):
@@ -115,10 +116,9 @@ def sketch(pdir, quiet=False):
         dur = float(it.get('dur', 3.0))
         rng = it.get('dur_range') or [max(MIN_BROLL, dur - 1), dur + 1]
         least = max(RING_STEP, rng[0]) if it.get('layout') == 'ring' else rng[0]
-        wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
+        wanted.append({'id': iid, 'priority': maps.turn(it), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': 1e9, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
-    from . import maps, voiceonly                       # EK-032: a map is drawn already: the card is the map itself
     if voiceonly.on(timeline):                          # EK-032: only his voice: each picture stays until the next one
         voiceonly.stretch(wanted, total)
         cuts = []
