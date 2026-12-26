@@ -608,6 +608,8 @@ def merge_parts(pdir):
 
 
 def load_all(pdir):
+    from .quickwords import refuse
+    refuse(pdir)
     project = load_json(pdir / 'project.json', {}) or {}
     words = load_json(pdir / 'transcript' / 'words.json')
     takes = load_json(pdir / 'takes.json')

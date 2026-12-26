@@ -788,9 +788,11 @@ def join_pieces(words, got, max_dup=3, within=3.0):
 
 
 def transcribe(wav, model_req, lang_req, device_req, beam=None):
-    """-> (words, language, model, device). Uses the NVIDIA GPU when it can and falls back to the CPU."""
+    """-> (words, language, model, device). Uses the NVIDIA GPU when it can and falls back to the CPU.
+    wav: a file, or the sound itself (16 kHz mono; EK-034: with what isn't worth hearing made silent)."""
+    import numpy as np
     import soundfile as sf
-    audio, sr = sf.read(str(wav), dtype='float32')
+    audio = wav if isinstance(wav, np.ndarray) else sf.read(str(wav), dtype='float32')[0]
     try:
         lang, ranked = language_for(lang_req, audio)
     except Exception as e:
@@ -946,6 +948,20 @@ def _transcribe_with_prompt(wav, model, lang, device, beam, verbatim):
         HINGLISH_PROMPT, EN_PROMPT = keep
 
 
+def sound_to_hear(pdir, project):
+    """The recording's sound file; as an array with silence where a stream has nothing to hear (EK-034: a break screen, a muted
+    part), so no time is spent there."""
+    wav = pdir / 'audio16k.wav'
+    gone = [x for x in project.get('nothing') or []]
+    if not gone:
+        return wav
+    import soundfile as sf
+    audio, sr = sf.read(str(wav), dtype='float32')
+    for a, b, *_ in gone:
+        audio[int(a * sr):int(b * sr)] = 0.0
+    return audio
+
+
 def run(pdir, lang=None, model=None, device=None, again=False, verbatim=None, beam=None):
     """Transcribe a project (if not done yet), then sound events and tidy. -> words."""
     cfg = settings()
@@ -961,13 +977,14 @@ def run(pdir, lang=None, model=None, device=None, again=False, verbatim=None, be
         verbatim = bool(cfg.get('verbatim', False)) if verbatim is None else verbatim
         t0 = time.time()
         words, lang_used, model_name, dev = _transcribe_with_prompt(
-            wav, model or cfg['model'], lang or cfg['language'], device or cfg['device'], beam, verbatim)
+            sound_to_hear(pdir, project), model or cfg['model'], lang or cfg['language'], device or cfg['device'], beam, verbatim)
         if not words:
             die('no speech found in this recording')
         words = with_parts(words, project.get('sources') or [{'offset': 0.0, 'duration': 1e9}])
         project = update_project(pdir, {'language': lang_used, 'asr_model': model_name, 'asr_device': dev,
                                         'verbatim': verbatim})      # 2.1.0: fresh: the run above took long
         tx, n = write_transcript(pdir, words, project)
+        (pdir / 'transcript' / 'heard.json').unlink(missing_ok=True)       # EK-034: careful words again
         print(f'-> {len(words)} words, {n} lines in {time.time() - t0:.0f}s: {tx}')
         import gc
         gc.collect()                     # the speech model's memory is free before the sound pass

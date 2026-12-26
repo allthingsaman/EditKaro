@@ -63,6 +63,8 @@ class TheDocs(unittest.TestCase):
         found = []
         for base in places:
             for f in base.rglob('*'):
+                if 'worktrees' in f.parts:              # (.claude/worktrees: whole copies of this folder while helpers build)
+                    continue
                 if f.is_file() and f.suffix in ('.md', '.py', '.json', '.txt', '.lua', '.html', '.js'):
                     if re.search(r'doom', f.read_text(encoding='utf-8', errors='replace'), re.I):
                         found.append(str(f.relative_to(ROOT)))

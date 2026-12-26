@@ -2,7 +2,9 @@
 
     python run.py stream "<link or file>" --to 10     the whole stream is fetched once, its words are written down, it is looked
                                                        through quickly; then: what the helpers read
+    python run.py stream "<a channel's link>" --list    all its streams: how long, what of each can be used (EK-034)
     python run.py stream <stream>                      the next step: the helpers' scenes checked, then the choice, then the list
+    python run.py stream <stream> --listen             the careful words of the ticked scenes, while he looks at the list (EK-034)
     python run.py stream <stream> --open               the list as a page: a picture, why it is good and a tick box a scene
     python run.py stream <stream> --keep 3,8           his change: 3 and 8 are left out of the video (--take 5: that one is in)
     python run.py stream <stream> --approve            his yes: the ticked scenes become a project of their own
@@ -13,6 +15,10 @@ How: `streamscan.py` marks what is loud, what moves, his smiles and the game's o
 about 25 minutes each, with pictures, and write down its scenes: what happens, how strong it is, what must be known before it. One
 helper then chooses from all of them: one story, in the order it happened, no payoff without its setup, ending on the payoff. This
 file does the sums (how long a scene plays when it is cut tightly) and checks the rules; he ticks; nothing is cut before his yes.
+
+EK-034, two listens: before anything is heard, `quicklook.py` finds the muted parts and the break screens (never written down). Then a
+quick listen to the whole stream (`quickwords.py`), good enough to choose from; the ticked scenes are heard again the careful way
+before the video's project is made, so its words are exactly as good as a normal recording's.
 
 Then the scenes become the parts of a normal project next to this one ("<stream>-10min": stretches of the same file, nothing is
 copied or written down again), and the gaming edit goes on from there: `takes`, cut.json, the plan, the storyboard. Every time he is
@@ -46,6 +52,7 @@ JOIN_S = 2.0                  # two scenes this near are one stretch of the file
 OVER, UNDER = 1.08, 0.92      # the length is met between these shares of what he asked for
 CLOSER = 1.16                 # `cut` looks closer than the list and finds more that happens (his stream: 597 s said, 695 s played)
 WORDS_S = {'cuda': (0.5, 0.7), 'cpu': (1.5, 4.0)}      # seconds a second of stream for its words (his 2:34:07: 0.67 on the card)
+QUICK_S = (0.12, 0.25)        # the same for the quick listen on the card (EK-034), the look before it with it
 FETCH_S = 1 / 20              # the download (his: 13 minutes came in 40 s; a slow line takes longer)
 JUMP_S = 90.0                 # more than this gone between two scenes: a place card may be needed ("Thodi der baad: hospital")
 BEEP_S = 1.0                  # the TV beep after the opening
@@ -95,8 +102,9 @@ def enough_room(size, free, path):
 def wait_line(length, link=True):
     """How long until the list is there: said before anything starts, so he can leave it alone."""
     from .gpu import pick_device
+    from .quickwords import wanted
     on = pick_device()
-    lo, hi = (length * (x + (FETCH_S if link else 0.0)) / 60 + 5 for x in WORDS_S[on])
+    lo, hi = (length * (x + (FETCH_S if link else 0.0)) / 60 + (10 if wanted() else 5) for x in (QUICK_S if wanted() else WORDS_S[on]))
 
     def said(m):
         return f'{5 * max(1, round(m / 5)):.0f} minutes' if m < 100 else f'{round(m / 30) / 2:g} hours'
@@ -106,11 +114,35 @@ def wait_line(length, link=True):
             + ('' if on == 'cuda' else ' (no NVIDIA card here, so the processor does it)') + '. Nothing is needed from you before that.')
 
 
-def start(what, to=None, name=None, lang=None):
-    """The whole stream as a project: fetched, its words, its webcam, the quick look. -> its folder. Safe to run again."""
+def words_from(pdir, where):
+    """The words of another copy of this stream (another site's, or written down elsewhere) with their times in this one: a folder
+    with words.json (EK-034). Refused when the two don't fit; they count as quick words."""
+    from . import quicklook, quickwords as qw, transcribe as tr
+    f = next((p for p in (Path(where), Path(where) / 'words.json', Path(where) / 'transcript' / 'words.json') if p.is_file()), None)
+    words = load_json(f) if f else None
+    if not words:
+        die(f'no words.json in {where}')
+    p = _project(pdir)
+    speech = quicklook.of_project(pdir, p, quiet=True)['speech']
+    got, how = quicklook.fit_words(words, max(w['e'] for w in words) + 5.0, speech, float(p['duration']))
+    if got is None:
+        print(f'!! the words in {where} are not used: {how}')
+        return False
+    p.update(language=p.get('language') or tr.HINGLISH, asr_model=p.get('asr_model') or 'another copy of this stream')
+    save_json(Path(pdir) / 'project.json', p)
+    got = tr.with_parts(got, p['sources'])
+    tr.write_transcript(Path(pdir), got, p)
+    save_json(Path(pdir) / 'transcript' / 'heard.json', {'quick': True, 'model': 'another copy', 'from': str(where), 'shifts': how, 'careful': [],
+                                                         'unheard': qw.unheard(speech, got)})
+    print(f'-> {len(got)} words taken from {where}: ' + '; '.join(f'{own_clock(a)}-{own_clock(b)} moved by {-d:+.1f} s' for a, b, d in how))
+    return True
+
+
+def start(what, to=None, name=None, lang=None, words=None):
+    """The whole stream as a project: fetched, looked at, its words, its webcam. -> its folder. Safe to run again."""
     from .ingest import ingest, is_url
     from .gamecam import after_ingest
-    from . import transcribe
+    from . import quicklook, quickwords, transcribe
     if is_url(what):
         old = next((p for p in OUTPUT.glob('*/project.json') if (load_json(p, {}) or {}).get('stream_whole', {}).get('link') == what), None)
         if old:
@@ -118,6 +150,9 @@ def start(what, to=None, name=None, lang=None):
         else:
             size, length = link_size(what)
             OUTPUT.mkdir(exist_ok=True)
+            seen_first = quicklook.of_video(quicklook.video_id(what)) if quicklook.video_id(what) else None
+            if isinstance(seen_first, dict):             # (its sound and small pictures tell more than its length: said before the big download)
+                print('\n'.join(quicklook.told(seen_first)), flush=True)
             enough_room(size, shutil.disk_usage(OUTPUT).free, OUTPUT)
             if size or length:
                 print(f"-> the stream is {own_clock(length or 0)} long" + (f', about {fmt_size(size)}' if size else ''), flush=True)
@@ -133,8 +168,16 @@ def start(what, to=None, name=None, lang=None):
     p.setdefault('stream_whole', {}).update({'to': to} if to else {}, **({'link': what} if is_url(what) else {}))
     for s in p['sources']:                              # (every time he is told: "1:03:20 in your 2:34:07 stream")
         s.setdefault('stream_s', round(float(s.get('file_duration') or s['duration']), 1))
+    look = quicklook.of_project(pdir, p)
+    p['nothing'] = quicklook.nothing(look)
     save_json(pdir / 'project.json', p)
-    transcribe.run(pdir, lang=lang)
+    if words and not (pdir / 'transcript' / 'words.json').exists():
+        words_from(pdir, words)
+    if not (quickwords.wanted() and quickwords.run(pdir, lang)):
+        transcribe.run(pdir, lang=lang)
+    else:                                               # (the sounds, laughs and shots: transcribe does them for the careful way)
+        from . import sound
+        sound.ensure(pdir)
     after_ingest(pdir)
     return pdir
 
@@ -155,6 +198,10 @@ class Whole:
         self.arrays = ss.scan(self.pdir, self.project, quiet)
         self.look = ss.looks(self.pdir, self.project, quiet)
         self.breaks = ss.breaks(self.arrays, self.look, self.words, self.total)
+        for a, b, *_ in self.project.get('nothing') or []:    # EK-034: what the look before the listening found
+            self.breaks = joined_breaks(self.breaks, a, b)
+        from .quickwords import heard
+        self.unheard = [tuple(u) for u in heard(self.pdir).get('unheard') or []]
         self.marks = ss.marks(self.pdir, self.arrays, self.look, load_json(self.pdir / 'sounds.json', {}), self.breaks, self.total)
 
     def plays(self, a, b, skip=()):
@@ -163,6 +210,17 @@ class Whole:
         skip = [(x[0], x[1]) for x in skip]
         most = plays(a, b, [{'s': a, 'e': b}], {}, TIGHT_S, skip) if skip else b - a
         return round(min(most, CLOSER * plays(a, b, self.words, self.look, TIGHT_S, skip)), 1)
+
+
+def joined_breaks(rows, a, b):
+    """A stretch more among the break screens, overlaps joined."""
+    out = []
+    for x, y in sorted([*rows, (float(a), float(b))]):
+        if out and x <= out[-1][1] + 1.0:
+            out[-1] = (out[-1][0], max(out[-1][1], y))
+        else:
+            out.append((x, y))
+    return out
 
 
 def live(total, gone):
@@ -203,7 +261,9 @@ def _marks_text(marks):
 
 def part_text(w, a, b):
     """The lines of a..b with the marks between them in time order."""
-    out, ms = [], [m for m in w.marks if a <= m[0] < b]
+    # EK-034: somebody speaks and the quick listen heard no word: the helper looks at the picture there
+    more = [(x, '(speech, unclear)') for x, y in getattr(w, 'unheard', ()) if a <= x < b and y - x >= 2.0]
+    out, ms = [], sorted([m for m in w.marks if a <= m[0] < b] + more, key=lambda m: m[0])
     last = a
     for ln in (x for x in w.lines if x['e'] > a and x['s'] < b):
         before = [m for m in ms if m[0] < ln['s']]
@@ -284,6 +344,7 @@ def _head(w, job):
 
 def read_inputs(w):
     """stream/read-NN.txt and its sheets, one for each part. -> [(name, tokens)]"""
+    from .quickwords import heard
     from .streamscan import seen
     d, parts, out = folder(w.pdir), parts_of(w), []
     d.mkdir(exist_ok=True)
@@ -300,8 +361,11 @@ def read_inputs(w):
             L.append('SHEETS: none (only the sound is here): judge by the words and the marks')
         if k > 1:
             L += ['', 'JUST BEFORE YOUR PART (to understand its start; not yours):', *part_text(w, max(a - BEFORE_S, parts[k - 2][0]), a)]
+        quick = heard(w.pdir).get('quick')
         L += ['', 'YOUR PART, line by line (speech written down by a machine: names can be wrong, and some lines are the game\'s own '
-              'characters; marks in [ ] are measured by code)', *part_text(w, a, b), '',
+              'characters; marks in [ ] are measured by code'
+              + ('. These are QUICK words, wrong here and there; "(speech, unclear)" = somebody talks and no word was understood: look at the '
+                 'picture. Quote a line as it stands here' if quick else '') + ')', *part_text(w, a, b), '',
               f'WRITE: output/{w.pdir.name}/stream/{stem}.json']
         text = '\n'.join(L)
         (d / f'{stem}.txt').write_text(text + '\n', encoding='utf-8')
@@ -786,12 +850,39 @@ def opening_lines(dst):
     return out
 
 
+def listen(pdir, doc, quiet=False):
+    """The careful words of the ticked scenes of a stream that was heard quickly (EK-034), their edges moved out of the new sentences
+    and their lengths measured again. -> the list (changed) and whether anything was heard."""
+    from . import quickwords as qw
+    pdir = Path(pdir)
+    rows = [r for r in doc['rows'] if r['take']]
+    heard_s = qw.careful(pdir, [(r['a'], r['b']) for r in rows], quiet)
+    if not heard_s:
+        return doc, False
+    was, w = length_of(doc), Whole(pdir, quiet=True)
+    for r in rows:
+        i = doc['rows'].index(r)
+        lo = doc['rows'][i - 1]['b'] if i else 0.0
+        hi = doc['rows'][i + 1]['a'] if i + 1 < len(doc['rows']) else w.total
+        a, b = snapped(r['a'], r['b'], w.lines, min(lo, r['a']), max(hi, r['b']))
+        r['a'], r['b'] = round(a, 2), round(b, 2)
+        r['secs'] = w.plays(a, b, r['skip'])
+    now = length_of(doc)
+    save_json(path_of(pdir), doc)
+    if abs(now - was) > 0.10 * was:
+        print(f'NOTE with the careful words it plays about {own_clock(now)}, not {own_clock(was)}: tell him')
+    return doc, True
+
+
 def approve(pdir, note=''):
     pdir = Path(pdir)
     doc = load_json(path_of(pdir)) or die(f'no list yet: python run.py stream {pdir.name}')
-    rows = [r for r in doc['rows'] if r['take']]
-    if not rows:
+    if not any(r['take'] for r in doc['rows']):
         die('nothing is ticked: there is no video')
+    if doc.get('approved') and (pdir.with_name(doc.get('video') or '-')).is_dir():
+        die(f"a video was made from this list already: {doc['video']} (python run.py stream {pdir.name} --undo first)")
+    doc, _ = listen(pdir, doc)
+    rows = [r for r in doc['rows'] if r['take']]
     dst = build(pdir, doc)
     now = datetime.now().isoformat(timespec='seconds')
     save_json(path_of(pdir), {**doc, 'approved': now, 'video': dst.name, **({'said': note} if note else {})})
@@ -930,6 +1021,9 @@ def main():
     ap.add_argument('--lang', default=None, help='auto (default), hinglish, en or hi')
     ap.add_argument('--keep', metavar='4,7', help='these scenes stay out of the video')
     ap.add_argument('--take', metavar='9', help='these scenes come in')
+    ap.add_argument('--list', action='store_true', help='a channel\'s link: all its streams, and what of each can be used')
+    ap.add_argument('--words', metavar='FOLDER', help='the words of this stream from another copy of it (its times are fitted, or it is refused)')
+    ap.add_argument('--listen', action='store_true', help='the careful words of the ticked scenes now (his yes does it otherwise)')
     ap.add_argument('--open', action='store_true', help='the list as a page with pictures and tick boxes (in the background)')
     ap.add_argument('--no-browser', action='store_true', help='--open: print the link only')
     ap.add_argument('--approve', action='store_true', help='his yes: the video\'s own project is made')
@@ -939,9 +1033,13 @@ def main():
     a = ap.parse_args()
     if a.to and not parse_minutes(a.to):
         die(f'{a.to!r} is not a length: 10 (minutes) or 10:30')
+    from . import quicklook
+    if a.list or quicklook.is_list(a.stream):
+        quicklook.report(a.stream)
+        return
     here = OUTPUT / a.stream
     if not (here / 'project.json').exists() and not Path(a.stream).is_dir():
-        pdir = start(a.stream, a.to or '10', a.name, a.lang)
+        pdir = start(a.stream, a.to or '10', a.name, a.lang, a.words)
     else:
         pdir = project_dir(a.stream)
         p = _project(pdir)
@@ -964,6 +1062,12 @@ def main():
         for r in doc['rows']:
             r['take'] = r['n'] in more or r['take'] and r['n'] not in out
         save_json(path_of(pdir), {**doc, 'changed': True})
+    if a.listen:
+        if not doc.get('rows'):
+            die(f'no list yet: python run.py stream {pdir.name}')
+        if not listen(pdir, doc)[1]:
+            print('-> the ticked scenes have their careful words already')
+        return
     if a.approve:
         return approve(pdir, a.note)
     if a.open:

@@ -200,7 +200,9 @@ class TheLength(unittest.TestCase):
     def test_how_long_he_waits_is_said_first(self):
         for on, length, want in (('cuda', 9247.0, '90 minutes to 2 hours'), ('cuda', 3600.0, '40 to 50 minutes'), ('cpu', 9247.0, '4 to 10.5 hours')):
             with mock.patch('editkaro.gpu.pick_device', return_value=on):
-                self.assertIn(want, stream.wait_line(length), stream.wait_line(length))
+                with mock.patch('editkaro.quickwords.wanted', lambda *a: False):
+                    line = stream.wait_line(length)
+                self.assertIn(want, line, line)
 
     def test_the_opening_counts(self):
         op = [{'at': '0:10', 'to': '0:14', 'say': 'a'}, {'at': '1:00', 'to': '1:05.5', 'say': 'b'}]

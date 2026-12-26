@@ -217,6 +217,9 @@ DEFAULT_SETTINGS = {
                                  # the long ones; auto: tight for a video made with `stream`, else calm
     'gaming_face_moves': 'auto',  # how your face gets large: auto (the picture glides, jumps or creeps to your webcam, by the
                                  # moment), "large" (always the big face in the middle, as before)
+    # EK-034 (the words of a whole stream)
+    'stream_words': 'auto',      # auto = "two-pass" on an NVIDIA card: a quick listen to the whole stream to choose the best parts,
+                                 # then a careful one to what goes into the video; "careful" = every minute the slow way, as before
     # EK-029 (two recordings at once: your camera and your screen, or two cameras)
     'auto_views': True,          # EditKaro chooses which of the two is seen when (a tutorial, a podcast); false = both lined up
                                  # and cut together, the camera shown, the other one on its track in Resolve, switched off

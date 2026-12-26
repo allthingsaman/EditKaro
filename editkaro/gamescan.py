@@ -58,7 +58,7 @@ SOUND_ON = {'shots': 0.30, 'explosion': 0.35, 'crash': 0.35, 'scream': 0.40}
 FAIL_WORDS = re.compile(r'\b(mission failed|failed|wasted|busted|game over|you died|you are dead|defeated|defeat|'
                         r'eliminated|knocked out|you lose|you lost|dead)\b')
 BREAK_WORDS = re.compile(r'\b(be right back|brb|starting soon|stream will start|stream starting|short break|intermission|'
-                         r'back soon|stream ended|thanks for watching)\b')
+                         r'back soon|stream (?:has )?ended|stream ending|stream is over|no video|no signal|thanks for watching)\b')
 FAIL_BOX = (0.15, 0.15, 0.85, 0.80)   # a fail screen's title is in this part of the picture ...
 BIG = 0.05                        # ... and at least this share of the picture's height (a line of small text isn't one)
 SUB_BOX = (0.15, 0.72, 0.85, 0.99)    # where a game writes what its characters say

@@ -1090,6 +1090,8 @@ def write(pdir, project, data):
 
 def run(pdir, quiet=False, embed=None, actions=None):
     """actions: the actions with no words when they are known already (EK-021: the same pauses in another order)."""
+    from .quickwords import refuse
+    refuse(pdir)
     project = load_json(pdir / 'project.json', {}) or {}
     words = load_json(pdir / 'transcript' / 'words.json')
     lines = load_json(pdir / 'transcript' / 'sentences.json')
