@@ -1445,7 +1445,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `resolve_copies` | `"auto"` | edit copies: `auto` (Linux yes, Windows/macOS no), `yes`, `no` |
 | `edit_copy_codec` | `"dnxhr_sq"` (your choice) | `dnxhr_lb`, `dnxhr_sq`, `dnxhr_hq`, `prores_proxy`, `prores_lt`, `prores_422` |
 | `edit_copy_used_only` | `false` | `true`: copies of the kept parts only (smaller; removed takes can't be dragged back in Resolve) |
-| `encoder` | `"auto"` | clean.mp4: `auto` (NVIDIA if it works), `nvenc`, `x264` |
+| `card` | `"auto"` | EK-038: which graphics card EditKaro uses: `auto` (an NVIDIA card, else AMD, else Intel, else the processor), `nvidia` (as before EK-038), `amd`, `intel`, or `off` (the processor does everything). With a card that isn't NVIDIA's each step tries itself once and stays on the processor when the card doesn't help. `python run.py gpu` shows every chip and every step |
+| `encoder` | `"auto"` | clean.mp4: `auto` (the card's encoder where it helps), `card` (the card's encoder, whoever made it, also where it isn't faster), `nvenc`, `x264` (the processor) |
 | `verbatim` | (not set = off) | `true`: the speech model is asked to keep fillers and repeats |
 | `style` | `"movie-review"` | the style card later phases follow (`styles/<name>/style.json`) |
 | `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |

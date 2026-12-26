@@ -8,6 +8,7 @@ can't be used, `transcribe` says why and carries on with the CPU.
     python run.py gpu                    # every model and video job: card or processor, and why (EK-016, card.py), then
                                          # the self-test with the tiny model
     python run.py gpu --try              # EK-016: the small models tried on this card now (once by themselves otherwise)
+    python run.py gpu --report           # EK-038: the list as one text to send, without names and folders
     python run.py gpu tiny               # the self-test alone (install.py runs it)
     python run.py gpu large-v3-turbo     # ... with the real transcription model (needs ~2 GB of VRAM)
 """
@@ -34,6 +35,9 @@ def pick_device(requested='auto'):
     """'auto' -> 'cuda' when an NVIDIA GPU + driver are present, otherwise 'cpu'."""
     if requested in ('cpu', 'cuda'):
         return requested
+    from . import chips
+    if chips.make() != 'nvidia':                    # EK-038: another make (or settings "card"): this engine can't use it
+        return 'cpu'
     return 'cuda' if cuda_device_count() > 0 else 'cpu'
 
 
@@ -142,10 +146,18 @@ if __name__ == '__main__':
         ok = try_all()
         print_listing()
         sys.exit(0 if ok else 1)
+    if '--report' in sys.argv:
+        from .card import report
+        print(report())
+        sys.exit(0)
     if len(sys.argv) < 2:
+        from . import chips
         from .card import print_listing
         print_listing()
         print()
+        if chips.make() != 'nvidia':                    # (the self-test below is NVIDIA's)
+            print('Your words are written down on the processor.')
+            sys.exit(0)
     ok, msg = selftest(sys.argv[1] if len(sys.argv) > 1 else 'tiny')
     print(('[ok] GPU: ' if ok else '[!] GPU not usable: ') + msg)
     sys.exit(0 if ok else 1)

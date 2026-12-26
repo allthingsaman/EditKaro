@@ -56,7 +56,10 @@ DEFAULT_SETTINGS = {
                                     # prores_proxy | prores_lt | prores_422
     'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
                                     # removed take can't be brought back in Resolve without the full copy
-    'encoder': 'auto',           # clean.mp4: auto (the NVIDIA encoder if it works, else the processor) | nvenc | x264
+    'card': 'auto',              # EK-038: which graphics card EditKaro uses: auto (NVIDIA, else AMD, else Intel, else the processor)
+                                 # | nvidia (as before) | amd | intel | off (the processor does everything)
+    'encoder': 'auto',           # clean.mp4: auto (the card's encoder where it helps, else the processor) | card (the card's, also
+                                 # where it isn't faster) | nvenc | x264
     'export_kbps': 'auto',       # 2.1.0: the MP4's quality on Resolve's Deliver page, Kb/s: auto (YouTube's rate) | a number | 0 (Resolve decides)
     'critic_hears_cut': True,    # 2.1.0: the critic gets, as facts, every fumble the cut kept (takes.json groups) and the joins a listening pass flagged (false: left out)
     'lessons_to_helpers': True,  # 2.1.0 (011 phase 3): each helper gets a short LESSONS part (his rules that fit this video and its step, people notes, the critic's CHECK AGAIN) instead of every rule (false: the files as before)
