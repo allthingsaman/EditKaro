@@ -12,6 +12,7 @@ NVIDIA card is never tried here: it does what it always did (card.py).
 import json
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -29,6 +30,7 @@ PROCESSOR = {'save': ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'], 'up
 WHAT = {'save': 'writing a video', 'upload': 'writing the upload video', 'blur': 'writing the blurred copy', 'small': 'writing small videos',
         'read': 'reading'}
 _BOOK, _KIND = {}, {}
+_one = threading.RLock()    # one trial at a time: the second one that asks waits for the first one's answer
 
 
 # ---------------------------------------------------------------- what came out, kept
@@ -163,6 +165,11 @@ def writes_as(purpose, lines, src=None, again=False, anyway=False, finer=0):
     """The card's encoder with its arguments for this purpose, or None: the processor. Tried the first time on this computer, while
     nobody else uses the card. anyway (settings "encoder": "card"): also where it isn't faster, as long as it works.
     finer: so many quality steps away from the usual one (a job that asks the processor for a better picture than crf 18: -1, -2)."""
+    with _one:
+        return _writes_as(purpose, lines, src, again, anyway, finer)
+
+
+def _writes_as(purpose, lines, src, again, anyway, finer):
     import tempfile
     size = size_of(lines)
     key = f'{purpose}|{size}'
@@ -237,6 +244,11 @@ def try_reading(src):
 
 def reading(src, again=False):
     """{'plain', 'stay'} for this kind of file (its codec, colours and size), tried once a computer; None: the processor."""
+    with _one:
+        return _reading(src, again)
+
+
+def _reading(src, again):
     f = facts(src)
     if not f or not chips.read_args():
         return None
@@ -272,7 +284,8 @@ def known(purpose=None):
     book, key = load_json(_card_file(), {}) or {}, f"{chips.make()}|{purpose or 'read'}|"
     got = [(k[len(key):], v) for k, v in book.items() if k.startswith(key) and v.get('sign') == _sign()]
     if not got:
-        return False, 'not tried here yet: the first time it runs while the card is free, or  gpu --try'
+        from . import card
+        return False, card.NOT_TRIED
     unit = '' if purpose is None else ' lines'
     return any(v['on'] for _, v in got), '; '.join(f"{k}{unit}: {v['why']}" for k, v in got)
 
