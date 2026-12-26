@@ -133,6 +133,19 @@ class TheGameCloser(unittest.TestCase):
         got = gv.zooms(tl, {'zooms': [z]}, [{'a': 12.0, 'b': 14.0}], [])
         self.assertEqual([(g['f0'], g['f1'], g['kind']) for g in got], [(250, 300, 'punch')])
 
+    def test_his_gaming_card_says_how_close_and_how_often(self):      # EK-037
+        tl, z = timeline(cam=None), {'where': [0.3, 0.5], 'at': {'t': 10.0, 't_end': 13.0}}
+        self.assertEqual(gv.zooms(tl, {'zooms': [z]}, [], [], {'zoom_scale': 1.6})[0]['scale'], 1.6)
+        self.assertEqual(gv.zooms(tl, {'zooms': [z]}, [], [])[0]['scale'], gv.ZOOM_DEFAULT)
+        self.assertEqual(gv.zoom_span({'zoom_scale': 1.1}), (1.1, 1.5, 1.1))
+        with mock.patch.object(gv, 'look_of', lambda _: {'zoom_per_min': 0.5, 'zoom_scale': 1.6}), mock.patch.object(gv, 'closer_sheet', lambda *_: None):
+            three = [{'id': f'z{k}', 'where': [0.3, 0.5], 'anchor': {}} for k in range(3)]
+            said = HisAnswers().check({'faces': {'F01': 'no'}, 'zooms': three})[0]
+            self.assertEqual(len(said), 1, said)
+            self.assertIn('at most 1 in this video', said[0])
+            three[0]['asked'] = three[1]['asked'] = True                         # (what he asks for himself is not counted)
+            self.assertEqual(HisAnswers().check({'faces': {'F01': 'no'}, 'zooms': three})[0], [])
+
 
 class HisAnswers(unittest.TestCase):
     MS = [{'id': 'F01', 'kind': 'laugh', 'score': 0.98, 'a': 10.0, 'b': 11.2, 't': 10.5, 'why': ''},
