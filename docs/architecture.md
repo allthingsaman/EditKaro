@@ -69,7 +69,7 @@ EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as 
 piece). `common.own_where` says times in the whole stream.
 EK-037: `"style_by_kind"`: false = this video without his gaming card, true = with it, also when the video was begun before his yes; `{"face_times": 1.6}` =
 these numbers for this one video. `styles/gaming/style.json`: `"lines"` (each: the measured number, `"set"` = the one he said yes to, `"use"`, `"yes"` = when),
-`"videos"` (video-1, ...: numbers only).
+`"measured"` (how many videos and minutes; no names and no links: those are in `sources.json`, on this computer only).
 
 EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
 "sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
