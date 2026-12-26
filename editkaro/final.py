@@ -223,9 +223,26 @@ def _ffmpeg(args, quiet):
         die('ffmpeg failed' + (':\n' + '\n'.join((r.stderr or '').strip().splitlines()[-8:]) if quiet else ''))
 
 
+def _by_another_card(write, vargs, tmp, most, lines):
+    """EK-038: the upload video written by a card that isn't NVIDIA's -> True, or False: it stopped, or its file came out much too
+    big (the processor does it)."""
+    from . import trials
+    try:
+        write(vargs)
+        if tmp.stat().st_size <= 1.5 * most:
+            return True
+        why = 'its file came out too big'
+    except SystemExit:
+        trials.stopped('upload', lines)
+        why = 'it stopped'
+    print(f'   ! the graphics card\'s encoder: {why}; the processor does it', flush=True)
+    return False
+
+
 def make_upload(pdir, export, info=None, quiet=False):
     """-> the upload video's path (the export itself when it needs nothing)."""
-    from .render import finish_audio, video_encoder
+    from . import chips
+    from .render import X264, finish_audio, video_encoder
     export = Path(export)
     info = info or ready(export, 0)[1]
     if not isinstance(info, dict):
@@ -264,20 +281,26 @@ def make_upload(pdir, export, info=None, quiet=False):
         if copy_picture:
             vargs = ['-c:v', 'copy']
         else:
-            enc, name = video_encoder('auto', h, 'upload-video')
+            enc, name = video_encoder('auto', h, 'upload-video', src=export)
             gop = str(max(1, int(round(fps / 2))))             # YouTube: a closed GOP of half the frame rate
             rate = ['-maxrate', f'{cap}M', '-bufsize', f'{2 * cap}M']
             if name == 'h264_nvenc':
-                vargs = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', '19', '-b:v', '0',
+                vargs = [*chips.asks('nvidia', 'upload'),
                          *rate, '-spatial-aq', '1', '-temporal-aq', '1', '-bf', '2', '-g', gop, '-profile:v', 'high']
             else:
-                vargs = [*enc[:4], '-crf', '18', *rate, '-g', gop, '-profile:v', 'high']
+                x264 = enc if name == 'libx264' else ['fast' if a == 'medium' and h > 1200 else a for a in X264]     # (4K: as render does)
+                vargs = [*x264[:4], '-crf', '18', *rate, '-g', gop, '-profile:v', 'high']
             vargs += ['-pix_fmt', 'yuv420p']
             if not quiet:
                 print(f"-> the picture: {info.get('width')}x{h} {fps:.3g} fps, {vcodec} -> H.264 ({name}, at most {cap:g} "
                       f"Mbit/s); about {fmt_ts(dur / (4 if name == 'h264_nvenc' else 1))} or less ...", flush=True)
-        _ffmpeg(['-threads', '4', '-i', export, '-i', m4a, '-map', '0:v:0', '-map', '1:a:0', *vargs, '-c:a', 'copy',
-                 '-movflags', '+faststart', tmp], quiet)
+        def write(vargs):
+            _ffmpeg(['-threads', '4', '-i', export, '-i', m4a, '-map', '0:v:0', '-map', '1:a:0', *vargs, '-c:a', 'copy',
+                     '-movflags', '+faststart', tmp], quiet)
+        # EK-038: another make's encoder, by its own quality number (it knows no "at most"); else the processor, as always
+        if copy_picture or name in ('h264_nvenc', 'libx264') or not _by_another_card(
+                write, [*enc, '-g', gop, '-profile:v', 'high', '-pix_fmt', 'yuv420p'], tmp, cap * 1e6 / 8 * dur, h):
+            write(vargs)
         got = _length(tmp)
         if got is None or abs(got - dur) > 0.15:
             die(f'the upload video is {got} s long, your export {dur:.2f} s: something went wrong (kept in {work})')

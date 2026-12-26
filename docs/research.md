@@ -2237,3 +2237,70 @@ model is lost too. So the ranking alone chooses. `--listen` still does it: what 
 **A correction must reach everything.** The plans point at words ("say": "phir Chatayo ne"), so a corrected word keeps what was heard before (`"was"`), and a plan
 that still says the old word finds its place. An everyday word is never replaced by itself, not even by a name he corrected ("call" for a Cal): the list of
 everyday words is `data/ordinary_words.txt`.
+
+## Every make of graphics card (2026-12-26, EK-038)
+Tried on a laptop with two chips: an RTX 3050 and the small AMD Radeon inside its Ryzen 5 5600H. Everything below is the small one against the processor, one
+right after the other, on a computer that was busy all the time: read the numbers as "about".
+
+**Which way to run the models.** DirectML stays. Microsoft says it "continues to be supported" and puts new work into Windows ML
+([its page](https://learn.microsoft.com/windows/ai/directml), [Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/overview)). Windows ML would need another
+package and another way to choose a chip; DirectML is already here for the blur and runs on every make with DirectX 12. A chip is chosen by its number, and the number is
+found by its maker (`get_ep_devices` in onnxruntime, else Windows' own order): on this laptop number 0 is the small chip, on another one it is not.
+
+| Model | Processor | Small AMD chip | |
+|---|---|---|---|
+| you apart from the room | 966 ms | 284 ms | card |
+| what a picture shows (the full model there, the small one here) | 1,198 ms | 542 ms | card |
+| words on a picture | 1,180 ms | 560 ms | card, the same words |
+| whose voice it is | 864 ms | 158 ms | card |
+| laughs, claps and music | 1,494 ms | 991 ms | card |
+| your expression | 297 ms | 208 ms | card |
+| where your hands are | 149 to 178 ms | 122 to 136 ms | on the edge: once yes, once no |
+| the shape of your hands | 104 ms | 97 ms | processor |
+| the voice cleaned | 2,860 ms | 3,830 ms | processor |
+| the better outline model | - | 884 ms a picture, 39 s to open | too slow (0.3 s is the limit) |
+
+- **The text reader has a setting for the chip's number, but hands it on in a form onnxruntime refuses,** and then goes on with the processor without a word. Only the
+  trial's time showed it. The number is now put in where it asks for it.
+- **A crash in one program.** A model tried on the chip while another one worked there ended Python without a message. So the first trial of a model runs in a program of its own.
+
+**Writing a video.** Every encoder was asked for the same clip at several quality steps and compared with the processor's (SSIM, file size, time).
+
+| 120 pictures in 4K | Processor | Small AMD chip |
+|---|---|---|
+| a saved video | 17.2 s | 4.7 s |
+| the upload video | 15.3 s | 5.6 s |
+| the blurred copy | 17.4 s | 5.8 s |
+| small videos | 7.2 s | 4.1 s |
+| a saved video in 1080p | 8.2 s | 7.1 s: not enough, stays on the processor |
+
+- **A fixed quality step (`-rc cqp`) is the one that works.** The encoder's own "quality at most this many bits" way with its look-ahead took 33 s and came out worse (SSIM
+  0.942 against 0.977). A key picture every 250 instead of every 30 makes the files 8 % smaller.
+- On drawn, noisy pictures its files came out 1.6 to 1.7 times as big: then the processor writes. That is why it is tried on a real recording.
+
+**Reading a video.** Plain reading on the chip copies every picture over and gains nothing (4K 60 fps: 8.1 s both ways). Left on the chip, with only the wanted pictures copied:
+3.7 s, the same pictures bit for bit. 1080p is no faster either way.
+
+**Intel** is asked the way ffmpeg's page says ([QSV](https://ffmpeg.org/ffmpeg-codecs.html#QSV-Encoders): `global_quality` alone is its "intelligent constant quality"); nobody here has one.
+**Linux:** reading through [VAAPI](https://ffmpeg.org/ffmpeg.html#Advanced-Video-options). Its VAAPI encoders take only pictures that are already on the chip, so each of the jobs
+that write would need another step in its picture filters, and nobody here could run it: not built. Intel's and AMD's own encoders take ordinary pictures there too and are tried.
+
+### How the words are heard on other cards
+The speech engine EditKaro uses knows NVIDIA cards only. ffmpeg 8 and later has another one inside, [whisper.cpp](https://github.com/ggml-org/whisper.cpp), which runs on any make through
+Vulkan. It does run on the AMD chip. The exam: three minutes of a real Hinglish recording, the same speech model (large-v3-turbo) on both, compared word by word (by sound) with the words of
+the big Hinglish model.
+
+| | The processor, as today | whisper.cpp on the AMD chip |
+|---|---|---|
+| words heard, of 607 | 595 | 233 |
+| words wrong (another spelling counts too) | 18.5 % | 78.6 % |
+| the start of a word: the middle case, and what 9 of 10 stay under | 0.02 s, 0.10 s | 0.16 s, 7.6 s |
+| time for the three minutes | 6 min 21 s | 7 min 04 s |
+
+- **It fails every part of the exam:** at most 1 word in 100 more wrong, at least 1.5 times as fast, no start more than 0.2 s off. So the words stay with the processor, and nothing is downloaded.
+- **It is the way of hearing, not only the chip.** The first minute the same way without the chip: 132 of 225 words heard (59 % wrong; today's way 18 %). ffmpeg's filter takes the first
+  guess for every word, can't be told that the video is Hinglish, and doesn't hear a skipped sentence again, as EditKaro does. Whole sentences go missing in a full 30 seconds.
+- **Taking only its words and timing them ourselves** (the plan's second try) doesn't help when the words are missing.
+- **What could change it:** whisper.cpp itself, called by us, with several guesses and a prompt. It has no ready Windows build with Vulkan from its makers
+  ([releases](https://github.com/ggml-org/whisper.cpp/releases)), so EditKaro would have to build and check its own. On this small chip one 30-second window took 45 to 55 seconds, so it could
+  only pay off on a real graphics card.

@@ -352,7 +352,8 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 
 **💻 On your computer**
 - Your recordings are never uploaded. Claude reads the words and looks at small pictures; the rest is done by your computer
-- Your graphics card is found and used by itself; `python run.py timing <project>` shows where the time went
+- Your graphics card is found and used by itself, whoever made it (NVIDIA, AMD, Intel: only where it is really faster); `python run.py timing <project>`
+  shows where the time went
 - Windows, macOS and Linux; in the Claude app, a code editor or a terminal; a sample to try
 
 Every command and setting: [docs/usage.md](docs/usage.md).
@@ -409,7 +410,7 @@ Every switch: [BE-SMART-USER.md](BE-SMART-USER.md#3-what-is-on-by-itself-and-wha
 |---|---|---|
 | **EditKaro on your disk** | about 4.5 GB (no NVIDIA card) | about 8 GB (with an NVIDIA card) |
 | **Free space** | 20 GB, plus your videos | 100 GB |
-| **Graphics card** | none for EditKaro; DaVinci Resolve wants one with 2 GB | NVIDIA with 4 GB or more |
+| **Graphics card** | none for EditKaro; DaVinci Resolve wants one with 2 GB | NVIDIA with 4 GB or more (AMD and Intel help too, but not with writing down your words) |
 | **Memory** | 8 GB (16 GB with DaVinci Resolve) | 16 GB |
 | **System** | Windows 10, macOS 13 (Apple Silicon) or 64-bit Linux | Windows 11, macOS 14 or a current Linux |
 

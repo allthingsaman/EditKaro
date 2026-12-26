@@ -1,0 +1,4868 @@
+{
+ "video jobs": {
+  "blur-video": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": "hevc_nvenc"
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda"
+    ],
+    "fps=10,hwdownload,format=nv12,scale=1280:720"
+   ]
+  },
+  "room-over": {
+   "args": {
+    "read": [],
+    "write": "hevc_nvenc"
+   }
+  },
+  "room-blur": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "recording": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda"
+    ],
+    "fps=10,hwdownload,format=nv12,scale=1280:720"
+   ]
+  },
+  "save-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "upload-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "teaser": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "search-copies": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "pieces": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "fit": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "stills": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda"
+    ],
+    "fps=10,hwdownload,format=nv12,scale=1280:720"
+   ],
+   "one picture": {
+    "0": [],
+    "1080": [],
+    "1440": [
+     [
+      [
+       "-hwaccel",
+       "cuda",
+       "-hwaccel_output_format",
+       "cuda"
+      ],
+      "hwdownload,format=nv12,"
+     ]
+    ],
+    "2160": [
+     [
+      [
+       "-hwaccel",
+       "cuda",
+       "-hwaccel_output_format",
+       "cuda"
+      ],
+      "hwdownload,format=nv12,"
+     ]
+    ]
+   }
+  },
+  "polish-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "proof-page": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "screen": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda"
+    ],
+    "fps=10,hwdownload,format=nv12,scale=1280:720"
+   ]
+  },
+  "screen-closer": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": "h264_nvenc"
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda"
+    ],
+    "fps=10,hwdownload,format=nv12,scale=1280:720"
+   ],
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "second-even": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "20",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p4",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "21",
+     "-b:v",
+     "0",
+     "-spatial-aq",
+     "1",
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   }
+  },
+  "edit-copies": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "asked": [
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "blur-video.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=black:s=320x240:r=30:d=0.2",
+    "-c:v",
+    "hevc_nvenc",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "blur-video.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "recording.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "recording.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=black:s=320x240:r=30:d=0.2",
+    "-c:v",
+    "h264_nvenc",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "stills.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "stills.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "screen.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "screen.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "screen-closer.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "screen-closer.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-init_hw_device",
+    "cuda=c",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=320x240:d=0.1",
+    "-frames:v",
+    "1",
+    "-f",
+    "null",
+    "-"
+   ]
+  ],
+  "reads at all": [
+   true,
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-init_hw_device",
+    "cuda=c",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=320x240:d=0.1",
+    "-frames:v",
+    "1",
+    "-f",
+    "null",
+    "-"
+   ]
+  ]
+ },
+ "video jobs, \"video_gpu\": false": {
+  "blur-video": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": "hevc_nvenc"
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda"
+    ],
+    "fps=10,scale=1280:720"
+   ]
+  },
+  "room-over": {
+   "args": {
+    "read": [],
+    "write": "hevc_nvenc"
+   }
+  },
+  "room-blur": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "recording": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda"
+    ],
+    "fps=10,scale=1280:720"
+   ]
+  },
+  "save-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "upload-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "teaser": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "search-copies": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "pieces": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "fit": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "stills": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda"
+    ],
+    "fps=10,scale=1280:720"
+   ],
+   "one picture": {
+    "0": [],
+    "1080": [],
+    "1440": [],
+    "2160": []
+   }
+  },
+  "polish-video": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "proof-page": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "screen": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": null
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda"
+    ],
+    "fps=10,scale=1280:720"
+   ]
+  },
+  "screen-closer": {
+   "args": {
+    "read": [
+     "-hwaccel",
+     "cuda"
+    ],
+    "write": "h264_nvenc"
+   },
+   "sampled": [
+    [
+     "-hwaccel",
+     "cuda"
+    ],
+    "fps=10,scale=1280:720"
+   ],
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "second-even": {
+   "args": {
+    "read": [],
+    "write": "h264_nvenc"
+   },
+   "small video": {
+    "0 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "0 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "720 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "720 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "1080 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "1080 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ],
+    "2160 lines, 16": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "16",
+     "-tune",
+     "stillimage",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 17": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "17",
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "2160 lines, 18": [
+     "-c:v",
+     "libx264",
+     "-preset",
+     "veryfast",
+     "-crf",
+     "18"
+    ]
+   }
+  },
+  "edit-copies": {
+   "args": {
+    "read": [],
+    "write": null
+   }
+  },
+  "asked": [
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "blur-video.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=black:s=320x240:r=30:d=0.2",
+    "-c:v",
+    "hevc_nvenc",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "recording.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=c=black:s=320x240:r=30:d=0.2",
+    "-c:v",
+    "h264_nvenc",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "stills.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "screen.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "screen-closer.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-init_hw_device",
+    "cuda=c",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=320x240:d=0.1",
+    "-frames:v",
+    "1",
+    "-f",
+    "null",
+    "-"
+   ]
+  ],
+  "reads at all": [
+   true,
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-init_hw_device",
+    "cuda=c",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=320x240:d=0.1",
+    "-frames:v",
+    "1",
+    "-f",
+    "null",
+    "-"
+   ]
+  ]
+ },
+ "render": {
+  "auto, 1080 lines": [
+   [
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p6",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "23",
+    "-b:v",
+    "0",
+    "-spatial-aq",
+    "1",
+    "-temporal-aq",
+    "1",
+    "-bf",
+    "3",
+    "-b_ref_mode",
+    "middle"
+   ],
+   "h264_nvenc",
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "auto, 2160 lines": [
+   [
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p6",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "23",
+    "-b:v",
+    "0",
+    "-spatial-aq",
+    "1",
+    "-temporal-aq",
+    "1",
+    "-bf",
+    "3",
+    "-b_ref_mode",
+    "middle"
+   ],
+   "h264_nvenc",
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "nvenc, 1080 lines": [
+   [
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p6",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "23",
+    "-b:v",
+    "0",
+    "-spatial-aq",
+    "1",
+    "-temporal-aq",
+    "1",
+    "-bf",
+    "3",
+    "-b_ref_mode",
+    "middle"
+   ],
+   "h264_nvenc",
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "nvenc, 2160 lines": [
+   [
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p6",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "23",
+    "-b:v",
+    "0",
+    "-spatial-aq",
+    "1",
+    "-temporal-aq",
+    "1",
+    "-bf",
+    "3",
+    "-b_ref_mode",
+    "middle"
+   ],
+   "h264_nvenc",
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "x264, 1080 lines": [
+   [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-crf",
+    "18"
+   ],
+   "libx264",
+   []
+  ],
+  "x264, 2160 lines": [
+   [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "18"
+   ],
+   "libx264",
+   []
+  ],
+  "switched off by the environment": [
+   [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-crf",
+    "18"
+   ],
+   "libx264",
+   []
+  ]
+ },
+ "final": {
+  "prores, 1080 lines, 30.0 fps": [
+   [
+    [
+     "-i",
+     "ramayan.mov",
+     "-vn",
+     "-ac",
+     "2",
+     "-ar",
+     "48000",
+     "-c:a",
+     "pcm_f32le",
+     "sound.wav"
+    ],
+    [
+     "-threads",
+     "4",
+     "-i",
+     "ramayan.mov",
+     "-i",
+     "sound.m4a",
+     "-map",
+     "0:v:0",
+     "-map",
+     "1:a:0",
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p6",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-maxrate",
+     "8M",
+     "-bufsize",
+     "16M",
+     "-spatial-aq",
+     "1",
+     "-temporal-aq",
+     "1",
+     "-bf",
+     "2",
+     "-g",
+     "15",
+     "-profile:v",
+     "high",
+     "-pix_fmt",
+     "yuv420p",
+     "-c:a",
+     "copy",
+     "-movflags",
+     "+faststart",
+     "upload.mp4"
+    ]
+   ],
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "dnxhd, 2160 lines, 60.0 fps": [
+   [
+    [
+     "-i",
+     "ramayan.mov",
+     "-vn",
+     "-ac",
+     "2",
+     "-ar",
+     "48000",
+     "-c:a",
+     "pcm_f32le",
+     "sound.wav"
+    ],
+    [
+     "-threads",
+     "4",
+     "-i",
+     "ramayan.mov",
+     "-i",
+     "sound.m4a",
+     "-map",
+     "0:v:0",
+     "-map",
+     "1:a:0",
+     "-c:v",
+     "h264_nvenc",
+     "-preset",
+     "p6",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "19",
+     "-b:v",
+     "0",
+     "-maxrate",
+     "68M",
+     "-bufsize",
+     "136M",
+     "-spatial-aq",
+     "1",
+     "-temporal-aq",
+     "1",
+     "-bf",
+     "2",
+     "-g",
+     "30",
+     "-profile:v",
+     "high",
+     "-pix_fmt",
+     "yuv420p",
+     "-c:a",
+     "copy",
+     "-movflags",
+     "+faststart",
+     "upload.mp4"
+    ]
+   ],
+   [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "h264_nvenc",
+     "-f",
+     "null",
+     "-"
+    ]
+   ]
+  ],
+  "h264, 2160 lines, 60.0 fps": [
+   [
+    [
+     "-i",
+     "ramayan.mov",
+     "-vn",
+     "-ac",
+     "2",
+     "-ar",
+     "48000",
+     "-c:a",
+     "pcm_f32le",
+     "sound.wav"
+    ],
+    [
+     "-threads",
+     "4",
+     "-i",
+     "ramayan.mov",
+     "-i",
+     "sound.m4a",
+     "-map",
+     "0:v:0",
+     "-map",
+     "1:a:0",
+     "-c:v",
+     "copy",
+     "-c:a",
+     "copy",
+     "-movflags",
+     "+faststart",
+     "upload.mp4"
+    ]
+   ],
+   []
+  ]
+ },
+ "blur": {
+  "as it is": {
+   "encoder": [
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-pix_fmt",
+    "yuv420p",
+    "-tag:v",
+    "hvc1"
+   ],
+   "on the card": true,
+   "read": [
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda"
+   ],
+   "in": [
+    "-ss",
+    "12.491658",
+    "-i",
+    "ram.mp4",
+    "-ss",
+    "12.500000",
+    "-t",
+    "10.010000",
+    "-i",
+    "ram.wav"
+   ],
+   "own": "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB",
+   "end": [
+    "-frames:v",
+    "600",
+    "-fps_mode",
+    "cfr",
+    "-r",
+    "60000/1001",
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-tag:v",
+    "hvc1",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+    "-c:a",
+    "pcm_s16le",
+    "-ar",
+    "48000",
+    "-t",
+    "10.010000"
+   ],
+   "over": "[2:v]setpts=N*1001/60000/TB,lutrgb=a=negval,scale=320:180:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p,hwupload_cuda[room];[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,scale_cuda=format=yuv420p[own];[own][room]overlay_cuda,pad_cuda=320:180:0:0[v]",
+   "asked": [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "hevc_nvenc",
+     "-f",
+     "null",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-hwaccel",
+     "cuda",
+     "-i",
+     "ram.mp4",
+     "-frames:v",
+     "2",
+     "-f",
+     "null",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda",
+     "-i",
+     "ram.mp4",
+     "-vf",
+     "hwdownload,format=nv12",
+     "-frames:v",
+     "2",
+     "-f",
+     "null",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-hwaccel",
+     "cuda",
+     "-i",
+     "ram.mp4",
+     "-f",
+     "rawvideo",
+     "-pix_fmt",
+     "rgba",
+     "-s",
+     "160x90",
+     "-framerate",
+     "30",
+     "-i",
+     "-",
+     "-filter_complex",
+     "[1:v]setpts=N*1/30/TB,scale=320:180:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p,split[bgl][ml];[ml]alphaextract[m];[0:v]setpts=N*1/30/TB,format=yuv420p[o];[o][m]alphamerge[fg];[bgl]format=yuv420p[bg];[bg][fg]overlay=format=yuv420,format=yuv420p[v];[v]null[out]",
+     "-map",
+     "[out]",
+     "-frames:v",
+     "2",
+     "-f",
+     "rawvideo",
+     "-pix_fmt",
+     "yuv420p",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda",
+     "-i",
+     "ram.mp4",
+     "-f",
+     "rawvideo",
+     "-pix_fmt",
+     "rgba",
+     "-s",
+     "160x90",
+     "-framerate",
+     "30",
+     "-i",
+     "-",
+     "-filter_complex",
+     "[1:v]setpts=N*1/30/TB,lutrgb=a=negval,scale=320:180:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p,hwupload_cuda[room];[0:v]setpts=N*1/30/TB,scale_cuda=format=yuv420p[own];[own][room]overlay_cuda,pad_cuda=320:180:0:0[v];[v]hwdownload,format=yuv420p[out]",
+     "-map",
+     "[out]",
+     "-frames:v",
+     "2",
+     "-f",
+     "rawvideo",
+     "-pix_fmt",
+     "yuv420p",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-y",
+     "-hwaccel",
+     "cuda",
+     "-hwaccel_output_format",
+     "cuda",
+     "-ss",
+     "0.991658",
+     "-i",
+     "ram.mp4",
+     "-ss",
+     "1.000000",
+     "-t",
+     "1.001000",
+     "-i",
+     "ram.wav",
+     "-filter_complex",
+     "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,scale_cuda=format=yuv420p[v]",
+     "-map",
+     "[v]",
+     "-map",
+     "1:a:0",
+     "-ac",
+     "2",
+     "-af",
+     "alimiter=limit=0.97:level=false:latency=1",
+     "-frames:v",
+     "60",
+     "-fps_mode",
+     "cfr",
+     "-r",
+     "60000/1001",
+     "-c:v",
+     "hevc_nvenc",
+     "-preset",
+     "p5",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "18",
+     "-b:v",
+     "0",
+     "-maxrate",
+     "150M",
+     "-bufsize",
+     "300M",
+     "-tag:v",
+     "hvc1",
+     "-colorspace",
+     "bt709",
+     "-color_primaries",
+     "bt709",
+     "-color_trc",
+     "bt709",
+     "-color_range",
+     "tv",
+     "-c:a",
+     "pcm_s16le",
+     "-ar",
+     "48000",
+     "-t",
+     "1.001000",
+     "out.mov"
+    ]
+   ],
+   "a sharp stretch": [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-y",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-ss",
+    "0.991658",
+    "-i",
+    "ram.mp4",
+    "-ss",
+    "1.000000",
+    "-t",
+    "1.001000",
+    "-i",
+    "ram.wav",
+    "-filter_complex",
+    "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,scale_cuda=format=yuv420p[v]",
+    "-map",
+    "[v]",
+    "-map",
+    "1:a:0",
+    "-ac",
+    "2",
+    "-af",
+    "alimiter=limit=0.97:level=false:latency=1",
+    "-frames:v",
+    "60",
+    "-fps_mode",
+    "cfr",
+    "-r",
+    "60000/1001",
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-tag:v",
+    "hvc1",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+    "-c:a",
+    "pcm_s16le",
+    "-ar",
+    "48000",
+    "-t",
+    "1.001000",
+    "out.mov"
+   ]
+  },
+  "\"video_gpu\": false": {
+   "encoder": [
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-pix_fmt",
+    "yuv420p",
+    "-tag:v",
+    "hvc1"
+   ],
+   "on the card": false,
+   "read": [
+    "-hwaccel",
+    "cuda"
+   ],
+   "in": [
+    "-ss",
+    "12.491658",
+    "-i",
+    "ram.mp4",
+    "-ss",
+    "12.500000",
+    "-t",
+    "10.010000",
+    "-i",
+    "ram.wav"
+   ],
+   "own": "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB",
+   "end": [
+    "-frames:v",
+    "600",
+    "-fps_mode",
+    "cfr",
+    "-r",
+    "60000/1001",
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-pix_fmt",
+    "yuv420p",
+    "-tag:v",
+    "hvc1",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+    "-c:a",
+    "pcm_s16le",
+    "-ar",
+    "48000",
+    "-t",
+    "10.010000"
+   ],
+   "over": "[2:v]setpts=N*1001/60000/TB,scale=320:180:flags=bicubic:out_color_matrix=bt709:out_range=tv,format=yuva420p,split[bgl][ml];[ml]alphaextract[m];[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,format=yuv420p[o];[o][m]alphamerge[fg];[bgl]format=yuv420p[bg];[bg][fg]overlay=format=yuv420,format=yuv420p[v]",
+   "asked": [
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-f",
+     "lavfi",
+     "-i",
+     "color=c=black:s=320x240:r=30:d=0.2",
+     "-c:v",
+     "hevc_nvenc",
+     "-f",
+     "null",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-hwaccel",
+     "cuda",
+     "-i",
+     "ram.mp4",
+     "-frames:v",
+     "2",
+     "-f",
+     "null",
+     "-"
+    ],
+    [
+     "ffmpeg",
+     "-v",
+     "error",
+     "-y",
+     "-hwaccel",
+     "cuda",
+     "-ss",
+     "0.991658",
+     "-i",
+     "ram.mp4",
+     "-ss",
+     "1.000000",
+     "-t",
+     "1.001000",
+     "-i",
+     "ram.wav",
+     "-filter_complex",
+     "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,format=yuv420p[v]",
+     "-map",
+     "[v]",
+     "-map",
+     "1:a:0",
+     "-ac",
+     "2",
+     "-af",
+     "alimiter=limit=0.97:level=false:latency=1",
+     "-frames:v",
+     "60",
+     "-fps_mode",
+     "cfr",
+     "-r",
+     "60000/1001",
+     "-c:v",
+     "hevc_nvenc",
+     "-preset",
+     "p5",
+     "-tune",
+     "hq",
+     "-rc",
+     "vbr",
+     "-cq",
+     "18",
+     "-b:v",
+     "0",
+     "-maxrate",
+     "150M",
+     "-bufsize",
+     "300M",
+     "-pix_fmt",
+     "yuv420p",
+     "-tag:v",
+     "hvc1",
+     "-colorspace",
+     "bt709",
+     "-color_primaries",
+     "bt709",
+     "-color_trc",
+     "bt709",
+     "-color_range",
+     "tv",
+     "-c:a",
+     "pcm_s16le",
+     "-ar",
+     "48000",
+     "-t",
+     "1.001000",
+     "out.mov"
+    ]
+   ],
+   "a sharp stretch": [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-y",
+    "-hwaccel",
+    "cuda",
+    "-ss",
+    "0.991658",
+    "-i",
+    "ram.mp4",
+    "-ss",
+    "1.000000",
+    "-t",
+    "1.001000",
+    "-i",
+    "ram.wav",
+    "-filter_complex",
+    "[0:v]fps=60000/1001:round=down:start_time=0,setpts=N*1001/60000/TB,format=yuv420p[v]",
+    "-map",
+    "[v]",
+    "-map",
+    "1:a:0",
+    "-ac",
+    "2",
+    "-af",
+    "alimiter=limit=0.97:level=false:latency=1",
+    "-frames:v",
+    "60",
+    "-fps_mode",
+    "cfr",
+    "-r",
+    "60000/1001",
+    "-c:v",
+    "hevc_nvenc",
+    "-preset",
+    "p5",
+    "-tune",
+    "hq",
+    "-rc",
+    "vbr",
+    "-cq",
+    "18",
+    "-b:v",
+    "0",
+    "-maxrate",
+    "150M",
+    "-bufsize",
+    "300M",
+    "-pix_fmt",
+    "yuv420p",
+    "-tag:v",
+    "hvc1",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+    "-c:a",
+    "pcm_s16le",
+    "-ar",
+    "48000",
+    "-t",
+    "1.001000",
+    "out.mov"
+   ]
+  },
+  "edit copies": [
+   "-c:v",
+   "dnxhd"
+  ]
+ },
+ "stream": {
+  "card, webcam": [
+   "ffmpeg",
+   "-v",
+   "error",
+   "-nostdin",
+   "-y",
+   "-hwaccel",
+   "cuda",
+   "-hwaccel_output_format",
+   "cuda",
+   "-ss",
+   "150.000",
+   "-t",
+   "60.000",
+   "-i",
+   "stream.mp4",
+   "-an",
+   "-sn",
+   "-filter_complex",
+   "[0:v]fps=4,hwdownload,format=nv12,split=3[s0][s1][s2];[s0]scale=192:108:flags=area,format=gray[g];[s1]select='eq(mod(n/,16)/,0)',scale=960:540:flags=area[p];[s2]select='eq(mod(n/,2)/,0)',crop=320:240:10:20,scale=320:240:flags=area[c]",
+   "-map",
+   "[g]",
+   "-f",
+   "rawvideo",
+   "-",
+   "-map",
+   "[p]",
+   "-fps_mode",
+   "passthrough",
+   "-q:v",
+   "4",
+   "-start_number",
+   "0",
+   "work/c003-%04d.jpg",
+   "-map",
+   "[c]",
+   "-fps_mode",
+   "passthrough",
+   "-c:v",
+   "mjpeg",
+   "-q:v",
+   "3",
+   "work/cam-003.avi"
+  ],
+  "card, no webcam": [
+   "ffmpeg",
+   "-v",
+   "error",
+   "-nostdin",
+   "-y",
+   "-hwaccel",
+   "cuda",
+   "-hwaccel_output_format",
+   "cuda",
+   "-ss",
+   "150.000",
+   "-t",
+   "60.000",
+   "-i",
+   "stream.mp4",
+   "-an",
+   "-sn",
+   "-filter_complex",
+   "[0:v]fps=4,hwdownload,format=nv12,split=2[s0][s1];[s0]scale=192:108:flags=area,format=gray[g];[s1]select='eq(mod(n/,16)/,0)',scale=960:540:flags=area[p]",
+   "-map",
+   "[g]",
+   "-f",
+   "rawvideo",
+   "-",
+   "-map",
+   "[p]",
+   "-fps_mode",
+   "passthrough",
+   "-q:v",
+   "4",
+   "-start_number",
+   "0",
+   "work/c003-%04d.jpg"
+  ],
+  "processor, webcam": [
+   "ffmpeg",
+   "-v",
+   "error",
+   "-nostdin",
+   "-y",
+   "-threads",
+   "8",
+   "-skip_loop_filter",
+   "all",
+   "-flags2",
+   "fast",
+   "-ss",
+   "150.000",
+   "-t",
+   "60.000",
+   "-i",
+   "stream.mp4",
+   "-an",
+   "-sn",
+   "-filter_complex",
+   "[0:v]fps=4,split=3[s0][s1][s2];[s0]scale=192:108:flags=area,format=gray[g];[s1]select='eq(mod(n/,16)/,0)',scale=960:540:flags=area[p];[s2]select='eq(mod(n/,2)/,0)',crop=320:240:10:20,scale=320:240:flags=area[c]",
+   "-map",
+   "[g]",
+   "-f",
+   "rawvideo",
+   "-",
+   "-map",
+   "[p]",
+   "-fps_mode",
+   "passthrough",
+   "-q:v",
+   "4",
+   "-start_number",
+   "0",
+   "work/c003-%04d.jpg",
+   "-map",
+   "[c]",
+   "-fps_mode",
+   "passthrough",
+   "-c:v",
+   "mjpeg",
+   "-q:v",
+   "3",
+   "work/cam-003.avi"
+  ],
+  "processor, no webcam": [
+   "ffmpeg",
+   "-v",
+   "error",
+   "-nostdin",
+   "-y",
+   "-threads",
+   "8",
+   "-skip_loop_filter",
+   "all",
+   "-flags2",
+   "fast",
+   "-ss",
+   "150.000",
+   "-t",
+   "60.000",
+   "-i",
+   "stream.mp4",
+   "-an",
+   "-sn",
+   "-filter_complex",
+   "[0:v]fps=4,split=2[s0][s1];[s0]scale=192:108:flags=area,format=gray[g];[s1]select='eq(mod(n/,16)/,0)',scale=960:540:flags=area[p]",
+   "-map",
+   "[g]",
+   "-f",
+   "rawvideo",
+   "-",
+   "-map",
+   "[p]",
+   "-fps_mode",
+   "passthrough",
+   "-q:v",
+   "4",
+   "-start_number",
+   "0",
+   "work/c003-%04d.jpg"
+  ],
+  "the card helps": true,
+  "asked": [
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-i",
+    "stream.mp4",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_output_format",
+    "cuda",
+    "-i",
+    "stream.mp4",
+    "-vf",
+    "hwdownload,format=nv12",
+    "-frames:v",
+    "2",
+    "-f",
+    "null",
+    "-"
+   ]
+  ]
+ },
+ "models": {
+  "pictures": [
+   null,
+   [
+    {
+     "model": "siglip-vision-card.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "outline": [
+   true,
+   [
+    {
+     "model": "rvm.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "outline, on the processor": [
+   false,
+   [
+    {
+     "model": "rvm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "outline-fine": [
+   null,
+   [
+    {
+     "model": "look.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one",
+      "log_severity_level": 3
+     }
+    }
+   ]
+  ],
+  "siglip-text": [
+   null,
+   [
+    {
+     "model": "siglip-text.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "palm": [
+   true,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "palm, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "hand": [
+   true,
+   [
+    {
+     "model": "hand.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "hand, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "hand.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "expressions": [
+   true,
+   [
+    {
+     "model": "expressions.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "expressions, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "expressions.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "voice": [
+   true,
+   [
+    {
+     "model": "voice.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "sounds": [
+   true,
+   [
+    {
+     "model": "yamnet.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "who": [
+   true,
+   [
+    {
+     "model": "who.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "a model asked for by name": [
+   true,
+   [
+    {
+     "model": "m.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "palm, tried": [
+   true,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    },
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    },
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "DmlExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "enable_mem_pattern": false,
+      "execution_mode": "one by one"
+     }
+    }
+   ]
+  ],
+  "words": {
+   "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+   "EngineConfig.onnxruntime.use_dml": true
+  }
+ },
+ "models on Linux": {
+  "pictures": [
+   null,
+   []
+  ],
+  "outline": [
+   false,
+   [
+    {
+     "model": "rvm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "outline, on the processor": [
+   false,
+   [
+    {
+     "model": "rvm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "outline-fine": [
+   null,
+   []
+  ],
+  "siglip-text": [
+   null,
+   [
+    {
+     "model": "siglip-text.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "palm": [
+   true,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "palm, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "hand": [
+   true,
+   [
+    {
+     "model": "hand.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "hand, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "hand.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "expressions": [
+   true,
+   [
+    {
+     "model": "expressions.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "expressions, \"models_gpu\": false": [
+   false,
+   [
+    {
+     "model": "expressions.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    }
+   ]
+  ],
+  "voice": [
+   true,
+   [
+    {
+     "model": "voice.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "sounds": [
+   true,
+   [
+    {
+     "model": "yamnet.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "who": [
+   true,
+   [
+    {
+     "model": "who.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "a model asked for by name": [
+   true,
+   [
+    {
+     "model": "m.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "palm, tried": [
+   true,
+   [
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "options": {
+      "intra_op_num_threads": 4
+     }
+    },
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    },
+    {
+     "model": "palm.onnx",
+     "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+     ],
+     "options": {}
+    }
+   ]
+  ],
+  "words": {
+   "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+   "EngineConfig.onnxruntime.use_dml": true
+  }
+ },
+ "speech": {
+  "hinglish, all well": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hinglish",
+    "cuda",
+    "int8_float16",
+    null
+   ]
+  ],
+  "hinglish, out of memory": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hinglish",
+    "cuda",
+    "int8_float16",
+    null
+   ],
+   [
+    "large-v3-turbo",
+    "hinglish",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "hinglish, cublas not found": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hinglish",
+    "cuda",
+    "int8_float16",
+    null
+   ],
+   [
+    "large-v3-turbo",
+    "hinglish",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "hi, all well": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hi",
+    "cuda",
+    "int8_float16",
+    null
+   ]
+  ],
+  "hi, out of memory": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hi",
+    "cuda",
+    "int8_float16",
+    null
+   ],
+   [
+    "large-v3-turbo",
+    "hi",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "hi, cublas not found": [
+   [
+    "Hub84/faster-whisper-hinglish-prime",
+    "hi",
+    "cuda",
+    "int8_float16",
+    null
+   ],
+   [
+    "large-v3-turbo",
+    "hi",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "en, all well": [
+   [
+    "large-v3-turbo",
+    "en",
+    "cuda",
+    "float16",
+    null
+   ]
+  ],
+  "en, out of memory": [
+   [
+    "large-v3-turbo",
+    "en",
+    "cuda",
+    "float16",
+    null
+   ],
+   [
+    "large-v3-turbo",
+    "en",
+    "cuda",
+    "int8_float16",
+    null
+   ],
+   [
+    "small.en",
+    "en",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "en, cublas not found": [
+   [
+    "large-v3-turbo",
+    "en",
+    "cuda",
+    "float16",
+    null
+   ],
+   [
+    "small.en",
+    "en",
+    "cpu",
+    "int8",
+    null
+   ]
+  ],
+  "two listens to a stream": true,
+  "opened": [
+   [
+    "large-v3-turbo",
+    {
+     "device": "cuda",
+     "compute_type": "float16"
+    }
+   ],
+   [
+    "quick",
+    {
+     "device": "cuda",
+     "compute_type": "int8_float16"
+    }
+   ]
+  ]
+ }
+}

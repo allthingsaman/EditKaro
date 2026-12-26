@@ -118,7 +118,8 @@ def could_have_it(cfg=None):
 
 def no_card(cfg):
     """'' when this computer has what the model needs; else why not."""
-    if os.name != 'nt' or os.environ.get('EDITKARO_CARD') == 'off' or cfg.get('background_blur_gpu', True) is False:
+    if os.name != 'nt' or os.environ.get('EDITKARO_CARD') == 'off' or cfg.get('background_blur_gpu', True) is False \
+            or hw.chips.make(cfg) == 'off':
         return 'it needs the graphics card (on Windows)'
     return ''
 
@@ -197,6 +198,8 @@ def why_not(w=16, h=9, cfg=None):
 def has_room(now=None):
     """Is there room for it on the card now? (Another make of card doesn't say: tried.)"""
     now = now or hw.state()
+    if now and now.get('inside'):                       # (EK-038: a chip in the processor: the computer's own memory)
+        return hw.room(ROOM_MB, now)
     return not now or now['total_mb'] - now['used_mb'] >= ROOM_MB
 
 
@@ -219,6 +222,9 @@ def open_model(cfg=None, quiet=False):
         elif not has_room(now):
             reason = (f"the graphics card has no room ({now['total_mb'] - now['used_mb']} MB free, it needs {ROOM_MB}): close "
                       'DaVinci Resolve and games, then start again for the better one')
+        elif not hw.earned('outline-fine', FOLDER / 'look.onnx'):
+            v = hw.verdict('outline-fine')
+            reason = f"the graphics card is not for it ({v['why']})" if v else 'the graphics card is busy'
         else:
             try:
                 model = Model(part)
@@ -250,9 +256,9 @@ class Model:
         import onnxruntime as ort
         so = ort.SessionOptions()
         so.log_severity_level = 3
-        so.enable_mem_pattern = False                   # DirectML's own requirements; and never a device number: the default
-        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL    # is the fast card, 0 can be the small one in the processor
-        s = ort.InferenceSession(str(self.folder / f'{name}.onnx'), so, providers=[self.part, 'CPUExecutionProvider'])
+        so.enable_mem_pattern = False                   # DirectML's own requirements
+        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        s = ort.InferenceSession(str(self.folder / f'{name}.onnx'), so, providers=hw.on_part(self.part, ort))
         if self.part not in s.get_providers():
             raise RuntimeError('the card refused it')
         return s

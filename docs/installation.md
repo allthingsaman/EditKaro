@@ -104,6 +104,9 @@ files into `.venv` (about 1.5-2.5 GB; on Windows they are DLL files in `.venv\Li
 EditKaro loads itself) and runs a short GPU test. No CUDA Toolkit install is needed. Without an NVIDIA card it still
 works, more slowly (transcribing Hindi then takes 1-4 times the video's length).
 
+**An AMD or Intel chip?** Nothing to install but its normal driver. Each step tries itself on it once and stays there only when it is faster
+with the same result ([requirements.md](requirements.md#graphics-cards)).
+
 ### 4. DaVinci Resolve for Windows
 The normal installer from Blackmagic's site ([resolve.md](resolve.md), section 3.2): keep the folder it suggests
 (`C:\Program Files\Blackmagic Design\DaVinci Resolve`), or tell EditKaro where it is in `settings.local.json`:
@@ -208,9 +211,9 @@ python install.py --no-graphics  # don't set up the moving graphics' engine (2.0
    prints an `[X]` line with the exact command for **your** system.
 2. **Sets up EditKaro's private parts** in a `.venv` folder: the speech engine (faster-whisper), the timeline library
    (OpenTimelineIO), a few helpers.
-3. **Looks for an NVIDIA card.** If it finds one, it installs NVIDIA's helper files into `.venv` (about 1.5-2.5 GB;
+3. **Looks at your graphics card** and says what will be used. An NVIDIA card: it installs NVIDIA's helper files into `.venv` (about 1.5-2.5 GB;
    reused from pip's cache if ClipKaro got them already), runs a quick GPU test, and makes sure the speech models are
-   there.
+   there. AMD, Intel or none: nothing extra is downloaded.
 4. **Sound effects**: the free starter set, only when none of your folders (EditKaro's or ClipKaro's) has sounds yet.
    A sound you delete stays deleted.
 5. **Moving graphics** (2.0.0): with Node.js 22.19 or newer, the graphics engine and its browser (about 270 MB, once,
@@ -265,9 +268,10 @@ python run.py test --full          # EditKaro's own tests: a tiny drawn video, s
 python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model on it
 python run.py gpu                  # what runs on the graphics card here, what doesn't, and why
 python run.py gpu --try            # the small models tried on your card now, processor against card (a few seconds each)
+python run.py gpu --report         # the same as one text to send, when your card isn't NVIDIA's (no names, no folders)
 ```
-**What the card needs:** an NVIDIA card with its normal driver for the speech model and the video jobs; on Windows any card with
-DirectX 12 for the picture models (a 25 MB add-on EditKaro installs with the first blur or B-roll search). Nothing else to set up; without a
+**What the card needs:** its normal driver. The speech model runs on NVIDIA cards only; the video jobs on any make where they are faster; the
+picture models on Windows with DirectX 12 (a 25 MB add-on EditKaro installs with the first blur or B-roll search). Nothing else to set up; without a
 card everything runs on the processor. Close games and DaVinci Resolve before a long edit: they keep the card for themselves.
 
 ## Where things are kept

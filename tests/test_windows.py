@@ -43,6 +43,30 @@ def lua(code, d):
 
 # ---------------------------------------------------------------- install.py and run.py
 
+
+class WhatThisComputerUses(unittest.TestCase):
+    """EK-038: no NVIDIA card is no warning; install.py says what will be used and downloads nothing for a make it doesn't see."""
+    def test_by_make(self):
+        for chips, asked, starts, says in (([['amd', 'Radeon']], False, ['[ok]'], 'Radeon'), ([['intel', 'Iris']], False, ['[ok]'], 'Iris'),
+                                           ([['intel', 'Iris'], ['amd', 'Radeon']], False, ['[ok]'], 'Radeon'), ([], False, ['[ok]'], 'the processor does everything'),
+                                           ([], True, ['[!]', '[ok]'], '--gpu is for NVIDIA'), ([['amd', 'Radeon'], ['nvidia', 'RTX']], False, ['[!]', '[ok]'], 'driver')):
+            got = install.what_it_uses(chips, asked, 'slow')
+            self.assertEqual([x.split()[0] for x in got], starts, chips)
+            self.assertIn(says, ' '.join(got))
+
+    def test_nothing_is_installed_without_an_nvidia_card(self):
+        asked = []
+
+        def run(cmd, **kw):
+            asked.append(cmd)
+            return mock.Mock(returncode=0, stdout='0\nlibrary-a library-b\namd|Radeon (TM)\n')
+        with mock.patch.object(install.subprocess, 'run', side_effect=run), mock.patch.object(install.sys, 'platform', 'win32'), \
+                mock.patch('builtins.print') as said:
+            self.assertFalse(install.setup_gpu())
+        self.assertEqual(len(asked), 1)                                     # only the question itself
+        self.assertIn('Radeon (TM)', said.call_args.args[0])
+
+
 class InstallOnWindows(unittest.TestCase):
     def test_which_python_works_on_windows(self):
         """OpenTimelineIO has Windows packages for Python 3.10-3.13 only (PyPI, 2026-11-26): 3.14 stops early there
