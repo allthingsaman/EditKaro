@@ -332,14 +332,25 @@ def turns(who, talk, words, yes):
 # ---------------------------------------------------------------- the project
 
 def _key(pj):
-    tog, main = pj['together'], pj['sources'][0]
-    st = [Path(p).stat() for p in (main['path'], tog['second']['path'])]
-    return [TALK_V, *[f'{s.st_size}-{int(s.st_mtime)}' for s in st], round(tog['shift'], 4), round(tog['speed'], 7)]
+    from . import alongside
+    tog = pj['together']
+    st = [Path(s['path']).stat() for s in (*firsts(pj), *alongside.seconds_of(tog))]
+    got = [TALK_V, *[f'{s.st_size}-{int(s.st_mtime)}' for s in st]]
+    if tog.get('map') is None:
+        return [*got, round(tog['shift'], 4), round(tog['speed'], 7)]
+    return [*got, *[[s['first'], s['second'], *[round(float(s[k]), 4) for k in ('from', 'to', 'shift')], round(float(s['speed']), 7)] for s in tog['map']]]
+
+
+def firsts(pj):
+    """Every file of the first recording."""
+    from .alongside import firsts_of
+    return firsts_of(pj['together']) or [pj['sources'][0]]
 
 
 def run(pdir, pj, quiet=False):
-    """What both recordings show and sound like, once (alongside/talk.npz), in the first recording's time: how the faces move and look
-    FPS times a second, how loud each one's own sound is, and the voice prints when there is one microphone for both."""
+    """What both recordings show and sound like, once (alongside/talk.npz), in the first recording's time (several files, EK-036: counted
+    through, alongside.zeros): how the faces move and look FPS times a second, how loud each one's own sound is, and the voice prints when
+    there is one microphone for both."""
     from . import alongside
     import soundfile as sf
     d = Path(pdir) / 'alongside'
@@ -348,28 +359,35 @@ def run(pdir, pj, quiet=False):
     if f.exists() and (load_json(d / 'talk.json', {}) or {}).get('key') == key:
         with np.load(str(f)) as z:
             return {k: z[k] for k in z.files}
-    tog, main = pj['together'], pj['sources'][0]
-    n = int(np.ceil(float(main.get('file_duration') or main['duration']) * FPS))
+    tog, mine, theirs = pj['together'], firsts(pj), alongside.seconds_of(pj['together'])
+    zero = alongside.zeros(mine)
+    n = int(np.ceil((zero[-1] + float(mine[-1].get('file_duration') or mine[-1]['duration'])) * FPS))
     if not quiet:
         print('-> who talks when: the faces and the voices of both ...', flush=True)
-    m1, l1, s1 = faces_moving(main['path'])
-    m2, l2, s2 = faces_moving(tog['second']['path'])
-    at = np.round(((np.arange(n) + 0.5) / FPS - tog['shift']) * tog['speed'] * FPS - 0.5).astype(int)      # the second one's picture there
+    seen1, seen2 = ([faces_moving(s['path']) for s in files] for files in (mine, theirs))
+    rows = []                                           # (which of our pictures, the file of the second one, its picture there)
+    for s in alongside.stretches(tog):
+        z = zero[s['first']]
+        k = np.arange(n) if s['from'] is None else np.arange(int(np.ceil((z + s['from']) * FPS - 0.5)), min(n, int(np.ceil((z + s['to']) * FPS - 0.5))))
+        rows.append((k, s['second'], np.round((((k + 0.5) / FPS - z) - s['shift']) * s['speed'] * FPS - 0.5).astype(int)))
 
-    def there(v, fill):
-        out = np.full((n, *v.shape[1:]), fill, np.float32)
-        ok = (at >= 0) & (at < len(v))
-        out[ok] = v[at[ok]]
+    def there(files, fill):
+        out = np.full((n, *files[0].shape[1:]), fill, np.float32)
+        for k, no, at in rows:
+            ok = (at >= 0) & (at < len(files[no]))
+            out[k[ok]] = files[no][at[ok]]
         return out
 
-    def here(v, fill):
-        out = np.full((n, *v.shape[1:]), fill, np.float32)
-        out[:min(n, len(v))] = v[:n]
+    def here(files, fill):
+        out = np.full((n, *files[0].shape[1:]), fill, np.float32)
+        for v, z in zip(files, zero):
+            i = int(round(z * FPS))
+            out[i:i + len(v)] = v[:n - i]
         return out
     x, _ = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')
-    x = x if x.ndim == 1 else x[:, 0]
-    e = np.stack([here(loudness(alongside.decode(main['path'], main.get('mic_track'))), -90),
-                  there(loudness(alongside.decode(tog['second']['path'], tog['second'].get('mic_track'))), -90)], axis=1)
+    x = alongside.sound_counted(pj, x if x.ndim == 1 else x[:, 0], SR, int(n / FPS * SR))
+    own = lambda files: [loudness(alongside.decode(s['path'], s.get('mic_track'))) for s in files]      # noqa: E731
+    e = np.stack([here(own(mine), -90), there(own(theirs), -90)], axis=1)
     apart = (tog.get('mics') or {}).get('apart_db', 0) >= alongside.FAR_DB
     prints, when = np.zeros((0, 1), np.float32), np.zeros(0, np.float32)
     if not apart:
@@ -378,13 +396,20 @@ def run(pdir, pj, quiet=False):
             print('   ! the small model that knows voices (26 MB) could not be fetched: run it again with internet', flush=True)
         else:
             prints, when = voice_prints(x, session)
-    got = {'m1': here(m1, np.nan).astype(np.float16), 'm2': there(m2, np.nan).astype(np.float16), 'l1': here(l1, 0), 'l2': there(l2, 0),
-           'loud': here(loudness(x), -90), 'mics': e, 'apart': np.array(apart), 'prints': prints.astype(np.float16), 'at': when,
+    s1, s2 = (float(np.average([s[2] for s in seen], weights=[max(1, len(s[0])) for s in seen])) for seen in (seen1, seen2))
+    got = {'m1': here([s[0] for s in seen1], np.nan).astype(np.float16), 'm2': there([s[0] for s in seen2], np.nan).astype(np.float16),
+           'l1': here([s[1] for s in seen1], 0), 'l2': there([s[1] for s in seen2], 0), 'loud': _long(loudness(x), n), 'mics': e, 'apart': np.array(apart), 'prints': prints.astype(np.float16), 'at': when,
            'faces': np.array([s1, s2], np.float32)}
     np.savez_compressed(str(f), **got)
     if prints.size or apart:                            # (without the model: looked at again the next time)
         save_json(d / 'talk.json', {'key': key, 'faces': [round(s1, 2), round(s2, 2)]})
     return got
+
+
+def _long(v, n):
+    out = np.full(n, -90, np.float32)
+    out[:min(n, len(v))] = v[:n]
+    return out
 
 
 def talking(got, words):
@@ -479,14 +504,15 @@ def listens_only(table):
 
 def cells(pdir, timeline, tog, base, fps):
     """The views of a podcast for `twoviews.lay`: [{'f0', 'f1', 'view', 'why', 'fixed'}] over the whole timeline."""
+    from . import alongside
     from .arrange import order_words
     total, names = int(timeline['frames']), timeline['together']['names']
     side = [{'f0': 0, 'f1': total, 'view': 'both', 'why': 'who talks could not be told: both, all the way'}]
     pj = load_json(Path(pdir) / 'project.json', {}) or {}
-    if not pj.get('sources') or not Path(pj['sources'][0]['path']).is_file() or not Path(tog['second']['path']).is_file():
+    if not pj.get('sources') or not all(Path(s['path']).is_file() for s in (*firsts(pj), *alongside.seconds_of(tog))):
         return [{**side[0], 'view': 'first', 'why': ''}]
     got = run(pdir, pj)
-    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    words = alongside.counted(pj, load_json(Path(pdir) / 'transcript' / 'words.json') or [])
     from .twoviews import answers, frames_of
     said = answers(pdir).get('talks')
     try:
@@ -505,7 +531,7 @@ def cells(pdir, timeline, tog, base, fps):
         return side
     print(f'   who talks: from {how}', flush=True)
     rows = turns(who, talk, words, listens_only(order_words(ROOT / 'data' / 'look_words.txt')))
-    laughs = [(a, b) for a, b in _laughs(pdir) if b - a >= LAUGH_S]
+    laughs = [(x['s'], x['e']) for x in alongside.counted(pj, [{'s': a, 'e': b} for a, b in _laughs(pdir)]) if x['e'] - x['s'] >= LAUGH_S]
     return views(rows, laughs, [(a / FPS, b / FPS) for a, b in runs(both) if b - a >= BOTH_S * FPS], (looks(got['l1']), looks(got['l2'])),
                  timeline, names, fps, base)
 
@@ -513,13 +539,28 @@ def cells(pdir, timeline, tog, base, fps):
 def faces_sheet(pdir, pj, moments, names):
     """alongside/who.jpg: both people, three pictures each, at moments where one of the two voices talks: whose mouth is it?"""
     import cv2
+    from .alongside import seconds_of, where, zeros
     from .screenlook import picture
-    tog, rows = pj['together'], []
-    for path, of in ((pj['sources'][0]['path'], lambda t: t), (tog['second']['path'], lambda t: (t - tog['shift']) * tog['speed'])):
+    tog, rows, mine = pj['together'], [], firsts(pj)
+    zero = zeros(mine)
+
+    def first(t):
+        k = max(i for i, z in enumerate(zero) if t >= z or not i)
+        return mine[k]['path'], t - zero[k]
+
+    def second(t):
+        if tog.get('map') is None:
+            return tog['second']['path'], (t - tog['shift']) * tog['speed']
+        at = where(tog, *first(t))
+        return (seconds_of(tog)[at[0]]['path'], at[1]) if at else None
+    moments = [m for m in moments if all(second(m + s) for s in (-0.25, 0.25))][:4]
+    if not moments:
+        return None
+    for of in (first, second):
         row = []
-        for m in moments[:4]:
+        for m in moments:
             for s in (-0.25, 0.0, 0.25):
-                img = picture(path, of(m + s))
+                img = picture(*of(m + s))
                 if img is None:
                     return None
                 h = 240
@@ -551,9 +592,10 @@ def views(rows, laughs, at_once, faces, timeline, names, fps, base):
     for k in range(len(rows) - QUICK[0] + 1):
         if rows[k + QUICK[0] - 1][0] - rows[k][0] <= QUICK[1]:
             quick.append((rows[k][0], rows[k + QUICK[0] - 1][1]))
+    from .twoviews import raw_in
     raw = np.zeros(total)
     for it in timeline['tracks']['V1']:
-        raw[it['rec_f']:it['rec_f'] + it['len_f']] = float(it['src_in']) + np.arange(it['len_f']) / fps
+        raw[it['rec_f']:it['rec_f'] + it['len_f']] = raw_in(timeline, it) + np.arange(it['len_f']) / fps
     starts = np.array([r[0] for r in rows] or [0.0])
     k = np.clip(np.searchsorted(starts, raw - AFTER_S, 'right') - 1, 0, None)
     what[:] = np.array([r[2] for r in rows] or [1])[k]

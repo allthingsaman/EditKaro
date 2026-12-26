@@ -46,7 +46,8 @@ FAR_DB = 6.0                      # each person's own microphone: the two differ
 BETTER_DB = 6.0                   # the second one's sound is used when its voice stands out this much more
 DUCK_DB = 12.0                    # two microphones: the one of who is quiet goes this much lower
 KINDS = ('tutorial', 'podcast')
-OTHER = 'o1'                      # the second recording in timeline.json "media"
+OTHER = 'o1'                      # the second recording in timeline.json "media" (EK-036: its files 'o1', 'o2' ...: `is_beside`)
+ALONE = 'second'                  # EK-036: a source's "side": a stretch of the second recording where the first one was off
 
 
 class NoMatch(Exception):
@@ -527,7 +528,7 @@ def together(pdir):
     """project.json's "together" (lined up), or None for every other project."""
     pj = pdir if isinstance(pdir, dict) else load_json(Path(pdir) / 'project.json', {}) or {}
     t = pj.get('together')
-    return t if isinstance(t, dict) and t.get('shift') is not None else None
+    return t if isinstance(t, dict) and (t.get('shift') is not None or t.get('map')) else None
 
 
 def join(pdir, second=None, same=None, sound=None, kind=None, names=None, quiet=False):
@@ -627,7 +628,7 @@ def resolve_tracks(timeline):
 
 
 def second_at(tog, t):
-    """The second recording's second at the first file's second t."""
+    """The second recording's second at the first file's second t (tog: project.json "together", or one stretch of its "map")."""
     return (float(t) - float(tog['shift'])) * float(tog['speed'])
 
 
@@ -635,35 +636,181 @@ def first_at(tog, t):
     return float(t) / float(tog['speed']) + float(tog['shift'])
 
 
+# EK-036: a recording may be several files. "map": the stretches where both run, each with its own shift and speed: {'first': a file of the
+# first side, 'second': a file of the second side (both counted from 0), 'from', 'to' (seconds in the first's own file), 'shift', 'speed'}.
+# It speaks of files, not of parts, so a passage moved elsewhere (`move`) keeps its place. One file each: no "map", one shift for all of it.
+
+def seconds_of(tog):
+    """Every file of the second recording."""
+    return tog.get('seconds') or [tog['second']]
+
+
+def firsts_of(tog):
+    """Every file of the first recording, in the order they were made; [] when it is one."""
+    return tog.get('firsts') or []
+
+
+def beside(k):
+    """The name of the second recording's file k in timeline.json "media"."""
+    return f'o{k + 1}'
+
+
+def is_beside(media):
+    return (media or {}).get('kind') == 'beside'
+
+
+def stretches(tog, path=None):
+    """The stretches where both run, of one file (path) of the first side or of all. A stretch of the second recording alone (its file is
+    on V1 there) runs beside itself, so what is blurred or closer on it is so there too."""
+    if tog.get('map') is None:
+        return [{'first': 0, 'second': 0, 'from': None, 'to': None, 'shift': float(tog['shift']), 'speed': float(tog['speed'])}]
+    rows = sorted(tog['map'], key=lambda s: (s['first'], s['from']))
+    if path is None:
+        return rows
+    k = file_no(firsts_of(tog), path)
+    if k is not None:
+        return [s for s in rows if s['first'] == k]
+    k = file_no(seconds_of(tog), path)
+    return [] if k is None else [{'first': None, 'second': k, 'from': 0.0, 'to': float(seconds_of(tog)[k]['duration']), 'shift': 0.0, 'speed': 1.0}]
+
+
+def file_no(files, path):
+    return next((k for k, s in enumerate(files) if path in (s['path'], s.get('copy_of'))), None)
+
+
+def where(tog, path, t):
+    """(file of the second recording, its second) at second t of a file of the first one; None where it wasn't running."""
+    for s in stretches(tog, path):
+        b = second_at(s, t)
+        if (s['from'] is None or s['from'] - 1e-6 <= t <= s['to'] + 1e-6) and 0 <= b <= float(seconds_of(tog)[s['second']]['duration']) + 1e-6:
+            return s['second'], b
+    return None
+
+
+def back(tog, k, b):
+    """(file of the first recording, its second) at second b of the second one's file k; None where the first one wasn't running."""
+    for s in stretches(tog):
+        t = first_at(s, b)
+        if s['second'] == k and (t >= 0 if s['from'] is None else s['from'] - 1e-6 <= t <= s['to'] + 1e-6):
+            return s['first'], t
+    return None
+
+
+def zeros(files, start=0.0):
+    """[second]: where each file starts when all of one side are counted through, one after another (on whole pairs of seconds: the
+    pictures of `screenlook` and `whotalks` stay in step). One file: 0, its own seconds."""
+    out, at = [], start
+    for s in files:
+        out.append(at)
+        at += 2.0 * int(np.ceil(float(s.get('file_duration') or s['duration']) / 2.0 - 1e-6))
+    return out
+
+
+def zero_of(tog, path):
+    """Where a file's second 0 is on the count that `views.json`, `whotalks` and `twoviews` use: all files of the first side through, then
+    those of the second one (for the stretches where only it runs). A pair of two files: its own seconds."""
+    firsts, seconds = firsts_of(tog), seconds_of(tog)
+    k = file_no(firsts, path)
+    if tog.get('map') is None:
+        return 0.0
+    if k is not None:
+        return zeros(firsts)[k]
+    k = file_no(seconds, path)
+    return 0.0 if k is None else zeros([*firsts, *seconds])[len(firsts) + k]
+
+
+def _on_count(pj):
+    """[(from, to in recording time, what to add)]: the parts of the project on that count; a stretch of the second one alone is not on it.
+    None: the count is the recording's own time (one file for each side, nothing moved)."""
+    tog, out = pj['together'], []
+    for s in pj['sources']:
+        if s.get('side') != ALONE:
+            out.append((float(s['offset']), float(s['offset']) + float(s['duration']), zero_of(tog, s['path']) + float(s.get('in') or 0.0) - float(s['offset'])))
+    return None if len(pj['sources']) == 1 and out and out[0][2] == 0 else out
+
+
+def counted(pj, rows):
+    """Words, laughs ... ({'s', 'e'} in recording time) on the count of the first recording's files (`zero_of`), in order."""
+    parts = _on_count(pj)
+    if parts is None:
+        return rows
+    out = [{**r, 's': r['s'] + d, 'e': r['e'] + d} for r in rows for a, b, d in parts if a <= (r['s'] + r['e']) / 2 < b]
+    return sorted(out, key=lambda r: r['s'])
+
+
+def sound_counted(pj, x, sr, n):
+    """The recording's sound (audio16k.wav) on that count: n samples."""
+    parts = _on_count(pj)
+    if parts is None:
+        return x
+    out = np.zeros(n, np.float32)
+    for a, b, d in parts:
+        i, j = int(round(a * sr)), int(round((a + d) * sr))
+        bit = x[i:int(round(b * sr))][:max(0, n - j)]
+        out[j:j + len(bit)] = bit
+    return out
+
+
 def twins(timeline, tog, cuts=()):
     """The second recording's clips: for every clip of V1 the same stretch of it, lined up anew; cut also at `cuts` (timeline
     frames), and where a clock that runs apart would be half a picture off within one long clip."""
     fps = rate(timeline['fps'])
-    total, out = float(tog['second']['duration']), []
+    files, out = seconds_of(tog), []
+    own_zero = zeros(files)
     for k, it in enumerate(timeline['tracks']['V1']):
         a, b = it['rec_f'], it['rec_f'] + it['len_f']
-        own = float(it['len_f'] / fps) * abs(float(tog['speed']) - 1) * float(fps) * 2      # half pictures it runs apart
-        n = int(own) + 1
-        edges = sorted({a, b} | {c for c in cuts if a < c < b} | {a + it['len_f'] * j // n for j in range(1, n)})
-        for x, y in zip(edges, edges[1:]):
-            s0 = second_at(tog, float(it['src_in']) + float(Fraction(x - a) / fps))
-            s1 = s0 + float(Fraction(y - x) / fps)
-            if s0 < 0:                                              # it had not started yet
-                x += int(np.ceil(-s0 * float(fps) - 1e-6))
-            if s1 > total:
-                y -= int(np.ceil((s1 - total) * float(fps) - 1e-6))
-            if y - x < 1:
-                continue
-            s0 = max(0.0, second_at(tog, float(it['src_in']) + float(Fraction(x - a) / fps)))
-            out.append({'media': OTHER, 'src_in': round(s0, 6), 'src_out': round(s0 + float(Fraction(y - x) / fps), 6), 'rec_f': x,
-                        'len_f': y - x, 'rec_in': round(float(Fraction(x) / fps), 6), 'of': k})
+        for row, lo, hi, tight in _runs_there(stretches(tog, (timeline['media'].get(it['media']) or {}).get('path')), it, fps):
+            total = float(files[row['second']]['duration'])
+            own = float((hi - lo) / fps) * abs(float(row['speed']) - 1) * float(fps) * 2      # half pictures it runs apart
+            n = int(own) + 1
+            edges = sorted({lo, hi} | {c for c in cuts if lo < c < hi} | {lo + (hi - lo) * j // n for j in range(1, n)})
+            for x, y in zip(edges, edges[1:]):
+                s0 = second_at(row, float(it['src_in']) + float(Fraction(x - a) / fps))
+                s1 = s0 + float(Fraction(y - x) / fps)
+                if tight:                                       # (it goes straight on in the next file: at most half a picture off there)
+                    s0 = min(max(0.0, s0), max(0.0, total - float(Fraction(y - x) / fps)))
+                    s1 = s0 + float(Fraction(y - x) / fps)
+                x0 = x
+                if s0 < 0:                                              # it had not started yet
+                    x += int(np.ceil(-s0 * float(fps) - 1e-6))
+                if s1 > total:
+                    y -= int(np.ceil((s1 - total) * float(fps) - 1e-6))
+                if y - x < 1:
+                    continue
+                s0 = s0 if x == x0 else max(0.0, second_at(row, float(it['src_in']) + float(Fraction(x - a) / fps)))
+                s0 = max(0.0, s0)
+                out.append({'media': beside(row['second']), 'src_in': round(s0, 6), 'src_out': round(s0 + float(Fraction(y - x) / fps), 6),
+                            'rec_f': x, 'len_f': y - x, 'rec_in': round(float(Fraction(x) / fps), 6), 'of': k})
+                if own_zero[row['second']]:
+                    out[-1]['zero'] = own_zero[row['second']]
     return out
 
 
-def media_of(tog):
-    s = tog['second']
+def _runs_there(rows, it, fps):
+    """[(stretch, first frame, last + 1, goes straight on)]: where the second recording runs under one clip of V1. Two of its files with less
+    than a picture between them meet on one frame, so nothing flashes there."""
+    a, b, out = it['rec_f'], it['rec_f'] + it['len_f'], []
+    if rows and rows[0]['from'] is None:
+        return [(rows[0], a, b, False)]
+    at = [((float(s['from']) - float(it['src_in'])) * float(fps), (float(s['to']) - float(it['src_in'])) * float(fps)) for s in rows]
+    for k, (s, (x, y)) in enumerate(zip(rows, at)):
+        lo, hi = a + int(np.ceil(x - 1e-3)), a + int(np.floor(y + 1e-3))
+        before, after = k and x - at[k - 1][1] <= 1.0, k + 1 < len(at) and at[k + 1][0] - y <= 1.0
+        if before:
+            lo = a + int(round((x + at[k - 1][1]) / 2))
+        if after:
+            hi = a + int(round((y + at[k + 1][0]) / 2))
+        lo, hi = max(a, lo), min(b, hi)
+        if hi > lo:
+            out.append((s, lo, hi, bool(before or after)))
+    return out
+
+
+def media_of(tog, k=0):
+    s = seconds_of(tog)[k]
+    zero = zeros(seconds_of(tog))[k]
     return {'path': s['path'], 'kind': 'beside', 'fps': s['fps'], 'duration': s['duration'], 'width': s['width'], 'height': s['height'],
-            'edit_copy': None, 'audio_tracks': s.get('audio_tracks', 0)}
+            'edit_copy': None, 'audio_tracks': s.get('audio_tracks', 0), **({'zero': zero} if zero else {})}
 
 
 def lay(pdir, project, timeline, quiet=True):
@@ -674,15 +821,28 @@ def lay(pdir, project, timeline, quiet=True):
     timeline.pop('together', None)
     if not tog:
         return timeline
-    src = project['sources'][0]
+    for mid in [k for k, m in timeline['media'].items() if is_beside(m)]:
+        timeline['media'].pop(mid)
+    sources = project['sources']
     for m in timeline['media'].values():
-        if m.get('kind') == 'raw' and src.get('sound'):
+        if m.get('kind') != 'raw':
+            continue
+        k = int(m.get('part') or 0)
+        src = sources[k if k < len(sources) else 0]
+        if src.get('sound'):
             m['sound'] = src['sound']                               # (whose sound the video plays: voice.sound_of)
-    timeline['media'][OTHER] = media_of(tog)
+        if src.get('side'):
+            m['side'] = src['side']                                 # (EK-036: the second recording itself, the first one was off)
+        zero = zero_of(tog, m['path'])
+        if zero:
+            m['zero'] = zero
+    for k in range(len(seconds_of(tog))):
+        timeline['media'][beside(k)] = media_of(tog, k)
     timeline['together'] = {'kind': tog['kind'], 'names': names_of(tog), 'views': []}
     timeline['tracks']['O1'] = [{**it, 'enabled': False} for it in twins(timeline, tog)]
-    if tog['second'].get('audio_tracks'):
-        timeline['tracks']['OA'] = [{**it, 'enabled': False} for it in twins(timeline, tog)]
+    heard = [dict(it) for it in timeline['tracks']['O1'] if timeline['media'][it['media']]['audio_tracks']]
+    if heard:
+        timeline['tracks']['OA'] = heard
     from .twoviews import lay as views
     return views(pdir, project, timeline, quiet)
 
@@ -776,7 +936,7 @@ def go_on(pdir, a, listen):
     tog = together(pdir)
     if tog and tog['kind'] == 'tutorial':
         from . import screenlook
-        screenlook.run(pdir, tog['second'])
+        screenlook.run(pdir, seconds_of(tog))
     elif tog:
         from . import whotalks
         whotalks.run(pdir, load_json(pdir / 'project.json'))
