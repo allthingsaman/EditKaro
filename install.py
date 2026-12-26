@@ -3,6 +3,7 @@
 
     python install.py            # everything. An NVIDIA graphics card is found automatically: then the
                                  # GPU libraries (~1.5-2.5 GB) and the speech models (~1.7 GB) are set up too
+                                 # (AMD, Intel: nothing extra to install; it says what this computer will use)
     python install.py --cpu      # skip the NVIDIA GPU part
     python install.py --gpu      # the same as the default, but explain clearly when no GPU can be used
     python install.py --models   # also download the speech models ahead of time (without a GPU)
@@ -358,28 +359,47 @@ def hf_env():
     return env
 
 
+def what_it_uses(chips, asked=False, slow=''):
+    """EK-038: what a computer whose NVIDIA card (if any) doesn't answer will use, as lines. chips: [(maker, name)]. No NVIDIA card
+    is nothing to worry about: AMD's and Intel's chips need nothing extra, and nothing is downloaded for one that isn't here."""
+    nvidia = [name for make, name in chips if make == 'nvidia']
+    other = next(((make, name) for want in ('amd', 'intel') for make, name in chips if make == want), None)
+    out = []
+    if nvidia:
+        out.append(f'[!] {nvidia[0]} is in this computer, but its driver does not answer. {slow}\n'
+                   '    Install or update its driver (see docs/installation.md), check that  nvidia-smi  shows it, then run  python install.py  again.')
+    elif asked:
+        out.append('[!] --gpu is for NVIDIA graphics cards: none was found here. If there is one, install its driver (docs/installation.md).')
+    if other:
+        out.append(f'[ok] graphics: {other[1]}. Nothing extra to install: each step tries itself on it once and stays there only when it is '
+                   'faster with the same result; the processor does the rest, your words too  (python run.py gpu  shows which)')
+    elif not nvidia:
+        out.append('[ok] no graphics card EditKaro can use: the processor does everything. That works, it takes longer (your words the most).')
+    return out
+
+
 def setup_gpu(asked=False):
     """NVIDIA libraries for GPU transcription, installed into .venv, then a quick GPU self-test.
     Runs on every install: it does nothing without an NVIDIA card (asked=True: --gpu was given).
     Optional: if anything here fails, transcription simply runs on the CPU.
     Returns True when an NVIDIA GPU was found and its libraries are installed."""
-    slow = 'Videos will be transcribed on the CPU: that works, but it is slow (not recommended).'
+    slow = 'Videos will be transcribed on the CPU: that works, it takes longer.'
     if sys.platform == 'darwin':
         if asked:
             print('[!] --gpu is for NVIDIA graphics cards (Windows / Linux). Macs transcribe on the CPU.')
         return False
     env = hf_env()
     q = subprocess.run([str(PY), '-c', 'from editkaro import gpu; print(gpu.cuda_device_count()); '
-                        'print(" ".join(gpu.pip_packages()))'], cwd=ROOT, capture_output=True, text=True, env=env,
+                        'print(" ".join(gpu.pip_packages())); from editkaro import chips; '
+                        'print(*[c["make"] + "|" + c["name"] for c in chips.cards()], sep="\\n")'], cwd=ROOT, capture_output=True, text=True, env=env,
                        encoding='utf-8', errors='replace')
     lines = q.stdout.split('\n')
     if q.returncode != 0 or not lines[0].strip().isdigit():
         print('[!] could not check for an NVIDIA GPU (is the Python install above ok?)')
         return False
     if int(lines[0]) == 0:
-        print(f'[!] no NVIDIA graphics card found (or its driver is not installed). {slow}\n'
-              '    Have an NVIDIA card? Install or update its driver (see docs/installation.md), check that  '
-              'nvidia-smi  shows it, then run  python install.py  again.')
+        for line in what_it_uses([x.strip().split('|', 1) for x in lines[2:] if '|' in x], asked, slow):
+            print(line)
         return False
     print(f'[ok] NVIDIA GPU found ({lines[0].strip()}): setting up GPU transcription')
     print('-> installing NVIDIA GPU libraries for transcription (about 1.5-2.5 GB, first time only) ...')
