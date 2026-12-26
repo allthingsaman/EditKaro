@@ -74,10 +74,16 @@ fight or a fail stays even when you say nothing, and only loading, open menus, b
 three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
 at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
-**The whole stream, and you don't know which piece (EK-030)?** "edit this stream, 10 minutes: https://...". EditKaro fetches all of it, reads it from
+**The whole stream, and you don't know which piece (EK-030)?** "edit this stream: https://...". EditKaro fetches all of it, reads it from
 start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
 good and how long it plays. Tick what you want ("without scene 4", "take 9 too"). Nothing is cut before your yes. Then it goes on as with every
-gaming video, only cut tighter.
+gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
+
+**The fun in a gaming video (EK-040).** Where a moment asks for it, a gaming video gets what gaming channels use: a meme that says again what you just said,
+a written joke (what you think, never what you say), your words popping up one by one, an emoji, the picture frozen in grey, a cut to black, a funny sound. Never
+while you or the game's story talks, and never more than edited gaming videos have. For a meme, a freeze and a black cut the video waits a second or
+two. Each has its row on the storyboard, with a button that takes it out; in Resolve each is one clip. "No memes in this one" switches all of it off.
+Have memes you love? Put them in a folder, one folder inside per feeling (`fail`, `shock`, `win` ...), and tell Claude where it is: yours come first.
 
 **Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong
 together: `<camera>`, `<screen>`". EditKaro lines them up by their sound and cuts both at the same moments. In a tutorial your screen is seen while
@@ -265,6 +271,8 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
+| "no memes in this one" · "only sounds and jokes, no meme clips" · "take U3 out" · "a meme at 4:12" | the fun of a gaming video |
+| "my memes are in (folder)" · "never use this meme again" | your own memes come first; one taken off the shelf for good |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "leave E2 visible" | two recordings: another view there; something on your screen stays readable |

@@ -2068,6 +2068,24 @@ taken: "never lose what he said" comes before speed.
 **The moving picture.** DaVinci Resolve's scripts still can't set a moving zoom on the Edit page (its manual, version 21.2.1), so the moved stretch is drawn into a
 clip of its own: about 1.5 s of work for a second of it. In the recording's own colours (YUV): through RGB the shade can change by a step where the clip begins.
 
+## What makes a gaming video funny (2026-12-26, EK-040)
+**Written guides sell "meme packs" and say nothing about when to use one,** so the channels themselves were the source: eight popular Hindi gaming
+videos (0.9 to 13 million views), watched second by second by helpers, with every added thing written down. YouTube also shows which seconds viewers
+replay most. The numbers and the rules are in [knowledge/gaming.md](knowledge/gaming.md), "The fun". Three things surprised:
+- Two of the eight add nothing, and one of them is the most watched. The rule "is this second funny already?" comes from there.
+- The most replayed seconds are often **silences**: all sound gone after a fail, the face large.
+- A meme works when it **says again what the player just said**, not when it is only a funny picture.
+
+**The video waits for a meme.** A meme with its own words would cover his. The studied videos stop the game for it, and so does EditKaro: a "stop" is put in
+where the finished video and the Resolve files are built, as the TV beep after the opening is. The edit's own times never change, so captions, B-roll and
+his changes stay where they are.
+
+**Drawn with what is there.** A joke, a popping word or an emoji is drawn with Pillow and OpenCV, which EditKaro has anyway. The browser engine that makes the moving
+graphics is not needed for them, so the fun also works when Node.js is not installed.
+
+**The shelf is a file with links, not a download pack.** Each meme is fetched from where it was found, looked at and listened to once, and its source is
+written down. Left out on purpose: religion, caste, politics, tragedies, anything sexual, anybody under 18, clips with another channel's sign on them.
+
 ## Two recordings of the same moment (2026-12-26, EK-029)
 
 **Lining up by sound.** The usual tools find one shift for a whole file. That is not enough: two recorders run at slightly different

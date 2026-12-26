@@ -925,6 +925,15 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
   test.
 
+## The fun in a gaming video (EK-040)
+- [x] ✅ **The rules,** on made-up videos: never over your words, 4 seconds between two, the same one once, the length and place of every freeze, meme and black
+  cut, and the captions, the chapters and the Resolve file still on time after a stop.
+- [ ] 👀 **Is it funny?** Every meme, joke, freeze and sound has a row on the storyboard (U1, U2 ...). Which one would you never use? Say "never use this meme again".
+- [ ] 👀 **Too much, or too little?** The most it may use is a little more than edited gaming videos do, because you want them as funny as they can be.
+- [ ] 🧪 **In Resolve:** a meme that fills the picture, a freeze and a black cut are clips on V1, between two pieces of the game: delete one with
+  Shift+Delete, and the gap closes. Jokes, words and emojis are clips on V6.
+- [ ] 👀 **YouTube's claims:** many memes are short pieces of films. `polish/fun-credits.md` says where each one is from.
+
 ## Two recordings at once (EK-029)
 - [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53
   seconds) and a podcast of 5:20 (a free talk cut into two cameras, one started 6.3 seconds later and ran 0.02 % fast; the video is 4:51). Both are
