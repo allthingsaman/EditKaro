@@ -461,8 +461,8 @@ def second_listen(pdir, words, found, device=None, anyway=False, hear=None):
         some = stretches(words, todo)
         print(f"-> listening again to {len(todo)} doubtful place(s), {own_clock(sum(b - a for a, b, _ in some))} of sound, with a second model "
               f"({'the graphics card' if device == 'cuda' else 'the processor: one to five minutes a place'}) ...", flush=True)
-        audio = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')[0]
         try:
+            audio = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')[0]
             got = (hear or listen)(audio, [(a, b) for a, b, _ in some], device)
         except Exception as e:                           # (a full card, no internet for the model): the list is made without it
             print(f'   ! the second listen did not work ({type(e).__name__}: {str(e)[:120]}): the list is made without it')

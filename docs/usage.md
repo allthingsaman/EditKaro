@@ -737,9 +737,9 @@ python run.py unclear --names                            # the names kept; --for
 In a game stream, with a loud game or bad sound, some words are written down wrong. After the cut EditKaro looks for them:
 1. **Which words?** The speech model says how sure it is of each word. That alone is a weak sign, so small words ("hai", "to") don't count, and
    a **clear recording gives no list at all**.
-2. **A second listen.** A second, smaller speech model (already on your computer) hears those places again. Both hear the same: nothing is
-   asked. It runs on an NVIDIA card; without one (or for an English video) the list is made without it (`--listen` does it on the processor, one to
-   five minutes a place).
+2. **A second listen.** A second, smaller speech model (the quick one a whole stream is heard with) hears those places again. Both hear the same:
+   nothing is asked. It needs an NVIDIA card and that model on this computer; without them, or for an English video, the list is made without it
+   (`--listen` does it all the same: 0.8 GB once, and on the processor one to five minutes a place).
 3. **What the video knows.** A name it is about, heard so by both, is written right by itself, and you are told. A line the game writes on the screen
    itself is not asked.
 4. **The list,** 8 rows at most, the words most people read first: the title and the opening, then names and words on screen, then the captions. The same
