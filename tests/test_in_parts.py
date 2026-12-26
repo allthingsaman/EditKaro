@@ -284,7 +284,7 @@ class ManyToMany(unittest.TestCase):
         self.assertLess(abs(al.second_at(near['map'][0], 40.0) - 35.0), 0.005)
 
 
-@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+@unittest.skipUnless(FFMPEG and FULL, 'needs ffmpeg, and python run.py test --full')
 class FromFilesToTheEdit(Folder):
     """The camera in two files (3 pictures lost between them), the screen in three (stopped from 42 to 47 s): from `pair` to the finished video,
     read back picture by picture."""
@@ -321,8 +321,7 @@ class FromFilesToTheEdit(Folder):
         found = json.loads((self.out / 'ram' / 'alongside' / 'private.json').read_text(encoding='utf-8'))['items']
         self.assertEqual([it['id'] for it in found], ['E1'])                                      # (one list: the same address in every file)
         self.assertEqual(len(found[0]['spots']), 3)
-        if FULL:
-            self.saved(tl)
+        self.saved(tl)
         # a line that lies over the edge of the two camera files plays right after the first one: both sides go with it
         from editkaro import move
         pdir = self.out / 'ram'
@@ -392,14 +391,16 @@ class OnlyTheScreen(unittest.TestCase):
         cls.y = heard_by_other(cls.x, 0.0)
         cls.files = [ts.video(cls.tmp / f'camera-{k}.mov', bit(cls.x, *c), k) for k, c in enumerate(cls.CAMS, 1)]
         cls.screen = ts.video(cls.tmp / 'screen-1.mov', bit(cls.y, *cls.SCREEN), 9, 25)
+        cls.once = ts.Once()
 
     def setUp(self):
         self.out = Path(tempfile.mkdtemp(prefix='out-', dir=self.tmp))
 
     def go(self, *more, talks=True, box=((50.0, 52.0, [0.1, 0.1, 0.4, 0.2]),)):
         private = [{'id': 'E1', 'kind': 'email', 'text': 'ra...@ayodhya.in', 'spots': [list(b) for b in box]}] if box else []
-        return ts.pair(self.out, *(more or [*self.files, '--with', self.screen, '--name', 'ram', '--kind', 'tutorial', '--no-transcribe']),
-                       talks=talks, private=private)
+        with mock.patch('editkaro.lineup.pair_of', self.once):                                       # (the same files are looked for once)
+            return ts.pair(self.out, *(more or [*self.files, '--with', self.screen, '--name', 'ram', '--kind', 'tutorial', '--no-transcribe']),
+                           talks=talks, private=private)
 
     def project(self):
         return json.loads((self.out / 'ram' / 'project.json').read_text(encoding='utf-8'))
@@ -511,9 +512,8 @@ class OnlyTheScreen(unittest.TestCase):
             k = int(round(float(al.probe(path)['duration']) * wt.FPS))
             return np.full((k, wt.GRID ** 2 + 1), n, np.float32), np.full((k, 2), n, np.float32), 1.0
         with mock.patch('editkaro.whotalks.faces_moving', side_effect=faces), mock.patch('editkaro.whotalks.open_model', return_value=None), \
-                mock.patch('editkaro.twoviews.face_of', return_value=None):
-            code, said = ts.pair(self.out, *self.files, '--with', self.screen, '--name', 'ram', '--kind', 'podcast', '--names', 'Ram, Laxman',
-                                 '--no-transcribe')
+                mock.patch('editkaro.twoviews.face_of', return_value=None), contextlib.redirect_stdout(io.StringIO()):
+            code, said = self.go(*self.files, '--with', self.screen, '--name', 'ram', '--kind', 'podcast', '--names', 'Ram, Laxman', '--no-transcribe', box=())
             self.assertEqual(code, 0, said)
             self.assertIn("Ram's camera was off there and somebody talks: it is in the video, only Laxman is seen", said)
             got = wt.run(self.out / 'ram', self.project(), quiet=True)
@@ -622,7 +622,7 @@ class APause(unittest.TestCase):
         self.assertIn('check it', lu.pair_of(self.a, b, 30, [(56.0, 56.0)]).get('why', ''))
 
 
-@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+@unittest.skipUnless(FFMPEG and FULL, 'needs ffmpeg, and python run.py test --full')
 class APauseInOneFile(unittest.TestCase):
     """One file for each side, one of them paused from 44 to 58 s: from `pair` to the edit."""
     GONE = [(44.0, 58.0)]
@@ -698,8 +698,7 @@ class APauseInOneFile(unittest.TestCase):
         self.assertRegex(tv.running(tl), r'both, [\d:.]+-[\d:.]+ only your camera \(the screen was not recorded\), [\d:.]+-[\d:.]+ both')
         for a, b in holes:                                                        # (the camera's picture there: what the screen never saw)
             self.assertTrue(all(tv.view_at(tl, f)['view'] == 'first' for f in (a, b - 1)))
-        if FULL:
-            self.read_back(tl)
+        self.read_back(tl)
         # the same files again: nothing is looked for a second time; another sound: the screen's own, and yours where it was paused
         with mock.patch('editkaro.lineup.pair_of', side_effect=AssertionError('looked again')):
             code, again = self.go('camera', 'paused screen', '--name', 'ram', '--kind', 'tutorial', '--no-transcribe')
@@ -733,8 +732,7 @@ class APauseInOneFile(unittest.TestCase):
         self.in_time(tl)
         self.assertTrue(all(tv.view_at(tl, f)['view'] == 'second' for a, b in tv.without_camera(tl) for f in (a, b - 1)))
         self.assertRegex(tv.running(tl), r'^0:00\.0-[\d:.]+ both, [\d:.]+-[\d:.]+ only your screen \(your camera was off\), [\d:.]+-[\d:.]+ both$')
-        if FULL:
-            self.read_back(tl)
+        self.read_back(tl)
 
     def test_his_words_before_the_screen_started(self):
         """One file each and no pause, as before EK-036. With the screen's sound his first words would be gone: said, with the way out."""
