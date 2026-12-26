@@ -726,26 +726,25 @@ you talk about has no picture planned (`NOTE Sita (said at 3:12, 5:40): no pictu
 
 ### unclear: the words that were hard to hear (EK-033)
 ```
-python run.py unclear <project>                          # find them: a second listen, then a list of at most 8
+python run.py unclear <project>                          # find them (seconds) and make a list of at most 8
 python run.py unclear <project> --open                   # the page: play a line, pick a guess or write the word
 python run.py unclear <project> --fix "W1=Jatayu" "W3=not me" "W4=leave"      # the same answers in the chat
 python run.py unclear <project> --fine W3,W5             # Claude read them: right as they are, off the list
+python run.py unclear <project> --guess "W1=kam hai / kam thi"   # what Claude thinks it may be, from the sentence: two buttons on the page
 python run.py unclear <project> --undo                   # what was put right by itself goes back
 python run.py unclear <project> --game "Lanka 2"         # what the video is about (--series): corrected names are kept for the next one
 python run.py unclear --names                            # the names kept; --forget "Jatayu" takes one out
+python run.py unclear <project> --listen                 # before the list: a second speech model hears those places too, and its words become guesses
 ```
 In a game stream, with a loud game or bad sound, some words are written down wrong. After the cut EditKaro looks for them:
 1. **Which words?** The speech model says how sure it is of each word. That alone is a weak sign, so small words ("hai", "to") don't count, and
    a **clear recording gives no list at all**.
-2. **A second listen.** A second, smaller speech model (the quick one a whole stream is heard with) hears those places again. Both hear the same:
-   nothing is asked. It needs an NVIDIA card and that model on this computer; without them, or for an English video, the list is made without it
-   (`--listen` does it all the same: 0.8 GB once, and on the processor one to five minutes a place).
-3. **What the video knows.** A name it is about, heard so by both, is written right by itself, and you are told. A line the game writes on the screen
-   itself is not asked.
-4. **The list,** 8 rows at most, the words most people read first: the title and the opening, then names and words on screen, then the captions. The same
-   word is asked once for all its places.
+2. **What the video knows.** A name it is about, only spelled another way, is written right by itself, and you are told. A line the game writes on the
+   screen itself is not asked.
+3. **The list,** 8 rows at most, the words most people read first: the title and the opening, then names and words on screen, then the captions. The same
+   word is asked once for all its unclear places.
 
-**The page:** press Play (Space), hear the line, click one of two guesses or write the word, Enter for the next row. "Leave it": right as it is. "Not
+**The page:** press Play (Space), hear the line, click one of the guesses (up to two) or write the word, Enter for the next row. "Leave it": right as it is. "Not
 me": the game or somebody else talks there, so that line gets no caption (it stays in the transcript). Then Send, once.
 
 **Your word goes everywhere:** the captions, the transcript, the words on screen, the joke texts, the plans that point at that word, the title and the
@@ -753,6 +752,10 @@ YouTube texts. It stays when the edit is made again, also when the words are wri
 
 **Nothing waits for you.** The edit goes on while the page is open. No answer: every word stays as it was heard. You are asked once a video, never
 twice about the same word. A place with a "no" in it ("nahin", "don't") is never changed by itself.
+
+**A second model (`--listen`)** is not used by itself: on a real stream it heard the same at only 5 of 31 places, and nothing at all at 17
+([research.md](research.md), "Unclear words"). Asked for, it should need about a minute on an NVIDIA card (not measured yet) and one to five minutes a place
+without one; its model is 0.8 GB, once.
 
 **The next video of the same game or series:** a name you corrected is written right by itself, right after the retakes are found, and you are told in one
 line: `Put right as you told me last time (Lanka 2): Chatayo -> Jatayu (2 places)`. Only names, only in that game or series, never an ordinary word

@@ -257,6 +257,20 @@ class TheList(Base):
         self.assertEqual([r['n'] for r in after['rows']], [1, 2])
         self.assertNotIn(first, self.heard(after))
 
+    def test_claudes_guesses_are_buttons_never_answers(self):
+        p = self.video()
+        before = self.text(p)
+        doc, _ = self.find(p)
+        doc = unclear.guess(p, {1: ['Jatayu', ' Jataayu ', 'Jatin'], 2: [doc['rows'][1]['heard']]})       # (what was heard is no guess)
+        self.assertEqual([r['guesses'] for r in doc['rows'][:2]], [['Jatayu', 'Jataayu'], []])
+        self.assertEqual(self.text(p), before)
+        self.assertEqual(unclear.load(p)['rows'][0]['guesses'], ['Jatayu', 'Jataayu'])
+        with self.assertRaises(SystemExit):
+            unclear.guess(p, {55: ['x']})
+        self.take(p, {}, everything=True)
+        with self.assertRaises(SystemExit):
+            unclear.guess(p, {1: ['Jatayu']})
+
     def test_a_quick_transcript_is_refused(self):
         p = self.video()
         put(p / 'transcript' / 'heard.json', {'quick': True})

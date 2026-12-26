@@ -112,9 +112,9 @@ once have crashed it before). For a 40-minute video, roughly: writing down your 
 card, finding the retakes and deciding a few minutes. **While it runs, keep other heavy apps closed** (many Chrome
 tabs, a game, another video app); a crash in the middle costs more time than waiting.
 
-**Words that were hard to hear (EK-033).** A loud game or a bad microphone, and some words are written down wrong. EditKaro listens to those places
-a second time and then asks you about the few that are left, **8 at most, once**: a page opens, you press **Play**, hear the line, click the right word or
-write it, and press **Send**. It is then right in the captions, the words on screen and the YouTube texts. "Not me" means the game is talking there: no
+**Words that were hard to hear (EK-033).** A loud game or a bad microphone, and some words are written down wrong. EditKaro finds the ones
+that matter most and asks you, **8 at most, once**: a page opens, you press **Play**, hear the line, write the right word (or click it, when EditKaro has a
+guess), and press **Send**. It is then right in the captions, the words on screen and the YouTube texts. "Not me" means the game is talking there: no
 caption. **The edit doesn't wait for you:** what you don't answer stays as it was heard. A clear recording has no such page. A name you corrected
 (a character of a game) is right by itself in your next video of that game, and you are told in one line. Say the game's name once: "this is a Lanka
 2 video".

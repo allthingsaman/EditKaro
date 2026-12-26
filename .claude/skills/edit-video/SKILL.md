@@ -197,13 +197,13 @@ setup chatter) add `"said_once_ok": "<why>"` to that decision.
 
 ## 3a. The words that were hard to hear (EK-033; after `cut`)
 `python3 run.py unclear <project>` (settings `"ask_unclear_words"`: 8; `0`, or "no questions about words" in his message = skip it and put
-`"ask_unclear_words": 0` into project.json). A clear recording: it says so in one line, nothing to do. Else it hears the doubtful places a second time (about a
-minute on the card, a heavy job) and prints a list:
+`"ask_unclear_words": 0` into project.json). A clear recording: it says so in one line, nothing to do. Else it prints a list, in seconds:
 1. `Put right by itself` / `Put right as you told me last time`: tell him that line with your next message.
 2. `THE GAME WRITES IT`: its own subtitle beside what was heard. Plainly the same line: `fixword <project> "<heard>" "<written>" --at <second>`.
    His own words never.
 3. `ASK HIM`: read each row in its sentence. Plainly right as it is: `--fine W3,W5` (the next one moves up). **Never answer a row yourself**, and
-   never change one with a "no" in it ("nahin", "mat", "don't").
+   never change one with a "no" in it ("nahin", "mat", "don't"). For a row where the sentence and the sound suggest a word, give him one or two
+   buttons: `--guess "W1=kam hai / kam thi" "W4=..."`. Only what sounds like it and makes sense there; else no guess.
 4. Rows left: `python3 run.py unclear <project> --open` **in the background**, with one line to him: "8 words were hard to hear: press Play and
    correct them, about a minute. No answer = they stay as they were heard." **Go on with the edit at once; never wait for it.** Names you are
    unsure of go into the same message.

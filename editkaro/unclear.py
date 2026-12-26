@@ -4,6 +4,7 @@
     python run.py unclear <project> --open             the page: a play button, two guesses and a box a row (run it in the background)
     python run.py unclear <project> --fix "W1=Jatayu" "W3=not me" "W4=leave"      his answers when he gives them in the chat
     python run.py unclear <project> --fine W3,W5       Claude read them in their sentence: right as they are, off the list
+    python run.py unclear <project> --guess "W1=kam hai / kam thi"     two words Claude thinks it may be: buttons on the page, never an answer
     python run.py unclear <project> --undo             what was put right by itself goes back
     python run.py unclear <project> --game "Lanka 2"   what the video is about ("--series"): names you corrected are kept for the next one
     python run.py unclear --names                      the names kept from your corrections (heardnames.py); --forget "Jatayu"
@@ -538,6 +539,22 @@ def fine(pdir, ids):
     return choose(pdir, doc)
 
 
+def guess(pdir, some):
+    """{row number: ['kam hai', 'kam thi']}: what Claude thinks it may be, from the sentence: two buttons on the page. He decides by ear."""
+    doc = load(pdir)
+    if doc.get('asked'):
+        die('he has the list already')
+    at = {r['n']: r['places'][0]['a'] for r in doc.get('rows') or []}
+    wrong = [n for n in some if n not in at]
+    if wrong:
+        die(f'no row W{wrong[0]} on the list')
+    for n, words in some.items():
+        for r in doc['all']:
+            if r['places'][0]['a'] == at[n]:
+                r['guesses'] = [g for g in dict.fromkeys(' '.join(w.split())[:40] for w in words) if g and norm_token(g) != norm_token(r['heard'])][:2]
+    return choose(pdir, doc)
+
+
 def locate(words, place):
     """(first word, how many) of a place now, or None when its words are others by now."""
     want = [norm_token(t) for t in place['text'].split()]
@@ -868,6 +885,7 @@ def main():
     ap.add_argument('--no-browser', action='store_true', help='with --open: print the link only')
     ap.add_argument('--fix', nargs='+', metavar='W1=WORDS', help='his answers from the chat: "W1=Jatayu" "W3=not me" "W4=leave"')
     ap.add_argument('--fine', metavar='W3,W5', help='right as they are, read in their sentence: off the list')
+    ap.add_argument('--guess', nargs='+', metavar='W1=WORDS', help='what Claude thinks it may be, two at most: "W1=kam hai / kam thi" (buttons on the page)')
     ap.add_argument('--undo', action='store_true', help='what was put right by itself goes back')
     ap.add_argument('--game', help='the game this video is about: its names are kept for the next one')
     ap.add_argument('--series', help='... or the series')
@@ -904,6 +922,9 @@ def main():
         return
     if a.fine:
         doc = fine(pdir, {int(x) for x in re.findall(r'\d+', a.fine)})
+    if a.guess:
+        doc = guess(pdir, {n: v[5:].split('/') for n, v in map(answers_of, a.guess) if v.startswith('word:')})
+    if a.fine or a.guess:
         print('\n'.join(listing(pdir, doc)))
         return
     if a.open:
@@ -918,7 +939,7 @@ def main():
     if not doc.get('asked') and (doc.get('rows') or doc.get('game')):
         print('\n'.join(listing(pdir, doc)))
     if doc.get('rows') and not doc.get('asked'):
-        print(f'next: python run.py unclear {pdir.name} --open   (in the background; the edit goes on, no answer = everything stays as heard)')
+        print(f'next: read them; --fine what is right, --guess what it may be, then  python run.py unclear {pdir.name} --open   (in the background; the edit goes on, no answer = everything stays as heard)')
 
 
 if __name__ == '__main__':
