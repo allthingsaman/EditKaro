@@ -83,6 +83,19 @@
   - **See it first:** a stretch of one of your videos twice, side by side, as now and with the card (`style gaming --compare`), also before your yes.
   - The movie-review card and its edits stay exactly as they were. No name and no link is in the card, those stay on your computer.
   - The way back: "without the card" for one video, `style gaming --override <line> --off` for one line, settings `"style_by_kind": false` for all.
+- **Every make of graphics card** (EK-038). EditKaro asked only NVIDIA cards. Now it knows AMD's and Intel's chips too, also the small one inside a processor.
+  - **With an NVIDIA card nothing changes.** Every instruction was photographed before the first change, and a test compares them letter by letter.
+  - **A card has to earn it.** On another make each step tries itself once on your computer: at least 1.3 times as fast, the same answers, as good a picture, a
+    file not much bigger. Else the processor does it, as before. A driver that crashes ends the trial, not your edit; a chip that stops in the middle: the processor goes on.
+  - **Measured on the small AMD chip in a laptop processor** (the computer was busy): a 4K video written 3 to 4 times as fast, a blurred copy 3 times, the
+    outline for the blur 3 times, the pictures of a B-roll search and the words on them twice, whose voice it is 5 times. Not faster, so left on the processor: 1080p
+    video, the shape of your hands, the voice cleaner.
+  - **Your words stay with the processor there.** The one way that runs on such a chip was slower and lost two words of three (docs/research.md).
+  - `python run.py gpu` names every chip in the computer and which one is used; `"card"` in settings.json chooses (`auto`, `nvidia`, `amd`, `intel`, `off`);
+    `"encoder": "card"` takes the card's encoder in any case; `gpu --report` prints everything as one text to send, without names or folders.
+  - **An honest table** in docs/requirements.md: what was tried and on what, what should work, what doesn't. Intel and Linux are written by the makers' pages and
+    tested with made-up answers only.
+  - `install.py`: no NVIDIA card is no warning any more; it says what this computer will use.
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 

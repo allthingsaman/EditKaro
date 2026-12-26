@@ -128,6 +128,10 @@ EK-037 (26 Dec 2026, on `develop`): gaming has a style card of its own (`style g
 table: now / these videos / what would change); only lines he says yes to (`--confirm 1,3,4`) and only videos begun after it follow it (`stylekinds.in_use`, asked by `gameviews`, `facemoves`,
 `fun` through `look_of`); too few examples = "too few to tell"; his words, rules, preferences and settings are stronger; `--compare <project>` shows a stretch twice; `"style_by_kind": false`.
 Podcasts left out (he makes none): their place is `KINDS` in `stylekinds.py`.
+EK-038 (27 Dec 2026, on `develop`): every make of graphics card. `chips.py` knows the chips and holds one table per make (the NVIDIA row is compared letter by letter with
+`tests/data/card-nvidia.json`: never change it), `"card": "auto"` (NVIDIA first), and on AMD or Intel every step tries itself once (`trials.py` for video jobs,
+`modeltrials.py` for models, each in a program of its own; answers in `card.json`); the words stay on the processor there (tried, failed: `docs/research.md`);
+`gpu --report` is the text a user with another card sends.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
