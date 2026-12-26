@@ -3,7 +3,7 @@
 The Claude app for your computer has a tab called **Code**. There you talk to Claude as you always do, and Claude can work
 in a folder on your computer. That is all EditKaro needs. You never write code.
 
-On a phone, or sending it to a friend? [The same steps as a PDF](setup-guide.pdf), in phone-sized pages.
+To print, or to send to a friend: [the same steps as a PDF](setup-guide.pdf), 2 pages.
 
 The normal **chat** can't do this: it can't open your videos or run EditKaro. It has to be the Code tab.
 

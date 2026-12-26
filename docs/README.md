@@ -8,7 +8,7 @@ Resolve, where you finish it. Start with the page that fits you.
 |---|---|
 | [../BE-SMART-USER.md](../BE-SMART-USER.md) | **Use it smartly:** record so the edit is easy, the right request for each video, **what is on by itself and what you ask for**, what to type, saving your Claude plan, disk and memory |
 | [code-tab.md](code-tab.md) | **No terminal, no code editor:** EditKaro in the Claude app's Code tab, one page from installing the app to your first edit |
-| [setup-guide.pdf](setup-guide.pdf) | **The same setup as a PDF to send to someone:** 11 phone-sized pages, with what it costs and what to do when something goes wrong |
+| [setup-guide.pdf](setup-guide.pdf) | **The same setup as a PDF to send to someone:** 2 pages to read or print, with what it costs and what to do when something goes wrong |
 | [user-guide.md](user-guide.md) | **Start here: the best way to use EditKaro.** Step by step from your raw footage to Resolve, your export and the clean-up; what to say; keeping your disk and memory safe |
 | [vision.md](vision.md) | What EditKaro does and doesn't do, and what "good" looks like |
 | [library.md](library.md) | **The B-roll library on one page:** a picture of how it works, the shelves, which clip wins, what you can say |

@@ -51,7 +51,7 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
 > 🖱️ **No terminal, no code editor?** EditKaro works in the Claude app for Windows, Mac and Linux too, in its **Code** tab:
 > [the one-page guide](docs/code-tab.md).
-> Setting it up with your phone in your hand? [The setup guide as a PDF](docs/setup-guide.pdf): 11 phone-sized pages, from installing to your first edit.
+> Want it on paper, or to send to a friend? [The setup guide as a PDF](docs/setup-guide.pdf): 2 pages, from installing to your first edit.
 
 > 🆕 **New in 2.3:** gaming videos, and a whole live stream turned into a 10-minute video; tutorials and podcasts from two recordings;
 > proof cards from the real page; "make it 10 minutes"; the room blurred only after your yes, with a better model; a B-roll library
