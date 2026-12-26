@@ -119,6 +119,17 @@ class TheChips(unittest.TestCase):
             self.assertEqual({k: chips.now(amd)[k] for k in ('total_mb', 'used_mb', 'busy')}, {'total_mb': 8192, 'used_mb': 1024, 'busy': 7})
             self.assertIsNone(chips.now(intel))                                            # it doesn't say: as a card that can't be asked
 
+    def test_an_nvidia_card_the_list_leaves_out_is_still_the_one(self):
+        """Linux without the card's screen part, a card for computing only: its own tool answers, as it did before EK-038."""
+        small = {**chips._made_up('amd')[0]}
+        for tool, says, want in (('nvidia-smi', types.SimpleNamespace(returncode=0, stdout='RTX (made up), 580.1, 4096\n'), 'nvidia'),
+                                 ('nvidia-smi', types.SimpleNamespace(returncode=9, stdout='no devices were found\n'), 'amd'), (None, None, 'amd')):
+            with mock.patch.dict(os.environ, {'EDITKARO_CHIPS': ''}), mock.patch.object(chips, '_FOUND', {}), \
+                    mock.patch.object(chips, '_windows', return_value=[small]), mock.patch.object(chips, '_linux', return_value=[small]), \
+                    mock.patch.object(chips.shutil, 'which', return_value=tool), mock.patch.object(chips.subprocess, 'run', return_value=says), \
+                    mock.patch.object(chips, 'sys', types.SimpleNamespace(platform='linux')):
+                self.assertEqual(chips.make({'card': 'auto'}), want)
+
     def test_memory_shared_with_the_computer_counts_as_the_computers(self):
         with mock.patch('editkaro.style.free_memory_gb', return_value=3.0):
             self.assertTrue(card.room(1500, AMD))

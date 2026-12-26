@@ -12,6 +12,7 @@ maker, never by "0". Nothing here is a package: Windows is asked through its own
 """
 import ctypes
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -193,6 +194,18 @@ def _linux(at='/sys/class/drm'):
     return out
 
 
+def _by_nvidias_own_tool():
+    """An NVIDIA card the system's list leaves out (Linux without its screen part, a card for computing only) still answers its own
+    tool, which every step asked before EK-038: it stays the one that is used. [] on a computer without that tool."""
+    if not shutil.which('nvidia-smi'):
+        return []
+    r = subprocess.run(['nvidia-smi', '--query-gpu=name,driver_version,memory.total', '--format=csv,noheader,nounits'], capture_output=True,
+                       text=True, encoding='utf-8', errors='replace', timeout=15)
+    rows = [[v.strip() for v in line.split(',')] for line in r.stdout.splitlines()] if r.returncode == 0 else []
+    return [{'make': 'nvidia', 'name': x[0], 'number': None, 'own_mb': int(x[2]), 'shared_mb': 0, 'driver': x[1], 'inside': False, 'luid': None}
+            for x in rows if len(x) == 3 and x[2].isdigit()]
+
+
 def cards():
     """Every graphics chip in this computer (looked for once a run), in the computer's own order. [] when it can't be asked."""
     made_up = os.environ.get('EDITKARO_CHIPS')
@@ -208,6 +221,11 @@ def cards():
                     found = []
                 if found:
                     break
+            if not any(c['make'] == 'nvidia' for c in found):
+                try:
+                    found = found + _by_nvidias_own_tool()
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    pass
             _FOUND['all'] = found
     return _FOUND['all']
 
