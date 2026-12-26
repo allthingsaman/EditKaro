@@ -14,6 +14,7 @@ simply left out):
     owner, MIT: the reader never enlarges a picture, 6-40 ms a frame).
 Research and versions: docs/research.md (section 10).
 """
+import contextlib
 import json
 import os
 import threading
@@ -379,15 +380,25 @@ def likeness(img_prints, text):
 
 # ---------------------------------------------------------------- text on screen
 
+@contextlib.contextmanager
 def _other_card(path):
-    """EK-038: the text reader on another make's card: by its number, and only when it earned it. {} for NVIDIA and the processor."""
+    """EK-038: the text reader opened in here runs on another make's card by its number, and only when it earned it (it hands its own
+    "dml_ep_cfg" setting on in a form onnxruntime refuses, so the number is put in where it asks). NVIDIA, the processor: nothing changes."""
     if not hw.chips.others() or _LOADED.get('ocr-processor') or not card():
-        return {}
+        yield
+        return
     from . import modeltrials
     if not modeltrials.in_trial() and not hw.earned('words', path):
         _LOADED['ocr-processor'] = True
-        return {}
-    return {'EngineConfig.onnxruntime.dml_ep_cfg': {'device_id': hw.chips.directml_number(_ort())}}
+        yield
+        return
+    from rapidocr.inference_engine.onnxruntime.provider_config import ProviderConfig
+    number, was = hw.chips.directml_number(_ort()), ProviderConfig.dml_ep_cfg
+    ProviderConfig.dml_ep_cfg = lambda self: {'device_id': number}
+    try:
+        yield
+    finally:
+        ProviderConfig.dml_ep_cfg = was
 
 
 def ocr_engine(side=960):
@@ -400,14 +411,14 @@ def ocr_engine(side=960):
             from rapidocr import LangDet, LangRec, ModelType, OCRVersion, RapidOCR
             root = MODELS_DIR / 'ocr'
             root.mkdir(parents=True, exist_ok=True)
-            other = _other_card(root)
-            _LOADED[key] = RapidOCR(params={
-                'Global.use_cls': False, 'Global.model_root_dir': str(root), 'Global.log_level': 'error',
-                'EngineConfig.onnxruntime.intra_op_num_threads': 2,
-                'EngineConfig.onnxruntime.use_dml': card() and not _LOADED.get('ocr-processor'),   # 2.1.2: the same words
-                **other, 'Det.lang_type': LangDet.EN, 'Det.ocr_version': OCRVersion.PPOCRV4, 'Det.model_type': ModelType.MOBILE,
-                'Det.limit_type': 'max', 'Det.limit_side_len': side,
-                'Rec.lang_type': LangRec.EN, 'Rec.ocr_version': OCRVersion.PPOCRV5, 'Rec.model_type': ModelType.MOBILE})
+            with _other_card(root):
+                _LOADED[key] = RapidOCR(params={
+                    'Global.use_cls': False, 'Global.model_root_dir': str(root), 'Global.log_level': 'error',
+                    'EngineConfig.onnxruntime.intra_op_num_threads': 2,
+                    'EngineConfig.onnxruntime.use_dml': card() and not _LOADED.get('ocr-processor'),   # 2.1.2: the same words
+                    'Det.lang_type': LangDet.EN, 'Det.ocr_version': OCRVersion.PPOCRV4, 'Det.model_type': ModelType.MOBILE,
+                    'Det.limit_type': 'max', 'Det.limit_side_len': side,
+                    'Rec.lang_type': LangRec.EN, 'Rec.ocr_version': OCRVersion.PPOCRV5, 'Rec.model_type': ModelType.MOBILE})
             hw.used('words', card() and not _LOADED.get('ocr-processor'))
         except Exception as e:
             print(f'   (text on screen not read: the text reader is not available: {type(e).__name__})')

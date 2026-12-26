@@ -360,7 +360,6 @@ class TheModels(Base):
     def test_nvidia_earns_nothing_it_goes_there(self):
         with mock.patch.dict(os.environ, {'EDITKARO_CHIPS': 'nvidia'}):
             self.assertTrue(card.earned('outline', None))
-            self.assertEqual(vision._other_card('ocr'), {})
 
     def test_a_card_that_stops_in_the_middle(self):
         path, asked = self.onnx(stops_after=1)
@@ -387,12 +386,18 @@ class TheModels(Base):
 
     def test_the_text_reader_gets_the_makers_number_and_off_means_off(self):
         self.onnx()
-        with mock.patch.object(vision, '_LOADED', {'card': True}), mock.patch.object(card, 'earned', return_value=True), \
+        name = 'rapidocr.inference_engine.onnxruntime.provider_config'
+        theirs = types.SimpleNamespace(ProviderConfig=type('ProviderConfig', (), {'dml_ep_cfg': lambda self: 'its own'}))
+        asked = theirs.ProviderConfig()
+        with mock.patch.dict(sys.modules, {n: theirs for n in ('rapidocr', 'rapidocr.inference_engine', name.rsplit('.', 1)[0], name)}), \
                 mock.patch.object(chips, 'directml_number', return_value=3):
-            self.assertEqual(vision._other_card('ocr'), {'EngineConfig.onnxruntime.dml_ep_cfg': {'device_id': 3}})
-        with mock.patch.object(vision, '_LOADED', {'card': True}) as loaded, mock.patch.object(card, 'earned', return_value=False):
-            self.assertEqual(vision._other_card('ocr'), {})
-            self.assertTrue(loaded['ocr-processor'])
+            for computer, earned, want in (('amd', True, {'device_id': 3}), ('amd', False, 'its own'), ('nvidia', True, 'its own')):
+                with mock.patch.dict(os.environ, {'EDITKARO_CHIPS': computer}), mock.patch.object(card, 'earned', return_value=earned), \
+                        mock.patch.object(vision, '_LOADED', {'card': True}) as loaded:
+                    with vision._other_card('ocr'):
+                        self.assertEqual(asked.dml_ep_cfg(), want)
+                    self.assertEqual(asked.dml_ep_cfg(), 'its own')                        # put back
+                    self.assertEqual(bool(loaded.get('ocr-processor')), not earned)
         self.cfg = {'card': 'off'}
         with mock.patch.object(vision, '_LOADED', {}):
             self.assertFalse(vision.card())
