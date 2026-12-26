@@ -119,6 +119,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_views.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_voice_only.py', top_level_dir=str(ROOT)))   # EK-032
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_oldsources.py', top_level_dir=str(ROOT)))   # EK-032
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_whenwhere.py', top_level_dir=str(ROOT)))   # EK-032
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_docs.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))

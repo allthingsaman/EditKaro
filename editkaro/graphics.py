@@ -95,6 +95,19 @@ KINDS = {
                'opts': ('stack', 'split'), 'sounds': ((0.25, 'whoosh'),),
                'what': 'big words behind his head (he stays in front): a part\'s or the video\'s big word; 3 words: '
                        '"split": true (left and right of his head)'},
+    # EK-032 phase 3, a documentary (whenwhere.py): offered to the planner only there
+    'when': {'dur': 3.2, 'range': (2.0, 4.0), 'full': 0.9, 'place': 'bottom_side', 'lead': 0.3, 'documentary': True,
+             'data': {'date': '1987', 'place': 'Ayodhya', 'maxw': 0.5}, 'words': {'date': 24, 'place': 30}, 'need': (), 'opts': (),
+             'sounds': (), 'what': 'a date and a place ("1453", "Constantinople"), or one of them: only what he says'},
+    'years': {'dur': 4.6, 'range': (3.0, 8.0), 'full': 2.0, 'place': 'band', 'lead': 0.8, 'documentary': True,
+              'data': {'title': 'RAMAYAN ON SCREEN', 'points': [{'x': 0.0, 'show': '1917', 'label': 'Lanka Dahan'},
+                                                                 {'x': 0.2385, 'show': '1943', 'label': 'Ram Rajya'},
+                                                                 {'x': 0.6422, 'show': '1987', 'label': 'Ramayan'},
+                                                                 {'x': 1.0, 'show': '2026', 'label': 'Ramayana'}],
+                       'breaks': [], 'from': 1, 'to': 2, 'again': False},
+              'words': {'title': 40}, 'need': (), 'opts': (), 'sounds': (),
+              'what': 'a line of 3 to 8 years or days ("points": [{"at": 1453, "label": "..."}], "now": the one he talks about, "unit": '
+                      '"day"); seen "again": "<its id>" later, it goes on from there'},
 }
 AREA = {'bottom_centre': 'bottom', 'bottom_side': 'bottom', 'band': 'bottom', 'side_middle': 'side',
         'top_corner': 'top', 'beside_face': None, 'where': None, 'behind': 'behind'}
@@ -225,7 +238,8 @@ def fps_text(fps):
 
 
 def _words(d):
-    return ' '.join(str(v) for k, v in d.items() if isinstance(v, str) and k not in ('mode', 'shape', 'logo'))
+    return ' '.join([str(v) for k, v in d.items() if isinstance(v, str) and k not in ('mode', 'shape', 'logo')]
+                    + [f"{p['show']} {p['label']}" for p in d.get('points') or []])
 
 
 def compose(kind, data, out_dir, W, H, fps, dur=None, colours=None, fonts_dirs=(), logo=None, font=None):
@@ -428,7 +442,7 @@ def place(kind, item, face, W, H, logo_corner=None, text_low=False):
 
 # ---------------------------------------------------------------- polish.json: the check and the build
 
-NO_HOOK_KINDS = ('rank', 'divider', 'topic', 'like', 'subscribe')   # 2.1.0: list graphics belong to the real place
+NO_HOOK_KINDS = ('rank', 'divider', 'topic', 'like', 'subscribe', 'years')   # 2.1.0: list graphics belong to the real place
 
 
 def in_hook(item):
@@ -458,8 +472,9 @@ def span(item):
     return t0, t0 + dur
 
 
-def check(plan, total=None, covered=None):
-    """polish.json's "graphics": -> (problems, notes). Anchors are resolved before (polish.check: item['at']).
+def check(plan, total=None, covered=None, said=None):
+    """polish.json's "graphics": -> (problems, notes). Anchors are resolved before (polish.check: item['at']). said (EK-032): what
+    the video says (whenwhere.Said): a date, a place or a year nobody said is a problem.
     covered(t0, t1): the share of that time a full-screen B-roll clip hides him (polish.covered_fn)."""
     problems, notes = [], []
     items = plan.get('graphics') or []
@@ -509,6 +524,9 @@ def check(plan, total=None, covered=None):
             problems.append(f'{name}: only words behind his head can "split"')
         if it.get('hook') is not None and not isinstance(it['hook'], bool):      # 2.1.0: kept out of the cold open
             problems.append(f'{name}: "hook" must be true or false (false: not shown in the cold open at the start)')
+        if K.get('documentary'):
+            from .whenwhere import check as check_when
+            problems += check_when(it, items, said)
         if kind == 'mark':
             w = it.get('where')
             if not (isinstance(w, (list, tuple)) and len(w) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1
@@ -708,7 +726,9 @@ def input_line(pdir=None):
     if not on(pdir):
         return 'GRAPHICS: OFF for this video ("no motion graphics", "graphics": false): plan none'
     ok, why = ready()
-    kinds = ', '.join(f"{k} ({'/'.join(K['words'])})" if K['words'] else k for k, K in KINDS.items())
+    from .whenwhere import on as dates_on
+    dates = pdir is not None and dates_on(pdir)
+    kinds = ', '.join(f"{k} ({'/'.join(K['words'])})" if K['words'] else k for k, K in KINDS.items() if dates or not K.get('documentary'))
     return (f'GRAPHICS (moving, on V6; "graphics" in polish.json; python run.py graphics --list): {kinds}'
             + ('' if ok else f'. NOT AVAILABLE here ({why}): plan none, or few (they are left out)'))
 
@@ -779,6 +799,11 @@ def lay(pdir, plan, timeline, centres, colours, brand, add_media, frame, total, 
         data = {**{k: v for k, v in (g.get('words') or {}).items() if k in K['words']},
                 **{k: g[k] for k in K['opts'] if g.get(k) is not None},
                 **place(kind, item, face, W, H, logo_corner, any(a < f1 and f0 < b for a, b in low))}
+        if kind == 'when':                              # (EK-032: its sample words never stand in for a missing one)
+            data = {'date': '', 'place': '', **data, **({'maxw': 0.86} if H > W else {})}
+        if kind == 'years':
+            from .whenwhere import data as line_data
+            data.update({'title': '', **data, **line_data(g, items)})
         out = root / gid
         used.add(gid)
         # 2.1.0 (the owner: "remove the #4 ... because this is hook"): "hook": false keeps it out of the cold open

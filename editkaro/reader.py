@@ -417,6 +417,8 @@ def make(pdir, quiet=False):
     if voice_only:
         from .voiceonly import READER_LINE
         head.append(READER_LINE)
+    from . import whenwhere                              # EK-032: a documentary: the dates and places he says
+    head += [whenwhere.READER_LINE] if whenwhere.on(pdir) else []
     laughs = len(sounds.get('laughter') or [])
     head.append(f"SOUND: {laughs} laugh(s) heard" + ('' if sounds.get('model') else ' (no sound model: laughs not measured)')
                 + f"; {len(sounds.get('music') or [])} stretch(es) of music")
@@ -484,7 +486,8 @@ def merge_parts(pdir):
         if d.get('video'):
             doc['video'].append(d['video'])
         for x in d.get('lines') or []:
-            key = (x.get('line'), x.get('mark') == 'fact')      # (EK-025: a line may be a fact and something else too)
+            key = (x.get('line'), x['mark'] if x.get('mark') in ('fact', 'when') else '')      # (EK-025: a line may be a fact and
+            #                                                                         something else too; EK-032: and have a date)
             if key not in seen:
                 seen.add(key)
                 doc['lines'].append(x)
@@ -528,7 +531,7 @@ def check(pdir, quiet=False):
     if not videos or not any(str(v.get('mood') or '').strip() for v in videos if isinstance(v, dict)):
         problems.append('"video": what it is about and its mood are missing')
     for x in doc.get('lines') or []:
-        if line_ok(x.get('line'), f"lines {x.get('line')}") and x.get('mark') not in MARKS:
+        if line_ok(x.get('line'), f"lines {x.get('line')}") and x.get('mark') not in MARKS and x.get('mark') != 'when':
             problems.append(f"{x.get('line')}: mark must be one of {', '.join(MARKS)}")
     for k, h in enumerate(doc.get('hooks') or [], 1):
         if not (line_ok(h.get('from'), f'hook {k}') and line_ok(h.get('to', h.get('from')), f'hook {k}')):
@@ -546,6 +549,8 @@ def check(pdir, quiet=False):
         line_ok(g.get('line'), 'gesture')
     from . import proof                                 # EK-025: the facts a page can prove
     problems += proof.problems_of(doc)
+    from . import whenwhere                             # EK-032: a documentary's dates and places
+    problems += whenwhere.problems_of(doc)
     for u in doc.get('unsure') or []:
         line_ok(u.get('line'), 'unsure')
         if not str(u.get('question') or '').strip():
@@ -572,7 +577,7 @@ def check(pdir, quiet=False):
                       + f": {len(ms)} moment(s): " + ', '.join(f"{m.get('line')} {m.get('need')}" for m in ms[:6]))
             for g in doc.get('gestures') or []:
                 print(f"GESTURE {g.get('line')}: {g.get('what')} -> {g.get('effect', '?')}")
-            for row in proof.summary_lines(doc, pdir):
+            for row in proof.summary_lines(doc, pdir) + whenwhere.summary_lines(doc):
                 print(row)
             for u in doc.get('unsure') or []:
                 print(f"UNSURE {u.get('line')}: {u.get('question')}")

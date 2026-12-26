@@ -128,7 +128,7 @@ def check(pdir, brief=None, quiet=False):
         if not str(q.get('q') or '').strip() or not 2 <= len(opts) <= 4:
             problems.append('a question needs "q" and 2-4 "options"')
     for m in brief.get('marks') or []:
-        if line_ok(m.get('line'), 'marks') and m.get('mark') not in (*MARKS, 'none'):
+        if line_ok(m.get('line'), 'marks') and m.get('mark') not in (*MARKS, 'when', 'none'):
             problems.append(f"marks {m.get('line')}: mark must be one of {', '.join(MARKS)} or none")
     text = ' '.join(str(x) for x in [brief.get('understood'), d.get('name'), d.get('what'), *how,
                                      *(u.get('question') for u in unsure), *(q.get('q') for q in qs),

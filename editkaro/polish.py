@@ -353,6 +353,9 @@ def make_input(pdir, quiet=False):
         out.insert(-1, row)
     from .graphics import input_line                    # 2.0.0: the moving graphics this computer can draw
     out.insert(-1, input_line(pdir))
+    from .whenwhere import polish_line as dates_line    # EK-032: a documentary's dates and places
+    if dates_line(pdir):
+        out.insert(-1, dates_line(pdir))
     from .refclip import lines as reference_lines       # 2.0.0: a moment he pointed at, and what to copy from it
     for row in reference_lines(pdir, 'polish'):
         out.insert(-1, row)
@@ -554,7 +557,9 @@ def check(pdir, quiet=False):
     elif plan.get('graphics'):
         from .graphics import check as check_graphics
         total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else None
-        more = check_graphics(plan, total, covered_fn(timeline) if timeline.get('fps') else None)
+        from .whenwhere import Said                     # EK-032: a date or a place on screen is one he says
+        more = check_graphics(plan, total, covered_fn(timeline) if timeline.get('fps') else None, Said(pdir)
+                              if any(g.get('kind') in ('when', 'years') for g in plan['graphics'] if isinstance(g, dict)) else None)
         problems += more[0]
         notes += more[1]
     for it in plan.get('sfx') or []:

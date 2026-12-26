@@ -387,9 +387,9 @@ def fill(pdir, timeline, picks=None, words=None, lines=None):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or [] if lines is None else lines
     fps, total = rate(timeline['fps']), int(timeline['frames'])
     W, H = int(timeline['width']), int(timeline['height'])
-    from .reader import line_marks
+    from .whenwhere import marks as dates
     try:
-        marks = line_marks(pdir)
+        marks = {n: ('when', t) for n, t in dates(pdir).items()}
     except Exception:
         marks = {}
     items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items') or []}
