@@ -8,7 +8,9 @@ goes depends on your computer.
 - ✅ **Recommended: an NVIDIA graphics card with 4 GB or more, 16 GB of memory, and 100 GB of free disk space.**
 - **EditKaro takes about 8 GB of your disk with an NVIDIA card, about 4.5 GB without one**, plus about 5 GB for DaVinci
   Resolve and your videos. What is in it: [Disk space](#disk-space).
-- ⚠️ **Without an NVIDIA card:** EditKaro works, but writing down the words is slow (Hindi and Hinglish most of all),
+- **With an AMD or Intel graphics chip** (also the small one inside a processor): EditKaro uses it for what is really faster there; the
+  words you say are written down by the processor ([Graphics cards](#graphics-cards)).
+- ⚠️ **Without an NVIDIA card:** everything works, but writing down the words is slow (Hindi and Hinglish most of all),
   and DaVinci Resolve may be slow or refuse to start.
 - **Disk space matters more than you might think:** on Linux, the free DaVinci Resolve can't read phone videos, so
   EditKaro makes "edit copies" that are about 30-75 GB per hour of video.
@@ -37,10 +39,10 @@ Everything runs without a graphics card too, only slower. "The card" is found an
 
 | Part | Needs | Without it |
 |---|---|---|
-| **Writing down your words** (every edit) | an NVIDIA card with 4 GB for full speed | the processor: about 6 times as long |
+| **Writing down your words** (every edit) | an NVIDIA card with 4 GB for full speed; other cards can't do it well enough yet | the processor: about 6 times as long |
 | **The clean cut, zooms, words, sounds, the storyboard** | nothing special | - |
 | **"Try the sample"** | nothing: no card, no login, no internet search | - |
-| **B-roll** | internet; on Windows any graphics card with DirectX 12 makes the looking 4 times as fast | the processor looks at the pictures |
+| **B-roll** | internet; on Windows a graphics card with DirectX 12 makes the looking 4 times as fast (the small chip inside a processor: about twice) | the processor looks at the pictures |
 | **The background blur** (only after your yes) | any card with DirectX 12 on Windows (it uses 0.8 GB of its memory); about 1-2 GB of disk for every blurred minute, and as much again until the clean-up | the processor: about 4 times as long (almost an hour becomes almost four) |
 | **... with the better outline model** | Windows, a card with 4 GB (1.5 GB of it free: close games and DaVinci Resolve), a 16:9 recording, your yes to its licence | the other model does it |
 | **Your hands and face** (effects on gestures) | nothing special; faster with a card | - |
@@ -57,8 +59,22 @@ Everything runs without a graphics card too, only slower. "The card" is found an
 |---|---|
 | **NVIDIA, 4 GB or more** | ✅ Fast. `install.py` finds it and sets it up by itself. The speech model uses about 2.3 GB of the card's memory. |
 | **NVIDIA, 2-3 GB** | May work: if the card runs out of memory, EditKaro falls back to the processor (slow). |
-| **AMD or Intel graphics** | On Windows (DirectX 12) the blur, the B-roll search and the hands and face run on the card. Writing down your words runs on the processor (slow). Tested only on an NVIDIA card so far. DaVinci Resolve runs on them on Windows and Mac. |
+| **AMD or Intel, a card of its own or the small chip inside the processor** | Each step tries itself on it once on your computer (a minute or two together) and stays there only when it is faster with the same result. The processor does the rest, your words too. DaVinci Resolve runs on them on Windows and Mac. |
+| **Two chips** (many laptops) | The NVIDIA one is used. Another one: `"card"` in `settings.json` (`amd`, `intel`, `off`; [usage.md](usage.md)). |
 | **Mac (any)** | EditKaro uses the processor (slow, but fine for short videos). DaVinci Resolve runs well on Apple Silicon. |
+
+**What was tried, and on what** (26 December 2026):
+
+| | Works, and tested | Should work, not tested by us | Doesn't, so far: the processor does it |
+|---|---|---|---|
+| **NVIDIA** | an RTX 3050 with 4 GB: everything on Windows; on Linux your words and the video jobs | other cards from the GTX 16-series on | on Linux: the blur's, the pictures' and the sounds' models |
+| **AMD, Windows** | on the small chip inside a Ryzen laptop processor: the blur, the B-roll search's pictures and words, hands and expression, laughs and claps, whose voice it is; reading and writing 4K video | a graphics card of its own (faster than that chip); other processors with AMD graphics | your words; the better outline model on a small chip; the blurred room laid behind you |
+| **Intel, Windows** | - | the same as AMD: it is asked the way ffmpeg's and Microsoft's own pages say | the same as AMD |
+| **AMD or Intel, Linux** | - | reading 4K video (VAAPI); writing it, where your ffmpeg and driver have the chip's encoder | the picture and sound models, your words |
+
+"Should work" means: it tries itself first, and when the chip refuses, is slower, or its picture isn't as good, the processor does that step. It
+can't spoil a video, only take longer. **Do you have such a computer?** `python run.py gpu --try` tries every step now, and
+`python run.py gpu --report` prints what came out as one text to send us (your chip, the times; no names, no folders). With it this table grows.
 
 DaVinci Resolve 21 on Linux wants NVIDIA driver 580.119.02 or newer. On a laptop where the screen runs on the built-in
 graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), section 3).
@@ -110,6 +126,10 @@ frame rate phone videos). On Windows and Mac, Resolve usually reads phone videos
 tells you the size before anything is made; `export --make-copies --used-only` makes copies of the used parts only.
 
 ## How long it takes
+
+**On a chip inside the processor** (AMD Radeon Graphics in a laptop processor with 6 cores, 26 Dec 2026, a busy computer), each step against the
+same processor: the outline for the blur 0.28 s a picture against 0.97; a second of 4K 60 fps written about three times as fast; the B-roll
+search's pictures twice as fast; the words on them twice; 1080p video no faster, so the processor keeps that.
 
 Measured on a laptop with an RTX 3050 (4 GB), 14 GB of memory, Fedora 43, November 2026:
 

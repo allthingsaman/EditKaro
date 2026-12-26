@@ -1368,6 +1368,7 @@ python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and wh
 python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
 python run.py gpu                                   # what runs on the graphics card, what doesn't and why; then a speech test on it
 python run.py gpu --try                             # EK-016: the small models tried on your card now (they do it by themselves once)
+python run.py gpu --report                          # EK-038: your chip, the list and what the trials measured, as one text to send (no names, no folders)
 python run.py together <project>                    # EK-016: the checks before the final storyboard, side by side
 python run.py timing <project>                      # where the time of an edit went, step by step (--all: every run)
 python run.py login ["<file>"]                      # EK-017: your YouTube login file: is a login in it? With a file: check it, put it in place
@@ -1401,6 +1402,16 @@ voice cleaner are not faster on every card: each question travels there and back
 free, it answers the same made-up questions on the processor and on the card (a few seconds, once), and moves only when the card is
 at least 1.3 times as fast with the same answers. `gpu` shows what came out, with the times. With another card or driver it is
 tried again; `python run.py gpu --try` does it now. While a game or DaVinci Resolve uses the card, the processor does them.
+
+**A card that isn't NVIDIA's (EK-038).** With an AMD or Intel chip every step earns its place the first time it runs while the chip is free:
+- **Models** (your hands, your outline, what a picture shows, the words on it ...): the same questions on both, at least 1.3 times as fast with the
+  same answers. Each is tried in a program of its own, so a driver that crashes doesn't end your edit: that counts as a no.
+- **Writing a video**: 2 seconds of your own recording. As good a picture as the processor's (measured), at most 1.5 times as big a file, clearly faster.
+- **Reading a video**: the very same pictures, clearly faster; once for each kind of recording (4K HEVC, 1080p H.264 ...).
+- Your words are always written down by the processor there: ["How the words are heard on other cards"](research.md) has the numbers.
+
+`gpu` shows every chip in the computer, which one is used, and what each trial said. A laptop with two chips uses the NVIDIA one; `"card": "amd"` in
+`settings.json` chooses the other, `"off"` none. When a chip stops in the middle, the processor finishes that step.
 
 ### The checks side by side: `together`
 `python run.py together <project>` runs `qa --listen`, the storyboard's pictures and the caption check at the same time
