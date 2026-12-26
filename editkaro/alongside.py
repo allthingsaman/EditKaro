@@ -565,13 +565,25 @@ def join(pdir, second=None, same=None, sound=None, kind=None, names=None, quiet=
     xa = decode(main['path'], main.get('mic_track'))
     xb = decode(other['path'], other.get('mic_track')) if other.get('audio_tracks') else np.zeros(0, np.float32)
     base = {'kind': kind, 'second': other, 'names': names or before.get('names')}
+    got = why = None
     try:
         if not len(xb) and not same:
             raise NoMatch(f"{other['name']} has no sound, so there is nothing to compare")
         got = line_up(xa, xb, float(fps), same)
     except NoMatch as e:
+        why = str(e)
+    if len(xb):                                                     # EK-036: a pause inside one of the two
+        from . import inparts
+        pair, odd = inparts.paused(xa, xb, fps, same, got)
+        if pair:
+            del xa, xb
+            return {'listen': inparts.from_two(pdir, main, other, pair, {'kind': kind, 'names': base['names'], 'sound': sound, 'same': same})}
+        if odd and got:
+            print(f'   ! {odd}: python run.py pair {Path(pdir).name} --same "1:50=1:38"')
+        why = odd or why
+    if not got:
         update_project(pdir, {'together': base, 'genre': kind, 'gaming': False})
-        print(f"\n!! I could not line up {main['name']} and {other['name']}: {e}.\n   Nothing is guessed. "
+        print(f"\n!! I could not line up {main['name']} and {other['name']}: {why}.\n   Nothing is guessed. "
               + ASK.format(name=Path(pdir).name, a=main['name'], b=other['name']))
         raise SystemExit(2)
     for ln in pair_words(got):
@@ -588,6 +600,11 @@ def join(pdir, second=None, same=None, sound=None, kind=None, names=None, quiet=
     say = {'first': f"the first recording's ({main['name']})", 'second': f"the second recording's ({other['name']}): the voice is clearer there",
            'both': 'both microphones, each person from their own'}[whose]
     print(f'   the sound of the video: {say}' + ('' if sound else ' (--sound first|second|both to change it)'))
+    if whose == 'second' and len(xa):
+        mute = unheard(xa, len(xb) / SR, got)
+        if mute:
+            print('   ! ' + ' and '.join(f'{own_clock(a)}-{own_clock(b)}' for a, b in mute) + f": {other['name']} was not running there, but somebody talks in "
+                  f"{main['name']}. The video has no sound there; with --sound first it has")
     other = steady(pdir, other)
     changes = {'together': {**base, **got, 'second': other, 'sound': whose, 'mics': mics}, 'genre': kind, 'gaming': False,
                'sources': [{**{k: v for k, v in s.items() if k != 'sound'}, **({'sound': voice} if voice else {})} for s in pj['sources']]}
@@ -597,6 +614,16 @@ def join(pdir, second=None, same=None, sound=None, kind=None, names=None, quiet=
     from .ingest import write_audio16k
     write_audio16k(changes['sources'], Path(pdir) / 'audio16k.wav')
     return got
+
+
+def unheard(xa, lb, got):
+    """[(from, to)] of the first recording before the second one started and after it stopped, where somebody talks for a second or more."""
+    from .lineup import Ear
+    ear, out = Ear(xa), []
+    for a, b in ((0.0, got['shift']), (first_at(got, lb), ear.s)):
+        if b - a >= 1.0 and not ear.silent and ear.talk(a, b) * (b - a) >= 1.0:
+            out.append((max(0.0, a), b))
+    return out
 
 
 def alone(pdir):
@@ -940,9 +967,10 @@ def main():
         if a.leave_out or a.by_itself or a.keep:
             die('this project has one file for each side: --alone forgets the second one')
         whose = ((before.get('together') or {}).get('sound'), (before['sources'][0].get('sound')))
-        join(pdir, None, moments(a.same) or hand_from(before), a.sound, a.kind, names)
+        got = join(pdir, None, moments(a.same) or hand_from(before), a.sound, a.kind, names)
         after = load_json(pdir / 'project.json', {})
-        heard = (pdir / 'transcript' / 'words.json').exists() and whose == (after['together'].get('sound'), after['sources'][0].get('sound'))
+        heard = (pdir / 'transcript' / 'words.json').exists() and whose == (after['together'].get('sound'), after['sources'][0].get('sound')) \
+            and not got.get('listen')
         return go_on(pdir, a, not heard)
     if len(a.what) == 1 and len(a.beside) == 1:                     # (one file each, however it is written)
         a.what, a.beside = [*a.what, *a.beside], None
@@ -962,6 +990,12 @@ def main():
     from .ingest import ingest
     pdir = ingest([files[0]], a.name, a.force)
     clock(project=str(pdir.resolve()))
+    before = (load_json(pdir / 'project.json', {}) or {}).get('together') or {}
+    if before.get('firsts'):                                        # EK-036: the project is there, and one of the two was paused
+        from . import inparts
+        if before.get('asked') == [[f] for f in files]:
+            return go_on(pdir, a, inparts.again(pdir, a, names) or not (pdir / 'transcript' / 'words.json').exists())
+        inparts.forget(pdir)
     join(pdir, files[1], moments(a.same), a.sound, kind, names)
     go_on(pdir, a, not a.no_transcribe)
 

@@ -28,6 +28,7 @@ FITS = 0.15                       # a block fits a line: at least this alike ...
 FITS_SHARE = 0.35                 # ... and at least this share of what is usual for the two
 OFF_S = 4.0                       # this much talk that doesn't fit its line: something happened there
 SAFE_S = 0.1                      # the last moment before a pause and the first one after it: this far from the place found
+HOLDS_S = 2.0                     # near a pause a line is followed in steps of this much sound
 UNSURE_S = 3.0                    # the place of a pause is known to this, or one moment is asked for
 SAME_TIME_S = 0.5                 # two files of one side may share this much (a recorder that starts the next one early)
 CLOCKS = 0.0002                   # the same two devices: their clocks differ by the same share
@@ -57,6 +58,13 @@ class Ear:
         """The share of a-b (seconds) where something is said."""
         x = self.said[max(0, int(a * 20)):max(0, int(np.ceil(b * 20)))]
         return float(x.mean()) if len(x) else 0.0
+
+    def quiet(self, t, way, most):
+        """From second t on (way 1) or back (-1): where the silence there ends, at most this far."""
+        k = int(round(t * 20))
+        while abs(k / 20 - t) < most and 0 <= (n := k if way > 0 else k - 1) < len(self.said) and not self.said[n]:
+            k += way
+        return k / 20 if abs(k / 20 - t) >= 0.05 else t
 
 
 # ---------------------------------------------------------------- one file in another
@@ -196,27 +204,63 @@ def misfits(rows, usual):
     return [(x - BLOCK_S / 2, y + BLOCK_S / 2) for x, y in out]
 
 
+def odd_places(a, b, line, lo, hi):
+    """Where something is said and the line doesn't fit: ([(from, to)] in the first one's seconds, how many seconds of talk fit, of how many)."""
+    rows = blocks(a, b, line, lo, hi)
+    said = [r for _, r, talk in rows if talk]
+    usual = float(np.median(said)) if said else 1.0
+    return misfits(rows, usual), sum(r >= max(FITS, FITS_SHARE * usual) for r in said), len(said)
+
+
 # ---------------------------------------------------------------- the place of a pause
 
-def change(a, b, p, q):
+def change(a, b, p, q, same=()):
     """Between two lines one after another: who was paused, and where. -> {'who': 'first' | 'second', 'lo', 'hi' (seconds of the one that ran
-    into the pause: the place lies between them), 'at' (the likeliest)}. NoMatch when it can't be told within UNSURE_S."""
+    into the pause: the place lies between them), 'at' (the likeliest)}. NoMatch when it can't be told within UNSURE_S. same: moments he
+    named: up to there the one line holds, or from there on the other."""
     who = 'second' if q['shift'] > p['shift'] else 'first'      # (more of the first one passed than of the second: the second stood still)
     k = 1 if who == 'second' else 0
-    i, j = (int(x / seconds(1)) for x in (p['on'][-1][k], q['on'][0][k]))
-    if j - i < 10:                                      # (windows that lie over the pause: look from the middle of the one before)
-        i, j = i - 400, j + 400
+    #                                                     (a window may lie over the pause: from the start of the last one to the end of the first)
+    i, j = (int((ln['on'][n][k] + d * ln['on'][n][4] / 2) / seconds(1)) for ln, n, d in ((p, -1, -1), (q, 0, 1)))
     i, j = max(0, i), min(len(b.c if k else a.c), j)
-    m1, m2 = (alike(a, b, ln, who)[0][i:j] for ln in (p, q))
+    whole = [alike(a, b, ln, who) for ln in (p, q)]
+    m1, m2 = (m[i:j] for m, _ in whole)
     s = np.concatenate([[0.0], np.cumsum(m1)]) + (m2.sum() - np.concatenate([[0.0], np.cumsum(m2)]))
     top = float(s.max())
     good = max(1.0, float(np.percentile(np.maximum(m1, m2), 75)))
     near = np.flatnonzero(s >= top - 6 * good)          # (six looks of clear sound decide it)
     lo, hi, at = (seconds(i + int(x)) for x in (near[0], near[-1], np.argmax(s)))
     ear = b if k else a
+    ends = [seconds(holds(ear, *whole[n], ln, *way)) for n, (ln, way) in enumerate(((p, (i, j)), (q, (j, i))))]
+    if ends[1] - ends[0] > 0.5:                         # (music or noise over the pause: neither line fits there, so no place in it is sure)
+        lo, hi = max(seconds(i), min(lo, ends[0] - HOLDS_S / 2)), min(seconds(j), max(hi, ends[1] + HOLDS_S / 2))
+    room = max(0.0, UNSURE_S - (hi - lo)) / 2            # (nothing is said there: the room's own noise tells no place)
+    lo, hi = max(seconds(i), ear.quiet(lo, -1, room)), min(seconds(j), ear.quiet(hi, 1, room))
+    for m in same:
+        if off_line(p, m) <= off_line(q, m):
+            lo = max(lo, m[k])
+        else:
+            hi = min(hi, m[k])
+    if lo > hi:
+        raise NoMatch(f"the moment you gave and the sound don't fit together near {own_clock(p['on'][-1][0])}, where one of them was paused: check it")
     if hi - lo > UNSURE_S and ear.talk(lo, hi) * (hi - lo) > UNSURE_S / 2:
-        raise NoMatch(f"one of them was paused near {own_clock(p['on'][-1][0])}, but the exact place is not clear")
-    return {'who': who, 'lo': lo, 'hi': hi, 'at': at}
+        raise NoMatch(f"one of them was paused near {own_clock(p['on'][-1][0])}, but the exact place is not clear: name a moment just before "
+                      'or just after it')
+    return {'who': who, 'lo': lo, 'hi': hi, 'at': min(max(at, lo), hi)}
+
+
+def holds(ear, m, e, line, i, j):
+    """How far a line goes on fitting from look i towards look j: the last look before more than a second of talk that sounds different. m, e:
+    `alike` of the line, by the looks of this ear."""
+    win, way, ok = int(HOLDS_S / seconds(1)), 1 if j > i else -1, i
+    usual = float(np.median([p[2] for p in line['on']]))
+    for t in range(i, j + way, way * 25):
+        x, y = max(0, min(t, t - way * win)), min(len(m), max(t, t - way * win))
+        if ear.talk(seconds(x), seconds(y)) < 0.4 or m[x:y].sum() >= max(FITS, 0.5 * usual) * e[x:y].sum():
+            ok = t
+        elif abs(t - ok) > 1.2 / seconds(1):
+            break
+    return ok
 
 
 def _in_first(line, t):
@@ -227,11 +271,16 @@ def _in_second(line, t):
     return (t - line['shift']) * line['speed']
 
 
-def bounds(a, b, lines):
+def off_line(line, m):
+    """How far a moment (second of the first, second of the second) lies beside a line, in seconds."""
+    return abs(_in_second(line, m[0]) - m[1])
+
+
+def bounds(a, b, lines, same=()):
     """Where each line holds, in the first one's seconds: [(from, to)], and the pauses between them."""
     rows, pauses = [[max(0.0, lines[0]['shift']), None]], []
     for p, q in zip(lines, lines[1:]):
-        c = change(a, b, p, q)
+        c = change(a, b, p, q, same)
         lo, hi, at = c['lo'] - SAFE_S, c['hi'] + SAFE_S, c['at']
         if c['who'] == 'second':                        # it stood still at its second `at`: the first one ran on alone
             c['gap'] = (_in_first(p, at), _in_first(q, at))
@@ -298,18 +347,23 @@ def one_pair(a, b, fps, same=()):
     lines = lines_in(good)
     if same and not lines:
         return [his_word(a, b, same)], []
-    off = [m for m in same if not any(abs(_in_second(ln, m[0]) - m[1]) <= AROUND_S for ln in lines)]
-    if off:
-        raise NoMatch(f'the moment you gave ({own_clock(off[0][0])} = {own_clock(off[0][1])}) and the sound don\'t fit together: check it')
+    for m in same:
+        if not any(off_line(ln, m) <= AROUND_S for ln in lines):
+            lines = with_his(a, b, lines, m)
     if not lines:
         raise NoMatch('no part of the second recording\'s sound was found in the first one' if not good else
                       'the few parts that sound alike don\'t fit together')
     lines = more_lines(a, b, lines, good)
     if len(lines) > PAUSES + 1:
-        raise NoMatch(f'they come apart in {len(lines) - 1} places: one of them lost pictures here and there')
-    where, pauses = bounds(a, b, lines)
+        raise NoMatch(f'they come apart in {len(lines) - 1} places: one of them lost pictures here and there, and one '
+                      'moment would be right only around itself')
+    where, pauses = bounds(a, b, lines, same)
     out = []
     for ln, (lo, hi) in zip(lines, where):
+        if ln.get('how'):                               # (too short for the sound alone: his word, made exact as far as the sound can)
+            out.append({'from': round(max(0.0, lo), 5), 'to': round(hi, 5), 'shift': round(ln['shift'], 5), 'speed': ln['speed'], 'checked': [],
+                        'agree': 0, 'pieces': 0, 'how': ln['how']})
+            continue
         out.append(settled(a, b, ln, lo, hi, fps, [p for p in pts if lo <= p[0] <= hi], len(lines) > 1))
         if same:
             out[-1]['how'] = out[-1]['how'].replace('by the sound', 'by the moment you gave, then by the sound')
@@ -321,6 +375,43 @@ def his_word(a, b, same):
     from .alongside import by_hand
     got = by_hand(np.zeros(0, np.float32), np.zeros(0, np.float32), same, 25.0)
     return {'from': round(max(0.0, got['shift']), 5), 'to': round(min(a.s, _in_first(got, b.s)), 5), **got}
+
+
+def with_his(a, b, lines, m):
+    """His moment lies on no line the sound shows. After (or before) them it is a stretch of its own, too short to be found by itself; inside one
+    of them the sound knows better: NoMatch."""
+    for ln in lines:
+        first, last = ln['on'][0], ln['on'][-1]
+        apart = all(m[k] < first[k] for k in (0, 1)) or all(m[k] > last[k] for k in (0, 1))
+        if not apart or any(fits_at(a, b, ln, t) for t in (m[0], _in_first(ln, m[1]))):
+            raise NoMatch(f"the moment you gave ({own_clock(m[0])} = {own_clock(m[1])}) and the sound don't fit together: check it")
+    return sorted([*lines, near_moment(a, b, m, lines[0]['speed'])], key=lambda ln: ln['on'][0][0])
+
+
+def fits_at(a, b, line, t):
+    """Do the two sound the same around the first one's second t, under this line?"""
+    rows = [r for _, r, said in blocks(a, b, line, max(0.0, line['shift'], t - BLOCK_S), min(a.s, _in_first(line, b.s), t + BLOCK_S)) if said]
+    return bool(rows) and float(np.median(rows)) >= max(FITS, FITS_SHARE * float(np.median([p[2] for p in line['on']])))
+
+
+def near_moment(a, b, m, speed):
+    """The line through a moment he named, made exact by the few seconds around it when they sound the same in both."""
+    room = int(AROUND_S / seconds(1))
+    for long in (EDGE_WIN_S, 5.0, FEW_S):
+        w = int(long / seconds(1))
+        k = min(max(0, int((m[1] - long / 2) / seconds(1))), len(b.c) - w)
+        i = max(0, int((seconds(k) - m[1] + m[0]) / seconds(1)) - room)
+        if k < 0 or len(a.c[i:]) < w or b.talk(seconds(k), seconds(k) + long) < 0.3:
+            continue
+        got = Finder(a.c[i:i + w + 2 * room], w).find(b.c[k:k + w])
+        if not got or got[1] < SHORT_SURE:
+            continue
+        y = seconds(k) + 0.15
+        shift = seconds(got[0] + i) - seconds(k) / speed
+        off = exact(a.x, b.x, y / speed + shift, y, length=min(4.0, long - 0.3))
+        return {'shift': shift + (off or 0.0), 'speed': speed, 'on': [(seconds(got[0] + i) + long / 2, seconds(k) + long / 2, got[1], CLEAR, long)],
+                'how': 'by the moment you gave, then by the sound'}
+    return {'shift': m[0] - m[1] / speed, 'speed': speed, 'on': [(*m, 1.0, CLEAR, 1.0)], 'how': 'by the moment you gave'}
 
 
 def around(a, b, moment):
@@ -351,12 +442,9 @@ def settled(a, b, line, lo, hi, fps, seen, part):
     got['shift'] = round(got['shift'] - back, 5)
     for c in got['checked']:
         c['at'] = round(c['at'] + a0, 2)
-    rows = [r for r in blocks(a, b, got, lo, hi) if r[2]]
-    usual = float(np.median([r[1] for r in rows])) if rows else 1.0
-    fits = [r for r in rows if r[1] >= max(FITS, FITS_SHARE * usual)]
-    if len(fits) < AGREE * len(rows):
-        raise NoMatch(f"only {len(fits)} of {len(rows)} seconds of talk sound the same in both")
-    odd = misfits(blocks(a, b, got, lo, hi), usual)
+    odd, fits, said = odd_places(a, b, got, lo, hi)
+    if fits < AGREE * said:
+        raise NoMatch(f"only {fits} of {said} seconds of talk sound the same in both")
     return {'from': round(max(lo, got['shift'], 0.0), 5), 'to': round(min(hi, a.s, _in_first(got, b.s)), 5), **got, **({'odd': odd} if odd else {})}
 
 

@@ -542,6 +542,207 @@ class OnlyTheScreen(unittest.TestCase):
         self.assertEqual(tv.frames_of(tl, row['a'], row['b'])[0][0], int(round(t * 30)))
 
 
+def left(x, *gone):
+    """What a recorder keeps that was paused in these stretches of the talk."""
+    out, at = [], 0.0
+    for a, b in gone:
+        out.append(bit(x, at, a))
+        at = b
+    return np.concatenate([*out, bit(x, at, len(x) / SR)])
+
+
+def real(gone, t):
+    """The second of the talk at a file's second t."""
+    for a, b in gone:
+        t += b - a if t >= a - 1e-6 else 0.0
+    return t
+
+
+class APause(unittest.TestCase):
+    """A recorder paused inside one file: who, where and for how long is heard, or one moment is asked for. One talk of 120 s."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.x = talk(120, 41)
+        cls.y = heard_by_other(cls.x, 0.0)
+        cls.a, cls.b = lu.Ear(cls.x), lu.Ear(cls.y)
+
+    def right(self, got, gone, who):
+        """Every stretch against the talk, at its start and its end, and every pause."""
+        self.assertIn('map', got, got.get('why'))
+        self.assertEqual(len(got['map']), len(gone) + 1)
+        for s in got['map']:
+            for t in (s['from'], s['to']):
+                u = al.second_at(s, t)
+                a, b = (real(gone, t), u) if who == 'first' else (t, real(gone, u))
+                self.assertLess(abs(a - b), 1 / 30, (s, t))
+        for p, (a, b) in zip(got['pauses'], gone):
+            self.assertEqual(p['who'], who)
+            self.assertAlmostEqual(p['gap'][1] - p['gap'][0], b - a, delta=1 / 30)
+            self.assertAlmostEqual(p['gap'][0], a, delta=0.35)                    # (between two words both places are right)
+            self.assertLess(p['hi'] - p['lo'], lu.UNSURE_S)
+
+    def test_one_and_three_on_either_side(self):
+        for gone in ([(44.0, 58.0)], [(30.0, 34.0), (62.0, 63.0), (90.0, 96.0)]):
+            self.right(lu.pair_of(self.a, lu.Ear(left(self.y, *gone)), 30), gone, 'second')
+            self.right(lu.pair_of(lu.Ear(left(self.x, *gone)), self.b, 30), gone, 'first')
+
+    def test_lost_pictures_are_no_pause(self):
+        got = lu.pair_of(self.a, lu.Ear(left(self.y, *[(k * 7.0 + 3, k * 7.0 + 3.4) for k in range(1, 16)])), 30)
+        self.assertNotIn('map', got)
+        self.assertIn('lost pictures here and there', got['why'])
+
+    def test_a_few_seconds_after_it_need_his_moment(self):
+        """8 s after the pause: too little for the sound alone, and nothing is made up."""
+        gone = [(100.0, 112.0)]
+        b = lu.Ear(left(self.y, *gone))
+        got = lu.pair_of(self.a, b, 30)
+        self.assertEqual((len(got['map']), len(got['pauses'])), (1, 0))
+        self.assertTrue(got['map'][0]['odd'][0][0] > 98.0)                       # (told: from there they sound different)
+        got = lu.pair_of(self.a, b, 30, [(115.0, 103.4)])                         # (0.4 s beside it: the sound makes it exact)
+        self.right(got, gone, 'second')
+        self.assertIn('by the moment you gave', got['map'][1]['how'])
+        for wrong in ((50.0, 47.0), (99.0, 96.5), (115.0, 60.0)):                 # the sound knows better there
+            self.assertIn('check it', lu.pair_of(self.a, b, 30, [wrong]).get('why', ''), wrong)
+
+    def test_a_place_that_is_not_clear(self):
+        """Loud music on the screen around the pause: where it was paused can't be heard. A moment on each side of it settles it."""
+        gone = [(44.0, 58.0)]
+        y = left(self.y, *gone)
+        y[39 * SR:49 * SR] = talk(10, 99) * 0.4
+        b = lu.Ear(y)
+        got = lu.pair_of(self.a, b, 30)
+        self.assertRegex(got.get('why', ''), r'paused near 0:\d\d, but the exact place is not clear: name a moment')
+        self.right(lu.pair_of(self.a, b, 30, [(43.8, 43.8), (58.3, 44.3)]), gone, 'second')
+        y[39 * SR:49 * SR] = 0.0                                                  # nothing is said there: no question, and nothing is claimed
+        got = lu.pair_of(self.a, lu.Ear(y), 30)
+        self.assertTrue(got['map'][0]['to'] < 39.5 and got['map'][1]['from'] > 62.0, got)
+        self.assertIn('check it', lu.pair_of(self.a, b, 30, [(56.0, 56.0)]).get('why', ''))
+
+
+@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+class APauseInOneFile(unittest.TestCase):
+    """One file for each side, one of them paused from 44 to 58 s: from `pair` to the edit."""
+    GONE = [(44.0, 58.0)]
+    SAID = [('Namaste dosto aaj hum website banayenge', 3.0), ('yahan login par click karo phir naam likho aur aage chalo button dabao', 39.2),
+            ('settings mein jao aur page kholo aur dekho yeh wala button hai', 44.3), ('click karo aur naam likho phir page par jao', 54.2),
+            ('yeh button dabao aur settings mein click karo phir aage chalo', 58.05), ('dhanyavaad milte hain agle video mein', 112.0)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='editkaro-parts-'))
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        cls.x = talk(120, 41)
+        cls.y = heard_by_other(cls.x, 0.0)
+        cls.f = {'camera': ts.video(cls.tmp / 'camera.mov', cls.x, 1), 'screen': ts.video(cls.tmp / 'screen.mov', cls.y, 9),
+                 'paused camera': ts.video(cls.tmp / 'paused-camera.mov', left(cls.x, *cls.GONE), 1),
+                 'paused screen': ts.video(cls.tmp / 'paused-screen.mov', left(cls.y, *cls.GONE), 9),
+                 'late screen': ts.video(cls.tmp / 'late-screen.mov', bit(cls.y, 12, 110), 9)}
+
+    def setUp(self):
+        self.out = Path(tempfile.mkdtemp(prefix='out-', dir=self.tmp))
+
+    def go(self, *args):
+        return ts.pair(self.out, *(self.f.get(a, a) for a in args))
+
+    def project(self):
+        return json.loads((self.out / 'ram' / 'project.json').read_text(encoding='utf-8'))
+
+    def in_the_talk(self, tl, it, f):
+        """The second of the talk a clip shows at frame f."""
+        path = tl['media'][it['media']]['path']
+        return real(self.GONE if 'paused' in path else [], it['src_in'] + (f - it['rec_f']) / 30)
+
+    def in_time(self, tl):
+        for it in tl['tracks']['O1']:
+            for f in (it['rec_f'], it['rec_f'] + it['len_f'] - 1):
+                cam = next(v for v in tl['tracks']['V1'] if v['rec_f'] <= f < v['rec_f'] + v['len_f'])
+                self.assertLess(abs(self.in_the_talk(tl, it, f) - self.in_the_talk(tl, cam, f)), 1.01 / 30, (it, f))
+        views = tl['together']['views']
+        self.assertEqual((views[0]['f0'], views[-1]['f1']), (0, tl['frames']))
+        seen = [[c['view'], c['f1'] - c['f0']] for c in views]                    # nothing flashes beside a pause
+        for a, b in zip(seen, seen[1:]):
+            if a[0] == b[0]:
+                b[1] += a[1]
+                a[1] = 0
+        self.assertGreater(min(n for _, n in seen if n), 20, views)
+
+    def read_back(self, tl):
+        """The saved video, picture by picture."""
+        from editkaro import render
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch('editkaro.voice.prepare'):
+            render.render(self.out / 'ram', jump_zoom=False, encoder='x264', quiet=True)
+        got, n = ts.seen(self.out / 'ram' / 'clean.mp4'), 0
+        for f, g in enumerate(got[:tl['frames']]):
+            if g is None:                                                         # (the small picture in the corner covers the numbers)
+                continue
+            n += 1
+            v = next(c['view'] for c in tl['together']['views'] if c['f0'] <= f < c['f1'])
+            it = next(i for i in tl['tracks']['V1' if v == 'first' else 'O1'] if i['rec_f'] <= f < i['rec_f'] + i['len_f'])
+            self.assertEqual(g[1], 9 if 'screen' in tl['media'][it['media']]['path'] else 1, (f, v))
+            self.assertLessEqual(abs(g[0] - (it['src_in'] * 30 + f - it['rec_f'])), 1.01, (f, v, g, it))
+        self.assertGreater(n, 100)
+
+    def test_the_screen_was_paused(self):
+        code, said = self.go('camera', 'paused screen', '--name', 'ram', '--kind', 'tutorial', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'paused-screen.mov was paused at 0:4\d for 14.0 s \(camera.mov ran on, 0:4\d-0:5\d\)')
+        pj = self.project()
+        self.assertEqual([(s['name'], s['duration']) for s in pj['sources']], [('camera.mov', 120.0)])
+        tl = ts.cut(self.out / 'ram', self.SAID)
+        self.in_time(tl)
+        holes = tv.gaps(tl['tracks']['O1'], tl['frames'])
+        self.assertEqual(len(holes), 1)
+        self.assertRegex(tv.running(tl), r'both, [\d:.]+-[\d:.]+ only your camera \(the screen was not recorded\), [\d:.]+-[\d:.]+ both')
+        for a, b in holes:                                                        # (the camera's picture there: what the screen never saw)
+            self.assertTrue(all(tv.view_at(tl, f)['view'] == 'first' for f in (a, b - 1)))
+        if FULL:
+            self.read_back(tl)
+        # the same files again: nothing is looked for a second time; another sound: the screen's own, and yours where it was paused
+        with mock.patch('editkaro.lineup.pair_of', side_effect=AssertionError('looked again')):
+            code, again = self.go('camera', 'paused screen', '--name', 'ram', '--kind', 'tutorial', '--no-transcribe')
+            self.assertEqual(code, 0, again)
+            self.assertEqual(self.project()['together']['map'], pj['together']['map'])
+            code, said = self.go('ram', '--sound', 'second', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        import soundfile as sf
+        heard = sf.read(self.project()['sources'][0]['sound'], dtype='float32')[0][::3]
+        for a, b, like in ((20, 40, self.y), (46, 56, self.x), (70, 100, self.y)):
+            self.assertGreater(np.corrcoef(*(np.convolve(bit(v, a, b), np.hanning(33), 'same') for v in (heard, like)))[0, 1], 0.97, (a, b))
+        code, said = self.go('ram', '--alone')                                    # and back
+        self.assertEqual(code, 0, said)
+        pj = self.project()
+        self.assertNotIn('together', pj)
+        self.assertFalse('sound' in pj['sources'][0])
+
+    def test_the_camera_was_paused(self):
+        code, said = self.go('paused camera', 'screen', '--name', 'ram', '--kind', 'tutorial', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'paused-camera.mov was paused at 0:4\d for 14.0 s')
+        self.assertIn('your camera was off there and somebody talks: it is in the video', said)
+        pj = self.project()
+        self.assertEqual([(s['name'], s.get('side')) for s in pj['sources']], [('paused-camera.mov', None), ('screen.mov', 'second'), ('paused-camera.mov', None)])
+        self.assertAlmostEqual(sum(s['duration'] for s in pj['sources']), 120.0, delta=1 / 30)         # (nothing twice, nothing lost)
+        import soundfile as sf
+        heard = sf.read(str(self.out / 'ram' / 'audio16k.wav'), dtype='float32')[0]
+        for a, b, like in ((20, 43, self.x), (45, 57, self.y), (59, 100, self.x)):
+            self.assertGreater(np.corrcoef(*(np.convolve(bit(v, a, b), np.hanning(33), 'same') for v in (heard, like)))[0, 1], 0.95, (a, b))
+        tl = ts.cut(self.out / 'ram', self.SAID)
+        self.in_time(tl)
+        self.assertTrue(all(tv.view_at(tl, f)['view'] == 'second' for a, b in tv.without_camera(tl) for f in (a, b - 1)))
+        self.assertRegex(tv.running(tl), r'^0:00\.0-[\d:.]+ both, [\d:.]+-[\d:.]+ only your screen \(your camera was off\), [\d:.]+-[\d:.]+ both$')
+        if FULL:
+            self.read_back(tl)
+
+    def test_his_words_before_the_screen_started(self):
+        """One file each and no pause, as before EK-036. With the screen's sound his first words would be gone: said, with the way out."""
+        with mock.patch('editkaro.lineup.pair_of', side_effect=AssertionError('no reason to look closer')):
+            code, said = self.go('camera', 'late screen', '--name', 'ram', '--kind', 'tutorial', '--sound', 'second', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'! 0:00-0:1\d and 1:\d\d-\d:\d\d: late-screen.mov was not running there, but somebody talks in camera.mov')
+        self.assertNotIn('map', self.project()['together'])
+
+
 @unittest.skipUnless(FFMPEG, 'needs ffmpeg')
 class HisAnswers(unittest.TestCase):
     """What found no place, the wrong order, whose sound, and the way back. One set of small files for all of them."""

@@ -144,6 +144,11 @@ def moments(text, firsts, seconds, people=None):
 
 # ---------------------------------------------------------------- lining up
 
+def pair_key(first, second, same):
+    """How a pair of files is called in what is kept: his moments belong to it."""
+    return f'{file_key(first)} + {file_key(second)}' + ''.join(f' {a:.2f}={b:.2f}' for a, b in same or ())
+
+
 def line_up(firsts, seconds, fps, same, room, kept=None, quiet=False):
     """`lineup.everything` over files, with what earlier runs found (kept: alongside/lineup.json as it was). -> (its result, the Ears of both
     sides, the same file anew)"""
@@ -153,7 +158,7 @@ def line_up(firsts, seconds, fps, same, room, kept=None, quiet=False):
     ears = [[room.ear(s, facts.get(k)) for s, k in zip(files, ks)] for files, ks in zip((firsts, seconds), keys)]
 
     def key(i, j):
-        return f'{keys[0][i]} + {keys[1][j]}' + ''.join(f' {a:.2f}={b:.2f}' for a, b in same.get((i, j)) or [])
+        return pair_key(firsts[i], seconds[j], same.get((i, j)))
     known = {(i, j): pairs[key(i, j)] for i in range(len(firsts)) for j in range(len(seconds)) if key(i, j) in pairs}
     known.update({('few', i, j): pairs['few ' + key(i, j)] for i in range(len(firsts)) for j in range(len(seconds)) if 'few ' + key(i, j) in pairs})
     new = [(i, j) for j in range(len(seconds)) for i in range(len(firsts)) if (i, j) not in known]
@@ -615,8 +620,61 @@ def start(firsts, seconds, a, kind, names):
     return pdir, listen or not (pdir / 'transcript' / 'words.json').exists()
 
 
+def paused(xa, xb, fps, same, got):
+    """One file for each side: was one of them paused in the middle? got: what `alongside.line_up` found, None when it refused. Looks closer
+    only when there is a reason to, so a pair that simply runs on is what it always was. -> (`lineup.pair_of`'s answer, when it has a
+    pause; else None, and what is worth saying about it or None)"""
+    a, b = lineup.Ear(xa), lineup.Ear(xb)
+    if a.silent or b.silent or min(a.s, b.s) < 2 * alongside.WIN_MIN:
+        return None, None
+    odd = lineup.odd_places(a, b, got, max(0.0, got['shift']), min(a.s, alongside.first_at(got, b.s)))[0] if got else []
+    if got and not odd:
+        return None, None
+    print('-> looking closer: was one of them paused in between? ...', flush=True)
+    pair = plain(lineup.pair_of(a, b, float(fps), [tuple(m) for m in same or ()]))
+    if len(pair.get('map') or []) > 1:
+        return pair, None
+    why = pair.get('why')
+    if not got:
+        return None, why
+    return None, ('the two sound different at ' + ', '.join(f'{own_clock(x)}-{own_clock(y)}' for x, y in odd[:4]) + ' of the first one'
+                  + (f' ({why})' if why else '') + '. Look at them there. If one of the two was paused there, name one moment after it')
+
+
+def from_two(pdir, main, other, pair, how):
+    """One file for each side, and one of them was paused: from here on a project like one in parts. pair: `paused`'s answer. how: {'kind',
+    'names', 'sound', 'same': his moments}. -> must it be transcribed again"""
+    pdir = Path(pdir)
+    main = {k: v for k, v in main.items() if k not in ('sound', 'offset')}
+    same = {(0, 0): [tuple(m) for m in how['same']]} if how.get('same') else {}
+    with Room(pdir) as room:
+        got, ears, kept = line_up([main], [other], rate(main['fps']), same, room, {'pairs': {pair_key(main, other, same.get((0, 0))): pair}}, True)
+        mics = loudness_of_both(ears, got['map'])
+    say_map(got, [main], [other])
+    paths = [s.get('copy_of') or s['path'] for s in (main, other)]
+    how = {**how, 'asked': [[p] for p in paths],
+           'same': [{'first': paths[0], 'second': paths[1], 'at': [list(m) for m in v]} for v in same.values()]}
+    talk = {}
+    listen = settle(pdir, [main], [other], got, mics, how, kept=talk)
+    (pdir / 'alongside').mkdir(parents=True, exist_ok=True)
+    save_json(pdir / 'alongside' / 'lineup.json', {**kept, 'talk': talk})
+    return listen
+
+
+def pause_words(tog):
+    """A line for every pause inside a file: who, where, for how long, and how exactly the place is known."""
+    out = []
+    for p in tog.get('pauses') or []:
+        who, ran = (tog['seconds'][p['second']], tog['firsts'][p['first']]) if p['who'] == 'second' else (tog['firsts'][p['first']], tog['seconds'][p['second']])
+        unsure = p['hi'] - p['lo'] + 2 * lineup.SAFE_S
+        out.append(f"{who['name']} was paused at {own_clock(p['at'])} for {p['gap'][1] - p['gap'][0]:.1f} s ({ran['name']} ran on, "
+                   f"{own_clock(p['gap'][0])}-{own_clock(p['gap'][1])})"
+                   + (f". The place is known to {unsure:.1f} s, and those show only {tog['firsts'][p['first']]['name']}" if unsure > 0.5 else ''))
+    return out
+
+
 def say_map(got, firsts, seconds):
-    for ln in map_words({'map': got['map'], 'firsts': firsts, 'seconds': seconds}):
+    for ln in map_words({'map': got['map'], 'firsts': firsts, 'seconds': seconds}) + pause_words({**got, 'firsts': firsts, 'seconds': seconds}):
         print('   ' + ln)
     for ln in got['told']:
         print('   ! ' + ln)
@@ -701,7 +759,7 @@ def forget(pdir):
 def show(pdir, tog):
     """How the files are lined up (`pair <project>`)."""
     print(f"-> {Path(pdir).name}: a {tog['kind']}, {', '.join(names_of(tog['firsts']))} with {', '.join(names_of(tog['seconds']))}")
-    for ln in map_words(tog):
+    for ln in map_words(tog) + pause_words(tog):
         print('   ' + ln)
     for p in tog.get('left_out') or []:
         print(f'   left out: {Path(p).name}')

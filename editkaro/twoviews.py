@@ -292,10 +292,10 @@ def overlaid(rows, timeline, said):
     return rows
 
 
-def there_only(rows, base, total, fps, least, why):
+def there_only(rows, base, total, fps, least, why, alone=()):
     """The first recording wherever the second one was not running (it started later, or stopped sooner): whoever talks, and also over his own
-    choice, because there is no picture to show."""
-    return only(rows, gaps(base, total), total, least, 'first', why)
+    choice, because there is no picture to show. alone: where only the second one ran (no first recording to hold on to right before)."""
+    return only(rows, gaps(base, total), total, least, 'first', why, {b for _, b in alone})
 
 
 def gaps(base, total):
@@ -322,8 +322,9 @@ def without_camera(timeline):
     return out
 
 
-def only(rows, gone, total, least, view, why):
-    """The rows with nothing but `view` in the stretches `gone`: there is no other picture there."""
+def only(rows, gone, total, least, view, why, new=()):
+    """The rows with nothing but `view` in the stretches `gone`: there is no other picture there. It is held a moment before a stretch, so it
+    never flashes; after it when the stretch begins the video or lies on a frame of `new`."""
     def cut_out(rows, gone):
         out = []
         for c in rows:
@@ -341,7 +342,7 @@ def only(rows, gone, total, least, view, why):
         return out
     if not gone or all(c['view'] == view for c in rows):
         return rows
-    held = [(a, min(total, a + least)) if a == 0 else (max(0, b - least), b) for a, b in gone]     # (never a flash of it)
+    held = [(a, min(total, a + least)) if a == 0 or a in new else (max(0, b - least), b) for a, b in gone]     # (never a flash of it)
     return cut_out(settle(cut_out(rows, [(min(a, x), max(b, y)) for (a, b), (x, y) in zip(gone, held)]), least), gone)
 
 
@@ -582,7 +583,7 @@ def lay(pdir, project, timeline, quiet=True):
     if auto:
         rows = settle(overlaid(rows, timeline, said), int(round(LEAST_S * fps)))
         rows = there_only(rows, base, total, fps, int(round(LEAST_S * fps)),
-                          'the screen was not recorded here' if tutorial else f"{note['names'][1]}'s camera was not running here")
+                          'the screen was not recorded here' if tutorial else f"{note['names'][1]}'s camera was not running here", alone)
     rows = only(rows, alone, total, int(round(LEAST_S * fps)), 'second',      # (last, and also with "auto_views" off: V1 has no other picture)
                 'your camera was off here' if tutorial else f"{note['names'][0]}'s camera was off here")
     size = min(0.6, max(0.12, float(said.get('size') or sidebyside.CORNER_H)))
@@ -735,7 +736,7 @@ def running(timeline):
         return ''
     total, fps = int(timeline['frames']), float(rate(timeline['fps']))
     holes, alone = gaps(timeline['tracks'].get('O1') or [], total), without_camera(timeline)
-    holes = [h for h in holes if h[1] - h[0] > 2]       # (a picture or two at a file's edge is nothing)
+    holes = [h for h in holes if h[1] - h[0] > 0.5 * fps]       # (a few pictures at a file's edge or a pause are nothing to tell)
     if not holes and not alone:
         return ''
     n = tog['names']
