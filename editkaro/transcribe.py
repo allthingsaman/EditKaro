@@ -499,7 +499,7 @@ def relisten(model, audio, words, base_lang, beam_size, sr=16000):
       a check, never used for captions (alone, it loops: "कर दो कर दो ...").
     - Otherwise the words are marked "unsure" and get no captions (no captions beat wrong ones; a
       game shows its own subtitles). -> (words, summary dict)."""
-    found = unsure_stretches(words)
+    found = [(i, j) for i, j in unsure_stretches(words) if not any(w.get('fixed') for w in words[i:j + 1])]      # EK-033
     if not found:
         return words, {}
     info = {'stretches': len(found), 'fixed': 0, 'unsure': 0, 'langs': {}}
@@ -660,6 +660,7 @@ def repair_stretched(model, audio, words, lang, beam_size, prompt=None, around=2
         else:
             spans.append([i0, i1])
     protect = set(protect or ())
+    protect |= {k for k, w in enumerate(words) if w.get('fixed') or w.get('caption') is False}      # EK-033: his corrections
     spans = [sp for sp in spans if not protect.intersection(range(sp[0], sp[1] + 1))]
     if not spans:
         return words, []
@@ -981,6 +982,10 @@ def run(pdir, lang=None, model=None, device=None, again=False, verbatim=None, be
         if not words:
             die('no speech found in this recording')
         words = with_parts(words, project.get('sources') or [{'offset': 0.0, 'duration': 1e9}])
+        old = load_json(words_path) if words_path.exists() else []
+        if any(w.get('fixed') or w.get('caption') is False for w in old or []):            # EK-033: --again keeps his corrections
+            from .fixword import keep_fixed
+            words = keep_fixed(old, words)
         project = update_project(pdir, {'language': lang_used, 'asr_model': model_name, 'asr_device': dev,
                                         'verbatim': verbatim})      # 2.1.0: fresh: the run above took long
         tx, n = write_transcript(pdir, words, project)

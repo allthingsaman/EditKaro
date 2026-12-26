@@ -979,3 +979,16 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **The date cards and the line of days:** often enough, too often, readable on a phone?
 - [ ] 👀 **The credits** in the video's description: one line for each picture that needs one, and the maps' line.
 - [ ] 🧪 **In Resolve:** the pictures on V2 above a plain dark clip on V1, your voice on A1. Not opened for this test.
+
+## Words that were hard to hear (EK-033)
+- [x] ✅ **The list for your stream's 10-minute video** (a copy): 17 of 100 words were hard to hear, in three clear recordings of yours 2 to 4 (those get
+  no list). 31 doubtful places became 8 questions; 8 more are lines the game writes on the screen itself, so nobody asks you.
+- [x] ✅ **An answer goes everywhere** (a made-up video): captions, transcript, words on screen, joke texts, plans, title and YouTube texts. It stays
+  when the words are written down again. No answer changes nothing.
+- [x] ✅ **The page,** clicked through in a real browser: play, write, Enter, "Not me", close and open again, Send. It opens only with its own link, plays only its
+  own sounds, and fits a phone.
+- [x] ✅ **A second video from the same stream** (a copy of yours): the 8 moments answered in the first one were not asked again.
+- [ ] 👀 **Are they the right words?** Say "ask me the unclear words" on your next stream video. Of the 8 rows, how many were really wrong?
+  (At least 6 is the aim.) Is the line long enough to know what you said?
+- [ ] 🧪 **The next video of the same game:** is a name you corrected right by itself, and were you told? Is any word changed that was right?
+- [ ] 🧪 **"Not me":** press it where a character of the game talks. Is the line gone from the captions, and are your own lines still there?

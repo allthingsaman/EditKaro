@@ -150,6 +150,9 @@ The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `take
 Not `export` or `resolve` yet.
 Then the names (2.1.0): `python run.py captions <project> --names`, the edit-video skill's step after `takes`: fix wrong
 names and numbers with `fixword` before the reader and the plans (settings `"names_check": "end"` skips it).
+Then the words that were hard to hear (EK-033): `python run.py unclear <project>`, the edit-video skill's step 3a: its page opens in the background
+and the reader starts at once. His answers may come at any time: they reach the plans by themselves; build again where `next:` says so,
+with your next build.
 
 ## 2. The reader: EditKaro looks at him
 ```

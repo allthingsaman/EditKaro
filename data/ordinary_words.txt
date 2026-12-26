@@ -1,0 +1,94 @@
+# The words everybody uses (EK-033). `unclear` never asks about a small word ("hai", "to", "matlab": getting one wrong changes
+# little, and there are hundreds of them), and a name remembered from an earlier video never replaces an ordinary word that
+# was heard clearly ("kal" stays "kal" in a game with somebody called Cal).
+# "<kind>: words", any number of lines a kind. Hindi in English letters, in the speech model's spelling and in the usual one;
+# words are compared without case. `#` starts a comment.
+#   small-hi, small-en: they only hold a sentence together, or are a sound people make
+#   hi, en:             they mean something, and they are ordinary
+
+small-hi: hai hain hoon hun hu ho tha the thi thin thaa hoga hogi honge hota hoti hote hua hui hue hue raha rahi rahe rahaa rahi
+small-hi: ka ke ki ko kaa se sey ne mein me men main mai mainne maine par pe pey tak aur ya yaa bhi hi to toh tho na naa nahin nahi nai mat
+small-hi: ye yeh yah yahi yehi vo voh vah woh wo vahi wahi is us in un iska iski iske isko ise isse isne ismen ismein uska uski uske usko use usse usne
+small-hi: inka inki inke inko unka unki unke unko unhe unhen inhe inhen unhonne inhonne ek do
+small-hi: hum ham hame hamen humein hamara hamaara hamari hamaari hamare hamaare hamko humko mera meri mere mujhe mujhko tu tum tera teri tere tujhe tumhe tumhen
+small-hi: tumhara tumhaara tumhari tumhaari tumhare tumhaare aap aapka aapki aapke aapko aapne apna apni apne
+small-hi: kya kyaa kyon kyun kyu kaun kaise kaisa kaisi kahan kahaan kab kitna kitni kitne jo jab jaise jaisa jaisi jahan jahaan tab
+small-hi: ab abhi phir fir yahan yahaan wahan vahaan vahan idhar udhar aisa aisi aise waisa vaisa waise vaise wala wali wale vaala vaali vaale
+small-hi: matlab maane bas sirf sirph bilkul thoda thodi thode thodaa bahut bohot bahot kuch kuchh koi kisi sab sabhi har kar karke karna kare karen karo
+small-hi: karta karti karte kiya kiye ki kijie kijiye gaya gayi gaye gai gae ja jaa jao jaao jaata jaati jaate jata jati jate jaana jana
+small-hi: aa aao aaya aayi aaye aai aae aata aati aate aana le lo liya liye lie lekin magar agar ki kyonki kyunki isliye islie
+small-hi: de do diya di diye dena deta deti dete raho rakh rakha sakta sakti sakte saka chahiye chaahie chaahiye
+small-hi: are arre arey yaar yar bhai bhaiya ji haan han haa haanji accha achchha achha theek thik teek sahi chalo chal oye oh ohh ooh uff
+small-hi: hmm hm hey um uh umm wah vaah namaste sir
+
+small-en: a an the and or but if so of to in on at by for from with as is am are was were be been being it it's its this that these those there here
+small-en: i i'm i'll i've i'd me my mine you you're you'll you've your yours he he's she she's him his her we we're we'll we've us our they they're them their
+small-en: do does did don't didn't doesn't done have has had having will would can could should shall may might must not no nope nah
+small-en: what what's who how when where why which then than now just only also too very really like about into out up down off over again back
+small-en: go going gonna gotta get gets got let let's come make take one two
+small-en: yes yeah yep yup ok okay alright right well oh hey hi hello bye ah uh huh wow please sorry thank thanks bro man guys sir ma'am mr
+
+hi: log aadmi aurat ladka ladki baccha bachcha bachche bacche dost pyaar pyar shaadi ghar gharwale parivaar maa baap papa mummy beta beti bahan behan
+hi: din raat subah shaam kal aaj parso saal mahina hafta samay waqt vakt time baar pehle pahle pehla pahla baad saath sath andar bahar baahar upar oopar
+hi: neeche niche peeche pichhe aage aas paas dur door samne saamne beech bich taraf taraph
+hi: baat baaten baatein kahani kahaani kaam naam paisa paise rupaye rupe duniya desh gaon gaanv shahar sadak gaadi gadi raasta rasta
+hi: khaana khana paani pani chai dudh doodh aag hava hawa pathar patthar pahaad samundar nadi ped
+hi: dekho dekh dekha dekhna dekhana dekhi dekhte dekhta dekhiye dekhie suno sun suna sunna bolo bol bola boli bolte bolta bolna kaho kaha kehte kahte kehna kahna
+hi: batao bataao bata bataya bataaya batana bataana pata samajh samjha samjho samajhna socho soch socha sochna lagta lagti lagte laga lagi lag lagaa
+hi: milta milti milte mila mili mile mil milna milega chala chali chale chalta chalti chalte chalna chalega ruko ruk ruka rukna baith baitho baitha uth utho utha
+hi: maar maaro maara maari maarna mar mara mari marna bhaag bhaago bhaaga bhaagna pakdo pakad pakda chhod chhodo chhoda chhodna chhupa chhupao tod todo toda todna
+hi: khol kholo khola band bandh shuru shuroo khatm khatam poora pura poori puri aadha zyada zyaada kam jaldi dheere dhire
+hi: bada badi bade bara chhota chhoti chhote chota lamba naya nayi naye nae purana acchi achchhi acche achchhe bura buri kharab khraab sundar khubsurat
+hi: galat jhooth sach saccha sachcha mushkil aasaan asaan zaroori jaroori zaroorat jarurat shayad shaayad hamesha kabhi
+hi: khel khelo khela khelna khelte jeet jeeta haar haara dushman police goli bandook hathiyar maal
+hi: aankh aankhen haath hath pair paon sar sir dil dimaag dimag khoon jaan
+hi: teen char chaar paanch panch chhe saat aath nau das bees sau hazaar hazar hajaar lakh crore
+hi: kahin kahan wapas vaapas wajah vajah tarah cheez chiz cheezen chizen jagah sawaal sawal jawaab jawab madad koshish mauka
+hi: raja raani rani bhagwan bhagwaan bharat bhaarat hindustan yaad yad khush khushi dukh dar gussa hansi
+
+en: time day days night week month year years today tomorrow yesterday morning evening hour hours minute minutes second seconds moment
+en: man woman men women boy girl kid kids child people person friend friends family mother father brother sister son daughter wife husband
+en: house home room door car truck boat train plane road street city town country world place places floor way side end start
+en: thing things something anything nothing everything someone anyone everyone nobody somebody part point number name word words story
+en: good bad great best better worst nice fine cool crazy funny happy sad angry mad big small little long short high low new old young
+en: hot cold hard easy fast slow early late first last next same other another different whole full empty open close closed free busy ready
+en: work works working job money business plan problem problems question answer idea reason case fact truth
+en: think thinking thought know knows knew known see sees saw seen look looks looking looked watch watching find found feel feels felt
+en: say says said tell tells told talk talking ask asked call called calling hear heard speak listen
+en: want wants wanted need needs needed try trying tried use used using help helps give gives gave given put keep kept hold
+en: run running walk walking stand stay stayed sit sleep wake eat drink drive driving drop throw push pull hit kill killed die died dead alive fight
+en: leave left move moved moving turn stop stopped begin began wait waiting follow bring brought buy sell pay paid win won lose lost play played playing player
+en: game games level mission check checkpoint save score boss enemy gun guns shot shoot shooting bag phone card key lock unlock camera light lights
+en: video videos channel subscribe comment share movie film films song music scene actor actress director character trailer show series episode season
+en: head face hand hands eye eyes foot feet body heart blood mind hair mouth
+en: water food fire air sun rain tree dog cat fish
+en: police cop cops officer doctor hospital school office shop market bank
+en: every each some any many much more most less few all both half enough
+en: never ever always sometimes maybe already still yet soon later before after while since until because though
+en: three four five six seven eight nine ten hundred thousand million
+en: true false real sure important possible life love power king god hell damn shit fuck fucking bullshit
+en: versus plus team type doubt beauty without guess brain powerful super normal personally members simple classic peak factor experience honestly topic
+en: research support forever hint anticipate powers decision divided form top exclude fame tough favorite choose maximum agree female male equally prove obvious
+en: strategy select option options ticket statue black white weekend line star disk ahead myself yourself himself locker double planning else under course arrest
+en: together hunter clean care mean weird doing straight gone shape tight setting settings pack laptop health wrong carry perfect fan track error cover matter
+en: force expect mention chill update app page screen behind patience faith weapon weapons record vehicle neighbor neighbors houses across dumb engine happen
+en: happened happening regular able pants daddy useless faces normally update promise nation actually circle hearing report deal risk except shots sounds cheap
+en: least guy customer customers afraid scary war lack system whatever drugs alone rooms buddy sense lady shortcut safe pockets holding further injured waste huge
+en: sleeping such hat fix heat destroy units trust math damage attention nervous complicated grumpy begging necklace yard prepared around provided changed corner
+en: quit supplies loot peace press inside conflict beautiful station poor speech definitely public fee interview handle party available usually enjoy skill times
+en: text radio manager remember welcome totally guest outside security hang environment image earn destination dark set fees training tonight hungry bar trouble
+en: showing happened switch position rules rest careful pain grab offering relax lucky shift ship hood cash scared chips fresh feeling means area stronger own
+en: exercise shut wash justice stupid army pleased button sent control twist mark dollar boxes box nose strength hope news noticed ambulance issue traffic patient miss
+en: payment request supposed probably brave mode butter leaving sand evidence percent property target noise style happens shocked deals stage details away missed
+en: bet hotel extra posted confused soft pad limited earth forget rent understand load meets anymore blow ride window fence future prison lot believe quick dance
+en: hurt stuff kind panic repair practice step color secure wheels everybody alarm anywhere pretty baby task exposed rise store accident pick getting count knock
+en: far princess apple related fancy space clothes honey front explore worth went driver bridge wall gate stone rock river boat rope sword king queen prince
+en: map menu server party member friend enemy enemies attack defend shield armor sniper rifle pistol knife bomb bullet bullets grenade reload ammo damage heal
+en: truck bike horse helicopter jet ship train bus jump climb swim crouch aim steal robbery rob thief chase escape hide hidden run trap
+
+hi: itna itni itne jitna jitni jitne utna sabse kaafi kaaphi tagda tagdi tagde taakat takat ladai ladaai pasand alag chuna chuno chunna doosra dusra doosri dusri doosre
+hi: teesra tisra banana banaana banaya banao banaao banta banti bante bana bani bane chaahta chahta chaahe hona hone rahna rehna rahta rehta rahte khud lagaataar
+hi: aavaaz awaaz awaz badhiya sasta saste garam thanda kapde kapda daadhi khaasi darwaza darvaaza khidki deewar deevar chaabi chabi dukaan dukan bazaar chor jail
+hi: bol bhookh bhukh pyaas bimaar beemar dard ilaaj dawa dava sikha seekha sikho seekho likh likho padh padho rakhna rakhte milao dikha dikhao dikhaao dikhaaya dikhna
+hi: daalo daal daala dalo nikal nikalo nikla nikaalo ghus ghuso aaram araam sona so jaag jaago utar utaro chadh chadho kood koodo tair udo ud ulta seedha sidha
+hi: baayen daayen left right gol lamba patla mota halka bhaari safed kaala kala laal lal neela nila hara peela pila raat andhera ujaala roshni

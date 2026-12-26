@@ -108,7 +108,7 @@ of working").
 | The owner says | You do |
 |---|---|
 | "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then **the question about the blur** (EK-022, below), then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
-| "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
+| "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second> --his` (the captions, the texts on screen and the plans follow; EK-033: `--his` keeps a name for his next video of the same game) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
 | A gaming video (EK-028), "Beat 9: my face stays small" / "Beat 9: my face large" | polish.json `"faces"`: that beat's F-id `"no"` / `"asked"` (no F-id there: an entry with its words), then `polish --check`, `--build` |

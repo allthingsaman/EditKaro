@@ -493,6 +493,8 @@ def _anchor(an, words, lines, timeline):
 
 def check(pdir, quiet=False):
     """-> (plan with every anchor resolved, problems, notes)."""
+    from .fixword import still
+    again = still(pdir)                                  # EK-033: a text planned with a word he corrected since
     plan = load_json(pdir / 'polish.json')
     if not plan:
         die(f'no polish.json yet: python run.py polish {pdir.name}  (then Claude writes it)')
@@ -502,6 +504,8 @@ def check(pdir, quiet=False):
     moods = {it['mood'] for it in sound_catalog()}
     tracks = music_tracks()
     problems, notes = [], []
+    if again:
+        notes.append('EK-033: a word he corrected is right in the plan now too: ' + ', '.join(again))
     for key in ('zooms', 'sfx', 'text', 'effects', 'voice', 'graphics'):
         for k, it in enumerate(plan.get(key) or []):
             name = it.get('id') or f'{key}[{k}]'

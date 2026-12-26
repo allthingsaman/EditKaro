@@ -157,7 +157,13 @@ def find_words(words, line, say, kept=None):
         span = _find_in(words, [i for i in range(line['i0'], line['i1'] + 1) if kept(i)], want)
         if span:
             return span
-    return _find_in(words, list(range(line['i0'], line['i1'] + 1)), want)
+    span = _find_in(words, list(range(line['i0'], line['i1'] + 1)), want)
+    if span is None:                                     # EK-033: planned before a word of the line was corrected
+        from .fixword import as_heard
+        old = as_heard(words, range(line['i0'], line['i1'] + 1))
+        got = _find_in([{'w': t} for _, t, _ in old], list(range(len(old))), want)
+        span = [old[got[0]][0], old[got[1]][2]] if got else None
+    return span
 
 
 def anchor_kept(timeline, words, span):

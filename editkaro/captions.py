@@ -100,6 +100,8 @@ def respelled(t, table):
 
 def _word(w, script, table=None):
     t = str(w['w']).strip()
+    if w.get('fixed') and not has_devanagari(t):        # EK-033: a corrected word is shown the way it was written
+        return t
     return roman(t) if script == 'roman' and has_devanagari(t) else respelled(t, table)
 
 
@@ -127,6 +129,8 @@ def cues(timeline, words, max_chars=MAX_LINE * MAX_LINES, script=None, table=Non
         if cur:
             out.append([cur[0][0], cur[-1][1], ' '.join(_text(w, script) for _, _, w in cur), cur[0][2].get('s')])
     for a, b, w in kept_words(timeline, words):
+        if w.get('caption') is False:                   # EK-033: "not me": the game is talking there, no caption
+            continue
         if cur:
             text = ' '.join(_text(x, script) for _, _, x in cur) + ' ' + _text(w, script)
             last = str(cur[-1][2]['w']).rstrip('"\'”’)')
@@ -414,7 +418,8 @@ def main():
     a = ap.parse_args()
     pdir = project_dir(a.project)
     if a.names:
-        print('\n'.join(names_report(pdir)))
+        from . import heardnames                         # EK-033: a name you corrected in an earlier video of this game
+        print('\n'.join([*heardnames.apply(pdir), *names_report(pdir)]))
         return
     timeline = load_json(pdir / 'timeline.json')
     if not timeline:

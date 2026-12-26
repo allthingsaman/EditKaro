@@ -396,7 +396,8 @@ class AnswersFromThePage(unittest.TestCase):
         self.assertIn(f'<meta name="ek" content="{self.key}">', body.decode('utf-8'))
         self.assertEqual(self.ask('GET', '/', host='evil.example:80')[0], 403)          # another name for this computer
         self.assertEqual(self.ask('GET', '/first/B001.jpg')[1], 'image/jpeg')
-        for path in ('/first.json', '/../timeline.json', '/first/../first.json', '/stills/B001.jpg', '/first/x.jpg'):
+        (self.board.page.parent / 'W01.m4a').write_bytes(b'x')                          # (EK-033: only the page of `unclear` plays sounds)
+        for path in ('/first.json', '/../timeline.json', '/first/../first.json', '/stills/B001.jpg', '/first/x.jpg', '/W01.m4a'):
             self.assertEqual(self.ask('GET', path)[0], 404, path)
 
     def test_his_answers_are_saved_with_what_each_beat_was(self):
