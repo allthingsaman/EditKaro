@@ -14,7 +14,7 @@ What doesn't fit is left out by name with the reason, and one moment is asked fo
 """
 import numpy as np
 
-from .alongside import AGREE, CLEAR, FEWEST, SR, SURE, Finder, NoMatch, curves, finish, one_line, pieces_of, seconds
+from .alongside import AGREE, CLEAR, FEWEST, SR, SURE, Finder, NoMatch, curves, exact, finish, one_line, pieces_of, seconds
 from .common import own_clock
 
 WINDOWS = 100                     # this many windows of a file, spread over all of it ...
@@ -32,6 +32,7 @@ UNSURE_S = 3.0                    # the place of a pause is known to this, or on
 SAME_TIME_S = 0.5                 # two files of one side may share this much (a recorder that starts the next one early)
 CLOCKS = 0.0002                   # the same two devices: their clocks differ by the same share
 LOUD_DB = 8.0                     # somebody talks: this much above the room
+FEW_S = 2.5                       # a few seconds at a file's edge are looked for too, when they are at least this long
 AROUND_S = 1.5                    # a moment he names is looked for this far to both sides
 
 
@@ -364,7 +365,7 @@ def settled(a, b, line, lo, hi, fps, seen, part):
 def everything(a, b, fps, same=None, names=None, known=None, tell=None):
     """Every file of the second side (b: Ears) looked for in every file of the first one (a). same: {(file of the first, file of the second):
     [his moments]}. names: (the first side's file names, the second's), for the reasons. known: what earlier runs found, {(i, j): result of
-    `pair_of`}, filled on the way. -> {'map', 'pauses', 'open': [{'side', 'file', 'why'}], 'order': None or (first side's, second side's
+    `pair_of`}, filled on the way (and ('few', i, j): what `few_seconds` found). -> {'map', 'pauses', 'open': [{'side', 'file', 'why'}], 'order': None or (first side's, second side's
     right order), 'told': [lines worth saying]}"""
     known = {} if known is None else known
     same = same or {}
@@ -375,13 +376,16 @@ def everything(a, b, fps, same=None, names=None, known=None, tell=None):
             tell(n, len(todo), i, j)
         if (i, j) not in known or same.get((i, j)):
             known[i, j] = pair_of(a[i], b[j], fps, same.get((i, j)) or ())
-    found = {k: [dict(s) for s in v['map']] for k, v in known.items() if v.get('map')}
-    why = {k: v['why'] for k, v in known.items() if not v.get('map')}
+    whole = {k: v for k, v in known.items() if len(k) == 2}      # (`few_seconds` keeps its own there too)
+    found = {k: [dict(s) for s in v['map']] for k, v in whole.items() if v.get('map')}
+    why = {k: v['why'] for k, v in whole.items() if not v.get('map')}
     told = refuse_the_impossible(found, why, names)
+    if few_seconds(a, b, found, known):
+        told += refuse_the_impossible(found, why, names)
     rows = sorted(({'first': i, 'second': j, **s} for (i, j), v in found.items() for s in v), key=lambda s: (s['first'], s['from']))
     told += clocks(rows) + [f"{names[0][s['first']]} and {names[1][s['second']]}: from {own_clock(x)} to {own_clock(y)} they sound different"
                             for s in rows for x, y in s.pop('odd', [])]
-    pauses = [{'first': i, 'second': j, **p} for (i, j) in found for p in known[i, j].get('pauses') or []]
+    pauses = [{'first': i, 'second': j, **p} for (i, j) in found for p in known.get((i, j), {}).get('pauses') or []]
     return {'map': rows, 'pauses': pauses, 'open': unplaced(a, b, found, why, names), 'order': right_order(rows, len(a), len(b)), 'told': told}
 
 
@@ -428,6 +432,56 @@ def refuse_the_impossible(found, why, names):
         why[weak] = (f"it would have run at the same time as {names[other][strong[other]]} for {own_clock(both)} (both seem to belong to "
                      f"{names[side][own]}): that can't be")
         del found[weak]
+
+
+def few_seconds(a, b, found, known):
+    """A screen file that began a few seconds before the camera changed its file (or stopped a few seconds after): too little to be found in a
+    whole file, but its neighbour tells where to look. -> were there any"""
+    new = False
+    for j in range(len(b)):
+        mine = sorted(((s, i) for (i, k), v in found.items() if k == j for s in v), key=lambda r: _b_range(r[0]))
+        for edge, end in (((mine[0], 0), (mine[-1], 1)) if mine else ()):
+            s, i = edge
+            other = i - 1 if end == 0 else i + 1
+            if not 0 <= other < len(a) or (other, j) in found or a[other].silent:
+                continue
+            lo, hi = (0.0, _b_range(s)[0]) if end == 0 else (_b_range(s)[1], b[j].s)
+            if hi - lo < FEW_S:
+                continue
+            key = ('few', other, j)
+            if key not in known:
+                known[key] = {'map': [got] if (got := heard_there(a[other], b[j], lo, hi, end, s['speed'])) else []}
+            if known[key]['map']:
+                found[other, j] = [dict(known[key]['map'][0])]
+                new = True
+    return new
+
+
+def heard_there(a, b, lo, hi, end, speed):
+    """Seconds lo-hi of the second file b, looked for at the end (end 0) or the start (1) of the first one's file a. Only a clear answer counts:
+    very alike, in one place, and the sound itself agrees to the sample at two moments. -> the stretch or None"""
+    room = hi - lo
+    x0, x1 = (max(0.0, a.s - 2 * room - 1.0), a.s) if end == 0 else (0.0, min(a.s, 2 * room + 1.0))
+    i, j = (min(len(a.c), int(x / seconds(1))) for x in (x0, x1))
+    for part in (1.0, 0.7, 0.45):                       # (a part of it may be lost between the two files)
+        long = min(EDGE_WIN_S, part * room - 0.2)
+        y = lo + 0.1 if end == 0 else hi - 0.1 - long   # its start was running with the file before, its end with the one after
+        if long < FEW_S - 0.5 or b.talk(y, y + long) < 0.3:
+            continue
+        k, w = int(y / seconds(1)), int(long / seconds(1))
+        got = Finder(a.c[i:j], w).find(b.c[k:k + w]) if j - i > w and k + w <= len(b.c) else None
+        if not got or got[1] < 0.55 or got[2] < CLEAR:
+            continue
+        shift = seconds(got[0] + i) - seconds(k) / speed
+        offs = [exact(a.x, b.x, (y + d) / speed + shift, y + d, length=min(1.5, long / 2)) for d in (0.15, long / 2 - 0.05, long - min(1.5, long / 2) - 0.15)]
+        offs = [o for o in offs if o is not None]
+        if len(offs) < 2 or np.ptp(offs) > 0.01 or abs(offs[0]) > 0.04:
+            continue
+        shift += float(np.median(offs))
+        return {'from': round(max(0.0, shift), 5), 'to': round(min(a.s, b.s / speed + shift), 5), 'shift': round(shift, 5), 'speed': speed,
+                'checked': [{'where': 'start', 'at': round((y / speed) + shift, 2), 'off_ms': round(float(np.ptp(offs)) * 1000, 1)}], 'agree': 1, 'pieces': 1,
+                'how': 'by the sound of a few seconds, to the sample'}
+    return None
 
 
 def clocks(rows):

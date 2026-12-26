@@ -210,7 +210,8 @@ def project_name(files, wanted):
 def same_recording(old, paths, piece):
     """Is this project about these files (and, EK-028, about this piece of them)?"""
     srcs = (old or {}).get('sources') or []
-    if [s['path'] for s in srcs] != paths:
+    asked = ((old or {}).get('together') or {}).get('asked')         # (EK-036: two recordings in parts: the first side's files as given)
+    if (asked[0] if asked else [s['path'] for s in srcs]) != paths:
         return False
     return not piece or (abs(float(srcs[0].get('in') or 0.0) - piece[0]) < 0.5
                          and abs(float(srcs[0]['duration']) - (piece[1] - piece[0])) < 0.5)

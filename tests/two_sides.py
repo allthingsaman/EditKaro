@@ -91,13 +91,18 @@ def words(rows, sources=None):
 
 def cut(pdir, rows, remove=()):
     """The transcript written by hand, then `takes` and `cut` with these stretches taken out (recording time). -> timeline.json"""
+    pj = json.loads((pdir / 'project.json').read_text(encoding='utf-8'))
+    write_transcript(pdir, words(rows, pj['sources']), pj)
+    (pdir / 'sounds.json').write_text(json.dumps({'v': 1, 'model': True, 'clap': [], 'cough': [], 'laughter': [], 'noise': [], 'music': []}))
+    return decide(pdir, remove)
+
+
+def decide(pdir, remove=()):
+    """`takes` and `cut` on the transcript as it is."""
     import contextlib
     import io
     from editkaro import cut as cutter
     from editkaro import takes
-    pj = json.loads((pdir / 'project.json').read_text(encoding='utf-8'))
-    write_transcript(pdir, words(rows, pj['sources']), pj)
-    (pdir / 'sounds.json').write_text(json.dumps({'v': 1, 'model': True, 'clap': [], 'cough': [], 'laughter': [], 'noise': [], 'music': []}))
     with contextlib.redirect_stdout(io.StringIO()):
         takes.run(pdir, quiet=True, actions=[])
         got = json.loads((pdir / 'takes.json').read_text(encoding='utf-8'))

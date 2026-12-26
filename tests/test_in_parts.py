@@ -1,6 +1,8 @@
 """EK-036, two recordings at once when one of them comes in parts: every part finds its place by its sound, nothing is guessed, a cut goes
 out of both sides, and with one file for each side everything is as it was. The recordings are made up (tests/two_sides.py), so the
 right answer is known to the picture."""
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -239,6 +241,17 @@ class ManyToMany(unittest.TestCase):
         self.assertAlmostEqual(got['map'][1]['from'], 70.1, delta=0.05)
         self.assertEqual(got['open'], [])
 
+    def test_a_few_seconds_over_the_edge(self):
+        for cams, screens in (([(0.0, 140.0), (140.1, 300.0)], [(20.0, 100.0), (135.0, 290.0)]),       # the screen began 5 s before the camera's new file
+                              ([(0.0, 140.0), (140.0, 300.0)], [(20.0, 146.0), (180.0, 290.0)])):       # ... or stopped 6 s after it
+            self.true_to_the_picture(self.run_it(cams, screens), cams, screens)
+            kept = {}
+            first, second = (self.run_it(cams, screens, known=kept) for _ in range(2))
+            self.assertEqual((first['map'], first['told']), (second['map'], second['told']))             # (from what was kept: the same)
+            self.assertTrue(any(v['map'] for k, v in kept.items() if k[0] == 'few'))
+        got = self.run_it([(0.0, 140.0), (170.0, 300.0)], [(20.0, 100.0), (160.0, 290.0)])               # 10 s nobody else heard: no place is made up
+        self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0), (1, 1)])
+
     def test_a_clock_that_runs_fast(self):
         fast = heard_by_other(self.x, 0.0, 1.0002)
         cams = [self.ear(0, 0.0, 140.0), self.ear(0, 140.0, 300.0)]
@@ -258,6 +271,229 @@ class ManyToMany(unittest.TestCase):
         self.assertIn("don't fit together", wrong['why'])
         near = lu.pair_of(a[0], b[0], 30, [(80.0, 74.2)])                # (0.8 s beside it: the sound makes it exact)
         self.assertLess(abs(al.second_at(near['map'][0], 80.0) - 75.0), 0.005)
+
+
+@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+class FromFilesToTheEdit(Folder):
+    """The camera in two files (3 pictures lost between them), the screen in three (stopped from 42 to 47 s): from `pair` to the finished video,
+    read back picture by picture."""
+    CAMS, SCREENS = [(0.0, 60.0), (60.1, 120.0)], [(2.0, 42.0), (47.0, 80.0), (80.0, 118.0)]
+    SAID = [('Namaste dosto aaj hum Hanuman wali website banayenge', 3.0), ('sabse pehle yahan login par click karo', 14.0),
+            ('phir naam likho aur Ram ka phone number', 30.0), ('yeh wala button dabao aur aage chalo', 43.5),
+            ('ab settings mein jao aur Sita ka naam likho', 58.2), ('sabse upar ek naya page khulega', 72.0),
+            ('ab hum iska rang badlenge aur save karenge', 90.0), ('dhanyavaad milte hain agle video mein', 112.0)]
+    BOX = [0.1, 0.1, 0.4, 0.2]
+
+    def files(self, x):
+        y = heard_by_other(x, 0.0)
+        cams = [ts.video(self.tmp / f'camera-{k}.mov', bit(x, *c), k) for k, c in enumerate(self.CAMS, 1)]
+        return cams, [ts.video(self.tmp / f'screen-{k}.mov', bit(y, *s), k + 8) for k, s in enumerate(self.SCREENS, 1)]
+
+    def test_all_the_way(self):
+        x = talk(120, 21)
+        cams, screens = self.files(x)
+        code, said = ts.pair(self.out, *cams, '--with', *screens, '--name', 'ram', '--kind', 'tutorial', '--no-transcribe',
+                             private=[{'id': 'E1', 'kind': 'email', 'text': 'ra...@ayodhya.in', 'spots': [[25.0, 27.0, self.BOX]]}])
+        self.assertEqual(code, 0, said)
+        pj = self.load('ram', 'project.json')
+        tog = pj['together']
+        self.assertEqual([(s['first'], s['second']) for s in tog['map']], [(0, 0), (0, 1), (1, 1), (1, 2)])
+        self.assertEqual([Path(s['path']).name for s in pj['sources']], ['camera-1.mov', 'camera-2.mov'])
+        self.assertEqual([p.name for p in self.out.glob('.lining*')], [])                         # (the sounds are gone again)
+        # the cut: a line over the edge of the two camera files stays whole; a stretch right beside a screen file's edge goes
+        tl = ts.cut(self.out / 'ram', self.SAID, remove=[(79.0, 81.0)])
+        self.against_the_talk(tl, pj)
+        looks = {c['view'] for c in tl['together']['views']}
+        self.assertTrue(looks <= {'first', 'corner', 'second'} and 'first' in looks)
+        hole = [c for c in tl['together']['views'] if c['view'] == 'first' and 'not recorded' in c['why']]
+        self.assertTrue(hole)
+        found = json.loads((self.out / 'ram' / 'alongside' / 'private.json').read_text(encoding='utf-8'))['items']
+        self.assertEqual([it['id'] for it in found], ['E1'])                                      # (one list: the same address in every file)
+        self.assertEqual(len(found[0]['spots']), 3)
+        self.saved(tl, pj)
+        # a line that lies over the edge of the two camera files plays right after the first one: both sides go with it
+        from editkaro import move
+        pdir = self.out / 'ram'
+        words, lines = (json.loads((pdir / 'transcript' / f).read_text(encoding='utf-8')) for f in ('words.json', 'sentences.json'))
+        k = next(i for i, ln in enumerate(lines, 1) if 'Sita' in ln['text'])
+        new, _ = move.plan(pj, words, lines, k, k, after=1)
+        self.assertEqual([Path(s['path']).stem for s in new], ['camera-1', 'camera-1', 'camera-2', 'camera-1', 'camera-2'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            move.reorder(pdir, pj, new, {'what': 'a test', 'at': 'now'})
+        moved = ts.decide(pdir)
+        self.against_the_talk(moved, self.load('ram', 'project.json'))
+        self.assertNotEqual([it['media'] for it in moved['tracks']['V1']], [it['media'] for it in tl['tracks']['V1']])
+
+    def against_the_talk(self, tl, pj):
+        """Every clip of the screen, first and last picture, against the talk itself; and the clips Resolve gets are the same ones."""
+        fps, v1 = 30, tl['tracks']['V1']
+
+        def real(it, f):
+            m = tl['media'][it['media']]
+            k = int(Path(m['path']).stem.split('-')[1]) - 1
+            return (self.SCREENS if 'screen' in m['path'] else self.CAMS)[k][0] + it['src_in'] + (f - it['rec_f']) / fps
+        self.assertGreater(len(tl['tracks']['O1']), 3)
+        for it in tl['tracks']['O1']:
+            for f in (it['rec_f'], it['rec_f'] + it['len_f'] - 1):
+                cam = next(v for v in v1 if v['rec_f'] <= f < v['rec_f'] + v['len_f'])
+                self.assertLess(abs(real(it, f) - real(cam, f)), 1.01 / fps, (it, f))
+            m = tl['media'][it['media']]
+            self.assertLessEqual(it['src_in'] + it['len_f'] / fps, float(m['duration']) + 0.5 / fps)
+        from editkaro import export
+        plan = export.resolve_plan(tl, 'ram', False)
+        names = plan['video_names']
+        self.assertIn('Your screen', json.dumps(names))
+
+    def saved(self, tl, pj):
+        """The saved video: every picture seen in full comes from the right file and is the right one."""
+        from editkaro import render
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch('editkaro.voice.prepare'):
+            render.render(self.out / 'ram', jump_zoom=False, encoder='x264', quiet=True)
+        got = ts.seen(self.out / 'ram' / 'clean.mp4')
+        self.assertAlmostEqual(len(got), tl['frames'], delta=2)
+        self.assertGreater(sum(g is not None for g in got), 0.3 * len(got))              # (the small picture in the corner covers some numbers)
+        for f, g in enumerate(got[:tl['frames']]):
+            v = next(c['view'] for c in tl['together']['views'] if c['f0'] <= f < c['f1'])
+            if g is None:                               # (a small picture in the corner, or something blurred, covers the numbers)
+                continue
+            rows = tl['tracks']['V1'] if v == 'first' else tl['tracks']['O1']
+            it = next(i for i in rows if i['rec_f'] <= f < i['rec_f'] + i['len_f'])
+            m = tl['media'][it['media']]
+            k = int(Path(m['path']).stem.split('-')[1])
+            self.assertEqual(g[1], k + (8 if 'screen' in m['path'] else 0), (f, v))
+            self.assertLessEqual(abs(g[0] - (it['src_in'] * 30 + f - it['rec_f'])), 1.01, (f, v, g, it))
+
+
+@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+class HisAnswers(unittest.TestCase):
+    """What found no place, the wrong order, whose sound, and the way back. One set of small files for all of them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='editkaro-parts-'))
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        cls.x = talk(90, 33)
+        cls.y = heard_by_other(cls.x, 0.0)
+        cls.f = {'camera-1': ts.video(cls.tmp / 'camera-1.mov', bit(cls.x, 0, 45), 1, 15), 'camera-2': ts.video(cls.tmp / 'camera-2.mov', bit(cls.x, 45, 90), 2, 15),
+                 'screen-1': ts.video(cls.tmp / 'screen-1.mov', bit(cls.y, 3, 30), 9, 15), 'screen-2': ts.video(cls.tmp / 'screen-2.mov', bit(cls.y, 40, 85), 10, 15),
+                 'quiet': ts.video(cls.tmp / 'quiet.mov', np.zeros(20 * SR, np.float32), 11, 15)}
+
+    def setUp(self):
+        self.out = Path(tempfile.mkdtemp(prefix='out-', dir=self.tmp))
+
+    def go(self, *args):
+        return ts.pair(self.out, *(self.f.get(a, a) for a in args))
+
+    def both(self, *more, screens=('screen-1', 'screen-2'), name='ram'):
+        return self.go('camera-1', 'camera-2', '--with', *screens, '--name', name, '--kind', 'tutorial', '--no-transcribe', *more)
+
+    def project(self, name='ram'):
+        return json.loads((self.out / name / 'project.json').read_text(encoding='utf-8'))
+
+    def test_a_silent_file_is_named_and_asked_about(self):
+        code, said = self.both(screens=('screen-1', 'screen-2', 'quiet'))
+        self.assertEqual(code, 2)
+        self.assertIn('quiet.mov: it is silent', said)
+        self.assertIn('--same "camera-1.mov 0:42 = quiet.mov 10:12"', said)
+        self.assertIn('--leave-out "quiet.mov"', said)
+        tog = self.project()['together']
+        self.assertEqual([(s['first'], s['second']) for s in tog['map']], [(0, 0), (0, 1), (1, 1)])            # (the rest is kept)
+        self.assertEqual([o['name'] for o in tog['open']], ['quiet.mov'])
+        code, said = self.go('ram')
+        self.assertIn('quiet.mov: it is silent', said)                                             # (it goes on saying it)
+        from editkaro import cut
+        ts.cut(self.out / 'ram', [('Namaste dosto', 3.0), ('dhanyavaad dosto', 50.0)])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cut.run(self.out / 'ram')
+        self.assertIn('quiet.mov is not in this edit', out.getvalue())
+        with mock.patch('editkaro.lineup.one_pair', side_effect=AssertionError('looked for again')):
+            code, said = self.go('ram', '--leave-out', 'quiet.mov', '--no-transcribe')              # (and nothing is looked for twice)
+        self.assertEqual(code, 0, said)
+        tog = self.project()['together']
+        self.assertEqual((tog['open'], len(tog['seconds']), [Path(p).name for p in tog['left_out']]), ([], 2, ['quiet.mov']))
+
+    def test_one_moment_for_the_silent_file(self):
+        self.both(screens=('screen-1', 'quiet'))
+        code, said = self.go('ram', '--same', 'camera 2 0:12 = quiet 0:02', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        tog = self.project()['together']
+        self.assertEqual([(s['first'], s['second'], s['shift'], s['how']) for s in tog['map']][1], (1, 1, 10.0, 'by the moment you gave'))
+        code, said = self.go('ram', '--same', 'camera 7 0:12 = quiet 0:02')
+        self.assertEqual(code, 1)
+        self.assertIn('which file is "camera 7"', said)
+
+    def test_the_wrong_order_makes_nothing(self):
+        code, said = self.both(screens=('screen-2', 'screen-1'))
+        self.assertEqual(code, 2)
+        self.assertIn('another order', said)
+        self.assertRegex(said, r'--with "[^"]*screen-1.mov" "[^"]*screen-2.mov" --kind tutorial --name ram')
+        self.assertEqual([p.name for p in self.out.iterdir()], [])
+
+    def test_the_sound_of_the_video(self):
+        code, said = self.both('--sound', 'second')
+        self.assertEqual(code, 0, said)
+        pj = self.project()
+        import soundfile as sf
+        got = [sf.read(s['sound'], dtype='float32')[0] for s in pj['sources']]
+        self.assertEqual([len(g) for g in got], [45 * 48000] * 2)                                   # (each as long as its file)
+        x = got[0][::3]
+
+        def like(a, b, y):                                                                          # (the low pitches: a part of a sample is nothing)
+            return float(np.corrcoef(*(np.convolve(v[int(a * SR):int(b * SR)], np.hanning(33), 'same') for v in (x, y)))[0, 1])
+
+        def loud(a, b):
+            return 10 * np.log10(np.mean(x[int(a * SR):int(b * SR)] ** 2))
+        self.assertGreater(like(5, 29, self.y), 0.98)                                               # the screen's own ...
+        self.assertGreater(like(31, 39, self.x), 0.98)                                              # ... yours where it was stopped ...
+        real = 10 * np.log10(np.mean(self.y[31 * SR:39 * SR] ** 2))
+        self.assertLess(abs(loud(31, 39) - real), 2.0)                                              # ... as loud as the other one is
+        self.assertLess(np.abs(np.diff(x[int(29.9 * SR):int(30.1 * SR)])).max(), 4 * np.abs(np.diff(x[int(20 * SR):int(25 * SR)])).max())
+        code, said = self.go('ram', '--sound', 'first', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        self.assertFalse(any('sound' in s for s in self.project()['sources']))
+        self.assertEqual(list((self.out / 'ram' / 'alongside').glob('together*')), [])
+
+    def test_the_way_back(self):
+        self.both()
+        pdir = self.out / 'ram'
+        (pdir / 'cut.json').write_text('{}')
+        code, said = self.go('ram', '--alone')
+        self.assertEqual(code, 0, said)
+        pj = self.project()
+        self.assertNotIn('together', pj)
+        self.assertEqual([(s['name'], s['offset']) for s in pj['sources']], [('camera-1.mov', 0.0), ('camera-2.mov', 45.0)])
+        tl = ts.cut(pdir, [('Namaste dosto', 3.0), ('dhanyavaad dosto', 50.0)])
+        self.assertNotIn('O1', tl['tracks'])
+
+    def test_the_same_files_again(self):
+        self.both()
+        was = self.project()
+        with mock.patch('editkaro.lineup.one_pair', side_effect=AssertionError('looked for again')):
+            code, said = self.both()
+        self.assertEqual(code, 0, said)
+        self.assertIn('already exists', said)
+        self.assertEqual(self.project()['together'], was['together'])
+        self.assertEqual(self.project()['sources'], was['sources'])
+
+    def test_which_files_are_the_camera(self):
+        looks = {'camera-1.mov': 'face', 'camera-2.mov': 'face', 'screen-1.mov': 'screen', 'screen-2.mov': 'screen'}
+        with mock.patch('editkaro.alongside.looks_like', side_effect=lambda f, d, n=8: looks[Path(f).name]):
+            code, said = self.go('camera-1', 'screen-1', 'camera-2', 'screen-2', '--name', 'ram', '--no-transcribe')
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'as I understand it: python run.py pair "[^"]*camera-1.mov" "[^"]*camera-2.mov" --with "[^"]*screen-1.mov"')
+        self.assertEqual(self.project()['together']['kind'], 'tutorial')
+        with mock.patch('editkaro.alongside.looks_like', return_value='face'):                      # two cameras: he must say it
+            code, said = self.go('camera-1', 'screen-1', 'camera-2', '--name', 'sita')
+        self.assertEqual(code, 1)
+        self.assertIn('--with', said)
+
+    def test_an_old_project_reads_on(self):
+        """A pair made before EK-036: no "map", one shift."""
+        tog = {'kind': 'tutorial', 'second': file('scr', 40.0), 'shift': 3.0, 'speed': 1.0}
+        self.assertEqual(al.together({'together': tog}), tog)
+        self.assertEqual(al.where(tog, 'cam', 10.0), (0, 7.0))
+        self.assertEqual([m['path'] for m in al.seconds_of(tog)], ['scr'])
 
 
 class SeveralScreens(Folder):
