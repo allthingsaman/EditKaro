@@ -595,18 +595,20 @@ def is_page(timeline, v):
 
 
 def over_a_page(timeline, plan):
-    """polish --check: words, small pictures or graphics that would cover a page of a proof card."""
+    """polish --check: words, small pictures or graphics that would cover a page of a proof card, or a map (EK-032)."""
+    from .maps import is_map
     out = []
     for v in timeline['tracks'].get('V2') or []:
-        if not is_page(timeline, v):
+        if not is_page(timeline, v) and not is_map(timeline, v):
             continue
         a = float(v.get('rec_in') or 0)
         b = a + float(v.get('src_out') or 0) - float(v.get('src_in') or 0)
         for it in [*(plan.get('text') or []), *(plan.get('graphics') or [])]:
             t = it.get('at')
             if isinstance(t, (int, float)) and not it.get('dropped') and a - 0.2 < t < b:
-                out.append(f"{it.get('id')}: it lies over the page {v.get('plan')} ({fmt_ts(a)}-{fmt_ts(b)}), whose own line, source and "
-                           'date must be read: leave it out, or start it after')
+                own = 'page' if is_page(timeline, v) else 'map'
+                out.append(f"{it.get('id')}: it lies over the {own} {v.get('plan')} ({fmt_ts(a)}-{fmt_ts(b)}), whose own "
+                           + ('line, source and date' if own == 'page' else 'names, year and source') + ' must be read: leave it out, or start it after')
     return out
 
 

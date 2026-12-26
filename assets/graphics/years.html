@@ -76,10 +76,14 @@ function build() {
   // the years never touch: smaller letters until every two neighbours have air
   let size = 27;
   function widths() { return years.map(function (y) { return y.getBoundingClientRect().width; }); }
+  function grown(w) { return w.map(function (x, k) { return k === D.to ? x * 1.25 : x; }); }     // (the year he names grows at the end)
   function touch(w) { for (let k = 1; k < X.length; k++) if (X[k] - w[k] / 2 < X[k - 1] + w[k - 1] / 2 + 10 * U) return true; return false; }
-  while (touch(widths()) && size > 16) { size -= 1; years.forEach(function (y) { y.style.fontSize = size * U + "px"; }); }
-  const w = widths();
-  years.forEach(function (y, k) { y.style.left = Math.max(12 * U, Math.min(W - w[k] - 12 * U, X[k] - w[k] / 2)) + "px"; });
+  while (touch(grown(widths())) && size > 16) { size -= 1; years.forEach(function (y) { y.style.fontSize = size * U + "px"; }); }
+  const w = widths(), room = grown(w);
+  years.forEach(function (y, k) {
+    const side = 12 * U + (room[k] - w[k]) / 2;
+    y.style.left = Math.max(side, Math.min(W - w[k] - side, X[k] - w[k] / 2)) + "px";
+  });
   const here = add("", way); here.id = "here"; here.style.left = "0px";
   const from = add("", says, D.points[D.from].label), to = add("", says, D.points[D.to].label);
   [from, to].forEach(function (el) { EK.fit(el, 0.86, 58, 26); });

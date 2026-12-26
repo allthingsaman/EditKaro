@@ -2,6 +2,7 @@
 (Copied from ClipKaro's run.py and adapted: same launcher, EditKaro's commands.)
 
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
+    python run.py ingest "<voice.wav>" --name NAME   only a voice, no camera: every second gets a picture (a documentary; EK-032)
     python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
     python run.py stream "<link or file>" --to 10   the best parts of a whole live stream as one video: a list first (EK-030;
                                                --open, --approve, --undo)
@@ -23,6 +24,8 @@
     python run.py style <niche> --add <channel>   the style card: how your favourite channels edit (Phase 2)
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
     python run.py proof <project>              the facts you state and the pages that prove them (EK-025; --link "Beat 7" "<link>")
+    python run.py map <project>                maps for a documentary: old borders by year, places, routes, each with its source
+                                               (EK-032; --find "Ottoman", --get: its files, once)
     python run.py capture "<link or path>" --quote "<words>"   a real page as a moving clip, the line highlighted (EK-025)
     python run.py library                      the B-roll library: what it holds, the space, what is missing (010; --to-json)
     python run.py login ["<file>"]             your YouTube login file: is a login in it, put a new one in its place (EK-017)
@@ -107,6 +110,7 @@ COMMANDS = {
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
     'proof': 'editkaro.proof',  # EK-025
+    'map': 'editkaro.maps',  # EK-032
     'capture': 'editkaro.capture',  # EK-025
     'library': 'editkaro.library',  # 010
     'login': 'editkaro.youtube',  # EK-017

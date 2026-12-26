@@ -99,6 +99,7 @@ KINDS = {
     'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
     'film_not_named': ('should', 'a documentary: a film scene without its film\'s name on screen (it may be taken for real)'),    # EK-032
+    'map_wrong': ('must', 'a map: a name spelled wrong, a place in the wrong land or in the sea, names on each other, another year than he says'),
     'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 2.0.0
     'slow_start': ('should', 'the opening takes long to get to the point'),                       # 2.0.0
     # EK-028: only in a gaming video (his webcam over the game)
@@ -134,7 +135,7 @@ AREAS = {
     'cut': ('the cut', ('retake_left', 'cut_in_word', 'fumble_left', 'join_heard', 'action_cut', 'quiet_left')),
     'sound': ('the sound', ('too_many_sounds', 'music_too_loud', 'sound_too_much')),
     'broll': ('B-roll', ('wrong_subject', 'proof_mismatch', 'black_or_empty', 'card_left', 'logo_or_other_film', 'mood_mismatch',
-                         'unrelated_clip', 'repeat', 'watermark', 'low_quality')),
+                         'unrelated_clip', 'repeat', 'watermark', 'low_quality', 'map_wrong')),
     'picture': ('the picture and graphics', ('text_over_face', 'text_cut_off', 'nothing_new', 'random_zoom',
                                              'effect_idea', 'made_up_reaction', 'missed_reaction', 'private_seen', 'wrong_view',
                                              'covers_work')),
@@ -870,6 +871,8 @@ def head_lines(pdir, timeline, tiles, rnd):
     from . import standins
     from .proofpages import critic_lines                # EK-025: what is marked on each page, and what he says there
     out += critic_lines(pdir, timeline)
+    from .maps import critic_lines as map_lines         # EK-032: what each map says, and its sources
+    out += map_lines(pdir, timeline)
     if standins.line(timeline):                         # EK-017
         out.append(f'STAND-INS: {standins.line(timeline)}. Never call one of these soft or low quality: judge what it shows.')
     total = float(timeline['duration'])

@@ -377,7 +377,7 @@ def events(pdir, timeline):
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     plan_items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
     rings_seen = set()
-    from . import gameviews, proof                      # EK-028: the views of a gaming video, in rows of their own
+    from . import gameviews, maps, proof                # EK-028: the views of a gaming video, in rows of their own
     gaming = gameviews.on(timeline)
     out += gameviews.events(pdir, timeline) if gaming else []
     from . import twoviews                              # EK-029: which of two recordings is seen
@@ -388,8 +388,8 @@ def events(pdir, timeline):
         if it.get('fill'):                              # (what closes a gap: a detail or a card is said, the rest is not)
             out += voiceonly.fill_event(it, sec(it['rec_f']), sec(it['len_f']))
             continue
-        said = proof.beat_words(pdir, it, plan_items.get(it.get('plan')))
-        if said:                                        # EK-025: a proof card, or the page that proves a fact
+        said = proof.beat_words(pdir, it, plan_items.get(it.get('plan'))) or maps.beat_words(pdir, it, plan_items.get(it.get('plan')))
+        if said:                                        # EK-025: a proof card, or the page that proves a fact; EK-032: a map
             out.append((sec(it['rec_f']), said, [it.get('plan')]))
             continue
         if it.get('ring') and it.get('sketch'):         # 2.1.0: a ring or a pile of photos to find: one line

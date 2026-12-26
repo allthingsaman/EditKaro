@@ -32,7 +32,7 @@ import numpy as np
 from .common import ROOT, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
-TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof')      # (proof: EK-025, code's own)
+TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof', 'map')      # (proof: EK-025, map: EK-032, code's own)
 YOURS = 'mine'            # output/<project>/mine/: your own files ("P8.mp4" for a marker; "01-website.mp4" in order)
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
@@ -370,7 +370,7 @@ def plan_input(pdir, quiet=False):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
     (pdir / 'broll').mkdir(exist_ok=True)
     face = load_json(pdir / 'broll' / 'face.json')
-    from . import oldsources, voiceonly                 # EK-032: only his voice: no face to check, a picture for every second
+    from . import maps, oldsources, voiceonly           # EK-032: only his voice: no face to check, a picture for every second
     if voiceonly.no_face(timeline):                     # EK-028: a face in the game is not his, and he looks at the game
         face = {'stretches': []}
     elif not face or face.get('built') != timeline.get('built'):
@@ -389,6 +389,7 @@ def plan_input(pdir, quiet=False):
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
             *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline), *voiceonly.planner_lines(timeline), *oldsources.planner_lines(pdir),
+            *maps.planner_lines(pdir),
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -595,8 +596,9 @@ def check_plan(pdir, quiet=False):
     from .common import genre_of
     _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     problems, seen = [], set()
-    from . import proof
-    proof.into_plan(pdir, plan, timeline)               # EK-025: the facts' proof cards, as places of their own
+    from . import maps, proof
+    maps.into_plan(pdir, plan)                          # EK-032: the maps of maps.json, as places of their own
+    proof.into_plan(pdir, plan, timeline)               # EK-025: ... and the facts' proof cards
     turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
     for it in plan.get('items', []):
         iid = it.get('id', '?')
@@ -664,6 +666,7 @@ def check_plan(pdir, quiet=False):
         marks = {}
     from . import oldsources, voiceonly          # EK-032: only his voice: every second needs a picture
     notes += oldsources.plan_notes(plan['items']) if oldsources.on(pdir) else []     # ... a prophet or a Guru: no picture of him
+    notes += maps.plan_notes(plan['items'])
     notes += voiceonly.check_notes(pdir, plan, timeline) if voiceonly.on(timeline) else \
         pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
@@ -688,7 +691,7 @@ def check_plan(pdir, quiet=False):
         project = load_json(pdir / 'project.json', {}) or {}
         finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
         live = [{**it, 'sources': effective_sources(it, project)} for it in plan['items']
-                if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
+                if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
         note = links_news(live, finds)
         if note:
             notes.append(note + ' (python run.py broll ' + pdir.name + ')')
@@ -1640,7 +1643,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     library_size_note()
     film = film_of(plan, load_json(pdir / 'project.json', {}))
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
-    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
+    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
     from . import oldsources
     history = oldsources.told_years(pdir) if oldsources.on(pdir) else None      # EK-032: a documentary: old pictures first
     project = load_json(pdir / 'project.json', {}) or {}
@@ -1875,7 +1878,7 @@ def search_time(pdir, plan):
     project = load_json(pdir / 'project.json', {}) or {}
     todo = []
     for it in plan['items']:
-        if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped'):
+        if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped'):
             links = effective_sources(it, project) or it.get('sources')
             todo.append({**it, 'sources': links} if links else {k: v for k, v in it.items() if k != 'sources'})
     covered = deep and libraryfirst.on() and (research.rdir(pdir) / libraryfirst.COVER_FILE).exists()
@@ -2835,7 +2838,7 @@ def _clip(aid, a, b, height, draft=False):
 def place(pdir, quiet=False, draft=False):
     import shutil
     from fractions import Fraction
-    from . import assets, proofpages
+    from . import assets, maps, proofpages
     from .common import probe, rate
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
@@ -2873,6 +2876,11 @@ def place(pdir, quiet=False, draft=False):
             if not c:
                 continue
             v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c.get('out', it.get('dur', 3.0)), 'why': 'the page that proves it'}
+        elif it['type'] == 'map':                       # EK-032: drawn from its own sources, never judged
+            c = maps.candidate(pdir, it)
+            if not c:
+                continue
+            v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c['out'], 'why': 'a map'}
         else:
             v = verdict(it, finds.get(iid), picks)
         if v['state'] != 'pick' and it.get('none_found'):   # 2.1.0 (the owner): he looked too and found nothing:
@@ -2993,8 +3001,8 @@ def place(pdir, quiet=False, draft=False):
         credit.update(oldsources.credit(a_ix))          # EK-032: an old picture: its museum and its licence's page
         if made_from:                                   # (its place in that source isn't known: a file cut by hand)
             credit.update(made_from, source_time=None, copy=f"{YOURS}/{aid.split('/', 1)[-1]}")
-        credits.append(proofpages.credit(pdir, it, credit) if aid.startswith('page:') else credit)
-        if not aid.startswith(('yours:', 'page:')):
+        credits.append(proofpages.credit(pdir, it, credit) if aid.startswith('page:') else maps.credit(pdir, it, credit) if aid.startswith('map:') else credit)
+        if not aid.startswith(('yours:', 'page:', 'map:')):
             used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
@@ -3067,7 +3075,7 @@ def place(pdir, quiet=False, draft=False):
                                        'name': f"{iid} weak: {best.get('title') or ''}"[:80],
                                        'note': f"{iid} at {fmt_ts(it['at'])}: {it.get('what')} (my best guess, not sure)"})
     for iid, why in moved:
-        if items[iid]['type'] == 'proof':               # (his face stays: proofpages.place_lines says so)
+        if items[iid]['type'] in ('proof', 'map'):      # (his face stays: place_lines below says so)
             continue
         todo_missing.append(iid)
         reasons[iid] = f'Found, but not placed: {why}'
@@ -3113,7 +3121,7 @@ def place(pdir, quiet=False, draft=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
-        for x in proofpages.place_lines(pdir, items.values(), timeline):      # EK-025
+        for x in proofpages.place_lines(pdir, items.values(), timeline) + maps.place_lines(pdir, items.values(), timeline):      # EK-025, EK-032
             print('   ' + x)
         from . import standins
         if standins.left(timeline):                     # EK-017 phase 2
@@ -3206,6 +3214,8 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
         L.append('')
     from .proofpages import todo_lines                  # EK-025: the facts whose page is not shown
     L += todo_lines(pdir, items.values(), timeline, shift)
+    from .maps import todo_lines as map_lines           # EK-032: the maps that are not drawn
+    L += map_lines(pdir, items.values(), timeline, shift)
     (pdir / 'todo.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -3301,6 +3311,8 @@ def write_credits(pdir, credits):
         L.append('GIFs from Tumblr blogs: ' + ', '.join(blogs) + '.')
     from .oldsources import description_lines as old_pictures     # EK-032: one line for each picture whose licence asks for it
     L += old_pictures(credits)
+    from .maps import description_lines as map_sources   # EK-032: the borders' licence asks for its line
+    L += map_sources(credits)
     from .proofpages import description_lines           # EK-025: the pages shown as proof
     L += description_lines(credits)
     (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')

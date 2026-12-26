@@ -44,6 +44,8 @@ def card_png(it, path, portrait=False):
     colour, soft = PURPLE, (233, 213, 255)
     head = f"{it['id']} · to find" + ('' if it.get('layout') == 'ring' else f", about {float(it.get('dur') or 0):.0f} s")
     what = str(it.get('what') or it.get('describe') or '').strip()
+    if it.get('type') == 'map':                         # EK-032: only when it can't be drawn, with why
+        head, what = f"{it['id']} · a map, not drawn", f"{what}. {it.get('not_shown') or ''}"
     if it.get('type') == 'proof':                       # EK-025: a proof card, in its own colour
         from .proof import card_words
         (colour, head, what), soft = card_words(it), (204, 251, 241)
@@ -116,7 +118,7 @@ def sketch(pdir, quiet=False):
         wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': 1e9, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
-    from . import voiceonly
+    from . import maps, voiceonly                       # EK-032: a map is drawn already: the card is the map itself
     if voiceonly.on(timeline):                          # EK-032: only his voice: each picture stays until the next one
         voiceonly.stretch(wanted, total)
         cuts = []
@@ -130,7 +132,7 @@ def sketch(pdir, quiet=False):
     timeline['markers'] = [m for m in timeline['markers'] if m.get('by') != 'broll']
     for n, (iid, t0, t1) in enumerate(sorted(placed, key=lambda p: p[1]), 1):
         it = items[iid]
-        png = card_png(it, sd / f'{iid}.png', portrait=it.get('layout') == 'ring')
+        png = maps.sketch(pdir, it, sd / f'{iid}.png') or card_png(it, sd / f'{iid}.png', portrait=it.get('layout') == 'ring')
         mid = f's{n}'
         timeline['media'][mid] = {'path': str(png), 'kind': 'still', 'sketch': True, 'edit_copy': None}
         rec_f, len_f = frame_span(t0, t1, fps)
@@ -247,6 +249,7 @@ def gate(pdir):
 
 def differences(pdir, timeline):
     """What came out different from the first storyboard he approved: [(beat n there, text)] (none without one)."""
+    from . import maps
     ap = load_json(Path(pdir) / 'storyboard' / 'first-approved.json', {}) or {}
     if not ap.get('beats'):
         return []
@@ -268,6 +271,7 @@ def differences(pdir, timeline):
             out.append((n, f'{iid} ({what}): no good clip found yet, a purple card (todo.md says what to drop in)'))
         elif iid not in placed:
             why = ('you took it out' if it.get('removed_by_you') else
+                   f'not drawn: {maps.why_not(pdir, it)}' if it.get('type') == 'map' and not it.get('dropped') else
                    f"left out: {it['dropped']}" if it.get('dropped') else 'left out (no room next to the clips around it)')
             out.append((n, f'{iid} ({what}): {why}'))
     for it in timeline['tracks'].get('V2') or []:
