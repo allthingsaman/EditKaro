@@ -72,6 +72,17 @@
   - **A name you corrected is right by itself in your next video of the same game or series,** and you are told in one line. Never an everyday word, never another game,
     never anything with a "nahin" in it. "Take back what you put right" undoes it. The names stay on this computer.
   - The way back: settings `"ask_unclear_words": 0` and `"remember_names": false`.
+- **Your gaming videos can follow the channels you like** (EK-037). Send links of two or more gaming videos: "learn how these gaming videos are edited".
+  - **You get a table with three columns:** what EditKaro does now, what these videos do, what would change. How often the player's face gets large, how long, how large
+    and how fast; which movement comes on a laugh or a scream; the game coming closer; memes, joke captions, frozen pictures and black cuts.
+  - **Nothing changes before your yes,** and only the lines you say yes to ("1, 3 and 4"). Gaming videos you begin after that follow them, and the storyboard says so. Older
+    edits stay as they are.
+  - **Honest numbers.** They are measured by code on every single picture. A line needs at least two videos and enough examples, else it says "too few to tell" and stays. A game's own
+    camera, a player who leans forward and somebody else's face are not counted as edits. What code can't tell (the editor's sounds, slow zooms) it says.
+  - **You are stronger:** what you say for a video, your own rules, your preferences and your settings always come before the card.
+  - **See it first:** a stretch of one of your videos twice, side by side, as now and with the card (`style gaming --compare`), also before your yes.
+  - The movie-review card and its edits stay exactly as they were. No name and no link is in the card, those stay on your computer.
+  - The way back: "without the card" for one video, `style gaming --override <line> --off` for one line, settings `"style_by_kind": false` for all.
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 

@@ -89,7 +89,7 @@ tried is told, and a pasted one is recognised, `--again`), a proof page in a ver
 `library --sort-titles`, the `editkaro-library-sorter` helper reads the titles code can't sort, `--take` checks and shelves them
 (`sorttitles.py`, `--undo`; fan dubs and reactions are the last choice; `final` says when 30 new clips wait), and a watch the outline model
 leaves out at the wrist stays sharp in the blur, never the room (`wrist.py`, `"blur_keep_wrist"`).
-Next: his next new video on 2.3.0 (measured from start to end with `timing`); his changes
+Next: his next new video on 2.3.0 (measured from start to end with `timing`); his gaming card (EK-037: `style gaming --add` for the videos of EK-030, then his yes to its lines); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 EK-025 (25 Dec 2026, on `develop`): proof cards. The reader marks the facts he states (`fact`), `proof` keeps about one a minute and the
@@ -124,6 +124,10 @@ rows on a page with sounds (`--open` in the background, `--fix` in the chat; the
 reaches everything (`fixword.py`: `put`, `reach`, `still`, `keep_fixed`), "not me" = `"caption": false`; his names kept a game or series (`heardnames.py`, table `heard_names` in
 library.db, `unclear --game`, `--undo`, `--forget`, `"remember_names"`); a "no" and an everyday word (`data/ordinary_words.txt`) never changed by itself. A second model
 hears the places only with `--listen` (it settled 5 of 31).
+EK-037 (26 Dec 2026, on `develop`): gaming has a style card of its own (`style gaming --add "<link>"` for single videos; `gamestyle.py` measures every frame, `stylekinds.py` makes the
+table: now / these videos / what would change); only lines he says yes to (`--confirm 1,3,4`) and only videos begun after it follow it (`stylekinds.in_use`, asked by `gameviews`, `facemoves`,
+`fun` through `look_of`); too few examples = "too few to tell"; his words, rules, preferences and settings are stronger; `--compare <project>` shows a stretch twice; `"style_by_kind": false`.
+Podcasts left out (he makes none): their place is `KINDS` in `stylekinds.py`.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
