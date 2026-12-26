@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import alongside, screenlook, sidebyside
+from . import alongside, screenlook, sidebyside, viewrules
 from .common import ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
 HOLD_S = 3.0                    # a view stays at least this long
@@ -40,6 +40,7 @@ SNAP_S = 0.4                    # a change of view this close to a cut goes onto
 CORNER_NONE = 0.6               # a corner needed more than this by the screen itself: you are not in it
 CORNER_MOVE = 5.0               # changing the corner costs this much: only when it is really in the way
 CORNER_PARTS_S = 8.0
+CORNER_FREE, CORNER_LIKED = 0.3, 0.6    # the corner his rule names: taken when no more than this of it is needed (EK-035)
 CLOSER_LEAST_S = 3.5
 CLOSER = (1.25, 1.6)            # the screen closer, at least and at most
 WRITTEN = 12                    # a block this full of edges (0 to 100) has letters in it
@@ -318,8 +319,9 @@ def there_only(rows, base, total, fps, least, why):
 
 # ---------------------------------------------------------------- the corner, and closer
 
-def corners(rows, scr, base, boxes, said, fps):
-    """Gives every 'screen' stretch its corner, or none where the screen needs them all: 'corner' or 'second'."""
+def corners(rows, scr, base, boxes, said, fps, rule=(None, None)):
+    """Gives every 'screen' stretch its corner, or none where the screen needs them all: 'corner' or 'second'. rule (EK-035): (the corner he
+    likes, or 'none', its number): that one wherever it is mostly free."""
     fixed = said.get('corner') if said.get('corner') in sidebyside.CORNERS else None
     todo = []
     for c in rows:
@@ -335,6 +337,7 @@ def corners(rows, scr, base, boxes, said, fps):
         todo += [{**c, 'f0': a, 'f1': b} for a, b in zip(cuts, [*cuts[1:], c['f1']])]
     states = [fixed] if fixed else [*sidebyside.CORNERS, None]
     lean = {n: 0.04 * k for k, n in enumerate(sidebyside.CORNERS)}
+    like, num = (None, None) if fixed else rule
     best = {s: (0.0, []) for s in states}
     for c in todo:
         if c['view'] != 'screen':
@@ -344,6 +347,10 @@ def corners(rows, scr, base, boxes, said, fps):
         cost = {None: CORNER_NONE * long}
         for n in sidebyside.CORNERS:
             cost[n] = sum((scr.busy(boxes[n], x, y) + lean[n]) * (y - x) for x, y, _ in ss)
+            if n == like and cost[n] <= CORNER_FREE * long:
+                cost[n] -= CORNER_LIKED * long
+        if like == 'none':                              # (a stretch he asked for himself keeps its corner)
+            cost = {n: v if (n is None) != bool(c.get('yours')) else 1e6 for n, v in cost.items()}
         new = {}
         for s in states:
             p = min(states, key=lambda q: best[q][0] + (0 if q == s or not best[q][1] else CORNER_MOVE if q and s else CORNER_MOVE / 2))
@@ -355,7 +362,9 @@ def corners(rows, scr, base, boxes, said, fps):
         if c['view'] == 'screen':
             n = next(picks)
             c.update({'view': 'corner', 'corner': n} if n else {'view': 'second'})
-            if not n and not c.get('yours'):
+            if num and like == (n or 'none') and not c.get('yours'):
+                c.setdefault('rule', num)
+            elif not n and not c.get('yours'):
                 c['why'] += '; no corner is free'
     return joined(todo)
 
@@ -531,6 +540,9 @@ def lay(pdir, project, timeline, quiet=True):
     m2 = timeline['media'][alongside.OTHER]
     here = Path(m2['path']).is_file() and Path(m1['path']).is_file()
     auto = settings().get('auto_views', True) is not False
+    from .rulefacts import view_rules
+    follow = view_rules(pdir)                           # EK-035: his own rules about who is seen; what he said for this video is stronger
+    said = {'size': viewrules.number(follow, 'corner_size', None), **said}
     rows = [{'f0': 0, 'f1': total, 'view': 'first', 'why': 'you choose the views yourself ("auto_views": false)' if not auto else ''}]
     scr = (screenlook.run(pdir, tog['second'], quiet) if here else screenlook.load(pdir)) if tutorial else None
     if scr:                                             # a message that pops up is not what you do there
@@ -541,13 +553,14 @@ def lay(pdir, project, timeline, quiet=True):
         from .arrange import order_words
         from .reader import line_marks
         words, us = units(pdir, timeline)
-        us = wants(us, words, order_words(ROOT / 'data' / 'look_words.txt'), scr, base, fps, line_marks(pdir))
+        us = viewrules.no_face(wants(us, words, order_words(ROOT / 'data' / 'look_words.txt'), scr, base, fps, line_marks(pdir)), follow)
         edges = [0, *[int(round(u['a'] * fps)) for u in us[1:]], total]
-        rows = [{'f0': a, 'f1': b, 'view': u['want'], 'why': u['why'], 'strong': u['strong']} for u, a, b in zip(us, edges, edges[1:])]
-        rows = snapped(settle(rows, int(round(HOLD_S * fps))), timeline, fps)
+        rows = [{'f0': a, 'f1': b, 'view': u['want'], 'why': u['why'], 'strong': u['strong'], **({'rule': u['rule']} if u.get('rule') else {})}
+                for u, a, b in zip(us, edges, edges[1:])]
+        rows = snapped(viewrules.held(rows, settle, HOLD_S, follow, fps), timeline, fps)
     elif auto and not tutorial:
         from .whotalks import cells
-        rows = snapped(settle(cells(pdir, timeline, tog, base, fps), int(round(HOLD_S * fps))), timeline, fps)
+        rows = snapped(viewrules.held(cells(pdir, timeline, tog, base, fps), settle, HOLD_S, follow, fps), timeline, fps)
     if auto:
         rows = settle(overlaid(rows, timeline, said), int(round(LEAST_S * fps)))
         rows = there_only(rows, base, total, fps, int(round(LEAST_S * fps)),
@@ -557,7 +570,8 @@ def lay(pdir, project, timeline, quiet=True):
         boxes = {n: sidebyside.corner_box(face1, m1, W, H, n, size) for n in sidebyside.CORNERS}
         if scr:
             rects = {n: sidebyside.seen_at(b, m1, W, H) for n, b in boxes.items()}
-            rows = corners([{**c, 'view': 'screen'} if c['view'] == 'both' else c for c in rows], scr, base, rects, said, fps)
+            rows = corners([{**c, 'view': 'screen'} if c['view'] == 'both' else c for c in rows], scr, base, rects, said, fps,
+                           follow.get('corner') or (None, None))
         else:
             rows = [{**c, 'view': 'corner', 'corner': 'bottom right'} if c['view'] in ('screen', 'both') else c for c in rows]
     else:
@@ -707,7 +721,7 @@ def events(timeline):
     fps, out = float(rate(timeline['fps'])), []
     for c in tog['views']:
         w = words_for(timeline, c)
-        out.append((c['f0'] / fps, w[0].upper() + w[1:] + (f" ({c['why']})" if c.get('why') else ''), [c['id']]))
+        out.append((c['f0'] / fps, w[0].upper() + w[1:] + (f" ({c['why']})" if c.get('why') else '') + viewrules.ends(c.get('rule')), [c['id']]))
     for z in tog.get('closer') or []:
         out.append((z['f0'] / fps, f"Your screen closer ({1 / z['w']:.0%}), where you work ({z['id']})", [z['id']]))
     for p in tog.get('private') or []:

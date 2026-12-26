@@ -22,6 +22,11 @@ How sure: three channels, one pair. Good enough to start from, not laws. `docs/r
 a minute and 6 seconds apart. Code offers a movement from what it measured (a sudden face: jump; a face that knew it before the fail screen: creep;
 else glide), Claude looks at the pictures and decides.
 
+*What it learns from you (EK-035):* these numbers are other channels' habits; yours win. `learn` reads which large faces you took out, made or changed in
+Resolve, with the reason each one had (`viewlearn.py`). The third time, or in the second video, it offers a rule (no large face for a
+smile, a laugh always with a jump, about 2.5 seconds long); after your yes `gameviews.moments` follows it in the next gaming video, inside the
+limits above.
+
 ## From a stream to a video
 1. **One game, one story.** All of the 16 minutes come from the first 80 minutes of the stream: three tries, each worse, then it works. The other
    66 minutes aren't used at all.
@@ -33,7 +38,7 @@ else glide), Claude looks at the pictures and decides.
 5. **The end comes right after the payoff.** No long goodbye.
 6. Viewers like failing, winning and funny moments best (a study of stream highlights).
 
-*EditKaro:* `python run.py stream` (`stream.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
+*EditKaro:* `python run.py stream` (`stream.py`; muted parts and break screens are left out first, `quicklook.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
 stream with pictures and write down its scenes; one helper chooses a story from all of them, in order, no payoff without its setup, ending on
 the payoff. He ticks the list; nothing is cut before his yes.
 

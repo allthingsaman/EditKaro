@@ -28,7 +28,9 @@ writes the changes and builds a 540p preview in the background (Undo is one clic
    film>, project:<video>), its evidence and what it would change. Put each offer into one plain line for the owner (the
    wording in the offer is a first draft only), say the reach in words ("in review videos", "for Hanuman"; a rule for a
    narrower reach than every video starts with it: "In review videos: ..."), and the evidence. Never invent a rule that
-   is not in that list; his own idea ("add to my rules: ...") is his yes already.
+   is not in that list; his own idea ("add to my rules: ...") is his yes already. EK-035: an offer about who is on screen comes ready ("Don't
+   make my face large for a small smile, in gaming videos. Yes or no?"): ask it as it stands and take his yes without `--as` (code follows it in the
+   next video; other words keep that, `--change R --as` later keeps it only with a number in it, and says so).
 3. Propose each rule to the owner in plain words **with its evidence** ("You removed 4 of 5 memes in serious story
    parts. Rule: no memes during serious story parts?"). Never add one without their yes.
 4. For each approved offer: `python run.py learn --rules --yes N --as "<the rule in his words>"` (it keeps the reach and

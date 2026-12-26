@@ -4,7 +4,7 @@
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
     python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
     python run.py stream "<link or file>" --to 10-15   the best parts of a whole live stream as one video: a list first (EK-030;
-                                               --open, --approve, --undo)
+                                               --open, --approve, --undo; a channel's link --list: all its streams, EK-034)
     python run.py pair "<camera>" "<screen>"   two recordings at once: a tutorial or a podcast, lined up by their sound (EK-029; --same)
     python run.py views <project>              two recordings: which one is seen when, what is blurred (--beat 4 guest, --leave E2; EK-029)
     python run.py fun [project]                a gaming video's memes, jokes and sounds, and the shelf they come from (EK-040)

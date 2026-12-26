@@ -76,6 +76,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_sound_design.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_score.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_learn.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_viewlearn.py', top_level_dir=str(ROOT)))   # EK-035
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_refclip.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_first_storyboard.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_clipedges.py', top_level_dir=str(ROOT)))

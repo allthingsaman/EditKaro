@@ -28,7 +28,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
-| "learn from my edit" | 2.0.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`) |
+| "learn from my edit" | 2.0.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`). EK-035: also who is on screen: your large face in a gaming video, which of two recordings is seen, your small picture's corner |
 | "post it" / "write the posting texts" | the YouTube and Facebook texts with chapters, the Instagram teaser (made with ClipKaro), and PostKaro's "Post it" link (`post`) |
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
@@ -143,11 +143,22 @@ python run.py stream <stream> --open               the list as a page: a picture
 python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length (one number, or 10-15: between the two, the good scenes decide)
 python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
 python run.py stream <stream> --other              the second story of the same stream, as its own list
+python run.py stream "<your channel's link>" --list      all your streams: how long each is, and what of it can be used
+python run.py stream "<link>" --words "<folder>"   the words are there already, from another copy of the same stream
+python run.py stream <stream> --listen             the careful words of the ticked scenes now, while you look at the list
 python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
 ```
 - **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
-  fetches nothing. It also says how long it takes until the list is there: about 1.5 to 2 hours for 2.5 hours of stream on an NVIDIA card, most of it
-  for writing down the words (a first real stream: 1 h 44 min). Nothing is needed from you meanwhile.
+  fetches nothing. It also says how long it takes until the list is there: about 40 to 60 minutes for 2.5 hours of stream on an NVIDIA card. Nothing is
+  needed from you meanwhile.
+- **It looks before it listens (EK-034).** Parts without sound (YouTube mutes a stream where a song played) and break screens ("Be Right Back", "Starting
+  soon") are found in a minute or two from the sound and small pictures, and never written down. Less than ten minutes left with sound: it asks
+  whether to leave this stream out.
+- **It listens twice (EK-034).** First quickly to all of it, good enough to choose from (31 minutes for 2 h 34 min; before: 1 h 44 min). Then, after your
+  yes, carefully to the chosen scenes, as to every normal video. So every word in your video, its cuts and its captions is as good as before. The
+  quick words can't slip into an edit: `takes` and `cut` refuse them. The way back: settings `"stream_words": "careful"`.
+- **Words from another copy:** the same stream on another site is often a few seconds shifted. `--words` compares when somebody speaks in both, moves
+  the times, and refuses when it is another recording.
 - **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
   the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
   picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
@@ -505,6 +516,45 @@ later edit reads (the planners, polish, the critic). A rule offered again in a l
 video>" (the history is in EditKaro's cache folder). Without EditKaro's timeline in the Resolve project, the Resolve
 files stand in for it. `final` reminds you to save your timeline when it hasn't been saved (settings `"learn": false`:
 no reminders).
+**Who is on screen (EK-035).** In a gaming video and with two recordings `learn` also compares who is seen. The report has a part for it:
+```
+Who is on screen (you changed 3 places)
+- 2:15 your face stays small. EditKaro had made it large for a smile.
+- 6:02 your face stays small. Again for a smile.
+- 9:30 your face is large, 2 seconds. EditKaro had left it small: a shock.
+```
+Each change is told once, with its time in your finished video and EditKaro's reason, also when you cut the video shorter in between. It
+sees: a large face you deleted, switched off, made longer or shorter, moved, or made yourself (your own zoom to the webcam, or the webcam
+cut out and enlarged); which of two recordings is seen; the small picture in another corner, bigger, smaller or gone. Under half a second is
+no change. Where your own picture covers everything, nothing is said about what is under it. When you made a compound clip, EditKaro can't
+look into it: it says "something else is on the screen" and learns nothing there. The same for a picture that you move by hand inside one clip
+(keyframes): Resolve doesn't tell that to anybody. When something private on your screen that EditKaro had blurred can be read
+again, you get a warning before you upload.
+
+*From a change to a rule.* One change is never a rule. The same change at **3 places**, or in **2 videos**, gives an offer in plain
+words, with its reason: "Don't make my face large for a small smile, in gaming videos. Yes or no?" Three faces taken out for a smile, a laugh and a shock are
+three different things, so no offer. When you did the opposite too, there is none either. It speaks only for that kind of video
+(gaming, tutorial or podcast).
+After your yes the **next** video of that kind does it by itself, and its storyboard says why: "You smile (M02): your face stays small (your
+rule R12)". What it can follow by itself:
+
+| You change | The rule it can become |
+|---|---|
+| a large face taken out, or made | no large face for a smile (a laugh, a shock ...), or always one |
+| a large face longer or shorter | it stays about 2.5 seconds (from 1 to 4) |
+| another movement to your face | jump, glide or creep to it for a laugh (a shock ...) |
+| the small picture in another corner, bigger, smaller, gone | that corner wherever you don't work there; that size (20 to 50 % of the height); your screen alone |
+| your screen where EditKaro showed your face | your screen there: the opening, a joke, the goodbye ... |
+| both side by side taken out | not when both laugh (at the start, at the end ...) |
+| the one who listens: taken out, or shown | less often (once a minute at most), or more often (every 10 seconds at most) |
+| a view that stays longer | every view stays at least so long (3 to 8 seconds) |
+
+Everything else is a written rule: the offer then says "Claude will watch for it". The limits stay: never more than three large faces a
+minute, never over what the game's characters say, never your small picture over the place where you work. What you ask for at one
+place ("Beat 7: my face large") is stronger than a rule. Change your mind: `learn --rules --retire 12 --why "..."`, and the next video is made as before;
+`--change 12 --as "Let my large face stay 2 seconds"` takes a new number over (with other words only Claude reads the rule, and it says so).
+All of it off: settings `"learn_views": false`. Your edit in Resolve is only read, never changed, and a video you already have is never
+changed by a rule.
 **What you ask for in the chat (2.1.0):** every change you ask Claude for (at the plan, at either storyboard, after you
 watched the edit in Resolve) is kept too, with the line it was about (`learn --asked`), in the project's folder (never
 on GitHub). When you wrap up a video, Claude looks at those and your other changes together and offers a rule only for
@@ -1478,9 +1528,11 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
 | `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
+| `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
+| `learn_views` | `true` | EK-035: `learn` also compares who is on screen (your large face in a gaming video; which of two recordings is seen, and where your small picture sits), and the rules about it you said yes to are followed. `false`: not compared, and no such rule is followed |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |

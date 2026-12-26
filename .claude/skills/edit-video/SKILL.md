@@ -71,15 +71,18 @@ webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts
 in `references/deciding-takes.md`.
 
 **A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10` (no length named: `--to 10-15`, the good scenes decide; EK-040)
-in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
-Pass on the line with the waiting time at once (about 1 to 2 hours for a stream of 2.5 hours, on an NVIDIA card).
+in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look.
+Pass on the line with the waiting time at once (about 40 to 60 minutes for a stream of 2.5 hours, on an NVIDIA card). Before that it finds the muted parts and
+break screens (EK-034) and leaves them out; `!! only 8:20 ... can be used. Leave this stream out?`: ask him that.
+**Several streams or "my channel":** `stream "<channel link>" --list` first: what each has, giveaways left out. Then one stream at a time.
 Then it says what comes next, one step at a time:
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
 3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
    (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
 4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
-   Nothing is cut before it.
+   Nothing is cut before it. EK-034: the list is made from **quick** words; `--approve` first hears the ticked scenes carefully (it says how long, a
+   few minutes; run it in the background). While he looks at the list, `stream <stream> --listen` does that ahead.
 5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
    go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
    "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).
@@ -354,6 +357,13 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   wording: `--add N --as "..."`). Never add a rule he didn't say yes to; one-offs stay a list (mention only what
   stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
   (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
+- **Who is on screen (EK-035):** for a gaming video or two recordings the report has the part "Who is on screen (you changed 5 places)". Read those
+  lines to him as they stand (time, what he did, EditKaro's reason) and ask once: "Is that right, and did I miss one?" A line with
+  `!` first (something private can be read again): tell him before anything else, before he uploads. Rules from it are never in "rules to
+  offer" of `learn.txt`: when `learn` says "1 rule to offer about who is on screen", run `python run.py learn --rules` and ask the line as it is
+  written ("Don't make my face large for a small smile, in gaming videos. Yes or no?"). His yes: `learn --rules --yes N` (no `--as`, unless he says it
+  another way); his no: `--no N`. When it says "Claude will watch for it", say that too: code doesn't do it by itself. One change alone is
+  never a rule: say so when he asks.
 - **The library's new clips (EK-031):** when `final` says that new clips are on no shelf yet, do it now, without asking (Claude reads
   about 150 titles per helper): the broll skill, "Sort my library". One line to him: how many got a shelf, how many stay unsorted.
 - **EditKaro's own fixes, noted during the edit (2.1.0, vision 009):** when `output/<project>/later.md` has open lines,

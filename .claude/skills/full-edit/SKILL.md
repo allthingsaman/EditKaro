@@ -92,6 +92,8 @@ stays the same path, with these differences:
 - **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
   name for each person the first time they are seen.
 - **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
+- **His own rules (EK-035):** the ones he said yes to after an earlier video (his corner, no side by side when both laugh ...) are followed by `cut`
+  and `polish --build` by themselves; the storyboard names each ("(your rule R12)"). What he asks for in this video is stronger.
 - **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
   (`views <project> --show` or `--corner`).
 
@@ -107,6 +109,9 @@ stays the same path, with these differences:
   points at, "Attempt 3" when he tries again, few and quiet sounds. Look at `game/faces.jpg` yourself before you answer.
 - **The critic** gets four more kinds (a made-up reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch).
   When it calls a large face made up: that face goes back to `"no"`, without a second opinion.
+- **The fun (EK-040),** polish.json `"fun"` (the polish skill, "2b", its part about the fun): memes, written jokes, words, freezes in grey, black cuts and sounds, from the shelf (`python run.py fun`); after the build
+  look at `polish/fun/sheet.jpg`. Before the critic, one `editkaro-viewer` helper watches the edit as somebody who doesn't know him; repair what it finds boring or not
+  funny, at most two rounds. "No memes in this one": project.json `"gaming_fun": false`.
 - **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
 - **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes
   (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes

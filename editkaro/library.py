@@ -59,7 +59,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 11                       # 11: EK-024, when a title was last checked for newer footage, and the climbs; 10: EK-023, who said a label (by, made, why); 9: EK-018, low-quality marks and the better copies found; 8: the moments' meanings
+SCHEMA = 12                       # 12: EK-035, what a change of who is on screen was about (detail, value) and what code does by a rule (follows); 11: EK-024, when a title was last checked for newer footage, and the climbs; 10: EK-023, who said a label (by, made, why); 9: EK-018, low-quality marks and the better copies found; 8: the moments' meanings
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -407,7 +407,9 @@ USES_COLUMNS = (
               ('mood', 'TEXT'), ('edit_from', 'REAL'), ('edit_to', 'REAL'), ('source_in', 'REAL'), ('source_out', 'REAL'),
               ('line', 'TEXT'), ('line_text', 'TEXT'), ('layout', 'TEXT'), ('why', 'TEXT'), ('status', 'TEXT'),
               ('replaced_by', 'TEXT'), ('note', 'TEXT'), ('updated', 'TEXT'))),
-    ('findings', (('use', 'INTEGER'), ('event', 'TEXT'))),                 # the use it is about; approved, replaced ...
+    ('findings', (('use', 'INTEGER'), ('event', 'TEXT'),                   # the use it is about; approved, replaced ...
+                  ('detail', 'TEXT'), ('value', 'REAL'))),                 # EK-035: 'smile', 'corner:top left' ... (viewrules.py), a number
+    ('rules', (('detail', 'TEXT'), ('follows', 'TEXT'))),                  # EK-035: the same, and the JSON "set" code follows by itself
     ('better_copies', (('how', 'TEXT'),)),             # EK-024: 'same pictures' (sameshot.py), 'judge', 'you' (not the same)
 )
 

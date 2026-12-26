@@ -34,6 +34,18 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## EK-035: EditKaro learns when you change who is on screen (your next two edits in Resolve)
+
+How Claude tested it: 29 cases of made-up edits whose changes are known (a gaming video, a tutorial, a podcast), each told once and nothing
+else; the whole way from three changes to the offer, the yes and the next video; and a made-up "edited in Resolve" version of your own 10-minute stream video: 4
+changes, exactly those 4 told, at the right times. No timeline that you changed yourself exists yet, so that is what is left.
+- [ ] 🧪 **A gaming video:** in Resolve change three or more large faces: click the clip and press D, delete it, or drag its end. Make one yourself
+  (zoom to your webcam). Cut something out as well. Then **EditKaro save my edit** and "learn from my edit". Is every line true? Is one missing?
+- [ ] 🧪 **A tutorial or a podcast:** put the other one on the screen somewhere (switch a clip off or on with D), move your small picture to
+  another corner. The same two questions.
+- [ ] 👀 **The offer** comes at the third place or in the second video, never from one change. After your yes, the next video's storyboard says "(your
+  rule R..)" where it was followed.
+
 ## EK-017, phase 1: the search keeps going when YouTube refuses (your next video)
 
 How Claude tested it: a search of 30 made-up places with a pretend YouTube that starts refusing (new tests), the time
@@ -919,11 +931,23 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   would be 24 %), the same story and the same ending. Only words and sound were compared, not the pictures.
 - [ ] 👀 **The draft and its list:** `D:/EditKaro/review-26-dec/1-stream-to-video/`. Would you have chosen the same scenes? Is it funny? Do you miss one?
 - [ ] 👀 **How your face gets large:** the three short clips there (glide, jump, creep). Too fast, too slow, too large? One word changes it.
-- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 1.5 to 2 hours for a stream of
-  2.5 hours, most of it for writing down the words). Tick the scenes on the page.
+- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 40 to 60 minutes for a stream of
+  2.5 hours). Tick the scenes on the page.
+- [x] ✅ **Two listens (EK-034), tried on a copy of the same stream:** the words of a stream of 2 h 34 min in 33 minutes instead of 1 h 44 min. All 13 scenes
+  of your first video were found again, and the ten strongest too. Two small jokes were missed.
+- [ ] 👀 **Captions of a video from a stream:** its words were heard twice. Is every line right, at the first and last second of a scene too?
 - [ ] 👀 **The storyboard of a gaming video:** the green "Make it large" button at a small smile.
 - [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
   test.
+
+## The fun in a gaming video (EK-040)
+- [x] ✅ **The rules,** on made-up videos: never over your words, 4 seconds between two, the same one once, the length and place of every freeze, meme and black
+  cut, and the captions, the chapters and the Resolve file still on time after a stop.
+- [ ] 👀 **Is it funny?** Every meme, joke, freeze and sound has a row on the storyboard (U1, U2 ...). Which one would you never use? Say "never use this meme again".
+- [ ] 👀 **Too much, or too little?** The most it may use is a little more than edited gaming videos do, because you want them as funny as they can be.
+- [ ] 🧪 **In Resolve:** a meme that fills the picture, a freeze and a black cut are clips on V1, between two pieces of the game: delete one with
+  Shift+Delete, and the gap closes. Jokes, words and emojis are clips on V6.
+- [ ] 👀 **YouTube's claims:** many memes are short pieces of films. `polish/fun-credits.md` says where each one is from.
 
 ## Two recordings at once (EK-029)
 - [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53

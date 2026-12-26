@@ -185,6 +185,58 @@ class Tutorial(Base):
         self.assertNotIn('O2', tl['tracks'])
 
 
+class HisRules(Base):
+    """EK-035: a rule of his says which one is seen, inside the limits; what he asks for in one place is stronger."""
+
+    def ruled(self, rules, *args, **kw):
+        with mock.patch('editkaro.rulefacts.view_rules', return_value=rules):
+            return self.lay(*args, **kw)
+
+    def test_the_corner_he_likes(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        self.assertEqual({c['corner'] for c in self.lay(tl, pj, LESSON, screen(60, WORK)) if c['view'] == 'corner'}, {'bottom right'})
+        rows = self.ruled({'corner': ('bottom left', 'R15')}, tl, pj, LESSON, screen(60, WORK))
+        small = [c for c in rows if c['view'] == 'corner']
+        self.assertEqual({(c['corner'], c.get('rule')) for c in small}, {('bottom left', 'R15')})
+        self.assertIn('(your rule R15)', ' '.join(e[1] for e in tv.events(tl)))
+        rows = self.ruled({'corner': ('top left', 'R15')}, tl, pj, LESSON, screen(60, [(6, 40, (0.0, 0.0, 0.3, 0.35))]))
+        self.assertNotIn('top left', {c.get('corner') for c in rows})                # he works there: still not over it
+        self.assertFalse(any(c.get('rule') for c in rows))
+        rows = self.ruled({'corner': ('bottom left', 'R15')}, tl, pj, LESSON, screen(60, WORK), corner='top right')
+        self.assertEqual({c['corner'] for c in rows if c['view'] == 'corner'}, {'top right'})      # (asked for in this video)
+
+    def test_never_small_over_his_screen(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        rows = self.ruled({'corner': ('none', 'R15')}, tl, pj, LESSON, screen(60, WORK))
+        self.assertEqual([(c['view'], c.get('rule')) for c in rows], [('first', None), ('second', 'R15'), ('first', None), ('second', 'R15'), ('first', None)])
+        self.assertNotIn('no corner is free', ' '.join(c['why'] for c in rows))
+
+    def test_his_size_in_the_corner(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        self.ruled({'corner_size': (0.42, 'R15')}, tl, pj, LESSON, screen(60, WORK))
+        it = next(x for x in tl['tracks']['O2'] if x['enabled'])
+        _, y0, _, y1 = sidebyside.seen_at(it['box'], CAM, W, H)
+        self.assertAlmostEqual(y1 - y0, 0.42, places=2)
+
+    def test_the_screen_where_he_wants_no_face(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        rows = self.ruled({'face_off': {'opinion': 'R16', 'goodbye': 'R17'}}, tl, pj, LESSON, screen(60, WORK))
+        self.assertEqual([c['view'] for c in rows], ['first', 'corner'])
+        rows = self.ruled({'face_off': {'opening': 'R16'}}, tl, pj, LESSON, screen(60, WORK))
+        self.assertEqual((rows[0]['view'], rows[0]['rule'], rows[1]['view']), ('corner', 'R16', 'first'))
+        tv.tell(self.pdir, tl, 'first', 1.0, 5.0)
+        self.assertIn('first', [c['view'] for c in self.ruled({'face_off': {'opening': 'R16'}}, tl, pj, LESSON, screen(60, WORK)) if c['f0'] < 150])
+
+    def test_every_view_stays_longer(self):
+        tl, pj = project([(0.0, 48 * 30)])
+        plain = self.lay(tl, pj, LESSON, screen(60, WORK))
+        rows = self.ruled({'hold_s': (8.0, 'R18')}, tl, pj, LESSON, screen(60, WORK))
+        self.assertGreaterEqual(min(c['f1'] - c['f0'] for c in rows), 8 * 30 - round(tv.SNAP_S * 30))
+        self.assertLess(min(c['f1'] - c['f0'] for c in plain), 8 * 30)
+        self.assertTrue(any(c.get('rule') == 'R18' for c in rows))
+        self.assertEqual([c['f1'] for c in rows[:-1]], [c['f0'] for c in rows[1:]])
+
+
 class OnTheTracks(Base):
     def test_a_cut_hits_both(self):
         """After the cut, in every view, both recordings show the same moment."""
@@ -649,6 +701,32 @@ class Podcast(Base):
         look[40 * wt.FPS:int(41.2 * wt.FPS), 0] = 0.95
         (t, _, word), = wt.looks(look)
         self.assertTrue(40 <= t <= 41.2 and word == 'laughs')
+
+    def ruled(self, rules, rows, **kw):
+        tl, pj = self.talk()
+        def cells(pdir, timeline, tog, base, fps):
+            return wt.views(rows, kw.get('laughs', ()), kw.get('at_once', ()), kw.get('faces', ((), ())), timeline, ['Ram', 'Laxman'], fps, base, rules)
+        with mock.patch.object(wt, 'cells', side_effect=cells), mock.patch.object(tv, 'face_of', return_value=(0.5, 0.4, 0.3)), \
+                mock.patch('editkaro.rulefacts.view_rules', return_value=rules):
+            al.lay(self.pdir, pj, tl)
+        return tl['together']['views'], tl
+
+    def test_his_rule_not_both_when_they_laugh(self):
+        rows, kw = [(0, 90, 1)], {'laughs': [(30, 34)], 'at_once': [(60, 63)]}
+        self.assertEqual(sum(c['view'] == 'both' for c in self.ruled({}, rows, **kw)[0]), 4)
+        got, tl = self.ruled({'both_off': {'laugh': 'R20', 'start': 'R21'}}, rows, **kw)
+        self.assertEqual([(c['f0'] // 30, c['why']) for c in got if c['view'] == 'both'], [(60, 'both talk at once'), (86, 'the end: both of them')])
+        self.assertEqual((got[0]['view'], got[0]['why']), ('first', 'Ram talks'))
+        self.assertIn('(your rule R2', ' '.join(e[1] for e in tv.events(tl)))
+
+    def test_his_rule_the_listener_less_or_more_often(self):
+        smiles = ((), [(t, 0.9, 'laughs') for t in (12.0, 26.0, 40.0, 54.0, 68.0)])
+        count = lambda rules: sum('while' in c['why'] for c in self.ruled(rules, [(0, 90, 1)], faces=smiles)[0])  # noqa: E731
+        less, plain, more = count({'listener': ('less', 'R20')}), count({}), count({'listener': ('more', 'R20')})
+        self.assertEqual((less, plain, more), (1, 3, 5))
+        got, _ = self.ruled({'listener': ('more', 'R20')}, [(0, 90, 1)], faces=smiles)
+        self.assertEqual(sum(c.get('rule') == 'R20' for c in got if 'while' in c['why']), 2)       # the ones that are there because of it
+        self.assertGreaterEqual(min(c['f1'] - c['f0'] for c in got), 2 * 30)
 
     def test_show_the_guest(self):
         tl, pj = self.talk()
