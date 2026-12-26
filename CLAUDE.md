@@ -104,6 +104,17 @@ screen blurred by themselves; podcast: `whotalks.py`), `sidebyside.py` draws it;
 shown; `"auto_views": false`. One file each.
 **2.3.0 the sixth stable version, the first big release** (26 Dec 2026, his yes; EK-022 to EK-031 and the demo video, `docs/media/make_demo_video.py`; merged
 into `main` and tagged; new work on `develop` again, a commit after every piece, merged only when he asks). EK-032 to EK-039 wait in Vishwakarma-HQ for his yes.
+EK-040 (26 Dec 2026, on `develop`): the fun of a gaming video (`fun.py`, `fundraw.py`; polish.json `"fun"`): memes, jokes, words, freezes in grey, black cuts, sounds from a shelf
+(`python run.py fun`, his own folder `"fun_folder"` first), learned from eight videos (`docs/knowledge/gaming.md`, "The fun"); a full-picture or talking one stops the video while it
+plays (`timeline.json` `"stops"`, put in where the preview and the Resolve files are built); the `editkaro-viewer` helper watches as a stranger; a stream becomes 10 to 15 minutes
+when he names no length; `"gaming_fun": false` / "no memes in this one".
+EK-034 (26 Dec 2026, on `develop`): a stream is looked at before it is listened to (`quicklook.py`: muted parts and break screens left out, a channel's link with `--list`), then
+heard twice (`quickwords.py`: all of it quickly for choosing, the ticked scenes carefully at `--approve` or `--listen`; `takes` and `cut` refuse quick words; `"stream_words"`),
+and the words of another copy are fitted (`--words`). 2 h 34 min of stream: 33 minutes instead of 1 h 44 min.
+EK-035 (26 Dec 2026, on `develop`): `learn` also compares who is on screen (`viewlearn.py`: his large face in a gaming video, which of two recordings, the small picture's
+corner; by the recording's own time, each change told once with EditKaro's reason); a finding has a `detail` ("smile", "corner:top left"), the third place or the
+second video gives an offer in plain words, and after his yes code follows it in the next video of that kind (`viewrules.py`, `rulefacts.view_rules`; the storyboard
+says "(your rule R12)"); `"learn_views": false`.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

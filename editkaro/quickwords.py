@@ -65,7 +65,7 @@ AGAIN_S = 1.6                 # speech at least this long without a word: that p
 UNHEARD_S = 1.0               # speech at least this long without a word is told to the helpers: "(speech, unclear)"
 PAD_S, HEAR_S = 8.0, 10.0     # the careful listen takes a scene and 8 s around it, and hears 10 (its edge is never a cut word)
 NEXT_S = 30.0                 # two scenes nearer than this are heard together
-SPEED = {'quick': 0.15, 'careful': 0.70}               # seconds a second of stream on a 4 GB card
+SPEED = {'quick': 0.24, 'careful': 0.70}               # seconds a second of stream on a 4 GB card
 
 
 def heard(pdir):

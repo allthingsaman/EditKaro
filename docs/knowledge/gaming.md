@@ -28,6 +28,11 @@ goes, how fast the picture goes there and back, which movement comes on a laugh,
 joke captions, stopped pictures and black cuts a minute, and how long those stay. Everything else in this file stays a rule for everybody: which moment
 deserves it, never over what the characters say, never the same joke twice. ([phase-2-style-card.md](../phase-2-style-card.md), section 11)
 
+*What it learns from you (EK-035):* these numbers are other channels' habits; yours win. `learn` reads which large faces you took out, made or changed in
+Resolve, with the reason each one had (`viewlearn.py`). The third time, or in the second video, it offers a rule (no large face for a
+smile, a laugh always with a jump, about 2.5 seconds long); after your yes `gameviews.moments` follows it in the next gaming video, inside the
+limits above.
+
 ## From a stream to a video
 1. **One game, one story.** All of the 16 minutes come from the first 80 minutes of the stream: three tries, each worse, then it works. The other
    66 minutes aren't used at all.
@@ -39,7 +44,7 @@ deserves it, never over what the characters say, never the same joke twice. ([ph
 5. **The end comes right after the payoff.** No long goodbye.
 6. Viewers like failing, winning and funny moments best (a study of stream highlights).
 
-*EditKaro:* `python run.py stream` (`stream.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
+*EditKaro:* `python run.py stream` (`stream.py`; muted parts and break screens are left out first, `quicklook.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
 stream with pictures and write down its scenes; one helper chooses a story from all of them, in order, no payoff without its setup, ending on
 the payoff. He ticks the list; nothing is cut before his yes.
 

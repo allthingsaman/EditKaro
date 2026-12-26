@@ -162,6 +162,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   "asked"`). Answer it yourself only when the pictures show a real laugh.
 - **A dry line** the reader marked `sarcasm`, said with a straight face: `"D1": {"anchor": {...}, "move": "jump", "grey": true, "s": 2}` = his face large
   in black and white. At most once in 3 minutes, and only where it is really funny. None is fine.
+- **His own rules (EK-035)** stand in the input: `no: ... (you want it so (your rule R12))` = leave it out, `--check` refuses it; `[he wants his face
+  large for a laugh ...]` = `"no"` only when it is no laugh at all; `[always "jump" for this ...]` = code takes that movement whatever you answer
+  (`"large"` stays). How long it stays can be his too. `"asked"` goes over all of them.
 - **He asks for one himself** ("my face large at 3:24"): `"F02": "asked"` when a reaction is there (it goes over the reasons), else an entry
   of your own (`"H1"`: its words, `"move"`, `"s"` 1 to 6 seconds, `"asked": true`; without that the storyboard says "a strong moment": your choice). "My face too often": more `"no"`. The size: settings `"gaming_face_size"`.
 - **zooms: the game closer**, only where his words point at something you can see ("pehle isko", "that car"). Look at the frame

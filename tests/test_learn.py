@@ -307,6 +307,36 @@ class TheComparison(unittest.TestCase):
         self.assertIn('Resolve files', doc['v0'])
         self.assertEqual([p['key'] for p in doc['proposals']], ['del:sound', 'del:sound:funny', 'add:text'])
 
+    def test_a_meme_or_a_stop_he_takes_out_is_no_tv_break(self):
+        """EK-040: a black cut lies on V1 like the TV break, a joke on V6 like a graphic: told by their own name."""
+        from editkaro.timeline import with_cold_open
+        for x in ('U1/f.mov', 'U2.mp4'):                       # (a stop is played only when its clip is there)
+            f = self.pdir / 'polish' / 'fun' / x
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b'x')
+        path = self.pdir / 'timeline.json'
+        t = json.loads(path.read_text(encoding='utf-8'))
+        t['media'].update({'fun-U1': {'path': str(self.pdir / 'polish/fun/U1/f.mov'), 'kind': 'video', 'fps': '25/1', 'duration': 2.0},
+                           'stop-U2': {'path': str(self.pdir / 'polish/fun/U2.mp4'), 'kind': 'break', 'fps': '25/1', 'duration': 1.0}})
+        t['tracks'].setdefault('V6', []).append({'media': 'fun-U1', 'src_in': 0.0, 'src_out': 2.0, 'rec_f': 350, 'len_f': 50, 'kind': 'graphic', 'id': 'U1',
+                                                 'graphic': 'fun', 'name': 'U1 joke', 'label': 'U1 joke: bas ek phal'})
+        t['stops'] = [{'id': 'U2', 'f': 425, 'len_f': 25, 'media': 'stop-U2', 'path': str(self.pdir / 'polish/fun/U2.mp4'), 'label': 'U2 black'}]
+        path.write_text(json.dumps(t), encoding='utf-8')
+        with mock.patch.object(export, 'has_sound', return_value=False):
+            plan = export.resolve_plan(with_cold_open(t), f'{self.pdir.name} (EditKaro)', False)
+        plan['project'] = self.pdir.name
+        (self.pdir / 'resolve' / 'edit.json').write_text(json.dumps(plan), encoding='utf-8')
+        v0 = [(c['track_kind'], c['track'], resolve_item(c)) for c in plan['clips']]
+        self.assertTrue([c for c in plan['clips'] if c['path'].endswith('U2.mp4')])
+        mine = [(k, n, copy.deepcopy(it)) for k, n, it in v0 if not it['path'].endswith(('U2.mp4', 'f.mov'))]
+        save({'editkaro': 1, 'kind': 'snapshot', 'made': '2026-12-26T22:00:00', 'resolve': '21.2.1', 'project': self.pdir.name,
+              'timelines': [timeline_of('v1 my edit', 'v1', mine), timeline_of("v0 EditKaro - don't touch", 'v0', v0)]},
+             export.snapshots_dir() / f'{self.pdir.name}.setting')
+        doc = learn.learn(self.pdir, quiet=True)
+        self.assertEqual(sorted((c['cat'], c['change'], c['label'].split()[0]) for c in doc['clips'] if c['cat'] in ('fun', 'break', 'graphic')),
+                         [('fun', 'deleted', 'U1'), ('fun', 'deleted', 'U2')])
+        self.assertNotIn('break', json.dumps(doc['proposals']).lower())
+
     def test_nothing_changed_nothing_to_learn(self):
         snap = his_edit(self.plan, self.pdir)
         snap['timelines'][0] = dict(snap['timelines'][1], name='v1 my edit', role='v1')

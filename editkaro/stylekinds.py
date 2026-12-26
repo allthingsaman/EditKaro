@@ -92,8 +92,15 @@ def gaming_beaten(name, cfg, project):
     return None
 
 
+def gaming_ruled(pdir):
+    """The lines his own rules decide in this video (EK-035, `learn --rules`: how long his face stays, which movement): stronger than the card."""
+    from .rulefacts import view_rules
+    rules = view_rules(pdir)
+    return {*(['face_s'] if 'stay_s' in rules else []), *(f'move_{k}' for k in rules.get('move') or {})}
+
+
 # The kinds with a card of their own. Another one goes here, and nowhere else in this file.
-KINDS = {'gaming': {'measure': 'gamestyle', 'lines': GAMING, 'now': gaming_now, 'beaten': gaming_beaten,
+KINDS = {'gaming': {'measure': 'gamestyle', 'lines': GAMING, 'now': gaming_now, 'beaten': gaming_beaten, 'ruled': gaming_ruled,
                     'one': 'a gaming video', 'not': "Not measured: the editor's sounds (they can't be told from the game's own), slow zooms and zooms of the game "
                                                     'alone (they look like the game\'s own camera).'}}
 
@@ -145,7 +152,8 @@ def in_use(kind, pdir=None, cfg=None):
             continue
         if not KINDS[kind]['beaten'](line['name'], cfg, project):
             out[line['name']] = line['set']
-    return out
+    ruled = KINDS[kind]['ruled'](pdir) if out and pdir else ()
+    return {k: v for k, v in out.items() if k not in ruled}
 
 
 def used_line(kind, pdir, who='your'):

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from editkaro import assets, findings, library, learn, rulefacts, studio
+from editkaro import assets, findings, library, learn, rulefacts, studio, viewrules
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -288,11 +288,11 @@ class Rules(unittest.TestCase):
         return self.root / name
 
     def find(self, project, kind, genre='review', by='critic', status='open', beat=None, item='', subjects=None,
-             what='something', fix='', test=0):
+             what='something', fix='', test=0, **more):
         self.n += 1
         row = {'key': f'k{self.n}', 'project': project, 'test': test, 'found_by': by, 'stage': 'critic', 'kind': kind,
                'genre': genre, 'status': status, 'beat': beat or self.n, 'item': item, 'what': what, 'fix': fix,
-               'subjects': subjects, 'made': '2026-12-05T10:00:00'}
+               'subjects': subjects, 'made': '2026-12-05T10:00:00', **more}
         with library.connect(write=True) as con:
             con.execute(f'INSERT INTO findings ({", ".join(row)}) VALUES ({", ".join("?" * len(row))})', tuple(row.values()))
 
@@ -306,6 +306,122 @@ class Rules(unittest.TestCase):
         self.find('ramayan-review', 'too_much_broll')
         self.assertEqual(self.offered(), [])
         self.assertIn('no rule to offer', rulefacts.offers_text())
+
+    # ---- who is on screen (EK-035): the same wish, not the same kind
+
+    def seen(self, project, kind, detail, genre='gaming', **more):
+        self.find(project, kind, genre=genre, by='final edit', detail=detail, **more)
+
+    def test_the_third_place_or_the_second_video(self):
+        for n in range(2):
+            self.seen('lanka-stream', 'made_up_reaction', 'smile')
+            self.assertEqual(self.offered(), [])
+        self.seen('lanka-stream', 'made_up_reaction', 'smile')
+        o, = self.offered()
+        self.assertEqual((o['text'], o['reach'], o['count'], o['detail']),
+                         ("Don't make my face large for a small smile, in gaming videos", 'kind:gaming', 3, 'smile'))
+        self.assertEqual(o['follows'], {'faces_off': ['smile']})
+        self.assertIn('1. Don\'t make my face large for a small smile, in gaming videos. Yes or no?', rulefacts.offers_text())
+        self.assertIn('follows it by itself', rulefacts.offers_text())
+        self.assertIn('yes: python run.py learn --rules --yes 1   no: --no 1', rulefacts.offers_text())
+
+    def test_one_place_in_two_videos(self):
+        self.seen('sita-talks', 'covers_work', 'corner:top left', genre='tutorial')
+        self.assertEqual(self.offered(), [])
+        self.seen('ram-talks', 'covers_work', 'corner:top left', genre='tutorial')
+        o, = self.offered()
+        self.assertEqual((o['text'], o['follows']), ('Put me in the top left corner, in tutorial videos', {'corner': 'top left'}))
+
+    def test_a_smile_a_laugh_and_a_shock_are_no_pattern(self):
+        for what in ('smile', 'laugh', 'shock'):
+            self.seen('lanka-stream', 'made_up_reaction', what)
+        self.assertEqual(self.offered(), [])
+
+    def test_opposites_give_no_offer(self):
+        for n in range(3):
+            self.seen('lanka-stream', 'made_up_reaction', 'smile')
+        self.seen('lanka-stream', 'missed_reaction', 'smile')
+        self.assertEqual(len(self.offered()), 1)                    # (one of four: he mostly takes them out)
+        self.seen('lanka-stream', 'missed_reaction', 'smile')
+        self.assertEqual(self.offered(), [])                        # two against three
+        for n in range(3):
+            self.seen('sita-talks', 'covers_work', f'corner:{("top left", "top right", "top left")[n]}', genre='tutorial')
+        self.assertEqual(self.offered(), [])
+        for n in range(4):
+            self.seen('ram-podcast', 'wrong_view', 'listener:less' if n < 3 else 'listener:more', genre='podcast')
+        self.assertEqual([o['detail'] for o in self.offered()], ['listener:less'])
+
+    def test_the_seconds_are_the_middle_of_his(self):
+        for s in (2.2, 2.5, 6.0):
+            self.seen('lanka-stream', 'reaction_length', 'longer', value=s)
+        o, = self.offered()
+        self.assertEqual((o['text'], o['follows']), ('Let my large face stay about 2.5 seconds, in gaming videos', {'stay_s': 2.5}))
+        self.assertEqual(viewrules.about('reaction_length', 'longer', 9.0)['set'], {'stay_s': 4.0})       # never longer than this
+
+    def test_what_code_cannot_do_is_said(self):
+        for n in range(3):
+            self.seen('lanka-stream', 'missed_reaction', 'nothing')
+        o, = self.offered()
+        self.assertIsNone(o['follows'])
+        self.assertIn('Claude will watch for it', rulefacts.offers_text())
+
+    def test_only_a_yes_and_only_for_the_next_video(self):
+        now, old = self.video('lanka-stream', 'gaming'), self.video('kishkindha', 'gaming', created='2026-12-02T10:00:00')
+        for n in range(3):
+            self.seen('lanka-stream', 'made_up_reaction', 'smile')
+        after = self.video('ayodhya', 'gaming', created='2999-01-01T10:00:00')
+        self.assertEqual(rulefacts.view_rules(after), {})           # nothing without a yes
+        n = rulefacts.accept('1')
+        self.assertIn("Don't make my face large for a small smile, in gaming videos", self.rules_md.read_text(encoding='utf-8'))
+        self.assertEqual(rulefacts.view_rules(after), {'faces_off': {'smile': f'R{n}'}})
+        self.assertEqual(rulefacts.followed(n), {'faces_off': ['smile']})
+        for p in (now, old, self.video('a-review', 'review', created='2999-01-01T10:00:00')):
+            self.assertEqual(rulefacts.view_rules(p), {}, p.name)   # not a video that was there before, not another kind
+        self.assertEqual(self.offered(), [])                        # and it is not offered again
+        with mock.patch('editkaro.common.settings', return_value={'learn_views': False}):
+            self.assertEqual(rulefacts.view_rules(after), {})
+        self.assertIn('followed by itself', rulefacts.report())
+        rulefacts.retire(n, 'no more')
+        self.assertEqual(rulefacts.view_rules(after), {})
+        with library.connect() as con:
+            self.assertEqual(con.execute('SELECT follows, status FROM rules WHERE num = ?', (n,)).fetchall()[0][:2], (None, 'retired'))
+
+    def test_a_no_is_not_asked_again(self):
+        for n in range(3):
+            self.seen('lanka-stream', 'made_up_reaction', 'smile')
+            self.seen('lanka-stream', 'made_up_reaction', 'laugh')
+        self.assertEqual(len(self.offered()), 2)
+        rulefacts.decline(next(k for k, o in enumerate(self.offered(), 1) if o['detail'] == 'smile'))
+        self.assertEqual([o['detail'] for o in self.offered()], ['laugh'])      # (the laugh is another wish)
+
+    def test_his_own_words_for_it(self):
+        after = self.video('ayodhya', 'gaming', created='2999-01-01T10:00:00')
+        for n in range(3):
+            self.seen('lanka-stream', 'reaction_length', 'longer', value=2.5)
+        n = rulefacts.accept('1', words='Let my large face stay 3 seconds in gaming videos')
+        self.assertEqual(rulefacts.view_rules(after), {'stay_s': (3.0, f'R{n}')})
+        n = rulefacts.change(n, 'Let my large face stay about 2 seconds in gaming videos')
+        self.assertEqual(rulefacts.view_rules(after), {'stay_s': (2.0, f'R{n}')})
+        n = rulefacts.change(n, 'My face stays large as long as I laugh')
+        self.assertEqual((rulefacts.view_rules(after), rulefacts.followed(n)), ({}, None))      # nobody but Claude reads that
+
+    def test_a_rule_that_held_or_broke_by_its_reason(self):
+        for n in range(3):
+            self.seen('lanka-stream', 'made_up_reaction', 'smile')
+        n = rulefacts.accept('1')
+        after = self.video('ayodhya', 'gaming', created='2999-01-01T10:00:00')
+        self.seen('ayodhya', 'made_up_reaction', 'laugh')           # the same kind, another wish
+        with library.connect(write=True) as con:
+            rulefacts.settle(con, after)
+            self.assertEqual(con.execute('SELECT result FROM rule_uses WHERE rule = ?', (n,)).fetchall()[0][0], 'held')
+        self.seen('ayodhya', 'missed_reaction', 'smile')            # he puts one back: a vote against it
+        with library.connect(write=True) as con:
+            rulefacts.settle(con, after)
+            self.assertEqual(con.execute('SELECT COUNT(*) FROM rule_votes WHERE rule = ?', (n,)).fetchall()[0][0], 1)
+        self.seen('ayodhya', 'made_up_reaction', 'smile')
+        with library.connect(write=True) as con:
+            rulefacts.settle(con, after)
+            self.assertEqual(con.execute('SELECT result FROM rule_uses WHERE rule = ?', (n,)).fetchall()[0][0], 'broke')
 
     def test_two_videos_give_one_offer_with_the_narrowest_reach(self):
         self.find('list-one', 'too_much_broll', genre='list'.replace('list', 'review'))

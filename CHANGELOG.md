@@ -1,6 +1,44 @@
 # Changelog
 
 ## Unreleased
+- **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.
+  - **Learned first.** Eight popular Hindi gaming videos were watched second by second, together with the seconds viewers replay most
+    ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "The fun"). Few things on the right second; a meme says again what you just said; silence is the
+    strongest tool.
+  - **The video waits.** A meme that fills the picture, a freeze and a black cut stop the video for a second or two, as the TV beep does. Nothing of what you say is covered,
+    and the captions, the chapters and the Resolve file stay on time.
+  - **A shelf of memes and sounds** (`python run.py fun`), sorted by feeling, each with its source. Your own folder comes first (settings `"fun_folder"`). Nothing about
+    religion, caste, politics or a tragedy, nothing sexual, nobody under 18.
+  - **Limits by code:** never while you or the game's story talks, 4 seconds between two, the same one once in a video (a running joke at most four times), and a most per minute.
+  - **You decide.** Each one is on the storyboard with a button that takes it out. In Resolve each is one clip. A meme you take out there is learned as a meme, not as the TV break.
+  - **A viewer who doesn't know you** (a new helper) watches the finished edit: where would they leave, which joke doesn't land? That is repaired first, at most twice.
+  - **A video from a stream gets 10 to 15 minutes** when you name no length: the good scenes decide, never more than 15.
+  - The way back: "no memes in this one", settings `"gaming_fun": false`; `"light"`: sounds and jokes, no clips.
+- **A whole stream is ready much sooner** (EK-034). For a stream of 2 h 34 min the words took 1 h 44 min; now it is 33 minutes, on a busy computer.
+  - **It looks before it listens.** Parts without sound (YouTube mutes a stream where a song played) and break screens ("Be Right Back") are found in a minute or two
+    and never written down. Your whole channel at once: "list my streams: (link)" says for each one how long it is and what of it can be used. 12 streams, 22 hours: 5 minutes.
+  - **It listens twice.** First quickly to everything, good enough to choose the scenes from. After your yes, carefully to the chosen ones only, so the cut and the
+    captions are as good as before. The quick words can't slip into an edit.
+  - **Checked:** four helpers read the same stream again from the quick words. All 13 scenes of the finished video were found again, and the ten strongest too; two
+    small jokes were missed.
+  - **Words you have already** from another copy of the same stream can be used (`--words`): their times are fitted, and another recording is refused.
+  - The way back: settings `"stream_words": "careful"`.
+- **EditKaro learns when you change who is on screen** (EK-035). You put your face large in a gaming video, or took it out; you showed the guest where
+  EditKaro showed you. "Learn from my edit" didn't look at that until now.
+  - **It is told, once each, with its time and its reason.** "2:15 your face stays small. EditKaro had made it large for a smile." "6:02 your face stays small.
+    Again for a smile." It sees a large face you deleted, switched off, made longer or shorter, moved, or made yourself; which of two recordings is
+    seen; the small picture's corner and size. Also after you cut the video shorter. What you didn't change is not told, nor what lies under your B-roll.
+  - **The third time, or in the second video, it asks,** in plain words and with the reason: "Don't make my face large for a small smile, in gaming videos. Yes
+    or no?" A smile, a laugh and a shock are three different things. Did you do the opposite too, it doesn't ask.
+  - **After your yes the next video of that kind does it by itself,** and its storyboard says why: "(your rule R12)". It follows: no large face for a smile (a
+    laugh, a shock ...), or always one; how long your face stays; jump, glide or creep; your corner and its size; your screen where it showed your face; not both side by
+    side when both laugh (at the start ...); the one who listens less or more often; the shortest view. The limits stay (never more than three large faces a
+    minute, never over what the game's characters say or where you work), and what you ask for at one place is stronger. What code can't do by itself is
+    said: "Claude will watch for it".
+  - **A warning before you upload:** something private on your screen that EditKaro had blurred can be read again.
+  - **Fixed on the way:** a black-and-white teaser at the start was told as "yours: B-roll" when you learned from an edit.
+  - Your edit in Resolve is only read. A compound clip, and a picture moved by hand inside one clip, can't be read: it says so and learns nothing there.
+  - The way back: `learn --rules --retire 12 --why "..."` for one rule; settings `"learn_views": false` for all of it.
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 

@@ -74,10 +74,20 @@ fight or a fail stays even when you say nothing, and only loading, open menus, b
 three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
 at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
-**The whole stream, and you don't know which piece (EK-030)?** "edit this stream, 10 minutes: https://...". EditKaro fetches all of it, reads it from
+**The whole stream, and you don't know which piece (EK-030)?** "edit this stream: https://...". EditKaro fetches all of it, reads it from
 start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
-good and how long it plays. Tick what you want ("without scene 4", "take 9 too"). Nothing is cut before your yes. Then it goes on as with every
-gaming video, only cut tighter.
+good and how long it plays. The list is there after about 40 to 60 minutes for a stream of 2.5 hours. Tick what you want ("without scene 4", "take 9 too"). Nothing is
+cut before your yes. Then it goes on as with every
+gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
+
+**All your streams at once (EK-034)?** "list my streams: `<your channel's link>`". For each one: how long it is, which parts have no sound or show a break
+screen, and how much is left to choose from. Giveaways are left out.
+
+**The fun in a gaming video (EK-040).** Where a moment asks for it, a gaming video gets what gaming channels use: a meme that says again what you just said,
+a written joke (what you think, never what you say), your words popping up one by one, an emoji, the picture frozen in grey, a cut to black, a funny sound. Never
+while you or the game's story talks, and never more than edited gaming videos have. For a meme, a freeze and a black cut the video waits a second or
+two. Each has its row on the storyboard, with a button that takes it out; in Resolve each is one clip. "No memes in this one" switches all of it off.
+Have memes you love? Put them in a folder, one folder inside per feeling (`fail`, `shock`, `win` ...), and tell Claude where it is: yours come first.
 
 **Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong
 together: `<camera>`, `<screen>`". EditKaro lines them up by their sound and cuts both at the same moments. In a tutorial your screen is seen while
@@ -213,6 +223,10 @@ Claude opens Resolve for you and lists what is left (each purple card: its time 
 **Before you export** (2.0.0), with your finished "v1 my edit" open: **Workspace → Scripts → EditKaro save my edit**.
 It saves what you changed, so later you can say **"learn from my edit"**: the changes you made again and again
 (every title earlier, the sounds taken out ...) are offered as rules, one by one; only your yes adds one.
+In a gaming video, a tutorial or a podcast it also sees **who is on screen** (EK-035): "2:15 your face stays small. EditKaro had made it
+large for a smile." The third time, or in the second video, it asks: "Don't make my face large for a small smile, in gaming videos. Yes or
+no?" After your yes the next video does it by itself, and the storyboard names your rule. Best way to change it in Resolve: click the clip and
+press **D** (switched off) or **Delete**, or drag its end; a compound clip can't be read.
 
 On the **Deliver** page the folder (`output/<project>/final/`) and the name are already set by the button. Check, then
 **Add to Render Queue** → **Render All**.
@@ -265,6 +279,8 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
+| "no memes in this one" · "only sounds and jokes, no meme clips" · "take U3 out" · "a meme at 4:12" | the fun of a gaming video |
+| "my memes are in (folder)" · "never use this meme again" | your own memes come first; one taken off the shelf for good |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "leave E2 visible" | two recordings: another view there; something on your screen stays readable |
@@ -276,7 +292,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |
 | "this video, 0:45-1:20: copy its motion graphics" · "use its colours" | 2.0.0: a moment of another video to copy from; its colours for your pop-ups |
-| "learn from my edit" | 2.0.0: after **EditKaro save my edit** in Resolve: your repeated changes offered as rules |
+| "learn from my edit" | 2.0.0: after **EditKaro save my edit** in Resolve: your repeated changes offered as rules (EK-035: also whose face or which recording you put on the screen) |
 | **"save the video"** / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit, here in `output/<project>/` (`clean.mp4`, and `preview.mp4` with B-roll and polish). Only when you say so: a video saved before you finished in Resolve still has the purple cards, and it takes GB |
 | "open it in Resolve" | Resolve starts with the latest edit in the button |
 | "keep #12" / "remove 3:12 to 3:15" / "that word is wrong: X should be Y" | the change, then the edit is made again; click the button again in Resolve (new "(2)" timelines appear; your old v1 stays) |

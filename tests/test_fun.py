@@ -154,6 +154,13 @@ class TheRules(Work):
         self.assertAlmostEqual(jobs[0]['t'], 13.97, places=2)
         self.assertIn('in the middle of what is said', self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'jump'}})[1][0])
 
+    def test_the_video_may_end_on_a_frozen_picture(self):
+        end = {'id': 'U1', 'kind': 'freeze', 'anchor': {'event': 'F01'}}
+        self.assertEqual([j['t'] for j in self.check({**end, 'after': 0.3}, dur=100.2)[0]], [100.2])
+        jobs, _, notes = self.check({**end, 'kind': 'joke', 'text': 'a'}, dur=100.2)
+        self.assertEqual(jobs, [])                         # (a caption has nothing to stand on there)
+        self.assertIn('after the end', notes[0])
+
     def test_a_talking_clip_never_talks_over_him(self):
         self.row('line', talks=True)
         it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'line': 'L1', 'say': 'jump'}}
@@ -168,6 +175,44 @@ class TheRules(Work):
         got = self.check({'id': 'U1', 'kind': 'flash', 'anchor': {'event': 'F01'}}, want=False)
         self.assertEqual(got[1], [])
         self.assertIn('off for this video', got[2][0])
+
+
+class OnTheTimeline(Work):
+    """`polish --build`: over the game on V6, a stop beside the timeline, its sound for A3; a second build keeps what is the same."""
+
+    def build(self, items, want=True):
+        tl = {'duration': 20.0, 'fps': '25/1', 'frames': 500, 'width': W, 'height': H, 'gaming': {'webcam': {'x': 250, 'y': 60, 'w': 60, 'h': 60}},
+              'tracks': {'V1': [], 'V2': [], 'V6': []}, 'media': {}}
+        report = []
+        with mock.patch.object(fun, 'on', lambda *a: want), mock.patch.object(fun, 'events', lambda *a: {'F01': 5.0, 'X1': 12.0}), \
+                mock.patch('editkaro.gaming.happened', lambda *a: {'story': []}), mock.patch.object(fun, 'sheet', lambda *a: None), \
+                mock.patch.object(fun, 'picture_at', lambda *a: np.full((H, W, 3), 90, np.uint8)):
+            sounds = fun.lay(self.dir, {'fun': items}, tl, None, lambda mid, path, kind, **m: tl['media'].__setitem__(mid, {'path': str(path), **m}),
+                             lambda t: int(round(t * 25)), report, [])
+        return tl, sounds, report
+
+    def test_a_joke_a_black_cut_a_freeze_and_a_sound(self):
+        beep = self.dir / 'beep.wav'
+        ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', beep)
+        fun.add(beep, 'beep', 'fail', quiet=True)
+        items = [{'id': 'U1', 'kind': 'joke', 'text': 'bas ek phal', 'anchor': {'event': 'F01'}}, {'id': 'U2', 'kind': 'black', 'anchor': {'event': 'X1'}, 's': 1.0},
+                 {'id': 'U3', 'kind': 'freeze', 'item': 'beep', 'anchor': {'event': 'X1'}, 'after': 5.0}, {'id': 'U4', 'kind': 'sound', 'item': 'beep', 'anchor': {'event': 'F01'}}]
+        tl, sounds, report = self.build(items)
+        self.assertEqual([(x['id'], x['rec_f'], x['len_f'], x['hook']) for x in tl['tracks']['V6']], [('U1', 125, 60, False)])
+        self.assertEqual([(s['id'], s['f'], s['len_f']) for s in tl['stops']], [('U2', 300, 25), ('U3', 425, 40)])
+        self.assertEqual([frames_of(s['path']) for s in tl['stops']], [25, 40])
+        self.assertLess(max(colour_at(tl['stops'][0]['path'], 12)), 25)
+        self.assertEqual([q['id'] for q in sounds], ['U4'])
+        self.assertIn('beep', (self.dir / 'polish' / 'fun-credits.md').read_text(encoding='utf-8'))
+        first = {p: p.stat().st_mtime_ns for p in (self.dir / 'polish' / 'fun').rglob('*') if p.is_file()}
+        self.build(items[:2])                              # (what stayed the same is not drawn again, what left is gone)
+        now = {p: p.stat().st_mtime_ns for p in (self.dir / 'polish' / 'fun').rglob('*') if p.is_file()}
+        self.assertTrue(now and all(first.get(p) == t for p, t in now.items()))
+        self.assertFalse(any(p.name.startswith('U3') for p in now))
+
+    def test_off_leaves_nothing(self):
+        tl, sounds, _ = self.build([{'id': 'U2', 'kind': 'black', 'anchor': {'event': 'X1'}}], want=False)
+        self.assertEqual((tl['tracks']['V6'], sounds, tl.get('stops')), ([], [], None))
 
 
 class Where(unittest.TestCase):
@@ -224,6 +269,14 @@ class TheVideoWaits(Work):
         self.assertEqual([(x['rec_f'], x['len_f']) for x in out['tracks']['V1'] if x.get('stop')], [(30, 25), (145, 10)])
         self.assertEqual(t['frames'], n)                   # (the timeline itself is as it was)
         self.assertEqual(out['stops'], [])
+
+    def test_the_last_picture_waits(self):
+        t = two_lines_in_front()
+        n = t['frames']
+        t['stops'] = self.stops((n, 50))
+        out = tlm.with_cold_open(t)
+        self.whole(out)
+        self.assertEqual((out['tracks']['V1'][-1].get('stop'), out['tracks']['V1'][-1]['len_f']), ('U1', 50))
 
     def test_with_the_opening_in_front(self):
         t = two_lines_in_front()

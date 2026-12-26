@@ -392,6 +392,17 @@ class WhoWins(Card):
         self.assertIn('fun_freeze', sk.in_use('gaming', self.project()))
         self.assertNotIn('fun_freeze', sk.in_use('gaming', self.project(gaming_fun=False)))
 
+    def test_his_own_rules(self):                       # (EK-035: from what he changed in Resolve)
+        pdir = self.project()
+        self.style('--override', 'move_laugh=creep')
+        self.style('--confirm', '9')
+        self.assertTrue({'face_s', 'move_laugh', 'face_times'} <= set(sk.in_use('gaming', pdir)))
+        with mock.patch('editkaro.rulefacts.view_rules', return_value={'stay_s': (2.5, 'R12'), 'move': {'laugh': ('jump', 'R13')}}):
+            got = sk.in_use('gaming', pdir)
+            self.assertFalse({'face_s', 'move_laugh'} & set(got))
+            self.assertIn('face_times', got)
+            self.assertNotIn('how long it stays', sk.used_line('gaming', pdir))
+
     def test_which_card_a_kind_of_video_gets(self):
         for genre in common.GENRES:
             with self.subTest(genre=genre):
