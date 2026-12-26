@@ -22,6 +22,12 @@ How sure: three channels, one pair. Good enough to start from, not laws. `docs/r
 a minute and 6 seconds apart. Code offers a movement from what it measured (a sudden face: jump; a face that knew it before the fail screen: creep;
 else glide), Claude looks at the pictures and decides.
 
+**Your own numbers (EK-037):** `style gaming` measures gaming videos you like and shows, line by line, what EditKaro does, what they do and what would
+change. After your yes these can change: how often his face gets large and how far apart, how long it stays, how large it gets, how much further a jump
+goes, how fast the picture goes there and back, which movement comes on a laugh, a scream or a fail, how often and how much closer the game comes, memes,
+joke captions, stopped pictures and black cuts a minute, and how long those stay. Everything else in this file stays a rule for everybody: which moment
+deserves it, never over what the characters say, never the same joke twice. ([phase-2-style-card.md](../phase-2-style-card.md), section 11)
+
 ## From a stream to a video
 1. **One game, one story.** All of the 16 minutes come from the first 80 minutes of the stream: three tries, each worse, then it works. The other
    66 minutes aren't used at all.

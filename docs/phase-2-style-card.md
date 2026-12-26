@@ -504,3 +504,67 @@ small saved examples).
 - No reference video or sound file is left on disk; nothing from `work/` is in git.
 - Every test passes; `usage.md`, `roadmap.md` and `CHANGELOG.md` are updated; the work is committed
   locally.
+
+---
+
+## 11. Another kind of video: gaming (EK-037)
+
+A gaming video is edited another way than a film review, so its card is another one: a table with one line for each thing EditKaro decides
+in a gaming video. Each line says what EditKaro does now, what the videos you like do, and what would change. **Nothing changes before your
+yes, and only the lines you say yes to.** The movie-review card and every edit made with it stay exactly as they are.
+
+**What you do:** send links of 2 or more gaming videos whose editing you like ("learn how these are edited: ..."). One link is one video; a
+channel works too, and so does a video file on this computer.
+
+```
+python run.py style gaming --add "<link or file>"        once for each video
+python run.py style gaming                               fetch them small, look at every picture (heavy: one video at a time)
+python run.py style gaming --card                        the table (the fetched videos are deleted, your own files never)
+python run.py style gaming --confirm                     the table again; it asks which lines
+python run.py style gaming --confirm 1,3,4               your yes to these lines ("all": every line with a new number)
+python run.py style gaming --override face_times=1.7 --why "softer"     another number for a line; then --confirm 4
+python run.py style gaming --override face_times --off   this line as before (--off alone: all of them)
+python run.py style gaming --compare <project> --from 3:00 --to 5:00     a stretch of a video you have, twice, side by side
+```
+
+**What is measured** (`gamestyle.py`, by code; no model "watches" the video):
+
+| Line | What it is |
+|---|---|
+| `face_per_min`, `face_apart_s` | how often the player's face gets large, and how far apart |
+| `face_s`, `face_times`, `jump_more` | how long it stays, how large it gets, how much further a jump goes |
+| `glide_s`, `out_s`, `creep_s` | how fast the picture gets there and back |
+| `move_laugh`, `move_shock`, `move_fail` | which movement comes on a laugh, a scream, a fail |
+| `zoom_per_min`, `zoom_scale` | how often and how much closer the game comes |
+| `fun_meme`, `meme_s`, `fun_joke` | memes and joke captions (counted only after a helper has looked at them) |
+| `fun_freeze`, `freeze_s`, `fun_black`, `black_s` | stopped pictures and black cuts |
+
+How it knows an edit from the game or the man:
+- The webcam is found first, and the player is the face most often in it. Another person's face, or a character of the game, never counts.
+- His face is larger, but the room behind him stands still: he leaned forward. That is no edit.
+- The picture stopped, went black or came closer **with his webcam in it**: a game can't do that, so an editor did.
+- The speed is laid against EditKaro's own movements, so a measured number can be used as it is.
+
+**Honest numbers:**
+- A line gets a number only from **2 videos or more**, and 20 minutes of them (how often) or 20 examples (how large, how long). Else it says
+  **"too few to tell"** and stays as it is. No clear habit is said too.
+- EditKaro keeps its limits: his face at most about 45 % of the picture's height, half a time to 6 times a minute, 0.8 to 5 seconds, the
+  game at most 1.6 times closer. The table says when a number was held at a limit.
+- **Not measured:** the editor's sounds (nobody can tell them from the game's own by code), and slow zooms or zooms of the game alone (they look
+  like the game's own camera). The table says so.
+- A video whose face is too small to be found in 480 lines is fetched once more in 720.
+
+**Who wins:** what you say for this video, your own rules, your preferences, your own settings, then this card, then EditKaro's default. So
+`"gaming_face_size"` in your settings is stronger than the line `face_times`; the table says it.
+
+**From when:** only videos you begin after your yes follow it, so an older edit never changes its look by itself. For one video: "without the card"
+(project.json `"style_by_kind": false`), or "use my gaming card here too" (`true`). For all: settings `"style_by_kind": false`. Measuring again
+never changes an edit either: the number you said yes to stays until you say yes to another.
+
+**Where you see it:** the storyboard has one line, "Your card: made with your gaming card: ...". The critic is told too, so it doesn't count
+"seldom" or "short" as a mistake.
+
+**Names stay here:** `style.json` and `style.md` say "video-1", "video-2"; the links and titles are only in `sources.json`, on this computer.
+
+**Another kind** (a podcast, a tutorial) goes into `KINDS` in `stylekinds.py`: a module that measures it, its lines, and the places in its edit that
+ask for them. Podcasts are planned in EK-037 and not built: there is no podcast of the owner's to use it on.

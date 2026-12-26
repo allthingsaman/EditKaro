@@ -67,6 +67,9 @@ EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as 
 "rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
 `"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
 piece). `common.own_where` says times in the whole stream.
+EK-037: `"style_by_kind"`: false = this video without his gaming card, true = with it, also when the video was begun before his yes; `{"face_times": 1.6}` =
+these numbers for this one video. `styles/gaming/style.json`: `"lines"` (each: the measured number, `"set"` = the one he said yes to, `"use"`, `"yes"` = when),
+`"videos"` (video-1, ...: numbers only).
 
 EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
 "sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
@@ -211,6 +214,9 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `fundraw.py` | (EK-040) draws it: clips cut out of their green, stickers, emojis, words with a black edge, flashes; PNG runs and ProRes 4444 | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
 | `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
+| `gamestyle.py` | (EK-037) measures one edited gaming video: the player, every large face (how it came, how large, how long, what was before it), the game closer, black, grey, stopped; the helper's packet | new |
+| `stylekinds.py` | (EK-037) the card of another kind than a review (`KINDS`: gaming): the lines, honest numbers, his yes line by line, `in_use` = what the edit asks | new |
+| `stylecompare.py` | (EK-037) `style gaming --compare`: a stretch of a project twice, side by side | new |
 | `facemoves.py` | (EK-030) the picture that moves to his webcam: how far, how fast (`scales`), which one (`offer`), the "maybe" smiles, the clip itself in the video's own colours, the game's lines kept in place | new |
 | `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
 | `alongside.py` | (EK-029) two recordings lined up by their sound (sound prints over the whole length, a line through them, then sample by sample at three places), refused when not sure; whose sound; the second one's tracks; `pair` | new |

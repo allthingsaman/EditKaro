@@ -1,6 +1,6 @@
 ---
 name: style-card
-description: EditKaro Phase 2. Measure how the owner's favourite channels edit (cut rhythm, how much the host's face is on screen, B-roll mix, how soon a named film appears, memes, zooms, text pop-ups, sound effects, music) and write a style card (styles/<niche>/style.json + style.md) that later phases follow. Use when the owner asks to make, update or check a style card, to "learn how <channel> edits", or to add a reference channel or video.
+description: EditKaro Phase 2. Measure how the owner's favourite channels, or single gaming videos he sends (EK-037), edit (cut rhythm, how much the host's face is on screen, B-roll mix, how soon a named film appears, memes, zooms, text pop-ups, sound effects, music) and write a style card (styles/<niche>/style.json + style.md) that later phases follow. Use when the owner asks to make, update or check a style card, to "learn how <channel> edits", to learn how gaming videos he likes are edited (his links), or to add a reference channel or video.
 ---
 
 # Style card (Phase 2)
@@ -61,6 +61,27 @@ If a number looks wrong (a face share of 90 % on a channel full of B-roll), say 
   measured value stays visible on the card.
 - "more like <a channel>": find its channel-N in `sources.json` (names stay there, on this computer only), use `per_channel` numbers for the overrides, with that reason.
 - "it feels right": `--confirm`.
+
+## 7. Gaming videos (EK-037): another card
+"Learn how these gaming videos are edited: <links>". Links he sends himself need no other yes; a channel you found does (step 1). At least 2 videos,
+better 3 to 5 of one kind of game: tell him when he sends one.
+```
+python run.py style gaming --add "<link or file>"      # once for each video
+python run.py style gaming                             # in the background, one video at a time (about twice the video's length on the processor)
+```
+Then one **`editkaro-style-analyst`** per `styles/gaming/work/<id>/input.txt` (at most 3 at a time), prompt: "A gaming video. Packet: <path>". Then:
+```
+python run.py style gaming --card
+```
+1. **Read the owner's preferences first** (CLAUDE.local.md, the settings he wrote himself). A line that goes against one of them is not offered: say so.
+2. **Show him the table in simple words,** only the lines with a new number, a few at a time: "Your webcam gets large up to 3 times in a minute now; in these
+   videos 1.6 times." Say which lines stay ("too few to tell"). One recommendation, one question: "Which of these do you want? I would take 1, 3 and 4."
+3. **His yes, and only then:** `--confirm 1,3,4` (or `all`). Never on your own, never because it was measured. "Softer than that":
+   `--override face_times=1.7 --why "..."`, then `--confirm 4`. "As before": `--override face_times --off`, `--off` for all.
+4. "Show me the difference first": `--compare <a gaming project he has> --from 3:00 --to 5:00` (a small render: only when he asks). It works before his yes.
+5. It counts for videos begun after the yes. An older one too, or one without it: project.json `"style_by_kind": true` / `false`.
+6. "These stay on GitHub?" `style.json` and `style.md` have no names and no links (video-1, video-2); `sources.json` never leaves this computer.
+   Sum up `habits_seen` into 2-4 plain lines in `"habits"`, again without names, then `--show`.
 
 ## Never
 - Download from an unconfirmed channel; reuse their footage anywhere (analysis only); commit `work/`.

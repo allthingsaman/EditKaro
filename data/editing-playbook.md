@@ -336,6 +336,8 @@ doesn't keep.
   minute, 6 s apart; two laughs close together are one. Vary them: the same movement every time looks like a machine.
 - A dry line said with a straight face may go black and white, at most once in 3 minutes.
 - A large face from a small webcam is soft: at most about half the picture's height.
+- **His gaming card wins (EK-037)** over the numbers here, line by line, where he said yes to one (`style gaming`; the input says "made with his gaming
+  card"). Code keeps these numbers; which moments deserve one stays your choice.
 - **The fun (EK-040, measured in eight very popular videos):** few things, on the right second. It happens, about a second passes, his face gets large, and
   then at most one thing more. A meme says again what he just said (0.7 to 2.6 s, the video waits). Silence, or a grey frozen picture with what he thinks,
   right after a fail or an embarrassing sentence is the strongest of all. One running joke (3 to 5 times, always the same) beats ten different ones.

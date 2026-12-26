@@ -111,6 +111,7 @@ of working").
 | A gaming video (EK-028), "Beat 9: my face stays small" / "Beat 9: my face large" | polish.json `"faces"`: that beat's F-id `"no"` / `"asked"` (no F-id there: an entry with its words), then `polish --check`, `--build` |
 | A gaming video (EK-030), "Make my face large here (M03)." (the button on a smile) | polish.json `"faces": {"M03": "asked"}`, then `polish --check`, `--build` |
 | A gaming video (EK-030), "Beat 9: slower" / "not so sudden" / "bigger" | polish.json `"faces"`: that F-id `"creep"` / `"glide"` / `"large"` |
+| A gaming video (EK-037), "without the card" (the line "Your card: ..." at the top) | project.json `"style_by_kind": false`, then `polish --build`; "never use it": `python run.py style gaming --off` |
 | A gaming video, "Beat 5: this isn't the third try" / "no attempt counter" | polish.json `"attempts"`: `{"X2": false}` / `false` |
 | Two recordings (EK-029), "Beat 4: show my face" / "show the guest" / "both" / "the screen alone" / "not closer there" | `python run.py views <project> --beat 4 me` / `guest` / `both` / `only-screen` / `whole`, then the storyboard again |
 | Two recordings, "leave E2 visible" / "blur my screen at 1:20" / "me at the top left" | `views <project> --leave E2` / `--hide "1:20-1:30=x,y,w,h"` (look at the still for the place) / `--corner "top left"` |
