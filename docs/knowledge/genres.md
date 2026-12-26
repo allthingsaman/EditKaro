@@ -612,6 +612,24 @@ Mixed videos are normal: a review vlog, say, or a podcast with screen shares. Ch
     It is a style choice, so offer it, don't default to it.
     - *Src*: [DOC-STYLE].
     - *Conf*: one source.
+9. **A voice alone: the pictures are the video (EK-032).** One picture per thought, 3 to 9 seconds each, no second without one. Change the
+   kind of picture (a painting, the place today, a page, a map, an object); at most three of one kind in a row. A picture stays longer
+   on a sentence that is felt, shorter in a list of events.
+   - *Apply*: `broll --check` lists the seconds without a picture; `--place` fills the short ones.
+   - *Src*: the owner (EK-032); [DOC-TIPS].
+   - *Conf*: widely agreed.
+10. **Be honest about time.** A painting made centuries later is fine, but say when it was made; a scene of a film or serial gets its name on
+    screen; a border or a date that is not certain says "about". Nothing on a map without a source.
+    - *Why*: one picture taken for real that is not costs the trust in all the others.
+    - *Src*: the owner (EK-032: "how careful to be with the borders"); the practice of history films.
+    - *Conf*: widely agreed.
+11. **Dates and places only where the viewer would get lost:** the first time a place or a year comes up, a jump in time. One line of years or
+    days that comes back further along tells the order better than ten cards.
+    - *Src*: the owner (EK-032).
+    - *Conf*: one source.
+12. **War, death and faith keep their weight:** no joke, no sound effect, the music down or gone, and never a picture of a prophet or a Guru.
+    - *Src*: the owner (EK-032).
+    - *Conf*: one source.
 
 ## 9. Short motivational / story videos
 

@@ -80,6 +80,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
 | "no proof cards" (or settings `"proof_cards": false`, EK-025) | project.json `"proof_cards": false`: no green cards for the facts he states, no search for sources; the boxes stay |
+| "no maps" / "no old pictures first" (or settings `"maps": false` / `"history_first": false`, EK-032) | leave `maps.json` out / the setting in `settings.local.json`, for every video |
 | "Beat 7: https://..." / a path to his own picture or PDF (EK-025) | `python run.py proof <project> --link "Beat 7" "<link or path>"` (his answers from the page do this by themselves; `--final`: a beat of the final storyboard) |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
 
@@ -112,6 +113,31 @@ stays the same path, with these differences:
   (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes
   (`<stream>-10min`); project.json `"stream"` has the title, the story, each scene with why it was chosen, and the opening. The opening for
   cut.json is printed by `stream --approve`; look at its moments before you take it over.
+
+## 0c. A documentary, or only his voice (EK-032)
+`ingest "<voice.wav>" --name <name>` takes a recording that is only a voice (wav, mp3, m4a, flac; `--vertical` for a vertical video): it says
+`only a voice, no picture of you`, the picture is plain dark until the pictures are there, and the kind of video is `documentary`. A
+documentary with his face in it: project.json `"genre": "documentary"`. Everything below stays the same path, with these differences:
+- **The cut:** a story teller's pauses up to 1.2 s stay; the "talking to myself" parts and the retakes go as always.
+- **The reader** gets no pictures of him (a voice alone), and marks when and where things happen (`when`).
+- **Maps, before the planner** (step 3b.2): `python run.py map <project>` lists the dates and places he says. Where the viewer must know *where*
+  (a story that moves, a state that grows, a place he can't picture; about 2 or 3 in 10 minutes, none is fine too), write
+  `output/<project>/maps.json` (how: the top of `editkaro/maps.py`). **Every thing on a map has a source**: old borders from `map --find
+  "<name>"`, a place or a way from a page that says it (search the web, copy its sentence word for word). Nothing sure: no map, or only the
+  place without a border. Then `map <project>` until no PROBLEM, look at each picture in `maps/` yourself, and go on with `broll --plan`.
+  The first time it asks for its files: `map --get` (88 MB, once): say so in the plan, his yes to the plan is the yes to it.
+- **A map of today shows India with all of Jammu and Kashmir, Ladakh and Arunachal Pradesh**; code refuses any other outline. Never add a map
+  from anywhere else (a picture from the web with another border): with India on it, only EditKaro's own.
+- **The planner** fills every second (a voice alone) and asks for old pictures first; no researchers for people nobody filmed: `broll
+  <project>` looks in the museums and Wikimedia Commons by itself, films and serials only for film characters he names.
+- **Prophets, the Sikh Gurus and others whom believers do not picture** never get a picture by our choice; the storyboard before B-roll
+  asks him once.
+- **Polish:** no zooms on him; `when` cards and one `years` line that comes back (the polish skill); a film scene gets its name and year on
+  screen. Where people die or pray: no joke, no sound effect, the music down.
+- **The critic** gets `map_wrong`, `film_not_named` and red cards for seconds without a picture.
+- **The description** gets one line per picture whose licence asks for it, and the maps' line (`credits.md` has them; `post` puts them in).
+- Tell him once: YouTube does not pay for videos that are only pictures scrolling by without a story of their own
+  (https://support.google.com/youtube/answer/1311392); his own voice telling his own text is what makes the difference.
 
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, the reading for thoughts said twice
@@ -267,7 +293,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 1. **The video's name:** `python run.py storyboard <project> --name "<2-4 words: what the video is>"` (from
    reader.json's `video.about`: "Ramayana review", "Hanuman's best scenes"). The pages are then called
    "<name>: storyboard before B-roll" and "<name>: final storyboard (with B-roll)".
-2. **The planner:** the `broll` skill, step 1 (`broll <project> --plan`, the `editkaro-broll-planner` helpers,
+2. **The planner** (a documentary: its maps first, 0c): the `broll` skill, step 1 (`broll <project> --plan`, the `editkaro-broll-planner` helpers,
    `broll <project> --check`). Its input starts with THE PLAN and every line's `{mark}`: the planner follows them (a
    `{scene}` gets that scene, an `{intro}` a clip in the video's mood, a `{punchline}` keeps his face).
 3. **The sketch:** `python run.py broll <project> --sketch` (seconds, no search): every planned picture as a purple

@@ -128,6 +128,12 @@ the line is missing.
    `searched because your library has no official clip of Hanuman yet`. Look at it first. Take it when it shows the asked moment as
    well as the library's clip does, because it is official and clear; never only because it is new. An advert full of writing, or
    one that shows the person for a blink, is no better.
+**Old pictures (EK-032, a documentary):** an `OLD PICTURES` line in your file means that some candidates are paintings, manuscripts, photos or objects
+   from museums. Their lines say when each was made, where it is kept and what the museum writes about it: **read that text first**. The right
+   name in the text beats a nicer picture without it; you can't tell a king by his face in a painting. A picture made long after the
+   event is fine, and you say so for the screen: `"time_note": "painted about 1590, long after the war"`. For a big picture you may add
+   `"look_at": [0.4, 0.3]` (where the slow move goes: a face, a hand; 0 to 1 from the top left) and `"details": [[0.7, 0.4], [0.2, 0.6]]` (one or
+   two parts worth a closer look while his words go on).
 **A small GIF never fills the screen while a video is there (EK-019):** a candidate marked `SMALL GIF (270 lines)` looks soft
    and blocky full screen. Pick the video that shows the moment, also when the GIF shows it a little better. Only when no
    video on the sheet shows it, pick the GIF and add `"no_video": "<what the videos show instead>"` to that pick; without
@@ -143,6 +149,7 @@ the line is missing.
    {"item": "P13", "pick": "C2", "in": 62.1, "out": 65.1, "sure": true, "why": "the throne room, a better trim"},
    {"item": "P22", "pick": null, "why": "C1 may be Hanuman but the face is hidden"},
    {"item": "P23", "pick": "C3", "sure": true, "why": "the wink, a small GIF", "no_video": "C1 and C2 show him from behind"},
+   {"item": "P25", "pick": "C2", "sure": true, "why": "the text says Hanuman leaps to Lanka", "time_note": "painted about 1650", "look_at": [0.35, 0.4]},
    {"item": "P24", "pick": "W3", "in": 41.2, "out": 45.0, "sure": true, "why": "W3: Hanuman bowing to Ram, a calm close-up"}],
  "quick_check": {"ok": ["P15", "P16"], "reject": [{"item": "P21", "why": "shows the wrong character"}]},
  "maps": [{"source": "W3", "stretches": [

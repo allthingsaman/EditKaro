@@ -180,6 +180,15 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 one is his face on V5 over a blurred, darker copy of the game on V2: two clips, delete both. Settings `"gaming_face_moves": "large"`: only the
 big one, at most two a minute, as before EK-030.
 
+## 2c. A documentary, or only his voice (EK-032)
+- **`when`** (graphics): a card with the date and the place, when the story moves to another time or place ("Day 13" · "Kurukshetra"). Only what he
+  says; not again for the same place.
+- **`years`**: one line of the story's dates or days, made once and coming back further along (`"again": "G2"`, `"now": 13`). Two to four times in a
+  video, at the turning points; never beside a `when` card that says the same.
+- **Never over a map** (`MP1` ... on V2) or an old picture's own writing: the map has its title, its year and its source line.
+- **Only his voice:** no zooms, no effects at his face or hands, no words behind his head (`--build` leaves them out and says so). Still pictures
+  move by themselves. Sounds: few; where people die or pray none, and the music down.
+
 ## 3. Check, build, preview, export
 ```
 python run.py polish <project> --check     # until it prints no PROBLEM (NOTEs: moods without files are skipped)

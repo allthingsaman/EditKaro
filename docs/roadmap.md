@@ -73,9 +73,9 @@ ask (EK-021).
 **2.3.0 (26 Dec 2026), the sixth stable version and the first big release: every kind of video.** Ten tasks: the blur only after your yes, with a
 better model (EK-022); the library sorted like shelves, with newer and clearer clips (EK-023, EK-024); proof cards (EK-025); the sample and the
 one-page guide without a terminal (EK-026); "make it 10 minutes" (EK-027); gaming (EK-028) and whole live streams (EK-030); tutorials and podcasts
-from two recordings (EK-029); the fixes from your review (EK-031). And the demo video. Next, written and waiting for your yes: documentaries, words
+from two recordings (EK-029); the fixes from your review (EK-031). And the demo video. Next: documentaries are built (EK-032, on `develop`). Written: words
 that are hard to hear, faster long streams, learning from the views you change, recordings in parts, the style of gaming and podcast channels, every
-make of graphics card, a desktop app (EK-032 to EK-039).
+make of graphics card, a desktop app (EK-033 to EK-039).
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),

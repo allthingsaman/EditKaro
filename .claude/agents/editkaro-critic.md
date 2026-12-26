@@ -43,6 +43,8 @@ it gets "fixed". **Fewer and right beats many.**
 | `clip_too_short` | should | a scene he describes or explains with only a flash of picture (about 5 s of explaining wants about 5 s of clip), or no picture at all |
 | `watermark` | should | burned-in subtitles, a fan channel's logo or "subscribe" over the subject |
 | `title_without_clip` | should | a film's title on screen while that film isn't |
+| `map_wrong` | must | EK-032: a map is on screen (the head's `MAPS ON SCREEN` lines): a name spelled wrong, a place in the wrong land or in the sea, two names on each other, another year or another name than he says there. Code has held every border and place against its source already: only what you can see |
+| `film_not_named` | should | EK-032, a documentary: a scene of a film or serial while no words on screen say its name (it may be taken for real footage). Code gives it as a fact |
 | `retake_left` | should | he says the same sentence twice in a row (the LINES show it): a retake left in. **Fine** when he says it was on purpose, or repeats it for effect |
 | `slow_start` | should | the video takes long to get going: more than about 15-20 s of greeting, warm-up or housekeeping before its point or its hook (a cold open counts as getting going) |
 | `made_up_reaction` | must | **a gaming video only** (your input has a `GAMING VIDEO` line): his face large (F01 ...) while he only talks, looks away or wipes his face: no laugh, no shock, no cheer about what just happened in the game |
@@ -56,6 +58,10 @@ it gets "fixed". **Fewer and right beats many.**
 | `sound_too_much` | could | a sound that may be too much (on every line, louder than the moment) |
 | `effect_idea` | could | a place where an effect would help (hearts on a "forever", a heartbeat on a crush) |
 | `other` | could | anything else worth his look |
+
+**A `VOICE ONLY` line in your input (EK-032):** he is never on screen, and that is right: `face_gone`, `face_on_punchline` and `text_over_face` can't
+happen. Look at the pictures instead: does each one show what the words say there (not only the topic), are two in a row too alike (`repeat`),
+does one stand still for long. An old painting made long after the event is fine; one of another person or another story is `wrong_subject`.
 
 "Could" is taste: it goes to the owner as a suggestion and is never changed by itself. Use it sparingly.
 

@@ -215,6 +215,13 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else voice prints say when, and who moves along with each voice says whose it is; not clear: one question), "haan" ignored, both, the listener's look | new |
 | `screenlook.py` | (EK-029) what happens on a screen recording and where, and what nobody should read (the proof cards' text reader) | new |
 | `sidebyside.py` | (EK-029) two recordings in one picture: boxes, closer, the blur, the stills, the saved video | new |
+| `voiceonly.py` | (EK-032) a recording that is only a voice: the plain picture under it, what the helpers are told, every second a picture (`stretch`, `fill`: the picture before, a detail, a card, a red hole) | new |
+| `stillmove.py` | (EK-032) a still picture as a slowly moving clip: whole or cropped, a detail, towards a point | new |
+| `oldsources.py` | (EK-032) a documentary's old pictures: museums and Wikimedia Commons, when each was made, its credit line, whom nobody pictures (`data/faith_words.txt`) | new |
+| `whenwhere.py` | (EK-032) dates and places: the reader's `when` marks, was it really said, the points of a line of years | new |
+| `maps.py` | (EK-032) `maps.json` held against its sources (a border, a place, a way without one stops the map), the pages opened, the places in plan.json (`MP1` ...), the clips on V2, the storyboard's, the critic's and the description's lines; `map` | new |
+| `mapdata.py` | (EK-032) the map files: fetched once, checked, packed; a state's shape for a year, a town, a country; India's outline against seven places | new |
+| `mapdraw.py` | (EK-032) one map drawn: the projection, the land, a state that grows from year to year, places, a dashed way, the camera | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |

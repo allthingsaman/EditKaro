@@ -941,3 +941,16 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **Your own podcast:** two cameras, best with a microphone each. Is it the right person when somebody talks?
 - [ ] 🧪 **In Resolve:** the second recording on V2, right above your camera. Select a switched-off clip and press **D**: is it seen, in time and in its
   corner? Is the closer picture in the right place? (Checked by reading and by tests only: Resolve was not opened.)
+
+## Documentaries: your voice, and the pictures tell the story (EK-032)
+- [x] ✅ **From start to end with a made-up voice of 60 seconds:** cut, plan, storyboard before B-roll, pictures, a map, polish, critic, export, a saved
+  video. Every second had a picture, and the quality check found nothing to fix. (A made-up voice is a hum, no words: the words were written by hand.)
+- [x] ✅ **Old pictures, live:** ten places about old Indian stories, a fitting picture for all ten, each with its year and its licence.
+- [x] ✅ **Maps:** the Ottoman Empire over five years, India's places wide and vertical, an old kingdom in Sri Lanka. A way without a source and a place without
+  a sentence were refused, with the reason.
+- [x] ✅ **India's outline:** all of Jammu and Kashmir, Ladakh and Arunachal Pradesh inside, checked before every map of today. Another outline is refused.
+- [ ] 👀 **India's outline with your own eyes,** once: the first map of today, next to the Survey of India's map (https://surveyofindia.gov.in).
+- [ ] 🧪 **Your first documentary:** "make a documentary from this voice: <file>". Do the pictures change at the right words? Is a picture ever on for too long?
+- [ ] 👀 **The date cards and the line of days:** often enough, too often, readable on a phone?
+- [ ] 👀 **The credits** in the video's description: one line for each picture that needs one, and the maps' line.
+- [ ] 🧪 **In Resolve:** the pictures on V2 above a plain dark clip on V1, your voice on A1. Not opened for this test.

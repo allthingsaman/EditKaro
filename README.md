@@ -72,7 +72,7 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 | **Tutorial, with your screen** | your screen and you, together in time; private things on the screen blurred | `these two belong together: <camera>, <screen>` |
 | **Podcast, a camera for each person** | whoever talks is on screen, both when both laugh | `these two belong together: <camera 1>, <camera 2>` |
 | **Vertical video** (Shorts, Reels) | stays vertical: words clear of the apps' buttons, B-roll as a band | record it vertical, then the same words |
-| **Documentary** | you tell it to the camera: yes, like an explainer. Only your voice, with pictures from start to end: not yet, it is planned | |
+| **Documentary** | only your voice, or you in front of the camera: old paintings and photos from museums, maps, dates and places tell the story, every second has a picture | `edit the whole video: <voice.wav>` |
 
 In **Hindi, Hinglish or English**. Reviews and gaming were tried on real videos and a real stream; tutorials and podcasts are the newest, so far
 tried on recordings made for the test.
@@ -321,7 +321,7 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 
 **✨ The finishing touches**
 - Zooms on the words that matter, a light jump zoom at the cuts, your face kept in the middle
-- Words behind your head, twelve kinds of moving graphics, a pile of photos, effects that come out of your hands
+- Words behind your head, fourteen kinds of moving graphics, a pile of photos, effects that come out of your hands
 - Sound effects before the word, music that goes down when you talk, a song that is really heard at the end
 - A noisy voice cleaned, the same loudness from start to end
 - The room behind you blurred, after your yes; your hair, hands and watch stay sharp
@@ -331,6 +331,12 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 **🎮 Gaming, tutorials, podcasts**
 - A whole live stream to a video of the length you name; silence judged with the game; your face large when you react; attempts counted
 - Two recordings lined up by their sound and cut together; the right one on screen; private things on your screen blurred
+
+**📜 Documentaries**
+- A voice alone becomes a whole video: one picture per thought, each moving slowly, no second without one
+- Old pictures first, from museums and Wikimedia Commons, each with its year, its museum and its credit line
+- Maps that grow from year to year, places and routes: nothing on a map without a source, "about" where it is not exact
+- A card for a date or a place, a line of years that comes back further along; only what you say
 
 **🧐 The checks**
 - A critic that never saw the plan scores six things; the edit is fixed until it reaches 9.5

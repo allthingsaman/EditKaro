@@ -264,6 +264,8 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
+| "edit the whole video: (a voice recording)" | EK-032: a documentary from your voice alone: every second gets a picture, old ones first; maps and dates where they help |
+| "no maps" · "that place is wrong on the map" | a documentary without maps · the map is made again from another source |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |

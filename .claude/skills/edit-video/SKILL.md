@@ -95,6 +95,11 @@ and at the words (who asks, who answers, who is called by name), then `views <pr
 **Read its E list** (what was found private on his screen: blurred by itself) and tell him in one line; "leave E2 visible" →
 `views <project> --leave E2`. "Show my face at 1:20" → `views <project> --show "1:20-1:26=me"`.
 
+**Only his voice, no picture (EK-032):** a sound file (wav, mp3, m4a, flac), "make a documentary from this voice" → `ingest "<voice.wav>" --name
+<name>` as usual (`--vertical` for a vertical video). The kind of video is `documentary` by itself (another kind: project.json `"genre"`). A clean
+cut alone would be a dark picture with his voice: offer the full edit in one line (the full-edit skill, step 0c), which gives every second a picture.
+Never ask about the blur, his face or his gestures.
+
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
 **The kind of video:** while it transcribes (or from the first lines of `takes.txt`), decide what kind of video this

@@ -21,6 +21,10 @@ what you write, and the owner sees it as a short plan before any clip is searche
    "Funny moments, parody and lists" when it is there. His `CLAUDE.local.md` (the EditKaro folder) if it exists: his
    preferences come first.
 
+**A `VOICE ONLY` line in the head (EK-032):** the recording is a voice without a picture. There are no sheets, no hands and no face: read the words and
+the sound marks, leave `gestures` empty, and put your care into the story: which lines are an event that can be shown (`scene`), which one
+turns the story, which one is felt (`sincere`), and when and where things happen (`when`).
+
 ## What the marks from code mean (hints, never answers)
 `[laughter 1.2 s]` the sound model heard laughing; `[louder +2.0 dB]` among the loudest lines of this video around
 there (he gets excited); `[quieter]` the other way (an aside, a sincere bit, or just a softer word); `[pause 0.9 s
@@ -80,6 +84,9 @@ counting on fingers: those come from your eyes on the pictures, as before.
   - `cta`: asks for a like, a subscribe, a comment.
   - `fact`: he states something that can be checked: a number, a date, a record, a law, "they said ..." → the page that
     proves it is shown there (below).
+  - `when` (EK-032: only when your input has a `DATES AND PLACES` line, a documentary): he says when or where something happens → a small card
+    with it. `note` is exactly what the card says, the date first: `"1453 · Constantinople"`, `"Day 13"`, `"Ayodhya"`. Only what he says on that
+    line, never what you know. It may stand beside the line's other mark (a second entry for the same line).
   Put the reason in `note` (short; quote his words when they decide it). `"sure": false` when unsure (default true).
 - **facts** (the mark `fact`, EK-025; an input line `FACTS: proof cards are off` = none): what a viewer could ask "is that
   true?" about. An opinion is never a fact ("best film of the year"), nor is a joke, a guess, his own life ("I watched it

@@ -2108,3 +2108,37 @@ picture. What looks like an e-mail address, a phone or card number, a key or a o
 **Lone facts that decided the rest.** Many screen recorders write pictures at uneven times, and DaVinci Resolve drifts on such files: they are copied
 once with an even beat. A view shorter than two seconds reads as a mistake, so three is the aim. A page that just opened is read first,
 so his face waits eight seconds there.
+
+## A documentary from a voice alone (2026-12-26, EK-032)
+
+**Old pictures.** Which archives give away their pictures, and let a program ask without a key?
+
+| Archive | What it has | Taken? |
+|---|---|---|
+| Wikimedia Commons | everything, in a dozen licences | yes: public domain, CC0, CC BY, CC BY-SA. It only hands out a few widths (1280, 1920, 3840); any other is an error |
+| The Cleveland Museum of Art | many Indian paintings, CC0, one answer with everything in it | yes |
+| The Metropolitan Museum of Art | very large, CC0; its search answers numbers only, one more question for each picture | yes, few questions at a time |
+| The Rijksmuseum | very large; open to all without a key since 2025 | only when the others had little |
+
+Tried live with ten places of a made-up plan about old Indian stories: a fitting picture for all ten, from the museums and Commons. For Indian
+stories the paintings are better than any stock clip, and they carry a year, so the judge can say "painted about 1,000 years later".
+
+**Where borders of the past come from.** No drawing by hand and no picture from the web: a wrong border in a history video is the mistake viewers
+write about. Cliopatria (made by historians for research, CC BY 4.0) has 13,246 shapes of 1,644 states up to 2024, each with the years it
+held. Its edges are rough at the coast, so a state is cut at the real coastline. Of two states he may talk about, one can be missing or disputed: then
+the map shows the places only.
+
+**Today's map and India.** The usual free world map (Natural Earth, public domain) draws disputed borders as they are held, which cuts India's
+north. The same makers have a file for India's point of view: checked with seven places in Jammu and Kashmir, Ladakh and Arunachal Pradesh, all
+inside India, none claimed by a neighbour in that file. The program checks them again before every map of today and refuses to draw otherwise.
+India's law: publishing a map of India that doesn't match the Survey of India's can be punished (Criminal Law Amendment Act 1961, section 2, as
+changed in 1990; read 26 Dec 2026).
+
+**Drawn by a browser or by Python?** The plan was a browser page, like the other moving graphics. A map has up to 100,000 points and is seen
+for ten seconds: in the browser each picture of it is a photo of the page. Drawn in Python once, larger than the picture, and only moved
+and blended after that, a frame takes 0.02 to 0.05 seconds at 1080p. Also no Node.js needed.
+
+**Size.** The map files are 88 MB to fetch, once, and 45 MB packed. They are fetched only when a video has its first map, never at the install.
+
+**A voice without a picture.** Every later step (the cut, Resolve, the export) wants a video. Teaching all of them "there is none" would touch
+dozens of places. So the voice is laid, sample for sample, under a plain dark video of the same length, and only the steps that look for a face are told.

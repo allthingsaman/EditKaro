@@ -586,6 +586,12 @@ the engine and why it was chosen: `docs/research.md`, section 25).
 | `divider` | a band sweeps across with a new part's name; a whoosh | kicker 16, text 28 | 2.6 s | across the lower part |
 | `behind` | 1-3 big words behind his head, the letters rise in; a whoosh | text 16 | 3 s (2-6) | across the middle, behind him |
 
+| `when` | EK-032, a documentary: a date and a place ("1453 · Constantinople") on a small card; only what he says there | date 24, place 30 | 3.2 s (2-4) | bottom, away from the face |
+| `years` | EK-032, a documentary: a line of years or days in their true distances (`"points"`), the one he talks about large (`"now"`); it comes back further along (`"again"`: its id) | title 40, a label a point | 4.6 s (3-8) | a band across the lower part |
+
+EK-032: `when` and `years` are offered only in a documentary or a voice alone. `polish --check` stops a date or a place that is not said near that
+line (`"said": "L31"` names the line that says it).
+
 - **When:** a graphic starts a moment before its anchor's first word (0.1-0.4 s by kind: it lands as he says it; a
   `topic` starts on its word). `"dur"` changes the length within the kind's range (`graphics --list`); only a `topic`
   takes `"until"`.

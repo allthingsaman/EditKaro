@@ -60,6 +60,9 @@ EK-025: green cards are facts he states (`python run.py proof <project>`). Every
 or the path of a file, checked when he presses a button and put in its place by itself (`--replies` shows it as `| his link: ...`). "No proof here" on a
 green card is one click; the page takes that card out by itself (then `broll --check`). A link that was opened before and did not work
 (EK-031) is told at its box, with a button to send it all the same (`"again": true` in the replies).
+A documentary (EK-032): the maps are on it as they will look, each with where its things come from; "not drawn" on one says why. **Look at each
+map yourself first**, and with India on one, at India's outline. A red card is a stretch of his voice without a picture: his box there says what he wants to
+see. The question about a prophet or a Guru stands on the page once: no picture of them unless he gives one himself.
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 2.1.0 (vision 009): in a full edit, `export` and `qa` (and the caption check) run just before this page (the full-edit
@@ -124,6 +127,7 @@ of working").
 | "Beat 7: no proof" / "that is not a fact" | `python run.py proof <project> --skip PR2`, then `broll --check` |
 | "show it anyway" (his number is not the page's) | `python run.py proof <project> --show PR3`, then `broll --place` and `polish --build` |
 | "mark the other sentence" / "that is from The Hindu, 3 December" | `python run.py proof <project> --quote PR2 "<the sentence as the page has it>"` / `--label PR2 "The Hindu, 3 Dec 2026"`, then the same |
+| "Beat 5: no map" / "the map longer" / "another year" (EK-032) | that map in `output/<project>/maps.json`: `"skip": true` / a later `"until"` / `"years"`; `python run.py map <project>`, `broll --check`, then the change below |
 | "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.
