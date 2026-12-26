@@ -1363,6 +1363,18 @@ Sources: [Resolve API: TimelineItem](https://wheheohu.github.io/bmd_doc/ResolveA
 [forum: what OTIO and FCPXML carry](https://forum.blackmagicdesign.com/viewtopic.php?p=1151748) (search summaries and
 pages read, 13 Dec 2026).
 
+**Who is on screen (26 Dec 2026, EK-035).** The same file holds enough: each clip's track, whether it is switched off, zoom, position, crop and
+opacity. Read again in Resolve's own `Support/Developer/Scripting` (README and CHANGELOG, version 21.2.1): a script gets **one** value of each and
+nothing about moving ones, so a picture he moves by hand inside a clip can't be learned (EditKaro's own moves are clips of their own and can), nor what is
+inside a compound clip. Choices:
+- **What is seen, not which clips changed:** both timelines become stretches of the recording's own time (the highest clip that is on and not
+  transparent), then the two are compared. He can switch a clip off, delete it, or lay a copy on top: the viewer sees the same, so it is told the same.
+  The clips are known by their file, not by their track's number.
+- **Counted by reason, not by kind:** three faces taken out for a smile, a laugh and a shock say nothing in common; three for a smile do. So a finding
+  has a `detail`, and the opposite change counts against it (more than a third as often: no offer).
+- **A rule that code follows, not only a sentence for the helper:** the faces and the views are chosen by code, so a written rule alone would change
+  little. The part code follows is a few words from one table with limits (`viewrules.py`), kept beside the rule in `library.db`.
+
 ## 29. A reference clip with notes (2.0.0, 14 Dec 2026)
 
 The owner's ask (the AI-editing guide's idea, `docs/ideas-from-ai-editor-guide-2.md`): "this video, 0:45-1:20: copy its
