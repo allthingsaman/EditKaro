@@ -751,7 +751,7 @@ me": the game or somebody else talks there, so that line gets no caption (it sta
 YouTube texts. It stays when the edit is made again, also when the words are written down again.
 
 **Nothing waits for you.** The edit goes on while the page is open. No answer: every word stays as it was heard. You are asked once a video, never
-twice about the same word. A place with a "no" in it ("nahin", "don't") is never changed by itself.
+twice about the same word, and not again about the same moment in another video made from the same stream. A place with a "no" in it ("nahin", "don't") is never changed by itself.
 
 **A second model (`--listen`)** is not used by itself: on a real stream it heard the same at only 5 of 31 places, and nothing at all at 17
 ([research.md](research.md), "Unclear words"). Asked for, it should need about a minute on an NVIDIA card (not measured yet) and one to five minutes a place

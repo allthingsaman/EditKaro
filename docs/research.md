@@ -2166,3 +2166,40 @@ picture. What looks like an e-mail address, a phone or card number, a key or a o
 **Lone facts that decided the rest.** Many screen recorders write pictures at uneven times, and DaVinci Resolve drifts on such files: they are copied
 once with an even beat. A view shorter than two seconds reads as a mistake, so three is the aim. A page that just opened is read first,
 so his face waits eight seconds there.
+
+## Unclear words: which ones to ask about (2026-12-26, EK-033)
+**The model's own doubt is a weak sign.** For every word it says how sure it is. A study of nine speech models
+([arXiv 2503.15124](https://arxiv.org/html/2503.15124v1)) found for Whisper: of the words it doubted, about half were really wrong, and only about half of the
+wrong ones were doubted. Marking them did not help 36 people to correct faster, and 10 of them found it irritating. So: never show all doubted words, ask
+little, and always play the sound. It also writes with confidence where nobody speaks ([arXiv 2501.11378](https://arxiv.org/html/2501.11378v1)).
+
+**When is a recording hard to hear?** Measured on what is here (the share of words with a doubt under 0.45 that the viewer hears):
+
+| Recording | Doubted words |
+|---|---|
+| talking videos with a clear voice | 2.1 to 3.9 of 100 |
+| two videos made from a live stream with a loud game | 16.4 and 17.1 of 100 |
+
+The line is 8: below it nothing is asked. Two more things were seen there: small words ("hai", "to") are most of the doubted ones and change little, and the first
+word after a pause is doubted in 36 of 100 cases (others: 15) though it is mostly right. Neither counts. What is left of the 10-minute stream video: 31 places,
+8 of them in lines the game writes on the screen itself. The other 23 are ranked by where a viewer meets the word; the first 8 are asked.
+
+**Does a second model help?** The idea: where two models hear the same, nobody needs to be asked. Tried on those 31 places (182 seconds of sound, each
+line heard from 5 seconds before, one fixed reading):
+
+| Second model | The same | Something else | Nothing |
+|---|---|---|---|
+| Apex, the small Hinglish one EditKaro has for streams ([its page](https://huggingface.co/abhayhadez/anchor-hinglish-apex-ct2), Apache 2.0, 0.8 GB) | 5 | 9 | 17 |
+
+One in six, and the plan said: under one in three, don't use it. The places left over are the really hard ones (a shout, the game on top), and there a second
+model is lost too. So the ranking alone chooses. `--listen` still does it: what it hears becomes a guess on the page.
+- On the processor it took 24 to 285 seconds a place on a busy computer. On the graphics card it was not measured.
+- With the model's usual retries (it reads a hard place again and again, a little more at random each time) one noisy place took over five minutes and gave
+  another answer each time: one fixed reading instead.
+- In pure noise it writes a loop in Hindi letters ("जाज जाज जाज"). It is a model that writes English letters, so that means "nothing heard".
+- Looked at and not taken: [capsbro](https://huggingface.co/nikh360pro/capsbro-hinglish-ct2) (Apache 2.0, 1.6 GB more to download for the same idea).
+  No study was found that measures two models against each other for Hindi mixed with English.
+
+**A correction must reach everything.** The plans point at words ("say": "phir Chatayo ne"), so a corrected word keeps what was heard before (`"was"`), and a plan
+that still says the old word finds its place. An everyday word is never replaced by itself, not even by a name he corrected ("call" for a Cal): the list of
+everyday words is `data/ordinary_words.txt`.

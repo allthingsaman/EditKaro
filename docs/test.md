@@ -971,7 +971,9 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   no list). 31 doubtful places became 8 questions; 8 more are lines the game writes on the screen itself, so nobody asks you.
 - [x] ✅ **An answer goes everywhere** (a made-up video): captions, transcript, words on screen, joke texts, plans, title and YouTube texts. It stays
   when the words are written down again. No answer changes nothing.
-- [x] ✅ **The page** opens only with its own link, plays only its own sounds, and fits a phone.
+- [x] ✅ **The page,** clicked through in a real browser: play, write, Enter, "Not me", close and open again, Send. It opens only with its own link, plays only its
+  own sounds, and fits a phone.
+- [x] ✅ **A second video from the same stream** (a copy of yours): the 8 moments answered in the first one were not asked again.
 - [ ] 👀 **Are they the right words?** Say "ask me the unclear words" on your next stream video. Of the 8 rows, how many were really wrong?
   (At least 6 is the aim.) Is the line long enough to know what you said?
 - [ ] 🧪 **The next video of the same game:** is a name you corrected right by itself, and were you told? Is any word changed that was right?
