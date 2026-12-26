@@ -217,10 +217,11 @@ def window(r, piece, shut, stay=None):
     return 'no second free for it (a cut or the fail\'s title is there)'
 
 
-def spread(ms, per_min=PER_MIN, apart=APART_S):
-    """At most `per_min` in any minute and `apart` s between two: the strongest stay, the others get a "why"."""
+def spread(ms, per_min=PER_MIN, apart=APART_S, no=()):
+    """At most `per_min` in any minute and `apart` s between two: the strongest stay, the others get a "why". no: the ids polish.json
+    answers with "no": they take nobody's place."""
     kept = []
-    for m in sorted((m for m in ms if m.get('b') is not None and not m['why']),
+    for m in sorted((m for m in ms if m.get('b') is not None and not m['why'] and m.get('id') not in no),
                     key=lambda m: (bool(m.get('wanted')), m['kind'] in ('fail', 'cheer'), m['score'], m['b'] - m['a']), reverse=True):
         if any(abs(m['t'] - k['t']) < apart for k in kept):
             m['why'] = 'another one is too close'
@@ -289,10 +290,11 @@ def moments(pdir, timeline, project=None):
             how, rule = (follow.get('move') or {}).get(m['kind'], (None, None))
             if how in fm.MOVES and (how != 'creep' or m.get('creep')) and not m['why']:
                 m.update(offer=how, move_rule=rule)
+    no = {k for k, v in answers(load_json(Path(pdir) / 'polish.json')).items() if v == 'no'}
     if not move:
-        return spread(out)
+        return spread(out, no=no)
     together(out, looks.get('samples') or [], [(gaming.clean_of(timeline, a), why) for a, _, why in shut], stay or fm.TOGETHER_MOST)
-    small = maybes(timeline, project, looks, rs, spread(out, fm.PER_MIN, fm.APART_S), shut, stay)
+    small = maybes(timeline, project, looks, rs, spread(out, fm.PER_MIN, fm.APART_S, no), shut, stay)
     for m in small:
         m.update({'stay': stay, 'rules': [by]} if stay else {})
         if 'smile' in more:                             # (he wants them: asked about like any reaction, no more in a minute than ever)

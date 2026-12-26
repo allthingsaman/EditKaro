@@ -376,7 +376,9 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             t = q
         elif row and row.get('talks') and it.get('sound', True) and sum(min(b, t + s) - max(a, t) for a, b in speech if b > t and a < t + s) > 0.35:
             problems.append(f"{name}: {row['id']} talks and so do you at {fmt_ts(t)}: \"stop\": true (the video waits for it), or \"sound\": false")
-        if t >= total - 0.3:
+        if stop and total - 0.3 <= t <= total + 1.0:       # the video's last picture: it stops there and ends with it
+            t = total
+        elif t >= total - 0.3:
             notes.append(f'{name}: after the end of the video: skipped')
             continue
         job['t'] = round(t, 3)

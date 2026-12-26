@@ -144,6 +144,13 @@ class TheRules(Work):
         self.assertAlmostEqual(jobs[0]['t'], 13.97, places=2)
         self.assertIn('in the middle of what is said', self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'jump'}})[1][0])
 
+    def test_the_video_may_end_on_a_frozen_picture(self):
+        end = {'id': 'U1', 'kind': 'freeze', 'anchor': {'event': 'F01'}}
+        self.assertEqual([j['t'] for j in self.check({**end, 'after': 0.3}, dur=100.2)[0]], [100.2])
+        jobs, _, notes = self.check({**end, 'kind': 'joke', 'text': 'a'}, dur=100.2)
+        self.assertEqual(jobs, [])                         # (a caption has nothing to stand on there)
+        self.assertIn('after the end', notes[0])
+
     def test_a_talking_clip_never_talks_over_him(self):
         self.row('line', talks=True)
         it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'line': 'L1', 'say': 'jump'}}
@@ -252,6 +259,14 @@ class TheVideoWaits(Work):
         self.assertEqual([(x['rec_f'], x['len_f']) for x in out['tracks']['V1'] if x.get('stop')], [(30, 25), (145, 10)])
         self.assertEqual(t['frames'], n)                   # (the timeline itself is as it was)
         self.assertEqual(out['stops'], [])
+
+    def test_the_last_picture_waits(self):
+        t = two_lines_in_front()
+        n = t['frames']
+        t['stops'] = self.stops((n, 50))
+        out = tlm.with_cold_open(t)
+        self.whole(out)
+        self.assertEqual((out['tracks']['V1'][-1].get('stop'), out['tracks']['V1'][-1]['len_f']), ('U1', 50))
 
     def test_with_the_opening_in_front(self):
         t = two_lines_in_front()

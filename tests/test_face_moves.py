@@ -125,6 +125,12 @@ class WhichOne(unittest.TestCase):
         self.assertEqual(b['why'], 'another one is too close')
         self.assertEqual(gv.with_move(dict(a, own=[9.8, 11.4], b=14.4), 'large', True)['b'], 11.4)      # (the big one: only the first)
 
+    def test_one_answered_no_takes_nobodys_place(self):
+        rs = [react(t, t + 0.6) for t in (5, 12, 19)] + [react(26, 26.6, score=0.8)]
+        self.assertIn('within a minute', moments(rs)[3]['why'])
+        with mock.patch.object(gv, 'load_json', lambda *a: {'faces': {'F01': 'no'}} if str(a[0]).endswith('polish.json') else None):
+            self.assertEqual([m['why'] for m in moments(rs)], ['', '', '', ''])
+
     def test_three_a_minute_and_six_seconds_apart(self):
         got = moments([react(t, t + 0.6) for t in (5, 12, 19, 26, 90)])
         self.assertEqual(sum(1 for m in got if not m['why']), 4)
