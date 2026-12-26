@@ -175,6 +175,7 @@ local function dump(tl, role)
         if type(x.path) ~= "string" or x.path == "" then
           x.path = nil
           x.text = title_text(it)
+          if mpi then x.nested = true end              -- EK-035: a compound clip or a timeline inside: it has no file
         end
         track.items[#track.items + 1] = x
         n_items = n_items + 1

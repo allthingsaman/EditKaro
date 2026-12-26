@@ -220,6 +220,9 @@ DEFAULT_SETTINGS = {
     # EK-029 (two recordings at once: your camera and your screen, or two cameras)
     'auto_views': True,          # EditKaro chooses which of the two is seen when (a tutorial, a podcast); false = both lined up
                                  # and cut together, the camera shown, the other one on its track in Resolve, switched off
+    # EK-035
+    'learn_views': True,         # `learn` compares who is on screen (your large face in a gaming video, which of two recordings)
+                                 # and the rules you said yes to are followed; false = not compared, no such rule followed
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)
