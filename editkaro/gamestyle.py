@@ -121,7 +121,8 @@ def moved(a, b, out=()):
 # ---------------------------------------------------------------- the player
 
 def player(path, duration, W, H, find, prints):
-    """{'cam': his webcam (shares x0, y0, x1, y1), 'shape', 'face': (cx, cy, height) at rest, 'print'}, or None without a face that stays."""
+    """{'cam': his webcam (shares x0, y0, x1, y1), 'sure': a part of it that is never the game, 'shape', 'face': (cx, cy, height) at rest, 'print'}, or
+    None without a face that stays."""
     import cv2
     from . import gamecam, vision
     pics = [cv2.resize(p, (W, H), interpolation=cv2.INTER_AREA) for p in gamecam.pictures(path, duration, FIRST_LOOKS)]
@@ -149,7 +150,9 @@ def player(path, duration, W, H, find, prints):
         most = max(set(gids), key=gids.count)
         his = np.sum([p for p, g in zip(got, gids) if g == most], axis=0)
         his = his / (np.linalg.norm(his) or 1)
-    return {'cam': box, 'border': bool(cam), 'shape': (cam or {}).get('shape'), 'face': steady, 'print': his}
+    (cx, cy, fh), across = steady, steady[2] * H / W     # (without a border the box is a guess with some of the game in it: only his face is sure)
+    sure = box if cam else (max(0.0, cx - 0.6 * across), max(0.0, cy - 0.6 * fh), min(1.0, cx + 0.6 * across), min(1.0, cy + 0.6 * fh))
+    return {'cam': box, 'sure': sure, 'border': bool(cam), 'shape': (cam or {}).get('shape'), 'face': steady, 'print': his}
 
 
 def near(face, rest, much=1.0):
@@ -161,28 +164,32 @@ def near(face, rest, much=1.0):
 
 def watch(path, fps, W, H, who, find, prints, read):
     """What every frame says: {'lum', 'col', 'diff' (how bright, how coloured, how different from the one before: a number a frame) and the same of
-    his webcam's place, 'camlum', 'camcol', 'camd'; 'steps': [(second, scale, point)], 'looks': [{'t', 'faces': [(cx, cy, height, likeness or
+    his webcam (`sure`), 'camlum', 'camcol', 'camd'; 'steps': [(second, scale, point)], 'looks': [{'t', 'faces': [(cx, cy, height, likeness or
     None)], 'mini'}], 'lines': [(second, [(text, box)])]}."""
     import cv2
     lum, col, diff, camlum, camcol, camd, steps, looks, lines = [], [], [], [], [], [], [], [], []
     every, reads = max(1, round(LOOK_S * fps)), max(1, round(READ_S * fps))
     cam = who['cam'] if who else None
     sw, sh = 160, max(2, round(160 * H / W))
-    last = last_small = None
+    last = last_small = last_him = None
+
+    def pixels(b):
+        return slice(int(b[1] * H), max(int(b[3] * H), int(b[1] * H) + 8)), slice(int(b[0] * W), max(int(b[2] * W), int(b[0] * W) + 8))
     if cam:
-        x0, y0, x1, y1 = (int(cam[0] * W), int(cam[1] * H), max(int(cam[2] * W), int(cam[0] * W) + 8), max(int(cam[3] * H), int(cam[1] * H) + 8))
+        all_, sure = pixels(cam), pixels(who['sure'])
+        half = tuple(slice(s.start // 2, s.stop // 2) for s in sure)
     for k, (t, yuv) in enumerate(frames(path, fps, W, H)):
         y, uv = yuv[:H], yuv[H:]
         small = cv2.resize(y, (sw, sh), interpolation=cv2.INTER_AREA).astype(np.float32)
         lum.append(float(np.percentile(small, 98)))
         both = uv.reshape(2, H // 2, W // 2)             # (the two colours, one after the other)
         col.append(float(np.abs(both[:, ::4, ::4].astype(np.int16) - 128).mean()))
-        mini = cv2.resize(y[y0:y1, x0:x1], (48, 36), interpolation=cv2.INTER_AREA) if cam else None
-        camlum.append(float(np.percentile(mini, 90)) if cam else 0.0)
-        camcol.append(float(np.abs(both[:, y0 // 2:y1 // 2, x0 // 2:x1 // 2].astype(np.int16) - 128).mean()) if cam else 0.0)
+        him = cv2.resize(y[sure], (48, 36), interpolation=cv2.INTER_AREA).astype(np.float32) if cam else None
+        camlum.append(float(np.percentile(him, 90)) if cam else 0.0)
+        camcol.append(float(np.abs(both[(slice(None), *half)].astype(np.int16) - 128).mean()) if cam else 0.0)
         d = float(np.abs(small - last_small).mean()) if last_small is not None else 0.0
         diff.append(d)
-        camd.append(float(np.abs(mini.astype(np.float32) - last_mini).mean()) if cam and last_small is not None else 0.0)
+        camd.append(float(np.abs(him - last_him).mean()) if cam and last_small is not None else 0.0)
         if last is not None and d > 4.0 and d > 2.5 * float(np.median(diff[-14:-1])):
             got = moved(last, y, [cam] if cam else ())
             steps.append((t, round(got['s'], 4) if got else None, got and got['at']))
@@ -194,12 +201,10 @@ def watch(path, fps, W, H, who, find, prints, read):
                     p = prints(img, f)
                     like = None if p is None else round(float(np.dot(p, who['print'])), 3)
                 faces.append((round(f[0], 4), round(f[1], 4), round(f[2], 4), like))
-            looks.append({'t': t, 'faces': faces, 'mini': mini})
+            looks.append({'t': t, 'faces': faces, 'mini': cv2.resize(y[all_], (48, 36), interpolation=cv2.INTER_AREA) if cam else None})
             if read and k % reads < every:
                 lines.append((t, read(img)))
-        last, last_small = y, small
-        if cam:
-            last_mini = mini.astype(np.float32)
+        last, last_small, last_him = y, small, him
     return {'n': len(lum), 'lum': np.array(lum), 'col': np.array(col), 'diff': np.array(diff), 'camlum': np.array(camlum), 'camcol': np.array(camcol),
             'camd': np.array(camd), 'steps': steps, 'looks': looks, 'lines': lines}
 
@@ -464,11 +469,12 @@ def stands_still(path, fps, W, H, a, b):
 
 def closer(sig, fps, taken, home):
     """[(second, seconds or None, scale)]: the whole picture closer from one frame to the next, his webcam with it, until his webcam is back in its
-    place. taken: the stretches (a, b) his face is large, or the picture stood still (theirs). home(t): is his webcam in its place right after t?"""
+    place. taken: the stretches (a, b) his face is large, or the picture stood still (theirs). home(t): is his webcam in its place right after t? (It is
+    while the game's own camera comes closer: 16 of those in one video, 26 Dec 2026.)"""
     out = []
     steps = [x for x in sig['steps'] if not any(a <= x[0] <= b for a, b in taken) and sig['camd'][int(round(x[0] * fps))] >= CAM_JUMPS]
     for k, (t, s, _) in enumerate(steps):
-        if s is None or not STEP_ON <= s <= 2.5 or out and out[-1][1] is not None and t < out[-1][0] + out[-1][1]:
+        if s is None or not STEP_ON <= s <= 2.5 or home(t) or out and out[-1][1] is not None and t < out[-1][0] + out[-1][1]:
             continue
         end = next((u for u, r, _ in steps[k + 1:] if u - t <= STEP_BACK_S and (r is None or r < 1 / 1.04) and home(u)), None)
         out.append((round(t, 2), round(end - t, 2) if end else None, round(s, 3)))

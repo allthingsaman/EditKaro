@@ -142,6 +142,26 @@ class TheNumbers(unittest.TestCase):
         self.assertEqual([(round(t), round(s, 1)) for t, s in self.doc['black']], [(47, 0.8)])
         self.assertEqual([(round(t), round(s, 1)) for t, s in self.doc['stopped']], [(51, 1.6)])
 
+    def test_the_games_own_camera_is_no_edit(self):     # (in his webcam's place he is still there: nobody moved the picture)
+        sig = {'steps': [(5.0, 1.2, (0.5, 0.5)), (6.0, 1 / 1.2, (0.5, 0.5))], 'camd': np.full(300, 30.0)}
+        out = [(0.0, 5.0), (6.0, 99.0)]
+        self.assertEqual(gamestyle.closer(sig, FPS, [], lambda t: any(a <= t < b for a, b in out)), [(5.0, 1.0, 1.2)])
+        self.assertEqual(gamestyle.closer(sig, FPS, [], lambda t: True), [])
+
+    def test_a_webcam_without_a_border_is_his_face_only(self):
+        import cv2
+        from editkaro import gamecam
+        rng = np.random.default_rng(5)
+        pics = [rng.integers(0, 60, (H, W, 3), np.uint8) for _ in range(12)]
+        for p in pics:
+            cv2.ellipse(p, (50, 40), (13, 16), 0, 0, 360, PLAYER, -1)
+        with mock.patch.object(gamecam, 'pictures', lambda *_: pics), mock.patch.object(gamecam, 'find_webcam', lambda *_: (None, '')):
+            who = gamestyle.player('x.mp4', 60, W, H, find, prints)
+        self.assertFalse(who['border'])
+        a, b, c, d = who['sure']
+        self.assertTrue(who['cam'][0] <= a < 50 / W < c <= who['cam'][2] and who['cam'][1] <= b < 40 / H < d <= who['cam'][3])
+        self.assertLess((c - a) * W, 45)                 # his face and no game beside it
+
     def test_the_packet_for_the_helper_shows_every_one(self):
         n = gamestyle.packet(self.dir, self.dir / 'game.mp4', self.doc, 'video-1')
         text = (self.dir / 'input.txt').read_text(encoding='utf-8')
