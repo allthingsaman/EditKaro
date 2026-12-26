@@ -1,6 +1,6 @@
-"""EK-033 The words that were hard to hear: heard a second time, and the few that are left asked once.
+"""EK-033 The words that were hard to hear: found, and the few that matter most asked once.
 
-    python run.py unclear <project>                    find them: a second listen to the unsure places, then the list (8 at most)
+    python run.py unclear <project>                    find them and make the list (8 at most); --listen: a second model hears them too
     python run.py unclear <project> --open             the page: a play button, two guesses and a box a row (run it in the background)
     python run.py unclear <project> --fix "W1=Jatayu" "W3=not me" "W4=leave"      his answers when he gives them in the chat
     python run.py unclear <project> --fine W3,W5       Claude read them in their sentence: right as they are, off the list
@@ -8,10 +8,11 @@
     python run.py unclear <project> --game "Lanka 2"   what the video is about ("--series"): names you corrected are kept for the next one
     python run.py unclear --names                      the names kept from your corrections (heardnames.py); --forget "Jatayu"
 
-The speech model says how sure it is of each word, but that is a weak sign (docs/research.md, "Unclear words"): most of its doubtful words
-are right. So: only words that carry meaning count, only in a recording that is really hard to hear, and a second, smaller model hears
-those places again. Where both hear the same, nothing is asked. A name the video already knows is put right by itself, and told. What a
-game writes on the screen (its subtitles) is shown to Claude, not asked. What is left is a list, the words most people will read first.
+The speech model says how sure it is of each word, but that is a weak sign (docs/research.md, "Unclear words"): about half of its doubtful
+words are right. So: only words that carry meaning count, only in a recording that is really hard to hear. A name the video already knows
+is put right by itself, and told. What a game writes on the screen (its subtitles) is shown to Claude, not asked. What is left is a list,
+the words most people will read first. A second model that hears the places again settled too few of them to be worth its time (measured,
+same page): it is there with --listen, and offers its words as guesses.
 
 Nothing waits for his answer: no answer = the words stay as they were heard. A "no" in it ("nahin", "don't") = never changed by itself.
 The list is kept in output/<project>/unclear/unclear.json; a word asked once is never asked again.
@@ -243,7 +244,7 @@ def as_name(text, names):
 
 
 def may_name(words, i0, i1, second, names):
-    """May these words become the known name the second listen heard, without asking? Never an ordinary word ("call" for a Cal: that is a
+    """May these words become the known name `second` sounds like, without asking? Never an ordinary word ("call" for a Cal: that is a
     question), nothing with a "no" in it, nothing he answered already, three words at most."""
     first = said(words, i0, i1)
     return bool(as_name(second, names) and i1 - i0 < 3 and not negations(first) and not negations(second)
@@ -368,18 +369,18 @@ def judge(words, lines, shown, pdir, timeline, hearings=None):
     gaming = bool((timeline or {}).get('gaming') or (load_json(Path(pdir) / 'project.json', {}) or {}).get('gaming'))
     same, fix, game, rows, told = [], [], [], [], set()
     for p in found:
-        i0, i1, second = p['i0'], p['i1'], None
+        i0, i1, second, agree = p['i0'], p['i1'], None, False
         if hearings is not None:
             agree, second, i0, i1 = compare(words, p, hearings.get(p['line']) or [])
-            both = said(words, i0, i1) if agree else second
-            if may_name(words, i0, i1, both, names):          # both hear it, or the second one does: written as the video knows it
-                name = as_name(both, names)
-                if norm_token(name) != norm_token(bare(said(words, i0, i1))):
-                    fix.append((i0, i1 - i0 + 1, name, said(words, i0, i1)))
-                    continue
-            if agree:
-                same.append(p)
+        sound = second if second else said(words, i0, i1)
+        if may_name(words, i0, i1, sound, names):             # it sounds like a name the video knows, or the second one heard that name
+            name = as_name(sound, names)
+            if norm_token(name) != norm_token(bare(said(words, i0, i1))):
+                fix.append((i0, i1 - i0 + 1, name, said(words, i0, i1)))
                 continue
+        if agree:
+            same.append(p)
+            continue
         first = said(words, i0, i1)
         line = ' '.join(words[k]['w'] for k in p['ks'])
         if story:
@@ -441,12 +442,11 @@ def ranked(rows):
 
 # ---------------------------------------------------------------- finding them
 
-def second_listen(pdir, words, found, device=None, anyway=False, hear=None):
-    """{line number: what the second model heard in that line}, each line heard once (unclear/heard.json); None when nobody can listen
-    again here: no NVIDIA card (on a processor a line takes minutes) or the model is not on this computer (--listen does it anyway), or
-    an English video (the second model is for Hindi and Hinglish)."""
+def second_listen(pdir, words, found, device=None, hear=None):
+    """{line number: what the second model heard in that line}, each line heard once (unclear/heard.json); None when it can't help (an
+    English video: the second model is for Hindi and Hinglish) or did not work."""
     from . import gpu
-    from .quickwords import QUICK_MODEL, model_there
+    from .quickwords import QUICK_MODEL
     from .transcribe import is_hindi
     p = load_json(Path(pdir) / 'project.json', {}) or {}
     if not is_hindi(p.get('language') or '') or p.get('asr_model') == QUICK_MODEL:
@@ -457,8 +457,6 @@ def second_listen(pdir, words, found, device=None, anyway=False, hear=None):
     key = {x['line']: f"{words[x['ks'][0]]['s']:.2f}-{words[x['ks'][-1]]['e']:.2f}" for x in found}
     todo = [x for x in found if key[x['line']] not in kept]
     if todo:
-        if hear is None and not anyway and (device != 'cuda' or not model_there()):
-            return None
         import soundfile as sf
         some = stretches(words, todo)
         print(f"-> listening again to {len(todo)} doubtful place(s), {own_clock(sum(b - a for a, b, _ in some))} of sound, with a second model "
@@ -482,8 +480,9 @@ def load(pdir):
     return load_json(path_of(pdir), {}) or {}
 
 
-def find(pdir, device=None, anyway=False, hear=None):
-    """The whole search -> (unclear.json's content, lines to print). Asked once: a list he has seen is never made again."""
+def find(pdir, device=None, again=False, hear=None):
+    """The whole search -> (unclear.json's content, lines to print). Asked once: a list he has seen is never made again.
+    again: a second model listens too (hear: a made-up one, for the tests)."""
     from . import heardnames
     from .quickwords import refuse
     pdir = Path(pdir)
@@ -509,11 +508,11 @@ def find(pdir, device=None, anyway=False, hear=None):
     if part < CLEAR:
         save_json(path_of(pdir), doc)
         return doc, say + [f'a clear recording ({part:.0%} of the words were hard to hear, a list is made from {CLEAR:.0%} on): nothing to ask']
-    hearings = second_listen(pdir, words, places(words, lines, shown), device, anyway, hear)
+    hearings = second_listen(pdir, words, places(words, lines, shown), device, hear) if again or hear else None
     got = judge(words, lines, shown, pdir, timeline, hearings)
     if got['fix']:
-        heardnames.by_itself(pdir, words, got['fix'], 'a name the video knows, and the second listen says it too')
-        say.append(f"Put right by itself (names this video knows, heard so the second time): {heardnames.told(got['fix'])}. Wrong? "
+        heardnames.by_itself(pdir, words, got['fix'], 'a name the video knows')
+        say.append(f"Put right by itself (names this video knows): {heardnames.told(got['fix'])}. Wrong? "
                    f'Say it (python run.py unclear {pdir.name} --undo).')
     doc.update(all=got['rows'], places=got['places'], same=got['same'], fixed=len(got['fix']), game=got['game'], second=hearings is not None)
     choose(pdir, doc)
@@ -596,7 +595,7 @@ def listing(pdir, doc):
     pdir = Path(pdir)
     words, lines = load_json(pdir / 'transcript' / 'words.json') or [], load_json(pdir / 'transcript' / 'sentences.json') or []
     out = [f"{doc['share']:.0%} of the words were hard to hear. {doc.get('places', 0)} doubtful place(s)"
-           + (f": {doc['same']} heard the same by the second model" if doc.get('second') else ' (no second listen here: it needs an NVIDIA card, the quick Hinglish model and a Hindi or Hinglish video)')
+           + (f": {doc['same']} heard the same by the second model" if doc.get('second') else '')
            + (f", {doc['fixed']} put right by itself" if doc.get('fixed') else '')
            + (f", {len(doc['game'])} are lines the game writes on the screen" if doc.get('game') else '') + '.']
     if doc.get('game'):
@@ -874,8 +873,9 @@ def main():
     ap.add_argument('--series', help='... or the series')
     ap.add_argument('--names', action='store_true', help='the names kept from his corrections')
     ap.add_argument('--forget', metavar='NAME', help='forget a name')
-    ap.add_argument('--device', default=None, help='auto, cuda or cpu, for the second listen')
-    ap.add_argument('--listen', action='store_true', help='listen again without an NVIDIA card too (one to five minutes a place; fetches the model, 0.8 GB, when it is missing)')
+    ap.add_argument('--listen', action='store_true', help='a second model hears the places too (best on an NVIDIA card: a processor takes one to '
+                    'five minutes a place; the model, 0.8 GB, is fetched when it is missing)')
+    ap.add_argument('--device', default=None, help='with --listen: auto, cuda or cpu')
     a = ap.parse_args()
     from . import heardnames
     if a.names:

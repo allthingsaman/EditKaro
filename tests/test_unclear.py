@@ -154,7 +154,7 @@ class TheList(Base):
 
     def test_without_a_second_listen_the_most_seen_come_first(self):
         p = self.video(title='Yeh pul kisne banaya')
-        doc, _ = self.find(p)                                        # no card: the ranking alone
+        doc, _ = self.find(p)                                        # the ranking alone
         self.assertFalse(doc['second'])
         self.assertEqual(self.heard(doc)[:2], ['pul', 'Chatayo'])    # in the title, then a name
 
@@ -177,16 +177,22 @@ class TheList(Base):
         self.assertEqual(doc['rows'], [])
         self.assertIn('clear recording', say[-1])
 
-    def test_a_second_listen_that_fails_stops_nothing_and_no_model_is_fetched(self):
+    def test_a_second_listen_that_fails_stops_nothing_and_none_is_made_unasked(self):
         def full(*a):
             raise RuntimeError('CUDA out of memory')
         doc, _ = self.find(self.video(), full)
         self.assertFalse(doc['second'])
         self.assertTrue(doc['rows'])
-        with mock.patch('editkaro.quickwords.model_there', return_value=False), mock.patch.object(unclear, 'listen', side_effect=AssertionError('fetched')), \
-                redirect_stdout(io.StringIO()):
+        with mock.patch.object(unclear, 'listen', side_effect=AssertionError('a second listen nobody asked for')), redirect_stdout(io.StringIO()):
             doc, _ = unclear.find(self.video('lanka-day-2'), device='cuda')
         self.assertFalse(doc['second'])
+
+    def test_a_known_name_spelled_another_way_needs_no_second_listen(self):
+        p = self.video(lines=[(1.0, 'Hum Raavann/0.2 ko dekhenge.'), (5.0, 'Phir call/0.2 aaya udhar.')], references=[{'for': 'Ravan'}])
+        doc, say = self.find(p)
+        self.assertEqual(self.text(p), 'Hum Ravan ko dekhenge. Phir call aaya udhar.')
+        self.assertIn('Raavann -> Ravan', say[0])
+        self.assertEqual(self.heard(doc), ['call'])
 
     def test_a_no_is_never_changed_by_itself(self):
         """The second model hears a known name where a "no" was heard: a question, never a change."""
