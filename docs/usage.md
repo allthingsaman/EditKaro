@@ -209,6 +209,13 @@ python run.py pair <project>                                      how the two ar
 python run.py pair <project> --same "0:42=0:12"                   one moment that is in both, when EditKaro can't find it
 python run.py pair <project> --sound second                       whose sound the video plays: first, second or both
 python run.py pair <project> --alone                              forget the second recording
+
+A recording in several files (EK-036), each side in the order it was recorded:
+python run.py pair "<camera 1>" "<camera 2>" --with "<screen 1>" "<screen 2>" "<screen 3>"
+python run.py pair <project> --same "camera-2.mp4 0:42 = screen-1.mp4 10:12"    one moment for a file that found no place
+python run.py pair <project> --leave-out "screen-2.mp4"           the video without that file
+python run.py pair <project> --by-itself "camera-2.mp4"           nothing ran beside it, and it stays
+python run.py pair <project> --keep "screen-1.mp4 3:12"           a stretch without your camera that was left out: keep it
 ```
 
 You say: **"These two belong together: `<camera>`, `<screen>`"**. Give the camera first (when you give the screen first, EditKaro
@@ -220,15 +227,33 @@ recorders never run at exactly the same speed (a few hundredths of a second in t
 cut, so nothing drifts, however long the video is. Where only one of the two was running (the other started later or stopped sooner), that one is
 seen.
 
-**When it can't be sure, it asks.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro
-says which it is and asks for one moment that is in both: "the clap is at 0:42 in the camera and at 0:12 on the screen". It never
-guesses. **Clap once at the start** and let the screen recorder record your microphone too, then this never happens.
+**When it can't be sure, it asks.** Two recordings that don't belong together, one without sound: EditKaro says which it is and asks for
+one moment that is in both: "the clap is at 0:42 in the camera and at 0:12 on the screen". It never guesses. **Clap once at the start**
+and let the screen recorder record your microphone too, then this hardly ever happens.
 
-**The cut.** The camera decides: every sentence that goes is cut out of both recordings at the same moment. One file each: a recording in
-several parts can't be paired yet.
+**One of them in several files, or paused (EK-036).** A camera that starts a new file every few minutes, a screen recorder you stopped and
+started again: "these belong together: `<camera 1>`, `<camera 2>` and `<screen 1>`, `<screen 2>`, `<screen 3>`". Every file is looked for in every
+file of the other side and lined up by itself, at its start, middle and end within one picture. A recorder that was **paused** inside one file is
+found too (up to 10 times, also with one file for each side): EditKaro says who was paused, when and for how long.
+- **The screen was off:** your camera is seen there.
+- **Your camera was off while you talked on:** that stretch is a part of the video like any other (written down, cut, captioned), and only the
+  screen is seen. Without a word it is left out. What lies before your camera's first second and after its last one is left out too. Each time
+  EditKaro says so and prints the line that keeps it.
+- **The order is wrong:** EditKaro says the right order with the command, and makes nothing before you say yes.
+- **A file finds no place** (another day, no sound, too short): it is named with the reason, and the others stay lined up. Give one moment for it,
+  leave it out, or say that nothing ran beside it.
+- **The place of a pause** is right to a few hundredths of a second when you talk around it. Where nobody talks, or music lies over it, the unsure bit
+  shows only the camera and is said; when it is too much, EditKaro asks for a moment just before or after it.
+- **Too much for one number:** a recorder that lost pictures here and there (more than 10 places) is refused with the reason. Three cameras, and two
+  recordings without any sound in one of them, can't be done.
+
+**The cut.** The camera decides: every sentence that goes is cut out of both recordings at the same moment, also over the edge of two files.
+Change the files later (`--same`, `--leave-out`) and the parts are others: the words are written down again and the old cut is kept aside
+(`cut.before-pair-....json`).
 
 **The sound.** By itself the clearer one of the two is heard. With a microphone for each person, whoever talks is heard from their own
-one, and the other one is lower meanwhile. `--sound` changes it.
+one, and the other one is lower meanwhile. `--sound` changes it. In several files it is decided once for the whole video, so your voice stays the
+same; where that microphone was off, the other one is heard, as loud.
 
 **In DaVinci Resolve** your camera is on V1, the second recording on V2 right above it, everything else higher. What isn't shown is there
 too, switched off: select the clip and press **D** to show it. The second recording's own sound is on A2, switched off.

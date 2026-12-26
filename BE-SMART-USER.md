@@ -203,6 +203,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "learn how these gaming videos are edited: (links)" · "yes to 1, 3 and 4" · "without the card in this video" | Your gaming card: made, said yes to, left out once |
 | "my face large at 3:24" · "my face stays small at 0:41" · "not so sudden" · "no attempt counter" | A gaming video: a large face added or taken out, a softer movement, the "Attempt 2" text off |
 | "these two belong together: (camera), (screen)" · "a podcast: (Ram's camera), (Sita's camera)" | Two recordings at once: a tutorial or a podcast, lined up and cut together (EK-029) |
+| "these belong together: (camera 1), (camera 2) and (screen 1), (screen 2)" · "leave screen 2 out" · "camera 2 0:42 is screen 1 10:12" | One of them in several files, or paused in between: every file finds its place, or you give one moment (EK-036) |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "both there" · "keep me in the top left corner" | Which of the two is seen, or where you sit on your screen |
 | "leave E2 visible" · "blur my screen at 1:20" | Something found on your screen stays readable, or one more place is blurred |
 | "the film is (name, year)" | Reviews: tell it up front |

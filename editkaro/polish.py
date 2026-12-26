@@ -678,6 +678,9 @@ def face_centres(pdir, timeline):
     out, work = {}, pdir / 'polish' / '.frames'
     for k, it in enumerate(timeline['tracks']['V1']):
         m = timeline['media'][it['media']]
+        if m.get('side'):                               # EK-036: his camera was off there: the other recording, no face to centre
+            out[k] = None
+            continue
         t = round((it['src_in'] + it['src_out']) / 2, 2)
         key = f"{it['media']}@{t}"
         if key not in cache:

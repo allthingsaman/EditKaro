@@ -96,6 +96,8 @@ keys and messages on your screen are blurred by themselves. In a podcast the one
 - **Before you record:** clap once at the start where both recordings hear it, and let the screen recorder record your microphone too.
   For a podcast, a microphone for each person is best. With one for both EditKaro tells the two voices apart by itself, and may ask you
   once: "who talks at 0:12?"
+- **In several files?** "These belong together: `<camera 1>`, `<camera 2>` and `<screen 1>`, `<screen 2>`" (EK-036). A recorder you stopped or
+  paused is no problem: while your screen was off, your camera is seen; while your camera was off and you talked on, your screen.
 - **When it can't line them up** it says why and asks for one moment that is in both: "0:42 in the camera is 0:12 on the screen".
 - **On the storyboard** every change of view is a beat with its reason. "Beat 4: show my face", "Beat 9: show the guest", "both there".
 
@@ -292,6 +294,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "my memes are in (folder)" · "never use this meme again" | your own memes come first; one taken off the shelf for good |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
+| "these belong together: (camera 1), (camera 2) and (screen 1), (screen 2)" | the same when a recording is in several files |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "leave E2 visible" | two recordings: another view there; something on your screen stays readable |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |

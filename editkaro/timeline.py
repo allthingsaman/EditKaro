@@ -344,6 +344,12 @@ def to_frame(t, fps):
     return int(round(Fraction(t).limit_denominator(100000) * fps))
 
 
+def grid_of(src):
+    """The picture rate a part is counted in: its own; the video's for a stretch of the second recording alone (EK-036: a 60 fps screen in a
+    30 fps video is no reason for other rates)."""
+    return rate(src.get('grid') or src['fps'])
+
+
 def snap_pieces(stretches, sources, words):
     """Recording-time stretches -> pieces on each file's frame grid:
     [{"part", "f_in", "f_out", "src_in", "src_out", "a", "b"}] (f_* in that file's frames, src_* in that file's
@@ -356,7 +362,7 @@ def snap_pieces(stretches, sources, words):
                                          (words[i] for i in range(*word_range(words, a, b, starts)))):
             continue            # a few silent frames left over where a kept pause crosses into the next file: a flash
         src = sources[k]
-        fps = rate(src['fps'])
+        fps = grid_of(src)
         off = part_zero(src)                                # where the file starts, in recording time
         first = to_frame(float(src.get('in', 0.0)), fps)
         last = to_frame(float(src.get('in', 0.0)) + src['duration'], fps)
@@ -419,7 +425,7 @@ def rec_map(pieces, tl_fps, sources):
     A piece from a file with another frame rate is counted in timeline frames."""
     t = 0
     for p in pieces:
-        fps = rate(sources[p['part']]['fps'])
+        fps = grid_of(sources[p['part']])
         n = p['f_out'] - p['f_in']
         if fps != tl_fps:
             n = int(round(Fraction(n) / fps * tl_fps))

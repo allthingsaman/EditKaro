@@ -2304,3 +2304,30 @@ the big Hinglish model.
 - **What could change it:** whisper.cpp itself, called by us, with several guesses and a prompt. It has no ready Windows build with Vulkan from its makers
   ([releases](https://github.com/ggml-org/whisper.cpp/releases)), so EditKaro would have to build and check its own. On this small chip one 30-second window took 45 to 55 seconds, so it could
   only pay off on a real graphics card.
+
+## Two recordings at once, when one comes in parts (2026-12-26, EK-036)
+
+**Looked for again before building:** a ready library that lines up many files of two devices. There is one new small one for whole files (one shift
+for each, no pauses, no check at the end of a file), a method for many cameras of one event that needs every file to overlap with most others, and
+video editors do it file by file and leave what they can't place at the end of the timeline. None of those looked at finds a pause inside a file or
+asks when it is not sure. So: no new package, the search of EK-029, and the bookkeeping around it written here (`lineup.py`).
+
+**How it works.** About 100 windows of every file are looked for in every file of the other side, closer together near its start and its end. Windows
+that agree lie on a line: one line, both ran on; two lines one after another, one was paused in between, and which one the difference tells. Every
+stretch is then checked to the sample at its start, middle and end, and over its whole length: at least 60 % of the seconds with talk must sound the same.
+
+| Tried with a real voice (92 seconds, another echo, noise 15 dB under the voice) | Found |
+|---|---|
+| how alike the right place is, and a wrong one | 0.94 to 0.97 (with loud noise 0.4 to 0.7); a wrong one 0.0, one in a hundred up to 0.6 for 3 seconds |
+| the sample in 2 camera files and 3 screen files, 12 dB softer, dull, its clock 0.02 % off | every stretch within 3.3 ms at its start and end |
+| one pause of 7 s, of 0.6 s, three pauses, on either side | every part to a tenth of a millisecond; the place within 0.04 s, in a silence known to 2 s |
+| 14 s in common | lined up |
+| 9 s in common, another part of the same talk | not lined up, asked about |
+
+**Lone facts that decided the rest.**
+- Three seconds of a wrong place can sound alike by chance, so no short match counts by itself: a stretch needs 12 s of sound that agrees. Only at a
+  file's edge, where the neighbour already tells the place, 2.5 s are enough, with the sound itself as the proof at two or more moments.
+- A window that lies over a pause fits a little on both lines and pulls the place away from where it is: the search goes from the start of the last
+  window before to the end of the first one after.
+- Where music or noise lies over the pause neither line fits. Then no place is taken, a moment just before or after it is asked for.
+- When the camera was the one paused, the screen's stretch runs over the whole unsure bit: a word said there is heard once, and never lost.

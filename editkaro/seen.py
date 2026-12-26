@@ -54,12 +54,13 @@ def talking_spans(timeline):
     """{recording path: [[a, b], ...]}: the stretches of your recordings the edit shows on V1 (the cold open's tail
     too), HANDLE_S around each, merged. Only recordings (never B-roll, pictures, the held frame or the outro file)."""
     fps = rate(timeline['fps'])
+    from .alongside import no_camera
     from .timeline import cold_open_tails
     items = list(timeline['tracks']['V1']) + [p for t in cold_open_tails(timeline.get('cold_open')) for p in t]
     by = {}
     for it in items:
         m = timeline['media'].get(it.get('media')) or {}
-        if m.get('kind') not in (None, 'raw') or not m.get('fps') or m.get('polish'):
+        if m.get('kind') not in (None, 'raw') or not m.get('fps') or m.get('polish') or no_camera(m):
             continue
         dur = float(m.get('duration') or 1e9)
         a, b = max(0.0, float(it['src_in']) - HANDLE_S), min(dur, float(it['src_out']) + HANDLE_S)
@@ -115,6 +116,7 @@ def hides(it, m, W=0, H=0):
 def shown_pieces(timeline, only=True):
     """What the finished video really shows of your recordings, to the frame, without what full-screen clips hide
     (only=False: with it): [(clip of V1, its media, [[frame in, frame out], ...]), ...], the cold open's copies too."""
+    from .alongside import no_camera
     from .timeline import with_cold_open
     fps = rate(timeline['fps'])
     shown = timeline if (timeline.get('cold_open') or {}).get('applied') else with_cold_open(timeline)
@@ -129,7 +131,7 @@ def shown_pieces(timeline, only=True):
     out = []
     for it in shown['tracks']['V1']:
         m = media.get(it.get('media')) or {}
-        if m.get('kind') not in (None, 'raw') or not m.get('fps') or m.get('polish'):
+        if m.get('kind') not in (None, 'raw') or not m.get('fps') or m.get('polish') or no_camera(m):
             continue
         fa = int(round(Fraction(it['src_in']).limit_denominator(100000) * fps))
         fb = int(round(Fraction(it['src_out']).limit_denominator(100000) * fps))

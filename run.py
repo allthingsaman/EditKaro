@@ -7,6 +7,7 @@
     python run.py stream "<link or file>" --to 10-15   the best parts of a whole live stream as one video: a list first (EK-030;
                                                --open, --approve, --undo; a channel's link --list: all its streams, EK-034)
     python run.py pair "<camera>" "<screen>"   two recordings at once: a tutorial or a podcast, lined up by their sound (EK-029; --same)
+    python run.py pair "<camera 1>" "<camera 2>" --with "<screen 1>" "<screen 2>"   ... when one comes in several files (EK-036)
     python run.py views <project>              two recordings: which one is seen when, what is blurred (--beat 4 guest, --leave E2; EK-029)
     python run.py fun [project]                a gaming video's memes, jokes and sounds, and the shelf they come from (EK-040)
     python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)

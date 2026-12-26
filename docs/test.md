@@ -963,6 +963,10 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   recorder record your microphone, clap once at the start. Do your lips fit your voice at the start and at the end? Is anything
   private still readable?
 - [ ] 🧪 **Your own podcast:** two cameras, best with a microphone each. Is it the right person when somebody talks?
+- [x] ✅ **In several files (EK-036),** made by EditKaro itself: the sample cut into two camera files and three screen files, another loudness and a clock
+  0.02 % off: every file in time within 4 thousandths of a second at its start and end. One and three pauses on either side: found within a picture.
+- [ ] 🧪 **Your own in several files:** two camera files and two or three screen files ("these belong together: ... and ..."), or pause the screen recorder
+  once. Is everything in time after each change of file and after the pause? Is anything missing that you said?
 - [ ] 🧪 **In Resolve:** the second recording on V2, right above your camera. Select a switched-off clip and press **D**: is it seen, in time and in its
   corner? Is the closer picture in the right place? (Checked by reading and by tests only: Resolve was not opened.)
 

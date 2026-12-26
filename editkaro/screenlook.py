@@ -385,29 +385,82 @@ def picture(path, t):
     return img if ok else None
 
 
-def run(pdir, second, quiet=False):
-    """Looks at the screen recording once (kept until the file changes). -> Screen"""
+def run(pdir, seconds, quiet=False):
+    """Looks at the screen recording once (kept until the file changes). -> Screen. seconds: its file, or its files one after another
+    (EK-036): each is looked at once (screen-1.npz, private-1.json ...), and kept together as one screen, counted through
+    (alongside.zeros), with one private list."""
     d = Path(pdir) / 'alongside'
     d.mkdir(parents=True, exist_ok=True)
-    key, f = key_of(second), d / 'screen.npz'
-    if f.exists() and (load_json(d / 'private.json', {}) or {}).get('key') == key:
+    seconds = [seconds] if isinstance(seconds, dict) else list(seconds)
+    if len(seconds) == 1:
+        return _look_at(d, seconds[0], '', quiet)
+    from .alongside import zeros
+    at, keys = zeros(seconds), [key_of(s) for s in seconds]
+    key = hashlib.md5('|'.join(f'{k} {z}' for k, z in zip(keys, at)).encode()).hexdigest()
+    if (d / 'screen.npz').exists() and (load_json(d / 'private.json', {}) or {}).get('key') == key:
         return load(pdir)
+    scrs = [_look_at(d, s, f'-{n}', quiet) for n, s in enumerate(seconds, 1)]
+    scr = one_after_another(scrs, at)
+    _keep(d / 'screen.npz', scr)
+    lists = [(load_json(d / f'private-{n}.json', {}) or {}).get('items') or [] for n in range(1, len(seconds) + 1)]
+    save_json(d / 'private.json', {'key': key, 'items': one_list(lists, at)})
+    return scr
+
+
+def one_after_another(scrs, at):
+    """Several screens as one: each starts at its second `at` (whole pairs of seconds)."""
+    n = int(round(at[-1] * FPS)) + scrs[-1].n
+    ch, ink = np.zeros((n, ROWS, COLS), bool), np.zeros(((n + 2 * FPS - 1) // (2 * FPS), ROWS, COLS), np.uint8)
+    keys = []
+    for scr, z in zip(scrs, at):
+        i, j = int(round(z * FPS)), int(round(z / 2))
+        ch[i:i + scr.n] = scr.ch[:n - i]
+        ink[j:j + len(scr.ink)] = scr.ink[:len(ink) - j]
+        keys += [k + i for k in scr.keys]
+    return Screen({'ch': ch, 'ink': ink, 'keys': keys})
+
+
+def one_list(lists, at):
+    """The private things of several files as one list with running numbers; the same address in two files is one thing."""
+    out = []
+    for items, z in zip(lists, at):
+        for it in items:
+            spots = [[round(a + z, 2), round(b + z, 2), list(box)] for a, b, box in it['spots']]
+            same = next((o for o in out if it['text'] and it['kind'] != 'message' and (o['kind'], o['text']) == (it['kind'], it['text'])), None)
+            if same:
+                same['spots'] += spots
+            else:
+                out.append({'kind': it['kind'], 'text': it['text'], 'spots': spots})
+    out.sort(key=lambda it: it['spots'][0][0])
+    return [{**it, 'id': f'E{n}'} for n, it in enumerate(out, 1)]
+
+
+def _keep(f, scr):
+    np.savez_compressed(str(f), ch=np.packbits(scr.ch, axis=None), n=len(scr.ch), ink=scr.ink, keys=np.array(scr.keys, int))
+
+
+def _look_at(d, second, no, quiet):
+    """One file, looked at once (no: '' or its number)."""
+    key, f = key_of(second), d / f'screen{no}.npz'
+    if f.exists() and (load_json(d / f'private{no}.json', {}) or {}).get('key') == key:
+        return _read(f)
     if not quiet:
-        print(f"-> looking at your screen recording ({int(second['duration'] // 60)}:{int(second['duration'] % 60):02d}): where something "
+        print(f"-> looking at your screen recording{' ' + second['name'] if no else ''} ({int(second['duration'] // 60)}:{int(second['duration'] % 60):02d}): where something "
               'happens, and what nobody should read ...', flush=True)
-    got = look(pictures(second['path']))
-    np.savez_compressed(str(f), ch=np.packbits(got['ch'], axis=None), n=len(got['ch']), ink=got['ink'], keys=np.array(got['keys'], int))
-    scr = Screen(got)
+    scr = Screen(look(pictures(second['path'])))
+    _keep(f, scr)
     items = find(scr, lambda t: picture(second['path'], t + 0.05), quiet=quiet)
-    save_json(d / 'private.json', {'key': key, 'items': items})
+    save_json(d / f'private{no}.json', {'key': key, 'items': items})
     return scr
 
 
 def load(pdir):
     """The Screen kept in the project, or None."""
     f = Path(pdir) / 'alongside' / 'screen.npz'
-    if not f.exists():
-        return None
+    return _read(f) if f.exists() else None
+
+
+def _read(f):
     with np.load(str(f)) as z:
         n = int(z['n'])
         ch = np.unpackbits(z['ch'], count=n * CELLS).astype(bool).reshape(n, ROWS, COLS)

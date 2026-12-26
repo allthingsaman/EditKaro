@@ -67,7 +67,7 @@ def copies_wanted(project, cfg, originals=False):
     want = str(cfg.get('resolve_copies', 'auto')).lower()
     if any(s.get('vfr') for s in project['sources']):
         return True, 'the recording has a variable frame rate (Resolve drifts out of sync on it)'
-    if len({s['fps'] for s in project['sources']}) > 1:
+    if len({s['fps'] for s in project['sources'] if not s.get('side')}) > 1:        # (EK-036: not a stretch of the screen alone)
         return True, 'the parts have different frame rates'
     if want in ('yes', 'true', 'on'):
         return True, 'settings.json "resolve_copies": "yes"'

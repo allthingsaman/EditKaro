@@ -184,7 +184,8 @@ def _make(out, m, it, W, H, fps):
 def attach(pdir, timeline, quiet=True):
     """The files of the stretches that go closer or hide something, made once and kept while nothing changes; the clips on O1 then
     point at them (export.picture_for). A place that must be blurred and can't be: stop, it is never shown."""
-    items = [it for it in timeline['tracks'].get('O1') or [] if it.get('closer')]
+    items = [it for it in [*(timeline['tracks'].get('O1') or []), *timeline['tracks'].get('V1', [])] if it.get('closer')]     # (V1: EK-036,
+    #                                                                          where only the screen was running it is there too)
     folder = Path(pdir) / 'alongside' / 'closer'
     if not items:
         for f in folder.glob('*.mp4'):

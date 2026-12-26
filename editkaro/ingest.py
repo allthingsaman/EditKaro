@@ -184,6 +184,7 @@ def write_audio16k(sources, dst):
             own = src.get('sound') or src['path']           # EK-029: "sound": the better sound of two recordings, as long as this one
             pick = ['-map', f"0:a:{src['mic_track']}"] if src.get('mic_track') is not None and own == src['path'] else ['-map', '0:a:0']
             seek = ['-ss', f"{src['in']:.6f}"] if src.get('in') else []     # 1.1.0: a part that is a stretch of its file
+            seek += ['-t', f'{want / SR + 0.05:.3f}'] if src.get('file_duration') else []       # (EK-036: ... and not read on after it)
             p = subprocess.Popen(['ffmpeg', '-v', 'error', *seek, '-i', own, *pick, '-vn', '-ac', '1', '-ar', str(SR),
                                   '-f', 's16le', '-'], stdout=subprocess.PIPE)
             got = 0
@@ -212,6 +213,9 @@ def project_name(files, wanted):
 
 def same_recording(old, paths, piece):
     """Is this project about these files (and, EK-028, about this piece of them)?"""
+    asked = ((old or {}).get('together') or {}).get('asked')
+    if asked:                                           # EK-036: two recordings in parts: the first side's files as given
+        return asked[0] == paths and not piece
     srcs = (old or {}).get('sources') or []
     if [s.get('voice_file') or s['path'] for s in srcs] != paths:
         return False
