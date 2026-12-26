@@ -716,7 +716,7 @@ function show(row) {
   const a = answers[row.dataset.n] || '', box = row.querySelector('input');
   let hit = false;
   row.querySelectorAll('.pick button').forEach(b => { const on = b.dataset.a === a; hit = hit || on; b.classList.toggle('on', on); });
-  if (hit || !a) { if (document.activeElement !== box) box.value = ''; } else box.value = a.slice(5);
+  if (document.activeElement !== box) box.value = hit || !a ? '' : a.slice(5);        // (never while he types: "ka kam" lost its space)
   const n = Object.values(answers).filter(Boolean).length;
   count.textContent = n + ' of ' + rows.length + ' answered. What you leave out stays as it is.';
 }
