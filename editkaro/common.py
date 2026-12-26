@@ -218,6 +218,9 @@ DEFAULT_SETTINGS = {
     'gaming_face_moves': 'auto',  # how your face gets large: auto (the picture glides, jumps or creeps to your webcam, by the
                                  # moment), "large" (always the big face in the middle, as before)
     # EK-034 (the words of a whole stream)
+    'gaming_fun': True,           # EK-040: a gaming video gets memes, captions, freezes and sounds where they fit; "light" = no
+    #                               clips; false = none (also per video: project.json "gaming_fun")
+    'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)
     'stream_words': 'auto',      # auto = "two-pass" on an NVIDIA card: a quick listen to the whole stream to choose the best parts,
                                  # then a careful one to what goes into the video; "careful" = every minute the slow way, as before
     # EK-029 (two recordings at once: your camera and your screen, or two cameras)

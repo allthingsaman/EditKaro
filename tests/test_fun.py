@@ -1,0 +1,251 @@
+"""EK-040: the fun layer of a gaming video: the shelf of memes and sounds, what the check refuses, where a thing lies, and the stops (the video
+waits while a clip plays). Made-up files, drawn by ffmpeg; no model, no internet.
+
+    python run.py test
+"""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from editkaro import captions, fun, fundraw as fd, preview, timeline as tlm  # noqa: E402
+from tests.test_hook_lines import two_lines_in_front  # noqa: E402
+
+W, H = 320, 180
+
+
+def ff(*args):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, args)], check=True)
+
+
+def frames_of(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', str(path)],
+                       capture_output=True, text=True, encoding='utf-8')
+    return int(r.stdout.strip().strip(','))
+
+
+def colour_at(path, frame, fps=25):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{(frame + 0.5) / fps:.4f}', '-i', str(path), '-frames:v', '1', '-vf', 'scale=1:1', '-pix_fmt', 'rgb24', '-f',
+                        'rawvideo', '-'], capture_output=True)
+    return tuple(r.stdout[:3])
+
+
+class Work(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        for p in (mock.patch.object(fun, 'home', lambda: self.dir / 'fun'), mock.patch.object(fun, 'own_sounds', lambda: []),
+                  mock.patch.object(fun, 'settings', lambda: {})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def row(self, name='duck', **more):
+        r = {'id': name, 'name': name, 'what': 'a duck says quack', 'feeling': 'funny', 'kind': 'clip', 's': 1.5, 'w': 320, 'h': 180, 'path': str(self.dir / 'x.mp4'),
+             'sound': True, 'norm_db': 0.0, 'max_m': -14.0, 'source': 'a test', **more}
+        Path(r['path']).touch()
+        return fun.save(r)
+
+
+class TheShelf(Work):
+    def test_a_green_clip_is_measured(self):
+        f = self.dir / 'green.mp4'                         # a red box walks in after half a second, with a beep
+        ff('-f', 'lavfi', '-i', f'color=0x00D000:s={W}x{H}:r=25:d=2', '-f', 'lavfi', '-i', 'aevalsrc=if(gt(t\\,0.6)\\,0.4*sin(2*PI*440*t)\\,0):s=48000:d=2',
+           '-vf', "drawbox=x=100:y=60:w=60:h=80:color=red:t=fill:enable='gt(t,0.5)'", '-c:a', 'aac', '-shortest', f)
+        r = fun.add(f, 'Red box', 'shock', what='a red box', quiet=True)
+        self.assertEqual((r['kind'], r['id']), ('clip', 'red-box'))
+        self.assertTrue(r['sound'])
+        self.assertLess(abs(r['crop'][0] - 100), 12)
+        self.assertLess(abs(r['crop'][2] - 60), 24)
+        self.assertGreater(r['in'], 0.2)
+        self.assertEqual([x['id'] for x in fun.find('red')], ['red-box'])
+        self.assertEqual(fun.find('shock')[0]['id'], 'red-box')
+
+    def test_a_full_picture_and_a_sound(self):
+        f = self.dir / 'full.mp4'
+        ff('-f', 'lavfi', '-i', f'testsrc=s={W}x{H}:r=25:d=1', '-f', 'lavfi', '-i', 'sine=440:d=1', '-c:a', 'aac', f)
+        self.assertEqual(fun.add(f, 'full', 'fail', quiet=True)['kind'], 'full')
+        s = self.dir / 'beep.wav'
+        ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', s)
+        self.assertEqual(fun.add(s, 'beep', 'fail', quiet=True)['kind'], 'sound')
+
+    def test_off_the_shelf_never_comes_back(self):
+        r = self.row()
+        fun.save({**r, 'gone': True})
+        self.assertEqual(fun.shelf(), [])
+        self.assertEqual(len(fun.shelf(everything=True)), 1)
+
+    def test_his_own_folder_comes_first(self):
+        (self.dir / 'mine' / 'fail').mkdir(parents=True)
+        ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', self.dir / 'mine' / 'fail' / 'mera sound.wav')
+        self.row()
+        with mock.patch.object(fun, 'settings', lambda: {'fun_folder': str(self.dir / 'mine')}):
+            got = fun.shelf()
+        self.assertEqual([(r['id'], r['feeling']) for r in got], [('my-mera-sound', 'fail'), ('duck', 'funny')])
+
+
+class TheRules(Work):
+    WORDS = [{'w': w, 's': 10 + 0.5 * k, 'e': 10.45 + 0.5 * k} for k, w in enumerate('Hanuman jump over the big blue sea today.'.split())]
+
+    def check(self, *items, dur=600.0, story=(), want=True):
+        tl = {'duration': dur, 'fps': '25/1', 'frames': int(dur * 25), 'width': W, 'height': H, 'gaming': {'webcam': None}, 'tracks': {'V1': [], 'V2': []}}
+
+        def anchor(an):
+            if an.get('line') != 'L1':
+                return f"line {an.get('line')} doesn't exist"
+            k = next((k for k, w in enumerate(self.WORDS) if w['w'].strip('.').lower() == an.get('say', 'hanuman').lower()), None)
+            return None if k is None else {'words': [k, k], 't': self.WORDS[k]['s'], 't_word_end': self.WORDS[k]['e'], 't_end': 14.0}
+        with mock.patch.object(fun, 'on', lambda *a: want), mock.patch.object(fun, 'events', lambda *a: {'F01': 100.0, 'X1': 200.0}), \
+                mock.patch('editkaro.gaming.happened', lambda *a: {'story': list(story)}), \
+                mock.patch('editkaro.polish.word_span', lambda t, w: (w['s'], w['e'])):
+            jobs = fun.resolve(self.dir, {'fun': list(items)}, tl, anchor, self.WORDS)[0]
+            return jobs, *fun.check(self.dir, {'fun': list(items)}, tl, anchor, self.WORDS)
+
+    def test_a_good_one(self):
+        self.row()
+        jobs, problems, _ = self.check({'id': 'U1', 'kind': 'meme', 'item': 'duck', 'anchor': {'event': 'F01'}, 'after': 0.5})
+        self.assertEqual(problems, [])
+        self.assertEqual((jobs[0]['t'], jobs[0]['s'], jobs[0]['stop']), (100.5, 1.5, False))
+
+    def test_what_is_refused(self):
+        self.row()
+        ev = {'event': 'F01'}
+        for it, say in (({'kind': 'dance', 'anchor': ev}, 'kind must be'), ({'kind': 'meme', 'anchor': ev}, 'which one from the shelf'),
+                        ({'kind': 'meme', 'item': 'goose quack', 'anchor': ev}, 'not on the shelf (near: duck)'), ({'kind': 'joke', 'anchor': ev}, '"text" is missing'),
+                        ({'kind': 'joke', 'text': 'x' * 61, 'anchor': ev}, 'longer than 60'), ({'kind': 'flash', 'anchor': {'event': 'F9'}}, 'no event F9'),
+                        ({'kind': 'flash', 'anchor': {'line': 'L7'}}, "doesn't exist"), ({'kind': 'flash', 'anchor': ev, 'after': 30}, '"after" must be')):
+            self.assertIn(say, ' '.join(self.check({'id': 'U1', **it})[1]), it)
+
+    def test_two_things_too_close(self):
+        a, b = {'id': 'U1', 'kind': 'joke', 'text': 'a', 'anchor': {'event': 'F01'}}, {'id': 'U2', 'kind': 'emoji', 'text': '😂', 'anchor': {'event': 'F01'}}
+        self.assertIn('keep 4 s', self.check(a, {**b, 'after': 5.0})[1][0])
+        self.assertEqual(self.check(a, {**b, 'after': 7.0})[1], [])
+
+    def test_the_same_one_twice_only_as_a_running_joke(self):
+        self.row()
+        two = [{'id': 'U1', 'kind': 'meme', 'item': 'duck', 'anchor': {'event': 'F01'}}, {'id': 'U2', 'kind': 'meme', 'item': 'duck', 'anchor': {'event': 'X1'}}]
+        self.assertIn('running joke', self.check(*two)[1][0])
+        self.assertEqual(self.check(*({**x, 'running': True} for x in two))[1], [])
+
+    def test_never_more_than_edited_videos_have(self):
+        many = [{'id': f'U{k}', 'kind': 'joke', 'text': f'joke {k}', 'anchor': {'event': 'F01'}, 'after': k * 1.0} for k in range(8)]
+        self.assertIn('at most 2', ' '.join(self.check(*many, dur=180.0)[1]))
+
+    def test_a_stop_waits_for_the_end_of_the_sentence(self):
+        jobs, problems, _ = self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': -0.5})
+        self.assertEqual(problems, [])
+        self.assertAlmostEqual(jobs[0]['t'], 13.97, places=2)
+        self.assertIn('in the middle of what is said', self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'jump'}})[1][0])
+
+    def test_a_talking_clip_never_talks_over_him(self):
+        self.row('line', talks=True)
+        it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'line': 'L1', 'say': 'jump'}}
+        self.assertIn('talks and so do you', self.check(it)[1][0])
+        self.assertEqual(self.check({**it, 'sound': False})[1], [])
+
+    def test_words_one_by_one(self):
+        jobs, problems, _ = self.check({'id': 'U1', 'kind': 'words', 'anchor': {'line': 'L1', 'say': 'big'}})
+        self.assertEqual((problems, [x[2] for x in jobs[0]['list']]), ([], ['BIG']))
+
+    def test_off(self):
+        got = self.check({'id': 'U1', 'kind': 'flash', 'anchor': {'event': 'F01'}}, want=False)
+        self.assertEqual(got[1], [])
+        self.assertIn('off for this video', got[2][0])
+
+
+class Where(unittest.TestCase):
+    def test_never_on_his_webcam(self):
+        cam = [((0.8, 0.4, 1.0, 0.8), 3.0)]
+        x, y = fun.spot(0.25, 0.4, cam, [fun.PLACES['right'], fun.PLACES['left']])
+        self.assertLess(x, 0.4)
+        self.assertEqual(fun.spot(0.2, 0.2, [], [(0.99, 0.99)]), (0.88, 0.87))      # (always inside the picture)
+
+
+class Drawing(unittest.TestCase):
+    def test_words_have_a_black_edge(self):
+        p = fd.words_picture('KYA', 1280, 720)
+        self.assertEqual(p.shape[2], 4)
+        solid = p[p[..., 3] > 250][:, :3]
+        self.assertTrue((solid.min(1) > 240).any() and (solid.max(1) < 15).any())
+
+    def test_single_words_come_and_go(self):
+        job = {'kind': 'words', 'dur': 1.0, 'cx': 0.5, 'cy': 0.5, 'h': 0.12, 'list': [[0.0, 0.3, 'EK'], [0.5, 1.0, 'DO']]}
+        seen = [bool(p[..., 3].any()) for p in fd.frames(job, W, H, 10)]
+        self.assertEqual(seen, [True, True, True, False, False, True, True, True, True, True])
+
+    def test_green_goes(self):
+        green = np.zeros((4, 90, 160, 3), np.uint8)
+        green[..., 1] = 208
+        self.assertIsNotNone(fd.screen_of(green))
+        self.assertIsNone(fd.screen_of(np.random.default_rng(1).integers(0, 255, (4, 90, 160, 3), np.uint8)))
+
+
+class TheVideoWaits(Work):
+    """A stop: its time is in what is shown, never in timeline.json."""
+
+    def stops(self, *at):
+        clip = self.dir / 'stop.mp4'
+        clip.touch()
+        return [{'id': f'U{k}', 'f': f, 'len_f': n, 'path': str(clip), 'label': f'U{k} meme: x'} for k, (f, n) in enumerate(at, 1)]
+
+    def whole(self, out):
+        for name in ('V1', 'A1'):                          # no gap, nothing over another
+            at = 0
+            for x in out['tracks'][name]:
+                self.assertEqual(x['rec_f'], at, name)
+                at += x['len_f']
+            self.assertEqual(at, out['frames'], name)
+
+    def test_everything_after_it_comes_later(self):
+        t = two_lines_in_front()
+        t.pop('cold_open')
+        n = t['frames']
+        t['stops'] = self.stops((30, 25), (120, 10))
+        out = tlm.with_cold_open(t)
+        self.assertEqual(out['frames'], n + 35)
+        self.whole(out)
+        self.assertEqual([(x['rec_f'], x['len_f']) for x in out['tracks']['V1'] if x.get('stop')], [(30, 25), (145, 10)])
+        self.assertEqual(t['frames'], n)                   # (the timeline itself is as it was)
+        self.assertEqual(out['stops'], [])
+
+    def test_with_the_opening_in_front(self):
+        t = two_lines_in_front()
+        front = tlm.front_frames(t)
+        t['stops'] = self.stops((30, 25))
+        out = tlm.with_cold_open(t)
+        self.whole(out)
+        self.assertEqual([x['rec_f'] for x in out['tracks']['V1'] if x.get('stop')], [front + 30])       # (never in the opening)
+        fps = 25
+        self.assertAlmostEqual(tlm.later(t, 29 / fps), (front + 29) / fps, places=4)
+        self.assertAlmostEqual(tlm.later(t, 31 / fps), (front + 31 + 25) / fps, places=4)
+
+    def test_captions_and_sounds(self):
+        t = two_lines_in_front()
+        t.pop('cold_open')
+        t['stops'] = self.stops((50, 25))
+        self.assertEqual(captions.with_cold_open([(1.0, 1.5, 'a'), (3.0, 3.5, 'b')], t), [(1.0, 1.5, 'a'), (4.0, 4.5, 'b')])
+        t['tracks']['A3'] = [{'media': 's', 'src_in': 0.0, 'src_out': 2.0, 'rec_f': 40, 'len_f': 50}]
+        a3 = tlm.with_cold_open(t)['tracks']['A3']
+        self.assertEqual([(x['rec_f'], x['len_f']) for x in a3], [(40, 50)])         # (a sound plays on, in one piece)
+
+    def test_the_preview_has_it_too(self):
+        a, b = self.dir / 'a.mp4', self.dir / 'b.mp4'
+        enc = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']
+        ff('-f', 'lavfi', '-i', f'color=blue:s={W}x{H}:r=25:d=2', '-f', 'lavfi', '-i', 'sine=440:d=2', *enc, '-c:a', 'aac', '-shortest', a)
+        ff('-f', 'lavfi', '-i', f'color=red:s={W}x{H}:r=25:d=1', '-f', 'lavfi', '-i', 'sine=880:d=1', *enc, '-c:a', 'aac', '-shortest', b)
+        t = {'fps': '25/1', 'frames': 50, 'tracks': {}, 'media': {}, 'stops': [{'id': 'U1', 'f': 20, 'len_f': 15, 'path': str(b)}]}
+        out = preview.add_stops(a, t, enc, self.dir)
+        self.assertEqual(frames_of(out), 65)
+        red = [colour_at(out, k)[0] > 150 for k in (18, 21, 33, 36)]
+        self.assertEqual(red, [False, True, True, False])
+
+
+if __name__ == '__main__':
+    unittest.main()

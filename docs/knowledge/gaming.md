@@ -41,3 +41,46 @@ the payoff. He ticks the list; nothing is cut before his yes.
 - His silence is not dead air while something happens in the game (`gamecut.py`, EK-028).
 - In a video made from a stream the short gaps go too, from 1.5 s on, where nothing is said **and** nothing happens (settings `"gaming_pace"`).
   Never in a fight, in the game's own dialogue, or in the second after a fail.
+
+## The fun (measured, 26 December 2026)
+Eight more videos of popular Hindi gaming channels (0.9 to 13 million views; plane, deer and sound games, story games, a stream cut down), watched
+second by second: every added thing written down, and the seconds viewers replay most.
+
+What they add, **per minute**:
+
+| | the most | the usual | which videos |
+|---|---|---|---|
+| his face large | 3 | 0.7 to 2.7 | seven of eight |
+| the game closer | 1 | 0 to 0.3 | |
+| single words, in chosen exchanges only | 17 words in about 2 exchanges | 0 | one |
+| the picture grey (with or without a boom) | 0.36 | 0.3 | four |
+| cut to black, or the sound taken away | 0.5 | 0.3 | five |
+| a written joke | 0.4 | 0 | two |
+| a sticker or an emoji | 0.4 | 0 | two |
+| a meme that fills the picture | 0.3 | 0 | two |
+| an added comedy sound | 0.4 | 0.1 | |
+
+1. **Few things, on the right second.** Two of the eight add nothing at all, and one of them is the most watched. A game that is funny by itself is
+   left alone: first ask "is this second funny already?"
+2. **The order is always the same:** it happens, about half a second to a second passes, his face gets large, and only then, sometimes, one thing
+   more, about 3 seconds after the event. Never before his own reaction.
+3. **A meme says again what he just said.** "Mere saath nainsaafi hui hai", and a film clip complains of the same. 0.7 to 2.6 seconds, full picture, the
+   video waits meanwhile. A meme that only looks funny isn't there.
+4. **Silence is the strongest tool.** All sound gone for 1 to 4 seconds right after a fail or an embarrassing sentence, his face large. The most
+   replayed seconds of two videos are such silences.
+5. **Grey means one thing in a video** (his secret thought, or "he lost again") and is used 1.5 to 2.5 seconds each time. The third time it is funny by
+   itself. With one deep boom: at most about once in 80 seconds.
+6. **A cut to black ends a scene on its best second,** without a goodbye to the scene.
+7. **A written joke says what somebody thinks, never what he says** ("raat ke 12 baje kal test hai yaad aaya").
+8. **Big effects once each** (confetti at the only win, one explosion, one TV beep in the middle of a sentence). A running joke comes 3 to 5 times,
+   always the same.
+9. **The best jokes stay whole:** the setup, the waiting, the silence before. The wait in front of a closed door is never cut; walking and driving are.
+10. **The first minutes are nearly plain** in four of eight; the tools come when the story is understood, and something new every few minutes.
+11. **The opening:** 3 or 4 seconds from later, nearly without colour, stopping before the answer. A promise in the first 90 seconds. **The end:** right after
+    the payoff, no goodbye.
+
+Not found in any of them: arrows and circles, shaking pictures, several effects at once, subtitles of everything he says, a sound on every action.
+
+*EditKaro:* `fun.py` (polish.json `"fun"`): memes, written jokes, words one by one, emojis, freezes in grey, black cuts, sounds. The owner wants his
+videos as funny as they can be, so there may be more memes than in these eight (0.8 a minute at most), but rules 1 to 5 are checked by code where
+code can: never while he or the game's story talks, 4 seconds apart, the same one once, never more than the numbers in `PER_MIN`.

@@ -27,6 +27,7 @@ stream marked as a middle nobody would miss is on it ("middle"). "calm" = as abo
 import bisect
 import re
 from difflib import SequenceMatcher
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -77,14 +78,34 @@ WHY = {'break screen': 'a break screen: you are not there',
 # ---------------------------------------------------------------- what is on the screen
 
 def alike(a, b):
+    return _alike(_plain(a), _plain(b))
+
+
+@lru_cache(maxsize=1 << 16)
+def _plain(text):
     from .gamescan import plain
-    a, b = plain(a), plain(b)
-    return bool(a) and bool(b) and (a == b or SequenceMatcher(None, a, b).ratio() >= 0.8)
+    return plain(text)
+
+
+@lru_cache(maxsize=1 << 18)
+def _alike(a, b):
+    if not a or not b or a == b:
+        return bool(a) and a == b
+    if 2 * min(len(a), len(b)) < 0.8 * (len(a) + len(b)):   # (their lengths alone rule it out: the same answer, much faster)
+        return False
+    m = SequenceMatcher(None, a, b)
+    return m.quick_ratio() >= 0.8 and m.ratio() >= 0.8
 
 
 def screen_lines(shows):
     """(story, tasks) from the looks: story [(t, line)] what the characters say; tasks [(first t, line)] a line that stays
-    or keeps coming back."""
+    or keeps coming back. Asked many times in one command, worked out once."""
+    story, tasks = _screen_lines(tuple((t, tuple(text.get('sub') or ())) for t, _, text in shows if text.get('sub')))
+    return list(story), list(tasks)
+
+
+@lru_cache(maxsize=8)
+def _screen_lines(shows):
     from .gamescan import LOOK_S, SUB_WORDS, plain
 
     def stays(ln, ts):
@@ -93,8 +114,8 @@ def screen_lines(shows):
         n = int(SHORT_STAYS_S / LOOK_S)
         return any(ts[k + n] - ts[k] <= SHORT_STAYS_S + LOOK_S / 2 for k in range(len(ts) - n))
     groups = []
-    for t, _, text in shows:
-        for ln in text.get('sub') or []:
+    for t, lines in shows:
+        for ln in lines:
             g = next((g for g in groups if alike(g[0], ln)), None)
             if g:
                 g[1].append(t)

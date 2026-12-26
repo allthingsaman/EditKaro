@@ -616,6 +616,11 @@ def check(pdir, quiet=False):
         more = gameviews.check(pdir, timeline, plan, lambda a: _anchor(a, words, lines, timeline))
         problems += more[0]
         notes += more[1]
+    if plan.get('fun'):                                  # EK-040
+        from . import fun
+        more = fun.check(pdir, plan, timeline, lambda a: _anchor(a, words, lines, timeline), words)
+        problems += more[0]
+        notes += more[1]
     total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else 0.0
     more = sound_lines(plan, moods, total, gameviews.sounds_per_min(timeline, cfg, SOUNDS_PER_MIN))
     problems += more[0]
@@ -1493,6 +1498,7 @@ def build(pdir, quiet=False):
             it['layout'], it['side_by'] = 'full', None
     timeline.pop('outro', None)
     timeline.pop('hold', None)
+    timeline.pop('stops', None)
     timeline.pop('transitions', None)
     report = []
     # 1.0.0: the video's brand (one of ClipKaro's brand folders, or the one brand in the folder): logo, outro, fonts
@@ -1666,6 +1672,9 @@ def build(pdir, quiet=False):
     # 3c. 2.0.0: moving graphics on V6 (a subscribe button, a title card, a name tag ...), their sounds for step 4
     from .graphics import lay
     graphic_cues = lay(pdir, plan, timeline, centres, _COLOURS, bk, add_media, frame, total, report, quiet)
+    from . import fun                                   # EK-040: memes, stickers, jokes, stops: V6, timeline['stops'], A3
+    by_line = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
+    fun_sounds = fun.lay(pdir, plan, timeline, lambda a: _anchor(a, words, by_line, timeline), add_media, frame, report, words)
     levels = []
     for it in (x for x in plan.get('voice') or [] if x.get('at')):
         t0, t1 = it['at']['t'], min(total, float(it.get('until_t') or total))
@@ -1719,11 +1728,13 @@ def build(pdir, quiet=False):
         hit = [q['id'] for q in placed if q['id'] != cid and q['start'] < b and q['start'] + q['length'] > a]
         if hit:
             report.append(f"! drop then hit {cid}: {', '.join(hit)} play(s) in the gap before it (the gap should be quiet)")
+    placed = sorted(placed + fun_sounds, key=lambda q: q['start'])      # (chosen one by one: no cap thins them)
     speech = speech_spans(words, timeline)
     low = [(Fraction(v['f0']) / fps, Fraction(v['f1']) / fps) for v in levels if v['db'] <= VOICE_DUCK_FREE]
     speech = [(a, b) for a, b in speech if not any(x <= (a + b) / 2 <= y for x, y in low)]   # 1.1.3: voice turned down
     from .graphics import in_hook
     no_hook = {str(g.get('id')) for g in plan.get('graphics') or [] if not in_hook(g)}  # 2.1.0: its sounds too
+    no_hook |= {q['id'] for q in fun_sounds}
     for k, cue in enumerate(placed, 1):
         wav = write_sfx(cue, pol / 'sfx' / f"{cue['id']}.wav", speech)
         mid = f"sfx-{cue['id']}"
@@ -1736,7 +1747,7 @@ def build(pdir, quiet=False):
                                          **({'drop': cue['drop']} if cue.get('drop') else {}),
                                          **({'vary': cue['vary']} if cue.get('vary') else {}),
                                          **({'hook': False} if str(cue['id']).rsplit('-s', 1)[0] in no_hook else {})})
-    skipped = n_cues - len(placed) - len(thinned) - len(in_gap) - len(over)
+    skipped = n_cues + len(fun_sounds) - len(placed) - len(thinned) - len(in_gap) - len(over)
     varied = sum(1 for q in placed if q.get('vary'))
     report.append(f"sound effects: {len(placed)} on A3" + (f' ({skipped} skipped: no sound of that mood, or too close)' if skipped else '')
                   + f" (sounds from {folder('sounds')})")
@@ -1929,6 +1940,8 @@ def polish_sig(timeline):
             'tracks': {k: timeline['tracks'].get(k) for k in ('V1', 'V2', 'V3', 'V4', 'A2', 'A3')}}   # (V5, V6 below)
     if timeline.get('hold'):                            # 1.1.4 (only when used: old sigs stay)
         keep['hold'] = timeline['hold']
+    if timeline.get('stops'):                           # EK-040
+        keep['stops'] = timeline['stops']
     for k in ('V5', 'V6', 'voice_levels'):              # 1.1.3, 2.0.0 (only when used: old sigs stay)
         if timeline['tracks'].get(k) if k[0] == 'V' else timeline.get(k):
             keep[k] = timeline['tracks'][k] if k[0] == 'V' else timeline[k]

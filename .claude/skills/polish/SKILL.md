@@ -174,6 +174,27 @@ playbook's gaming section, then answer these in polish.json (nothing else is nee
 - **THE STORY JUMPS** (EK-030, a video made from a stream): scenes that lay minutes apart now follow each other. Where a viewer would ask "where
   are we now?", one place card on the first words there: a `topic` graphic, `"words": {"kicker": "Thodi der baad", "text": "Hospital"}`, 3 s.
 - **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
+- **fun: memes, jokes, freezes, black cuts (EK-040).** The input's `THE FUN` part says how, how many at most, and lists the shelf. Read
+  `docs/knowledge/gaming.md`, "The fun", then go through the video scene by scene and ask three questions: What happened? What did he say about
+  it? Is it funny already? Then choose where one thing makes it funnier:
+  ```json
+  "fun": [
+   {"id": "U1", "kind": "meme", "item": "<shelf id>", "anchor": {"line": "L48", "say": "nainsaafi"}, "after": 0.3, "why": "the clip says the same"},
+   {"id": "U2", "kind": "freeze", "item": "snd-short-bass-hit", "text": "bas ek bag lena tha", "anchor": {"event": "X1"}, "after": 1.2, "why": "..."},
+   {"id": "U3", "kind": "words", "anchor": {"line": "L52", "say": "main nahi darta"}, "who": "you"},
+   {"id": "U4", "kind": "black", "anchor": {"line": "L60", "say": "lag gayi"}, "s": 1.0}]
+  ```
+  - A **meme** is there because it says what he just said. Match the shelf's words to his words; nothing fits: no meme. One that fills the
+    picture, or in which somebody talks, stops the video while it plays (`"stop": true` does that with any).
+  - **freeze**: the picture stops in black and white and creeps to his face, `"text"`: what he thinks. Without an `"item"` it is silent, and that is often
+    the funnier one. **black**: the scene ends on its best second. **joke**: a caption of a thought, Hinglish, at most 6 words. **words**: one exchange word by word.
+  - The order: it happens, his face large (`faces`), then the one thing. `"after"` counts from the end of the word (or from the event). Two things for one moment is one too many.
+  - One running joke for the video (the same freeze or sound at the same kind of fail, `"running": true`, 3 or 4 times) beats ten different ones.
+  - Never in a scene where somebody is really sad, never on a line the story needs.
+  - After `--build` look at `polish/fun/sheet.jpg` yourself (a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
+    <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
+    repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
+  - Nothing on religion, caste, politics, a real tragedy, nothing sexual. `polish/fun-credits.md` says where each clip is from: tell him it is there.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 
 `--build` lays a moved picture as one clip on V2 ("F01 your face large (glide)"): deleting it in Resolve brings the normal picture back. A `"large"`

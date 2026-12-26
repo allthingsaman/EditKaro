@@ -928,6 +928,8 @@ def _answer_boxes(b, plan, hint):
             + (f'<button type="button" class="quick" data-for="{n}" data-say="{html.escape(NO_PROOF)}">No proof here</button>' if proof else '')
             + ''.join(f'<button type="button" class="quick" data-for="{n}" data-say="{MAYBE_SAY} ({i[6:]}).">Make it large</button>'      # EK-030
                       for i in b['ids'] if str(i).startswith('maybe-'))
+            + ''.join(f'<button type="button" class="quick" data-for="{n}" data-say="Take this one out ({i[4:]}).">Take {i[4:]} out</button>'       # EK-040
+                      for i in b['ids'] if str(i).startswith('fun-'))
             + f'</div>\n<textarea data-n="{n}" id="say{n}" placeholder="{html.escape(PROOF_FEEDBACK if proof else hint)}"></textarea>'
             f'\n<div class="ask"><label for="src{n}">{html.escape(name)}</label> <small>{"empty: I look for it myself" if proof else "optional"}</small></div>'
             f'<input class="src {kind}" id="src{n}" type="text" data-src="{n}" placeholder="{html.escape(link)}" title="{html.escape(BOX_HELP)}" '

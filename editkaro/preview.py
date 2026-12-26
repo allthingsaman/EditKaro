@@ -240,11 +240,44 @@ def add_outro(video, timeline, enc_args, work, key='outro'):
     return out
 
 
-def add_cold_open(video, timeline, enc_args, work):
+def add_stops(video, timeline, enc_args, work):
+    """EK-040: the finished video with its stops in it (a meme that fills the picture, a frozen picture, a black card): the video waits
+    while each one plays. Joined in one go, so nothing is out of step."""
+    from .common import ffmpeg, probe
+    from .timeline import stops_of
+    stops, fps = stops_of(timeline), rate(timeline['fps'])
+    if not stops:
+        return Path(video)
+    info = probe(str(video))
+    W, H = int(info['width']), int(info['height'])
+    fr, total, graph, ins, names, at = f'{fps.numerator}/{fps.denominator}', timeline['frames'], [], ['-i', video], [], 0
+    cuts = sorted({s['f'] for s in stops if 0 < s['f'] < total})
+    n_v = len(cuts) + 1
+    graph.append(f'[0:v]split={n_v}' + ''.join(f'[a{k}]' for k in range(n_v)) + f';[0:a]aresample=48000,asplit={n_v}' + ''.join(f'[b{k}]' for k in range(n_v)))
+    edges = [0, *cuts, None]
+    for k, (a, b) in enumerate(zip(edges, edges[1:])):
+        sa, sb = float(Fraction(a) / fps), None if b is None else float(Fraction(b) / fps)
+        graph.append(f'[a{k}]trim=start_frame={a}' + (f':end_frame={b}' if b else '') + f',setpts=PTS-STARTPTS,fps={fr},setsar=1,format=yuv420p[v{k}]')
+        graph.append(f'[b{k}]atrim=start={sa:.6f}' + (f':end={sb:.6f}' if b else '') + f',asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo[s{k}]')
+    for k, s in enumerate(stops, 1):
+        ins += ['-i', s['path']]
+        d = float(Fraction(int(s['len_f'])) / fps)
+        graph.append(f'[{k}:v]scale={W}:{H},fps={fr},setsar=1,trim=end_frame={int(s["len_f"])},setpts=PTS-STARTPTS,format=yuv420p[p{k}]')
+        graph.append(f'[{k}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end={d:.6f},asetpts=PTS-STARTPTS[q{k}]')
+    for k, a in enumerate(edges[:-1]):
+        names += [f'[p{j}][q{j}]' for j, s in enumerate(stops, 1) if s['f'] == a or (a == 0 and s['f'] <= 0)] + [f'[v{k}][s{k}]']
+    names += [f'[p{j}][q{j}]' for j, s in enumerate(stops, 1) if s['f'] >= total]
+    graph.append(''.join(names) + f'concat=n={len(names)}:v=1:a=1[v][a]')
+    out = work / 'with-stops.mp4'
+    ffmpeg(*ins, '-filter_complex', ';'.join(graph), '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
+    return out
+
+
+def add_cold_open(video, timeline, enc_args, work, rest=None):
     """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound; several
     hook lines: one after another, straight cuts between them), its tail
     (1.1.4: a bit of the recording played there only), a short dip to black at its end, the TV break (1.1.1), then the
-    whole video."""
+    whole video (rest: the video with its stops, EK-040; the opening itself is taken from the one without)."""
     from .common import ffmpeg, probe
     from .teaser import FILTER, black_and_white, look_of
     from .timeline import cold_open_parts, cold_open_tails
@@ -300,7 +333,7 @@ def add_cold_open(video, timeline, enc_args, work):
                f'setsar=1,fps={fr},format=yuv420p', '-af', 'aresample=48000', '-ac', '2', *enc_args, '-c:a', 'aac',
                '-b:a', '192k', '-ar', '48000', tv)
         parts.append(tv)
-    parts.append(Path(video))
+    parts.append(Path(rest or video))
     out = work / 'with-cold-open.mp4'
     ins = [x for q in parts for x in ('-i', q)]
     graph = ''.join(f'[{k}:v][{k}:a]' for k in range(len(parts))) + f'concat=n={len(parts)}:v=1:a=1[v][a]'
@@ -413,7 +446,7 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
         timeline = {**timeline, 'frames': n, 'duration': round(float(Fraction(n) / rate(timeline['fps'])), 4)}
     ovs = overlays(timeline, work)
     sound = bool(timeline['tracks'].get('A2') or timeline['tracks'].get('A3'))
-    if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open') and not captions:
+    if not ovs and not sound and not timeline.get('outro') and not timeline.get('cold_open') and not captions and not timeline.get('stops'):
         shutil.rmtree(work, ignore_errors=True)
         return None
     if not quiet:
@@ -435,12 +468,15 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
         if not quiet:
             print('   captions burned in ...', flush=True)
         src = burn_captions(src, timeline, pdir, enc_args, work)
+    whole = add_stops(src, timeline, enc_args, work)
     if timeline.get('cold_open'):
         if not quiet:
             from .timeline import cold_open_parts
             print('   the cold open in front (' + ', '.join(f"{fmt_ts(p['t0'])}-{fmt_ts(p['t1'])}"
                                                             for p in cold_open_parts(timeline['cold_open'])) + ') ...', flush=True)
-        src = add_cold_open(src, timeline, enc_args, work)
+        src = add_cold_open(src, timeline, enc_args, work, whole)
+    else:
+        src = whole
     if timeline.get('outro'):
         src = add_outro(src, timeline, enc_args, work)
     dst = pdir / 'preview.mp4'

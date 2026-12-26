@@ -38,6 +38,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit this stream, 10 minutes: (link or path)" | EK-030: the whole stream is fetched and read; you get a list of its best scenes as one story, with tick boxes; after your yes they become a video of about that length (`stream`) |
 | "without scene 4" / "take 9 too" / "make it 15 minutes" / "make the other one too" | your changes to that list; a stream often holds a second story |
 | "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
+| "no memes in this one" / "without U3" / "more jokes" / "put my memes in: <folder>" | EK-040: the fun of a gaming video (`fun`): memes, written jokes, frozen pictures and sounds where they fit |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
@@ -109,12 +110,35 @@ normal video until you say `--no-webcam`.
 - **Nothing moves by itself:** no zoom on every other piece, no "face in the middle", no blurred room, no voice cleaning (it would eat the
   game's sound; `"voice_clean": "always"` still does it).
 
+### fun: memes, jokes and sounds in a gaming video (EK-040)
+```
+python run.py fun                                the shelf: every meme, sticker and sound EditKaro has, by feeling
+python run.py fun --find "police"                the ones that fit these words
+python run.py fun --add "<link or file>" --name "duck, quack" --feeling funny --from 0:02 --to 0:04     one more
+python run.py fun --out duck-quack               off the shelf for good
+python run.py fun <project>                      what is in this video, and where
+python run.py fun <project> --out U3             that one out of the video
+```
+Eight very popular Hindi gaming videos were watched second by second to learn where such things belong ([knowledge/gaming.md](knowledge/gaming.md), "The
+fun"). The short answer: few, and on the right second. It happens, about a second passes, your face gets large, and only then comes one thing more.
+
+- **A meme** says again what you just said. When it fills the picture, or somebody talks in it, **the video waits** for a second or two while it plays,
+  as it does for the TV beep after the opening. The rest of your edit keeps its times.
+- **A frozen picture** in black and white that creeps to your face, with a boom, a written thought ("bas ek bag lena tha"), or in full silence.
+- **A cut to black** ends a scene on its best second. **A written joke** says what you think, never what you say. **Single words** pop up one by one in
+  the best exchange. Emojis, a white flash, a sound alone.
+
+What code never allows: two things within 4 seconds, the same thing twice (unless it is a running joke), a clip that talks over you, anything over your
+webcam or over what the game's characters say, or more a minute than edited videos have. The storyboard shows each one with a button to take it out; in Resolve
+each is one clip to delete or move. The shelf is private, on this computer only. Many memes are pieces of films and shows: everybody uses them, but a
+claim on YouTube is possible, so `polish/fun-credits.md` in the project says where each is from.
+
 ### stream: a whole live stream becomes a video (EK-030)
 ```
-python run.py stream "<link or file>" --to 10      the whole stream: fetched once, its words, a quick look; then what comes next
+python run.py stream "<link or file>" --to 10-15      the whole stream: fetched once, its words, a quick look; then what comes next
 python run.py stream <stream>                      the next step, until the list is there
 python run.py stream <stream> --open               the list as a page: a picture, why it is good, how long it plays, a tick box a scene
-python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length
+python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length (one number, or 10-15: between the two, the good scenes decide)
 python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
 python run.py stream <stream> --other              the second story of the same stream, as its own list
 python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
@@ -1415,6 +1439,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
 | `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
+| `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
+| `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |

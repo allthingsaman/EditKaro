@@ -336,6 +336,10 @@ doesn't keep.
   minute, 6 s apart; two laughs close together are one. Vary them: the same movement every time looks like a machine.
 - A dry line said with a straight face may go black and white, at most once in 3 minutes.
 - A large face from a small webcam is soft: at most about half the picture's height.
+- **The fun (EK-040, measured in eight very popular videos):** few things, on the right second. It happens, about a second passes, his face gets large, and
+  then at most one thing more. A meme says again what he just said (0.7 to 2.6 s, the video waits). Silence, or a grey frozen picture with what he thinks,
+  right after a fail or an embarrassing sentence is the strongest of all. One running joke (3 to 5 times, always the same) beats ten different ones.
+  A moment that is funny by itself is left alone, the setup and the waiting stay whole, nothing in a sad scene.
 - **A video from a whole stream (EK-030):** one game, one story, in the order it happened (only the opening peeks ahead); a setup stays with its
   payoff; the strongest scene is in; it ends right after the payoff, no goodbye. Loud is a hint, not a reason. Inside a scene about half
   stays: driving, looting, a second explanation go when both sides still make sense. Short gaps with nothing said and nothing happening go too.

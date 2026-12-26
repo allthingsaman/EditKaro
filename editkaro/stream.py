@@ -56,6 +56,8 @@ QUICK_S = (0.12, 0.25)        # the same for the quick listen on the card (EK-03
 FETCH_S = 1 / 20              # the download (his: 13 minutes came in 40 s; a slow line takes longer)
 JUMP_S = 90.0                 # more than this gone between two scenes: a place card may be needed ("Thodi der baad: hospital")
 BEEP_S = 1.0                  # the TV beep after the opening
+SPARE_S = 30.0                 # of a longest length this much is kept free: the memes stop the video for some seconds
+LENGTH = '10-15'               # a video from a stream when he names no length (his wish of 26 Dec 2026: never longer than 15 minutes)
 MANY = 1.25                   # "there are 14 good minutes": said when there is this much more than he asked for
 OPENING_MOST, OPENING_S = 4, (8.0, 30.0)
 LEFT_SHOWN = 6
@@ -71,8 +73,30 @@ def _project(pdir):
     return load_json(Path(pdir) / 'project.json', {}) or {}
 
 
+def span_of(to):
+    """EK-040: "10-15" (or "10 to 15"): (600.0, 900.0), the good scenes decide between the two; one length: (600.0, 600.0); None = no length."""
+    m = re.fullmatch(r'\s*([\d:.]+)\s*(?:minutes?|min)?\s*(?:-|\u2013|to)\s*([\d:.]+)\s*(?:minutes?|min)?\s*', str(to or ''))
+    a, b = (parse_minutes(m.group(1)), parse_minutes(m.group(2))) if m else (parse_minutes(to),) * 2
+    return (a, b) if a and b and a <= b else None
+
+
 def target_of(project):
-    return parse_minutes((project.get('stream_whole') or {}).get('to'))
+    """The length asked for; of two, the shorter one."""
+    s = span_of((project.get('stream_whole') or {}).get('to'))
+    return s and s[0]
+
+
+def asked(doc):
+    """The length as he asked for it: "10:00", or "10:00 to 15:00"."""
+    s = doc.get('span') or [doc.get('target')] * 2
+    return own_clock(s[0]) if s[0] == s[1] else f'{own_clock(s[0])} to {own_clock(s[1])}'
+
+
+def within(span, wanted):
+    """The length to aim at when two were given: what the chosen scenes come to, never under the first, and so that nothing `fit` adds (nor
+    the memes that stop the video) brings it over the second."""
+    lo, hi = span
+    return lo if lo == hi else round(max(lo, min(wanted, (hi - SPARE_S) / OVER)), 1)
 
 
 def link_size(url):
@@ -338,7 +362,7 @@ def _head(w, job):
          + ', '.join(f'{own_clock(a)}-{own_clock(b)}' for a, b in w.breaks) if w.breaks else '')]
     if p.get('wishes'):
         L.append('THE OWNER SAID (with his request; it comes first): ' + ' | '.join(f'"{x}"' for x in p['wishes']))
-    L.append(f"HE WANTS: a YouTube video of {own_clock(target_of(p) or 600)} minutes from this stream (project {name})")
+    L.append(f"HE WANTS: a YouTube video of {asked({'span': span_of((p.get('stream_whole') or {}).get('to')) or span_of(LENGTH), 'target': 0}).replace(':00', '')} minutes from this stream (project {name})")
     return L + preferences_block()
 
 
@@ -463,11 +487,16 @@ def scenes(w):
 
 def choose_input(w, rows):
     """stream/choose-input.txt: every scene, for the one helper that chooses."""
-    target = target_of(w.project) or 600
+    lo, hi = span_of((w.project.get('stream_whole') or {}).get('to')) or span_of(LENGTH)
+    target = within((lo, hi), hi)
+    together = f'about {own_clock(target)}' if lo == hi else f'{own_clock(lo)} to {own_clock(target)}'
     good = sum(r['secs'] for r in rows if r['strength'] >= 3)
     L = _head(w, 'CHOOSE') + [
-        f'LENGTH: {own_clock(target)}. "plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
-        f'"scenes" together: about {own_clock(target)}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.',
+        (f'LENGTH: {own_clock(target)}. ' if lo == hi else
+         f'LENGTH: {own_clock(lo)} to {own_clock(target)}, the scenes decide: a stream in which much happens gets the longer one, one with '
+         f'little the shorter. A scene that only fills minutes stays out. ') +
+        f'"plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
+        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.',
         f'ALL SCENES: {len(rows)}; those of strength 3 and more play {own_clock(good)} together.', '',
         'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it']
     for r in rows:
@@ -565,9 +594,10 @@ def front(opening):
     return round(sum(seconds_of(x['to']) - seconds_of(x['at']) for x in opening) + BEEP_S, 1) if opening else 0.0
 
 
-def fit(rows, chosen, spare, target, must=(), free=(), before=0.0):
+def fit(rows, chosen, spare, target, must=(), free=(), before=0.0, most=None):
     """The ticked scenes so that the video is as long as asked: the weakest ones that nothing needs leave, then what the helper
-    would add next comes in with what it needs. free: {n: the needs it works without}; before: seconds of the opening.
+    would add next comes in with what it needs. free: {n: the needs it works without}; before: seconds of the opening; most: a
+    length it never goes over, even when a strong scene has to leave for it (the longer one of two).
     -> (ticked numbers, seconds)"""
     by, take = {r['n']: r for r in rows}, set(chosen)
     free = dict(free)
@@ -585,7 +615,7 @@ def fit(rows, chosen, spare, target, must=(), free=(), before=0.0):
         over = length(take) - target
         # the weakest first; of equals the one whose length fits what is too much
         n = min(can, key=lambda n: (by[n]['strength'], abs(by[n]['secs'] - over)))
-        if length(take - {n}) < target * UNDER and by[n]['strength'] >= 4:
+        if length(take - {n}) < target * UNDER and by[n]['strength'] >= 4 and (most is None or length(take) <= most):
             break
         take.discard(n)
     for n in spare:
@@ -597,19 +627,22 @@ def fit(rows, chosen, spare, target, must=(), free=(), before=0.0):
     return take, round(length(take), 1)
 
 
-def make(w, rows, choice, target):
+def make(w, rows, choice, target, span=None):
     """stream.json: the list he sees."""
     by = {r['n']: r for r in rows}
     asked = {number_of(x['id']): x for x in choice['scenes']}
     spare = [number_of(x) for x in choice.get('spare') or []]
     free = {n: {number_of(k) for k in (x.get('without') or {})} for n, x in asked.items()}
+    if span and span[0] < span[1]:                          # EK-040: between two lengths the chosen scenes decide
+        target = within(span, front(choice.get('opening')) + sum(by[n]['secs'] for n in asked))
     take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free,
-                       front(choice.get('opening')))
+                       front(choice.get('opening')), span[1] if span and span[0] < span[1] else None)
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
             'why': str((asked.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
            for r in rows if r['kind'] != 'nothing']
     good = sum(r['secs'] for r in rows if r['n'] in asked or r['kind'] != 'nothing' and r['strength'] >= 4)
-    return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(rows, choice, target), 'target': target,
+    return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(rows, choice, span if span and span[0] < span[1] else target), 'target': target,
+            **({'span': list(span)} if span and span[0] < span[1] else {}),
             'title': str(choice['title']).strip(), 'story': str(choice['story']).strip(), 'length': length, 'good': round(good, 1),
             'opening': choice.get('opening') or [], 'left_out': choice.get('left_out') or [],
             'other': bool(choice.get('other')), 'rows': out}
@@ -632,17 +665,17 @@ def length_of(doc):
 def owner_lines(doc, total):
     """The list he says yes to."""
     rows, now, target = [r for r in doc['rows'] if r['take']], length_of(doc), doc['target']
-    out = [f"**{doc['title']}** (about {own_clock(now)} from your {own_clock(total)} stream; you asked for {own_clock(target)}). {doc['story']}",
+    out = [f"**{doc['title']}** (about {own_clock(now)} from your {own_clock(total)} stream; you asked for {asked(doc)}). {doc['story']}",
            'Nothing is cut until you say yes.', '', '| | What happens | Where in your stream | Why it is good | Plays |', '|---|---|---|---|---|']
     for r in rows:
         out.append(f"| {r['n']} | {r['what']} | {own_clock(r['a'])} to {own_clock(r['b'])} | {r['why'] or KINDS[r['kind']]} | {own_clock(r['secs'])} |")
     out.append('')
     if doc['opening']:
         out.append('It opens with: ' + ', then '.join(f"\"{x['say']}\" ({x['at']})" for x in doc['opening']) + '.')
-    if doc['good'] >= target * MANY:
-        out.append(f"**There are {own_clock(doc['good'])} good minutes in this stream; you asked for {own_clock(target)}.** A longer video is one word.")
+    if doc['good'] >= (doc.get('span') or [0, target])[1] * MANY:
+        out.append(f"**There are {own_clock(doc['good'])} good minutes in this stream; you asked for {asked(doc)}.** A longer video is one word.")
     elif now < target * UNDER:
-        out.append(f"**Only {own_clock(now)} is good enough;** you asked for {own_clock(target)}. Longer would mean filler.")
+        out.append(f"**Only {own_clock(now)} is good enough;** you asked for {asked(doc)}. Longer would mean filler.")
     left = sorted((r for r in doc['rows'] if not r['take'] and r['strength'] >= 3), key=lambda r: (not r['spare'], -r['strength'], r['n']))
     if left:
         out.append('Left out, the best first: ' + '; '.join(f"{r['n']}. {r['what']} ({own_clock(r['a'])}, {own_clock(r['secs'])})" for r in left[:LEFT_SHOWN]))
@@ -682,10 +715,10 @@ def write_page(pdir, doc, total):
                 f'<span class="len">{own_clock(r["secs"])}</span></article>')
     take = [r for r in doc['rows'] if r['take']]
     left = sorted((r for r in doc['rows'] if not r['take']), key=lambda r: (not r['spare'], -r['strength'], r['n']))
-    title = e(f"{doc['title']}: {own_clock(doc['target'])} from your stream")
+    title = e(f"{doc['title']}: {asked(doc)} from your stream")
     head = (f'<div class="how"><p>{e(doc["story"])}</p><p><b>Ticked scenes are in the video, in the order they happened.</b> Nothing is cut before '
             'you press the button. The dots say how strong a scene is.</p></div>')
-    info = _json_in_html({'now': front(doc.get('opening')), 'target': doc['target'], 'goal': doc['target'] * OVER})
+    info = _json_in_html({'now': front(doc.get('opening')), 'target': doc['target'], 'goal': (doc.get('span') or [0, doc['target'] * OVER])[1]})
     script = shorten.PAGE_SCRIPT.replace('Make it this short', 'Make this video')
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<meta name="ek" content=""><title>{title}</title><style>{PAGE_CSS}{shorten.PAGE_MORE}{PAGE_MORE}</style></head><body><header><h1>{title}</h1>\n'
@@ -819,7 +852,7 @@ def build(pdir, doc, name=None):
                                  'gaming', 'gamecam', 'wishes', 'brand') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
-                   stream={'from': pdir.name, 'to': doc['target'], 'title': doc['title'], 'story': doc['story'], 'middles': middles,
+                   stream={'from': pdir.name, 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
@@ -830,6 +863,8 @@ def build(pdir, doc, name=None):
 
 
 def video_name(pdir, doc):
+    if doc.get('span'):                                     # ("stream-20-dec-10-15min": the name stays when the length changes)
+        return f"{Path(pdir).name}-{'-'.join(f'{x / 60:g}' for x in doc['span'])}min" + ('-other' if doc.get('second') else '')
     m, s = divmod(int(round(doc['target'])), 60)
     return f"{Path(pdir).name}-{m}min{f'{s:02d}' if s else ''}" + ('-other' if doc.get('second') else '')
 
@@ -943,12 +978,13 @@ def after_cut(project, timeline):
     if not s.get('from') or not s.get('to'):
         return []
     now, to = float(timeline['duration']), float(s['to'])
-    line = f"-> it plays {own_clock(now)}; he asked for {own_clock(to)}"
-    if now > to * OVER:
+    least, most = s['span'] if s.get('span') else (to * UNDER, to * OVER)      # (between two lengths: never over the longer one)
+    line = f"-> it plays {own_clock(now)}; he asked for {asked({'span': s.get('span'), 'target': to})}"
+    if now > most:
         weak = sorted((x for x in s['scenes'] if not any(x['n'] in y['needs'] for y in s['scenes'])), key=lambda x: x['strength'])[:3]
         return [line + ': too long. More middles out ("extra_removals"), or a whole scene: ' + '; '.join(
             f"{x['n']}. {x['what'][:50]} (recording {x['range'][0]:.0f}-{x['range'][1]:.0f} s)" for x in weak)]
-    if now < to * UNDER:
+    if now < least:
         return [line + f": short. Take a scene more: python run.py stream {s['from']} (its list, \"left out\"), or tell him it is what is good"]
     return [line]
 
@@ -960,7 +996,8 @@ def step(pdir, quiet=False):
     pdir = Path(pdir)
     w = Whole(pdir)
     d, name = folder(pdir), pdir.name
-    target = target_of(w.project) or 600.0
+    span = span_of((w.project.get('stream_whole') or {}).get('to')) or span_of(LENGTH)
+    target = span[0]
     if not (d / 'parts.json').exists() or not list(d.glob('read-*.txt')):
         got = read_inputs(w)
         gone = sum(b - a for a, b in w.breaks)
@@ -991,7 +1028,7 @@ def step(pdir, quiet=False):
         for x in problems:
             print(f'PROBLEM {x}')
         die('mend stream/choice.json (you, or the helper that wrote it), then run this again')
-    doc = old if old.get('sig') == sig(rows, choice, target) else {**make(w, rows, choice, target), **({'second': True} if old.get('second') else {})}
+    doc = old if old.get('sig') == sig(rows, choice, span if span[0] < span[1] else target) else {**make(w, rows, choice, target, span), **({'second': True} if old.get('second') else {})}
     if doc is not old:
         save_json(path_of(pdir), doc)
     if not quiet:
@@ -1016,7 +1053,7 @@ def report(pdir, w, doc):
 def main():
     ap = argparse.ArgumentParser(prog='run.py stream', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('stream', help='a link, a file, or the name of a stream that is here already')
-    ap.add_argument('--to', metavar='MINUTES', help='how long the video should be (10 when he says nothing)')
+    ap.add_argument('--to', metavar='MINUTES', help='how long the video should be: 10, or 10-15 = between the two, the good scenes decide (10-15 when he says nothing)')
     ap.add_argument('--name', default=None, help='the name of its project')
     ap.add_argument('--lang', default=None, help='auto (default), hinglish, en or hi')
     ap.add_argument('--keep', metavar='4,7', help='these scenes stay out of the video')
@@ -1031,20 +1068,20 @@ def main():
     ap.add_argument('--other', action='store_true', help='the second story of the stream')
     ap.add_argument('--undo', action='store_true', help='back to the list')
     a = ap.parse_args()
-    if a.to and not parse_minutes(a.to):
-        die(f'{a.to!r} is not a length: 10 (minutes) or 10:30')
+    if a.to and not span_of(a.to):
+        die(f'{a.to!r} is not a length: 10 (minutes), 10:30, or 10-15 (between the two)')
     from . import quicklook
     if a.list or quicklook.is_list(a.stream):
         quicklook.report(a.stream)
         return
     here = OUTPUT / a.stream
     if not (here / 'project.json').exists() and not Path(a.stream).is_dir():
-        pdir = start(a.stream, a.to or '10', a.name, a.lang, a.words)
+        pdir = start(a.stream, a.to or LENGTH, a.name, a.lang, a.words)
     else:
         pdir = project_dir(a.stream)
         p = _project(pdir)
         if a.to or not p.get('stream_whole'):
-            p.setdefault('stream_whole', {})['to'] = a.to or (p.get('stream_whole') or {}).get('to') or '10'
+            p.setdefault('stream_whole', {})['to'] = a.to or (p.get('stream_whole') or {}).get('to') or LENGTH
             for s in p['sources']:
                 s.setdefault('stream_s', round(float(s.get('file_duration') or s['duration']), 1))
             save_json(pdir / 'project.json', p)

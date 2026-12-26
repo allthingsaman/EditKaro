@@ -53,12 +53,8 @@ def line_times(pdir, timeline):
     plays first: everything else is later by its length)."""
     from .polish import _lines
     _, rows = _lines(pdir, timeline)
-    shift = 0.0
-    co = timeline.get('cold_open')
-    if co:
-        from .timeline import front_frames
-        shift = float(Fraction(front_frames(timeline)) / rate(timeline['fps']))   # (1.1.1: and its TV break)
-    return {f"L{r[0]['n']}": r[2] + shift for r in rows}
+    from .timeline import later                         # (1.1.1: and its TV break; EK-040: and the stops before it)
+    return {f"L{r[0]['n']}": later(timeline, r[2]) for r in rows}
 
 
 def chapters(pdir, timeline, wanted, total):

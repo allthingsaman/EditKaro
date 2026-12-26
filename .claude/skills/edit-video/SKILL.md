@@ -70,7 +70,7 @@ picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `g
 webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
 in `references/deciding-takes.md`.
 
-**A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10`
+**A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10` (no length named: `--to 10-15`, the good scenes decide; EK-040)
 in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
 Pass on the line with the waiting time at once (about 1 to 2 hours for a stream of 2.5 hours, on an NVIDIA card).
 Then it says what comes next, one step at a time:

@@ -64,7 +64,8 @@ Your input has every scene of the stream. Choose what becomes the video, as an e
    For a setup its shortest scene is enough.
 4. **The strongest scenes are in.** A scene of strength 5 that you leave out needs a reason in `left_out`.
 5. **It ends on the payoff:** the last scene is the biggest moment or the answer to the question of the start. No goodbye, no loose end.
-6. **The length:** add up `plays`. Your scenes come to about what `LENGTH` says; code takes out or adds the last bit from your `spare`. If there
+6. **The length:** add up `plays`. Your scenes come to about what `LENGTH` says (two lengths: anywhere between them; choose the scenes first, and only
+   those that earn their place); code takes out or adds the last bit from your `spare`. If there
    is less good material than asked for, choose less and don't fill up with weak scenes.
 7. **The opening:** two to four short moments (2 to 8 s each, 10 to 25 s together) from the chosen scenes that make a stranger stay: the scream,
    the absurd line, the second before the disaster; never the final answer itself. Copy the words exactly as the input's lines have them, with their

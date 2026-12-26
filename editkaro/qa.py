@@ -243,9 +243,9 @@ def check(pdir):
             import opentimelineio as otio
             t = otio.adapters.read_from_file(str(otio_path))
             dur = t.duration().to_seconds()
-            from .timeline import front_frames
+            from .timeline import front_frames, stop_frames
             from .export import end_frames
-            outro_s = float(Fraction(end_frames(timeline) + front_frames(timeline)) / rate(timeline['fps']))
+            outro_s = float(Fraction(end_frames(timeline) + front_frames(timeline) + stop_frames(timeline)) / rate(timeline['fps']))
             if abs(dur - timeline['duration'] - outro_s) > frame + 1e-3:
                 fail.append(f'timeline.otio is {dur:.3f} s long, the timeline {timeline["duration"] + outro_s:.3f} s')
             else:

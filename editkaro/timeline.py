@@ -14,7 +14,7 @@ import bisect
 from fractions import Fraction
 from pathlib import Path
 
-from .common import is_filler, norm_token, part_zero, rate
+from .common import is_filler, norm_token, part_zero, rate, rate_str
 
 # ---- every threshold of the clean cut, in one place ----
 PAD_IN_SHARE = 0.6     # air kept before the next word = this share of "pad" (0.15 s for pad 0.25): a breath
@@ -546,6 +546,101 @@ def tail_frames(co):
     return sum(int(p['len_f']) for t in cold_open_tails(co) for p in t)
 
 
+def stops_of(timeline):
+    """EK-040: the places where the video stops for a moment and a short clip plays (a meme that fills the picture, a frozen picture, a
+    black card): [{'f' (the clean frame before which it plays), 'len_f', 'path', 'id', 'label'}]. timeline.json never holds their time:
+    the preview and the Resolve files put them in, as they do with the cold open, so every clean time stays valid."""
+    return sorted((s for s in timeline.get('stops') or [] if int(s.get('len_f') or 0) > 0 and Path(s['path']).exists()), key=lambda s: s['f'])
+
+
+def stop_frames(timeline, f=None):
+    """The frames the stops before the clean frame f add (all of them without f). One exactly at f plays before it."""
+    return sum(int(s['len_f']) for s in stops_of(timeline) if f is None or s['f'] <= f)
+
+
+def later(timeline, t):
+    """A clean second as the finished video plays it: after the cold open, its TV break and every stop before it."""
+    if not timeline.get('fps'):
+        return t
+    fps = rate(timeline['fps'])
+    f = int(round(Fraction(t).limit_denominator(100000) * fps))
+    return round(t + float(Fraction(front_frames(timeline) + stop_frames(timeline, f)) / fps), 6)
+
+
+def _around_stops(it, stops, fps, still=False, whole=False):
+    """One item with the stops' time put in: moved, or in two where a stop plays inside it. whole: it goes on through them (a sound that
+    started before; the logo, which stays as long as the video)."""
+    def add(f):
+        return sum(int(s['len_f']) for s in stops if s['f'] <= f)
+    a, b = it['rec_f'], it['rec_f'] + it['len_f']
+    if whole:
+        inside = sum(int(s['len_f']) for s in stops if a < s['f'] < b) if still else 0
+        new = {**it, 'rec_f': a + add(a), 'len_f': it['len_f'] + inside}
+        if inside:
+            new['src_out'] = round(float(Fraction(new['len_f']) / fps), 6)
+        return [new]
+    edges = [a, *sorted({s['f'] for s in stops if a < s['f'] < b}), b]
+    out = []
+    for k, (x, y) in enumerate(zip(edges, edges[1:])):
+        new = {**it, 'rec_f': x + add(x), 'len_f': y - x}
+        if len(edges) > 2:
+            if still:
+                new['src_in'], new['src_out'] = 0.0, round(float(Fraction(y - x) / fps), 6)
+            elif 'src_in' in it:
+                new['src_in'] = round(it['src_in'] + float(Fraction(x - a) / fps), 6)
+                new['src_out'] = round(new['src_in'] + float(Fraction(y - x) / fps), 6)
+            if 'fade_in' in it and k:
+                new['fade_in'] = True
+            if 'fade_out' in it and y != b:
+                new['fade_out'] = True
+        out.append(new)
+    return out
+
+
+def with_stops(timeline):
+    """A copy of the timeline with its stops played (without any: the timeline itself)."""
+    import copy
+    stops = stops_of(timeline)
+    if not stops:
+        return timeline
+    fps = rate(timeline['fps'])
+    out = copy.deepcopy(timeline)
+
+    def add(f):
+        return sum(int(s['len_f']) for s in stops if s['f'] <= f)
+    for name, items in out['tracks'].items():
+        new = []
+        for it in items:
+            m = out['media'].get(it.get('media'), {})
+            still = m.get('kind') == 'still' or str(m.get('path', '')).lower().endswith(IMAGE_EXT)
+            new += _around_stops(it, stops, fps, still, whole=name in ('A3', 'V4'))
+        if name in ('V1', 'A1'):
+            for s in stops:
+                at = s['f'] + add(s['f']) - int(s['len_f'])
+                new.append({'media': f"stop-{s['id']}", 'src_in': 0.0, 'src_out': round(float(Fraction(s['len_f']) / fps), 6), 'rec_f': at,
+                            'len_f': int(s['len_f']), 'stop': s['id'], 'name': 'a stop', 'label': s.get('label') or s['id']})
+        out['tracks'][name] = sorted(new, key=lambda x: x['rec_f'])
+        for it in out['tracks'][name]:
+            if 'rec_in' in it or it.get('stop'):
+                it['rec_in'] = round(float(Fraction(it['rec_f']) / fps), 6)
+    for s in stops:
+        out['media'][f"stop-{s['id']}"] = {'path': s['path'], 'kind': 'break', 'fps': rate_str(fps), 'duration': round(float(Fraction(s['len_f']) / fps), 6),
+                                           'edit_copy': None}
+    for key in ('zooms', 'voice_levels'):
+        if out.get(key):
+            out[key] = [{**z, 'f0': x + add(x), 'f1': y + add(x)} for z in out[key]
+                        for e in [[z['f0'], *sorted({s['f'] for s in stops if z['f0'] < s['f'] < z['f1']}), z['f1']]] for x, y in zip(e, e[1:])]
+    for m in out['markers']:
+        k = add(m['frame'])
+        m['frame'], m['at'] = m['frame'] + k, round(m['at'] + float(Fraction(k) / fps), 4)
+    for d in out.get('transitions') or []:
+        d['t'] = round(d['t'] + float(Fraction(add(int(round(d['t'] * float(fps))))) / fps), 4)
+    out['frames'] = timeline['frames'] + stop_frames(timeline)
+    out['duration'] = round(float(Fraction(out['frames']) / fps), 4)
+    out['stops'] = []                                   # (they are in it now)
+    return out
+
+
 def with_cold_open(timeline):
     """A copy of the timeline with the cold open (timeline['cold_open']: a stretch of the clean video, f0-f1, or several,
     "parts") played first: every track's items in it, trimmed and moved to the start, then everything as it was, later by
@@ -554,8 +649,9 @@ def with_cold_open(timeline):
     import copy
     co = timeline.get('cold_open')
     if not co:
-        return timeline
-    fps = rate(timeline['fps'])
+        return with_stops(timeline)
+    clean, timeline = timeline, with_stops(timeline)    # EK-040: the video after the opening, its stops in it; the opening is the
+    fps = rate(timeline['fps'])                         # clean one, without them
     spans, n = [], 0                                    # [(from, to, where it plays, its tail)]: one per hook line
     for p, tail in zip(cold_open_parts(co), cold_open_tails(co)):
         spans.append((int(p['f0']), int(p['f1']), n, tail))     # 1.1.4: a tail is a bit of the recording played there
@@ -577,7 +673,7 @@ def with_cold_open(timeline):
         front, rest = [], []
         for part, (f0, f1, at0, tail) in enumerate(spans):
             tl_n = sum(int(x['len_f']) for x in tail)
-            for it in items:
+            for it in clean['tracks'].get(name) or []:
                 a, b = it['rec_f'], it['rec_f'] + it['len_f']
                 x, y = max(a, f0), min(b, f1)
                 if y <= x or it.get('hook') is False:   # 2.1.0: a graphic marked "hook": false stays out of it
@@ -649,7 +745,7 @@ def with_cold_open(timeline):
             else:
                 same += int(p['len_f'])
             at += int(p['len_f'])
-        for z in timeline.get('zooms') or []:
+        for z in clean.get('zooms') or []:
             x, y = max(z['f0'], f0), min(z['f1'], f1)
             if y > x:                                   # (a zoom at the cold open's end goes on over its tail, 1.1.4)
                 zooms.append({**z, 'f0': at0 + x - f0, 'f1': at0 + y - f0 + (same if y == f1 else 0),

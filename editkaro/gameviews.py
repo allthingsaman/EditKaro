@@ -428,6 +428,8 @@ def polish_lines(pdir, timeline):
                                        + (' (the same task again)' if x['again'] else ' (the same task was not seen again)') for x in ts)
                  + '. "Attempt 2" shows when the next try starts, by itself only after "the same task again"; "attempts": '
                  '{"X1": true} he tries the same thing again, false = no, "new" = something else starts.')
+    from . import fun                                   # EK-040: memes, captions, freezes, black cuts
+    L += fun.lines(pdir, timeline)
     from .stream import jump_line
     L += jump_line(load_json(Path(pdir) / 'project.json') or {}, timeline)
     h = gaming.happened(pdir, timeline)
@@ -1118,7 +1120,8 @@ def events(pdir, timeline):
                         + (f", {m['why']}" if m['why'] else ''), [m['id']]))
     for t, title in gaming.happened(pdir, timeline)['fails']:
         out.append((t, f'{title.upper()} on the screen (it stays, with the seconds before it)', []))
-    return out
+    from . import fun
+    return out + fun.story_rows(timeline)
 
 
 def with_views(beats, timeline):
@@ -1168,4 +1171,5 @@ def critic_lines(pdir, timeline):
     if small:
         L.append('HIS REACTIONS THAT STAYED SMALL (code measured them; look at his webcam there): ' + '; '.join(
             f"{m['id']} {fmt_ts(m['t'])} {m['kind']}" + (f" ({m['why']}: right to stay small)" if m['why'] else '') for m in small))
-    return L
+    from . import fun
+    return L + fun.critic_lines(pdir, timeline)

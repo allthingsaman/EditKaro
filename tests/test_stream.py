@@ -225,6 +225,21 @@ class TheLength(unittest.TestCase):
         self.assertIn('Only 5:00 is good enough', says([2, 3, 5], [], 900))
         self.assertNotIn('good minutes', says([2, 3, 5], [], 300))
 
+    def test_between_two_lengths_the_scenes_decide(self):
+        """EK-040: "maybe some stream is short, so you make 10 minutes ... if it demands more, cover it in 15"."""
+        self.assertEqual([stream.span_of(x) for x in ('10-15', '10 to 15 min', '12', '15-10', 'long')], [(600.0, 900.0), (600.0, 900.0), (720.0, 720.0), None, None])
+        rows = self.rows()
+
+        class W:
+            project = {}
+        for ids, most in (([1, 2, 3, 4, 5, 6], 420), ([2, 3, 5], 420)):
+            doc = stream.make(W, rows, choice(ids), 240, (240.0, 420.0))
+            self.assertLessEqual(stream.length_of(doc), most)              # (never over the longer one)
+            self.assertGreaterEqual(stream.length_of(doc), 240 * stream.UNDER)
+        self.assertIn('you asked for 4:00 to 7:00', ' '.join(stream.owner_lines(doc, 6000)))
+        doc['target'] = 330.0
+        self.assertEqual(stream.video_name(Path('ramayan-live'), doc), 'ramayan-live-4-7min')
+
 
 class TheVideo(unittest.TestCase):
     """From the stream's project to the video's own."""
