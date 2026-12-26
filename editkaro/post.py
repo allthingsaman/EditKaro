@@ -117,6 +117,9 @@ def texts(pdir, timeline, total):
     if credit:
         parts.append(credit)
     desc = '\n\n'.join(p for p in parts if p)
+    if len(desc) > DESC_MAX and credit:                 # EK-032: a documentary's many pictures: their titles go first
+        from .oldsources import short_credits
+        desc = '\n\n'.join(p for p in [*parts[:-1], short_credits(credit)] if p)
     if len(desc) > DESC_MAX:
         problems.append(f'the YouTube description is {len(desc)} characters with the chapters and credits '
                         f'(YouTube allows {DESC_MAX})')

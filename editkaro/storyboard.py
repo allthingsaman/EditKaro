@@ -418,6 +418,9 @@ def events(pdir, timeline):
                  'one more photo in the pile, until it covers the screen' if (it.get('box') or {}).get('pile') else
                  'one more photo in the wall, until it covers the screen' if (it.get('box') or {}).get('cover') else
                  'small, one more photo in the ring around your face' if it.get('layout') == 'ring' else 'full screen')
+        if it.get('old'):                               # EK-032: when the picture was made, and where it is kept
+            from .oldsources import seen_words
+            where += '; ' + seen_words(it['old'], it['old'].get('note'))
         out.append((sec(it['rec_f']), f"B-roll {it.get('label') or it.get('plan')} ({where}, {sec(it['len_f']):.1f} s)",
                     [it.get('plan')]))
     for z in timeline.get('zooms') or []:
@@ -955,7 +958,7 @@ def write_page(pdir, timeline, bs, d, first=False):
     title = html.escape(f'{video_name(pdir)}: {TITLE[first]}')
     stills = page_paths(pdir, first)[3]
     plan = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
-    from . import proof, voiceonly
+    from . import oldsources, proof, voiceonly
     ring_ids = {v.get('plan') for v in timeline['tracks'].get('V2') or [] if v.get('ring')} | \
         {i for i, it in plan.items() if it.get('layout') == 'ring'}
     aspect = f"{int(timeline['width'])} / {int(timeline['height'])}"
@@ -984,7 +987,7 @@ def write_page(pdir, timeline, bs, d, first=False):
                     '(your face, the zooms, the words on screen, effects and moving graphics as they will be). '
                     '<span class="chip" style="background:#4c1d95">Purple cards</span> are pictures I will look for: '
                     'the card says what. <span class="chip" style="background:#1e40af">Blue</span> = a GIF on a joke.</p>'
-                    + proof.page_note(bs) + voiceonly.page_note(timeline) +
+                    + proof.page_note(bs) + voiceonly.page_note(timeline) + oldsources.page_note(pdir) +
                     '<p><b>Your words:</b> under each picture, every line you say until the next beat (L12 = line 12 of '
                     'your transcript). A word written wrong? Tell me in that beat\'s box: the captions get it right too.</p>'
                     '<p><b>How to answer:</b> write only where you want a change, and anything about the whole video at '

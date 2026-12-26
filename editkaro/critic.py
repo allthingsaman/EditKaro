@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from . import gameviews, twoviews, voiceonly
+from . import gameviews, oldsources, twoviews, voiceonly
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -98,6 +98,7 @@ KINDS = {
     'clip_too_short': ('should', 'a clip much shorter than its explanation, or a described scene with no picture'),
     'watermark': ('should', 'a watermark, subtitles or a caption over the subject'),
     'title_without_clip': ('should', 'a film\'s title on screen without its clip'),
+    'film_not_named': ('should', 'a documentary: a film scene without its film\'s name on screen (it may be taken for real)'),    # EK-032
     'retake_left': ('should', 'the same line said twice in a row (a retake left in)'),           # 2.0.0
     'slow_start': ('should', 'the opening takes long to get to the point'),                       # 2.0.0
     # EK-028: only in a gaming video (his webcam over the game)
@@ -138,7 +139,8 @@ AREAS = {
                                              'effect_idea', 'made_up_reaction', 'missed_reaction', 'private_seen', 'wrong_view',
                                              'covers_work')),
     'story': ('the story and the opening', ('hook_spoils', 'slow_start', 'other')),
-    'rules': ('his rules', ('face_on_punchline', 'face_gone', 'clip_too_short', 'title_without_clip')),
+    'rules': ('his rules', ('face_on_punchline', 'face_gone', 'clip_too_short', 'title_without_clip',
+                             'film_not_named')),
 }
 AREA_OF = {k: a for a, (_, ks) in AREAS.items() for k in ks}
 COST = {'must': 3.0, 'should': 1.0, 'could': 0.0}   # points off its area (translation scoring's 1 / 5 / 10-25 idea,
@@ -567,7 +569,7 @@ def measure(pdir, timeline, tiles, quiet=False):
         add('face_gone', 0.0, total, f'his face is on screen {share:.0%} of the video (at least about '
             f'{broll.FACE_MIN:.0%})', 'fewer or shorter full-screen clips; small pictures beside him on jokes', [])
     # purple cards and empty GIF slots
-    for t0, t1, kind, what, fix, ids in voiceonly.critic_facts(timeline):       # EK-032
+    for t0, t1, kind, what, fix, ids in voiceonly.critic_facts(timeline) + oldsources.critic_facts(pdir, timeline):       # EK-032
         add(kind, t0, t1, what, fix, ids)
     for mk in timeline['markers'] if not voiceonly.on(timeline) else []:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue'):

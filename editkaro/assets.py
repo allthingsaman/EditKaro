@@ -1185,16 +1185,13 @@ WIKI_BUSY_WAITS = (3, 8, 15)    # 2.1.0: Commons' search answers "too busy, try 
                                 # taken as "no pictures" (the fresh test: well-known actresses with no photo found)
 
 
-def wikimedia(query, n=8):
-    """Pictures from Wikimedia Commons: [{id, file, title, author, licence, url}] (downloaded, 1280 px wide).
-    (The search is ClipKaro's broll.commons, same owner, MIT.)"""
-    folder = library() / 'wikimedia'
-    folder.mkdir(parents=True, exist_ok=True)
+def wiki_pages(query, n=8, props='url|extmetadata|mime'):
+    """Wikimedia Commons' search: its pages (pictures), best first; [] when it doesn't answer."""
     for wait in WIKI_BUSY_WAITS + (None,):
         try:
             j = json.loads(_get('https://commons.wikimedia.org/w/api.php', {
                 'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': f'{query} filetype:bitmap',
-                'gsrnamespace': 6, 'gsrlimit': n, 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|mime',
+                'gsrnamespace': 6, 'gsrlimit': n, 'prop': 'imageinfo', 'iiprop': props,
                 'iiurlwidth': 1280}))
         except Exception:
             return []
@@ -1203,9 +1200,18 @@ def wikimedia(query, n=8):
         if wait is None:                            # still busy: nothing this time (a later search asks again)
             return []
         time.sleep(wait)
+    return sorted((j.get('query') or {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
+
+
+def wikimedia(query, n=8):
+    """Pictures from Wikimedia Commons: [{id, file, title, author, licence, url}] (downloaded, 1280 px wide).
+    (The search is ClipKaro's broll.commons, same owner, MIT.) EK-032: a documentary's old pictures, with their year and their
+    big copies: oldsources.commons()."""
+    folder = library() / 'wikimedia'
+    folder.mkdir(parents=True, exist_ok=True)
     import html
     out = []
-    for p in sorted((j.get('query') or {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
+    for p in wiki_pages(query, n):
         ii = (p.get('imageinfo') or [{}])[0]
         if ii.get('mime') not in ('image/jpeg', 'image/png'):
             continue
