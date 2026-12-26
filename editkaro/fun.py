@@ -309,7 +309,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') for x in items) else {}
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
     speech = speech_spans(words, timeline, join=0.12)
-    total, seen = float(timeline['duration']), set()
+    total, seen, look = float(timeline['duration']), set(), look_of(pdir)
     for k, it in enumerate(items, 1):
         name = str(it.get('id') or f'U{k}')
         if name in seen:
@@ -352,7 +352,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             problems.append(f'{name}: "after" must be {AFTER[0]:g} to {AFTER[1]:g} seconds')
             continue
         t = max(0.0, t + float(after))
-        s = float(it.get('s') or LENGTH.get(kind, 1.0))
+        s = float(it.get('s') or look.get(f'{kind}_s', LENGTH.get(kind, 1.0)))
         if row and row.get('s') and kind in ('meme', 'sound') and row['kind'] != 'sticker':     # (a freeze goes on after its boom)
             s = min(s if it.get('s') else LONGEST['meme'], float(row['s']))
         s = min(s, LONGEST.get(kind, 8.0))
@@ -391,6 +391,17 @@ def clean_word(x):
     return re.sub(r'^[^\w]+|[^\w?!]+$', '', str(x)).upper()
 
 
+def look_of(pdir):
+    """EK-037: the lines of his gaming card in use for this video ({} = LENGTH and PER_MIN as they are written here)."""
+    from . import stylekinds
+    return stylekinds.in_use('gaming', pdir)
+
+
+def per_minute(look):
+    """At most so many of each kind a minute. (All of them together stay under ALL_PER_MIN: a card changes the mix, it never makes it loud.)"""
+    return {k: look.get(f'fun_{k}', v) for k, v in PER_MIN.items()}
+
+
 def check(pdir, plan, timeline, anchor, words=None):
     """`polish --check`'s part: (problems, notes); how the rules of gaming.md, "The fun", are kept."""
     if not plan.get('fun'):
@@ -415,7 +426,7 @@ def check(pdir, plan, timeline, anchor, words=None):
             problems.append(f"{js[1]['id']}: the same thing as {js[0]['id']}: once a video, or it is a running joke (\"running\": true on each, at most {RUNNING})")
         elif len(js) > RUNNING:
             problems.append(f"{js[-1]['id']}: a running joke at most {RUNNING} times")
-    for kind, most in PER_MIN.items():
+    for kind, most in per_minute(look_of(pdir)).items():
         n = sum(j['kind'] == kind for j in jobs)
         if n > max(1, round(most * minutes)):
             problems.append(f'{n} of "{kind}" in {minutes:.0f} minutes: at most {max(1, round(most * minutes))} (more than edited gaming videos have: it gets loud, not funny)')
@@ -467,7 +478,7 @@ def avoid_at(timeline, t, s, story):
         box = (cam['x'] / W, cam['y'] / H, (cam['x'] + cam['w']) / W, (cam['y'] + cam['h']) / H)
         for v in gameviews.face_views(timeline):
             if v['rec_f'] < (t + s) * f and (v['rec_f'] + v['len_f']) > t * f and v.get('move'):
-                box = fm.cam_at(cam, W, H, fm.scale_of(cam, W, H, gameviews.share_of(), v['move']))
+                box = fm.cam_at(cam, W, H, v.get('large') or fm.scale_of(cam, W, H, gameviews.share_of(), v['move']))
         out.append((box, 3.0))
     if any(t - 3 <= x <= t + s for x, _ in story):
         out.append((STORY_BAND, 2.0))
@@ -721,7 +732,7 @@ def lines(pdir, timeline):
     if not want:
         return ['THE FUN: off for this video (no memes, no stickers).']
     m = max(1.0, float(timeline['duration']) / 60)
-    n = {k: max(1, round(v * m)) for k, v in PER_MIN.items()}
+    n = {k: max(1, round(v * m)) for k, v in per_minute(look_of(pdir)).items()}
     rows = [r for r in shelf() if r.get('checked', True) and not (want == 'light' and r['kind'] in ('clip', 'full'))]
     L = [f'THE FUN (polish.json, "fun"; docs/knowledge/gaming.md, "The fun"). First ask: is the moment funny by itself? Then leave it alone. A thing is '
          f'there because of what was just SAID or HAPPENED, after his own reaction, never before it: the result, about a second, his face large, then at '

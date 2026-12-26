@@ -65,6 +65,8 @@ DEFAULT_SETTINGS = {
     'stack_words': True,         # 2.1.0: words behind his head, 3 words or more: one word a line, stacked (false: one line)
     'names_check': 'start',      # 2.1.0: the names-and-numbers list comes right after `takes` (start) | at the end with the caption check (end)
     'style': 'movie-review',     # the style card later phases follow (styles/<name>/style.json)
+    'style_by_kind': True,       # EK-037: a gaming video follows the card of the gaming videos you chose (`style gaming`), only the
+                                 # lines you said yes to; false = EditKaro's own numbers, whatever that card says
     'separate_voice': False,     # style card: split the voice off to measure sound effects and music (Demucs);
                                  # needs about 9 GB of free memory, so off by default on a 14 GB laptop
     'asset_cache_gb': 30,        # Phase 3: the asset library's size limit
@@ -364,6 +366,31 @@ def film_of(*docs):
 def card_fits(niche, genre):
     """Does the style card for `niche` speak for this kind of video? (No kind set: yes, as before.)"""
     return genre is None or genre in CARD_GENRES.get(niche, (niche,))
+
+
+def card_for(genre, cfg=None, pdir=None):
+    """The style card for this kind of video (its folder in styles/): settings "style" where that card speaks for it, as always. EK-037: a
+    kind with a card of its own (gaming) gets that one, once you said yes to a line of it (pdir: and this video follows it)."""
+    cfg = settings() if cfg is None else cfg
+    niche = cfg.get('style') or 'movie-review'
+    if card_fits(niche, genre):
+        return niche
+    from . import stylekinds
+    return genre if stylekinds.in_use(genre, pdir, cfg) else niche
+
+
+def set_by_you(key):
+    """Did you write this setting yourself (settings.json, settings.local.json), or is it EditKaro's default? (EK-037: what you wrote
+    is stronger than a style card.)"""
+    local = local_settings_file()
+    more = os.environ.get('EDITKARO_SETTINGS')
+    for path in (ROOT / 'settings.json', local, Path(more) if more else None):
+        try:
+            if path is not None and path.exists() and key in (load_json(path, {}) or {}):
+                return True
+        except (ValueError, OSError):
+            continue
+    return False
 
 
 def kind_line(pdir):

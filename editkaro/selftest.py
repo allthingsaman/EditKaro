@@ -27,6 +27,7 @@ def switch_off():
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
     os.environ.setdefault('EDITKARO_FRESH', 'off')              # EK-024: no search for newer footage (it goes online)
     os.environ.setdefault('EDITKARO_GAMECAM', 'off')            # EK-028: ingest never asks the picture model "is it a game?"
+    os.environ.setdefault('EDITKARO_STYLE_KINDS', 'off')        # EK-037: ... nor your gaming card (a yes of yours changed a test's numbers)
 
 
 def main():
@@ -111,6 +112,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_quicklook.py', top_level_dir=str(ROOT)))   # EK-034
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_quickwords.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_fun.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_style_kinds.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_face_moves.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_blur.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_outline.py', top_level_dir=str(ROOT)))

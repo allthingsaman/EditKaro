@@ -32,6 +32,7 @@ CREEP_S, CREEP_LEAST = 2.5, 1.5    # it takes this long; less room than CREEP_LE
 MORE = 0.03                       # while it stays, it goes on this much closer
 TIMES = (1.5, 2.2)                # his face gets this much bigger
 STRONGER = 1.15                   # a jump (a scream, a crash) goes this much further than the others
+CAM_MOST = 0.9                    # EK-037: his gaming card asks for more: his webcam at most this share of the height (his face about 45 %)
 PER_MIN, APART_S = 3, 6.0         # at most this many in any minute, at least this far apart
 TOGETHER_S, TOGETHER_MOST = 4.0, 6.0   # two reactions this near with a lively face between them are one, up to this long
 LIVELY = 0.5
@@ -49,10 +50,16 @@ def on(cfg):
 
 # ---------------------------------------------------------------- how far, how fast
 
-def scale_of(cam, W, H, share, move='jump'):
+# EK-037: `look` in the functions below = the lines of his gaming card in use for this video (stylekinds.in_use), {} or None without one:
+# then every number is the one written above.
+
+def scale_of(cam, W, H, share, move='jump', look=None):
     """How much closer the picture comes: his webcam gets about `share` of the picture's height, his face TIMES as big. (Without a
     movement: the furthest any of them goes.)"""
-    s = float(share) * min(H, W) / cam['h'] * (STRONGER if move == 'jump' else 1.0)
+    more = (look or {}).get('jump_more', STRONGER) if move == 'jump' else 1.0
+    if (look or {}).get('face_times'):
+        return round(max(1.1, min(look['face_times'] * more, CAM_MOST * H / cam['h'])), 3)
+    s = float(share) * min(H, W) / cam['h'] * more
     return round(min(TIMES[1], max(TIMES[0], s)), 3)
 
 
@@ -79,11 +86,11 @@ def _ease(x):
     return np.where(x < 0.5, 4 * x ** 3, 1 - (2 - 2 * x) ** 3 / 2)
 
 
-def scales(move, n, fps, s, arrive=None, cut_after=False):
+def scales(move, n, fps, s, arrive=None, cut_after=False, look=None):
     """The scale of each of n frames. arrive: the frame a creep is there; cut_after: the recording is cut right after it, so it
     stays to the end and the cut itself brings the normal picture back."""
-    fps, k = float(fps), np.arange(n, dtype=float)
-    out = 1.0 if move == 'jump' or cut_after else _ease((n - k) / (OUT_S * fps + 1))
+    fps, k, look = float(fps), np.arange(n, dtype=float), look or {}
+    out = 1.0 if move == 'jump' or cut_after else _ease((n - k) / (look.get('out_s', OUT_S) * fps + 1))
     if move == 'jump':
         come, there = np.ones(n), 0
     elif move == 'creep':
@@ -91,7 +98,7 @@ def scales(move, n, fps, s, arrive=None, cut_after=False):
         x = np.clip((k + 1) / (there + 1), 0, 1)
         come = x * x * (3 - 2 * x)
     else:
-        there = max(1, round(IN_S * fps))
+        there = max(1, round(look.get('glide_s', IN_S) * fps))
         come = _ease((k + 1) / (there + 1))
     e = np.minimum(come, out) if move != 'creep' else come * out
     on_ = 1 + MORE * np.clip((k - there) / max(1.0, n - there), 0, 1)
@@ -107,8 +114,10 @@ def sudden(samples, r, step):
     return any(b[1] - a[1] >= RISE and b[0] - a[0] <= RISE_S + step for k, a in enumerate(near) for b in near[k + 1:])
 
 
-def offer(r, samples, step, fails=()):
+def offer(r, samples, step, fails=(), look=None):
     """The movement for a reaction: what code would do."""
+    if (look or {}).get(f"move_{r['kind']}"):           # EK-037: as in the videos he chose
+        return look[f"move_{r['kind']}"]
     before = [a for a, *_ in fails if r['peak'] - 0.5 <= a <= r['peak'] + 6.0]
     if before and r['kind'] in ('shock', 'fail'):       # his face knew it before the screen said so
         return 'creep'

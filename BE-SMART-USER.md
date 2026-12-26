@@ -37,6 +37,7 @@ A clean recording needs less fixing, less deciding, less usage.
 | Only pictures of what you name | "add B-roll" (after the clean cut) | Trailers, scenes, pictures of what you talk about; purple cards where nothing was found. | high |
 | Only zooms, text, sounds | "polish it" | No B-roll search: much lighter than the full edit. | low-medium |
 | Your own style, learned once | "make the style card" | Measures how the channels you like edit; every later video follows it. | once per set of channels, not per video |
+| Your gaming style, learned once | "learn how these gaming videos are edited: (2 or more links)" | A table: what EditKaro does, what they do. You say yes line by line; every gaming video you begin after that follows it. | once: one short helper per video |
 | To review in the browser | "let me review it" | Every decision on one page: approve, swap, remove; your corrections become rules. | low, and the rules save usage later |
 
 **Rough usage per hour of footage** (content only; your plan counts a few times more, as ClipKaro measured):
@@ -199,6 +200,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "edit this stream: (link), from 1:02:00 to 1:07:00" · "treat it as a normal video" | A piece of a stream or a long recording; a gaming video corrected |
 | "edit this stream, 10 minutes: (link or file)" · "without scene 4" · "take 9 too" · "make the other one too" | A whole stream becomes a video; your changes to its list |
 | "edit the whole video: (a voice recording)" · "no maps" | A documentary from your voice: old pictures from museums, maps, dates; or without the maps (EK-032) |
+| "learn how these gaming videos are edited: (links)" · "yes to 1, 3 and 4" · "without the card in this video" | Your gaming card: made, said yes to, left out once |
 | "my face large at 3:24" · "my face stays small at 0:41" · "not so sudden" · "no attempt counter" | A gaming video: a large face added or taken out, a softer movement, the "Attempt 2" text off |
 | "these two belong together: (camera), (screen)" · "a podcast: (Ram's camera), (Sita's camera)" | Two recordings at once: a tutorial or a podcast, lined up and cut together (EK-029) |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "both there" · "keep me in the top left corner" | Which of the two is seen, or where you sit on your screen |

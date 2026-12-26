@@ -52,6 +52,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "make the Resolve copies" / "kept parts only" | the edit copies for DaVinci Resolve on Linux (Claude shows the size first) |
 | "add to my preferences: never cut my intro" | a new line in `CLAUDE.local.md` (yours, private, never on GitHub), followed every time |
 | "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
+| "learn how these gaming videos are edited: <links>" | EK-037: 2 or more gaming videos you like are measured; you get a table (EditKaro now, these videos, what would change) and say yes line by line. Nothing changes before it |
+| "without the card in this video" / "use my gaming card here too" | EK-037: one gaming video with or without the numbers you said yes to |
 | "add <channel> to the style card" | Claude shows you the channel first; after your yes its latest videos are measured and the card is made again |
 | "let me review it" / "open the studio" | Phase 5: the review page in your browser: play, approve, swap or remove every decision; Apply, Undo |
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
@@ -784,6 +786,21 @@ little free it is skipped and the card says the effects weren't measured (`--red
 the labels and small contact sheets, in `styles/<niche>/work/` (never committed); the card itself
 (`style.json`, `style.md`, `sources.json`) is committed. The first run downloads the picture models (about 450 MB
 in all) into `~/.cache/editkaro/models`.
+
+**A gaming video has a card of its own (EK-037):** `python run.py style gaming`. Give it single videos by their links (or files on this computer):
+```
+python run.py style gaming --add "<link or file>"        # once for each gaming video you like (2 or more)
+python run.py style gaming                               # measure (every picture is looked at: on the processor about twice as long as the video)
+python run.py style gaming --card                        # the table: EditKaro now | these videos | what would change
+python run.py style gaming --confirm 1,3,4               # your yes to these lines ("all"; without lines: the table again)
+python run.py style gaming --override face_times=1.7 --why "softer"     # another number, then --confirm 4
+python run.py style gaming --override face_times --off   # this line as before (--off alone: all)
+python run.py style gaming --compare <project> --from 3:00 --to 5:00    # a stretch twice, side by side (at most 4 minutes)
+```
+It measures how often, how large, how long and how fast the player's face gets large, the game coming closer, memes, joke captions, stopped pictures
+and black cuts. A line with too few examples says "too few to tell" and stays as it is. Only videos you begin after your yes follow it; the
+storyboard says so in one line. What you say for a video, your rules, your preferences and your own settings are always stronger. All of it:
+[phase-2-style-card.md](phase-2-style-card.md), section 11.
 
 ### broll: B-roll (Phase 3)
 ```
@@ -1525,6 +1542,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `encoder` | `"auto"` | clean.mp4: `auto` (NVIDIA if it works), `nvenc`, `x264` |
 | `verbatim` | (not set = off) | `true`: the speech model is asked to keep fillers and repeats |
 | `style` | `"movie-review"` | the style card later phases follow (`styles/<name>/style.json`) |
+| `style_by_kind` | `true` | EK-037: a gaming video follows the lines of your gaming card you said yes to (`style gaming`); `false`: EditKaro's own numbers, whatever that card says. One video: "without the card" (project.json `"style_by_kind": false`) |
 | `separate_voice` | `false` | style card: split the voice off to measure sound effects and music (Demucs). Needs about 9 GB of free memory, so it is off on your 14 GB laptop; without it the card says effects weren't measured |
 | `meme_folder` | (not set) | Phase 3: your meme and GIF folder, one folder per emotion (`facepalm/`, `shocked/` ...) |
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |

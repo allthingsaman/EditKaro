@@ -67,6 +67,9 @@ EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as 
 "rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
 `"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
 piece). `common.own_where` says times in the whole stream.
+EK-037: `"style_by_kind"`: false = this video without his gaming card, true = with it, also when the video was begun before his yes; `{"face_times": 1.6}` =
+these numbers for this one video. `styles/gaming/style.json`: `"lines"` (each: the measured number, `"set"` = the one he said yes to, `"use"`, `"yes"` = when),
+`"measured"` (how many videos and minutes; no names and no links: those are in `sources.json`, on this computer only).
 
 EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
 "sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
@@ -211,6 +214,9 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `fundraw.py` | (EK-040) draws it: clips cut out of their green, stickers, emojis, words with a black edge, flashes; PNG runs and ProRes 4444 | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
 | `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
+| `gamestyle.py` | (EK-037) measures one edited gaming video: the player, every large face (how it came, how large, how long, what was before it), the game closer, black, grey, stopped; the helper's packet | new |
+| `stylekinds.py` | (EK-037) the card of another kind than a review (`KINDS`: gaming): the lines, honest numbers, his yes line by line, `in_use` = what the edit asks | new |
+| `stylecompare.py` | (EK-037) `style gaming --compare`: a stretch of a project twice, side by side | new |
 | `quicklook.py` | (EK-034) look before you listen: parts without sound, break screens (still pictures, their words read), from a file or from YouTube's sound and preview pictures; a channel's list; the words of another copy fitted -> `stream/quick.json`, project.json `"nothing"` | new |
 | `quickwords.py` | (EK-034) the two listens to a stream: all of it quickly (`transcript/heard.json`: `"quick": true`, what was unclear), then `careful` for the chosen stretches; `refuse`: never into an edit | new |
 | `wordsbench.py`, `funwatch.py` | builder's tools: which way of writing down words is how fast and what it loses; what makes an edited video fun | the idea of the first: `asrbench.py` |

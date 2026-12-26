@@ -145,6 +145,66 @@ class WhichOne(unittest.TestCase):
         self.assertEqual((yes['id'], yes['move']), ('M02', 'glide'))
 
 
+class HisGamingCard(unittest.TestCase):
+    """EK-037: numbers from gaming videos he likes, each only after his yes (stylekinds.in_use says which)."""
+    CARD = {'face_per_min': 1.0, 'face_apart_s': 10.0, 'face_s': [1.6, 4.0], 'face_times': 1.6, 'jump_more': 1.3, 'glide_s': 0.2, 'out_s': 0.5, 'creep_s': 3.5, 'move_laugh': 'jump'}
+
+    def moments(self, card, *a, **k):
+        with mock.patch.object(gv, 'look_of', lambda _: card):
+            return moments(*a, **k)
+
+    def test_without_a_card_every_number_is_editkaros_own(self):
+        for none in (None, {}):
+            for how in fm.MOVES:
+                self.assertEqual(fm.scale_of(CAM, 1280, 720, 0.5, how, none), fm.scale_of(CAM, 1280, 720, 0.5, how))
+                np.testing.assert_array_equal(fm.scales(how, 90, FPS, 1.7, arrive=60, look=none), fm.scales(how, 90, FPS, 1.7, arrive=60))
+        self.assertEqual(fm.scale_of(CAM, 1280, 720, 0.5, 'glide'), round(0.5 * 720 / CAM['h'], 3))
+        rs = [react(10.0 + 9 * k, 11.0 + 9 * k, score=0.9 + k / 100) for k in range(9)] + [react(100.0, 108.0)]
+        got = self.moments({}, rs)
+        self.assertEqual([m['why'] for m in got].count('already 3 within a minute'), 4)
+        self.assertAlmostEqual(got[-1]['b'] - got[-1]['a'], gv.LONGEST, delta=0.01)
+        self.assertEqual(gv.zoom_span({}), (*gv.ZOOM, gv.ZOOM_DEFAULT))
+        self.assertIsNone(gv.zooms_most(timeline(), {}))
+
+    def test_how_large_and_how_fast(self):
+        self.assertEqual(fm.scale_of(CAM, 1280, 720, 0.5, 'glide', self.CARD), 1.6)
+        self.assertEqual(fm.scale_of(CAM, 1280, 720, 0.5, 'jump', self.CARD), round(1.6 * 1.3, 3))
+        tall = {**CAM, 'h': 500}
+        self.assertEqual(fm.scale_of(tall, 1280, 720, 0.5, 'glide', self.CARD), round(fm.CAM_MOST * 720 / 500, 3))     # (never more of him than fits)
+        s = fm.scales('glide', 180, FPS, 1.6, look=self.CARD)
+        self.assertAlmostEqual(s[round(0.2 * 60)], 1.6, delta=0.01)
+        self.assertGreater(s[180 - round(0.25 * 60)], 1.2)
+        self.assertLess(s[180 - round(0.25 * 60)], fm.scales('glide', 180, FPS, 1.6)[180 - round(0.25 * 60)])          # (it starts back earlier)
+        tl = timeline(pieces=[(0.0, 10.0), (20.0, 40.0)])
+        self.assertEqual(gv.until(tl, 215, 25), (25, False))
+        self.assertEqual(gv.until(tl, 215, 25, self.CARD), (35, True))                    # (a slower way back would run over the cut)
+
+    def test_how_long_and_which_movement(self):
+        short, long_, scream = self.moments(self.CARD, [react(10.0, 10.5), react(40.0, 52.0), react(80.0, 81.0, 'shock')], samples=[look(t / 8) for t in range(800)])
+        self.assertAlmostEqual(short['b'] - short['a'], 1.6, delta=0.02)
+        self.assertAlmostEqual(long_['b'] - long_['a'], 4.0, delta=0.02)
+        self.assertEqual((short['offer'], scream['offer']), ('jump', 'jump'))
+        self.assertAlmostEqual(scream['t'] - scream['creep'][0], 3.5, delta=0.02)
+        self.assertEqual(self.moments({**self.CARD, 'move_shock': 'glide'}, [react(80.0, 81.0, 'shock')])[0]['offer'], 'glide')
+
+    def test_how_often_in_the_whole_video(self):
+        rs = [react(10.0 + 25 * k, 11.0 + 25 * k, score=0.9 + k / 100) for k in range(9)]
+        got = self.moments(self.CARD, rs, timeline(240.0))                                # (four minutes, one a minute: the four strongest)
+        self.assertEqual([m['id'] for m in got if not m['why']], ['F06', 'F07', 'F08', 'F09'])
+        self.assertIn('your gaming card: 1 a minute', got[0]['why'])
+        near = self.moments({**self.CARD, 'face_per_min': 6.0}, [react(10.0 + 9 * k, 11.0 + 9 * k) for k in range(4)], timeline(240.0))
+        self.assertEqual([m['why'] for m in near].count('another one is too close'), 2)   # (10 s apart on this card)
+
+    def test_his_own_rules_are_stronger(self):          # (EK-035)
+        smile = [look(80.0 + k / 8, happy=0.9) for k in range(8)]
+        rules = {'stay_s': (2.5, 'R12'), 'move': {'laugh': ('glide', 'R13')}, 'faces_more': {'smile': 'R14'}}
+        with mock.patch('editkaro.rulefacts.view_rules', return_value=rules):
+            laugh, mine = self.moments({**self.CARD, 'face_per_min': 0.5}, [react(10.0, 11.0)], samples=smile)
+        self.assertAlmostEqual(laugh['b'] - laugh['a'], 2.5, delta=0.02)
+        self.assertEqual((laugh['offer'], laugh['move_rule']), ('glide', 'R13'))
+        self.assertEqual((mine['wanted'], mine['why']), ('R14', ''))                      # (one a video says the card, his rule wants smiles too)
+
+
 class HisRules(unittest.TestCase):
     """EK-035: what his own rules say about his large face, inside the limits; his click on one place is stronger."""
     SMILES = [look(50.0 + k / 8, happy=0.85) for k in range(8)] + [look(53.0 + k / 8, happy=0.9) for k in range(8)] + [look(80.0 + k / 8, happy=0.9) for k in range(8)]

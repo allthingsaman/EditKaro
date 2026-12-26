@@ -141,7 +141,8 @@ playbook's amounts decide how many punch-ins, pop-ups, sounds and how much music
 
 ## 2b. A gaming video (EK-028)
 The input has a `GAMING VIDEO` line. The game with his small webcam is the normal picture, and calm moments get **nothing**. Read the
-playbook's gaming section, then answer these in polish.json (nothing else is needed):
+playbook's gaming section, then answer these in polish.json (nothing else is needed). "This video is made with his gaming card" (EK-037): he said yes to
+these numbers, code keeps them; "without the card in this video" = project.json `"style_by_kind": false`, then `polish --build` again.
 ```json
 {"version": 1, "sections": [], "text": [], "sfx": [], "transitions": [],
  "faces": {"F01": "glide", "F02": "no", "F03": "jump", "H1": {"anchor": {"line": "L33", "say": "maza aa gaya"}, "move": "glide", "s": 2}},

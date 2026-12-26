@@ -108,6 +108,8 @@ stays the same path, with these differences:
   researchers, no search, and no purple cards.
 - **Polish** (its skill, "2b. A gaming video"): the picture glides, jumps or creeps to his webcam for 1 to 3 seconds on real reactions only, the game closer on what he
   points at, "Attempt 3" when he tries again, few and quiet sounds. Look at `game/faces.jpg` yourself before you answer.
+- **His gaming card (EK-037):** where he said yes to lines of it (`style gaming`), the plan says so in one line and polish follows it; your preferences for
+  him (CLAUDE.local.md) and what he says for this video are stronger. "Without the card": project.json `"style_by_kind": false`.
 - **The critic** gets four more kinds (a made-up reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch).
   When it calls a large face made up: that face goes back to `"no"`, without a second opinion.
 - **The fun (EK-040),** polish.json `"fun"` (the polish skill, "2b", its part about the fun): memes, written jokes, words, freezes in grey, black cuts and sounds, from the shelf (`python run.py fun`); after the build

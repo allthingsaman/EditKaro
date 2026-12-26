@@ -138,6 +138,16 @@ class TheRules(Work):
         many = [{'id': f'U{k}', 'kind': 'joke', 'text': f'joke {k}', 'anchor': {'event': 'F01'}, 'after': k * 1.0} for k in range(8)]
         self.assertIn('at most 2', ' '.join(self.check(*many, dur=180.0)[1]))
 
+    def test_his_gaming_card_says_how_many_and_how_long(self):      # EK-037
+        four = [{'id': f'U{k}', 'kind': 'black', 'anchor': {'event': e}, 'after': a} for k, (e, a) in enumerate((('F01', 0.0), ('F01', 8.0), ('X1', 0.0), ('X1', 8.0)))]
+        self.assertEqual([j['s'] for j in self.check(*four)[0]], [fun.LENGTH['black']] * 4)
+        self.assertEqual(self.check(*four)[1], [])                                # (0.4 a minute in ten minutes: four are fine)
+        with mock.patch.object(fun, 'look_of', lambda _: {'fun_black': 0.2, 'black_s': 0.6}):
+            jobs, problems, _ = self.check(*four)
+        self.assertEqual([j['s'] for j in jobs], [0.6] * 4)
+        self.assertIn('at most 2', ' '.join(problems))
+        self.assertEqual(fun.per_minute({}), fun.PER_MIN)
+
     def test_a_stop_waits_for_the_end_of_the_sentence(self):
         jobs, problems, _ = self.check({'id': 'U1', 'kind': 'freeze', 'anchor': {'line': 'L1', 'say': 'today'}, 'after': -0.5})
         self.assertEqual(problems, [])

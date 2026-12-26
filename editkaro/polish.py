@@ -258,8 +258,11 @@ def sounds_line(total, per_min=None):
 
 def card(pdir=None):
     """The style card's targets, when the card speaks for this kind of video; else {} (the playbook's numbers)."""
-    from .common import card_fits, genre_of
-    niche = settings().get('style', 'movie-review')
+    from . import stylekinds
+    from .common import card_fits, card_for, genre_of
+    niche = card_for(genre_of(pdir) if pdir is not None else None, settings(), pdir)
+    if niche in stylekinds.KINDS and (pdir is None or genre_of(pdir) == niche):      # EK-037: its numbers are no targets of this kind
+        return {}, f'{niche} (its own card)' if stylekinds.in_use(niche, pdir, settings()) else f'{niche} (no style card)'
     if pdir is not None and not card_fits(niche, genre_of(pdir)):
         return {}, f'{genre_of(pdir)} (no style card)'
     full = load_json(ROOT / 'styles' / niche / 'style.json') or {}
@@ -276,6 +279,8 @@ def _t(c, *path, default=None):
 
 
 def card_lines(c, niche):
+    if not c and niche.endswith('(its own card)'):
+        return f'STYLE {niche}: the numbers he said yes to stand with the gaming lines below; for the rest the playbook (data/editing-playbook.md)'
     if not c:
         return (f'STYLE {niche}: no style card for this kind of video: the playbook\'s numbers apply '
                 '(data/editing-playbook.md); built-in defaults: punch-ins at 120 % at most, text 3 s, no music unless asked')

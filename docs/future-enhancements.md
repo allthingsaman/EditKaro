@@ -23,7 +23,10 @@ owner will give reference videos of each kind, edited the way they like, for Edi
 - **A learned style card for one kind only: movie reviews** (measured from three Hindi movie-review channels). The
   measuring itself (`style`) works on any channel, but it measures a review's habits: how much face, film clips,
   memes, punch-ins, pop-ups, sounds and music.
-- **Not there yet:** news as a kind; learned cards for the other kinds; the tools some kinds need (below).
+- **A gaming card (EK-037):** `style gaming` measures gaming videos you like (how often, how large, how fast the player's face gets large, the game
+  closer, memes, stopped pictures, black cuts) and changes only the lines you say yes to ([phase-2-style-card.md](phase-2-style-card.md), section 11).
+- **Not there yet:** news as a kind; learned cards for the other kinds (podcast is planned, its place in the code is ready); the tools some kinds
+  need (below).
 
 **How we could do it:**
 1. **Your reference videos per kind** (2-3 each, edited the way you like: a gameplay video, a news bulletin ...).

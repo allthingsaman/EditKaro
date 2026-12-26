@@ -1,6 +1,7 @@
 """Phase 2: the style card. Measures how the channels you like edit their videos, so later phases edit yours that way.
 
     python run.py style movie-review --add "<channel link>"   remember a reference channel (after you confirm it)
+    python run.py style gaming --add "<link>"                  (EK-037) one video you like, or a file of it: as many as you want
     python run.py style movie-review --list [--videos 3]      pick each channel's latest long videos; you say OK
     python run.py style movie-review --list --best             (0.9.0) its most-viewed ones instead (of the latest 60)
     python run.py style movie-review                          download small, measure, make Claude's packets
@@ -10,6 +11,15 @@
     python run.py style movie-review --override memes.per_min=0.5 --why "fewer memes than they use"
     python run.py style movie-review --confirm                you agree the card feels right
     python run.py style movie-review --redo shots             measure again (shots | words | sounds | labels | card)
+
+EK-037: `gaming` is measured another way and has another card (stylekinds.py): a table of lines, what EditKaro does now, what these
+videos do, what would change. Nothing changes before your yes, and only the lines you say yes to:
+
+    python run.py style gaming --confirm                      the table once more: say which lines
+    python run.py style gaming --confirm 1,3,4                your yes to these lines ("all": to every one)
+    python run.py style gaming --override face_times=1.7 --why "..."     another number for a line (then --confirm it)
+    python run.py style gaming --override face_times --off    this line as before (--off alone: all of them)
+    python run.py style gaming --compare <project> --from 3:00 --to 5:00      a stretch twice, side by side (only when you want to see it)
 
 What is measured, per video (code, no Claude usage): every cut (shots.py); three frames per shot; the faces, and
 which face is the host (the person seen across the whole video, from face fingerprints); a first guess of what each
@@ -87,7 +97,8 @@ def pick_kind(auto, niche=None):
 def niche_dir(niche):
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', niche or ''):
         die(f'"{niche}": a niche is a short name in small letters, like movie-review')
-    return STYLES / niche
+    from . import stylekinds
+    return ((stylekinds.folder() if niche in stylekinds.KINDS else None) or STYLES) / niche
 
 
 def ytdlp(*args, timeout=900):
@@ -98,7 +109,46 @@ def ytdlp(*args, timeout=900):
 # ---------------------------------------------------------------- channels and videos
 
 def sources(nd):
-    return load_json(nd / 'sources.json', {}) or {'niche': nd.name, 'channels': []}
+    return {'channels': [], **(load_json(nd / 'sources.json', {}) or {'niche': nd.name})}
+
+
+def one_video(link):
+    """Is this one video (a link to it, or a file on this computer), not a channel?"""
+    from .youtube import VIDEO_LINK
+    return bool(VIDEO_LINK.search(link)) or '://' not in link and Path(link).is_file()
+
+
+def add_video(nd, link):
+    """EK-037: one video he chose himself: no rule about its age or its length. The card knows it as "video-1"; its name and its link
+    stay in sources.json, on this computer only."""
+    from .youtube import VIDEO_LINK
+    m, src = VIDEO_LINK.search(link), sources(nd)
+    if m:
+        vid, row = m.group(1), {'url': f'https://www.youtube.com/watch?v={m.group(1)}'}
+        r = ytdlp('--no-playlist', '--skip-download', '--print', '%(title)s\t%(duration)s\t%(channel)s', row['url'], timeout=180)
+        got = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
+        if r.returncode == 0 and len(got) == 3:
+            row.update(title=got[0], channel=got[2], duration=float(got[1]) if re.fullmatch(r'[\d.]+', got[1]) else 0.0)
+        else:                                           # (its link is enough: YouTube is asked again when it is measured)
+            print('   ! YouTube did not say what it is called: remembered by its link')
+    else:
+        import hashlib
+        from .common import probe
+        p = Path(link).resolve()
+        vid = 'file-' + hashlib.md5(str(p).encode()).hexdigest()[:10]
+        row = {'file': str(p), 'title': p.stem, 'duration': float(probe(str(p))['duration'])}
+    videos = src.setdefault('videos', [])
+    old = next((v for v in videos if v['id'] == vid), None)
+    if old:                                             # added again: it keeps its number
+        old.update(row)
+    else:
+        taken = {v['slug'] for v in videos}
+        slug = next(f'video-{i}' for i in range(1, len(taken) + 2) if f'video-{i}' not in taken)
+        videos.append(old := {'slug': slug, 'id': vid, 'title': '', 'duration': 0.0, **row, 'added': datetime.date.today().isoformat()})
+    save_json(nd / 'sources.json', src)
+    print(f"-> remembered {old['title'] or old.get('url')}" + (f" ({fmt_ts(old['duration']).split('.')[0]})" if old['duration'] else '')
+          + f" as \"{old['slug']}\"")
+    return old
 
 
 def add_channel(nd, url):
@@ -177,6 +227,11 @@ def best_videos(url, n, look=BEST_LOOK, listing=None):
 
 def pick_videos(nd, n, best=False):
     src = sources(nd)
+    for v in src.get('videos') or []:                   # EK-037: the ones he chose himself
+        print(f"{v['slug']}: {v['title'][:70] or v.get('url')}  {fmt_ts(v['duration']).split('.')[0]}")
+    if src.get('videos') and not src['channels']:
+        print(f"-> {len(src['videos'])} video(s); run without --list to measure.")
+        return
     if not src['channels']:
         die('no reference channel yet: --add "<channel link>" first (after the owner confirms it)')
     for c in src['channels']:
@@ -202,20 +257,22 @@ def pick_videos(nd, n, best=False):
 
 
 def all_videos(src):
-    return [(c, v) for c in src['channels'] for v in c.get('videos') or []]
+    """[(the channel it is from, video)]; a video he chose alone counts as a channel of its own ("video-1")."""
+    return [(c, v) for c in src['channels'] for v in c.get('videos') or []] + \
+           [({'slug': v['slug'], 'name': v['slug']}, v) for v in src.get('videos') or []]
 
 
 # ---------------------------------------------------------------- one video: download and words
 
-def download(wd, vid):
-    video, wav = wd / 'video_480p.mp4', wd / 'audio16k.wav'
+def download(wd, vid, lines=480):
+    video, wav = wd / f'video_{lines}p.mp4', wd / 'audio16k.wav'
     if not video.exists():
-        print(f'   downloading {vid} (480p) ...', flush=True)
+        print(f'   downloading {vid} ({lines}p) ...', flush=True)
         tmp = wd / 'dl'
         tmp.mkdir(parents=True, exist_ok=True)
         from .youtube import patiently
         with patiently():                                  # EK-017: refused by YouTube: its rest, then asked again
-            r = ytdlp('-f', 'bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][vcodec^=avc1]/bv*[height<=480]+ba/b',
+            r = ytdlp('-f', f'bv*[height<={lines}][vcodec^=avc1]+ba[ext=m4a]/b[height<={lines}][vcodec^=avc1]/bv*[height<={lines}]+ba/b',
                       '--merge-output-format', 'mp4', '-o', str(tmp / 'v.%(ext)s'),
                       f'https://www.youtube.com/watch?v={vid}', timeout=1800)
         got = sorted(tmp.glob('v.*'))
@@ -809,7 +866,7 @@ def main():
         sys.exit(0 if _split_here(Path(sys.argv[2])) else 1)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('niche')
-    ap.add_argument('--add', metavar='LINK', help='remember a reference channel (only after the owner confirmed it)')
+    ap.add_argument('--add', metavar='LINK', help='remember a reference channel (only after the owner confirmed it), or one video, or a file of one')
     ap.add_argument('--list', action='store_true', help="pick each channel's latest long videos")
     ap.add_argument('--videos', type=int, default=3, help='videos per channel (default 3)')
     ap.add_argument('--best', action='store_true', help="--list: each channel's most-viewed long videos (of its latest "
@@ -817,24 +874,30 @@ def main():
     ap.add_argument('--card', action='store_true', help='make style.json and style.md; delete the downloads')
     ap.add_argument('--show', action='store_true')
     ap.add_argument('--override', metavar='FIELD=VALUE')
+    ap.add_argument('--off', action='store_true', help='(gaming) with --override LINE: this line as before; alone: all of them')
     ap.add_argument('--why', default='')
-    ap.add_argument('--confirm', action='store_true')
+    ap.add_argument('--confirm', nargs='?', const='', metavar='LINES', help='you agree; (gaming) with the lines you say yes to: 1,3,4 or all')
     ap.add_argument('--redo', choices=['shots', 'words', 'sounds', 'labels', 'card'])
+    ap.add_argument('--compare', metavar='PROJECT', help='(gaming) a stretch of this project twice, side by side: as it is, and with the card')
+    ap.add_argument('--from', dest='start', metavar='TIME', help='--compare: from here in the clean video (3:00)')
+    ap.add_argument('--to', dest='end', metavar='TIME')
     ap.add_argument('--keep-videos', action='store_true', help='--card: keep the downloaded videos')
     a = ap.parse_args()
     nd = niche_dir(a.niche)
-    from . import stylecard
+    from . import stylecard, stylekinds
     if a.add:
-        add_channel(nd, a.add)
+        (add_video if one_video(a.add) else add_channel)(nd, a.add)
     elif a.list:
         pick_videos(nd, a.videos, best=a.best)
+    elif a.niche in stylekinds.KINDS and settings().get('style_by_kind', True):
+        stylekinds.run(nd, a)                      # EK-037: another kind of video, another card
     elif a.show:                                   # (also writes style.md again: after the habits are summed up)
         text = stylecard.render_md(stylecard.load(nd))
         (nd / 'style.md').write_text(text, encoding='utf-8')
         print(text)
     elif a.override:
         stylecard.override(nd, a.override, a.why)
-    elif a.confirm:
+    elif a.confirm is not None:
         stylecard.confirm(nd)
     elif a.card or a.redo in ('card', 'labels'):
         if a.redo == 'labels':
