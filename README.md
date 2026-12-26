@@ -21,10 +21,9 @@ and sounds, and hands you the edit in DaVinci Resolve.</p>
   <a href="#get-started">Get started</a> · <a href="#-how-big-it-is-and-what-computer-it-needs">What computer it needs</a>
 </p>
 
-<p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" width="800" alt="Moments of the demo video, without sound. The EditKaro name with its mascot, a living clapperboard. The owner says a line three times: the third take turns green and is KEPT. A clock runs from 24:10 recorded down to 16:17 finished. The storyboard with purple cards, and a 'Yes, go ahead' button. His real review: Cyclops, Thor and Ant-Man on screen as he names them. A library clip with its film and characters written next to it. The Wikipedia page with the line that proves his number marked yellow. Big words behind him. His room before and after the blur. His game, and his webcam getting large at the game over. The mascot: 'Record aap karo. Baaki sab, EditKaro!'"></a>
-</p>
-<p align="center"><b>▶️ <a href="docs/media/demo.mp4">EditKaro in 2 min 24 s: the demo video, with sound</a></b> (10 MB, in Hinglish)<br>
+https://github.com/user-attachments/assets/24fda394-5a46-42ce-b43a-f22595ef98af
+
+<p align="center"><b>▶️ EditKaro in 2 min 24 s: press play, with sound</b> (in Hinglish; no player here? <a href="docs/media/demo.mp4">the video as a file</a>)<br>
 <sub>Real moments from the owner's own videos. The voice is a computer copy of his own, made with his permission, and EditKaro put the video together.</sub></p>
 
 <p align="center">
