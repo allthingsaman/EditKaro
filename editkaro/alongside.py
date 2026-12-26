@@ -127,9 +127,9 @@ class Finder:
         return at, float(s[k]), float(s[k]) / max(1e-3, second)
 
 
-def pieces_of(b, win):
+def pieces_of(b, win, count=PIECES):
     """[start]: where the pieces of the second recording start: spread over all of it, where most is heard."""
-    n, step = len(b), max(1, (len(b) - win) // (PIECES - 1) if len(b) > win else 1)
+    n, step = len(b), max(1, (len(b) - win) // (count - 1) if len(b) > win else 1)
     loud = np.concatenate([[0.0], np.cumsum((b ** 2).sum(axis=1))])
     out = []
     for k in range(0, max(1, n - win + 1), step):
@@ -142,19 +142,25 @@ def pieces_of(b, win):
 def one_line(pts, tol=LINE_S):
     """(shift, speed, [the points on it]) of the line most points agree on. pts: [(second in the first, second in the second,
     weight)]; second of the second = (second of the first - shift) * speed."""
-    best = None
-    for i, (a0, b0, _) in enumerate(pts):
-        tries = [1.0] + [(b1 - b0) / (a1 - a0) for a1, b1, _ in pts[i + 1:] if abs(a1 - a0) > 30]
-        for speed in tries:
-            if abs(speed - 1) > DRIFT:
-                continue
-            on = [p for p in pts if abs((p[0] - a0) * speed + b0 - p[1]) <= tol]
-            score = (len({round(p[1], 1) for p in on}), sum(p[2] for p in on), -abs(speed - 1))
-            if best is None or score > best[0]:
-                best = (score, on)
-    if not best:
+    if not pts:
         return None
-    on = best[1]
+    a, b, w = (np.array([p[k] for p in pts], float) for k in range(3))
+    spots = sorted({round(p[1], 1) for p in pts})                    # (windows that lie on one another count once)
+    spot = np.array([[round(p[1], 1) == s for s in spots] for p in pts], np.float32)
+    best = None
+    for i in range(len(pts)):
+        far = np.flatnonzero(np.abs(a[i + 1:] - a[i]) > 30) + i + 1
+        tries = np.concatenate([[1.0], (b[far] - b[i]) / (a[far] - a[i])])
+        tries = tries[np.abs(tries - 1) <= DRIFT]
+        near = np.abs((a - a[i]) * tries[:, None] + b[i] - b) <= tol
+        many = ((near.astype(np.float32) @ spot) > 0).sum(axis=1)
+        if best and many.max() < best[0][0]:
+            continue
+        for k in np.flatnonzero(many == many.max()):
+            score = (int(many[k]), round(float(w[near[k]].sum()), 9), -abs(float(tries[k]) - 1))
+            if best is None or score > best[0]:
+                best = (score, near[k])
+    on = [p for p, ok in zip(pts, best[1]) if ok]
     return (*fit(on), on)
 
 

@@ -12,6 +12,7 @@ from unittest import mock
 import numpy as np
 
 from editkaro import alongside as al
+from editkaro import lineup as lu
 from editkaro import screenlook as sl
 from editkaro import twoviews as tv
 from tests import two_sides as ts
@@ -164,6 +165,99 @@ class OnTheTimeline(unittest.TestCase):
         self.assertEqual([(c['f0'], c['f1'], c['view']) for c in rows], [(0, 300, 'first'), (300, 450, 'second'), (450, 750, 'first')])
         got = [it for it in al.twins(tl, self.tog) if it['of'] == 1]
         self.assertEqual([(it['media'], it['src_in']) for it in got], [('o1', 20.0)])       # beside itself: blurred and closer as elsewhere
+
+
+def bit(x, a, b):
+    return x[int(a * SR):int(b * SR)]
+
+
+class ManyToMany(unittest.TestCase):
+    """Every part finds its place by its sound. One talk of 300 s; what each file really is of it is known."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.x = talk(300, 11)
+        cls.y = heard_by_other(cls.x, 0.0)
+        cls.ears = {}
+
+    def ear(self, side, a, b):
+        if (side, a, b) not in self.ears:
+            self.ears[side, a, b] = lu.Ear(bit((self.x, self.y)[side], a, b))
+        return self.ears[side, a, b]
+
+    def run_it(self, cams, screens, **more):
+        """cams, screens: [(from, to)] of the talk, in the order given."""
+        return lu.everything([self.ear(0, *c) for c in cams], [self.ear(1, *s) for s in screens], 30, **more)
+
+    def true_to_the_picture(self, got, cams, screens):
+        """Every stretch, at its start and its end, against what is known; and all that both recorded is there."""
+        for s in got['map']:
+            for t in (s['from'], s['to']):
+                self.assertLess(abs(cams[s['first']][0] + t - screens[s['second']][0] - al.second_at(s, t)), 1 / 30, s)
+        both = sum(max(0.0, min(c[1], s[1]) - max(c[0], s[0])) for c in cams for s in screens)
+        self.assertAlmostEqual(sum(s['to'] - s['from'] for s in got['map']), both, delta=0.3)
+        self.assertEqual((got['open'], got['order'], got['pauses']), ([], None, []), got['told'])
+
+    def test_a_camera_that_starts_a_new_file(self):
+        for gap in (0.0, 0.1, 90.0):
+            cams, screens = [(0.0, 90.0), (90.0 + gap, 300.0)], [(5.0, 295.0)]
+            self.true_to_the_picture(self.run_it(cams, screens), cams, screens)
+
+    def test_a_screen_in_three_files_and_a_camera_in_two(self):
+        cams, screens = [(20.0, 140.0), (140.0, 300.0)], [(0.0, 60.0), (75.0, 200.0), (210.0, 290.0)]
+        got = self.run_it(cams, screens)
+        self.true_to_the_picture(got, cams, screens)
+        self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0), (0, 1), (1, 1), (1, 2)])
+
+    def test_the_wrong_order_is_said_never_changed(self):
+        got = self.run_it([(0.0, 140.0), (140.0, 300.0)], [(150.0, 290.0), (5.0, 130.0)])
+        self.assertEqual(got['order'], ([0, 1], [1, 0]))
+        self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 1), (1, 0)])      # (as given: nothing changed places)
+        got = self.run_it([(150.0, 300.0), (0.0, 150.0)], [(5.0, 295.0)])
+        self.assertEqual(got['order'], ([1, 0], [0]))
+
+    def test_what_does_not_belong_is_named(self):
+        self.ears['silent'], self.ears['other'], self.ears['short'] = lu.Ear(np.zeros(20 * SR, np.float32)), lu.Ear(talk(60, 77)), self.ear(1, 200.0, 205.0)
+        a = [self.ear(0, 0.0, 140.0)]
+        got = lu.everything(a, [self.ear(1, 5.0, 130.0), self.ears['silent'], self.ears['other'], self.ears['short']], 30,
+                            names=(['cam.mp4'], ['s1.mp4', 's2.mp4', 's3.mp4', 's4.mp4']))
+        self.assertEqual([(s['first'], s['second']) for s in got['map']], [(0, 0)])              # the rest stays lined up
+        self.assertEqual([(o['side'], o['file']) for o in got['open']], [('second', 1), ('second', 2), ('second', 3)])
+        self.assertIn('silent', got['open'][0]['why'])
+        self.assertIn('no part of its sound', got['open'][1]['why'])
+        self.assertIn('too short', got['open'][2]['why'])
+
+    def test_two_files_at_the_same_time_can_not_be(self):
+        a, b = [self.ear(0, 0.0, 140.0)], [self.ear(1, 5.0, 130.0), self.ear(1, 60.0, 135.0)]
+        got = lu.everything(a, b, 30, names=(['cam.mp4'], ['s1.mp4', 's2.mp4']))
+        self.assertEqual([s['second'] for s in got['map']], [0])
+        self.assertIn("it would have run at the same time as s1.mp4", got['open'][0]['why'])
+
+    def test_a_recorder_that_starts_the_next_file_early(self):
+        got = self.run_it([(0.0, 140.0)], [(5.0, 70.2), (70.0, 130.0)])
+        self.assertAlmostEqual(got['map'][0]['to'], 70.1, delta=0.05)
+        self.assertAlmostEqual(got['map'][1]['from'], 70.1, delta=0.05)
+        self.assertEqual(got['open'], [])
+
+    def test_a_clock_that_runs_fast(self):
+        fast = heard_by_other(self.x, 0.0, 1.0002)
+        cams = [self.ear(0, 0.0, 140.0), self.ear(0, 140.0, 300.0)]
+        got = lu.everything(cams, [lu.Ear(bit(fast, 10.0, 290.0))], 30)
+        self.assertEqual(len(got['map']), 2)
+        for s, start in zip(got['map'], (0.0, 140.0)):
+            for t in (s['from'], s['to']):
+                self.assertLess(abs((start + t) * 1.0002 - 10.0 - al.second_at(s, t)), 0.005, s)
+
+    def test_a_moment_he_names(self):
+        a, b = [self.ear(0, 0.0, 140.0), self.ear(0, 140.0, 300.0)], [self.ear(1, 5.0, 130.0), lu.Ear(np.zeros(60 * SR, np.float32))]
+        got = lu.everything(a, b, 30, same={(1, 1): [(30.0, 10.0)]})
+        self.assertEqual(got['open'], [])
+        self.assertEqual([(s['first'], s['second'], s['how']) for s in got['map']][1], (1, 1, 'by the moment you gave'))
+        self.assertEqual((got['map'][1]['shift'], got['map'][1]['from'], got['map'][1]['to']), (20.0, 20.0, 80.0))
+        wrong = lu.pair_of(a[0], b[0], 30, [(80.0, 10.0)])
+        self.assertIn("don't fit together", wrong['why'])
+        near = lu.pair_of(a[0], b[0], 30, [(80.0, 74.2)])                # (0.8 s beside it: the sound makes it exact)
+        self.assertLess(abs(al.second_at(near['map'][0], 80.0) - 75.0), 0.005)
 
 
 class SeveralScreens(Folder):
