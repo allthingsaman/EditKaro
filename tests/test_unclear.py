@@ -258,7 +258,7 @@ class HisAnswer(Base):
         self.assertIn('Jatayu', (p / 'transcript' / 'transcript.txt').read_text(encoding='utf-8'))
         self.assertIn('Jatayu', (p / 'clean.srt').read_text(encoding='utf-8'))
         polish = read(p / 'polish.json')
-        self.assertEqual(polish['text'][0]['text'], 'Jatayu!')
+        self.assertEqual(polish['text'][0]['text'], 'JATAYU!')           # (capital letters stay)
         self.assertEqual(polish['fun'][0]['text'], 'Jatayu')
         self.assertEqual(polish['text'][0]['anchor']['say'], 'Jatayu ko')
         self.assertEqual(polish['zooms'][0]['anchor']['say'], 'log dwaar')
@@ -291,6 +291,20 @@ class HisAnswer(Base):
         words, lines = self.words(p), read(p / 'transcript' / 'sentences.json')
         i, j = broll.find_words(words, lines[2], 'phir Chatayo ne humko')
         self.assertEqual(' '.join(w['w'] for w in words[i:j + 1]), 'Phir Jatayu ji ne humko')
+
+    def test_a_text_planned_later_with_the_old_word_is_put_right_too(self):
+        p = self.full()
+        n = next(r['n'] for r in unclear.load(p)['rows'] if r['heard'] == 'Chatayo')
+        self.take(p, {n: 'word:Jatayu Raj'})
+        put(p / 'polish.json', {'text': [{'text': 'Chatayo kaun?', 'anchor': {'line': 'L6'}}, {'text': 'Jatayu Raj', 'anchor': {'line': 'L1'}}]})
+        self.assertEqual(fixword.still(p), ['polish.json (1)'])
+        self.assertEqual([t['text'] for t in read(p / 'polish.json')['text']], ['Jatayu Raj kaun?', 'Jatayu Raj'])
+        self.assertEqual(fixword.still(p), [])                       # twice changes nothing
+
+    def test_a_name_made_longer_is_not_made_longer_twice(self):
+        self.assertEqual(fixword._swap('Raj aur Raj', 'Raj', 'Raj Kumar'), 'Raj Kumar aur Raj Kumar')
+        self.assertEqual(fixword._swap('Raj Kumar aur Raj', 'Raj', 'Raj Kumar'), 'Raj Kumar aur Raj Kumar')
+        self.assertEqual(fixword._swap('(Ram-Raj!) RAJ?', 'Raj', 'Raja'), '(Ram-Raj!) RAJA?')
 
     def test_a_row_without_an_answer_changes_nothing(self):
         p = self.full()

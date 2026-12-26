@@ -88,6 +88,8 @@ def chapters(pdir, timeline, wanted, total):
 def texts(pdir, timeline, total):
     """-> (the texts PostKaro gets, problems). total: the finished video's length (s)."""
     pdir = Path(pdir)
+    from .fixword import still
+    still(pdir)                                          # EK-033: a corrected word is right here too
     t = load_json(pdir / 'final' / 'post-texts.json')
     if not t:
         return None, [f'no final/post-texts.json yet: Claude writes it (python run.py post {pdir.name} -h)']

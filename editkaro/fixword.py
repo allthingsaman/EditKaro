@@ -100,18 +100,23 @@ SHOWN = {'polish.json': ('text', 'graphics', 'fun'), 'project.json': ('title', '
 
 
 def _swap(text, old, new):
-    """The words `old` in a text written as `new`, whatever their case; the punctuation around them stays."""
+    """The words `old` in a text written as `new`, whatever their case; the punctuation around them stays, and capital letters stay
+    capital letters ("CHATAYO!" -> "JATAYU!"). Done twice it changes nothing ("Raj" -> "Raj Kumar", not "Raj Kumar Kumar")."""
     toks = re.split(r'(\s+)', text)
     at = [k for k, t in enumerate(toks) if norm_token(t)]
     want, k, hit = [t for t in (norm_token(x) for x in old.split()) if t], 0, False
+    have, right = [norm_token(toks[x]) for x in at], [t for t in (norm_token(x) for x in new.split()) if t]
+    inside = [j for j in range(len(right) - len(want) + 1) if right[j:j + len(want)] == want]
     while want and k + len(want) <= len(at):
         some = at[k:k + len(want)]
-        if [norm_token(toks[x]) for x in some] != want:
+        if have[k:k + len(want)] != want or any(k >= j and have[k - j:k - j + len(right)] == right for j in inside):
             k += 1
             continue
         first, last = toks[some[0]], toks[some[-1]]
+        loud = all(toks[x].isupper() and len(norm_token(toks[x])) > 1 for x in some)
         lead = first[:next(n for n, c in enumerate(first) if norm_token(c))]
-        toks[some[0]] = lead + new.strip().strip(TRAIL) + _tail(last)
+        word = new.strip().strip(TRAIL)
+        toks[some[0]] = lead + (word.upper() if loud else word) + _tail(last)
         for x in range(some[0] + 1, some[-1] + 1):
             toks[x] = ''
         k, hit = k + len(want), True
@@ -190,6 +195,26 @@ def reach(pdir, changes):
     return done
 
 
+def still(pdir):
+    """The corrections once more in the plans and the texts: one written after an answer came, from a list made before it, may hold the
+    old word again. `polish` and `post` call it before they read theirs. -> as `reach`"""
+    words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    lines, changes, k = load_json(Path(pdir) / 'transcript' / 'sentences.json') or [], {}, 0
+    while k < len(words):
+        a, k = k, k + 1
+        if not (words[a].get('fixed') and words[a].get('was')):
+            continue
+        while k < len(words) and words[k].get('fixed') and words[k].get('was') == '':
+            k += 1
+        old, new = words[a]['was'].strip().strip(TRAIL), ' '.join(w['w'] for w in words[a:k]).strip().strip(TRAIL)
+        if [norm_token(t) for t in old.split()] != [norm_token(t) for t in new.split()] or old.lower() != new.lower():
+            c = changes.setdefault((norm_token(old), new), {'old': old, 'new': new, 'lines': set()})
+            c['lines'] |= {ln['n'] for ln in lines if ln['i0'] <= k - 1 and ln['i1'] >= a}
+    for c in changes.values():
+        c['gone'] = not find_all(words, c['old'])[0]
+    return reach(pdir, changes.values()) if changes else []
+
+
 def put(pdir, spots, words=None, fixed=True):
     """The corrections written: spots [(first word, how many, the right words)]. The transcript, its lines, the .srt files, the plans and
     the texts. -> {'places', 'reached': [...], 'moved': the lines have other numbers now}"""
@@ -253,7 +278,8 @@ def next_steps(pdir, got):
     pdir, steps = Path(pdir), []
     if got.get('moved'):
         steps.append('the lines have other numbers now: check the plans (broll --check, polish --check)')
-    if any(x.startswith(('polish.json', 'timeline.json')) for x in got.get('reached') or []) and (load_json(pdir / 'timeline.json', {}) or {}).get('polish'):
+    drawn = any(x.get('kind') == 'words' for x in (load_json(pdir / 'polish.json', {}) or {}).get('fun') or [] if isinstance(x, dict))    # (words he said)
+    if (drawn or any(x.startswith(('polish.json', 'timeline.json')) for x in got.get('reached') or [])) and (load_json(pdir / 'timeline.json', {}) or {}).get('polish'):
         steps.append(f'python run.py polish {pdir.name} --build')
     if (pdir / 'resolve').exists():
         steps.append(f'python run.py export {pdir.name}')
