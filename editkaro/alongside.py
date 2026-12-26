@@ -696,6 +696,12 @@ def stretches(tog, path=None):
     return [] if k is None else [{'first': None, 'second': k, 'from': 0.0, 'to': float(seconds_of(tog)[k]['duration']), 'shift': 0.0, 'speed': 1.0}]
 
 
+def no_camera(media):
+    """A stretch on V1 where the first recording was off: the picture is the second one's (EK-036), so there is no face to centre, no room to
+    blur and no hands to read there."""
+    return (media or {}).get('side') == ALONE
+
+
 def file_no(files, path):
     return next((k for k, s in enumerate(files) if path in (s['path'], s.get('copy_of'))), None)
 
@@ -905,6 +911,7 @@ def main():
     ap.add_argument('--with', dest='beside', nargs='+', metavar='FILE', help='the files of the second recording, when a side comes in parts')
     ap.add_argument('--leave-out', action='append', metavar='FILE', help='a project in parts: the video without this file')
     ap.add_argument('--by-itself', action='append', metavar='FILE', help='a project in parts: nothing ran beside this file, and it stays')
+    ap.add_argument('--keep', action='append', metavar='"FILE 3:12"', help='a stretch of the second recording without the camera, left out: keep it')
     ap.add_argument('--name')
     ap.add_argument('--kind', choices=KINDS)
     ap.add_argument('--names', help='who is in the first recording and who in the second: "Ram, Laxman"')
@@ -924,13 +931,13 @@ def main():
         clock(project=str(pdir.resolve()))
         if a.alone:
             return alone(pdir)
-        if not (a.same or a.sound or a.names or a.kind or a.leave_out or a.by_itself):
+        if not (a.same or a.sound or a.names or a.kind or a.leave_out or a.by_itself or a.keep):
             return show(pdir)
         before = load_json(pdir / 'project.json', {}) or {}
         if (before.get('together') or {}).get('firsts'):            # EK-036: in parts
             from . import inparts
             return go_on(pdir, a, inparts.again(pdir, a, names) or not (pdir / 'transcript' / 'words.json').exists())
-        if a.leave_out or a.by_itself:
+        if a.leave_out or a.by_itself or a.keep:
             die('this project has one file for each side: --alone forgets the second one')
         whose = ((before.get('together') or {}).get('sound'), (before['sources'][0].get('sound')))
         join(pdir, None, moments(a.same) or hand_from(before), a.sound, a.kind, names)

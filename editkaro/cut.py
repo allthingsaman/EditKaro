@@ -368,6 +368,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     real = [r for r in removals if not r.get('keep_only')]
     active = [r for r in real if not r['restored']]
     keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
+    keep_p += [(s['offset'], round(s['offset'] + s['duration'], 6)) for s in sources if s.get('keep')]      # (EK-036: a stretch without words he keeps)
     from .actions import kept as kept_actions
     acts = kept_actions(takes, cut, cfg)             # 2.1.0: actions with no words stay (settings "keep_action")
     short = [r['range'] for r in active if r['kind'] == SHORTER]
@@ -498,7 +499,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         # a bit of the recording played in the opening only, even if the video has it cut
         out = []
         for p in tl.snap_pieces([[float(rng[0]), float(rng[1])]], sources, []) if rng else []:
-            fr = rate(sources[p['part']]['fps'])
+            fr = tl.grid_of(sources[p['part']])
             n = int(round(Fraction(p['f_out'] - p['f_in']) / fr * tl_fps))
             if n > 0:
                 out.append({'media': f"m{p['part'] + 1}", 'src_in': p['src_in'], 'src_out': p['src_out'],

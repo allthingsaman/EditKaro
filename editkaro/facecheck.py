@@ -146,7 +146,7 @@ def check(pdir, timeline, quiet=False):
     samples, where = [], {}
     for it in items:
         m = timeline['media'][it['media']]
-        if m.get('kind') not in (None, 'raw'):
+        if m.get('kind') not in (None, 'raw') or m.get('side'):         # (EK-036: his camera was off there)
             continue
         for t, img in frames(m['path'], it['src_in'], it['src_out']):
             clean = it['rec_in'] + (t - it['src_in'])

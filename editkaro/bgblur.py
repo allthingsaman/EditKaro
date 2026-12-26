@@ -1763,7 +1763,7 @@ def test(pdir, strength=None, n=4):
     pieces = []
     for it in timeline['tracks']['V1']:
         m = timeline['media'].get(it['media']) or {}
-        if m.get('kind') in (None, 'raw') and m.get('fps') and not m.get('polish'):
+        if m.get('kind') in (None, 'raw') and m.get('fps') and not m.get('polish') and not m.get('side'):
             pieces.append((it['src_out'] - it['src_in'], it, m))
     pieces.sort(key=lambda x: -x[0])
     pick = sorted(pieces[:max(n * 2, n)], key=lambda x: x[1]['rec_f'])[::2][:n] if len(pieces) > n else pieces

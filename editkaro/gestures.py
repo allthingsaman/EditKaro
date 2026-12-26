@@ -445,7 +445,7 @@ def pieces(timeline):
     out = []
     for it in timeline['tracks']['V1']:
         m = timeline['media'].get(it['media']) or {}
-        if m.get('kind') not in (None, 'raw'):
+        if m.get('kind') not in (None, 'raw') or m.get('side'):         # (EK-036: his camera was off there)
             continue
         t0 = float(Fraction(it['rec_f']) / fps)
         n = float(Fraction(it['len_f']) / fps)

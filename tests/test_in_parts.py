@@ -14,6 +14,7 @@ from unittest import mock
 import numpy as np
 
 from editkaro import alongside as al
+from editkaro import inparts as ip
 from editkaro import lineup as lu
 from editkaro import screenlook as sl
 from editkaro import twoviews as tv
@@ -373,6 +374,172 @@ class FromFilesToTheEdit(Folder):
             k = int(Path(m['path']).stem.split('-')[1])
             self.assertEqual(g[1], k + (8 if 'screen' in m['path'] else 0), (f, v))
             self.assertLessEqual(abs(g[0] - (it['src_in'] * 30 + f - it['rec_f'])), 1.01, (f, v, g, it))
+
+
+@unittest.skipUnless(FFMPEG, 'needs ffmpeg')
+class OnlyTheScreen(unittest.TestCase):
+    """The camera was off from 40 to 58 s while he talked on; the screen (another picture rate) ran from before it to after it."""
+    CAMS, SCREEN = [(4.0, 40.0), (58.0, 84.0)], (0.0, 90.0)
+    SAID = [('Namaste dosto aaj hum Hanuman wali website banayenge', 1.0), ('sabse pehle yahan login par click karo', 20.0),
+            ('camera band hai par main bol raha hoon', 40.0), ('ab Lanka wala page kholo', 48.0), ('ab hum iska rang badlenge', 60.0),
+            ('dhanyavaad milte hain agle video mein', 74.0)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='editkaro-parts-'))
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        cls.x = talk(90, 55)
+        cls.y = heard_by_other(cls.x, 0.0)
+        cls.files = [ts.video(cls.tmp / f'camera-{k}.mov', bit(cls.x, *c), k) for k, c in enumerate(cls.CAMS, 1)]
+        cls.screen = ts.video(cls.tmp / 'screen-1.mov', bit(cls.y, *cls.SCREEN), 9, 25)
+
+    def setUp(self):
+        self.out = Path(tempfile.mkdtemp(prefix='out-', dir=self.tmp))
+
+    def go(self, *more, talks=True, box=((50.0, 52.0, [0.1, 0.1, 0.4, 0.2]),)):
+        private = [{'id': 'E1', 'kind': 'email', 'text': 'ra...@ayodhya.in', 'spots': [list(b) for b in box]}] if box else []
+        return ts.pair(self.out, *(more or [*self.files, '--with', self.screen, '--name', 'ram', '--kind', 'tutorial', '--no-transcribe']),
+                       talks=talks, private=private)
+
+    def project(self):
+        return json.loads((self.out / 'ram' / 'project.json').read_text(encoding='utf-8'))
+
+    def test_it_is_a_part_of_the_video(self):
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'screen-1.mov 0:40-0:58: your camera was off there and somebody talks: it is in the video, only your screen is seen')
+        self.assertRegex(said, r'screen-1.mov 0:00-0:04, before your camera started: 4 s of talk, left out')
+        self.assertRegex(said, r'screen-1.mov 1:24-1:30, after your camera stopped: 6 s of talk, left out')
+        pj = self.project()
+        self.assertEqual([(Path(s['path']).stem, s.get('side'), round(s.get('in') or 0, 2), round(s['duration'], 2), round(s['offset'], 2)) for s in pj['sources']],
+                         [('camera-1', None, 0, 36.0, 0.0), ('screen-1', 'second', 40.0, 18.0, 36.0), ('camera-2', None, 0, 26.0, 54.0)])
+        import soundfile as sf
+        heard, _ = sf.read(str(self.out / 'ram' / 'audio16k.wav'), dtype='float32')                   # (what is transcribed: all of the talk)
+        self.assertGreater(np.corrcoef(*(np.convolve(v, np.hanning(33), 'same') for v in (heard[int(37 * SR):int(53 * SR)], bit(self.y, 41, 57))))[0, 1], 0.95)
+        tl = ts.cut(self.out / 'ram', self.SAID)
+        alone = tv.without_camera(tl)
+        self.assertTrue(alone)
+        self.assertTrue(all(tv.view_at(tl, f)['view'] == 'second' for a, b in alone for f in (a, b - 1)))
+        self.assertRegex(tv.running(tl), r'^0:00\.0-[\d:.]+ both, [\d:.]+-[\d:.]+ only your screen \(your camera was off\), [\d:.]+-[\d:.]+ both$')
+        from editkaro import storyboard
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch('editkaro.bgblur.attach', return_value=None):
+            storyboard.build(self.out / 'ram')
+        page = (self.out / 'ram' / 'storyboard' / 'storyboard.html').read_text(encoding='utf-8')
+        self.assertIn('What was recorded when:</b> 0:00.0-', page)
+        self.seen_and_heard(tl, alone)
+        # no face to look for, no room to blur there
+        from editkaro import gestures, seen
+        self.assertEqual({Path(p).stem for p in seen.talking_spans(tl)}, {'camera-1', 'camera-2'})
+        self.assertEqual({Path(p[0]).stem for p in gestures.pieces(tl)}, {'camera-1', 'camera-2'})
+        self.assertTrue(all('camera' in m['path'] for _, m, _ in seen.shown_pieces(tl)))
+        from editkaro.export import copies_wanted
+        with mock.patch('sys.platform', 'win32'):
+            self.assertFalse(copies_wanted(pj, {})[0])                                                # (its picture rate is no reason for copies)
+
+    def seen_and_heard(self, tl, alone):
+        """The saved video and the clips for Resolve: the screen's own pictures in time with its own sound, the address blurred on both tracks."""
+        from editkaro import export, render, sidebyside
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch('editkaro.voice.prepare'):
+            render.render(self.out / 'ram', jump_zoom=False, encoder='x264', quiet=True)
+        got = ts.seen(self.out / 'ram' / 'clean.mp4')
+        n = 0
+        for a, b in alone:
+            for f in range(a, min(b, len(got))):
+                it = next(i for i in tl['tracks']['V1'] if i['rec_f'] <= f < i['rec_f'] + i['len_f'])
+                at = it['src_in'] + (f - it['rec_f']) / 30
+                if got[f] is None:
+                    self.assertTrue(49.5 < at < 52.6, (f, at))                                         # (only the blurred moment can't be read)
+                    continue
+                n += 1
+                self.assertEqual(got[f][1], 9, f)
+                self.assertLess(abs(got[f][0] / 25 - at), 1.5 / 25, f)
+        self.assertGreater(n, 100)
+        v1 = [it for it in tl['tracks']['V1'] if al.no_camera(tl['media'][it['media']])]
+        self.assertTrue(any((it.get('closer') or {}).get('hide') for it in v1))
+        with contextlib.redirect_stdout(io.StringIO()):
+            sidebyside.attach(self.out / 'ram', tl)
+        plan = export.resolve_plan(tl, 'ram', False)
+        self.assertTrue(plan['clips'])
+
+    def test_without_a_word_it_is_left_out_and_said(self):
+        code, said = self.go(talks=False)
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'screen-1.mov 0:40-0:58, while your camera was off: without a word, left out. To keep it: '
+                               r'python run.py pair ram --keep "screen-1.mov 0:49"')
+        self.assertEqual([s.get('side') for s in self.project()['sources']], [None, None])
+        code, said = self.go('ram', '--keep', 'screen-1.mov 0:49', '--no-transcribe', talks=False)
+        self.assertEqual(code, 0, said)
+        self.assertEqual([s.get('side') for s in self.project()['sources']], [None, 'second', None])
+        tl = ts.cut(self.out / 'ram', [r for r in self.SAID if not 36 <= r[1] < 54])
+        self.assertGreater(sum(b - a for a, b in tv.without_camera(tl)), 17 * 30)                      # (kept without a word in it)
+
+    def test_as_loud_as_the_rest(self):
+        self.go()
+        import soundfile as sf
+        pj = self.project()
+        lone = next(s for s in pj['sources'] if s.get('side'))
+        self.assertGreater(pj['together']['mics']['even_db'], 3)                                       # (the screen heard him softer)
+        x = sf.read(lone['sound'], dtype='float32')[0][::3]
+        self.assertEqual(len(x), 90 * SR)
+        a, b = (10 * np.log10(np.mean(bit(v, 41, 57) ** 2)) for v in (x, self.x))
+        self.assertLess(abs(a - b), 2.0)
+
+    def test_his_answers_go_along(self):
+        """views.json counts through all files: another set of files must not move an answer to another moment, or show what was blurred."""
+        self.go()
+        pdir = self.out / 'ram'
+        from editkaro.twoviews import answers, keep
+        keep(pdir, {'show': [{'a': 40.0, 'b': 42.0, 'view': 'first'}, {'a': 5.0, 'b': 6.0, 'view': 'second'}], 'leave': ['E1'],
+                    'hide': [{'a': 50.0, 'b': 51.0, 'box': [0, 0, 1, 1]}]})
+        tog = self.project()['together']
+        now = {**tog, 'firsts': tog['firsts'][1:]}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ip.carry_answers(pdir, tog, now)
+        got = answers(pdir)
+        self.assertEqual([(r['a'], r['view']) for r in got['show']], [(4.0, 'first')])                 # (the second camera file starts at 36 s)
+        self.assertEqual([r['a'] for r in got['hide']], [50.0])
+        self.assertNotIn('leave', got)
+        self.assertIn('blurred again', out.getvalue())
+
+    def test_a_podcast_in_parts(self):
+        """Two people, the first one's camera off for 18 s: who talks is counted through both files, and only the other one can be seen there."""
+        from editkaro import whotalks as wt
+
+        def faces(path, *_):                            # (every file its own number, so a test sees whose picture is where)
+            n = {'camera-1': 1, 'camera-2': 2, 'screen-1': 9}[Path(path).stem]
+            k = int(round(float(al.probe(path)['duration']) * wt.FPS))
+            return np.full((k, wt.GRID ** 2 + 1), n, np.float32), np.full((k, 2), n, np.float32), 1.0
+        with mock.patch('editkaro.whotalks.faces_moving', side_effect=faces), mock.patch('editkaro.whotalks.open_model', return_value=None), \
+                mock.patch('editkaro.twoviews.face_of', return_value=None):
+            code, said = ts.pair(self.out, *self.files, '--with', self.screen, '--name', 'ram', '--kind', 'podcast', '--names', 'Ram, Laxman',
+                                 '--no-transcribe')
+            self.assertEqual(code, 0, said)
+            self.assertIn("Ram's camera was off there and somebody talks: it is in the video, only Laxman is seen", said)
+            got = wt.run(self.out / 'ram', self.project(), quiet=True)
+            tl = ts.cut(self.out / 'ram', self.SAID)
+        f = wt.FPS
+        self.assertEqual(len(got['l1']), (36 + 26) * f)                                                # (both files of the first side, one after another)
+        self.assertEqual([float(got['l1'][int(t * f), 0]) for t in (1, 35, 37, 61)], [1, 1, 2, 2])
+        self.assertTrue((got['l2'][:, 0] == 9).all())                                                  # (the other one ran beside all of it)
+        for half in (got['mics'][:36 * f], got['mics'][36 * f:]):
+            self.assertGreater(np.median(half, axis=0).min(), -60)                                     # (both heard all along)
+        for a, b in tv.without_camera(tl):
+            self.assertEqual({tv.view_at(tl, f)['view'] for f in (a, (a + b) // 2, b - 1)}, {'second'})
+        self.assertEqual(tv.view_at(tl, 5)['view'], 'both')
+        self.assertIn("only Laxman (Ram's camera was off)", tv.running(tl))
+        self.assertIn("Ram's camera was off here", json.dumps(tl['together']['views']))
+
+    def test_he_says_a_view_in_the_second_file(self):
+        self.go()
+        pdir = self.out / 'ram'
+        tl = ts.cut(pdir, self.SAID)
+        it = next(i for i in tl['tracks']['V1'] if 'camera-2' in tl['media'][i['media']]['path'])
+        t = it['rec_f'] / 30 + 1.0
+        tv.tell(pdir, tl, 'first', t, t + 2.0)
+        row = tv.answers(pdir)['show'][0]
+        self.assertAlmostEqual(row['a'], 36.0 + it['src_in'] + 1.0, places=2)
+        self.assertEqual(tv.frames_of(tl, row['a'], row['b'])[0][0], int(round(t * 30)))
 
 
 @unittest.skipUnless(FFMPEG, 'needs ffmpeg')

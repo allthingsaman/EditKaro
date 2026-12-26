@@ -60,14 +60,15 @@ def seen(path, fps=30):
     return [read(a) for a in np.frombuffer(r.stdout, np.uint8).reshape(-1, H, W)]
 
 
-def pair(out, *args, private=()):
-    """`run.py pair` as he types it, in this process (out: the output folder). private: what is "found" on the screen.
-    -> (exit code, what it printed)"""
+def pair(out, *args, private=(), talks=True):
+    """`run.py pair` as he types it, in this process (out: the output folder). private: what is "found" on the screen. talks: does somebody
+    talk where only the second recording ran (the made-up talk is no speech for the real check). -> (exit code, what it printed)"""
     import contextlib
     import io
     said = io.StringIO()
     find = mock.patch('editkaro.screenlook.find', side_effect=lambda scr, grab, **k: json.loads(json.dumps(list(private))))
-    with mock.patch('editkaro.common.OUTPUT', Path(out)), mock.patch('editkaro.ingest.OUTPUT', Path(out)), find, \
+    talk = mock.patch('editkaro.inparts.talk_s', side_effect=lambda src, a, b: b - a if talks else 0.0)
+    with mock.patch('editkaro.common.OUTPUT', Path(out)), mock.patch('editkaro.ingest.OUTPUT', Path(out)), find, talk, \
             mock.patch.object(sys, 'argv', ['pair', *map(str, args)]), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
         try:
             al.main()

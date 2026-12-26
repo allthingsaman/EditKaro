@@ -314,7 +314,7 @@ def without_camera(timeline):
     """[(first frame, last + 1)] where only the second recording was running (EK-036): V1 plays the second one itself there."""
     out = []
     for it in timeline['tracks']['V1']:
-        if (timeline['media'].get(it.get('media')) or {}).get('side') == alongside.ALONE:
+        if alongside.no_camera(timeline['media'].get(it.get('media'))):
             if out and out[-1][1] == it['rec_f']:
                 out[-1] = (out[-1][0], it['rec_f'] + it['len_f'])
             else:
@@ -558,7 +558,7 @@ def lay(pdir, project, timeline, quiet=True):
         return timeline
     said, tutorial = answers(pdir), tog['kind'] == 'tutorial'
     alone = without_camera(timeline)
-    firsts = [m for m in (timeline['media'][it['media']] for it in timeline['tracks']['V1']) if m.get('side') != alongside.ALONE]
+    firsts = [m for m in (timeline['media'][it['media']] for it in timeline['tracks']['V1']) if not alongside.no_camera(m)]
     m1 = firsts[0] if firsts else timeline['media'][timeline['tracks']['V1'][0]['media']]
     here = all(Path(m['path']).is_file() for m in [*firsts, m1, *(m for m in timeline['media'].values() if alongside.is_beside(m))])
     auto = settings().get('auto_views', True) is not False
@@ -678,7 +678,7 @@ def _tracks(pdir, timeline, tog, rows, zs, keys, hide, boxes, size, W, H, fps, h
     small = []
     for it in timeline['tracks']['V1']:
         a, b = it['rec_f'], it['rec_f'] + it['len_f']
-        if (timeline['media'].get(it['media']) or {}).get('side') == alongside.ALONE:      # no camera there; what is blurred is so below too
+        if alongside.no_camera(timeline['media'].get(it['media'])):     # no camera there; what is blurred is so below too
             spots = [s for o in out if a <= o['rec_f'] < b for s in (o.get('closer') or {}).get('hide') or []]
             it.pop('closer', None)
             if spots:
@@ -725,6 +725,30 @@ def words_for(timeline, c):
     if timeline['together']['kind'] == 'tutorial':
         return SAY[c['view']] + (f" ({c['corner']})" if c.get('corner') else '')
     return {'first': f'{n[0]}, full screen', 'second': f'{n[1]}, full screen', 'both': f'{n[0]} and {n[1]} side by side'}[c['view']]
+
+
+def running(timeline):
+    """What was running when, in one line: "0:00-3:10 both, 3:10-4:05 only your camera (the screen was not recorded)". '' when both ran all the
+    way, and in every other video."""
+    tog = alongside.on(timeline)
+    if not tog:
+        return ''
+    total, fps = int(timeline['frames']), float(rate(timeline['fps']))
+    holes, alone = gaps(timeline['tracks'].get('O1') or [], total), without_camera(timeline)
+    holes = [h for h in holes if h[1] - h[0] > 2]       # (a picture or two at a file's edge is nothing)
+    if not holes and not alone:
+        return ''
+    n = tog['names']
+    tutorial = tog['kind'] == 'tutorial'
+    say = {'first': f'only {n[0]} (the screen was not recorded)' if tutorial else f"only {n[0]} ({n[1]}'s camera was off)",
+           'second': f'only {n[1]} (your camera was off)' if tutorial else f"only {n[1]} ({n[0]}'s camera was off)", 'both': 'both'}
+    rows, at = [], 0
+    for a, b, what in sorted([(a, b, 'first') for a, b in holes] + [(a, b, 'second') for a, b in alone]):
+        rows += [(at, a, 'both')] if a > at else []
+        rows.append((a, b, what))
+        at = b
+    rows += [(at, total, 'both')] if at < total else []
+    return ', '.join(f'{fmt_ts(a / fps)}-{fmt_ts(b / fps)} {say[what]}' for a, b, what in rows)
 
 
 def view_at(timeline, f):
@@ -800,6 +824,13 @@ def on_screen(timeline, f):
             + [f"{x['id']} {'blurred' if x['blurred'] else 'visible, he said so'}" for x in p], [c['id'], *([z['id']] if z else []), *[x['id'] for x in p]])
 
 
+def _running_line(timeline):
+    """For the helpers: where one of the two was not recorded, so nobody calls it a mistake."""
+    got = running(timeline)
+    return ['WHAT WAS RECORDED WHEN: ' + got.replace('your', 'his') + '. Where one was not recorded the other one is seen: that is right. Where '
+            'his camera was off there is no face to read.'] if got else []
+
+
 def reader_lines(timeline):
     tog = alongside.on(timeline)
     if not tog:
@@ -808,9 +839,10 @@ def reader_lines(timeline):
     if tog['kind'] == 'tutorial':
         return ['TWO RECORDINGS AT ONCE: a tutorial. The pictures here are his camera; his screen recording runs beside it and code chooses '
                 'which is seen. Your marks help it: his face is shown full screen on setup, punchline, sarcasm, sincere, intro, shows and cta '
-                'lines (mark a real opinion as sincere), his screen on the rest. Don\'t ask for a clip where he explains something on his screen.']
+                'lines (mark a real opinion as sincere), his screen on the rest. Don\'t ask for a clip where he explains something on his screen.',
+                *_running_line(timeline)]
     return [f'TWO RECORDINGS AT ONCE: a talk between {n[0]} and {n[1]}. The pictures here are the first camera ({n[0]}); code shows whoever '
-            'talks. The words of both are in the lines. Mark jokes, strong lines and sincere moments as always.']
+            'talks. The words of both are in the lines. Mark jokes, strong lines and sincere moments as always.', *_running_line(timeline)]
 
 
 def broll_lines(timeline):
@@ -862,6 +894,7 @@ def critic_lines(timeline):
     else:
         L = [f"TWO RECORDINGS AT ONCE: a talk between {tog['names'][0]} and {tog['names'][1]}. Right: whoever talks is seen, both side by side when both talk "
              'or laugh, now and then the one who listens. Look for wrong_view (someone talks for long and the other one is shown).']
+    L += _running_line(timeline)
     left = [p for p in tog.get('private') or [] if not p['blurred']]
     if left:
         L.append('HE SAID THESE MAY BE READ: ' + ', '.join(p['id'] for p in left))
@@ -892,7 +925,7 @@ def tell(pdir, timeline, view, a, b):
     for it in timeline['tracks']['V1']:
         x, y = max(fa, it['rec_f']), min(fb, it['rec_f'] + it['len_f'])
         if y > x:
-            s = float(it['src_in']) + (x - it['rec_f']) / fps
+            s = raw_in(timeline, it) + (x - it['rec_f']) / fps
             spots.append((s, s + (y - x) / fps))
     rows = got.get('show') or []
     for s0, s1 in spots:                                # what he said before about this moment is gone
@@ -941,6 +974,8 @@ def show(pdir, timeline):
     print(f"-> {Path(pdir).name}: {fmt_ts(total)}, {len(tog['views'])} views")
     for c in tog['views']:
         print(f"   {c['id']:<4} {fmt_ts(c['f0'] / fps)}-{fmt_ts(c['f1'] / fps)}  {words_for(timeline, c)}" + (f"  ({c['why']})" if c.get('why') else ''))
+    if running(timeline):
+        print('   recorded: ' + running(timeline))
     share = {}
     for c in tog['views']:
         share[c['view']] = share.get(c['view'], 0) + (c['f1'] - c['f0']) / fps / total

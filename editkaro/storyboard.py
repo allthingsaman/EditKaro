@@ -995,6 +995,9 @@ def write_page(pdir, timeline, bs, d, first=False):
     from .shorten import story_line as length_line
     if length_line(pdir):                               # EK-027: he asked for a length
         head.append(f'<b>The length:</b> {html.escape(length_line(pdir))}')
+    from .twoviews import running
+    if running(timeline):                               # EK-036: one of the two recordings was off for a while
+        head.append(f'<b>What was recorded when:</b> {html.escape(running(timeline))}')
     from .pictures import face_line
     share = face_line(timeline)
     if share:                                           # EK-019: a number, no rule: he says so when it is too much

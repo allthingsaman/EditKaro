@@ -4,6 +4,11 @@
     python run.py pair <project> --same "camera-2.mp4 0:42 = screen-1.mp4 10:12"    one moment for a file that found no place
     python run.py pair <project> --leave-out "screen-2.mp4"                          the video without that file
     python run.py pair <project> --by-itself "camera-2.mp4"                          nothing ran beside it, and it stays
+    python run.py pair <project> --keep "screen-1.mp4 3:12"                          a stretch without your camera that was left out: keep it
+
+Where no camera ran but the second recording did (you stopped the camera, the screen went on) and somebody talks, that stretch is a part of
+the video like any other ("alone": a source with "side": "second"): transcribed, cut and captioned, and only the second recording is seen.
+Without a word it is left out and said, and so is what lies before the first and after the last camera second.
 
 `lineup` finds what ran beside what; here it becomes a project. project.json "together" keeps the files of both sides ("firsts",
 "seconds"), the "map", the "pauses", what found no place ("open"), and his answers ("same", "left_out", "by_itself"). What the sound of two
@@ -263,44 +268,188 @@ def voices(pdir, tog, whose):
     return out
 
 
+def alone_voices(pdir, tog, whose):
+    """The stretches of the second recording alone as loud as the rest of the video: {file of the second side: alongside/alone-<n>.wav}. Only
+    where its own sound is clearly softer or louder than the microphone the video plays."""
+    import soundfile as sf
+    d = Path(pdir) / 'alongside'
+    for f in d.glob('alone-*.wav'):
+        f.unlink(missing_ok=True)
+    even, out = float((tog.get('mics') or {}).get('even_db') or 0.0), {}
+    if whose == 'second' or abs(even) < 1.0:
+        return out
+    for j in sorted({x['second'] for x in tog['alone'] if x['in']}):
+        src, pcm, path = tog['seconds'][j], d / 'second.pcm', d / f'alone-{j + 1}.wav'
+        x = alongside.on_disk(src['path'], src.get('mic_track'), pcm)
+        total = int(round(float(src.get('file_duration') or src['duration']) * 48000))
+        try:
+            with sf.SoundFile(str(path), 'w', samplerate=48000, channels=1, subtype='PCM_16') as f:
+                for k in range(0, total, 48000 * 60):
+                    m = min(48000 * 60, total - k)
+                    y = np.zeros(m, np.float32)
+                    bit = np.asarray(x[k:k + m], np.float32) / 32768 * 10 ** (even / 20)
+                    y[:len(bit)] = np.where(np.abs(bit) < 0.8, bit, np.sign(bit) * (0.8 + 0.2 * np.tanh((np.abs(bit) - 0.8) / 0.2)))     # (never clipped)
+                    f.write(y)
+        finally:
+            del x
+            pcm.unlink(missing_ok=True)
+        out[j] = str(path.resolve())
+    return out
+
+
+# ---------------------------------------------------------------- the second recording alone
+
+TALK_S = 2.0                      # somebody talks at least this long: the stretch is a part of the video
+ALONE_LEAST_S = 0.5
+
+
+def lonely(tog):
+    """Every stretch of the second recording beside which no file of the first one ran: [{'second': its file, 'from', 'to' (its seconds),
+    'after': [file of the first side, second in it (None: at its end)], 'edge': 'before' | 'after' | ''}] in the order they were recorded."""
+    out, last = [], (-1, None)
+    first, own = [float(s['duration']) for s in tog['firsts']], set(tog.get('by_itself') or [])
+
+    def add(j, a, b, after, edge=''):
+        if b - a >= ALONE_LEAST_S:
+            out.append({'second': j, 'from': round(a, 3), 'to': round(b, 3), 'after': list(after), 'edge': edge})
+    for j, src in enumerate(tog['seconds']):
+        end = float(src['duration'])
+        rows = sorted((s for s in tog['map'] if s['second'] == j), key=lambda s: alongside.second_at(s, s['from']))
+        if not rows:
+            if (src.get('copy_of') or src['path']) in own:      # (he said it ran with nothing beside it: after what came before it)
+                add(j, 0.0, end, last, 'own')
+            continue
+        b0, b1 = (max(0.0, alongside.second_at(rows[k], rows[k][e])) for k, e in ((0, 'from'), (-1, 'to')))
+        if rows[0]['from'] < 0.05:                              # it began before this camera file (else a neighbour of its own side ran there)
+            i = rows[0]['first']
+            add(j, 0.0, b0, (i - 1, None), '' if i else 'before')
+        for p, q in zip(rows, rows[1:]):
+            x, y = alongside.second_at(p, p['to']), alongside.second_at(q, q['from'])
+            if p['first'] != q['first'] and p['to'] > first[p['first']] - 0.05 and q['from'] < 0.05:
+                add(j, x, y, (p['first'], None))
+        for p in tog.get('pauses') or []:
+            if p['second'] == j and p['who'] == 'first':
+                add(j, *p['gap'], (p['first'], p['at']))
+        i = rows[-1]['first']
+        if rows[-1]['to'] > first[i] - 0.05:                    # it went on after this camera file
+            add(j, b1, end, (i, None), '' if i + 1 < len(first) else 'after')
+        last = (i, None)
+    return out
+
+
+def talk_s(src, a, b):
+    """How many seconds of a-b somebody talks."""
+    r = alongside.subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', src['path'], '-map',
+                                  f"0:a:{src.get('mic_track') or 0}", '-vn', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True)
+    x = np.frombuffer(r.stdout, np.float32)
+    if len(x) < SR // 4 or float(np.abs(x).max()) < 1e-4:
+        return 0.0
+    try:
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+        return sum(r['end'] - r['start'] for r in get_speech_timestamps(x, VadOptions(min_silence_duration_ms=300, speech_pad_ms=0))) / SR
+    except ImportError:
+        ear = lineup.Ear(x)
+        return ear.talk(0.0, ear.s) * ear.s
+
+
+def alone(tog, how, kept):
+    """`lonely`, each with how long somebody talks there ("talk", kept from run to run) and whether it is in the video ("in")."""
+    out = lonely(tog)
+    for x in out:
+        src = tog['seconds'][x['second']]
+        path = src.get('copy_of') or src['path']
+        if not src.get('audio_tracks'):
+            x['talk'] = 0.0
+        else:
+            key = f"{file_key(src)} {x['from']:.2f}-{x['to']:.2f}"
+            if key not in kept:
+                kept[key] = round(float(talk_s(src, x['from'], x['to'])), 1)
+            x['talk'] = kept[key]
+        x['kept'] = any(k['file'] == path and x['from'] <= k['at'] < x['to'] for k in how.get('keep') or [])
+        x['in'] = x['kept'] or x['edge'] == 'own' or not x['edge'] and x['talk'] >= TALK_S
+    return out
+
+
+def say_alone(pdir, tog):
+    """A line for every stretch without a camera: in the video or not, and how to keep it."""
+    screen = tog['kind'] == 'tutorial'
+    a, b = alongside.names_of(tog)
+    for x in tog['alone']:
+        src = tog['seconds'][x['second']]
+        what = f"{src['name']} {own_clock(x['from'])}-{own_clock(x['to'])}"
+        if x['in']:
+            print(f"   {what}: {a if screen else a + chr(39) + 's camera'} was off there and somebody talks: it is in the video, only {b} is seen"
+                  if x['talk'] >= TALK_S else f'   {what}: only {b}, and it stays in the video')
+            continue
+        where = {'before': f'before {a} started', 'after': f'after {a} stopped'}.get(x['edge'], f'while {a} was off')
+        print(f"   {what}, {where}: " + (f"{x['talk']:.0f} s of talk" if x['talk'] >= TALK_S else 'without a word') + ', left out. To keep it: '
+              f'python run.py pair {Path(pdir).name} --keep "{src["name"]} {own_clock(x["from"] + (x["to"] - x["from"]) / 2)}"')
+
+
 # ---------------------------------------------------------------- the project
 
 def parts(tog, sounds, before=None):
     """The project's sources: every file of the first side in its order. before: the sources as they are, when only the sound is another one
     (what he moved stays where he moved it)."""
     from .move import with_offsets
-    rows = []
+    rows, fps = [], rate(tog['firsts'][0]['fps'])
+    lone = tog.get('alone_sounds') or {}
     if before is not None:
-        own = {s['path']: x for s, x in zip(tog['firsts'], sounds)}
+        own = {**{s['path']: x for s, x in zip(tog['firsts'], sounds)}, **{tog['seconds'][j]['path']: x for j, x in lone.items()}}
         return [{**{k: v for k, v in s.items() if k != 'sound'}, **({'sound': own[s['path']]} if own.get(s['path']) else {})} for s in before]
-    for main, own in zip(tog['firsts'], sounds):
-        rows.append({**{k: v for k, v in main.items() if k not in ('sound', 'offset')}, **({'sound': own} if own else {})})
+
+    def by_itself(x):
+        """The second recording as a part: "grid": counted in the video's pictures, whatever its own are."""
+        src = tog['seconds'][x['second']]
+        a, b = (round(x[k] * float(fps)) / float(fps) for k in ('from', 'to'))
+        return {**{k: v for k, v in src.items() if k not in ('sound', 'offset')}, 'in': round(a, 6), 'duration': round(b - a, 6),
+                'file_duration': src['duration'], 'side': alongside.ALONE, 'grid': tog['firsts'][0]['fps'],
+                **({'keep': True} if x['kept'] and x['talk'] < TALK_S else {}), **({'sound': lone[x['second']]} if x['second'] in lone else {})}
+    here = [x for x in tog.get('alone') or [] if x['in']]
+    rows += [by_itself(x) for x in here if x['after'][0] < 0]
+    for i, (main, own) in enumerate(zip(tog['firsts'], sounds)):
+        main = {**{k: v for k, v in main.items() if k not in ('sound', 'offset')}, **({'sound': own} if own else {})}
+        at, end = 0.0, float(main['duration'])
+        for x in sorted((x for x in here if x['after'][0] == i and x['after'][1] is not None), key=lambda x: x['after'][1]):
+            cut = round(round(x['after'][1] * float(fps)) / float(fps), 6)
+            rows.append({**main, 'in': at, 'duration': round(cut - at, 6), 'file_duration': end})      # (paused inside this file)
+            rows.append(by_itself(x))
+            at = cut
+        rows.append({**main, 'in': at, 'duration': round(end - at, 6), 'file_duration': end} if at else main)
+        rows += [by_itself(x) for x in here if x['after'][0] == i and x['after'][1] is None]
     return with_offsets(rows)
 
 
-def settle(pdir, firsts, seconds, got, mics, how, quiet=False):
-    """Keeps what was found and makes the project from it. how: his choices {'kind', 'names', 'sound', 'same', 'left_out', 'by_itself',
-    'asked'}. -> True when its parts or its sound are others than before (a transcript is then made again)."""
+def settle(pdir, firsts, seconds, got, mics, how, quiet=False, kept=None):
+    """Keeps what was found and makes the project from it. how: his choices {'kind', 'names', 'sound', 'same', 'left_out', 'by_itself', 'keep',
+    'asked'}. kept: where somebody talks, from run to run. -> True when its parts or its sound are others than before (a transcript is then
+    made again)."""
     from .ingest import write_audio16k
     pdir = Path(pdir)
     pj = load_json(pdir / 'project.json') or die('no such project')
     tog = {'kind': how['kind'], 'second': seconds[0], 'seconds': seconds, 'names': how.get('names'), 'firsts': firsts, 'map': got['map'],
            'pauses': got['pauses'], 'open': open_files(got, firsts, seconds, how), 'mics': mics,
-           **{k: how[k] for k in ('same', 'left_out', 'by_itself', 'asked') if how.get(k)}}
+           **{k: how[k] for k in ('same', 'left_out', 'by_itself', 'keep', 'asked') if how.get(k)}}
     whose = how.get('sound') or whose_sound(tog)
     if whose != 'first' and not any(s.get('audio_tracks') for s in seconds):
         die('the second recording has no sound: --sound first')
     asked = (how.get('asked') or [[], []])[1]
     tog['seconds'] = [alongside.steady(pdir, s, f"-{asked.index(s['path']) + 1}" if len(asked) > 1 and s['path'] in asked else '') for s in seconds]
     tog.update(second=tog['seconds'][0], sound=whose, his_sound=bool(how.get('sound')))
+    tog['alone'] = alone(tog, how, {} if kept is None else kept)
     if not quiet:
+        say_alone(pdir, tog)
         say_sound(tog, bool(how.get('sound')))
     old = [part_key(s) for s in pj['sources']]
     was = [(s['path'], s.get('sound')) for s in pj['sources']]
     past = pj.get('together') or {}
-    same = [past.get('map'), *([s['path'] for s in past.get(k) or []] for k in ('firsts', 'seconds'))] == [
-        tog['map'], *([s['path'] for s in tog[k]] for k in ('firsts', 'seconds'))]
-    sources = parts(tog, voices(pdir, tog, whose), pj['sources'] if same else None)
+    same = [past.get(k) for k in ('map', 'alone')] + [[s['path'] for s in past.get(k) or []] for k in ('firsts', 'seconds')] == [
+        tog['map'], tog['alone']] + [[s['path'] for s in tog[k]] for k in ('firsts', 'seconds')]
+    sounds = voices(pdir, tog, whose)
+    tog['alone_sounds'] = alone_voices(pdir, tog, whose)
+    sources = parts(tog, sounds, pj['sources'] if same else None)
+    tog.pop('alone_sounds')
+    carry_answers(pdir, past, tog)
     now = [part_key(s) for s in sources]
     changes = {'together': tog, 'genre': tog['kind'], 'gaming': False, 'sources': sources,
                'duration': round(sum(float(s['duration']) for s in sources), 3)}
@@ -311,6 +460,42 @@ def settle(pdir, firsts, seconds, got, mics, how, quiet=False):
     aside(pdir, old != now)
     return old != now or was != [(s['path'], s.get('sound')) for s in sources] or (tog['sound'], tog['mics']) != (
         (pj.get('together') or {}).get('sound'), (pj.get('together') or {}).get('mics')) and whose != 'first'
+
+
+def carry_answers(pdir, was, now):
+    """views.json counts his answers through all files (alongside.zero_of): with other files they move along, what he said about a file that
+    is gone goes. "Leave E2 visible" is asked again: the numbers may mean something else now, and a key seen once is seen for good."""
+    from .twoviews import answers, keep
+    got = answers(pdir)
+    paths = [[s['path'] for s in t.get(k) or []] for t in (was, now) for k in ('firsts', 'seconds')]
+    if not was.get('firsts') or not got or paths[:2] == paths[2:]:
+        return
+    sides = {'show': [('firsts', 0), ('seconds', 1)], 'hide': [('seconds', 1)], 'talks': [('firsts', 0)]}
+
+    def moved(t, name):
+        every = [(s['path'], z) for k, _ in sides[name] for s, z in zip(was[k], starts(was, k, name))]
+        path, z = [r for r in every if r[1] <= t + 1e-6][-1]
+        new = {s['path']: y for k, _ in sides[name] for s, y in zip(now[k], starts(now, k, name))}
+        return t - z + new[path] if path in new else None
+
+    def starts(tog, k, name):
+        if name == 'hide' or k == 'firsts':
+            return alongside.zeros(tog[k])
+        return alongside.zeros([*tog['firsts'], *tog['seconds']])[len(tog['firsts']):]
+    for name in ('show', 'hide'):
+        rows = []
+        for r in got.get(name) or []:
+            a = moved(r['a'], name)
+            if a is not None:
+                rows.append({**r, 'a': round(a, 3), 'b': round(a + r['b'] - r['a'], 3)})
+        got[name] = rows
+    if got.get('talks'):
+        at = moved(got['talks']['at'], 'talks')
+        got['talks'] = {**got['talks'], 'at': round(at, 3)} if at is not None else None
+    if got.pop('leave', None):
+        print('   ! other files than before: what you had left visible on your screen is blurred again. Look at the list (python run.py views '
+              f'{Path(pdir).name}) and say it once more')
+    keep(pdir, got)
 
 
 def part_key(s):
@@ -345,7 +530,7 @@ def open_files(got, firsts, seconds, how):
     out = []
     for o in got['open']:
         s = (firsts if o['side'] == 'first' else seconds)[o['file']]
-        if (s.get('copy_of') or s['path']) not in own:
+        if (s.get('copy_of') or s['path']) not in own or o['side'] == 'second' and not s.get('audio_tracks'):
             out.append({'side': o['side'], 'name': s['name'], 'path': s['path'], 'why': o['why']})
     return out
 
@@ -376,8 +561,7 @@ def say_open(pdir, tog):
     print('   Nothing is guessed. ' + ('What is lined up is kept. ' if tog['map'] else '') + 'Ways on:\n'
           f'     one moment that is in both:      python run.py pair {name} --same "{a} 0:42 = {b} 10:12"\n'
           f'     the video without that file:     python run.py pair {name} --leave-out "{o["name"]}"')
-    if o['side'] == 'first':
-        print(f'     nothing ran beside it, it stays: python run.py pair {name} --by-itself "{o["name"]}"')
+    print(f'     nothing ran beside it, it stays: python run.py pair {name} --by-itself "{o["name"]}"')
 
 
 def say_order(got, firsts, seconds, extra=''):
@@ -424,7 +608,9 @@ def start(firsts, seconds, a, kind, names):
     save_json(pdir / 'alongside' / 'lineup.json', kept)
     how['same'] = [{'first': mine[i]['path'], 'second': theirs[j]['path'], 'at': [list(m) for m in v]} for (i, j), v in same.items()]
     say_map(got, mine, theirs)
-    listen = settle(pdir, mine, theirs, got, mics, how)
+    talk = {}
+    listen = settle(pdir, mine, theirs, got, mics, how, kept=talk)
+    save_json(pdir / 'alongside' / 'lineup.json', {**kept, 'talk': talk})
     finish(pdir)
     return pdir, listen or not (pdir / 'transcript' / 'words.json').exists()
 
@@ -455,7 +641,7 @@ def again(pdir, a, names=None):
     pj = load_json(pdir / 'project.json')
     tog = pj['together']
     firsts, seconds = given(tog, 0), given(tog, 1)
-    how = {k: tog.get(k) for k in ('kind', 'names', 'same', 'left_out', 'by_itself', 'asked')}
+    how = {k: tog.get(k) for k in ('kind', 'names', 'same', 'left_out', 'by_itself', 'keep', 'asked')}
     how['kind'], how['names'] = a.kind or how['kind'], names or how['names']
     how['sound'] = a.sound or (tog['sound'] if tog.get('his_sound') else None)      # (else decided from what is heard now)
     out, own = list(how['left_out'] or []), list(how['by_itself'] or [])
@@ -465,6 +651,13 @@ def again(pdir, a, names=None):
             if at is None:
                 die(f'which file is "{name}"? ' + ', '.join(names_of(firsts) + names_of(seconds)))
             rows.append((firsts, seconds)[at[0]][at[1]]['path'])
+    for text in a.keep or []:
+        m = re.fullmatch(r'\s*(.*?)\s+([\d:.]+)\s*', text)
+        at = which(m.group(1), firsts, seconds, how['names']) if m else None
+        if at is None or at[0] == 0:
+            die(f'--keep "{text}": write it as "{seconds[0]["name"]} 3:12", a moment in the stretch that was left out')
+        from .edits import parse_time
+        how['keep'] = [*(how['keep'] or []), {'file': seconds[at[1]]['path'], 'at': parse_time(m.group(2))}]
     firsts, seconds = ([s for s in side if s['path'] not in out] for side in (firsts, seconds))
     if not firsts or not seconds:
         die(f'then only one recording is left. Edit it alone: python run.py pair {pdir.name} --alone')
@@ -475,14 +668,16 @@ def again(pdir, a, names=None):
     how.update(left_out=list(dict.fromkeys(out)), by_itself=list(dict.fromkeys(own)),
                same=[{'first': firsts[i]['path'], 'second': seconds[j]['path'], 'at': [list(m) for m in v]} for (i, j), v in same.items()])
     f = pdir / 'alongside' / 'lineup.json'
+    before = load_json(f, {}) or {}
     with Room(pdir) as room:
-        got, ears, kept = line_up(firsts, seconds, rate(pj['fps']), same, room, load_json(f, {}))
+        got, ears, kept = line_up(firsts, seconds, rate(pj['fps']), same, room, before)
         if got['order']:
             die('with that, the files come in another order than you gave them: check the moment')
         mics = tog['mics'] if got['map'] == tog['map'] else loudness_of_both(ears, got['map'])
-    save_json(f, kept)
+    talk = before.get('talk') or {}
     say_map(got, firsts, seconds)
-    listen = settle(pdir, firsts, seconds, got, mics, how)
+    listen = settle(pdir, firsts, seconds, got, mics, how, kept=talk)
+    save_json(f, {**kept, 'talk': talk})
     finish(pdir)
     return listen
 
