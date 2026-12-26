@@ -441,13 +441,13 @@ def work_size(src_w, src_h):
 
 
 def encoder(codec_args=None):
-    """The copy's picture format: the edit copies' (where Resolve needs edit copies), else H.265 on the NVIDIA encoder
+    """The copy's picture format: the edit copies' (where Resolve needs edit copies), else H.265 on the graphics card's encoder
     (else H.264 on the processor)."""
     if codec_args:
         return list(codec_args)
-    if hw.ffmpeg_args('blur-video')['write']:
-        return ['-c:v', 'hevc_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', '18', '-b:v', '0',
-                '-maxrate', '150M', '-bufsize', '300M', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1']
+    args = hw.encodes('blur-video', 'blur', 2160)
+    if args:
+        return args
     return ['-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-pix_fmt', 'yuv420p']
 
 
@@ -1016,17 +1016,19 @@ def blurred_in(f, fps):
                    [x[:2] for x in f.get('sharp') or []])
 
 
-def made_before(work, want, sound):
+def made_before(work, want, sound, packed=None):
     """The stretches already made in work/ (an interrupted run goes on where it stopped): kept when they were made
     the same way (made-with.json), else deleted. -> made-with.json: 'skipped' (the stretches found with no one in front of the
     camera), 'looked' (those looked at for that), 'by_today' ([first, after the last, why, can another run do better?]: parts
-    of the better model's copy that today's model made)."""
+    of the better model's copy that today's model made). packed: the encoder's name, when it isn't NVIDIA's (EK-038: parts of two
+    encoders can't be joined)."""
     old = load_json(work / 'made-with.json', {}) or {}
-    if not made_so(old.get('sig'), want) or old.get('sound') != str(sound):
+    if not made_so(old.get('sig'), want) or old.get('sound') != str(sound) or (packed or old.get('packed')) != old.get('packed'):
         for p in [*work.glob('p*.mov'), *work.glob('s*.mov')]:
             p.unlink()
         old = {}
-    made = {'sig': want, 'sound': str(sound), **{k: [list(x) for x in old.get(k) or []] for k in ('skipped', 'looked', 'by_today')}}
+    made = {'sig': want, 'sound': str(sound), **{k: [list(x) for x in old.get(k) or []] for k in ('skipped', 'looked', 'by_today')},
+            **({'packed': packed} if packed else {})}
     save_json(work / 'made-with.json', made)
     return made
 
@@ -1090,7 +1092,7 @@ def make(pdir, strength=None, quiet=False):
         why = model_for(m, cfg, project)[1]
         if why and not quiet:
             print(f'   {Path(src).name}: today\'s model does it, not the better one: {why}', flush=True)
-        made = made_before(work, wants[src], sound)
+        made = made_before(work, wants[src], sound, enc[1] if hw.chips.others() else None)
         skipped = made['skipped']
         if who.model and any(x[3] for x in made['by_today']):      # made by today's when the card was full: now by the better one
             for x in made['by_today']:

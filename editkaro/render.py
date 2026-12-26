@@ -2,7 +2,7 @@
 
     python run.py render <project>
     options: --jump-zoom / --no-jump-zoom   (default: settings.json "jump_zoom")
-             --encoder auto|nvenc|x264      --size 1080 (a smaller preview of a 4K recording)
+             --encoder auto|card|nvenc|x264 --size 1080 (a smaller preview of a 4K recording)
 
 Same picture size and frame rate as your recording; H.264 picture (the NVIDIA encoder when it works)
 and AAC sound evened to -14 LUFS (YouTube's loudness) with a peak limiter. Always made from your
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import card as hw
+from . import card as hw, chips
 from .common import die, ffmpeg, fmt_ts, load_json, project_dir, rate, settings
 
 CHUNK_S = 150.0          # source seconds one ffmpeg run reads at most (decoding is the cost, memory stays small)
@@ -43,17 +43,21 @@ ZOOM_Y = 0.40            # the zoom centres a little above the middle: faces sit
 
 # (from ClipKaro's edit.py: the NVIDIA encoder at -cq 23 matched libx264 -crf 18 in picture quality, 3x faster)
 X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18']
-NVENC = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', '23', '-b:v', '0',
-         '-spatial-aq', '1', '-temporal-aq', '1', '-bf', '3', '-b_ref_mode', 'middle']
+NVENC = chips.MAKES['nvidia']['save']
 _ENCODER = {}
 
 
-def video_encoder(want='auto', height=1080, job='save-video'):
+def video_encoder(want='auto', height=1080, job='save-video', src=None):
     """(ffmpeg arguments, name): auto = the NVIDIA encoder if a test encode works, else libx264. job: which video job of
-    card.py (JOBS; the stopwatch)."""
+    card.py (JOBS; the stopwatch). EK-038: another make's encoder where it earned it here (src: what it is tried with);
+    "card": the card's encoder, whoever made it, also where it isn't faster."""
     want = str(os.environ.get('EDITKARO_ENCODER') or want or 'auto').lower()
+    if chips.others() and want in ('auto', 'card'):
+        args = hw.encodes(job, 'upload' if job == 'upload-video' else 'save', height, src, anyway=want == 'card')
+        if args:
+            return args, args[1]
     if want not in _ENCODER:
-        ok = want in ('auto', 'nvenc') and hw.writes('h264_nvenc')
+        ok = want in ('auto', 'nvenc', 'card') and chips.make() == 'nvidia' and hw.writes('h264_nvenc')
         _ENCODER[want] = (NVENC, 'h264_nvenc') if ok else (X264, 'libx264')
     args, name = _ENCODER[want]
     hw.used(job, name == 'h264_nvenc')
@@ -386,7 +390,7 @@ def main():
     z = ap.add_mutually_exclusive_group()
     z.add_argument('--jump-zoom', dest='jump_zoom', action='store_true', default=None)
     z.add_argument('--no-jump-zoom', dest='jump_zoom', action='store_false')
-    ap.add_argument('--encoder', default=None, help='auto, nvenc or x264 (default: settings.json)')
+    ap.add_argument('--encoder', default=None, help='auto, card, nvenc or x264 (default: settings.json)')
     ap.add_argument('--size', type=int, default=None, help='picture height for a smaller preview, e.g. 1080')
     ap.add_argument('--anyway', action='store_true', help="render without an approved storyboard (\"just render it\")")
     c = ap.add_mutually_exclusive_group()
@@ -395,7 +399,15 @@ def main():
     c.add_argument('--no-captions', dest='captions', action='store_false')
     a = ap.parse_args()
     pdir = project_dir(a.project)
-    render(pdir, a.jump_zoom, a.encoder, a.size, anyway=a.anyway, captions=a.captions)
+    try:
+        render(pdir, a.jump_zoom, a.encoder, a.size, anyway=a.anyway, captions=a.captions)
+    except SystemExit:                                  # EK-038: another make's encoder stopped in the middle
+        if not (chips.others() and ('save-video', True) in hw._USED):
+            raise
+        from . import trials
+        trials.stopped('save', 2160 if (a.size or 2160) > 1200 else 1080)
+        print('   ! the graphics card\'s encoder may have stopped: once more, on the processor', flush=True)
+        render(pdir, a.jump_zoom, 'x264', a.size, anyway=a.anyway, captions=a.captions)
     print(f'next: python run.py export {pdir.name}   then   python run.py qa {pdir.name}')
 
 

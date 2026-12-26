@@ -9,6 +9,9 @@ doesn't. Every step asks here instead of finding out by itself:
     used(key, on_card)              one fact for the stopwatch (run.py, `python run.py timing <project>`)
     listing()                       every model and video job with "card" or "processor" and why (`python run.py gpu`)
 
+EK-038: NVIDIA, AMD or Intel. chips.py knows the makes and which chip is used (settings "card"); an NVIDIA card is asked exactly
+as before (tests/test_card_photo.py), on the others every step tries itself first (trials.py for the video jobs).
+
 The card's part of onnxruntime: DirectML on Windows (the add-on the blur installs, any make of card), CUDA on Linux
 (only when an onnxruntime with it is installed), the processor elsewhere. A step that fails on the card is done by the
 processor, always: the card only makes things faster.
@@ -20,6 +23,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import chips
 from .common import CACHE, clock, load_json, save_json, settings
 
 PARTS = {'DmlExecutionProvider': 'DirectML', 'CUDAExecutionProvider': 'CUDA'}      # onnxruntime's parts for a card
@@ -35,7 +39,9 @@ _asking = threading.Lock()
 # ---------------------------------------------------------------- the card itself
 
 def state():
-    """{'name', 'driver', 'total_mb', 'used_mb', 'busy' (%)} of the NVIDIA card now, or None (another make, no card)."""
+    """{'name', 'driver', 'total_mb', 'used_mb', 'busy' (%)} of the card now, or None (no card, or it can't be asked)."""
+    if chips.make() != 'nvidia':                    # EK-038: another make: Windows' or Linux' own numbers
+        return chips.now(chips.chosen())
     try:
         r = subprocess.run(['nvidia-smi', '--query-gpu=name,driver_version,memory.total,memory.used,utilization.gpu',
                             '--format=csv,noheader,nounits'], capture_output=True, text=True, encoding='utf-8',
@@ -58,6 +64,11 @@ def room(need_mb, now=None):
     """Is there room on the card for jobs that need this much memory together (EK-016 phase 4: the planner)? A tenth stays
     free: what a job needs grows a little while it runs. A card that can't be asked: no."""
     now = state() if now is None else now
+    if now and now.get('inside'):                   # (EK-038: a chip in the processor: its memory is the computer's own)
+        from .style import free_memory_gb
+        left = free_memory_gb()
+        if left is not None and need_mb > left * 1024 - 1000:
+            return False
     return bool(now) and need_mb <= 0.9 * now['total_mb'] - now['used_mb']
 
 
@@ -72,8 +83,10 @@ def settled():
 
 
 def allowed(setting, cfg=None):
-    """The owner lets this group of steps use the card: its setting is not false (EDITKARO_CARD=off: the tests)."""
-    return os.environ.get('EDITKARO_CARD') != 'off' and (settings() if cfg is None else cfg).get(setting, True) is not False
+    """The owner lets this group of steps use the card: its setting is not false (EDITKARO_CARD=off: the tests), and there is one
+    to use (EK-038: settings "card")."""
+    cfg = settings() if cfg is None else cfg
+    return os.environ.get('EDITKARO_CARD') != 'off' and cfg.get(setting, True) is not False and chips.make(cfg) != 'off'
 
 
 def used(key, on_card):
@@ -89,6 +102,8 @@ def used(key, on_card):
 def provider(quiet=True):
     """The card's part of this run's onnxruntime, or None. Asked before onnxruntime is first loaded: on Windows the
     add-on with DirectML must come first (`bgblur.gpu_ready`), on Linux NVIDIA's libraries."""
+    if chips.make() == 'off' or (chips.others() and os.name != 'nt'):       # EK-038: on Linux only NVIDIA's part is here
+        return None
     if os.name == 'nt':
         from . import bgblur
         bgblur.gpu_ready(quiet)
@@ -100,6 +115,17 @@ def provider(quiet=True):
     return next((p for p in PARTS if p in have), None)
 
 
+def on_part(part, ort=None):
+    """What a session is asked for to run on the card. NVIDIA: the part's name and never a number (Windows gives the fast card; number 0
+    can be the small one in the processor). EK-038: another make: its own number, found by its maker (the fast card may be another)."""
+    if part != 'DmlExecutionProvider' or not chips.others():
+        return [part, 'CPUExecutionProvider']
+    n = chips.directml_number(ort)
+    if n is None:
+        raise LookupError('the card has no number')
+    return [(part, {'device_id': n}), 'CPUExecutionProvider']
+
+
 def try_card(ort, path, what, part='DmlExecutionProvider', trial=None):
     """One model on the card -> its session; None (said in one line) when the card can't. trial(session): False = the
     card is too slow for it, or an error = it can't."""
@@ -107,8 +133,8 @@ def try_card(ort, path, what, part='DmlExecutionProvider', trial=None):
     if part == 'DmlExecutionProvider':
         so.enable_mem_pattern = False               # DirectML's own requirements
         so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    try:                                            # no device number: Windows gives the fast card (number 0 can be the
-        s = ort.InferenceSession(str(path), so, providers=[part, 'CPUExecutionProvider'])    # small one in the processor)
+    try:
+        s = ort.InferenceSession(str(path), so, providers=on_part(part, ort))
         got = getattr(s, 'get_providers', lambda: [part])()
         if part not in got:                         # (onnxruntime went on without the card by itself)
             return None
@@ -441,12 +467,22 @@ def ahead(streams, keep=30, two=None):
 # ---------------------------------------------------------------- the video jobs (ffmpeg)
 
 def reads(src):
-    """['-hwaccel', 'cuda'] when ffmpeg reads this file on the NVIDIA card (tried once a file), else []."""
+    """['-hwaccel', 'cuda'] when ffmpeg reads this file on the NVIDIA card (tried once a file), else []. EK-038: another make's
+    words, when it is really faster for this kind of file (trials.reading)."""
     if str(src) not in _READS:
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-hwaccel', 'cuda', '-i', str(src), '-frames:v', '2', '-f', 'null', '-'],
-                           capture_output=True)
-        _READS[str(src)] = ['-hwaccel', 'cuda'] if r.returncode == 0 and not r.stderr.strip() else []
+        card = chips.read_args()
+        if chips.others() and not (tried_reading(src) or {}).get('plain'):
+            card = []
+        r = card and subprocess.run(['ffmpeg', '-v', 'error', *card, '-i', str(src), '-frames:v', '2', '-f', 'null', '-'],
+                                    capture_output=True)
+        _READS[str(src)] = card if card and r.returncode == 0 and not r.stderr.strip() else []
     return list(_READS[str(src)])
+
+
+def tried_reading(src):
+    """EK-038: what came out when another make's card was tried with this kind of file (once a computer), or None."""
+    from . import trials
+    return trials.reading(src) if allowed('video_gpu') else None
 
 
 def sampled(job, src, fps, w, h):
@@ -454,8 +490,15 @@ def sampled(job, src, fps, w, h):
     EK-016 phase 3: on the card the pictures nobody looks at stay there; only the wanted ones come over (the same pictures,
     bit for bit; a 4K 60 fps recording is read 30-60 % faster). Tried once a file; else as before."""
     plain = f'fps={fps},scale={w}:{h}'
+    if chips.others():                                  # (EK-038: there only this way may be faster, not the plain one)
+        with _asking:
+            read = chips.read_args() if JOBS[job].get('read') and (tried_reading(src) or {}).get('stay') else []
+            pix = stays(src, read) if read else None
+        if pix:
+            used(job, True)
+            return [*read, '-hwaccel_output_format', chips.stay()], f'fps={fps},hwdownload,format={pix},scale={w}:{h}'
     read = ffmpeg_args(job, src)['read']
-    pix = stays(src, read) if read and allowed('video_gpu') else None
+    pix = stays(src, read) if read and allowed('video_gpu') and not chips.others() else None
     if not pix:
         return read, plain
     return [*read, '-hwaccel_output_format', 'cuda'], f'fps={fps},hwdownload,format={pix},scale={w}:{h}'
@@ -468,7 +511,7 @@ ONE_FROM = 1440             # lines: from here up one picture of a recording is 
 def one_picture(src, lines):
     """[(arguments before "-i", the start of the "-vf" filter)] for one picture of a big recording read on the card, or []
     (a small one, no card, "video_gpu": false): the storyboard's and the critic's pictures of him."""
-    if lines < ONE_FROM or not allowed('video_gpu'):
+    if lines < ONE_FROM or not allowed('video_gpu') or chips.others():      # (measured on an NVIDIA card only)
         used('stills', False)
         return []
     with _asking:                                       # (several at once: the file is tried by the first one)
@@ -484,7 +527,7 @@ def stays(src, read):
     if key not in _READS:
         _READS[key] = None
         for pix in ('nv12', 'p010le'):                  # 8-bit and 10-bit recordings
-            r = subprocess.run(['ffmpeg', '-v', 'error', *read, '-hwaccel_output_format', 'cuda', '-i', str(src), '-vf',
+            r = subprocess.run(['ffmpeg', '-v', 'error', *read, '-hwaccel_output_format', chips.stay(), '-i', str(src), '-vf',
                                 f'hwdownload,format={pix}', '-frames:v', '2', '-f', 'null', '-'], capture_output=True)
             if r.returncode == 0 and not r.stderr.strip():
                 _READS[key] = pix
@@ -506,7 +549,7 @@ def tried_once(job, src, fn):
 
 
 def writes(encoder):
-    """Does this encoder of the NVIDIA card (h264_nvenc, hevc_nvenc) work here? A tiny test, once a run."""
+    """Does this encoder of the card (h264_nvenc, hevc_nvenc, h264_amf ...) work here? A tiny test, once a run."""
     if encoder not in _WRITES:
         r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=30:d=0.2',
                             '-c:v', encoder, '-f', 'null', '-'], capture_output=True)
@@ -514,13 +557,31 @@ def writes(encoder):
     return _WRITES[encoder]
 
 
+def encoder_of(kind):
+    """The chosen card's encoder for 'h264' or 'hevc', or None ("card": "off")."""
+    return (chips.MAKES.get(chips.make()) or {}).get(kind)
+
+
 def ffmpeg_args(job, src=None):
     """What a video job of JOBS gets: {'read': arguments before "-i" (for src), 'write': the card's encoder or None}."""
     j = JOBS[job]
     read = reads(src) if j.get('read') and src is not None else []
-    write = j['write'] if j.get('write') and writes(j['write']) else None
+    enc = encoder_of(j['write']) if j.get('write') else None
+    write = enc if enc and writes(enc) else None
     used(job, bool(read or write))
     return {'read': read, 'write': write}
+
+
+def encodes(job, purpose, lines, src=None, q=None, anyway=False):
+    """The card's encoder with its arguments for a job that writes (purpose: chips.MAKES), or None: the processor does it. NVIDIA: its
+    row, q put in. Another make: only what it earned here (trials.writes_as), with the quality step that was good enough."""
+    if not chips.others():
+        return chips.asks('nvidia', purpose, q) if ffmpeg_args(job)['write'] else None
+    from . import trials
+    enc = encoder_of(JOBS[job]['write'])
+    args = trials.writes_as(purpose, lines, src, anyway=anyway, finer=q - 21 if q else 0) if allowed('video_gpu') and writes(enc) else None
+    used(job, bool(args))
+    return args
 
 
 # ---------------------------------------------------------------- the list (`python run.py gpu`)
@@ -549,28 +610,28 @@ MODELS = {
     'voice-split': {'name': 'the voice split from music', 'in': 'style', 'why': 'only the style card uses it, once a video'},
 }
 JOBS = {
-    'blur-video': {'name': 'the copy with the room blurred', 'in': 'blur', 'read': True, 'write': 'hevc_nvenc'},
-    'room-over': {'name': 'the blurred room laid behind you', 'in': 'blur', 'write': 'hevc_nvenc', 'setting': 'video_gpu'},
+    'blur-video': {'name': 'the copy with the room blurred', 'in': 'blur', 'read': True, 'write': 'hevc'},
+    'room-over': {'name': 'the blurred room laid behind you', 'in': 'blur', 'write': 'hevc', 'setting': 'video_gpu'},
     'room-blur': {'name': 'your outline softened, the room blurred', 'in': 'blur',
                   'why': 'tried (25 Dec 2026): 0.071 s a picture there, 0.055 here: the card is full with the model'},
     'recording': {'name': 'your recording read for face and hands', 'in': 'gestures, read, takes', 'read': True},
-    'save-video': {'name': 'a saved video', 'in': 'render', 'write': 'h264_nvenc'},
-    'upload-video': {'name': 'the video you upload', 'in': 'final', 'write': 'h264_nvenc'},
-    'teaser': {'name': 'the black-and-white opening', 'in': 'export', 'write': 'h264_nvenc'},
+    'save-video': {'name': 'a saved video', 'in': 'render', 'write': 'h264'},
+    'upload-video': {'name': 'the video you upload', 'in': 'final', 'write': 'h264'},
+    'teaser': {'name': 'the black-and-white opening', 'in': 'export', 'write': 'h264'},
     'search-copies': {'name': 'found videos read for their pictures', 'in': 'the B-roll search',
                       'why': 'small files: the processor reads one in seconds'},
-    'pieces': {'name': 'B-roll pieces cut out (1080 lines and up)', 'in': 'the B-roll downloads', 'write': 'h264_nvenc',
+    'pieces': {'name': 'B-roll pieces cut out (1080 lines and up)', 'in': 'the B-roll downloads', 'write': 'h264',
                'setting': 'video_gpu'},
     'fit': {'name': 'B-roll of another shape over its blur', 'in': 'export',
             'why': 'the blur is the work, not the writing: no faster there; 3 clips at once instead'},
     'stills': {'name': 'the pictures of every beat (of a 4K recording)', 'in': 'storyboard, critic', 'read': True,
                'setting': 'video_gpu'},
-    'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
-    'proof-page': {'name': 'the moving page of a proof card', 'in': 'proof, capture', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264', 'setting': 'video_gpu'},
+    'proof-page': {'name': 'the moving page of a proof card', 'in': 'proof, capture', 'write': 'h264', 'setting': 'video_gpu'},
     'screen': {'name': 'your screen recording looked at', 'in': 'pair', 'read': True, 'setting': 'video_gpu'},
-    'screen-closer': {'name': 'your screen closer or blurred', 'in': 'views, export, render', 'read': True, 'write': 'h264_nvenc',
+    'screen-closer': {'name': 'your screen closer or blurred', 'in': 'views, export, render', 'read': True, 'write': 'h264',
                       'setting': 'video_gpu'},
-    'second-even': {'name': 'an even copy of the second recording', 'in': 'pair', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'second-even': {'name': 'an even copy of the second recording', 'in': 'pair', 'write': 'h264', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 
@@ -580,12 +641,23 @@ def name_of(key):
     return (MODELS.get(key) or JOBS.get(key) or {'name': key})['name']
 
 
+def _switched_off(setting, cfg):
+    """Why a step may not use the card now, in plain words."""
+    if cfg.get(setting, True) is False:
+        return f'settings "{setting}" is false'
+    want = chips.setting(cfg)
+    return ('switched off for the tests' if os.environ.get('EDITKARO_CARD') == 'off' else 'settings "card" is "off"' if want == 'off'
+            else f'settings "card" is "{want}", and this computer has no {chips.NAMES[want]} chip')
+
+
 def _add_on_state(setting, cfg, linux=False):
     """(True, '') when the models of this setting go to the card through the add-on, else (False, why). linux: they can
     there too (an onnxruntime with NVIDIA's part)."""
     if not allowed(setting, cfg):
-        return False, f'settings "{setting}" is false' if cfg.get(setting, True) is False else 'switched off for the tests'
+        return False, _switched_off(setting, cfg)
     if os.name != 'nt':
+        if chips.others(cfg):
+            return False, 'on Linux only NVIDIA cards run the models'
         return (True, '') if linux else (False, 'on the card on Windows only, so far')
     from . import bgblur
     if not (bgblur.GPU_DIR / 'onnxruntime' / 'capi' / 'DirectML.dll').exists():
@@ -622,6 +694,7 @@ def listing(cfg=None, tried=_tried):
             asked = cfg.get('device', 'auto')
             on = gpu.pick_device(asked) == 'cuda'
             out.append(('model', key, on, '' if on else 'settings "device" is "cpu"' if asked == 'cpu'
+                        else 'its engine knows NVIDIA cards only' if chips.make(cfg) != 'nvidia'
                         else 'no NVIDIA card (or no driver) found'))
         elif m.get('tries'):
             on, why = _add_on_state(m['card'], cfg, linux=True)
@@ -647,23 +720,46 @@ def listing(cfg=None, tried=_tried):
         if 'why' in j:
             out.append(('video', key, False, j['why']))
             continue
-        on = writes(j['write']) if j.get('write') else reads_at_all()
-        why = '' if on else 'this ffmpeg or this card has no part for it (NVIDIA only)'
+        if chips.make(cfg) != 'nvidia':
+            on, why = _other_job(key, j, cfg)
+        else:
+            on = writes(encoder_of(j['write'])) if j.get('write') else reads_at_all()
+            why = '' if on else 'this ffmpeg or this card has no part for it (NVIDIA only)'
         if on and j.get('setting') and not allowed(j['setting'], cfg):
-            on, why = False, f"settings \"{j['setting']}\" is false" if cfg.get(j['setting'], True) is False else 'switched off for the tests'
+            on, why = False, _switched_off(j['setting'], cfg)
         if key == 'save-video' and str(cfg.get('encoder', 'auto')) == 'x264':
             on, why = False, 'settings "encoder" is "x264"'
         out.append(('video', key, on, why))
     return out
 
 
+# what each writing job asks of an encoder (chips.MAKES), for the list of another make's card
+PURPOSE = {'blur-video': 'blur', 'save-video': 'save', 'teaser': 'save', 'upload-video': 'upload'}
+
+
+def _other_job(key, j, cfg):
+    """(on the card?, why) of a video job on a card that isn't NVIDIA's: what its trials here said."""
+    from . import trials
+    if not allowed('video_gpu', cfg):
+        return False, _switched_off('video_gpu', cfg)
+    if key == 'room-over':
+        return False, 'only NVIDIA cards can do this part, so far'
+    if key == 'stills':
+        return False, 'one picture at a time: too little for this card'
+    if j.get('write') and not writes(encoder_of(j['write'])):
+        return False, 'this ffmpeg or this card has no part for it'
+    got = ([('writing', *trials.known(PURPOSE.get(key, 'small')))] if j.get('write') else []) + (
+        [('reading', *trials.known())] if j.get('read') else [])
+    return any(on for _, on, _ in got), ' | '.join(f'{what}: {why}' if len(got) > 1 else why for what, _, why in got)
+
+
 def x264_or_card(job, height, crf=18, extra=()):
     """The ffmpeg arguments of a small video EditKaro writes for itself (a piece of a clip, a held picture): the card's
     encoder where it was measured at least FASTER as fast (EK-016 phase 3: from 1080 lines up; below, starting the card
     costs what it saves), looking the same (SSIM); else the processor's, as before ("video_gpu": false)."""
-    if height and height >= CARD_FROM and allowed('video_gpu') and ffmpeg_args(job)['write']:
-        return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-tune', 'hq', '-rc', 'vbr', '-cq', str(crf + 3), '-b:v', '0',
-                '-spatial-aq', '1', '-pix_fmt', 'yuv420p']
+    args = encodes(job, 'small', height, q=crf + 3) if height and height >= CARD_FROM and allowed('video_gpu') else None
+    if args:
+        return args
     used(job, False)
     return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), *extra]
 
@@ -678,10 +774,20 @@ def reads_at_all():
 def print_listing(rows=None, now=None):
     rows = listing() if rows is None else rows
     now = state() if now is None else now
+    mine, want = chips.chosen(), chips.setting()
+    for c in chips.cards():
+        print(f"-> {'in use' if c is mine or c == mine else 'not used'}: {chips.told(c)}")
+    if want != 'auto':
+        print(f'   (settings "card" is "{want}")')
     if now:
         gb = f"{now['used_mb'] / 1024:.1f} of {now['total_mb'] / 1024:.0f} GB in use"
         print(f"-> the graphics card: {now['name']} (driver {now['driver']}), {gb}: "
               + ('free' if free(now) else f"busy, {now.get('busy', 0)} % (close DaVinci Resolve or a game to free it)"))
+    elif chips.make() == 'off':
+        print('-> the graphics card: ' + ('switched off: the processor does everything' if want == 'off' else
+                                          f'no {chips.NAMES[want]} chip here: the processor does everything'))
+    elif mine:
+        print(f"-> the graphics card: {mine['name']} (how much of it is in use can't be asked)")
     else:
         print('-> the graphics card: no NVIDIA card found')
     for kind, title in (('model', 'Models'), ('video', 'Video jobs')):
@@ -692,3 +798,29 @@ def print_listing(rows=None, now=None):
                 print(f"  {'card' if on else 'processor':<10}{info['name']:<40}{info['in']:<34}{why}".rstrip())
     on = sum(1 for r in rows if r[2])
     print(f'\n{on} of {len(rows)} on the card. A step the card refuses is done by the processor, by itself.')
+
+
+def report(rows=None):
+    """`gpu --report` (EK-038): what a computer with another card tells us: its chips, the list, what the trials measured. As one
+    text without names, folders or anything of yours."""
+    import contextlib
+    import io
+    import platform
+    import re
+    from . import trials
+    from .style import free_memory_gb
+    text = io.StringIO()
+    with contextlib.redirect_stdout(text):
+        print(f'EditKaro, the graphics card on this computer ({time.strftime("%Y-%m-%d")})')
+        print(f'{platform.system()} {platform.release()} ({platform.version()}), {platform.processor() or platform.machine()}, {os.cpu_count()} cores, '
+              f'{free_memory_gb() or 0:.1f} GB of memory free, ffmpeg {trials._ffmpeg_version()}, Python {platform.python_version()}')
+        print_listing(rows)
+        print('\nTrials')
+        for key, v in sorted((load_json(card_file(), {}) or {}).items()):
+            print(f"  {key}: {'card' if v.get('on') else 'processor'}; " + '; '.join(
+                f'{k} {v[k]}' for k in ('why', 'ms', 'apart', 'q', 'like', 'size', 'sign', 'when') if v.get(k) is not None))
+    out = text.getvalue()
+    for mine in {str(Path.home()), str(CACHE), Path.home().name, os.environ.get('USERNAME') or '', platform.node()}:
+        if len(mine) > 2:
+            out = re.sub(re.escape(mine), '...', out, flags=re.I)
+    return re.sub(r'(?:[A-Za-z]:[\\/]|/(?:home|Users|mnt|media)/)[^\s,;)]*', '...', out).rstrip()

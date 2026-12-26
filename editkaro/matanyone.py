@@ -250,9 +250,9 @@ class Model:
         import onnxruntime as ort
         so = ort.SessionOptions()
         so.log_severity_level = 3
-        so.enable_mem_pattern = False                   # DirectML's own requirements; and never a device number: the default
-        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL    # is the fast card, 0 can be the small one in the processor
-        s = ort.InferenceSession(str(self.folder / f'{name}.onnx'), so, providers=[self.part, 'CPUExecutionProvider'])
+        so.enable_mem_pattern = False                   # DirectML's own requirements
+        so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        s = ort.InferenceSession(str(self.folder / f'{name}.onnx'), so, providers=hw.on_part(self.part, ort))
         if self.part not in s.get_providers():
             raise RuntimeError('the card refused it')
         return s

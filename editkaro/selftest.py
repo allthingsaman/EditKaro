@@ -25,6 +25,7 @@ def switch_off():
     os.environ.setdefault('EDITKARO_PACE', 'off')               # EK-017: no seconds between two (made-up) videos
     os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
+    os.environ.setdefault('EDITKARO_CHIPS', 'nvidia')           # EK-038: a made-up computer with one NVIDIA card, whatever is in this one
     os.environ.setdefault('EDITKARO_FRESH', 'off')              # EK-024: no search for newer footage (it goes online)
     os.environ.setdefault('EDITKARO_GAMECAM', 'off')            # EK-028: ingest never asks the picture model "is it a game?"
 
@@ -87,6 +88,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_hook_lines.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_card.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_card_photo.py', top_level_dir=str(ROOT)))   # EK-038
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_every_card.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_timing.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_teaser.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
