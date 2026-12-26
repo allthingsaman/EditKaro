@@ -299,6 +299,14 @@ def bounds(a, b, lines, same=()):
 
 # ---------------------------------------------------------------- a pair
 
+def without(span, taken):
+    """What is left of a stretch when others are taken out of it, each at least a window long."""
+    out = [span]
+    for x, y in taken:
+        out = [p for u, v in out for p in (((u, min(v, x)), (max(u, y), v)) if x < y else ((u, v),)) if p[1] - p[0] >= EDGE_WIN_S]
+    return out
+
+
 def more_lines(a, b, lines, good):
     """Looks closer where something is said and no line fits (a short stretch between two pauses, a pause near the end). -> the lines anew."""
     swap = len(b.c) > len(a.c)                          # (the windows are taken from the shorter file: its seconds)
@@ -311,10 +319,11 @@ def more_lines(a, b, lines, good):
             inside = [r for t, r, said in got if said and ln['on'][0][0] <= t <= ln['on'][-1][0]]
             usual = float(np.median(inside)) if inside else 0.5
             rows += [(x, y, ln) for x, y in misfits(got, usual)]
-        spans = []
+        spans, k = [], 0 if swap else 1
         for x, y, ln in rows:                           # (a little around it, in the seconds of the file the windows come from)
             u, v = (x, y) if swap else (_in_second(ln, x), _in_second(ln, y))
-            spans.append((u - EDGE_WIN_S, v + EDGE_WIN_S))
+            ours = [(p['on'][0][k] + EDGE_WIN_S, p['on'][-1][k] - EDGE_WIN_S) for p in lines if p is not ln]
+            spans += without((u - EDGE_WIN_S, v + EDGE_WIN_S), ours)        # (what another line explains needs no second look)
         spans = spans[:12]
         if not spans:
             return lines
