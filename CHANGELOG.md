@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 11 phone-sized pages, from installing DaVinci Resolve and the
+  Claude app to the first edit. The demo video now plays right on the README page.
+
 ## 2.3.0 (2026-12-26): the first big stable release, for every kind of video
 Built from the owner's wishes and his three reviews of 25 and 26 December (EK-022 to EK-031). To update: `git pull`, then `python install.py`
 once. The better blur model is fetched only when you say yes to its licence.
