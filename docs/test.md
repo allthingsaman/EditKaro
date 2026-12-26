@@ -34,6 +34,18 @@ retakes (a published video has none left), but it tests everything after:
 For Phase 1 itself, record 2-3 minutes on your phone: talk about a film, fluff a line, pause, say it again ("ek baar
 phir se"). Then "edit this video: <path>".
 
+## EK-035: EditKaro learns when you change who is on screen (your next two edits in Resolve)
+
+How Claude tested it: 29 cases of made-up edits whose changes are known (a gaming video, a tutorial, a podcast), each told once and nothing
+else; the whole way from three changes to the offer, the yes and the next video; and a made-up "edited in Resolve" version of your own 10-minute stream video: 4
+changes, exactly those 4 told, at the right times. No timeline that you changed yourself exists yet, so that is what is left.
+- [ ] 🧪 **A gaming video:** in Resolve change three or more large faces: click the clip and press D, delete it, or drag its end. Make one yourself
+  (zoom to your webcam). Cut something out as well. Then **EditKaro save my edit** and "learn from my edit". Is every line true? Is one missing?
+- [ ] 🧪 **A tutorial or a podcast:** put the other one on the screen somewhere (switch a clip off or on with D), move your small picture to
+  another corner. The same two questions.
+- [ ] 👀 **The offer** comes at the third place or in the second video, never from one change. After your yes, the next video's storyboard says "(your
+  rule R..)" where it was followed.
+
 ## EK-017, phase 1: the search keeps going when YouTube refuses (your next video)
 
 How Claude tested it: a search of 30 made-up places with a pretend YouTube that starts refusing (new tests), the time

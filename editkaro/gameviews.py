@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import facemoves as fm, gaming
+from . import facemoves as fm, gaming, viewrules
 from .common import fmt_ts, load_json, own_where, rate, rebuild_all, save_json, settings
 
 FACE_SIZE = 0.5                   # his face large: this share of the picture's height ...
@@ -181,8 +181,10 @@ def closed(scan, rows, clear=lambda box: False):
     return sorted(out + [(a - 0.3, a + TITLE_S, 'title') for a, _ in first])
 
 
-def window(r, piece, shut):
-    """The seconds (recording) his face is large for the reaction r inside `piece` (a, b), or a few words why not."""
+def window(r, piece, shut, stay=None):
+    """The seconds (recording) his face is large for the reaction r inside `piece` (a, b), or a few words why not. stay: about this long,
+    because a rule of his says so (EK-035)."""
+    least, most = stay or SHORTEST, stay or LONGEST
     lo, hi = max(piece[0], r['a'] - BEFORE), min(piece[1], r['b'] + AFTER)
     free, at = [], piece[0]
     for a, b, _ in shut:                                # what is open inside the piece
@@ -197,16 +199,16 @@ def window(r, piece, shut):
         real = min(b, r['b']) - max(a, r['a'])          # how much of the reaction itself is seen
         if real < min(0.35, 0.6 * (r['b'] - r['a'])):
             continue
-        if y - x < SHORTEST:                            # a little longer after it, then before it
-            y = min(b, x + SHORTEST)
-            x = max(a, y - SHORTEST)
+        if y - x < least:                               # a little longer after it, then before it
+            y = min(b, x + least)
+            x = max(a, y - least)
         if y - x < SHORTEST - 0.02:
             continue
         score = (x <= r['peak'] <= y, real)
         if best is None or score > best[0]:
-            if y - x > LONGEST:                         # a long laugh: its strongest seconds
-                x = min(max(x, r['peak'] - LONGEST * 0.4), y - LONGEST)
-                y = x + LONGEST
+            if y - x > most:                            # a long laugh: its strongest seconds
+                x = min(max(x, r['peak'] - most * 0.4), y - most)
+                y = x + most
             best = (score, round(x, 2), round(y, 2))
     if best:
         return best[1], best[2]
@@ -219,7 +221,7 @@ def spread(ms, per_min=PER_MIN, apart=APART_S):
     """At most `per_min` in any minute and `apart` s between two: the strongest stay, the others get a "why"."""
     kept = []
     for m in sorted((m for m in ms if m.get('b') is not None and not m['why']),
-                    key=lambda m: (m['kind'] in ('fail', 'cheer'), m['score'], m['b'] - m['a']), reverse=True):
+                    key=lambda m: (bool(m.get('wanted')), m['kind'] in ('fail', 'cheer'), m['score'], m['b'] - m['a']), reverse=True):
         if any(abs(m['t'] - k['t']) < apart for k in kept):
             m['why'] = 'another one is too close'
         elif any(sum(1 for k in kept + [m] if s <= k['t'] < s + 60.0) > per_min for s in [x['t'] for x in kept + [m]]
@@ -248,6 +250,9 @@ def moments(pdir, timeline, project=None):
     looks = (gamescan.fresh(pdir, 'face.json') or {}) if move else {}
     said = story_rows(scan, rows)
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
+    from .rulefacts import view_rules
+    follow = view_rules(pdir)                           # EK-035: his own rules about his large face
+    off, more, (stay, by) = follow.get('faces_off') or {}, follow.get('faces_more') or {}, follow.get('stay_s') or (None, None)
     out = []
     for n, r in enumerate(rs, 1):
         m = {'id': f'F{n:02d}', 'kind': r['kind'], 'score': r['score'], 'rec': r['peak'], 'span': [r['a'], r['b']], 'a': None, 'b': None, 't': None,
@@ -259,13 +264,19 @@ def moments(pdir, timeline, project=None):
         if not piece:
             m['why'] = 'cut out of the video'
             continue
-        got = window(r, piece['rec_range'], shut)
+        got = window(r, piece['rec_range'], shut, stay)
         m['t'] = round(gaming.clean_of(timeline, r['peak']), 2)
         if isinstance(got, str):
             m['why'] = got
             continue
         shift = m['t'] - r['peak']
         m['a'], m['b'] = round(got[0] + shift, 2), round(got[1] + shift, 2)
+        if stay:
+            m.update(stay=stay, rules=[by])
+        if m['kind'] in off:                            # (his click on one place, "asked", still wins)
+            m.update(why=f"you want it so{viewrules.ends(off[m['kind']])}", rules=[off[m['kind']]])
+        elif m['kind'] in more:
+            m.update(wanted=more[m['kind']], rules=[*m.get('rules', []), more[m['kind']]])
         m['lines'] = [ln for _, ln in gaming.same_lines([(t, ln) for t, lines in said if got[0] <= t <= got[1] for ln, _ in lines])]
         if move:
             from . import gamecut
@@ -275,17 +286,37 @@ def moments(pdir, timeline, project=None):
                 m['creep'] = [round(x + shift, 2), round(max(m['b'], m['t'] + 0.6), 2)]
             elif m['offer'] == 'creep':
                 m['offer'] = 'jump'
+            how, rule = (follow.get('move') or {}).get(m['kind'], (None, None))
+            if how in fm.MOVES and (how != 'creep' or m.get('creep')) and not m['why']:
+                m.update(offer=how, move_rule=rule)
     if not move:
         return spread(out)
-    together(out, looks.get('samples') or [], [(gaming.clean_of(timeline, a), why) for a, _, why in shut])
-    return spread(out, fm.PER_MIN, fm.APART_S) + maybes(timeline, project, looks, rs, out, shut)
+    together(out, looks.get('samples') or [], [(gaming.clean_of(timeline, a), why) for a, _, why in shut], stay or fm.TOGETHER_MOST)
+    small = maybes(timeline, project, looks, rs, spread(out, fm.PER_MIN, fm.APART_S), shut, stay)
+    for m in small:
+        m.update({'stay': stay, 'rules': [by]} if stay else {})
+        if 'smile' in more:                             # (he wants them: asked about like any reaction, no more in a minute than ever)
+            m.update(wanted=more['smile'], rules=[*m.get('rules', []), more['smile']])
+            m.pop('maybe')
+        elif 'smile' in off:
+            m.update(why=f"you want it so{viewrules.ends(off['smile'])}", rules=[off['smile']])
+    if any(m.get('wanted') and not m.get('maybe') for m in small):
+        large = [m for m in out if m['b'] is not None and not m['why']]
+        for m in sorted(small, key=lambda m: -m['score']):
+            near = [k['t'] for k in large] + [m['t']]
+            if any(sum(1 for t in near if s <= t < s + 60.0) > fm.PER_MIN for s in near if s <= m['t'] < s + 60.0) or \
+                    any(abs(m['t'] - k['t']) < fm.APART_S for k in large):
+                m['why'] = f'already {fm.PER_MIN} within a minute, or one right beside it'
+            else:
+                large.append(m)
+    return out + small
 
 
-def together(ms, samples, shut):
+def together(ms, samples, shut, most=fm.TOGETHER_MOST):
     """Two reactions fm.TOGETHER_S apart with a lively face between them become one, the second says so."""
     last = None
     for m in (m for m in ms if m['b'] is not None and not m['why']):
-        if last and 0 <= m['a'] - last['b'] < fm.TOGETHER_S and m['b'] - last['a'] <= fm.TOGETHER_MOST \
+        if last and 0 <= m['a'] - last['b'] < fm.TOGETHER_S and m['b'] - last['a'] <= most \
                 and not any(t is not None and last['b'] <= t <= m['a'] for t, _ in shut) and fm.lively(samples, last['span'][1], m['span'][0]):
             last.setdefault('own', [last['a'], last['b']])
             last['b'], last['score'] = m['b'], max(last['score'], m['score'])
@@ -294,13 +325,13 @@ def together(ms, samples, shut):
             last = m
 
 
-def maybes(timeline, project, looks, rs, ms, shut):
+def maybes(timeline, project, looks, rs, ms, shut, stay=None):
     """Clear smiles that are no reaction yet, as `moments` lists them: the strongest few, far from what is large already. He says yes
     to one with a button on the storyboard. The numbers count all of them in the recording."""
     out = []
     for n, (a, b, peak, score) in enumerate(fm.smiles(looks.get('samples') or [], looks.get('fps') or 8, rs), 1):
         piece = next((it for it in timeline['tracks']['V1'] if (it.get('rec_range') or (1, 0))[0] <= peak < (it.get('rec_range') or (1, 0))[1]), None)
-        got = window({'a': a, 'b': b, 'peak': peak}, piece['rec_range'], shut) if piece else ''
+        got = window({'a': a, 'b': b, 'peak': peak}, piece['rec_range'], shut, stay) if piece else ''
         if isinstance(got, str):
             continue
         t = gaming.clean_of(timeline, peak)
@@ -452,12 +483,16 @@ def move_lines(ms):
     for m in ms:
         when = f"{fmt_ts(m['a'])}-{fmt_ts(m['b'])}" if m['a'] is not None else fmt_ts(m['t']) if m['t'] is not None else '-'
         if m.get('maybe'):
-            L.append(f"  {m['id']} maybe {when} a smile {m['score']:.2f}  \"{m['said']}\"  [answer it only when you see a real laugh; else his "
-                     'storyboard offers it to him]')
+            L.append(f"  {m['id']} maybe {when} a smile {m['score']:.2f}  \"{m['said']}\"  ["
+                     + ('answer it only when you see a real laugh; else his storyboard offers it to him' if not m['why'] else
+                        f"no: he wants no large face for a smile{viewrules.ends(m['rules']).replace('your', 'his')}") + ']')
             continue
         L.append(f"  {m['id']} {'?' if not m['why'] else 'no:'} {when} {m['kind']} {m['score']:.2f}" + (f" ({m['why']})" if m['why'] else
                  f" [code would: {m.get('offer', 'glide')}" + ('' if m.get('creep') else '; no room to creep') + ']') + f"  \"{m['said']}\""
-                 + (f"  [the game says meanwhile, it stays readable: \"{' / '.join(m['lines'])[:90]}\"]" if m.get('lines') and not m['why'] else ''))
+                 + (f"  [the game says meanwhile, it stays readable: \"{' / '.join(m['lines'])[:90]}\"]" if m.get('lines') and not m['why'] else '')
+                 + (f"  [he wants his face large for {viewrules.FOR[m['kind']].replace('my', 'his')}: \"no\" only when it is none"
+                    f"{viewrules.ends(m['wanted']).replace('your', 'his')}]" if m.get('wanted') and not m['why'] else '')
+                 + (f"  [always \"{m['offer']}\" for this{viewrules.ends(m['move_rule']).replace('your', 'his')}]" if m.get('move_rule') and not m['why'] else ''))
     return L
 
 
@@ -499,6 +534,11 @@ def chosen(pdir, timeline, plan, ms=None):
 def with_move(m, said, move):
     """The moment m the way it was answered: its movement, and the seconds that belong to it."""
     how = 'large' if not move else m.get('offer') or 'glide' if said == 'asked' else said
+    if said == 'asked':
+        m = {**m, 'rules': []}                          # (he wants this one, whatever he says about the others)
+    elif said in fm.MOVES and m.get('move_rule'):         # EK-035: his rule for this kind of reaction ("large" and "asked" stay)
+        how = m['offer']
+        m = {**m, 'rules': [*m.get('rules', []), m['move_rule']]}
     m = {**m, 'move': how}
     if how == 'creep':
         if m.get('creep'):
@@ -507,7 +547,7 @@ def with_move(m, said, move):
             m['move'] = 'glide'
     elif how == 'large' and move:
         a, b = m.get('own') or [m['a'], m['b']]
-        m['a'], m['b'] = a, min(b, a + LONGEST)
+        m['a'], m['b'] = a, min(b, a + (m.get('stay') or LONGEST))
     return m
 
 
@@ -559,6 +599,10 @@ def check(pdir, timeline, plan, anchor=None):
         grey = sorted((v['at']['t'], k) for k, v in said.items() if isinstance(v, dict) and v.get('grey') and v.get('at') and not v.get('asked'))
         problems += [f'faces {b}: black and white again {y - x:.0f} s after {a}: at most once in {fm.GREY_APART / 60:.0f} minutes'
                      for (x, a), (y, b) in zip(grey, grey[1:]) if y - x < fm.GREY_APART]
+        from .rulefacts import view_rules
+        off = view_rules(pdir).get('faces_off') or {}
+        problems += [f"faces {k}: he wants no large face for {viewrules.FOR[x].replace('my', 'his')}{viewrules.ends(off[x]).replace('your', 'his')}: leave it out"
+                     for k, v in said.items() if isinstance(v, dict) and not v.get('asked') for x in ['dry' if v.get('grey') else 'own'] if x in off]
         dry = dry_lines(pdir)
         problems += [f'faces {k}: black and white only on a line the reader marked "sarcasm" (or "asked": true, when he asked)' for _, k in grey
                      if str((said[k].get('anchor') or {}).get('line')) not in dry]
@@ -1014,7 +1058,7 @@ def lay(pdir, plan, timeline, add_media, report):
             kept |= {name, f"{fid}-{m['move']}.json"}
             add_media(f'view-{fid}', clip, 'asset', fps=f'{fps.numerator}/{fps.denominator}', duration=round(n / float(fps), 6), width=W, height=H)
             put('V2', f'view-{fid}', {'rec_f': f0, 'len_f': n, 'layout': 'full', 'overlay': True, 'view': fid, 'id': fid, 'move': m['move'],
-                                      'why': KIND_WORDS[m['kind']], 'label': f"{fid} your face large ({m['move']})"})
+                                      'why': KIND_WORDS[m['kind']], 'label': f"{fid} your face large ({m['move']})", **by_rule(m)})
             report.append(f"{fid}: your face large at {fmt_ts(m['a'])}, {n / float(fps):.1f} s ({KIND_WORDS[m['kind']]}; {fm.WORDS[m['move']]})")
             continue
         got = make('large', folder / fid, media, it, f0, n, cam, W, H, fps)
@@ -1027,7 +1071,7 @@ def lay(pdir, plan, timeline, add_media, report):
         put('V2', f'view-{fid}-behind', {'rec_f': f0, 'len_f': n, 'layout': 'full', 'overlay': True, 'view': fid, 'id': fid,
                                          'label': f'{fid} behind your face'})
         put('V5', f'view-{fid}', {'rec_f': f0, 'len_f': n, 'kind': 'view', 'view': fid, 'id': fid, 'why': KIND_WORDS[m['kind']],
-                                  'label': f'{fid} your face large'})
+                                  'label': f'{fid} your face large', **by_rule(m)})
         report.append(f"{fid}: your face large at {fmt_ts(m['a'])}, {n / float(fps):.1f} s ({KIND_WORDS[m['kind']]})"
                       + (' (kept from the last build)' if got.get('cached') else ''))
     for k, z in enumerate(timeline['zooms'] if cam else [], 1):      # the webcam over a closer game, as it was
@@ -1057,6 +1101,11 @@ def lay(pdir, plan, timeline, add_media, report):
             put('V3', f'try-{n}-{frame(t)}', {'rec_f': frame(t), 'len_f': end - frame(t), 'kind': 'text', 'id': f'try{n}', 'text': f'Attempt {n}',
                                               'label': f'Attempt {n}'})
             report.append(f'"Attempt {n}" at {fmt_ts(t)}')
+
+
+def by_rule(m):
+    """The rules of his that had a say in a large face (none for what he asked for himself)."""
+    return {'rule': m['rules']} if m.get('rules') and m['kind'] not in ('asked', 'own') else {}
 
 
 def until(timeline, f0, n):
@@ -1106,11 +1155,14 @@ def events(pdir, timeline):
     for it in face_views(timeline):
         large.add(it['view'])
         how = f"; {fm.WORDS[it['move']]}" if it.get('move') else ''
-        out.append((_sec(timeline, it['rec_f']), f"Your face large ({it.get('why')}, {_sec(timeline, it['len_f']):.1f} s; {it['view']}{how})", [it['view']]))
+        out.append((_sec(timeline, it['rec_f']), f"Your face large ({it.get('why')}, {_sec(timeline, it['len_f']):.1f} s; {it['view']}{how})"
+                    + viewrules.ends(it.get('rule')), [it['view']]))
     said = answers(load_json(Path(pdir) / 'polish.json', {}))
     for m in moments(pdir, timeline):
         if m.get('maybe'):                              # (its id makes the storyboard's button)
-            if m['id'] not in large and m['id'] not in said:
+            if m['why']:                                # (a rule of his says no: seen, without a button)
+                out += [(m['t'], f"You smile ({m['id']}): your face stays small{viewrules.ends(m['rules'])}", [m['id']])] if m['id'] not in large else []
+            elif m['id'] not in large and m['id'] not in said:
                 out.append((m['t'], f"You smile ({m['id']}): your face stays small. Want it large? One click", [f"maybe-{m['id']}"]))
             continue
         if m['id'] not in large and m['t'] is not None:

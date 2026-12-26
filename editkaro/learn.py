@@ -349,7 +349,7 @@ def snapshot_items(tl):
                         'src': src if src is not None else (num(x.get('left')) or 0.0), 'fps': num(x.get('fps')),
                         'path': x.get('path') or None, 'name': str(x.get('name') or ''), 'text': x.get('text'),
                         'props': {k: v for k, v in props.items() if isinstance(k, str)},
-                        'enabled': x.get('enabled') is not False and not off})
+                        'enabled': x.get('enabled') is not False and not off, 'nested': bool(x.get('nested'))})
     return out
 
 
@@ -357,8 +357,9 @@ def plan_items(plan):
     """EditKaro's v0 from the Resolve files themselves (when the saved edit doesn't hold it)."""
     return [{'track': ('A' if c['track_kind'] == 'audio' else 'V') + str(c['track']), 'kind': c['track_kind'],
              'rec': int(c['record']), 'dur': int(c['frames']), 'src': float(c.get('start') or 0), 'fps': None,
-             'path': c['path'], 'name': c.get('name') or '', 'text': None, 'props': dict(c.get('transform') or {}),
-             'enabled': True, 'voice': bool(c.get('voice'))} for c in plan.get('clips') or []]
+             'path': c['path'], 'name': c.get('name') or '', 'text': None,
+             'props': {**(c.get('transform') or {}), **(c.get('crop') or {})},
+             'enabled': not c.get('off'), 'voice': bool(c.get('voice'))} for c in plan.get('clips') or []]
 
 
 class Recording:
@@ -1043,8 +1044,10 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     else:
         items0, fps0, v0_from = plan_items(plan), tl_fps, 'the Resolve files (EditKaro\'s timeline was not in the project)'
     from .alongside import resolve_tracks
-    second = resolve_tracks(timeline)                   # EK-029: which of two cameras is shown: not learned from (yet)
-    if second:
+    from . import viewlearn
+    second = resolve_tracks(timeline)                   # EK-029: the second recording's tracks
+    seen = viewlearn.Views(timeline, plan, rec, pdir) if viewlearn.on(timeline) else None      # EK-035: who is on screen
+    if second and not seen:
         items0, items1 = ([x for x in items if x['track'] not in second] for items in (items0, items1))
         notes.append('two recordings at once: which of the two is shown is not compared')
     voices = {norm(c['path']) for c in plan.get('clips') or [] if c.get('voice')}
@@ -1053,21 +1056,30 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
         if fixed:
             notes.append(f'Resolve counts the clip frames of {len(fixed)} file(s) its own way: corrected from '
                          "EditKaro's timeline in Resolve")
+    if seen:
+        items0, items1 = seen.split(items0, items1, second)
     name_v0(items0, meanings(timeline), rec, fps0)
-    for it in items1:
-        it['cat'] = guess(it, rec, fps1)
+    talks = {norm(it['path']) for it in items0 if it['cat'] == 'talk' and it['path']}
+    for it in items1:                                   # (the opening's black-and-white copies are his recording too)
+        it['cat'] = 'talk' if it['kind'] == 'video' and norm(it['path']) in talks else guess(it, rec, fps1)
     for items in (items0, items1):
         drop = {id(x) for x in linked_sounds(items, rec, voices)}
         items[:] = [x for x in items if id(x) not in drop]
     s0, s1 = talk_spans(items0, rec, fps0), talk_spans(items1, rec, fps1)
+    views = []
+    if seen:
+        seen.ready(fps0, fps1)
+        views = seen.changes()
+        s1 = sorted(s1 + seen.holes(s1), key=lambda s: s['rec'])     # (a picture gone under the screen: its words are still there)
     mapper = Mapper(s0, fps0, s1, fps1)
     words = load_json(pdir / 'transcript' / 'words.json') or []
     sentences = load_json(pdir / 'transcript' / 'sentences.json') or []
     removals = load_json(pdir / 'removals.json') or []
     back, more = compare_cut(s0, s1, words, sentences, removals, fps0, mapper)
-    zooms = compare_zooms(s0, s1, fps0, fps1)
+    told = (seen.own | seen.boxes()) if seen else set()  # (told as a change of who is on screen: not a second time)
+    zooms = compare_zooms(s0, [s for s in s1 if id(s['item']) not in told], fps0, fps1)
     o0 = [x for x in items0 if x['cat'] != 'talk']
-    o1 = [x for x in items1 if x['cat'] != 'talk']
+    o1 = [x for x in items1 if x['cat'] != 'talk' and id(x) not in told]
     media_fps = {norm(m['path']): float(rate(m['fps'])) for m in timeline['media'].values() if m.get('fps') and m.get('path')}
     for it in o0 + o1:
         it['fps'] = it['fps'] or media_fps.get(norm(it['path']))
@@ -1091,7 +1103,7 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     doc = {'project': pdir.name, 'made': datetime.datetime.now().isoformat(timespec='seconds'), 'test': bool(test),
            'snapshot': str(path), 'saved': data.get('made'), 'resolve': data.get('resolve'), 'v1': v1.get('name'),
            'v0': v0_from, 'notes': notes, 'cut': {'back': back, 'more': more}, 'zooms': zooms, 'clips': clips,
-           'yours': yours, 'markers': markers, 'kept_clips': n_pairs}
+           'yours': yours, 'markers': markers, 'kept_clips': n_pairs, 'views': views}
     plain = {k: v for k, v in counts.items() if isinstance(k, str)}
     props = patterns(doc, counts, removals)
     h = history()
@@ -1111,8 +1123,11 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     if not quiet:
         print(text)
         print(f'\n   (all of it: {out / "changes.json"})')
-    findings.collect_safe(pdir)                          # 2.1.0: what he changed is kept as findings (the test video's
+    kept = findings.collect_safe(pdir)                   # 2.1.0: what he changed is kept as findings (the test video's
                                                          # too, marked: its changes.json is in the learn-parked folder)
+    if kept and kept[0] and views and not quiet:
+        offer = rulefacts.view_offers_line()             # EK-035
+        print(f'   {offer}' if offer else "   (who is on screen: a rule is offered at the third place or in the second video, never from one change)")
     from . import queries
     queries.mark_final_safe(pdir)                        # 011 phase 5: the searches whose clip is still in his edit
     return doc
@@ -1152,11 +1167,12 @@ def report(doc):
     head = [f"What you changed in Resolve: {doc['project']}" + ('  (the test video: kept aside)' if doc['test'] else ''),
             f"   your timeline \"{doc['v1']}\" (saved {str(doc.get('saved') or '?').replace('T', ' ')[:16]}) against "
             f"EditKaro's \"{doc['v0']}\""]
-    head += [f'   ! {n}' for n in doc['notes']]
-    lines = summary_lines(doc)
-    if not lines:
+    from . import viewlearn
+    head += [f'   ! {n}' for n in doc['notes'] + viewlearn.warnings(doc)]
+    lines, views = summary_lines(doc), viewlearn.lines_of(doc)
+    if not lines and not views:
         return '\n'.join(head + ['   You changed nothing EditKaro can see: nothing to learn this time.'])
-    out = head + [f'   {ln}' for ln in lines]
+    out = head + [f'   {ln}' for ln in lines] + (['', *views] if views else [])
     props = doc['proposals']
     where = 'to the rules kept aside until after the test' if doc['test'] else 'to rules.md'
     if props:
@@ -1345,7 +1361,8 @@ def main():
         try:
             if a.yes:
                 n = rulefacts.accept(a.yes, a.words, a.section)
-                print(f'-> R{n} added to rules.md (and its record kept)')
+                print(f'-> R{n} added to rules.md (and its record kept)' + ('. The next video it speaks for follows it by itself; the '
+                      f'storyboard says "(your rule R{n})"' if rulefacts.followed(n) else ''))
             elif a.no:
                 rulefacts.decline(a.no)
                 print('-> left out; it will not be offered again')
@@ -1355,8 +1372,10 @@ def main():
             elif a.change:
                 if not a.words:
                     die('--change R needs the better rule: --as "..."')
+                had = rulefacts.followed(a.change)
                 n = rulefacts.change(a.change, a.words, a.reach, a.why or 'changed')
-                print(f'-> R{n} written; R{a.change} retired (changed to R{n})')
+                print(f'-> R{n} written; R{a.change} retired (changed to R{n})' + ('. Code had followed the old one by itself; the new words '
+                      'only Claude can read, so Claude will watch for it' if had and not rulefacts.followed(n) else ''))
             elif a.retire:
                 rulefacts.retire(a.retire, a.why or 'you changed your mind')
                 print(f'-> R{a.retire} retired (kept in rules.md, listed with why)')

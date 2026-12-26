@@ -92,6 +92,8 @@ stays the same path, with these differences:
 - **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
   name for each person the first time they are seen.
 - **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
+- **His own rules (EK-035):** the ones he said yes to after an earlier video (his corner, no side by side when both laugh ...) are followed by `cut`
+  and `polish --build` by themselves; the storyboard names each ("(your rule R12)"). What he asks for in this video is stronger.
 - **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
   (`views <project> --show` or `--corner`).
 

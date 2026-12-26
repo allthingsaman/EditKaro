@@ -61,6 +61,8 @@ KINDS = {
     'low_quality': 'a low-quality clip',
     'made_up_reaction': 'his face large with no real reaction (a gaming video)',        # EK-028
     'missed_reaction': 'a real reaction whose face stayed small (a gaming video)',
+    'reaction_length': 'his face large for too long or too short (a gaming video)',         # EK-035
+    'reaction_move': 'his face getting large another way than he likes (a gaming video)',
     'action_cut': "a cut inside a fight, a fail or a line of the game's characters",
     'quiet_left': 'a long stretch of the game left in where nothing happens',
     'private_seen': 'something private on his screen that could be read (two recordings)',      # EK-029
@@ -317,9 +319,9 @@ def from_final_edit(pdir):
     name = Path(pdir).name
     out = []
 
-    def add(kind, what, key, at=None, fix='', item=''):
+    def add(kind, what, key, at=None, fix='', item='', **more):
         out.append(_f(name, 'final edit', 'final edit', kind, what, key, at_s=at, fix=_clip(fix, 200),
-                      status='open', made=doc.get('made'), item=item))
+                      status='open', made=doc.get('made'), item=item, **more))
 
     for s in (doc.get('cut') or {}).get('back') or []:
         if s.get('kind') != 'room':
@@ -340,6 +342,10 @@ def from_final_edit(pdir):
                 item=(re.match(r'[A-Z]{1,2}\d+\b', str(c.get('label') or '')) or [''])[0])   # 010 phase 4: the clip it is about
     for y in doc.get('yours') or []:
         add('added_by_you', f'{y.get("cat")}: {y.get("what")}', ('yours', y.get('at'), y.get('what')), y.get('at'))
+    for v in doc.get('views') or []:                        # EK-035: who is on screen, the places that say something about his taste
+        if v.get('finding') and v.get('detail'):
+            add(v['finding'], v.get('text'), ('view', v.get('id'), v['detail']), v.get('at'), item=str(v.get('id') or ''), detail=v['detail'],
+                value=v.get('value'))
     for m in doc.get('markers') or []:
         add('note_in_resolve', f'{m.get("name") or ""} {m.get("note") or ""}'.strip(), ('marker', m.get('at'), m.get('name')),
             m.get('at'), str(m.get('note') or ''))
@@ -406,7 +412,7 @@ def measures(pdir, found=None):
 # ---------------------------------------------------------------- keeping them (library.db)
 
 COLS = ('key', 'project', 'test', 'found_by', 'stage', 'kind', 'how_bad', 'genre', 'subjects', 'item', 'beat', 'line',
-        'at_s', 'source', 'query', 'what', 'fix', 'why', 'status', 'rule', 'round', 'made')
+        'at_s', 'source', 'query', 'what', 'fix', 'why', 'status', 'rule', 'round', 'made', 'detail', 'value')
 MCOLS = ('project', 'test', 'genre', 'minutes', 'critic_first', 'critic_last', 'critic_rounds', 'must_fixes',
          'corrections', 'per_10_min', 'places', 'places_filled', 'filled_first_try', 'searches', 'searches_per_filled',
          'downloads_per_clip', 'broll_minutes', 'rules_given', 'rules_held', 'rules_broke', 'repeated')
@@ -465,7 +471,12 @@ def collect(pdir):
                 'UPDATE SET status = CASE WHEN findings.status = \'on purpose\' THEN findings.status ELSE '
                 'excluded.status END, fix = COALESCE(excluded.fix, findings.fix), what = excluded.what, '
                 'how_bad = COALESCE(excluded.how_bad, findings.how_bad), genre = COALESCE(excluded.genre, '
-                'findings.genre), test = excluded.test', tuple(row.values()))
+                'findings.genre), test = excluded.test, detail = excluded.detail, value = excluded.value', tuple(row.values()))
+        now_there = {f['key'] for f in found}               # EK-035: a view he changed back since the last comparison counts no more
+        for key, in con.execute("SELECT key FROM findings WHERE project = ? AND found_by = 'final edit' AND detail IS NOT NULL AND "
+                                "status = 'open'", (pdir.name,)).fetchall():
+            if key not in now_there:
+                con.execute("UPDATE findings SET status = 'fixed' WHERE key = ?", (key,))
         try:                                           # 010 phase 4: each clip's story (events linked to its use)
             from . import usestory
             usestory.settle(con, pdir)
