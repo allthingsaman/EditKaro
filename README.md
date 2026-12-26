@@ -200,6 +200,8 @@ and chooses what the viewer sees:
   the storyboard lists each one.
 - **A podcast:** whoever talks, both side by side when both laugh or talk, and now and then the one who listens. A short "haan" changes nothing.
   With one microphone for both it may ask you once who talks at one moment.
+- **In several files, or paused?** Your camera started a new file, you stopped or paused the screen recorder: every part finds its place. While your
+  camera was off and you talked on, your screen is seen; not a word is lost.
 - **It never guesses.** Two recordings that don't belong together: EditKaro says so and asks for one moment that is in both.
 - **In DaVinci Resolve** both recordings lie one above the other for the whole video: press D on a clip to show the other view.
 
