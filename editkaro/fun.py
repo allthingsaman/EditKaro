@@ -240,7 +240,7 @@ def add(src, name, feeling, what='', a=None, b=None, tags=(), kind=None, checked
 
 
 def line_of(r):
-    size = 'sound' if r['kind'] == 'sound' else {'clip': 'over the game', 'full': 'fills the picture', 'sticker': 'sticker'}[r['kind']]
+    size = 'sound' if r['kind'] == 'sound' else {'clip': 'over the game', 'full': 'fills the picture', 'sticker': 'sticker'}[r['kind']] + (', all over the picture' if r.get('fill') else '')
     return (f"{r['id']:<28} {r['feeling']:<9} {size}{', with its sound' if r.get('sound') and r['kind'] != 'sound' else ''}"
             f"{', %.1f s' % r['s'] if r.get('s') else ''}: {r['what']}" + (' (yours)' if r.get('mine') else ''))
 
@@ -485,6 +485,12 @@ def avoid_at(timeline, t, s, story):
     return out
 
 
+def fills(job):
+    """Something that falls or flies over the whole picture (money, confetti): the shelf says so ("fill"), or the plan ("where": "fill")."""
+    r = job.get('row') or {}
+    return r.get('kind') in ('sticker', 'clip') and (job.get('where') == 'fill' or (bool(r.get('fill')) and not job.get('where')))
+
+
 def shape(job, W, H):
     """(width, height) in shares of what a job draws."""
     kind, h = job['kind'], HIGH.get(job.get('size'), None)
@@ -524,9 +530,10 @@ def picture_at(timeline, t):
     return screen_frame(timeline, f, W, H)
 
 
-def stop_clip(job, timeline, out_dir):
+def stop_clip(job, timeline, out_dir, story=()):
     """The mp4 a stop plays: a meme that fills the picture (its sides blurred when it is narrower), a frozen picture that creeps closer (in
-    black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. -> (path, frames)"""
+    black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. A sticker or a clip without its
+    background doesn't fill the picture: the game's picture stands still behind it. -> (path, frames)"""
     import hashlib
     import json
     W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
@@ -534,7 +541,8 @@ def stop_clip(job, timeline, out_dir):
     row, kind = job.get('row'), job['kind']
     look = {k: job.get(k) for k in ('kind', 's', 'text', 'grey', 'to', 'push', 'colour', 'where', 'sound')}
     src = Path(row['path']) if row else None
-    still = None if kind != 'freeze' else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
+    over = kind == 'meme' and row['kind'] in ('sticker', 'clip')
+    still = None if kind != 'freeze' and not over else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([3, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
                                   W, H, str(fps), hashlib.md5(still.tobytes()).hexdigest() if still is not None else ''], sort_keys=True, default=str).encode()).hexdigest()[:8]
     out = Path(out_dir) / f"{job['id']}-{sig}.mp4"
@@ -545,9 +553,9 @@ def stop_clip(job, timeline, out_dir):
     sound = bool(row and row.get('sound') and job.get('sound', True))
     a = float((row or {}).get('in') or 0.0)
     ins, vf, words = [], '', None
-    if job.get('text'):
+    if job.get('text') and not over:
         words = fd.words_picture(job['text'], W, H, 0.10, job.get('colour') or '#FFFFFF')
-    if kind == 'meme' and row['kind'] != 'sound':
+    if kind == 'meme' and row['kind'] != 'sound' and not over:
         ins = ['-ss', f'{a:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
         wide = (row.get('w') or 16) / max(1, row.get('h') or 9)
         if abs(wide - W / H) < 0.12 * W / H:
@@ -567,6 +575,11 @@ def stop_clip(job, timeline, out_dir):
                 page = np.zeros((H, W, 3), np.uint8)
                 for _ in range(n):
                     yield page
+                return
+            if over:
+                for page in fd.frames(drawing(job, timeline, story), W, H, fps):
+                    a = page[..., 3:].astype(np.uint16)
+                    yield ((page[..., :3] * a + still * (255 - a)) // 255).astype(np.uint8)
                 return
             g = cv2.cvtColor(cv2.cvtColor(still, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) if job.get('grey', True) else still
             fx, fy = job.get('to') or face_point(timeline)
@@ -634,7 +647,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         what = j.get('item') or j.get('text') or j['kind']
         try:
             if j['stop']:
-                path, n = stop_clip(j, timeline, root)
+                path, n = stop_clip(j, timeline, root, story)
                 kept.add(path.stem)
                 stops.append({'id': j['id'], 'f': frame(j['t']), 'len_f': n, 'path': str(path.resolve()), 'kind': j['kind'], 'why': j.get('why', ''),
                               'label': f"{j['id']} {j['kind']}: {what}"[:60]})
@@ -697,6 +710,8 @@ def drawing(j, timeline, story):
     else:
         cx, cy = spot(w, h, avoid, [PLACES[x] for x in (('bottom', 'bottom-low', 'bottom-west', 'bottom-east', 'top', 'center') if kind in ('joke', 'words') else
                                                         ('left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'top'))])
+    if fills(j):
+        cx, cy, h = 0.5, 0.5, max(1.0, h / w)
     base = {'dur': j['s'], 'cx': round(cx, 4), 'cy': round(cy, 4), 'h': round(h, 4)}
     if kind == 'emoji':
         return {**base, 'kind': 'emoji', 'text': j['text'], 'motion': j.get('motion') or 'pop'}
@@ -706,6 +721,8 @@ def drawing(j, timeline, story):
     if kind == 'words':
         return {**base, 'kind': 'words', 'h': 0.12, 'list': j['list'], 'colour': j.get('colour') or WHO.get(j.get('who') or 'you', WHO['you'])}
     r = j['row']
+    if fills(j):
+        return {**base, 'kind': r['kind'], 'item': r, 'motion': j.get('motion') or 'cut'}
     if r['kind'] == 'full':                                 # (a full picture over the game: a small screen)
         return {**base, 'kind': 'clip', 'item': {**r, 'key': None}, 'motion': j.get('motion') or 'pop'}
     return {**base, 'kind': 'sticker' if r['kind'] == 'sticker' else 'clip', 'item': r, 'motion': j.get('motion') or ('rise' if r['kind'] == 'clip' else 'pop')}
@@ -741,7 +758,7 @@ def lines(pdir, timeline):
          f'scene ends on its best second, or a dead silence), "joke" (a caption of what somebody THINKS, never what is said), "words" (one exchange word by '
          f'word, "who": you / friend / game), "emoji", "flash", "sound". '
          f'{{"id": "U1", "kind": "meme", "item": "<shelf id>", "anchor": {{"line": "L12", "say": "his word"}} or {{"event": "F03"}}, "after": 0.4, '
-         f'"why": "..."}}; more: "s", "size" small/medium/large, "where" left/right/top/..., "sound": false, "running": true (a joke that comes back, at most {RUNNING} times).',
+         f'"why": "..."}}; more: "s", "size" small/medium/large, "where" left/right/top/... or "fill" (all over the picture: money, confetti), "sound": false, "running": true (a joke that comes back, at most {RUNNING} times).',
          f'At most in these {m:.0f} minutes: ' + ', '.join(f'{v} {k}' for k, v in n.items()) + f'; at least {APART_S:g} s apart; none in a serious scene, none while the '
          'game\'s story speaks. The first minute has the most, then a new kind of thing every two or three minutes. Fewer, on the right second, beat many.']
     if rows:

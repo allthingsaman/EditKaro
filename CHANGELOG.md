@@ -6,7 +6,8 @@
     ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "The fun"). Few things on the right second; a meme says again what you just said; silence is the
     strongest tool.
   - **The video waits.** A meme that fills the picture, a freeze and a black cut stop the video for a second or two, as the TV beep does. Nothing of what you say is covered,
-    and the captions, the chapters and the Resolve file stay on time.
+    and the captions, the chapters and the Resolve file stay on time. A sticker can stop it too (the game stands still behind it), and money or confetti falls over
+    the whole picture.
   - **A shelf of memes and sounds** (`python run.py fun`), sorted by feeling, each with its source. Your own folder comes first (settings `"fun_folder"`). Nothing about
     religion, caste, politics or a tragedy, nothing sexual, nobody under 18.
   - **Limits by code:** never while you or the game's story talks, 4 seconds between two, the same one once in a video (a running joke at most four times), and a most per minute.

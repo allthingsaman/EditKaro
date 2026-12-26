@@ -210,6 +210,36 @@ class OnTheTimeline(Work):
         self.assertTrue(now and all(first.get(p) == t for p, t in now.items()))
         self.assertFalse(any(p.name.startswith('U3') for p in now))
 
+    def sticker(self, name, w=120, h=120):
+        """A moving sticker: a red square in the middle of a see-through picture (an animated WebP, as they come)."""
+        from PIL import Image
+        pics = []
+        for k in range(3):
+            im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            im.paste((255, 0, 0, 255), (w // 4, h // 4, 3 * w // 4, 3 * h // 4 - k))
+            pics.append(im)
+        f = self.dir / f'{name}.webp'
+        pics[0].save(f, save_all=True, append_images=pics[1:], duration=100, loop=0, lossless=True)
+        return self.row(name, kind='sticker', path=str(f), w=w, h=h, sound=False, s=None)
+
+    def test_a_sticker_may_stop_the_video_too(self):
+        """The first videos of his streams: a monkey with "stop" gave an empty file. The game's picture stands still behind it."""
+        self.sticker('hanuman')
+        tl, _, report = self.build([{'id': 'U1', 'kind': 'meme', 'item': 'hanuman', 'stop': True, 'anchor': {'event': 'X1'}, 's': 1.0, 'where': 'center'}])
+        self.assertEqual([(s['id'], frames_of(s['path'])) for s in tl['stops']], [('U1', 25)], report)
+        r, g, _ = colour_at(tl['stops'][0]['path'], 12)[:3]
+        self.assertTrue(r > g + 5 and g > 40, (r, g))                               # (the sticker, and the game's grey round it)
+
+    def test_what_falls_over_the_whole_picture_fills_it(self):
+        self.sticker('flowers')
+        for more in ({'where': 'fill'}, {}):
+            if not more:
+                self.row('flowers', kind='sticker', path=str(self.dir / 'flowers.webp'), w=120, h=120, sound=False, s=None, fill=True)
+            job = {'id': 'U1', 'kind': 'meme', 's': 1.0, 't': 5.0, 'row': next(r for r in fun.shelf() if r['id'] == 'flowers'), **more}
+            page = list(fd.frames(fun.drawing(job, {'width': W, 'height': H, 'fps': '25/1', 'gaming': {}, 'tracks': {}}, []), W, H, 10))[5]
+            xs = np.where((page[..., 3] > 128).any(0))[0]
+            self.assertAlmostEqual((xs[-1] - xs[0]) / W, 0.5, delta=0.03)             # its square is half as wide as the sticker: the sticker is as wide as the picture
+
     def test_off_leaves_nothing(self):
         tl, sounds, _ = self.build([{'id': 'U2', 'kind': 'black', 'anchor': {'event': 'X1'}}], want=False)
         self.assertEqual((tl['tracks']['V6'], sounds, tl.get('stops')), ([], [], None))
