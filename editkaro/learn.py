@@ -42,7 +42,7 @@ from .common import die, fmt_ts, load_json, project_dir, rate, save_json
 
 MIN_STRETCH = 0.12          # s: a stretch of the recording shorter than this is frame rounding, not a change
 EDGE = 0.05                 # s: a stretch this close to a cut belongs to that cut
-MOVE_S = {'sound': 0.1, 'text': 0.25, 'effect': 0.25, 'graphic': 0.25}   # s: a clip moved by less stays where it was
+MOVE_S = {'sound': 0.1, 'text': 0.25, 'effect': 0.25, 'graphic': 0.25, 'fun': 0.1}   # s: a clip moved by less stays where it was
 MOVE_DEFAULT = 0.5
 DUR_S, DUR_PART = 0.3, 0.10  # a clip is longer or shorter by at least 0.3 s and 10 %
 SLIP_S = 0.5                # s: another moment of the same clip
@@ -59,6 +59,7 @@ CAT_WORDS = {               # (many, one)
     'view': ('large pictures of your face over the game', 'large picture of your face over the game'),
     'logo': ('the logo', 'the logo'), 'outro': ('the outro', 'the outro'), 'hold': ('the held last frame', 'the held last frame'),
     'break': ('the TV break after the cold open', 'the TV break after the cold open'),
+    'fun': ('memes and jokes', 'meme or joke'),            # EK-040
     'other': ('other clips (generators, adjustment clips)', 'other clip'),
 }
 SINGLE = ('music', 'logo', 'outro', 'hold', 'break')     # one per video: one change is already a pattern
@@ -480,6 +481,8 @@ class Mapper:
 
 def category(track, it, media):
     m = media.get(it.get('media')) or {}
+    if it.get('stop') or it.get('graphic') == 'fun' or it.get('mood') == 'fun':      # EK-040: a meme, a joke, a stop, their sound
+        return 'fun'
     if it.get('cold_open_break') or m.get('kind') == 'break':
         return 'break'
     if it.get('outro'):
