@@ -949,6 +949,7 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **Maps:** the Ottoman Empire over five years, India's places wide and vertical, an old kingdom in Sri Lanka. A way without a source and a place without
   a sentence were refused, with the reason.
 - [x] ✅ **India's outline:** all of Jammu and Kashmir, Ladakh and Arunachal Pradesh inside, checked before every map of today. Another outline is refused.
+- [x] ✅ **Your other videos:** a normal video with a face went through the old and the new EditKaro, from the cut to Resolve: the same edit, every picture the same.
 - [ ] 👀 **India's outline with your own eyes,** once: the first map of today, next to the Survey of India's map (https://surveyofindia.gov.in).
 - [ ] 🧪 **Your first documentary:** "make a documentary from this voice: <file>". Do the pictures change at the right words? Is a picture ever on for too long?
 - [ ] 👀 **The date cards and the line of days:** often enough, too often, readable on a phone?
