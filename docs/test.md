@@ -965,3 +965,14 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **Your own podcast:** two cameras, best with a microphone each. Is it the right person when somebody talks?
 - [ ] 🧪 **In Resolve:** the second recording on V2, right above your camera. Select a switched-off clip and press **D**: is it seen, in time and in its
   corner? Is the closer picture in the right place? (Checked by reading and by tests only: Resolve was not opened.)
+
+## Words that were hard to hear (EK-033)
+- [x] ✅ **The list for your stream's 10-minute video** (a copy): 17 of 100 words were hard to hear, in three clear recordings of yours 2 to 4 (those get
+  no list). 31 doubtful places became 8 questions; 8 more are lines the game writes on the screen itself, so nobody asks you.
+- [x] ✅ **An answer goes everywhere** (a made-up video): captions, transcript, words on screen, joke texts, plans, title and YouTube texts. It stays
+  when the words are written down again. No answer changes nothing.
+- [x] ✅ **The page** opens only with its own link, plays only its own sounds, and fits a phone.
+- [ ] 👀 **Are they the right words?** Say "ask me the unclear words" on your next stream video. Of the 8 rows, how many were really wrong?
+  (At least 6 is the aim.) Is the line long enough to know what you said?
+- [ ] 🧪 **The next video of the same game:** is a name you corrected right by itself, and were you told? Is any word changed that was right?
+- [ ] 🧪 **"Not me":** press it where a character of the game talks. Is the line gone from the captions, and are your own lines still there?

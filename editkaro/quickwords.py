@@ -118,6 +118,12 @@ def unheard(regions, words):
     return out
 
 
+def model_there():
+    """Is the quick model on this computer already? (EK-033: `unclear` uses it, and never fetches it by itself.)"""
+    from .common import CACHE
+    return (CACHE / 'models' / QUICK_MODEL.split('/')[1] / 'model.bin').exists()
+
+
 def model_at():
     """The quick model's folder, with EditKaro's other models; fetched the first time (0.8 GB)."""
     from .common import CACHE

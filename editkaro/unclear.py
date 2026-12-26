@@ -441,10 +441,10 @@ def ranked(rows):
 
 def second_listen(pdir, words, found, device=None, anyway=False, hear=None):
     """{line number: what the second model heard in that line}, each line heard once (unclear/heard.json); None when nobody can listen
-    again here: no NVIDIA card (on a processor a line takes about a minute; --listen does it anyway), or an English video (the second
-    model is for Hindi and Hinglish)."""
+    again here: no NVIDIA card (on a processor a line takes minutes) or the model is not on this computer (--listen does it anyway), or
+    an English video (the second model is for Hindi and Hinglish)."""
     from . import gpu
-    from .quickwords import QUICK_MODEL
+    from .quickwords import QUICK_MODEL, model_there
     from .transcribe import is_hindi
     p = load_json(Path(pdir) / 'project.json', {}) or {}
     if not is_hindi(p.get('language') or '') or p.get('asr_model') == QUICK_MODEL:
@@ -455,14 +455,18 @@ def second_listen(pdir, words, found, device=None, anyway=False, hear=None):
     key = {x['line']: f"{words[x['ks'][0]]['s']:.2f}-{words[x['ks'][-1]]['e']:.2f}" for x in found}
     todo = [x for x in found if key[x['line']] not in kept]
     if todo:
-        if hear is None and device != 'cuda' and not anyway:
+        if hear is None and not anyway and (device != 'cuda' or not model_there()):
             return None
         import soundfile as sf
         some = stretches(words, todo)
         print(f"-> listening again to {len(todo)} doubtful place(s), {own_clock(sum(b - a for a, b, _ in some))} of sound, with a second model "
-              f"({'the graphics card' if device == 'cuda' else 'the processor: about a minute a place'}) ...", flush=True)
+              f"({'the graphics card' if device == 'cuda' else 'the processor: one to five minutes a place'}) ...", flush=True)
         audio = sf.read(str(Path(pdir) / 'audio16k.wav'), dtype='float32')[0]
-        got = (hear or listen)(audio, [(a, b) for a, b, _ in some], device)
+        try:
+            got = (hear or listen)(audio, [(a, b) for a, b, _ in some], device)
+        except Exception as e:                           # (a full card, no internet for the model): the list is made without it
+            print(f'   ! the second listen did not work ({type(e).__name__}: {str(e)[:120]}): the list is made without it')
+            return None
         ks = {x['line']: x['ks'] for x in todo}
         for (_, _, lines), ws in zip(some, got):
             for n in lines:
@@ -590,7 +594,7 @@ def listing(pdir, doc):
     pdir = Path(pdir)
     words, lines = load_json(pdir / 'transcript' / 'words.json') or [], load_json(pdir / 'transcript' / 'sentences.json') or []
     out = [f"{doc['share']:.0%} of the words were hard to hear. {doc.get('places', 0)} doubtful place(s)"
-           + (f": {doc['same']} heard the same by the second model" if doc.get('second') else ' (no second listen here: no NVIDIA card, or not Hindi)')
+           + (f": {doc['same']} heard the same by the second model" if doc.get('second') else ' (no second listen here: it needs an NVIDIA card, the quick Hinglish model and a Hindi or Hinglish video)')
            + (f", {doc['fixed']} put right by itself" if doc.get('fixed') else '')
            + (f", {len(doc['game'])} are lines the game writes on the screen" if doc.get('game') else '') + '.']
     if doc.get('game'):
@@ -869,7 +873,7 @@ def main():
     ap.add_argument('--names', action='store_true', help='the names kept from his corrections')
     ap.add_argument('--forget', metavar='NAME', help='forget a name')
     ap.add_argument('--device', default=None, help='auto, cuda or cpu, for the second listen')
-    ap.add_argument('--listen', action='store_true', help='listen again without an NVIDIA card too (about a minute a place)')
+    ap.add_argument('--listen', action='store_true', help='listen again without an NVIDIA card too (one to five minutes a place; fetches the model, 0.8 GB, when it is missing)')
     a = ap.parse_args()
     from . import heardnames
     if a.names:

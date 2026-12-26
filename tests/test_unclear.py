@@ -171,6 +171,17 @@ class TheList(Base):
         self.assertEqual(doc['rows'], [])
         self.assertIn('clear recording', say[-1])
 
+    def test_a_second_listen_that_fails_stops_nothing_and_no_model_is_fetched(self):
+        def full(*a):
+            raise RuntimeError('CUDA out of memory')
+        doc, _ = self.find(self.video(), full)
+        self.assertFalse(doc['second'])
+        self.assertTrue(doc['rows'])
+        with mock.patch('editkaro.quickwords.model_there', return_value=False), mock.patch.object(unclear, 'listen', side_effect=AssertionError('fetched')), \
+                redirect_stdout(io.StringIO()):
+            doc, _ = unclear.find(self.video('lanka-day-2'), device='cuda')
+        self.assertFalse(doc['second'])
+
     def test_a_no_is_never_changed_by_itself(self):
         """The second model hears a known name where a "no" was heard: a question, never a change."""
         lines = [(1.0, 'Hum usko bilkul nahin Chatayo/0.2 bolenge.'), (5.0, 'Phir Chatayo/0.2 mila.')]
