@@ -546,7 +546,8 @@ How it knows an edit from the game or the man:
 - The speed is laid against EditKaro's own movements, so a measured number can be used as it is.
 
 **Honest numbers:**
-- A line gets a number only from **2 videos or more**, and 20 minutes of them (how often) or 20 examples (how large, how long). Else it says
+- A line gets a number only from **2 videos or more**, and 20 minutes of them (how often) or 20 examples (how large, how long); how often the game
+  comes closer needs at least 5 of them. Else it says
   **"too few to tell"** and stays as it is. No clear habit is said too.
 - EditKaro keeps its limits: his face at most about 45 % of the picture's height, half a time to 6 times a minute, 0.8 to 5 seconds, the
   game at most 1.6 times closer. The table says when a number was held at a limit.
