@@ -161,6 +161,10 @@ him once (`questions --ask`, as above), in one line with the list: "Any of these
 "wrong" "right" --at <second>` before the plans exist, so nothing built later points at a word that changes. Nothing
 wrong or unsure of a name: leave it and say so; ask nothing if the list is clean. Step 4's check stays (it then finds
 little). `broll --check` also NOTEs a person or character with no picture planned.
+A line `Put right as you told me last time (...)` above the list (EK-033): names he corrected in an earlier video of this game or series; tell
+him in one line. When you know the game or the series (its title, his words), write it once: `python3 run.py unclear <project> --game "Lanka
+2"` (`--series` for a show), so his corrections of today help the next video.
+**A hard recording (a game, bad sound):** don't ask about names on their own: the question goes with the page of unclear words after `cut`.
 
 ## 3. Decide: write cut.json
 Read `references/deciding-takes.md` first (the rules, with examples), the "Clean cut" section of `rules.md` (the
@@ -187,6 +191,22 @@ python3 run.py cut <project> --check
 SAID_AGAIN groups (the new one stays; `"takes_other_words": false` turns them off). An `[A1] ACTION` line in the header of takes.txt is something that happens on screen with no words (a walk-out): the cut keeps it by itself when it ends the video or is after the goodbye; look at its picture (the path is on the line) and write `"trim_actions": ["A1"]` in cut.json if it is only him reaching for the camera, or `keep_pauses` to keep one in the middle of the talk (`"keep_action": false` turns it off). Usually that is your mistake: keep
 them. Only when they are truly not for the viewer (talking to himself or to someone in the room,
 setup chatter) add `"said_once_ok": "<why>"` to that decision.
+
+## 3a. The words that were hard to hear (EK-033; after `cut`)
+`python3 run.py unclear <project>` (settings `"ask_unclear_words"`: 8; `0`, or "no questions about words" in his message = skip it and put
+`"ask_unclear_words": 0` into project.json). A clear recording: it says so in one line, nothing to do. Else it hears the doubtful places a second time (about a
+minute on the card, a heavy job) and prints a list:
+1. `Put right by itself` / `Put right as you told me last time`: tell him that line with your next message.
+2. `THE GAME WRITES IT`: its own subtitle beside what was heard. Plainly the same line: `fixword <project> "<heard>" "<written>" --at <second>`.
+   His own words never.
+3. `ASK HIM`: read each row in its sentence. Plainly right as it is: `--fine W3,W5` (the next one moves up). **Never answer a row yourself**, and
+   never change one with a "no" in it ("nahin", "mat", "don't").
+4. Rows left: `python3 run.py unclear <project> --open` **in the background**, with one line to him: "8 words were hard to hear: press Play and
+   correct them, about a minute. No answer = they stay as they were heard." **Go on with the edit at once; never wait for it.** Names you are
+   unsure of go into the same message.
+5. The page's command ends with `SUBMITTED` and says what changed and what to build again (`next: ...`): do that at the next build, not at once. He answers in the
+   chat: `--fix "W1=Jatayu" "W3=not me" "W4=leave"`. He is asked once a video; never open the page a second time by yourself.
+A later "that word is wrong" from him: `fixword ... --his` keeps a name for his next video of the same game.
 
 ## 4. Build, check, hand it to Resolve
 **Resolve first (0.11.0, the owner's rule):** DaVinci Resolve is where the owner checks, finishes and exports every

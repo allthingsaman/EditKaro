@@ -208,6 +208,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "Beat 7: https://..." · "Beat 7: no proof" · "show it anyway" · "no proof cards" | The page that proves a fact you state (EK-025). A page that was tried and did not work is named, so you don't send it again; the same page saved as a PDF works |
 | "blur it" · "no blur" · "blur it, but not the scene where I show my room" | The room behind you: asked once, after "approved"; said in your first message, you are not asked |
 | "keep #12" · "remove 3:12 to 3:15" · "that word is wrong: X should be Y" | Fix the cut |
+| "ask me the unclear words" · "no questions about words" · "this is a Lanka 2 video" | A page with the few words that were hard to hear; corrected names are right by themselves in the next video of that game |
 | "make the Resolve copies" · "kept parts only" | Linux edit copies |
 | "open it in Resolve" | Resolve with the edit one click away |
 | "save the video" · "mp4 de do" · "I want to watch it here" | A video file here (only when you need one) |

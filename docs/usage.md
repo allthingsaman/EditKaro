@@ -46,6 +46,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
 | "remove the bit where I say 'phone band karo'" | Claude finds the words and removes them |
 | "that word is wrong: 'Ravn' should be 'Ravan'" | the transcript is fixed everywhere |
+| "ask me the unclear words" / "no questions about words" | EK-033: a page with the few words that were hard to hear: play, pick or write, Send (`unclear`) / never asked in this video |
+| "take back what you put right" / "forget the name Jatayu" / "this is a Lanka 2 video" | EK-033: names you corrected before, written right by themselves in the next video of the same game (`unclear --undo`, `--forget`, `--game`) |
 | "make the Resolve copies" / "kept parts only" | the edit copies for DaVinci Resolve on Linux (Claude shows the size first) |
 | "add to my preferences: never cut my intro" | a new line in `CLAUDE.local.md` (yours, private, never on GitHub), followed every time |
 | "make the style card" / "show me the style card" | Phase 2: measures how your reference channels edit (or shows the card): `styles/movie-review/style.md` |
@@ -668,8 +670,44 @@ every name (a capital letter in the middle of a sentence, or a person or film th
 (digits, "do hazaar"), grouped with the times they are said ("Ravan x7: 0:12, 1:40 ..."), and the `fixword` line to
 fix one. Claude shows it right after `takes` and asks once, "Any of these written wrong?", so a wrong name or capital is
 fixed before the B-roll and polish plans are made. The check at the end stays; it then finds nothing new. Settings
-`"names_check": "end"` moves it back to the end. `broll --check` also says, one line a name, when a person or character
+`"names_check": "end"` moves it back to the end. A name you corrected in an earlier video of the same game or series is already right in
+that list (EK-033, `unclear`). `broll --check` also says, one line a name, when a person or character
 you talk about has no picture planned (`NOTE Sita (said at 3:12, 5:40): no picture planned`): a hint, never a stop.
+
+### unclear: the words that were hard to hear (EK-033)
+```
+python run.py unclear <project>                          # find them: a second listen, then a list of at most 8
+python run.py unclear <project> --open                   # the page: play a line, pick a guess or write the word
+python run.py unclear <project> --fix "W1=Jatayu" "W3=not me" "W4=leave"      # the same answers in the chat
+python run.py unclear <project> --fine W3,W5             # Claude read them: right as they are, off the list
+python run.py unclear <project> --undo                   # what was put right by itself goes back
+python run.py unclear <project> --game "Lanka 2"         # what the video is about (--series): corrected names are kept for the next one
+python run.py unclear --names                            # the names kept; --forget "Jatayu" takes one out
+```
+In a game stream, with a loud game or bad sound, some words are written down wrong. After the cut EditKaro looks for them:
+1. **Which words?** The speech model says how sure it is of each word. That alone is a weak sign, so small words ("hai", "to") don't count, and
+   a **clear recording gives no list at all**.
+2. **A second listen.** A second, smaller speech model (already on your computer) hears those places again. Both hear the same: nothing is
+   asked. It runs on an NVIDIA card; without one (or for an English video) the list is made without it (`--listen` does it on the processor, about
+   a minute a place).
+3. **What the video knows.** A name it is about, heard so by both, is written right by itself, and you are told. A line the game writes on the screen
+   itself is not asked.
+4. **The list,** 8 rows at most, the words most people read first: the title and the opening, then names and words on screen, then the captions. The same
+   word is asked once for all its places.
+
+**The page:** press Play (Space), hear the line, click one of two guesses or write the word, Enter for the next row. "Leave it": right as it is. "Not
+me": the game or somebody else talks there, so that line gets no caption (it stays in the transcript). Then Send, once.
+
+**Your word goes everywhere:** the captions, the transcript, the words on screen, the joke texts, the plans that point at that word, the title and the
+YouTube texts. It stays when the edit is made again, also when the words are written down again.
+
+**Nothing waits for you.** The edit goes on while the page is open. No answer: every word stays as it was heard. You are asked once a video, never
+twice about the same word. A place with a "no" in it ("nahin", "don't") is never changed by itself.
+
+**The next video of the same game or series:** a name you corrected is written right by itself, right after the retakes are found, and you are told in one
+line: `Put right as you told me last time (Lanka 2): Chatayo -> Jatayu (2 places)`. Only names, only in that game or series, never an ordinary word
+("call" stays "call"). The names stay on this computer. EditKaro knows the game from project.json `"game"` or `"series"`, or from the title once it
+knows the game. Settings: `"ask_unclear_words"` (8; `0` = never asked), `"remember_names"` (`true`).
 
 ### style: the style card (Phase 2)
 ```
@@ -1313,6 +1351,7 @@ if you recorded in Log.
 python run.py find <project> "Ravan ne Sita"        # where a phrase was said (word-exact times)
 python run.py find <project> "Lanka" --near 470     # only near 470 s
 python run.py fixword <project> "Ravn" "Ravan"      # fix a misheard word everywhere (--at 92.5: one place; --dry: show only)
+python run.py unclear <project>                     # EK-033: the words that were hard to hear, asked once on a page
 python run.py captions <project>                    # 1.0.0: every caption line as viewers will read it (the caption check)
 python run.py brand [<project> [<name>|none]]       # 1.0.0: your brands, and which one a video gets
 python run.py sounds [starter]                      # 1.0.0: the sound effects folder; the free starter set
@@ -1485,6 +1524,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `critic_hears_cut` | `true` | 2.1.0: the critic is told, as plain facts, every place where the cut kept something that looks like a fumble (a sentence that stopped half-way and its new start, the same idea said twice, a stumble) and every join the listening pass (`qa --listen`) flagged, each with its time and picture number. It answers each: a real fumble costs the cut points, "fine here" goes to your list. Places the decider called on purpose, or was unsure of, are left out. It costs a line or two of Claude tokens a fact. `false` = leave it out (also per video: project.json) |
 | `preferences_to_helpers` | `true` | 2.1.0: your preferences (the bullet lines of `CLAUDE.local.md`) are written, once, at the top of the B-roll planner's, the clip judge's and the take decider's files, so they follow them before the playbook. It costs about 1,000 Claude tokens a helper. `false` = leave them out (the helpers then follow only what they read themselves) |
 | `names_check` | `"start"` | 2.1.0: when the names and numbers of your video are checked: `"start"` = right after `takes` (`captions <project> --names` lists every name and number with its time; you fix a wrong one with `fixword` before the plans are made, so nothing built later points at a word that changes); `"end"` = only at the end, with the caption check, as before |
+| `ask_unclear_words` | `8` | EK-033: at most this many words that were hard to hear are asked, once a video, on a page where you hear each one (`unclear`). A clear recording has none. `0`: never asked, as before. One video: "no questions about words" |
+| `remember_names` | `true` | EK-033: a name you corrected is put right by itself in the next video of the same game or series, and told. `false`: nothing kept, nothing put right |
 | `graphics_in_hook` | `false` | 2.1.0: a rank (#4), a divider, a topic tag and the like and subscribe buttons stay out of the hook (the cold open at the start); they belong to the video's real place, not to the teaser. `true` = they may show there. One graphic can say `"hook": true` (or `false`) in `polish.json` |
 | `stack_words` | `true` | 2.1.0: the big words behind your head, when they are 2 words or more, show one word a line, one above the other, touching. `false` = one line, as before. One graphic can say `"stack": false` (or `true`) |
 | `brand_font` | (not set) | Phase 4: one font file for the pop-ups, instead of the brand folder's `fonts/` |
