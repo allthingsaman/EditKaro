@@ -74,15 +74,15 @@ class Files:
     recording it shows (the time of words.json)."""
 
     def __init__(self, timeline, plan, rec):
-        from .alongside import OTHER, on as two
+        from .alongside import on as two
         from .export import lanes, v1_pieces
         from .learn import Recording, norm
         from .timeline import with_cold_open
         self.norm, self.rec, self.tog, self.W, self.H = norm, rec, two(timeline), int(timeline['width']), int(timeline['height'])
         media = timeline['media']
-        self.main = media[timeline['tracks']['V1'][0]['media']]
-        self.beside = media.get(OTHER) if self.tog else None
-        self.other = Recording({'fps': timeline['fps'], 'media': {OTHER: {**self.beside, 'kind': 'raw'}}}, None) if self.beside else None
+        beside = {k: {**m, 'kind': 'raw'} for k, m in media.items() if m.get('kind') == 'beside'} if self.tog else {}
+        self.other = Recording({'fps': timeline['fps'], 'media': beside}, None) if beside else None
+        self.pairs = self._pairs(timeline, media) if beside else {}
         self.copies, self.faces, self.through = {}, {}, set()                # a drawn or black-and-white copy: (who, its second at `start`, start, frame-sized)
         clips = {(int(c['track']), int(c['record'])): c for c in plan.get('clips') or [] if c.get('track_kind') == 'video'}
         shown = with_cold_open(timeline)
@@ -91,31 +91,45 @@ class Files:
                 c = clips.get((n, int(it['rec_f'])))
                 if not c or it.get('hold') or it.get('outro') or it.get('cold_open_break'):
                     continue
-                path, own = norm(c['path']), it.get('media') == OTHER
+                path, m = norm(c['path']), media.get(it.get('media')) or {}
                 if it.get('view'):
                     self.faces[path] = (it['view'], it.get('move') or ('large' if tr != 'V2' else 'behind'))
                 elif tr in ('V1', 'O1', 'O2') and not rec.his(c['path']) and not (self.other and self.other.his(c['path'])):
-                    self.copies[path] = ('second' if own else 'first', float(it['src_in']), float(c.get('start') or 0), bool(it.get('closer')))
+                    self.copies[path] = ('second' if it.get('media') in beside else 'first', float(it['src_in']), float(c.get('start') or 0), bool(it.get('closer')), m)
 
-    def beside_time(self, t):
-        """The first recording's moment at the second one's second t."""
-        from .alongside import first_at
-        return self.rec.words_time(self.main['path'], first_at(self.tog, t))
+    def _pairs(self, timeline, media):
+        """{a file of the second recording: [(its second, how long, the moment of the recording beside it)]}, as EditKaro laid them: under every piece
+        of V1. (Read from the tracks, so it holds however many files each side has.)"""
+        fps, out = self.rec.tl_fps, {}
+        for it in timeline['tracks'].get('O1') or []:
+            for v in timeline['tracks']['V1']:
+                x, y = max(it['rec_f'], v['rec_f']), min(it['rec_f'] + it['len_f'], v['rec_f'] + v['len_f'])
+                if y > x:
+                    out.setdefault(self.norm(media[it['media']]['path']), []).append(
+                        (float(it['src_in']) + (x - it['rec_f']) / fps, (y - x) / fps,
+                         self.rec.words_time(media[v['media']]['path'], float(v['src_in']) + (x - v['rec_f']) / fps)))
+        return out
+
+    def beside_time(self, m, t):
+        """The recording's moment while the second one's file m is at second t (outside of what EditKaro laid: from the nearest piece on)."""
+        s, _, at = min(self.pairs.get(self.norm(m['path'])) or [(0.0, 0.0, 0.0)], key=lambda r: max(r[0] - t, t - r[0] - r[1], 0.0))
+        return at + t - s
 
     def of(self, it):
         """{'who': 'first' | 'second' | 'face', 'at': the moment at its first frame, 'copy', 'id', 'how'}, or None: something else."""
         path = it.get('path')
         if it['kind'] != 'video' or not path:
             return None
-        if self.rec.his(path):
-            return {'who': 'first', 'at': self.rec.words_time(path, it['src'] / (it['fps'] or self.rec.fps(path))), 'copy': False}
-        if self.other and self.other.his(path):
-            return {'who': 'second', 'at': self.beside_time(self.other.words_time(path, it['src'] / (it['fps'] or self.other.fps(path)))), 'copy': False}
         key = self.norm(path)
+        if self.other and self.other.his(path):
+            m = self.other.files[key][1]
+            return {'who': 'second', 'at': self.beside_time(m, self.other.words_time(path, it['src'] / (it['fps'] or self.other.fps(path)))), 'copy': False, 'media': m}
+        if self.rec.his(path):
+            return {'who': 'first', 'at': self.rec.words_time(path, it['src'] / (it['fps'] or self.rec.fps(path))), 'copy': False, 'media': self.rec.files[key][1]}
         if key in self.copies:
-            who, s, start, whole = self.copies[key]
+            who, s, start, whole, m = self.copies[key]
             t = s + (it['src'] - start) / (it['fps'] or self.rec.tl_fps)
-            return {'who': who, 'at': self.beside_time(t) if who == 'second' else self.rec.words_time(self.main['path'], t), 'copy': True, 'whole': whole}
+            return {'who': who, 'at': self.beside_time(m, t) if who == 'second' else self.rec.words_time(m['path'], t), 'copy': True, 'whole': whole, 'media': m}
         m = FILE.search(str(path))
         if key in self.faces or m:
             fid, how = self.faces.get(key) or (m.group(1).upper(), (m.group(2) or 'large').lower())
@@ -129,7 +143,7 @@ class Files:
         p, is_ = it['props'], it['is']
         z = _num(p.get('ZoomX'), 1.0) or 1.0
         zy = _num(p.get('ZoomY'), z) or z
-        fw, fh = (1.0, 1.0) if is_['who'] == 'face' or is_.get('whole') else fitted(self.beside if is_['who'] == 'second' else self.main, self.W, self.H)
+        fw, fh = (1.0, 1.0) if is_['who'] == 'face' or is_.get('whole') else fitted(is_['media'], self.W, self.H)
         cx, cy = 0.5 + _num(p.get('Pan')) / self.W, 0.5 - _num(p.get('Tilt')) / self.H
         x0, x1 = max(part[0], _num(p.get('CropLeft')) / self.W), min(part[2], 1 - _num(p.get('CropRight')) / self.W)
         y0, y1 = max(part[1], _num(p.get('CropTop')) / self.H), min(part[3], 1 - _num(p.get('CropBottom')) / self.H)

@@ -294,6 +294,23 @@ class APodcast(Base):
         self.mine.at(2, 41)['enabled'] = False
         self.assertEqual([r['detail'] for r in self.learned(self.mine, v0=False)], ['listener:less'])
 
+    def test_a_second_recording_in_two_files(self):
+        """Her camera stopped and started again: two files, each with its own clock, and the change is still told at its moment."""
+        t = two(self.pdir, TALK)
+        t['media']['o2'] = {**t['media']['o1'], 'path': str(self.pdir / 'beside-2.mp4')}
+        for it in t['tracks']['O1']:
+            if it['rec_f'] >= 40 * FPS:
+                it.update(media='o2', src_in=it['src_in'] - 35.0, src_out=it['src_out'] - 35.0)
+        for key in ('shift', 'speed'):
+            t['together'].pop(key)
+        mine = self.edit(t)
+        self.assertEqual(self.learned(mine), [])
+        mine.cut(5, 8)
+        mine.at(2, 38)['enabled'] = False
+        got = self.learned(mine)
+        self.assertEqual([(r['at'], r['id'], r['was'], r['now'], r['detail']) for r in got], [(37.0, 'W6', 'second', 'first', 'listener:less')])
+        self.quiet('more')
+
     def test_the_way_back(self):
         from editkaro.common import settings
         self.mine.at(2, 41)['enabled'] = False
