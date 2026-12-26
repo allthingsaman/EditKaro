@@ -120,6 +120,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gaming_views.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_alongside.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_views.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_unclear.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_docs.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))

@@ -175,7 +175,7 @@ def listen(audio, clips, device=None, progress=None, model=None):
         out.append(clean_words([{**_word(w), 's': round(a + w.start, 3), 'e': round(a + w.end, 3)}
                                 for seg in segs for w in (seg.words or []) if w.word.strip() and not is_nan(w.word)]))
         if progress:
-            progress(n, len(clips))
+            progress(n, len(clips), out[-1])
     return out
 
 
@@ -239,6 +239,15 @@ def names_known(pdir, words):
 def as_name(text, names):
     """The known name these words sound like, or None."""
     return names.get(''.join(sound_key(t) for t in str(text).split()))
+
+
+def may_name(words, i0, i1, second, names):
+    """May these words become the known name the second listen heard, without asking? Never an ordinary word ("call" for a Cal: that is a
+    question), nothing with a "no" in it, nothing he answered already, three words at most."""
+    first = said(words, i0, i1)
+    return bool(as_name(second, names) and i1 - i0 < 3 and not negations(first) and not negations(second)
+                and not all(is_ordinary(t) for t in first.split()) and not all(is_ordinary(t) for t in second.split())
+                and not any(settled(words[k]) for k in range(i0, i1 + 1)))
 
 
 def game_lines(pdir, timeline):
@@ -361,14 +370,16 @@ def judge(words, lines, shown, pdir, timeline, hearings=None):
         i0, i1, second = p['i0'], p['i1'], None
         if hearings is not None:
             agree, second, i0, i1 = compare(words, p, hearings.get(p['line']) or [])
+            both = said(words, i0, i1) if agree else second
+            if may_name(words, i0, i1, both, names):          # both hear it, or the second one does: written as the video knows it
+                name = as_name(both, names)
+                if norm_token(name) != norm_token(bare(said(words, i0, i1))):
+                    fix.append((i0, i1 - i0 + 1, name, said(words, i0, i1)))
+                    continue
             if agree:
                 same.append(p)
                 continue
         first = said(words, i0, i1)
-        name = as_name(second, names) if second else None
-        if name and i1 - i0 < 2 and not negations(first) and not negations(second) and not any(settled(words[k]) for k in range(i0, i1 + 1)):
-            fix.append((i0, i1 - i0 + 1, name, first))
-            continue
         line = ' '.join(words[k]['w'] for k in p['ks'])
         if story:
             t0, t1 = clean_at(timeline, words[p['ks'][0]]['s'] + 0.01), clean_at(timeline, words[p['ks'][-1]]['e'] - 0.01)
