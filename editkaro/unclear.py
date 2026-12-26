@@ -411,7 +411,8 @@ def _respell(text, table):
 
 
 def together(rows, words, shown, line_at):
-    """The same sound is one question for all its places; of a word not everybody uses also the places where it was heard clearly."""
+    """The same sound is one question for all its doubtful places; of a name also the places where it was heard clearly ("pack" said
+    clearly somewhere else is another word: it stays)."""
     out = {}
     for r in rows:
         old = out.setdefault(r['sound'] or r['heard'], r)
@@ -421,11 +422,12 @@ def together(rows, words, shown, line_at):
             old['level'], old['doubt'] = min(old['level'], r['level']), max(old['doubt'], r['doubt'])
     for r in out.values():
         toks, have = [norm_token(t) for t in r['heard'].split()], {x['a'] for x in r['places']}
-        if all(is_ordinary(t) for t in toks):
+        if all(is_ordinary(t) for t in toks) or not any(named(words, locate(words, x)[0], r['heard']) for x in r['places']):
             continue
         for k in sorted(shown):
             some = words[k:k + len(toks)]
-            if [norm_token(w['w']) for w in some] == toks and words[k]['s'] not in have and not any(settled(w) for w in some):
+            if ([norm_token(w['w']) for w in some] == toks and words[k]['s'] not in have and not any(settled(w) for w in some)
+                    and some[0]['w'][:1].isupper()):
                 r['places'].append({'a': words[k]['s'], 'b': some[-1]['e'], 'text': ' '.join(w['w'] for w in some)})
     return list(out.values())
 
@@ -907,7 +909,7 @@ def main():
     doc, say = find(pdir, a.device, a.listen)
     for x in say:
         print('-> ' + x)
-    if doc.get('rows') and not doc.get('asked') or doc.get('game'):
+    if not doc.get('asked') and (doc.get('rows') or doc.get('game')):
         print('\n'.join(listing(pdir, doc)))
     if doc.get('rows') and not doc.get('asked'):
         print(f'next: python run.py unclear {pdir.name} --open   (in the background; the edit goes on, no answer = everything stays as heard)')

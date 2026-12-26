@@ -141,6 +141,11 @@ class TheList(Base):
         self.assertEqual(len(rows), 1)
         self.assertEqual((len(rows[0]['places']), rows[0]['guesses']), (2, ['Jatayu']))
 
+    def test_an_ordinary_word_heard_clearly_elsewhere_is_not_in_the_question_a_name_is(self):
+        p = self.video(lines=[(1.0, 'Neeche pack/0.2 chhupa hai Chatayo/0.2 ka.'), (5.0, 'Pehle ek pack kholo aur Chatayo ko do.')])
+        doc, _ = self.find(p)
+        self.assertEqual({r['heard']: len(r['places']) for r in doc['rows']}, {'pack': 1, 'Chatayo': 2})
+
     def test_without_a_second_listen_the_most_seen_come_first(self):
         p = self.video(title='Yeh pul kisne banaya')
         doc, _ = self.find(p)                                        # no card: the ranking alone
@@ -493,6 +498,18 @@ class TheNextVideo(Base):
         with redirect_stdout(io.StringIO()):
             heardnames.apply(p)
         self.assertEqual(self.text(p), 'Hum kal call karenge. Kaalraj ko dekho.')
+
+    def test_a_word_heard_clearly_that_is_no_name_stays(self):
+        """"paksa" was a misheard "Pakshi": said clearly in small letters it is another word, unsure or as a name it is the bird."""
+        with library.connect(write=True) as con:
+            con.execute(heardnames.TABLE)
+            con.execute("INSERT INTO heard_names VALUES ('paksa', 'Pakshi', 'pksa', 'lanka2', 'Lanka 2', '', 'x', 1, '', '')")
+        for text, after in (('Woh paksa udhar hai.', 'Woh paksa udhar hai.'), ('Woh paksa/0.2 udhar hai.', 'Woh Pakshi udhar hai.'),
+                            ('Woh Paksa udhar hai.', 'Woh Pakshi udhar hai.'), ('Paksa udhar, ek paksa idhar.', 'Paksa udhar, ek paksa idhar.')):
+            p = self.video(f'day-{len(text)}-{text[4:9]}'.replace(' ', '').replace('/', ''), lines=[(1.0, text)], game='Lanka 2')
+            with redirect_stdout(io.StringIO()):
+                heardnames.apply(p)
+            self.assertEqual(self.text(p), after)
 
     def test_undo_takes_it_back_and_it_stays_back(self):
         self.corrected()

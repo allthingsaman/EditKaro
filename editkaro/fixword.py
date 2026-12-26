@@ -237,7 +237,7 @@ def put(pdir, spots, words=None, fixed=True):
         c['gone'] = not find_all(words, c['old'])[0]
     write(pdir, words)
     after = load_json(tdir / 'sentences.json') or []
-    return {'places': len(spots), 'reached': reach(pdir, changes.values()), 'moved': len(before) != len(after)}
+    return {'places': len(spots), 'reached': reach(pdir, changes.values()), 'moved': [ln['s'] for ln in before] != [ln['s'] for ln in after]}
 
 
 def write(pdir, words):

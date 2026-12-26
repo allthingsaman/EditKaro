@@ -141,9 +141,14 @@ def log_of(pdir):
 
 
 def find(words, kept, skip=()):
-    """[(first word, how many, the name, what was heard)] where a kept name was heard wrong again. An ordinary word is left alone."""
-    from .unclear import is_ordinary, negations, settled
+    """[(first word, how many, the name, what was heard)] where a kept name was heard wrong again. An ordinary word is left alone, and so
+    is a word heard clearly that isn't written like a name (a capital letter, and never without one in this video)."""
+    from .unclear import LOW_P, is_ordinary, negations, settled
     toks, snd = [norm_token(w['w']) for w in words], [sound_key(w['w']) for w in words]
+    plain = {t for t, w in zip(toks, words) if w['w'][:1].islower()}
+
+    def fits(k):
+        return bool(words[k].get('unsure')) or words[k].get('p', 1.0) < LOW_P or (words[k]['w'][:1].isupper() and toks[k] not in plain)
     out, taken = [], set()
     for r in sorted(kept, key=lambda r: -len(r['wrong'].split())):
         if norm(r['right']) in skip:
@@ -155,7 +160,7 @@ def find(words, kept, skip=()):
             same = text == r['wrong'] or (len(r['sound'].replace(' ', '')) >= SHORTEST and ' '.join(snd[i:i + n]) == r['sound'])
             if not same or text == norm(r['right']) or taken & set(some) or any(settled(words[k]) for k in some):
                 continue
-            if all(is_ordinary(words[k]['w']) for k in some) or negations(text):
+            if negations(text) or not any(fits(k) and not is_ordinary(words[k]['w']) for k in some):
                 continue
             taken |= set(some)
             out.append((i, n, r['right'], ' '.join(words[k]['w'] for k in some)))
