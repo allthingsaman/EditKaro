@@ -1,0 +1,2220 @@
+{
+ "tutorial": {
+  "project": {
+   "name": "ram",
+   "title": "camera",
+   "created": "2026-12-26T21:23:22",
+   "sources": [
+    {
+     "path": "TMP/camera.mov",
+     "name": "camera.mov",
+     "duration": 52.0,
+     "width": 320,
+     "height": 180,
+     "rotation": 0,
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "r_frame_rate": "30/1",
+     "avg_frame_rate": "30/1",
+     "fps": "30/1",
+     "vfr": false,
+     "vfr_check": {
+      "rate_diff": 0.0,
+      "odd_steps": 0.0,
+      "sampled_steps": 897
+     },
+     "audio_codec": "pcm_s16le",
+     "audio_tracks": 1,
+     "sample_rate": 16000,
+     "mic_track": null,
+     "size": 2102824,
+     "hdr": null,
+     "bit_depth": 8,
+     "offset": 0.0
+    }
+   ],
+   "duration": 52.0,
+   "fps": "30/1",
+   "width": 320,
+   "height": 180,
+   "vfr": false,
+   "language": null,
+   "together": {
+    "kind": "tutorial",
+    "second": {
+     "path": "TMP/screen.mov",
+     "name": "screen.mov",
+     "duration": 44.0,
+     "width": 320,
+     "height": 180,
+     "rotation": 0,
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "r_frame_rate": "30/1",
+     "avg_frame_rate": "30/1",
+     "fps": "30/1",
+     "vfr": false,
+     "vfr_check": {
+      "rate_diff": 0.0,
+      "odd_steps": 0.0,
+      "sampled_steps": 897
+     },
+     "audio_codec": "pcm_s16le",
+     "audio_tracks": 1,
+     "sample_rate": 16000,
+     "mic_track": null,
+     "size": 1770348,
+     "hdr": null,
+     "bit_depth": 8
+    },
+    "names": null,
+    "shift": 3.19995,
+    "speed": 1.0,
+    "checked": [
+     {
+      "where": "start",
+      "at": 6.49,
+      "off_ms": 0.0
+     },
+     {
+      "where": "middle",
+      "at": 26.19,
+      "off_ms": -0.1
+     },
+     {
+      "where": "end",
+      "at": 39.49,
+      "off_ms": 0.0
+     }
+    ],
+    "agree": 28,
+    "pieces": 28,
+    "how": "by the sound, to the sample",
+    "sound": "first",
+    "mics": {
+     "apart_db": 5.6,
+     "first_db": 81.3,
+     "second_db": 69.0
+    }
+   },
+   "genre": "tutorial",
+   "gaming": false
+  },
+  "timeline": {
+   "version": 1,
+   "fps": "30/1",
+   "width": 320,
+   "height": 180,
+   "sample_rate": 48000,
+   "media": {
+    "m1": {
+     "path": "TMP/camera.mov",
+     "edit_copy": null,
+     "duration": 52.0,
+     "fps": "30/1",
+     "kind": "raw",
+     "part": 0,
+     "vfr": false,
+     "width": 320,
+     "height": 180,
+     "audio_tracks": 1
+    },
+    "o1": {
+     "path": "TMP/screen.mov",
+     "kind": "beside",
+     "fps": "30/1",
+     "duration": 44.0,
+     "width": 320,
+     "height": 180,
+     "edit_copy": null,
+     "audio_tracks": 1
+    }
+   },
+   "tracks": {
+    "V1": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_in": 0.0,
+      "in_f": 51,
+      "out_f": 160,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_range": [
+       1.7,
+       5.333333
+      ],
+      "note": "Namaste ... banayenge."
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933333,
+      "rec_in": 3.633333,
+      "in_f": 266,
+      "out_f": 358,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_range": [
+       8.866667,
+       11.933333
+      ],
+      "note": "sabse ... karo."
+     },
+     {
+      "media": "m1",
+      "src_in": 15.133333,
+      "src_out": 16.533333,
+      "rec_in": 6.7,
+      "in_f": 454,
+      "out_f": 496,
+      "rec_f": 201,
+      "len_f": 42,
+      "rec_range": [
+       15.133333,
+       16.533333
+      ],
+      "note": "phir ... likho."
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333333,
+      "rec_in": 8.1,
+      "in_f": 656,
+      "out_f": 760,
+      "rec_f": 243,
+      "len_f": 104,
+      "rec_range": [
+       21.866667,
+       25.333333
+      ],
+      "note": "mujhe ... hai."
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733333,
+      "rec_in": 11.566667,
+      "in_f": 926,
+      "out_f": 1042,
+      "rec_f": 347,
+      "len_f": 116,
+      "rec_range": [
+       30.866667,
+       34.733333
+      ],
+      "note": "ab ... likho."
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_in": 15.433333,
+      "in_f": 1316,
+      "out_f": 1407,
+      "rec_f": 463,
+      "len_f": 91,
+      "rec_range": [
+       43.866667,
+       46.9
+      ],
+      "note": "dhanyavaad ... mein."
+     }
+    ],
+    "V2": [],
+    "V3": [],
+    "A1": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_in": 0.0,
+      "in_f": 51,
+      "out_f": 160,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_range": [
+       1.7,
+       5.333333
+      ],
+      "fade_in": 0.01,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933333,
+      "rec_in": 3.633333,
+      "in_f": 266,
+      "out_f": 358,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_range": [
+       8.866667,
+       11.933333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 15.133333,
+      "src_out": 16.533333,
+      "rec_in": 6.7,
+      "in_f": 454,
+      "out_f": 496,
+      "rec_f": 201,
+      "len_f": 42,
+      "rec_range": [
+       15.133333,
+       16.533333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333333,
+      "rec_in": 8.1,
+      "in_f": 656,
+      "out_f": 760,
+      "rec_f": 243,
+      "len_f": 104,
+      "rec_range": [
+       21.866667,
+       25.333333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733333,
+      "rec_in": 11.566667,
+      "in_f": 926,
+      "out_f": 1042,
+      "rec_f": 347,
+      "len_f": 116,
+      "rec_range": [
+       30.866667,
+       34.733333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_in": 15.433333,
+      "in_f": 1316,
+      "out_f": 1407,
+      "rec_f": 463,
+      "len_f": 91,
+      "rec_range": [
+       43.866667,
+       46.9
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.12
+     }
+    ],
+    "A2": [],
+    "A3": [],
+    "O1": [
+     {
+      "media": "o1",
+      "src_in": 5e-05,
+      "src_out": 2.133383,
+      "rec_f": 45,
+      "len_f": 64,
+      "rec_in": 1.5,
+      "of": 0,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 5.666717,
+      "src_out": 8.733384,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "of": 1,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 11.933383,
+      "src_out": 13.333383,
+      "rec_f": 201,
+      "len_f": 42,
+      "rec_in": 6.7,
+      "of": 2,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 18.666717,
+      "src_out": 22.133384,
+      "rec_f": 243,
+      "len_f": 104,
+      "rec_in": 8.1,
+      "of": 3,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 27.666717,
+      "src_out": 30.00005,
+      "rec_f": 347,
+      "len_f": 70,
+      "rec_in": 11.566667,
+      "of": 4,
+      "enabled": true,
+      "closer": {
+       "hide": [
+        [
+         25.0,
+         30.0,
+         [
+          0.1,
+          0.1,
+          0.4,
+          0.2
+         ]
+        ]
+       ]
+      }
+     },
+     {
+      "media": "o1",
+      "src_in": 30.00005,
+      "src_out": 31.533384,
+      "rec_f": 417,
+      "len_f": 46,
+      "rec_in": 13.9,
+      "of": 4,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 40.666717,
+      "src_out": 43.70005,
+      "rec_f": 463,
+      "len_f": 91,
+      "rec_in": 15.433333,
+      "of": 5,
+      "enabled": true
+     }
+    ],
+    "OA": [
+     {
+      "media": "o1",
+      "src_in": 5e-05,
+      "src_out": 2.133383,
+      "rec_f": 45,
+      "len_f": 64,
+      "rec_in": 1.5,
+      "of": 0,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 5.666717,
+      "src_out": 8.733384,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "of": 1,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 11.933383,
+      "src_out": 13.333383,
+      "rec_f": 201,
+      "len_f": 42,
+      "rec_in": 6.7,
+      "of": 2,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 18.666717,
+      "src_out": 22.133384,
+      "rec_f": 243,
+      "len_f": 104,
+      "rec_in": 8.1,
+      "of": 3,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 27.666717,
+      "src_out": 31.533384,
+      "rec_f": 347,
+      "len_f": 116,
+      "rec_in": 11.566667,
+      "of": 4,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 40.666717,
+      "src_out": 43.70005,
+      "rec_f": 463,
+      "len_f": 91,
+      "rec_in": 15.433333,
+      "of": 5,
+      "enabled": false
+     }
+    ],
+    "O2": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_in": 0.0,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": false
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933334,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 15.133333,
+      "src_out": 16.533333,
+      "rec_f": 201,
+      "len_f": 42,
+      "rec_in": 6.7,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333334,
+      "rec_f": 243,
+      "len_f": 104,
+      "rec_in": 8.1,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733334,
+      "rec_f": 347,
+      "len_f": 116,
+      "rec_in": 11.566667,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_f": 463,
+      "len_f": 91,
+      "rec_in": 15.433333,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     }
+    ]
+   },
+   "markers": [
+    {
+     "at": 0.0,
+     "frame": 0,
+     "color": "red",
+     "name": "cut #1",
+     "note": "removed (dead air): \"\" - silence before the first word",
+     "kind": "removal",
+     "num": 1
+    },
+    {
+     "at": 6.7,
+     "frame": 201,
+     "color": "red",
+     "name": "cut #2",
+     "note": "removed (extra): \"phir naam likho\" - test",
+     "kind": "removal",
+     "num": 2
+    },
+    {
+     "at": 18.4333,
+     "frame": 553,
+     "color": "red",
+     "name": "cut #3",
+     "note": "removed (dead air): \"\" - silence after the last word",
+     "kind": "removal",
+     "num": 3
+    }
+   ],
+   "removed": [
+    {
+     "num": 1,
+     "media": "m1",
+     "src_in": 0.0,
+     "src_out": 1.7,
+     "in_f": 0,
+     "out_f": 51,
+     "name": "#1 dead air",
+     "note": ""
+    },
+    {
+     "num": 2,
+     "media": "m1",
+     "src_in": 11.933333,
+     "src_out": 15.133333,
+     "in_f": 358,
+     "out_f": 454,
+     "name": "#2 extra",
+     "note": "phir naam likho"
+    },
+    {
+     "num": 3,
+     "media": "m1",
+     "src_in": 46.9,
+     "src_out": 52.0,
+     "in_f": 1407,
+     "out_f": 1560,
+     "name": "#3 dead air",
+     "note": ""
+    }
+   ],
+   "frames": 554,
+   "duration": 18.4667,
+   "built": "2026-12-26T21:23:26",
+   "stats": {
+    "raw": 52.0,
+    "clean": 18.47,
+    "pieces": 6,
+    "pauses": 4,
+    "pause_saved": 23.4,
+    "fillers": 0
+   },
+   "together": {
+    "kind": "tutorial",
+    "names": [
+     "your camera",
+     "your screen"
+    ],
+    "views": [
+     {
+      "f0": 0,
+      "f1": 109,
+      "view": "first",
+      "why": "the screen was not recorded here",
+      "id": "W1"
+     },
+     {
+      "f0": 109,
+      "f1": 554,
+      "view": "corner",
+      "why": "you say \"click\"",
+      "corner": "bottom left",
+      "id": "W2"
+     }
+    ],
+    "closer": [],
+    "private": [
+     {
+      "id": "E1",
+      "kind": "email",
+      "text": "ra...@ayodhya.in",
+      "f0": 347,
+      "f1": 417,
+      "blurred": true
+     }
+    ]
+   }
+  },
+  "clips": [
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 0,
+    "start": 51,
+    "end": 159,
+    "frames": 109,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 109,
+    "start": 266,
+    "end": 357,
+    "frames": 92,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 201,
+    "start": 454,
+    "end": 495,
+    "frames": 42,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 243,
+    "start": 656,
+    "end": 759,
+    "frames": 104,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 347,
+    "start": 926,
+    "end": 1041,
+    "frames": 116,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 463,
+    "start": 1316,
+    "end": 1406,
+    "frames": 91,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 45,
+    "start": 0,
+    "end": 63,
+    "frames": 64,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 109,
+    "start": 170,
+    "end": 261,
+    "frames": 92,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 201,
+    "start": 358,
+    "end": 399,
+    "frames": 42,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 243,
+    "start": 560,
+    "end": 663,
+    "frames": 104,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 347,
+    "start": 830,
+    "end": 899,
+    "frames": 70,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 417,
+    "start": 900,
+    "end": 945,
+    "frames": 46,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 463,
+    "start": 1220,
+    "end": 1310,
+    "frames": 91,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 0,
+    "start": 51,
+    "end": 159,
+    "frames": 109,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    },
+    "off": true
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 109,
+    "start": 266,
+    "end": 357,
+    "frames": 92,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 201,
+    "start": 454,
+    "end": 495,
+    "frames": 42,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 243,
+    "start": 656,
+    "end": 759,
+    "frames": 104,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 347,
+    "start": 926,
+    "end": 1041,
+    "frames": 116,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 463,
+    "start": 1316,
+    "end": 1406,
+    "frames": 91,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 45,
+    "start": 0,
+    "end": 63,
+    "frames": 64,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 109,
+    "start": 170,
+    "end": 261,
+    "frames": 92,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 201,
+    "start": 358,
+    "end": 399,
+    "frames": 42,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 243,
+    "start": 560,
+    "end": 663,
+    "frames": 104,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 347,
+    "start": 830,
+    "end": 945,
+    "frames": 116,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 463,
+    "start": 1220,
+    "end": 1310,
+    "frames": 91,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   }
+  ],
+  "tracks": [
+   "Your camera",
+   "Your screen",
+   "You, in the corner"
+  ],
+  "said": [
+   "   the second recording starts 3.20 s after the first one (by the sound, to the sample; 28 of 28 parts agree)",
+   "   the sound of the video: the first recording's (camera.mov) (--sound first|second|both to change it)"
+  ],
+  "in alongside": [
+   "faces.json",
+   "private.json",
+   "screen.npz"
+  ]
+ },
+ "second": {
+  "project": {
+   "name": "sita",
+   "title": "camera",
+   "created": "2026-12-26T21:23:26",
+   "sources": [
+    {
+     "path": "TMP/camera.mov",
+     "name": "camera.mov",
+     "duration": 52.0,
+     "width": 320,
+     "height": 180,
+     "rotation": 0,
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "r_frame_rate": "30/1",
+     "avg_frame_rate": "30/1",
+     "fps": "30/1",
+     "vfr": false,
+     "vfr_check": {
+      "rate_diff": 0.0,
+      "odd_steps": 0.0,
+      "sampled_steps": 897
+     },
+     "audio_codec": "pcm_s16le",
+     "audio_tracks": 1,
+     "sample_rate": 16000,
+     "mic_track": null,
+     "size": 2102824,
+     "hdr": null,
+     "bit_depth": 8,
+     "offset": 0.0,
+     "sound": "TMP/out/sita/alongside/together.wav"
+    }
+   ],
+   "duration": 52.0,
+   "fps": "30/1",
+   "width": 320,
+   "height": 180,
+   "vfr": false,
+   "language": null,
+   "together": {
+    "kind": "tutorial",
+    "second": {
+     "path": "TMP/screen.mov",
+     "name": "screen.mov",
+     "duration": 44.0,
+     "width": 320,
+     "height": 180,
+     "rotation": 0,
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "r_frame_rate": "30/1",
+     "avg_frame_rate": "30/1",
+     "fps": "30/1",
+     "vfr": false,
+     "vfr_check": {
+      "rate_diff": 0.0,
+      "odd_steps": 0.0,
+      "sampled_steps": 897
+     },
+     "audio_codec": "pcm_s16le",
+     "audio_tracks": 1,
+     "sample_rate": 16000,
+     "mic_track": null,
+     "size": 1770348,
+     "hdr": null,
+     "bit_depth": 8
+    },
+    "names": null,
+    "shift": 3.19995,
+    "speed": 1.0,
+    "checked": [
+     {
+      "where": "start",
+      "at": 6.49,
+      "off_ms": 0.0
+     },
+     {
+      "where": "middle",
+      "at": 26.19,
+      "off_ms": -0.1
+     },
+     {
+      "where": "end",
+      "at": 39.49,
+      "off_ms": 0.0
+     }
+    ],
+    "agree": 28,
+    "pieces": 28,
+    "how": "by the sound, to the sample",
+    "sound": "second",
+    "mics": {
+     "apart_db": 5.6,
+     "first_db": 81.3,
+     "second_db": 69.0
+    }
+   },
+   "genre": "tutorial",
+   "gaming": false
+  },
+  "timeline": {
+   "version": 1,
+   "fps": "30/1",
+   "width": 320,
+   "height": 180,
+   "sample_rate": 48000,
+   "media": {
+    "m1": {
+     "path": "TMP/camera.mov",
+     "edit_copy": null,
+     "duration": 52.0,
+     "fps": "30/1",
+     "kind": "raw",
+     "part": 0,
+     "vfr": false,
+     "width": 320,
+     "height": 180,
+     "audio_tracks": 1,
+     "sound": "TMP/out/sita/alongside/together.wav"
+    },
+    "o1": {
+     "path": "TMP/screen.mov",
+     "kind": "beside",
+     "fps": "30/1",
+     "duration": 44.0,
+     "width": 320,
+     "height": 180,
+     "edit_copy": null,
+     "audio_tracks": 1
+    }
+   },
+   "tracks": {
+    "V1": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_in": 0.0,
+      "in_f": 51,
+      "out_f": 160,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_range": [
+       1.7,
+       5.333333
+      ],
+      "note": "Namaste ... banayenge."
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933333,
+      "rec_in": 3.633333,
+      "in_f": 266,
+      "out_f": 358,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_range": [
+       8.866667,
+       11.933333
+      ],
+      "note": "sabse ... karo."
+     },
+     {
+      "media": "m1",
+      "src_in": 13.866667,
+      "src_out": 16.533333,
+      "rec_in": 6.7,
+      "in_f": 416,
+      "out_f": 496,
+      "rec_f": 201,
+      "len_f": 80,
+      "rec_range": [
+       13.866667,
+       16.533333
+      ],
+      "note": "phir ... likho."
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333333,
+      "rec_in": 9.366667,
+      "in_f": 656,
+      "out_f": 760,
+      "rec_f": 281,
+      "len_f": 104,
+      "rec_range": [
+       21.866667,
+       25.333333
+      ],
+      "note": "mujhe ... hai."
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733333,
+      "rec_in": 12.833333,
+      "in_f": 926,
+      "out_f": 1042,
+      "rec_f": 385,
+      "len_f": 116,
+      "rec_range": [
+       30.866667,
+       34.733333
+      ],
+      "note": "ab ... likho."
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_in": 16.7,
+      "in_f": 1316,
+      "out_f": 1407,
+      "rec_f": 501,
+      "len_f": 91,
+      "rec_range": [
+       43.866667,
+       46.9
+      ],
+      "note": "dhanyavaad ... mein."
+     }
+    ],
+    "V2": [],
+    "V3": [],
+    "A1": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_in": 0.0,
+      "in_f": 51,
+      "out_f": 160,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_range": [
+       1.7,
+       5.333333
+      ],
+      "fade_in": 0.01,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933333,
+      "rec_in": 3.633333,
+      "in_f": 266,
+      "out_f": 358,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_range": [
+       8.866667,
+       11.933333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.03
+     },
+     {
+      "media": "m1",
+      "src_in": 13.866667,
+      "src_out": 16.533333,
+      "rec_in": 6.7,
+      "in_f": 416,
+      "out_f": 496,
+      "rec_f": 201,
+      "len_f": 80,
+      "rec_range": [
+       13.866667,
+       16.533333
+      ],
+      "fade_in": 0.01,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333333,
+      "rec_in": 9.366667,
+      "in_f": 656,
+      "out_f": 760,
+      "rec_f": 281,
+      "len_f": 104,
+      "rec_range": [
+       21.866667,
+       25.333333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733333,
+      "rec_in": 12.833333,
+      "in_f": 926,
+      "out_f": 1042,
+      "rec_f": 385,
+      "len_f": 116,
+      "rec_range": [
+       30.866667,
+       34.733333
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.05
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_in": 16.7,
+      "in_f": 1316,
+      "out_f": 1407,
+      "rec_f": 501,
+      "len_f": 91,
+      "rec_range": [
+       43.866667,
+       46.9
+      ],
+      "fade_in": 0.03,
+      "fade_out": 0.12
+     }
+    ],
+    "A2": [],
+    "A3": [],
+    "O1": [
+     {
+      "media": "o1",
+      "src_in": 5e-05,
+      "src_out": 2.133383,
+      "rec_f": 45,
+      "len_f": 64,
+      "rec_in": 1.5,
+      "of": 0,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 5.666717,
+      "src_out": 8.733384,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "of": 1,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 10.666717,
+      "src_out": 13.333384,
+      "rec_f": 201,
+      "len_f": 80,
+      "rec_in": 6.7,
+      "of": 2,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 18.666717,
+      "src_out": 22.133384,
+      "rec_f": 281,
+      "len_f": 104,
+      "rec_in": 9.366667,
+      "of": 3,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 27.666717,
+      "src_out": 30.00005,
+      "rec_f": 385,
+      "len_f": 70,
+      "rec_in": 12.833333,
+      "of": 4,
+      "enabled": true,
+      "closer": {
+       "hide": [
+        [
+         25.0,
+         30.0,
+         [
+          0.1,
+          0.1,
+          0.4,
+          0.2
+         ]
+        ]
+       ]
+      }
+     },
+     {
+      "media": "o1",
+      "src_in": 30.00005,
+      "src_out": 31.533384,
+      "rec_f": 455,
+      "len_f": 46,
+      "rec_in": 15.166667,
+      "of": 4,
+      "enabled": true
+     },
+     {
+      "media": "o1",
+      "src_in": 40.666717,
+      "src_out": 43.70005,
+      "rec_f": 501,
+      "len_f": 91,
+      "rec_in": 16.7,
+      "of": 5,
+      "enabled": true
+     }
+    ],
+    "OA": [
+     {
+      "media": "o1",
+      "src_in": 5e-05,
+      "src_out": 2.133383,
+      "rec_f": 45,
+      "len_f": 64,
+      "rec_in": 1.5,
+      "of": 0,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 5.666717,
+      "src_out": 8.733384,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "of": 1,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 10.666717,
+      "src_out": 13.333384,
+      "rec_f": 201,
+      "len_f": 80,
+      "rec_in": 6.7,
+      "of": 2,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 18.666717,
+      "src_out": 22.133384,
+      "rec_f": 281,
+      "len_f": 104,
+      "rec_in": 9.366667,
+      "of": 3,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 27.666717,
+      "src_out": 31.533384,
+      "rec_f": 385,
+      "len_f": 116,
+      "rec_in": 12.833333,
+      "of": 4,
+      "enabled": false
+     },
+     {
+      "media": "o1",
+      "src_in": 40.666717,
+      "src_out": 43.70005,
+      "rec_f": 501,
+      "len_f": 91,
+      "rec_in": 16.7,
+      "of": 5,
+      "enabled": false
+     }
+    ],
+    "O2": [
+     {
+      "media": "m1",
+      "src_in": 1.7,
+      "src_out": 5.333333,
+      "rec_f": 0,
+      "len_f": 109,
+      "rec_in": 0.0,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": false
+     },
+     {
+      "media": "m1",
+      "src_in": 8.866667,
+      "src_out": 11.933334,
+      "rec_f": 109,
+      "len_f": 92,
+      "rec_in": 3.633333,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 13.866667,
+      "src_out": 16.533334,
+      "rec_f": 201,
+      "len_f": 80,
+      "rec_in": 6.7,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 21.866667,
+      "src_out": 25.333334,
+      "rec_f": 281,
+      "len_f": 104,
+      "rec_in": 9.366667,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 30.866667,
+      "src_out": 34.733334,
+      "rec_f": 385,
+      "len_f": 116,
+      "rec_in": 12.833333,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     },
+     {
+      "media": "m1",
+      "src_in": 43.866667,
+      "src_out": 46.9,
+      "rec_f": 501,
+      "len_f": 91,
+      "rec_in": 16.7,
+      "layout": "corner",
+      "box": {
+       "scale": 0.38462,
+       "cx": 0.12656,
+       "cy": 0.83173,
+       "crop": {
+        "left": 0.2075,
+        "right": 0.2075,
+        "top": 0.0925,
+        "bottom": 0.1275
+       }
+      },
+      "enabled": true
+     }
+    ]
+   },
+   "markers": [
+    {
+     "at": 0.0,
+     "frame": 0,
+     "color": "red",
+     "name": "cut #1",
+     "note": "removed (dead air): \"\" - silence before the first word",
+     "kind": "removal",
+     "num": 1
+    },
+    {
+     "at": 19.7,
+     "frame": 591,
+     "color": "red",
+     "name": "cut #2",
+     "note": "removed (dead air): \"\" - silence after the last word",
+     "kind": "removal",
+     "num": 2
+    }
+   ],
+   "removed": [
+    {
+     "num": 1,
+     "media": "m1",
+     "src_in": 0.0,
+     "src_out": 1.7,
+     "in_f": 0,
+     "out_f": 51,
+     "name": "#1 dead air",
+     "note": ""
+    },
+    {
+     "num": 2,
+     "media": "m1",
+     "src_in": 46.9,
+     "src_out": 52.0,
+     "in_f": 1407,
+     "out_f": 1560,
+     "name": "#2 dead air",
+     "note": ""
+    }
+   ],
+   "frames": 592,
+   "duration": 19.7333,
+   "built": "2026-12-26T21:23:29",
+   "stats": {
+    "raw": 52.0,
+    "clean": 19.73,
+    "pieces": 6,
+    "pauses": 5,
+    "pause_saved": 25.3,
+    "fillers": 0
+   },
+   "together": {
+    "kind": "tutorial",
+    "names": [
+     "your camera",
+     "your screen"
+    ],
+    "views": [
+     {
+      "f0": 0,
+      "f1": 109,
+      "view": "first",
+      "why": "the screen was not recorded here",
+      "id": "W1"
+     },
+     {
+      "f0": 109,
+      "f1": 592,
+      "view": "corner",
+      "why": "you say \"click\"",
+      "corner": "bottom left",
+      "id": "W2"
+     }
+    ],
+    "closer": [],
+    "private": [
+     {
+      "id": "E1",
+      "kind": "email",
+      "text": "ra...@ayodhya.in",
+      "f0": 385,
+      "f1": 455,
+      "blurred": true
+     }
+    ]
+   }
+  },
+  "clips": [
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 0,
+    "start": 51,
+    "end": 159,
+    "frames": 109,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 109,
+    "start": 266,
+    "end": 357,
+    "frames": 92,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 201,
+    "start": 416,
+    "end": 495,
+    "frames": 80,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 281,
+    "start": 656,
+    "end": 759,
+    "frames": 104,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 385,
+    "start": 926,
+    "end": 1041,
+    "frames": 116,
+    "media_type": null,
+    "transform": null,
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 1,
+    "record": 501,
+    "start": 1316,
+    "end": 1406,
+    "frames": 91,
+    "media_type": null,
+    "transform": {
+     "ZoomX": 1.08,
+     "ZoomY": 1.08,
+     "Pan": -0.0,
+     "Tilt": -1.4
+    },
+    "name": "camera.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 45,
+    "start": 0,
+    "end": 63,
+    "frames": 64,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 109,
+    "start": 170,
+    "end": 261,
+    "frames": 92,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 201,
+    "start": 320,
+    "end": 399,
+    "frames": 80,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 281,
+    "start": 560,
+    "end": 663,
+    "frames": 104,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 385,
+    "start": 830,
+    "end": 899,
+    "frames": 70,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 455,
+    "start": 900,
+    "end": 945,
+    "frames": 46,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "video",
+    "track": 2,
+    "record": 501,
+    "start": 1220,
+    "end": 1310,
+    "frames": 91,
+    "media_type": 1,
+    "transform": null,
+    "name": "screen.mov"
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 0,
+    "start": 51,
+    "end": 159,
+    "frames": 109,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    },
+    "off": true
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 109,
+    "start": 266,
+    "end": 357,
+    "frames": 92,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 201,
+    "start": 416,
+    "end": 495,
+    "frames": 80,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 281,
+    "start": 656,
+    "end": 759,
+    "frames": 104,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 385,
+    "start": 926,
+    "end": 1041,
+    "frames": 116,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/camera.mov",
+    "track_kind": "video",
+    "track": 3,
+    "record": 501,
+    "start": 1316,
+    "end": 1406,
+    "frames": 91,
+    "media_type": 1,
+    "transform": {
+     "ZoomX": 0.38462,
+     "ZoomY": 0.38462,
+     "Pan": -119.5,
+     "Tilt": -59.7
+    },
+    "name": "camera.mov",
+    "crop": {
+     "CropLeft": 66.4,
+     "CropRight": 66.4,
+     "CropTop": 16.6,
+     "CropBottom": 22.9
+    }
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 45,
+    "start": 0,
+    "end": 63,
+    "frames": 64,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 109,
+    "start": 170,
+    "end": 261,
+    "frames": 92,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 201,
+    "start": 320,
+    "end": 399,
+    "frames": 80,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 281,
+    "start": 560,
+    "end": 663,
+    "frames": 104,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 385,
+    "start": 830,
+    "end": 945,
+    "frames": 116,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   },
+   {
+    "path": "TMP/screen.mov",
+    "track_kind": "audio",
+    "track": 2,
+    "record": 501,
+    "start": 1220,
+    "end": 1310,
+    "frames": 91,
+    "media_type": 2,
+    "transform": null,
+    "name": "screen.mov",
+    "off": true
+   }
+  ],
+  "tracks": [
+   "Your camera",
+   "Your screen",
+   "You, in the corner"
+  ],
+  "said": [
+   "   the second recording starts 3.20 s after the first one (by the sound, to the sample; 28 of 28 parts agree)",
+   "   the sound of the video: the second recording's (screen.mov): the voice is clearer there"
+  ],
+  "in alongside": [
+   "faces.json",
+   "private.json",
+   "screen.npz",
+   "together.wav"
+  ]
+ }
+}
