@@ -59,6 +59,9 @@ MAKES = {
     },
 }
 STEPS = (16, 17, 18, 19, 20, 21, 22, 23)
+# On Linux AMD's and Intel's chips are read through VAAPI, by their file (/dev/dri/renderD128). Their encoders above take ordinary
+# pictures there too, where the driver and ffmpeg have them (Intel's more often than AMD's); else the processor writes.
+LINUX_READS = {'read': ['-hwaccel', 'vaapi', '-hwaccel_device', '{number}'], 'stay': 'vaapi'}
 
 
 def asks(maker, purpose, q=None):
@@ -251,7 +254,8 @@ def read_args(cfg=None):
     if m == 'nvidia':
         return list(MAKES[m]['read'])
     chip = chosen(cfg)
-    return [str(chip['number']) if a == '{number}' else a for a in MAKES[m]['read']] if chip and chip['number'] is not None else []
+    row = LINUX_READS if sys.platform.startswith('linux') else MAKES.get(m)
+    return [str(chip['number']) if a == '{number}' else a for a in row['read']] if chip and chip['number'] is not None else []
 
 
 def directml_number(ort=None):
@@ -269,7 +273,8 @@ def directml_number(ort=None):
 
 def stay(cfg=None):
     """Where the chosen card's pictures wait ("-hwaccel_output_format")."""
-    return (MAKES.get(make(cfg)) or {}).get('stay')
+    m = make(cfg)
+    return (LINUX_READS if m in ('amd', 'intel') and sys.platform.startswith('linux') else MAKES.get(m) or {}).get('stay')
 
 
 # ---------------------------------------------------------------- how busy is it

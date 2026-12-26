@@ -34,6 +34,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(trials, '_KIND', {}), mock.patch.object(trials, '_BOOK', {'ffmpeg': '9.0'}),
                   mock.patch.object(chips, 'now', side_effect=lambda c: c and AMD), mock.patch.object(render, '_ENCODER', {}),
                   mock.patch.object(trials, 'recording', return_value='ram.mp4'),
+                  mock.patch.object(chips, 'sys', types.SimpleNamespace(platform='win32')),
                   *[mock.patch.object(m, 'settings', lambda: dict(self.cfg)) for m in (chips, card, render)]):
             p.start()
             self.addCleanup(p.stop)
@@ -145,7 +146,7 @@ class Lab:
         elif not self.works:
             return False, 0.1, b''
         else:
-            q = int(cmd[cmd.index('-qp_i') + 1])
+            q = int(cmd[cmd.index('-qp_i' if '-qp_i' in cmd else '-global_quality') + 1])
             made = (self.seconds, self.size(q), self.like(q))
         self.made[cmd[-1]] = made[2]
         Path(cmd[-1]).write_bytes(b'0' * made[1])
@@ -264,6 +265,19 @@ class Reading(Base):
         with mock.patch.dict(os.environ, {'EDITKARO_CHIPS': 'nvidia,intel,amd'}):
             self.cfg = {'card': 'amd'}
             self.assertIn('2', self.read()[0][0])
+
+    def test_on_linux_through_vaapi(self):
+        for computer in ('amd', 'intel', 'intel,amd'):
+            (self.folder / 'card.json').unlink(missing_ok=True)
+            card._READS.clear()
+            with mock.patch.object(chips, 'sys', types.SimpleNamespace(platform='linux')), mock.patch.dict(os.environ, {'EDITKARO_CHIPS': computer}):
+                chip = {**chips.chosen(), 'number': '/dev/dri/renderD129'}
+                with mock.patch.object(chips, 'chosen', return_value=chip):
+                    (read, vf), _ = self.read()
+            self.assertEqual(read, ['-hwaccel', 'vaapi', '-hwaccel_device', '/dev/dri/renderD129', '-hwaccel_output_format', 'vaapi'])
+            self.assertEqual(vf, 'fps=10,hwdownload,format=nv12,scale=1280:720')
+        with mock.patch.object(chips, 'sys', types.SimpleNamespace(platform='linux')), mock.patch.dict(os.environ, {'EDITKARO_CHIPS': 'nvidia'}):
+            self.assertEqual((chips.read_args(), chips.stay()), (['-hwaccel', 'cuda'], 'cuda'))          # (as before)
 
     def test_slower_different_or_quietly_on_the_processor(self):
         for lab, why in (({'read_s': 3.9}, 'not faster there'), ({'picture': 20}, 'came out different'),
@@ -417,6 +431,27 @@ class TheModels(Base):
             self.assertEqual(card._tried('outline'), (False, card.NOT_TRIED))
         modeltrials.keep('outline', {'on': False, 'why': 'not faster there: 9 ms, the processor 9'})
         self.assertEqual(card._tried('outline'), (False, 'not faster there: 9 ms, the processor 9'))
+
+
+class Intel(Base):
+    """By ffmpeg's documentation and made-up answers only: nobody here has one. It is used because it tries itself like every make."""
+    chips = 'intel'
+
+    def test_what_it_is_asked_for(self):
+        self.assertEqual(chips.asks('intel', 'save', 20), ['-c:v', 'h264_qsv', '-preset', 'medium', '-global_quality', '20'])
+        self.assertEqual(chips.asks('intel', 'blur', 18), ['-c:v', 'hevc_qsv', '-preset', 'medium', '-global_quality', '18', '-pix_fmt', 'nv12',
+                                                           '-tag:v', 'hvc1'])
+        for purpose in ('save', 'upload', 'blur', 'small'):
+            self.assertIn('-global_quality', chips.asks('intel', purpose, 16))
+        self.assertEqual(chips.read_args(), ['-hwaccel', 'd3d11va', '-hwaccel_device', '0'])
+
+    def test_it_earns_its_place_like_the_others(self):
+        with Lab():
+            args = render.video_encoder('auto', 2160)[0]
+        self.assertEqual(args[:2], ['-c:v', 'h264_qsv'])
+        self.assertIn('intel|save|2160', json.loads((self.folder / 'card.json').read_text(encoding='utf-8')))
+        with Lab(works=False):
+            self.assertIn('libx264', card.x264_or_card('pieces', 2160))
 
 
 class TheReport(Base):
