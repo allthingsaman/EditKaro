@@ -123,6 +123,12 @@ class TheLine(Base):
             self.assertTrue(all(b - a >= min(ww.ROOM, .9 / (len(ats) - 1)) - 1e-3 for a, b in zip(xs, xs[1:])), (ats, xs))
         self.assertEqual(ww.spread([-1, 1, 2])[0], [0.0, 0.5, 1.0])                    # there was no year 0
 
+    def test_the_line_comes_back_without_its_old_words(self):
+        """The trial's critic read "Drona falls" at the moment Karna is killed: only the point he names now has its words."""
+        page = (Path(graphics.__file__).parent.parent / 'assets' / 'graphics' / 'years.html').read_text(encoding='utf-8')
+        self.assertIn('D.points[D.to].label', page)
+        self.assertNotIn('D.points[D.from].label', page)
+
     def test_the_pages_font_has_the_labels_letters(self):
         self.assertIn('राम', graphics._words({'points': [{'show': '1987', 'label': 'राम'}]}))
 

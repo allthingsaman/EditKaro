@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- EditKaro EK-032: a line of years (or days): its points at their true distances, a long empty stretch shown broken;
      the marker glides to the point he talks about, the way behind it fills, and that point's words stand above. Seen
-     again later, it starts where it stood. -->
+     again later, it starts where it stood, without that point's words (they would stand under the new event). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -85,8 +85,8 @@ function build() {
     y.style.left = Math.max(side, Math.min(W - w[k] - side, X[k] - w[k] / 2)) + "px";
   });
   const here = add("", way); here.id = "here"; here.style.left = "0px";
-  const from = add("", says, D.points[D.from].label), to = add("", says, D.points[D.to].label);
-  [from, to].forEach(function (el) { EK.fit(el, 0.86, 58, 26); });
+  const to = add("", says, D.points[D.to].label);
+  EK.fit(to, 0.86, 58, 26);
 
   const at = EK.place(band, { ax: "left", x: 0, ay: D.ay, y: D.y });
   gsap.set(band, { x: 0, y: at.top });
@@ -95,7 +95,6 @@ function build() {
   gsap.set("#done", { scaleX: share(D.from) });
   gsap.set(here, { x: X[D.from], scale: 0 });
   gsap.set(to, { opacity: same ? 1 : 0, y: same ? 0 : 50 * U });
-  gsap.set(from, { opacity: same || !D.again ? 0 : 1 });
   const tl = gsap.timeline({ paused: true });
   tl.fromTo("#panel", { opacity: 0, y: 50 * U }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0);
   tl.fromTo("#rail", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 0.1);
@@ -107,7 +106,6 @@ function build() {
   if (!same) {
     tl.to(here, { x: X[D.to], duration: long, ease: "power2.inOut" }, go);
     tl.to("#done", { scaleX: share(D.to), duration: long, ease: "power2.inOut" }, go);
-    if (D.again) tl.to(from, { opacity: 0, y: -50 * U, duration: 0.25, ease: "power2.in" }, go + 0.3);
     tl.to(to, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, go + 0.65);
   }
   tl.to(dots.slice(0, D.to + 1), { borderColor: "{{ACCENT}}", duration: 0.2 }, go + (same ? 0 : long - 0.2));
