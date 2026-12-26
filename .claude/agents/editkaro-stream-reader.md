@@ -78,11 +78,14 @@ Write the file the `WRITE` line names:
 {"title": "at most 60 letters, plain words, true",
  "story": "one sentence, to him: what you want, what is in the way, how it ends",
  "scenes": [{"id": "S4", "why": "sets the plan up in 20 seconds", "must": true},
-            {"id": "S9", "why": "the boat explodes the moment you are sure", "without": {"S7": "you say yourself what happened at the shop"}}],
+            {"id": "S9", "why": "the boat explodes the moment you are sure", "without": {"S7": "you say yourself what happened at the shop"}},
+            {"id": "S14", "why": "the deal at the harbour", "to": "1:20:31", "skip": [["1:19:02", "1:19:20", "counts the money again"]]}],
  "spare": ["S12", "S6"],
  "opening": [{"id": "S9", "at": "1:04:51", "to": "1:04:55", "say": "arre yaar boat hi uda di"}],
  "left_out": [{"id": "S30", "why": "the best single joke, but from another game an hour later"}],
  "other": {"title": "...", "story": "...", "scenes": [], "spare": [], "opening": [], "left_out": []}}
 ```
+`from`, `to`, `skip` in a scene (only when needed): it plays shorter than on your list; the video never goes past such a `from` or `to`. Use them for
+a private line (an address, a number, a real phone call) at an edge, or a dull middle.
 `why` is read by the owner on his list: simple English, a few words, about this scene, and he is "you". `must`: scenes the story falls apart without (few).
 `other`: null when there is no second story. Write nothing but the file; answer with one line: the title and how long it plays.

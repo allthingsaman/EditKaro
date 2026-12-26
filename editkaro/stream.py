@@ -526,6 +526,37 @@ def number_of(x):
     return int(m.group(1)) if m else None
 
 
+def shorter(w, choice, rows):
+    """A chosen scene can be shorter than the reader made it: its own "from", "to" and more "skip" in choice.json (a private call at
+    its end, a dull middle). Such an edge is hard: no air is added after it and it is never moved into a sentence.
+    -> (the scenes, what is wrong)"""
+    asked = {number_of(x.get('id')): x for x in (choice.get('scenes') if isinstance(choice, dict) else None) or [] if isinstance(x, dict)}
+    out, problems = [], []
+    for r in rows:
+        x = asked.get(r['n']) or {}
+        if not any(x.get(k) for k in ('from', 'to', 'skip')):
+            out.append(r)
+            continue
+        a, b = (seconds_of(x[k]) if x.get(k) else r[e] for k, e in (('from', 'a'), ('to', 'b')))
+        if a is None or b is None or not r['a'] - 1 <= a < b <= r['b'] + 1:
+            problems.append(f"S{r['n']}: from {x.get('from') or own_clock(r['a'])} to {x.get('to') or own_clock(r['b'])} is not inside the scene "
+                            f"({own_clock(r['a'])} to {own_clock(r['b'])}): \"from\" and \"to\" only make it shorter")
+            out.append(r)
+            continue
+        a, b = max(a, r['a']), min(b, r['b'])
+        skip = []
+        for q in [*r['skip'], *(x.get('skip') or [])]:
+            lo, hi = (seconds_of(v) for v in q[:2]) if isinstance(q, list) and len(q) >= 2 else (None, None)
+            if lo is None or hi is None or hi <= lo:
+                problems.append(f'S{r["n"]}: "skip" {q} is not [from, to, "what happens there"]')
+            elif min(b, hi) > max(a, lo):
+                skip.append([max(a, lo), min(b, hi), str(q[2]) if len(q) > 2 else ''])
+        row = {**r, 'a': round(a, 2), 'b': round(b, 2), 'skip': sorted(skip), 'at': min(max(r['at'], a), b), 'hard': [bool(x.get('from')), bool(x.get('to'))]}
+        row['secs'] = w.plays(row['a'], row['b'], row['skip'])
+        out.append(row)
+    return out, problems
+
+
 def check_choice(doc, rows, words=()):
     """What is wrong with a choice (the whole, or its "other")."""
     from .common import norm_token
@@ -772,21 +803,25 @@ def answers_text(pdir):
 
 # ---------------------------------------------------------------- his yes: the video's own project
 
-def around(a, b, words):
-    """a..b with up to AIR_S before and after it, never into a word that isn't his to hear."""
+def around(a, b, words, hard=(False, False)):
+    """a..b with up to AIR_S before and after it, never into a word that isn't his to hear; a hard edge (shorter()) stays where it is."""
     before = max((w['e'] for w in words if w['e'] <= a + 0.05), default=0.0)
     after = min((w['s'] for w in words if w['s'] >= b - 0.05), default=1e12)
-    return max(0.0, a - AIR_S, min(a, before + 0.1)), min(b + AIR_S, max(b, after - 0.1))
+    return a if hard[0] else max(0.0, a - AIR_S, min(a, before + 0.1)), b if hard[1] else min(b + AIR_S, max(b, after - 0.1))
 
 
 def stretches(rows, words, sources):
     """[(source, file from, file to, [rows])]: the parts of the video's project, neighbours joined, never over the end of a file."""
     out = []
-    for r in rows:
-        a, b = around(r['a'], r['b'], words)
+    for k, r in enumerate(rows):
+        # (what lies between a hard end and the next scene, or before a hard beginning, is never heard: no air there, on either side)
+        hard, then = r.get('hard') or (False, False), rows[k + 1] if k + 1 < len(rows) else {}
+        ends = k > 0 and (rows[k - 1].get('hard') or (False, False))[1]
+        a, b = around(r['a'], r['b'], words, (hard[0] or ends, hard[1] or (then.get('hard') or (False, False))[0]))
         src = next((s for s in reversed(sources) if (r['a'] + r['b']) / 2 >= s['offset'] - 1e-6), sources[0])
         a, b = max(a, src['offset']), min(b, src['offset'] + src['duration'])
-        if out and out[-1][0] is src and a <= out[-1][2] + JOIN_S:
+        near = 0.0 if hard[0] or ends else JOIN_S
+        if out and out[-1][0] is src and a <= out[-1][2] + near:
             out[-1][2] = max(out[-1][2], b)
             out[-1][3].append(r)
         else:
@@ -900,7 +935,8 @@ def listen(pdir, doc, quiet=False):
         lo = doc['rows'][i - 1]['b'] if i else 0.0
         hi = doc['rows'][i + 1]['a'] if i + 1 < len(doc['rows']) else w.total
         a, b = snapped(r['a'], r['b'], w.lines, min(lo, r['a']), max(hi, r['b']))
-        r['a'], r['b'] = round(a, 2), round(b, 2)
+        hard = r.get('hard') or (False, False)
+        r['a'], r['b'] = r['a'] if hard[0] else round(a, 2), r['b'] if hard[1] else round(b, 2)
         r['secs'] = w.plays(a, b, r['skip'])
     now = length_of(doc)
     save_json(path_of(pdir), doc)
@@ -1023,7 +1059,8 @@ def step(pdir, quiet=False):
         return None
     if old.get('second') and choice.get('other'):
         choice = {**choice['other'], 'other': None}
-    problems = check_choice(choice, rows, w.words)
+    rows, problems = shorter(w, choice, rows)
+    problems += check_choice(choice, rows, w.words)
     if problems:
         for x in problems:
             print(f'PROBLEM {x}')

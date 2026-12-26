@@ -46,9 +46,9 @@ def on(pdir):
     return settings().get('history_first', True) is not False and genre_of(pdir) == 'documentary'
 
 
-def _get(*a, **k):
+def _get(url, *a, **k):
     from . import assets
-    return assets._get(*a, **k)
+    return (assets.wiki_get if '.wikimedia.org/' in url else assets._get)(url, *a, **k)
 
 
 def _json(url, params=None):
@@ -451,26 +451,32 @@ def placed(picks, cand, iid):
 # ---------------------------------------------------------------- the chosen picture, big
 
 def big_file(aid, small_file, close=False):
-    """The big copy of a chosen old picture (kept), or the small one when it has none or the internet doesn't answer."""
+    """The big copy of a chosen old picture (kept), or the small one when it has none or the internet doesn't answer. Close: the
+    3840 one; Wikimedia refuses many of the huge originals (EK-032's trial), so that one is asked for once, then the 1920 one."""
     from . import assets
     big = (assets.asset(aid) or {}).get('big') or {}
-    url = big.get(str(CLOSE_W if close else WIDE_W))
-    small = Path(small_file)
-    if not url:
-        return small
-    f = small.with_name(f'{small.stem}-{CLOSE_W if close else WIDE_W}{small.suffix}')
-    if not f.exists():
+    small, why, asked = Path(small_file), '', set()
+    for w in ((CLOSE_W, WIDE_W) if close else (WIDE_W,)):
+        url, f = big.get(str(w)), small.with_name(f'{small.stem}-{w}{small.suffix}')
+        if not url or url in asked:
+            continue
+        asked.add(url)
+        if f.exists():
+            return f
         try:
-            data = _get(url, timeout=180)
+            again = w == WIDE_W or big.get(str(WIDE_W)) in (None, url)
+            data = _get(url, timeout=180, **({} if again or '.wikimedia.org/' not in url else {'waits': ()}))
             if len(data) < 5000:
-                return small
+                continue
             tmp = f.with_name('tmp-' + f.name)
             tmp.write_bytes(data)
             tmp.replace(f)
+            return f
         except Exception as e:
-            print(f'   ! {aid}: its big copy did not come ({type(e).__name__}); the small one stands in (--place again gets it)')
-            return small
-    return f
+            why = type(e).__name__
+    if why:
+        print(f'   ! {aid}: its big copy did not come ({why}); the small one stands in (--place again gets it)')
+    return small
 
 
 def sharpen(wanted):

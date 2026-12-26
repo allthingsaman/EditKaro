@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -251,6 +252,31 @@ def _get(url, params=None, headers=None, timeout=30):
     req = urllib.request.Request(url, headers={'User-Agent': UA, **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
+
+
+WIKI_GAP_S = 1.0                # Wikimedia is asked one thing a second ...
+WIKI_429_S = (10, 30, 60)       # ... and when it still says "too many requests", again after this long (or what it asks for)
+_WIKI, _WIKI_NEXT = threading.Lock(), [0.0]
+
+
+def wiki_get(url, params=None, timeout=60, waits=None):
+    """_get() for Wikimedia's servers, at their pace (EK-032's trial: 24 of 50 big pictures of a documentary were refused, because
+    all were asked for at once, and a refused search looked like "no pictures found")."""
+    for wait in (WIKI_429_S if waits is None else waits) + (None,):
+        with _WIKI:
+            early = _WIKI_NEXT[0] - time.monotonic()
+            if early > 0:
+                time.sleep(early)
+            _WIKI_NEXT[0] = time.monotonic() + WIKI_GAP_S
+        try:
+            return _get(url, params, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or wait is None:
+                raise
+            asked = str((e.headers or {}).get('Retry-After') or '')
+            wait = min(120, int(asked)) if asked.isdigit() and int(asked) else wait
+            with _WIKI:
+                _WIKI_NEXT[0] = max(_WIKI_NEXT[0], time.monotonic() + wait)
 
 
 # ---------------------------------------------------------------- YouTube
@@ -1189,7 +1215,7 @@ def wiki_pages(query, n=8, props='url|extmetadata|mime'):
     """Wikimedia Commons' search: its pages (pictures), best first; [] when it doesn't answer."""
     for wait in WIKI_BUSY_WAITS + (None,):
         try:
-            j = json.loads(_get('https://commons.wikimedia.org/w/api.php', {
+            j = json.loads(wiki_get('https://commons.wikimedia.org/w/api.php', {
                 'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': f'{query} filetype:bitmap',
                 'gsrnamespace': 6, 'gsrlimit': n, 'prop': 'imageinfo', 'iiprop': props,
                 'iiurlwidth': 1280}))
@@ -1223,7 +1249,7 @@ def wikimedia(query, n=8):
         f = folder / name
         try:
             if not f.exists():
-                f.write_bytes(_get(url, timeout=60))
+                f.write_bytes(wiki_get(url))
         except Exception:
             continue
         aid = f'wikimedia:{name}'

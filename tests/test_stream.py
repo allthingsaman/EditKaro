@@ -181,6 +181,37 @@ class TheChoice(unittest.TestCase):
             self.assertIn(says, ' '.join(stream.check_choice({**doc, 'opening': [{**good, **bad}]}, self.rows, words)))
 
 
+class AShorterScene(unittest.TestCase):
+    """The chooser may end a scene before a private phone call: such an edge never moves outward again."""
+    rows = [scene(1, 100, 200, 3), scene(2, 300, 400, 4, 'story'), scene(3, 402, 600, 5, 'fail', [2])]
+
+    class W:
+        def plays(self, a, b, skip):
+            return round(b - a - sum(y - x for x, y, *_ in skip), 1)
+
+    def shorter(self, **more):
+        return stream.shorter(self.W(), {'scenes': [{'id': 'S2', 'why': 'x', **more}]}, self.rows)
+
+    def test_its_end_and_a_middle(self):
+        rows, wrong = self.shorter(to='6:20', skip=[['5:30', '5:40', 'the number is read out'], ['6:10', '6:50', 'over the end']])
+        self.assertEqual(wrong, [])
+        r = rows[1]
+        self.assertEqual((r['a'], r['b'], r['hard'], r['secs']), (300, 380, [False, True], 60))
+        self.assertEqual([x[:2] for x in r['skip']], [[330, 340], [370, 380]])
+        self.assertEqual((rows[0], rows[2]), (self.rows[0], self.rows[2]))
+
+    def test_it_never_gets_longer(self):
+        for bad in ({'to': '8:20'}, {'from': '4:00'}, {'from': '6:00', 'to': '5:30'}, {'to': 'later'}):
+            self.assertIn('only make it shorter', ' '.join(self.shorter(**bad)[1]), bad)
+        self.assertIn('is not [from, to', ' '.join(self.shorter(skip=[['5:40', '5:30', 'x']])[1]))
+
+    def test_no_air_after_a_hard_end(self):
+        src = [{'offset': 0.0, 'duration': 1000.0}]
+        rows = self.shorter(to='6:39')[0]
+        self.assertEqual([(round(a), round(b)) for _, a, b, _ in stream.stretches(rows[1:], [], src)], [(297, 399), (402, 603)])
+        self.assertEqual([(round(a), round(b)) for _, a, b, _ in stream.stretches(self.rows[1:], [], src)], [(297, 603)])
+
+
 class TheLength(unittest.TestCase):
     def rows(self):
         return [scene(1, 0, 100, 2, secs=60), scene(2, 100, 200, 4, 'story', secs=60), scene(3, 200, 300, 5, 'fail', [2], secs=120),

@@ -22,6 +22,8 @@
   - **Checked:** four helpers read the same stream again from the quick words. All 13 scenes of the finished video were found again, and the ten strongest too; two
     small jokes were missed.
   - **Words you have already** from another copy of the same stream can be used (`--words`): their times are fitted, and another recording is refused.
+  - **A scene can be shorter than it was read.** The chooser may end a scene before a private phone call or leave out a dull middle; the video never goes past
+    such an edge, not even for a breath of air.
   - The way back: settings `"stream_words": "careful"`.
 - **EditKaro learns when you change who is on screen** (EK-035). You put your face large in a gaming video, or took it out; you showed the guest where
   EditKaro showed you. "Learn from my edit" didn't look at that until now.
@@ -48,6 +50,7 @@
   - **Old pictures come first:** Wikimedia Commons, the Cleveland Museum of Art, The Metropolitan Museum of Art, the Rijksmuseum, then free old footage, then stock, and
     YouTube only when nothing was found. Each has its year ("painted about 1580, 130 years after the siege"), and the credit lines that must be in the
     video's description are written for you.
+    When Wikimedia says "too many requests", EditKaro waits and asks again; no picture is lost by it.
   - **Prophets, the Sikh Gurus and others whom believers do not picture** never get a picture by EditKaro's choice; it asks you once. A picture of your own is
     always used. A film scene shows its name and year, so nobody takes it for real.
   - **A date and place card, and a line of years or days** (`when`, `years`): the line comes back further along ("Day 10", then "Day 13"). Only what you say.

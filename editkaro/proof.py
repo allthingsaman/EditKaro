@@ -465,7 +465,7 @@ def take_answers(pdir, rec, quiet=False):
         pid = no_proof(pdir, r)
         if pid:
             change(pdir, pid, skip=True)
-            out.append(f"Beat {r.get('n')}: {pid}: no proof card there, your face stays (python run.py broll {Path(pdir).name} --check "
+            out.append(f"Beat {r.get('n')}: {pid}: no proof card there, the picture stays as it was (python run.py broll {Path(pdir).name} --check "
                        'takes it out of the plan)')
         if not r.get('source'):
             continue
@@ -489,7 +489,7 @@ def replies_note(r):
 
 def state_words(e):
     if e.get('skip'):
-        return 'no proof card (your face stays)'
+        return 'no proof card (the picture stays as it was)'
     if e.get('source'):
         return f"{'your' if e.get('by') == 'you' else 'found'} {'file' if is_file(e['source']) else 'link'}: {e['source']}"
     return 'no source yet'

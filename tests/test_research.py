@@ -679,14 +679,16 @@ class ManyKeys(Base):
              'extmetadata': {'Artist': {'value': 'Someone'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}}}}).encode()
         answers, slept = [busy, busy, found, b'JPEG'], []
 
+        pace = mock.patch.multiple(assets, WIKI_GAP_S=0.0, _WIKI_NEXT=[0.0])       # (its own second between two askings: test_oldsources)
+
         def get(url, params=None, headers=None, timeout=30):
             return answers.pop(0)
-        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append):
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append), pace:
             got = assets.wikimedia('Dara Singh')
         self.assertEqual([g['title'] for g in got], ['Dara Singh 1960.jpg'])
         self.assertEqual(slept, list(assets.WIKI_BUSY_WAITS[:2]))
         answers[:], slept[:] = [busy] * 5, []
-        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append):
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', slept.append), pace:
             self.assertEqual(assets.wikimedia('Dara Singh'), [])                   # busy every time: nothing, no hang
         self.assertEqual(slept, list(assets.WIKI_BUSY_WAITS))
 

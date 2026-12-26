@@ -3,6 +3,7 @@ small made-up ones (Ramayan pictures)."""
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -93,7 +94,8 @@ class Base(unittest.TestCase):
         self.web = Web()
         self.patches = [mock.patch.object(assets, 'library', lambda: self.lib), mock.patch.object(assets, 'remember', remember),
                         mock.patch.object(assets, 'asset', lambda aid: self.records.get(aid) or {}),
-                        mock.patch.object(assets, '_get', self.web), mock.patch.object(assets, 'WIKI_BUSY_WAITS', ())]
+                        mock.patch.object(assets, '_get', self.web), mock.patch.object(assets, 'WIKI_BUSY_WAITS', ()),
+                        mock.patch.object(assets, 'WIKI_GAP_S', 0)]
         for p in self.patches:
             p.start()
         self.p = self.dir / 'sita'
@@ -107,6 +109,48 @@ class Base(unittest.TestCase):
 
     def lines(self, *texts):
         save_json(self.p / 'transcript' / 'sentences.json', [{'n': k, 'text': t} for k, t in enumerate(texts, 1)])
+
+
+class TooManyRequests(unittest.TestCase):
+    """EK-032's trial: Wikimedia refused 24 of 50 big pictures (429), because all were asked for at once."""
+
+    def ask(self, codes, asked=''):
+        now, waits, codes = [0.0], [], list(codes)
+
+        def sleep(s):
+            waits.append(round(s, 1))
+            now[0] += s
+
+        def get(url, params=None, headers=None, timeout=30):
+            code = codes.pop(0) if codes else 200
+            if code != 200:
+                raise urllib.error.HTTPError(url, code, 'no', {'Retry-After': asked}, None)
+            return b'a picture'
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', sleep), \
+                mock.patch.object(assets.time, 'monotonic', lambda: now[0]), mock.patch.object(assets, '_WIKI_NEXT', [0.0]):
+            try:
+                return oldsources._get('https://upload.wikimedia.org/sita.jpg', timeout=60), now[0]
+            except urllib.error.HTTPError as e:
+                return e.code, now[0]
+
+    def test_one_thing_a_second(self):
+        now, asked = [5.0], []
+
+        def sleep(s):
+            now[0] += s
+        with mock.patch.object(assets, '_get', lambda *a, **k: asked.append(now[0])), mock.patch.object(assets.time, 'sleep', sleep), \
+                mock.patch.object(assets.time, 'monotonic', lambda: now[0]), mock.patch.object(assets, '_WIKI_NEXT', [0.0]):
+            for _ in range(3):
+                assets.wiki_get('https://upload.wikimedia.org/sita.jpg')
+        self.assertEqual(asked, [5.0, 6.0, 7.0])
+
+    def test_it_waits_and_asks_again(self):
+        self.assertEqual(self.ask([429, 429]), (b'a picture', 40.0))
+        self.assertEqual(self.ask([429], asked='7'), (b'a picture', 7.0))        # as long as it asks for
+
+    def test_it_ends_and_a_missing_picture_is_not_asked_again(self):
+        self.assertEqual(self.ask([429] * 9), (429, 100.0))
+        self.assertEqual(self.ask([404]), (404, 0.0))
 
 
 class Years(unittest.TestCase):
@@ -288,6 +332,21 @@ class TheBigCopy(Base):
         self.assertEqual(len(self.web.asked), n + 1)
         close = oldsources.big_file(got['id'], got['file'], close=True)
         self.assertTrue(close.name.endswith('-3840.jpg'))
+
+    def test_the_huge_original_is_refused_the_1920_one_comes(self):
+        """EK-032's trial: Wikimedia answers 429 for many originals, and gives the 1920 wide copy a moment later."""
+        small, asked = self.dir / 'setu.jpg', []
+        small.write_bytes(jpg())
+        self.records['wikimedia:setu.jpg'] = {'big': {'1920': 'https://thumb.wikimedia.org/1920px-setu.jpg', '3840': 'https://upload.wikimedia.org/setu.jpg'}}
+
+        def get(url, params=None, headers=None, timeout=30):
+            asked.append(url)
+            if 'upload' in url:
+                raise urllib.error.HTTPError(url, 429, 'too many', {}, None)
+            return b'x' * 9000
+        with mock.patch.object(assets, '_get', get), mock.patch.object(assets.time, 'sleep', lambda s: None):
+            got = oldsources.big_file('wikimedia:setu.jpg', small, close=True)
+        self.assertEqual((got.name, len(asked)), ('setu-1920.jpg', 2))                # (the original asked for once, no long wait)
 
     def test_without_the_internet_the_small_one_stands_in(self):
         got = oldsources.commons('Hanuman')[0]
