@@ -650,6 +650,8 @@ def _offer_lines(got, waiting):
         if o['type'] == 'review':
             out.append(f"      your choice: --keep {o['rule']}  |  --change {o['rule']} --as \"...\" [--reach ...]  |  "
                        f"--retire {o['rule']} --why \"...\"")
+        elif o.get('detail'):                                # (ready as it stands: other words may say more than code can follow)
+            out.append(f'      yes: python run.py learn --rules --yes {n}   no: --no {n}')
         else:
             out.append(f"      yes: python run.py learn --rules --yes {n} --as \"<the rule in your words>\"   "
                        f"no: --no {n}   (a first wording: {o['text']})")

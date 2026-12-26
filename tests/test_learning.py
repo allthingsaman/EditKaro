@@ -323,6 +323,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(o['follows'], {'faces_off': ['smile']})
         self.assertIn('1. Don\'t make my face large for a small smile, in gaming videos. Yes or no?', rulefacts.offers_text())
         self.assertIn('follows it by itself', rulefacts.offers_text())
+        self.assertIn('yes: python run.py learn --rules --yes 1   no: --no 1', rulefacts.offers_text())
 
     def test_one_place_in_two_videos(self):
         self.seen('sita-talks', 'covers_work', 'corner:top left', genre='tutorial')

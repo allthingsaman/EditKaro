@@ -36,7 +36,7 @@ phir se"). Then "edit this video: <path>".
 
 ## EK-035: EditKaro learns when you change who is on screen (your next two edits in Resolve)
 
-How Claude tested it: 28 cases of made-up edits whose changes are known (a gaming video, a tutorial, a podcast), each told once and nothing
+How Claude tested it: 29 cases of made-up edits whose changes are known (a gaming video, a tutorial, a podcast), each told once and nothing
 else; the whole way from three changes to the offer, the yes and the next video; and a made-up "edited in Resolve" version of your own 10-minute stream video: 4
 changes, exactly those 4 told, at the right times. No timeline that you changed yourself exists yet, so that is what is left.
 - [ ] 🧪 **A gaming video:** in Resolve change three or more large faces: click the clip and press D, delete it, or drag its end. Make one yourself
