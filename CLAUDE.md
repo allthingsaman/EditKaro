@@ -6,7 +6,7 @@ in order) and asks to edit it, clean it up, cut the retakes or make a first cut,
 `edit-video` skill** (`.claude/skills/edit-video/SKILL.md`) and follow it end to end. **A full edit** ("edit the whole
 video: <path>", "full edit"): **use the `full-edit` skill** (1.5.0: the clean cut, the reader, a short plan for his yes,
 2.1.0: the storyboard before B-roll (the whole plan, purple cards where pictures go) for his yes before any search, the researchers and B-roll,
-polish, the critic, the last storyboard, Resolve). Only "edit this video" without saying which: ask once, "Just take the
+polish, the critic, the last storyboard, Resolve). A documentary, or only his voice without a picture: the same skill, step 0c (EK-032). Only "edit this video" without saying which: ask once, "Just take the
 mistakes out, or the full edit?" (the edit-video skill, step 1).
 
 Status: **all five phases are built (0.5.0: the clean cut, the style card, B-roll, polish, the review studio); 0.6.0
@@ -119,6 +119,11 @@ EK-032 (26 Dec 2026, on `develop`): a documentary, also from a voice alone (`ing
 red cards for holes, `"voice_only"`); museums and Wikimedia Commons first (`oldsources.py`, year and credit lines, `data/faith_words.txt`: no picture of a prophet or a Guru
 by our choice, `"history_first"`); the graphics `when` and `years` (`whenwhere.py`, only what he says); maps with a source for everything (`maps.py`, `mapdata.py`,
 `mapdraw.py`, `output/<project>/maps.json`, `python run.py map`; India's outline checked before every map of today, `"maps"`).
+EK-033 (26 Dec 2026, on `develop`): `unclear`, the words that were hard to hear (`unclear.py`): after `cut`, only in a recording where 8 of 100 words or more were unsure, at most 8
+rows on a page with sounds (`--open` in the background, `--fix` in the chat; the edit never waits, no answer = as heard; `"ask_unclear_words"`); a corrected word is `"fixed"` and
+reaches everything (`fixword.py`: `put`, `reach`, `still`, `keep_fixed`), "not me" = `"caption": false`; his names kept a game or series (`heardnames.py`, table `heard_names` in
+library.db, `unclear --game`, `--undo`, `--forget`, `"remember_names"`); a "no" and an everyday word (`data/ordinary_words.txt`) never changed by itself. A second model
+hears the places only with `--listen` (it settled 5 of 31).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
@@ -235,4 +240,5 @@ is the same scene and clearer (EK-024); a clip starts and ends on its subject; a
 the room behind the speaker is blurred only after a yes, asked once
 when the edit is approved (EK-022); a song at the end is heard; a change touches only the part pointed at;
 a fact stated is offered the real page that proves it, and a page that is blocked is told, never rebuilt (EK-025): the next good page is
-taken, and all that were tried are named, so none is sent twice (EK-031).
+taken, and all that were tried are named, so none is sent twice (EK-031); the few words that were
+hard to hear are asked once, on a page where each one can be played, and nothing waits for the answer (EK-033).

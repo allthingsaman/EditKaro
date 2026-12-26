@@ -58,6 +58,20 @@
     outline is refused.
   - The map files (88 MB) are fetched once, when a video has its first map.
   - The way back: settings `"voice_only": false`, `"history_first": false`, `"maps": false`; or say "no maps in this one". Your other videos are edited as before.
+- **Words that were hard to hear: you listen once, and it is right everywhere** (EK-033). In a game stream, or with bad sound, some words are written
+  down wrong, and the captions showed them all.
+  - **A short list, 8 words at most, once a video.** A page opens: press **Play**, hear the line, write the right word (or click a guess), Enter for the next one, Send. "Leave
+    it" means it is right; "Not me" means the game is talking there, so it gets no caption. The words most people read come first: title and opening, names, words
+    on screen, captions.
+  - **Little is asked.** A clear recording has no list at all. A name the video knows, only spelled another way, is put right by itself, and told. A line the game writes on
+    the screen itself isn't asked.
+  - **One answer goes everywhere:** captions, transcript, words on screen, joke texts, the plans, the title and the YouTube texts. It stays when the edit is made again and
+    when the words are written down again. Every word you correct in the chat (`fixword`) does the same now.
+  - **Nothing waits for you.** The edit goes on while the page is open; what you don't answer stays as it was heard. Nobody asks you twice, also not about the same moment in
+    another video made from the same stream.
+  - **A name you corrected is right by itself in your next video of the same game or series,** and you are told in one line. Never an everyday word, never another game,
+    never anything with a "nahin" in it. "Take back what you put right" undoes it. The names stay on this computer.
+  - The way back: settings `"ask_unclear_words": 0` and `"remember_names": false`.
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 
