@@ -86,14 +86,14 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 ## 0a. Two recordings at once (EK-029)
 A tutorial (his camera and his screen) or a podcast (a camera for each person): `pair` instead of `ingest` (the edit-video skill, step 1). Below
 stays the same path, with these differences:
+- **In several files, or paused (EK-036):** the inputs say `WHAT WAS RECORDED WHEN`. Where his camera was off the screen is the only picture: no
+  punch-in, no blurred room, no B-roll over it because "his face is missing"; where the screen was off his face is right.
 - **The views are code's:** `cut` chooses them, `polish --build` again with the reader's marks (a joke, a sincere line: his face). Never lay his
   screen or the other camera as B-roll. The kind of video is `tutorial` or `podcast`: follow that section of the playbook.
 - **B-roll:** in a tutorial only where his face is full screen (the plan's input says when) and the thing isn't on his screen; in a podcast few.
 - **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
   name for each person the first time they are seen.
 - **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
-- **In several files, or paused (EK-036):** the inputs say `WHAT WAS RECORDED WHEN`. Where his camera was off the screen is the only picture: no
-  punch-in, no blurred room, no B-roll over it because "his face is missing"; where the screen was off his face is right.
 - **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
   (`views <project> --show` or `--corner`).
 

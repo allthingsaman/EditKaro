@@ -2113,8 +2113,8 @@ so his face waits eight seconds there.
 
 **Looked for again before building:** a ready library that lines up many files of two devices. There is one new small one for whole files (one shift
 for each, no pauses, no check at the end of a file), a method for many cameras of one event that needs every file to overlap with most others, and
-video editors do it file by file and leave what they can't place at the end of the timeline without a word. None finds a pause inside a file, and none
-says when it is not sure. So: no new package, the search of EK-029, and the bookkeeping around it written here (`lineup.py`).
+video editors do it file by file and leave what they can't place at the end of the timeline. None of those looked at finds a pause inside a file or
+asks when it is not sure. So: no new package, the search of EK-029, and the bookkeeping around it written here (`lineup.py`).
 
 **How it works.** About 100 windows of every file are looked for in every file of the other side, closer together near its start and its end. Windows
 that agree lie on a line: one line, both ran on; two lines one after another, one was paused in between, and which one the difference tells. Every
