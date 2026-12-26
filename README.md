@@ -22,10 +22,10 @@ and sounds, and hands you the edit in DaVinci Resolve.</p>
 </p>
 
 <p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" width="800" alt="Moments of the demo video, without sound. The mascot, a living clapperboard, says hello. A line said three times: the first two takes turn red and CUT, the last one green and KEPT. The storyboard with purple and green cards and a 'Go ahead' button. An old print of Hanuman carrying the mountain. The library's shelves. The owner in his finished video with a 'Like karo' button, then with a heart growing out of his hands. His room before and after the blur. A game with a small webcam, then the webcam large. A podcast. The critic's score going from 8.7 to 9.6. The timeline in DaVinci Resolve."></a>
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" width="800" alt="Moments of the demo video, without sound. The EditKaro name with its mascot, a living clapperboard. The owner says a line three times: the third take turns green and is KEPT. A clock runs from 24:10 recorded down to 16:17 finished. The storyboard with purple cards, and a 'Yes, go ahead' button. His real review: Cyclops, Thor and Ant-Man on screen as he names them. A library clip with its film and characters written next to it. The Wikipedia page with the line that proves his number marked yellow. Big words behind him. His room before and after the blur. His game, and his webcam getting large at the game over. The mascot: 'Record aap karo. Baaki sab, EditKaro!'"></a>
 </p>
-<p align="center"><b>▶️ <a href="docs/media/demo.mp4">EditKaro explains itself: the demo video, 1 min 37 s, with sound</a></b> (10 MB, in Hinglish)<br>
-<sub>It was edited with EditKaro too: its raw recording has mistakes on purpose, and you see where they were cut.</sub></p>
+<p align="center"><b>▶️ <a href="docs/media/demo.mp4">EditKaro in 2 min 24 s: the demo video, with sound</a></b> (10 MB, in Hinglish)<br>
+<sub>Real moments from the owner's own videos. The voice is a computer copy of his own, made with his permission, and EditKaro put the video together.</sub></p>
 
 <p align="center">
   <img src="docs/media/hero.gif" width="800" alt="Before and after, six moments one after another. Left: the owner's raw recording, a man in a red Spider-Man t-shirt talking in a busy room. Right: the finished video at the same moments: Kate Bishop drawing her bow on a bridge, big green words behind his head, hearts when he makes a heart with his hands, a pile of photos around him, the room behind him blurred, and a like button.">
@@ -85,7 +85,7 @@ tried on recordings made for the test.
 <p align="center"><b>▶️ The whole video, as his viewers see it</b> (a film review: spoilers!)</p>
 
 The pictures below are **real EditKaro output** from the owner's own videos: his raw recording on the left, his finished video on the right,
-playing in step. (The proof cards are from a made-up review; the game, the tutorial and the podcast are drawn, from the demo video.) The GIFs
+playing in step. (The proof cards are from a made-up review; the tutorial and the podcast are drawn, from the demo video.) The GIFs
 are silent: the labels say what happens.
 
 ### ✂️ The clean cut: the last take stays
@@ -172,7 +172,7 @@ clicked, a number badge for each pick in your list, name tags, title cards, a to
 ### 🎮 A game with your webcam
 
 <p align="center">
-  <img src="docs/media/gaming.gif" width="800" alt="A stream of 2 hours 30 minutes as a long bar with its best scenes in yellow; they move together into a 10-minute video. Then a drawn game with the mascot in a small webcam picture at the bottom left; at a laugh the picture moves to the webcam and it gets large, with the game still visible around it.">
+  <img src="docs/media/gaming.gif" width="800" alt="A stream of 2 hours 30 minutes as a long bar with its best scenes in yellow; they move together into a 10-minute video. Then the owner's own game with his webcam in a small round picture; at the game over the picture moves to the webcam and his face gets large.">
 </p>
 
 **From a whole live stream to a video:** "edit this stream, 10 minutes: https://...". EditKaro reads all of it and shows you a list of its best
@@ -188,7 +188,7 @@ scenes as one story, each with a picture, why it is good and a tick box. After y
 ### 🖥️ Two recordings at once: a tutorial or a podcast
 
 <p align="center">
-  <img src="docs/media/tutorial.gif" width="49%" alt="A tutorial: a website's form fills the picture, the mascot small in a corner. The picture moves closer to the field where a title is typed. Then a contact page: the phone number and the e-mail address get blurred.">
+  <img src="docs/media/tutorial.gif" width="49%" alt="A tutorial: a website's form fills the picture, the owner small in a corner. A title is typed. Then a contact page: the phone number and the e-mail address, both made up, get blurred.">
   <img src="docs/media/podcast.gif" width="49%" alt="A podcast with two mascots, each in a room of their own: camera 1 while the first one talks, camera 2 while the second one talks, then both side by side.">
 </p>
 

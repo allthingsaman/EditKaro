@@ -1,27 +1,28 @@
-"""Makes EditKaro's demo video (26 Dec 2026, the owner's idea: "make it in a way it shows what EditKaro software is"): the mascot, a living
-clapperboard, explains EditKaro in Hinglish in about a minute and a half, with every feature shown while it is named. EditKaro edits it
-itself: the raw recording has mistakes on purpose, and the clean cut, the pictures at their words, the pop-ups, the graphics, the sounds and
-the saved video come from its own commands. Only the pictures (docs/media/demo/scenes.html), the voice and the music are made here.
+"""Makes EditKaro's demo video (26 Dec 2026, the owner's wish: his own voice, the way he talks; real moments of his finished videos; every
+feature; the coming desktop app; "go give it a star"). EditKaro puts it together itself: the raw recording has mistakes on purpose, and the
+clean cut, the pictures at their words, the music under the voice, the sounds and the saved video come from its own commands. Only the
+pictures (docs/media/demo/scenes.html) are drawn here.
 
-    the voice (once; about 0.6 GB in a folder of its own <work>, never in EditKaro's .venv; the same voice as the sample: sample/make_sample.py
-    says how to set it up):
-       <work>/venv/Scripts/python docs/media/make_demo_video.py voice --work <work>
-    then, from the repo, with .venv/Scripts/python:
-       docs/media/make_demo_video.py raw --work <work> --out <folder>      raw.mp4: the mascot says every line, mistakes and all
-       python run.py ingest <folder>/raw.mp4 --name editkaro-demo ; takes ; (Claude decides: cut.json) ; cut
-       docs/media/make_demo_video.py assets --work <work>                  the drawings, the owner's moments, the proof page, the music
-       docs/media/make_demo_video.py scenes --work <work> [cut blur ...]   the pictures as clips in output/editkaro-demo/mine/, and plan.json
-       docs/media/make_demo_video.py look --work <work> [cut blur ...]     three stills of each scene first (quick)
-       python run.py broll editkaro-demo ; --place ; polish (polish.json) ; `scenes resolve` again (its real tracks) ; render
-       docs/media/make_demo_video.py finish --work <work>                  docs/media/demo.mp4 (small enough for GitHub) and the README's GIFs
+    <work>/voice/his/<name>.wav     every line of LINES, spoken (a computer copy of the owner's voice, made with his yes, on his computer:
+                                    Maya 2 Native, Apache-2.0; the model and his voice samples are never in this repo)
+    <work>/voice/words.json         when each word is said in it ([[from, to], ...] per line)
+    <work>/music-long.wav           the music, made long enough where it repeats itself (docs/media/demo/LICENCES.md)
+  from the repo, with .venv/Scripts/python:
+    docs/media/make_demo_video.py raw --work <work> --out <folder>       raw.mp4: the mascot says every line, mistakes and all
+    python run.py ingest <folder>/raw.mp4 --name editkaro-demo ; takes ; (Claude decides: cut.json) ; cut
+    docs/media/make_demo_video.py assets --work <work>                   the moments of his videos as pictures, his waveform, the page
+    docs/media/make_demo_video.py look --work <work> [hook cut ...]      stills of the scenes first (quick)
+    docs/media/make_demo_video.py scenes --work <work> [hook cut ...]    the scenes as clips in output/editkaro-demo/mine/, and plan.json
+    docs/media/make_demo_video.py sounds --work <work>                   polish.json: the music, and a sound on what lands
+    python run.py broll editkaro-demo ; docs/media/make_demo_video.py build --work <work> ; python run.py render editkaro-demo --anyway
+    docs/media/make_demo_video.py finish --work <work>                   docs/media/demo.mp4 (small enough for GitHub) and the README's GIFs
 
-Whose is what: the mascot, the room, the drawn scenes and the music are EditKaro's own (MIT). The voice: Kokoro-82M (Apache-2.0). The
-moments with the owner's face: his finished video, the same moments the README already shows. Hanuman: a print of the Ravi Varma Press,
-1910s, public domain (Wikimedia Commons). The proof page: Wikipedia, CC BY-SA 4.0. Sounds: Mixkit's free licence (sounds/SOURCES.txt).
+Whose is what: docs/media/demo/LICENCES.md.
 """
 import argparse
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -29,363 +30,405 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-NAME, FPS = 'editkaro-demo', 30
+NAME, FPS, SR = 'editkaro-demo', 30, 48000
 PDIR = ROOT / 'output' / NAME
-VOICE, SPEED = 'hm_omega', 1.08
-PAINTING = ("https://commons.wikimedia.org/wiki/Special:FilePath/Hanuman%20fetches%20the%20herb-bearing%20mountain%2C%20in%20a%20print%20from"
-            "%20the%20Ravi%20Varma%20Press%2C%201910%27s.jpg?width=1920")
+REVIEW = 'doomsday-review'                              # the owner's finished review: its moments, its cuts, its scores
+LEAD = 0.45
 
-# (name, what is said, the silence after it, for a mistake: its kind)
+# (name, what is said, the same words as they are written on screen ("~": belongs to the word before), the silence after it, for a mistake
+# on purpose: its kind). Written the way he talks in his review.
 LINES = [
-    ('hello-1', 'नमस्ते दोस्तों! मैं हूँ, एडिट करो का', 1.1, 'broken'),
-    ('again', 'एक मिनट, फिर से।', 1.0, 'cue'),
-    ('hello', 'नमस्ते दोस्तों! मैं हूँ एडिट करो का क्लैप बोर्ड।', 0.5),
-    ('self', 'और ये वीडियो, एडिट करो ने खुद एडिट किया है।', 0.7),
-    ('record', 'आप बस कैमरा चालू करो, और बोलते जाओ। गलती हो जाए, तो फिर से बोल दो।', 0.8),
-    ('claude', 'फिर क्लौड को बस इतना लिखो, एडिट द होल वीडियो।', 0.8),
-    ('cut-1', 'एक लाइन तीन बार बोली? पहली वाली रहेगी, बाकी सब कट।', 1.2, 'retake'),
-    ('cut-2', 'एक लाइन तीन बार बोली? आखिरी वाली', 1.3, 'broken'),
-    ('cut', 'एक लाइन तीन बार बोली? आखिरी वाली रहेगी, बाकी सब कट।', 0.7),
-    ('plan', 'कुछ भी ढूँढने से पहले, पूरा प्लान आप देखते हो। आपकी हाँ, तभी आगे।', 0.7),
-    ('broll', 'आप जिसका नाम लो, उसकी तस्वीर स्क्रीन पर। जैसे, हनुमान जी!', 0.9),
-    ('library', 'हर क्लिप, मेरी लाइब्रेरी में याद रहती है। अगली बार, सबसे पहले वहीं देखता हूँ।', 0.7),
-    ('proof', 'कोई नंबर बोला? तो असली पेज से सबूत, उसी लाइन पर निशान।', 4.5),
-    ('polish', 'फिर बड़े शब्द, ग्राफिक्स, और हाथों से दिल बनाओ, तो स्क्रीन पर भी दिल।', 0.7),
-    ('blur', 'पीछे कमरा बिखरा है? आप हाँ बोलो, और पीछे सब धुंधला।', 0.7),
-    ('kinds', 'फिल्म रिव्यू हो या व्लॉग, गेमिंग हो या पॉडकास्ट, सब चलेगा।', 0.7),
-    ('game', 'गेमिंग की लंबी स्ट्रीम दो, दस मिनट का वीडियो लो। और जब आप हँसे, तो चेहरा बड़ा।', 0.7),
-    ('tutorial', 'ट्यूटोरियल में, स्क्रीन और आप, साथ साथ। फोन नंबर और ईमेल, अपने आप धुंधले।', 0.7),
-    ('podcast', 'पॉडकास्ट में, जो बोले, वही दिखे।', 0.7),
-    ('critic', 'आखिर में एक सख्त क्रिटिक, दस में से नंबर देता है। कम आए, तो फिर सुधार।', 0.7),
-    ('resolve', 'फिर पूरा एडिट, डाविंची रिज़ॉल्व में खुलता है। हर कट, आपके हाथ में।', 0.7),
-    ('pc', 'कंप्यूटर कैसा चाहिए? आठ जीबी रैम से शुरू। एन विडिया कार्ड हो, तो और तेज़।', 0.8),
-    ('bye', 'तो रिकॉर्ड आप करो, और बाकी सब, एडिट करो!', 1.8),
+    ('h1', 'यार, वीडियो बनाने में मज़ा आता है। पर एडिटिंग? पूरा वीकेंड खा जाती है!', 'Yaar, video banane mein maza aata hai. Par editing? Poora weekend kha jaati hai!', .30),
+    ('h2', 'तो मैंने, अपना एडिटर ही बना दिया।', 'To maine, apna editor hi bana diya.', 1.9),
+    ('hello-x', 'तो गाइज़, ये है', '', 1.2, 'broken'),
+    ('hello', 'तो गाइज़, ये है, एडिट करो! आपका अपना वीडियो एडिटर, आपके ही कंप्यूटर पर।', 'To guys, ye hai, EditKaro! ~ Aapka apna video editor, aapke hi computer par.', .5),
+    ('how', 'आप बस कैमरा चालू करो, और बोलते जाओ। फिर क्लौड को लिखो, एडिट द होल वीडियो। बस, इतना ही!', 'Aap bas camera chaalu karo, aur bolte jao. Phir Claude ko likho: edit the whole video. Bas, itna hi!', .6),
+    ('cut', 'सबसे पहले, गलतियाँ साफ़। एक लाइन तीन बार बोली? कोई टेंशन नहीं यार। आखिरी वाली रहेगी, बाकी सब कट।', 'Sabse pehle, galtiyan saaf. Ek line teen baar boli? Koi tension nahin yaar. Aakhiri waali rahegi, baaki sab cut.', .4),
+    ('cut2', 'मैंने चौबीस मिनट रिकॉर्ड किया। इसने, सोलह मिनट का शानदार वीडियो बना दिया।', 'Maine 24 minute record kiya. Isne, 16 minute ka shaandaar video bana diya.', .6),
+    ('plan', 'और ये मनमानी नहीं करता भाई। पहले पूरा प्लान दिखाता है। आप हाँ बोलो, तभी आगे।', 'Aur ye manmaani nahin karta bhai. Pehle poora plan dikhata hai. Aap haan bolo, tabhi aage.', .6),
+    ('hook', 'फिर बनता है, आपका ट्रेलर! सबसे तगड़ी लाइनें, सबसे आगे। ब्लैक एंड व्हाइट, कमिंग अप, और टीवी वाली बीप!', 'Phir banta hai, aapka trailer! Sabse tagdi lines, sabse aage. Black & white, coming up, aur TV waali beep!', 1.0),
+    ('broll', 'अब आप बस नाम लो, और वो स्क्रीन पर हाज़िर! ये देखो।', 'Ab aap bas naam lo, aur wo screen par haazir! Ye dekho.', .35),
+    ('REAL', None, 'Aap Cyclops dekhenge, Thor dekhenge, Scott Lang dekhenge, apna Steve Rogers.', .5),
+    ('lib', 'और ये कुछ भूलता नहीं है। हर क्लिप याद है। कौन सी फिल्म, कौन सा कैरेक्टर, क्या सीन चल रहा है।', 'Aur ye kuch bhoolta nahin hai. Har clip yaad hai. Kaun si film, kaun sa character, kya scene chal raha hai.', .35),
+    ('lib2', 'अगले वीडियो में, अपना थॉर फिर आया? सीधा लाइब्रेरी से!', 'Agle video mein, apna Thor phir aaya? Seedha library se!', .6),
+    ('proof', 'आपने कोई नंबर बोला, और लोग बोले, सबूत दो? ये लो भाई! असली पेज, असली लाइन।', 'Aapne koi number bola, aur log bole, saboot do? Ye lo bhai! Asli page, asli line.', 1.0),
+    ('polish', 'फिर आती है पॉलिश। शब्द आपके पीछे, ग्राफिक्स, ज़ूम, साउंड, फुल माहौल! हाथों से दिल बनाओ, तो स्क्रीन पर भी दिल!', 'Phir aati hai polish. Shabd aapke peechhe, graphics, zoom, sound, full mahaul! Haathon se dil banao, to screen par bhi dil!', .6),
+    ('blur-x', 'पीछे प्लेन बैकग्राउंड', '', 1.2, 'broken'),
+    ('blur', 'पीछे प्लेन बैकग्राउंड नहीं है? कोई बात नहीं! बस हाँ बोलो, और पूरा फोकस आप पर।', 'Peechhe plain background nahin hai? Koi baat nahin! Bas haan bolo, aur poora focus aap par.', .7),
+    ('game', 'और गेमर लोग, आप कहाँ चले? घंटों की स्ट्रीम दो, दस मिनट का मसाला लो।', 'Aur gamer log, aap kahan chale? Ghanton ki stream do, 10 minute ka masala lo.', .4),
+    ('game2', 'और जहाँ गेम ओवर हुआ, वहाँ आपका रिएक्शन बड़ा!', 'Aur jahan game over hua, wahan aapka reaction bada!', .9),
+    ('tut', 'ट्यूटोरियल में, स्क्रीन भी, और आप भी। फोन नंबर, अपने आप धुंधला। वरना लोग कॉल कर देंगे यार!', 'Tutorial mein, screen bhi, aur aap bhi. Phone number, apne aap dhundhla. Varna log call kar denge yaar!', .5),
+    ('pod', 'पॉडकास्ट में, जो बोले, वही दिखे। सिंपल!', 'Podcast mein, jo bole, wahi dikhe. Simple!', .6),
+    ('wall', 'और भी बहुत कुछ है भाई! लंबा वीडियो छोटा, आवाज़ साफ़, कैप्शन, टीज़र, टाइटल, सब!', 'Aur bhi bahut kuch hai bhai! Lamba video chhota, aawaaz saaf, captions, teaser, title, sab!', .9),
+    ('critic', 'फिर आता है, एक सख्त क्रिटिक। साढ़े नौ से कम नंबर? वापस भेज देता है। बिल्कुल, स्कूल वाले सर की तरह!', 'Phir aata hai, ek sakht critic. 9.5 ~ se kam number? Wapas bhej deta hai. Bilkul, school waale sir ki tarah!', .6),
+    ('resolve', 'और आखिर में, सब कुछ डाविंची रिज़ॉल्व में। एक एक कट, आपके हाथ में। मालिक तो आप ही हो!', 'Aur aakhir mein, sab kuch DaVinci Resolve mein. Ek ek cut, aapke haath mein. Maalik to aap hi ho!', .6),
+    ('free', 'आठ जीबी रैम वाला कंप्यूटर भी चलेगा। और कितने का है? फ्री है भाई! ओपन सोर्स।', '8 GB RAM waala computer bhi chalega. Aur kitne ka hai? Free hai bhai! Open source.', .7),
+    ('soon', 'और जल्दी आ रहा है, इसका डेस्कटॉप ऐप। वीडियो डालो, और चाय पियो। लिख के ले लो!', 'Aur jaldi aa raha hai, iska desktop app. Video daalo, aur chai piyo. Likh ke le lo!', .7),
+    ('star', 'तो गिटहब पर जाओ, एक स्टार तो बनता है यार। पैसे थोड़ी लगते हैं!', 'To GitHub par jao, ek star to banta hai yaar. Paise thodi lagte hain!', .6),
+    ('bye', 'रिकॉर्ड आप करो। बाकी सब, एडिट करो!', 'Record aap karo. Baaki sab, EditKaro! ~', 1.6),
 ]
-# the moments of the owner's finished video: (folder, seconds in it, how long, the label, the word it waits for)
-MOMENTS = [('behind', 107.75, 2.4, 'Words behind your head', None), ('like', 51.0, 2.4, 'Moving graphics', 'graphics'),
-           ('heart', 139.4, 3.6, 'Effects on your hands', 'haathon')]
-BLUR_AT, BLUR_S = 81.6, 6.0
+# the scenes: (name, the lines it lasts, comes in with the slanted bands)
+SCENES = [('hook', ['h1', 'h2'], 0), ('title', ['hello'], 0), ('how', ['how'], 0), ('cut', ['cut', 'cut2'], 1), ('plan', ['plan'], 0), ('trailer', ['hook'], 1),
+          ('broll', ['broll', 'REAL'], 0), ('library', ['lib', 'lib2'], 1), ('proof', ['proof'], 0), ('polish', ['polish'], 1), ('blur', ['blur'], 0),
+          ('game', ['game', 'game2'], 1), ('tutorial', ['tut'], 0), ('podcast', ['pod'], 0), ('wall', ['wall'], 1), ('critic', ['critic'], 0),
+          ('resolve', ['resolve'], 1), ('free', ['free'], 0), ('soon', ['soon'], 1), ('star', ['star', 'bye'], 0)]
 
-
-# ---------------------------------------------------------------- the voice and the raw recording
-
-def voice(work):
-    import soundfile as sf
-    from kokoro_onnx import Kokoro
-    k = Kokoro(str(work / 'model' / 'kokoro-v1.0.onnx'), str(work / 'model' / 'voices-v1.0.bin'))
-    out = work / 'voice' / VOICE
-    out.mkdir(parents=True, exist_ok=True)
-    for name, text, *_ in LINES:
-        x, sr = k.create(text, voice=VOICE, speed=SPEED, lang='hi')
-        sf.write(str(out / f'{name}.wav'), x, sr)
-
-
-def sample():
-    """The sample's own drawing code: the same mascot, room and voice, with this video's lines."""
-    sys.path.insert(0, str(ROOT / 'sample'))
-    import make_sample as m
-    m.LINES = [tuple([n, t, a] + [x for k in kind for x in (k, '')]) for n, t, a, *kind in LINES]
-    m.LEAD, m.LONG_PAUSE = 1.0, None
-    return m
-
-
-def raw(work, out):
-    m = sample()
-    x, said, _ = m.the_sound(work, VOICE)
-    out.mkdir(parents=True, exist_ok=True)
-    f = out / 'raw.mp4'
-    x.tofile(f.with_suffix('.f32'))
-    m.the_video(x, said, f, crf=16)
-    f.with_suffix('.f32').unlink()
-    print(f, round(len(x) / m.SR, 1), 's')
-
-
-# ---------------------------------------------------------------- what the scenes are made of
 
 def ff(*a):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 
 
-def frames(src, start, seconds, out):
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
-    ff('-ss', start, '-i', src, '-t', seconds, '-vf', f'fps={FPS},scale=1920:1080:flags=lanczos', '-q:v', '2', out / '%04d.jpg')
+def sound_of(path, *before):
+    import numpy as np
+    r = subprocess.run(['ffmpeg', '-v', 'error', *map(str, before), '-i', str(path), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).copy()
 
 
-def assets(work):
+def the_edit():
+    sys.path.insert(0, str(HERE))
+    import make_demos as md
+    return md, md.Edit(REVIEW)
+
+
+# ---------------------------------------------------------------- the raw recording
+
+def raw(work, out):
+    """raw.mp4 and said.json: his copied voice line by line, his one real line, and the mascot's mouth."""
+    import numpy as np
+    sys.path.insert(0, str(ROOT / 'sample'))
+    import make_sample as m
+    parts, said, t = [np.zeros(int(LEAD * SR), np.float32)], [], LEAD
+    for name, text, shown, after, *bad in LINES:
+        x = sound_of(work / 'voice' / 'his' / f'{name}.wav')
+        x *= 10 ** (-19 / 20) / np.sqrt(np.mean(x[np.abs(x) > 0.01] ** 2))
+        said.append({'name': name, 'from': round(t, 3), 'to': round(t + len(x) / SR, 3), **({'kind': bad[0]} if bad else {})})
+        quiet = np.random.default_rng(len(said)).normal(0, 10 ** (-68 / 20), int(after * SR)).astype(np.float32)
+        parts += [x, quiet]
+        t += (len(x) + len(quiet)) / SR
+    x = np.concatenate(parts)
+    x = (x * min(1.0, 0.89 / np.abs(x).max())).astype(np.float32)
+    out.mkdir(parents=True, exist_ok=True)
+    x.tofile(out / 'raw.f32')
+    m.the_video(x, said, out / 'raw.mp4', crf=22)
+    (out / 'raw.f32').unlink()
+    (work / 'said.json').write_text(json.dumps(said, indent=1), encoding='utf-8')
+    print(out / 'raw.mp4', round(len(x) / SR, 1), 's')
+
+
+# ---------------------------------------------------------------- what the scenes are made of
+
+def cut_frames(jobs, page):
+    """{name: (file, from, seconds, width)} -> page/film/<name>/0001.jpg ..., three at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(j):
+        name, (src, a, s, w) = j
+        out = page / 'film' / name
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        ff('-ss', round(a, 3), '-i', src, '-t', s, '-an', '-vf', f'fps={FPS},scale={w}:-2:flags=lanczos', '-q:v', 3, out / '%04d.jpg')
+    with ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, jobs.items()))
+
+
+def moments(work):
+    """Every moment of a real video the scenes show."""
+    md, e = the_edit()
+    old = md.Edit()                                     # his first full edit: the words behind him, the heart
+    src = e.project['sources']
+
+    def recorded(t, s, w):                              # a second of the joined recording
+        p = [x for x in src if (x.get('offset') or 0) <= t][-1]
+        return p['path'], t - (p.get('offset') or 0) + (p.get('in') or 0), s, w
+    f = lambda a, s, w=1920: (e.final, a, s, w)
+    lib = Path.home() / '.cache' / 'editkaro' / 'assets' / 'yt'
+    stream = Path('D:/EditKaro/review-26-dec/1-stream-to-video/1-the-draft-10-minutes.mp4')
+    blur = ROOT / 'output' / 'demo-blur' / 'resolve' / 'media' / 'hands.blur.mov'
+    out = {'face1': f(140.6, 2.8), 'point': recorded(964.6, 2.6, 1920), 'says': recorded(966.0, 5.2, 1920), 'hulk': (lib / 'dDYb5zJEtuc' / 'piece-142.9-149.9.mp4', 3.0, .9, 1920), 'wolv': f(84.0, .9), 'strange': f(545.7, .9), 'thorfire': f(480.0, .9),
+           'doom': (lib / 'Wb8Tq_HD4E8' / 'piece-82.0-87.2.mp4', 1.3, .9, 1920), 'hookreal': f(16.4, 5.4), 'bars': f(27.75, .9), 'names': f(405.7, 6.0), 'badge': f(410.2, 2.4),
+           'stat': f(949.4, 2.8), 'love': f(565.2, 2.0), 'game': (stream, 254.0, 7.5, 1920), 'heart': (old.final, 139.4, 3.6, 1920),
+           'behind': (old.final, 107.75, 2.4, 1920), 'blur-before': (work / 'blur' / 'hands.mp4', 0, 9.2, 1920), 'blur-after': (blur, 0, 9.2, 1920),
+           'punch': (lib / 'uZgEMlnwG-Y' / 'piece-196.3-203.1.mp4', .2, 5.0, 1920), 'thor2': (lib / '-mHaq88BAV4' / 'piece-147.0-152.5.mp4', 1.2, 4.2, 1920),
+           'rawcam': recorded(198.3, 6.2, 1400), 'take1': recorded(961.9, 7.2, 960), 'take2': recorded(971.0, 3.8, 960), 'take3': recorded(976.05, 5.3, 960)}
+    return out, e
+
+
+def wall_clips(e, n=20):
+    """Clips the review took from the library, small, for the wall behind the Hulk."""
+    out, seen = {}, set()
+    for c in e.t['tracks']['V2']:
+        path = Path(e.t['media'][c['media']]['path'])
+        if 'assets' in path.parts and path.suffix == '.mp4' and path.parent.name not in seen and c['len_f'] / 60 > 1.0 and len(out) < n:
+            seen.add(path.parent.name)
+            out[f'w{len(out):02d}'] = (path, c['src_in'], 2.0, 480)
+    return out
+
+
+def assets(work, only=()):
     import cv2
     import numpy as np
     from PIL import Image
     sys.path.insert(0, str(ROOT))
-    sys.path.insert(0, str(HERE))
-    import make_demos as md
+    sys.path.insert(0, str(ROOT / 'sample'))
+    import make_sample as m
     from editkaro import graphics
     page = work / 'page'
     (page / 'mascot').mkdir(parents=True, exist_ok=True)
-    m = sample()
     art = Image.open(HERE / 'mascot.png').convert('RGBA')
     for lv in range(7):
         m.face(art, lv / 6 * 0.95, False).resize((980, 980), Image.LANCZOS).save(page / 'mascot' / f'{lv}.png')
     cv2.imwrite(str(page / 'room.jpg'), m.backdrop(), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    for f in (ROOT / 'assets' / 'fonts').glob('*.ttf'):
-        shutil.copy(f, page)
+    for x in (ROOT / 'assets' / 'fonts').glob('*.ttf'):
+        shutil.copy(x, page)
     shutil.copy(graphics.HOME / 'node_modules' / 'gsap' / 'dist' / 'gsap.min.js', page)
-    painting = work / 'pictures' / 'hanuman.jpg'
-    if not painting.exists():
-        painting.parent.mkdir(exist_ok=True)
-        subprocess.run(['curl', '-sL', '-A', 'demo-video/1.0', '-o', str(painting), PAINTING], check=True)
-    im = Image.open(painting).convert('RGB')
-    im.crop((40, 20, im.width - 40, int(im.height * 0.96))).save(page / 'hanuman.jpg', quality=93)       # without the print's worn edge
-    # the owner's finished video, and his raw picture at the same moment
-    e = md.Edit()
-    for name, start, s, *_ in MOMENTS:
-        frames(e.final, start, s, page / 'film' / name)
-    frames(e.final, BLUR_AT, BLUR_S, page / 'film' / 'blur-after')
-    p = next(p for p in e.v1 if p['rec_f'] / 60 <= BLUR_AT - e.shift < (p['rec_f'] + p['len_f']) / 60)
-    frames(e.media(p['media']), p['src_in'] + (BLUR_AT - e.shift) - p['rec_f'] / 60, BLUR_S, page / 'film' / 'blur-before')
-    # the real page that proves a fact, as EditKaro makes it
-    (work / 'proof').mkdir(exist_ok=True)
-    shutil.copy(md.ramayana(work / 'proof', 6.0), work / 'proof.mp4')
-    board(work, md)
-    np.save(work / 'music.npy', music(100.0))
-
-
-def board(work, md):
-    """The storyboard before B-roll of a made-up review, drawn by EditKaro's own code."""
-    import numpy as np
-    from editkaro import firstboard, storyboard as sb
-    pdir = work / 'board'
-    shutil.rmtree(pdir, ignore_errors=True)
-    page, _, made, stills, _ = sb.page_paths(pdir, True)
-    (page.parent / stills).mkdir(parents=True)
-    (pdir / 'project.json').write_text('{}', encoding='utf-8')
-    clip = lambda i, what, look: {'id': i, 'type': 'movie_clip', 'layout': 'full', 'dur': 5.0, 'what': what, 'look_for': look,
-                                  'subject': {'type': 'film', 'title': 'Ramayan', 'year': 1987}}
-    rows = [(None, 'Namaste doston! Aaj baat karenge Ramayan ki.', ['Your face, a slow zoom on "Ramayan".']),
-            (clip('P1', 'Hanuman lifts the mountain', 'Hanuman flying with the mountain in his hand'), 'Hanuman ji poora parvat utha laaye.',
-             ['Clip P1 to find: Hanuman lifts the mountain (full screen, 5.0 s).']),
-            (dict(md.PROOF_CARD, layout='full'), 'Ramayan mein chaubees hazaar shlok hain.',
-             ['Proof card PR1: you say "the Ramayan has 24,000 verses". I will show the page, with that line highlighted.']),
-            (clip('P2', 'Ravan on his throne in Lanka', 'Ravan with his court, wide'), 'Aur phir aata hai Lanka ka raja, Ravan.',
-             ['Clip P2 to find: Ravan on his throne in Lanka (full screen, 4.5 s).']),
-            (None, 'Video achha laga, to like zaroor karna!', ['Your face. The like button, clicked on "like".'])]
-    (pdir / 'plan.json').write_text(json.dumps({'items': [r[0] for r in rows if r[0]]}), encoding='utf-8')
-    face = work / 'page' / 'face.jpg'
-    ff('-ss', '9', '-i', json.loads((PDIR / 'project.json').read_text(encoding='utf-8'))['sources'][0]['path'], '-frames:v', '1', face)
-    beats = []
-    for n, (card, say, what) in enumerate(rows, 1):
-        still = page.parent / stills / f'B{n:03d}.jpg'
-        if card:
-            firstboard.card_png(card, pdir / 'card.png')
-            ff('-i', pdir / 'card.png', '-q:v', '2', still)
+    shutil.copy(HERE / 'resolve-broll.jpg', page / 'resolve.jpg')
+    jobs, e = moments(work)
+    jobs.update(wall_clips(e))
+    jobs['army'] = (*jobs['w10'][:2], 3.0, 1920)                             # the same clip as in the review, without its title
+    if (work / 'proof.mp4').exists():
+        jobs['proof'] = (work / 'proof.mp4', 0, 6.0, 1920)
+    cut_frames({k: v for k, v in jobs.items() if not only or k in only}, page)
+    if only:
+        return
+    # the storyboard of that review before any clip was searched, as he saw it
+    md, _ = the_edit()
+    f = ROOT / 'output' / REVIEW / 'storyboard' / 'pre-broll-storyboard.html'
+    s = f.read_text(encoding='utf-8').replace('<head>', f'<head><base href="{f.parent.as_uri()}/">', 1).replace('</style>', 'header, .bar, .all { display: none !important; } body { margin: 0; }</style>', 1)
+    im = md.page_shot(s, 1150, 7900)
+    im.crop((0, 2705, 1150, 7705)).save(page / 'board.png')
+    # numbers and shapes of the real edit
+    v1 = sorted(((e.joined(p['media'], p['src_in']), e.joined(p['media'], p['src_out'])) for p in e.v1))
+    kept = []
+    for a, b in v1:
+        if kept and a <= kept[-1][1] + 0.02:
+            kept[-1][1] = max(kept[-1][1], b)
         else:
-            shutil.copy(face, still)
-        beats.append({'n': n, 't': 8.0 * n, 'what': what, 'ids': [card['id']] if card else [], 'line': f'L{n}', 'script': [[f'L{n}', say]]})
-    timeline = json.loads((PDIR / 'timeline.json').read_text(encoding='utf-8'))
-    sb.write_page(pdir, timeline, beats, page.parent, True)
-    s = page.read_text(encoding='utf-8').replace('</style>', 'header, .bar, .all { display: none; } body { margin: 0; }</style>', 1)
-    page.write_text(s, encoding='utf-8')
-    im = md.page_shot(page, 1084, 4200)
-    ink = np.asarray(im.convert('L')).astype(int)
-    im.crop((0, 0, 1084, int(np.where(np.abs(ink - ink[-1, 0]).max(axis=1) > 6)[0][-1]) + 20)).save(work / 'page' / 'board.png')
-
-
-def music(seconds, sr=48000, bpm=96):
-    """A quiet bed of EditKaro's own: four warm chords, a soft pluck and a light beat. Nobody else's music."""
-    import numpy as np
-    rng = np.random.default_rng(5)
-    n, beat = int(seconds * sr), 60 / bpm
-    out = np.zeros(n + sr * 4)
-    hz = lambda k: 440 * 2 ** ((k - 69) / 12)
-
-    def add(x, at, gain):
-        i = int(at * sr)
-        if i < n:
-            out[i:i + len(x)] += gain * x[:len(out) - i]
-
-    def note(f, s, attack, decay, partials):
-        t = np.arange(int(s * sr)) / sr
-        x = sum(a * np.sin(2 * np.pi * f * k * t) for k, a in partials)
-        return x * np.minimum(1, t / attack) * np.exp(-t / decay) * np.minimum(1, (s - t) / 0.05)
-    chords = [(57, 60, 64, 67), (53, 57, 60, 64), (48, 55, 60, 64), (55, 59, 62, 67)]           # Am7, F, C, G
-    kick_t = np.arange(int(0.22 * sr)) / sr
-    kick = np.sin(2 * np.pi * (48 * kick_t + 34 * 0.035 * (1 - np.exp(-kick_t / 0.035)))) * np.exp(-kick_t / 0.07)
-    hat = np.diff(rng.normal(0, 1, int(0.045 * sr) + 1)) * np.exp(-np.arange(int(0.045 * sr)) / (0.010 * sr))
-    k = 0
-    while k * beat < seconds:
-        c = chords[(k // 4) % 4]
-        if k % 4 == 0:
-            for p in c:
-                add(note(hz(p), beat * 4.2, 0.35, 3.0, ((1, 1), (2, .22), (3, .07))), k * beat, 0.055)
-            add(note(hz(c[0] - 12), beat * 3.8, 0.02, 1.6, ((1, 1), (2, .3))), k * beat, 0.16)
-        for h, step in ((0, 0), (0.5, 2)):
-            add(note(hz(c[(k * 2 + step + int(h * 2)) % 4] + 12), 0.7, 0.004, 0.22, ((1, 1), (2, .35), (4, .06))), (k + h) * beat, 0.075)
-        if k % 2 == 0:
-            add(kick, k * beat, 0.30)
-        add(hat, (k + 0.5) * beat, 0.018)
-        k += 1
-    x = out[:n]
-    fade = np.minimum(1, np.minimum(np.arange(n) / (0.6 * sr), (n - np.arange(n)) / (2.5 * sr)))
-    return (x / np.abs(x).max() * 0.7 * fade).astype(np.float32)
-
-
-# ---------------------------------------------------------------- the scenes, from the real edit
-
-class Cut:
-    """Where every word of the raw recording plays in the clean cut."""
-
-    def __init__(self):
-        self.t = json.loads((PDIR / 'timeline.json').read_text(encoding='utf-8'))
-        self.words = json.loads((PDIR / 'transcript' / 'words.json').read_text(encoding='utf-8'))
-        self.lines = json.loads((PDIR / 'transcript' / 'sentences.json').read_text(encoding='utf-8'))
-        self.total = self.t['duration']
-
-    def at(self, s):
-        for p in self.t['tracks']['V1']:
-            if p['src_in'] - 0.02 <= s < p['src_out'] + 0.02:
-                return p['rec_in'] + s - p['src_in']
-        return None
-
-    def kept(self, text):
-        """The kept line that starts with these words -> (its number, [(word, when it plays)])."""
-        want = text.lower().split()
-        for ln in self.lines:
-            ws = self.words[ln['i0']:ln['i1'] + 1]
-            if [w['w'].lower().strip('.,?!') for w in ws][:len(want)] == want and self.at(ws[0]['s'] + 0.05) is not None:
-                last = ln
-        ws = self.words[last['i0']:last['i1'] + 1]
-        return last['n'], [(w['w'].lower().strip('.,?!'), self.at(w['s'])) for w in ws]
-
-
-# scene: the line it starts on, the words its cues wait for (in this line or the next ones)
-PLAN = [('claude', 'Phir cloud', {'say': 'edit'}), ('cut', 'Ek line', {'stay': 'aakhiri', 'gone': 'baaki'}),
-        ('plan', 'Kuchh bhi', {'yes': 'haan'}), ('broll', 'Aap jiska', {}), ('HANUMAN', 'Aap jiska', {}), ('library', 'Har clip', {'next': 'agli'}),
-        ('fact', 'Koi number', {}), ('PROOF', 'Koi number', {}), ('polish', 'Phir bade', {'graphics': 'graphics', 'haathon': 'haathon'}),
-        ('blur', 'Pichhe kamra', {'yes': 'haan'}), ('KINDS', 'Film review', {}), ('game', 'Gaming ki', {'ten': 'das', 'laugh': 'hanse'}),
-        ('tutorial', 'Tutorial mein', {'private': 'phone'}), ('podcast', 'Podcast mein', {}), ('critic', 'Aakhir mein', {'score': 'number', 'fix': 'phir'}),
-        ('resolve', 'Phir poora', {}), ('pc', 'Computer kaisa', {'fast': 'nvidia'}), ('BYE', 'To record', {})]
-ON_WORD = {'HANUMAN': 'hanumaan', 'library': 'meri', 'PROOF': 'asli'}      # these start inside their line
-
-
-def places(cut):
-    """[{name, line, say, from, to, cues}]: each scene from just before its first word until the next one begins."""
-    out = []
-    for name, start, cues in PLAN:
-        n, ws = cut.kept(start)
-        i = next((k for k, (w, _) in enumerate(ws) if w == ON_WORD.get(name)), 0)
-        out.append({'name': name, 'line': n, 'say': ' '.join(w for w, _ in ws[i:i + 3]), 'from': ws[i][1] - (0.10 if i == 0 else 0.0), 'words': cues})
-    ws = [(w['w'].lower().strip('.,?!'), cut.at(w['s'])) for w in cut.words]
-    for p, q in zip(out, out[1:] + [{'from': cut.total}]):
-        p['to'] = q['from']
-        p['cues'] = {k: round(next((t for w, t in ws if w == v and t is not None and p['from'] <= t < p['to'] + 0.2), p['from'] + 1.5) - p['from'], 3)
-                     for k, v in p.pop('words').items()}
-    return out
-
-
-def data(cut, p):
-    import numpy as np
-    d = {'scene': p['name'], 'len': round(p['to'] - p['from'], 3), 'cues': p['cues'], 'fps': FPS}
-    raw_s = cut.t['media']['m1'].get('duration') or json.loads((PDIR / 'project.json').read_text(encoding='utf-8'))['sources'][0]['duration']
-    clock = lambda s: f'{int(s + 0.5) // 60}:{int(s + 0.5) % 60:02d}'
-    if p['name'] == 'cut':
-        takes = [(ln, cut.words[ln['i0']]['s'], cut.words[ln['i1']]['e']) for ln in cut.lines if 24.0 < cut.words[ln['i0']]['s'] < 38.2]
-        a = [takes[0][1], takes[2][1], takes[3][1]]
-        b = [takes[1][2], takes[2][2], takes[-1][2]]
-        d['takes'] = [{'n': i, 'name': f'take {i + 1}', 'from': a[i], 'to': b[i], 'keep': i == 2} for i in range(3)]
-        d['region'] = [a[0] - 0.35, b[2] + 0.35]
-        wav = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(PDIR / 'audio16k.wav'), '-f', 'f32le', '-ac', '1', '-ar', '4000', '-'], capture_output=True, check=True)
-        x = np.abs(np.frombuffer(wav.stdout, np.float32))[int(d['region'][0] * 4000):int(d['region'][1] * 4000)]
-        bars = np.array([v.max() for v in np.array_split(x, 260)])
-        d['wave'] = [round(float(v), 3) for v in np.clip(bars / np.percentile(bars, 97), 0, 1)]
-        gone, prev = [], 0.0
-        for q in cut.t['tracks']['V1']:
-            gone.append([prev, q['src_in']])
-            prev = q['src_out']
-        d.update(cuts=[g for g in gone + [[prev, raw_s]] if g[1] - g[0] > 0.05], total=raw_s, raw=clock(raw_s), out=clock(cut.total))
-    if p['name'] == 'library':
-        d['facts'] = library_facts()
-    if p['name'] == 'polish':
-        d['moments'] = [{'name': n, 'label': lab, 'cue': c, 'a': 1.5, 'n': int(s * FPS) - 1} for n, _, s, lab, c in MOMENTS]
-    if p['name'] == 'blur':
-        d['n'] = int(BLUR_S * FPS) - 1
-    if p['name'] == 'plan':
-        from PIL import Image
-        with Image.open(HERE_WORK / 'page' / 'board.png') as im:
-            d['to'] = -max(0, im.height - 960)
-    if p['name'] == 'resolve':
-        d.update(tracks=tracks(cut), total=cut.total, now=p['from'])
-    return d
+            kept.append([a, b])
+    env = lambda x, n: [round(float(v), 3) for v in np.clip((lambda q: q / np.percentile(q, 96))(np.array([np.sqrt(np.mean(c ** 2)) for c in np.array_split(x, n)])), 0, 1)]
+    end = lambda x: sum(s.get('duration') or 0 for s in x)
+    total = e.t['duration'] if isinstance(e.t['duration'], (int, float)) else float(e.t['duration'])
+    out = {'pieces': kept, 'raw': end(e.project['sources']), 'out': float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', e.final],
+                                                                                 capture_output=True, text=True, check=True).stdout), 'total': total,
+           'clips': len(json.loads((ROOT / 'output' / REVIEW / 'resolve' / 'edit.json').read_text(encoding='utf-8'))['clips']),
+           'tracks': [[[round(c['rec_f'] / 60, 2), round((c['rec_f'] + c['len_f']) / 60, 2)] for c in e.t['tracks'].get(k) or []] for k in ('V6', 'V3', 'V2', 'V1', 'A1', 'A3', 'V2', 'V1')],
+           'takes': [env(sound_of(p, '-ss', a, '-t', s), 70) for p, a, s, _ in (jobs['take1'], jobs['take2'], jobs['take3'])],
+           'wave': env(sound_of(e.final), 340), 'hooks': [[.13, .15], [.31, .33], [.47, .49], [.68, .70], [.86, .88]], 'hookShots': ['point', 'love', 'hookreal', 'stat', 'heart'],
+           'wall': sorted(k for k in jobs if re.fullmatch(r'w\d\d', k)), 'facts': library_facts(), 'boardH': 5000, 'wasted': 2.8}
+    (work / 'facts.json').write_text(json.dumps(out), encoding='utf-8')
+    print({k: (v if not isinstance(v, list) else len(v)) for k, v in out.items()})
 
 
 def library_facts():
     """How much the owner's library holds today (counts only)."""
     import sqlite3
     db = sqlite3.connect(f"file:{(Path.home() / '.cache' / 'editkaro' / 'library.db').as_posix()}?mode=ro", uri=True)
-    one = lambda q: db.execute(q).fetchone()[0]
-    return [[one('SELECT COUNT(*) FROM sources'), 'videos, GIFs and pictures'], [one('SELECT COUNT(*) FROM moments'), 'moments, each with who and what'],
-            [one("SELECT COUNT(*) FROM subjects WHERE kind = 'film'"), 'films and shows']]
+    return [db.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('sources', 'moments')]
 
 
-def tracks(cut):
-    """This video's own tracks, as they lie in DaVinci Resolve."""
-    named = [('V6', 'Graphics', 'graphic'), ('V3', 'Words', 'text'), ('V2', 'Pictures', 'clip'), ('V1', 'Speaker', 'cut'), ('A1', 'Voice', 'voice'),
-             ('A3', 'Sounds', 'sound'), ('A2', 'Music', 'music')]
+# ---------------------------------------------------------------- where everything lies in the cut
+
+class Cut:
+    """Where every word of LINES plays in the clean cut."""
+
+    def __init__(self, work):
+        read = lambda p: json.loads(p.read_text(encoding='utf-8'))
+        self.t, self.said, when = read(PDIR / 'timeline.json'), {s['name']: s for s in read(work / 'said.json')}, read(work / 'voice' / 'words.json')
+        self.words, self.lines = read(PDIR / 'transcript' / 'words.json'), read(PDIR / 'transcript' / 'sentences.json')
+        self.total = self.t['duration']
+        self.shown = {}
+        for name, text, shown, *_ in LINES:
+            got = []
+            for w, (a, b) in zip(shown.split(), when.get(name, [])):
+                a, b = (self.at(self.said[name]['from'] + x) for x in (a, b))
+                if w == '~':
+                    got[-1]['b'] = b
+                elif w == '&':
+                    got[-1]['w'] += ' &'
+                    got[-1]['b'] = b
+                else:
+                    got.append({'w': w, 'a': a, 'b': b})
+            self.shown[name] = got
+
+    def at(self, s):
+        """The cut's second for a second of the recording (inside a pause that went: where it closed)."""
+        best = None
+        for p in self.t['tracks']['V1']:
+            if p['src_in'] - 0.001 <= s < p['src_out'] + 0.001:
+                return p['rec_in'] + s - p['src_in']
+            if p['src_in'] > s and (best is None or p['src_in'] < best[0]):
+                best = (p['src_in'], p['rec_in'])
+        return best[1] if best else self.total
+
+    def anchor(self, t):
+        """EditKaro's own words nearest to a second of the cut: (line, three words, that word's second)."""
+        best = None
+        for ln in self.lines:
+            for i in range(ln['i0'], ln['i1'] + 1):
+                w = self.words[i]
+                if any(p['src_in'] - 0.02 <= w['s'] < p['src_out'] for p in self.t['tracks']['V1']):
+                    x = self.at(w['s'])
+                    if best is None or abs(x - t) < abs(best[2] - t):
+                        best = (f"L{ln['n']}", ' '.join(q['w'].strip('.,?!') for q in self.words[i:min(i + 3, ln['i1'] + 1)]), x)
+        return best
+
+
+def places(cut):
+    """[{name, from, to, cues, words}]: each scene from just before its first word until the next one begins."""
     out = []
-    for key, name, kind in named:
-        got = cut.t['tracks'].get(key) or []
-        clips = [[round(c['rec_f'] / FPS, 2), round((c['rec_f'] + c['len_f']) / FPS, 2)] for c in got if c.get('len_f')]
-        if clips:
-            out.append({'name': name, 'kind': kind, 'clips': clips})
+    for name, lines, wipe in SCENES:
+        out.append({'name': name, 'lines': lines, 'wipeIn': bool(wipe), 'from': cut.at(cut.said[lines[0]]['from']) - 0.14})
+    out[0]['from'] = 0.0
+    for p, q in zip(out, out[1:] + [{'from': cut.total}]):
+        p['to'] = q['from']
+        p['wipeOut'] = bool(q.get('wipeIn'))
+        ws = [w for n in p['lines'] for w in cut.shown[n]]
+        p['words'] = [{'w': w['w'], 'a': round(w['a'] - p['from'], 3), 'b': round(w['b'] - p['from'], 3)} for w in ws]
+        cues = {}
+        for w in p['words']:
+            k = 'nine' if w['w'].startswith('9.5') else re.sub(r'[^a-z0-9]', '', w['w'].lower())
+            k = k if k not in cues else k + '2'
+            cues.setdefault(k, w['a'])
+        cues['end'] = p['words'][-1]['b']
+        p['cues'] = cues
     return out
 
 
-HERE_WORK = None
+def data(cut, p, facts, page):
+    n = {d.name: len(list(d.glob('*.jpg'))) for d in (page / 'film').iterdir()}
+    d = {'scene': p['name'], 'len': round(p['to'] - p['from'], 3), 'cues': p['cues'], 'words': p['words'], 'n': n, 'wipeIn': p['wipeIn'], 'wipeOut': p['wipeOut'], 'zoomIn': True}
+    want = {'hook': ('tracks', 'total', 'clips'), 'cut': ('pieces', 'raw', 'out', 'takes'), 'plan': ('boardH',), 'trailer': ('wave', 'hooks', 'hookShots'), 'library': ('wall', 'facts'),
+            'resolve': ('clips',)}
+    d.update({k: facts[k] for k in want.get(p['name'], ())})
+    if p['name'] == 'broll':                            # his real line starts 0.2 s into the moment "names"
+        d['real'] = round(cut.at(cut.said['REAL']['from']) - p['from'] - facts.get('real_lead', 0.2), 3)
+    if p['name'] == 'game':
+        d['wasted'] = facts['wasted']
+    return d
 
 
 def scenes(work, only, stills=False):
-    """Draw the scenes: clips into mine/ (or three stills each into <work>/look), and plan.json: which clip on which words."""
+    """Draw the scenes: clips into mine/ (or stills into <work>/look), and plan.json: which clip on which words."""
+    sys.path.insert(0, str(ROOT))
     from editkaro import capture
-    global HERE_WORK
-    HERE_WORK = work
-    cut, page = Cut(), work / 'page'
+    cut, page = Cut(work), work / 'page'
+    facts = json.loads((work / 'facts.json').read_text(encoding='utf-8'))
     html = (HERE / 'demo' / 'scenes.html').read_text(encoding='utf-8')
     mine, look = PDIR / 'mine', work / 'look'
     mine.mkdir(exist_ok=True)
     look.mkdir(exist_ok=True)
-    jobs, items, all_places = [], [], places(cut)
-    for i, p in enumerate(all_places, 1):
-        length = p['to'] - p['from']
-        if p['name'] in ('KINDS', 'BYE'):                           # the mascot itself
-            continue
-        f = f'{i:02d}-{p["name"].lower()}' + ('.jpg' if p['name'] == 'HANUMAN' else '.mp4')
-        items.append({'id': f'P{len(items) + 1}', 'type': 'broll', 'kind': 'still' if p['name'] == 'HANUMAN' else 'clip', 'mine': f,
-                      'anchor': {'line': f"L{p['line']}", 'say': p['say']}, 'lag': 0.0 if p['name'] in ON_WORD else -0.1, 'what': f'EditKaro shows: {p["name"].lower()}',
+    jobs, items = [], []
+    for i, p in enumerate(places(cut), 1):
+        length, f = p['to'] - p['from'], f'{i:02d}-{p["name"]}.mp4'
+        line, say, t = cut.anchor(p['from'] + 0.14)
+        items.append({'id': f'P{i}', 'type': 'broll', 'kind': 'clip', 'mine': f, 'anchor': {'line': line, 'say': say}, 'lag': round(p['from'] - t, 3), 'what': f'EditKaro shows: {p["name"]}',
                       'dur': round(length, 3), 'dur_range': [round(length - 0.05, 3), round(length + 0.05, 3)], 'priority': 1, 'sure': True})
-        if p['name'] == 'HANUMAN':
-            shutil.copy(page / 'hanuman.jpg', mine / f)
-        elif p['name'] == 'PROOF':
-            ff('-i', work / 'proof.mp4', '-t', f'{length + 0.3:.3f}', '-an', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', mine / f)
-        elif not only or p['name'] in only:
-            h = page / f'{p["name"]}.html'
-            h.write_text(html.replace('/*DATA*/{}', json.dumps(data(cut, p))), encoding='utf-8')
-            jobs.append({'name': p['name'], 'page': str(h), 'out': str(look / p['name']) if stills else str(mine / f), 'frames': math.ceil((length + 0.2) * FPS),
-                         **({'stills': [round(length * x, 2) for x in (0.22, 0.6, 0.93)]} if stills else {})})
+        print(f"{p['name']:9} {line:4} {p['from']:7.2f} -> {p['to']:7.2f}  {length:5.2f} s  lag {items[-1]['lag']:+.2f}")
+        if only and p['name'] not in only:
+            continue
+        h = page / f'{p["name"]}.html'
+        h.write_text(html.replace('/*DATA*/{}', json.dumps(data(cut, p, facts, page))), encoding='utf-8')
+        jobs.append({'name': p['name'], 'page': str(h), 'out': str(look / p['name']) if stills else str(mine / f), 'frames': math.ceil((length + 0.1) * FPS),
+                     **({'stills': [round(length * x, 2) for x in (.08, .22, .36, .5, .64, .78, .93)]} if stills else {})})
     (PDIR / 'plan.json').write_text(json.dumps({'version': 1, 'items': items}, indent=1), encoding='utf-8')
     eng, why = capture.engine()
     if not eng:
         sys.exit(why)
-    job = work / 'job.json'
-    job.write_text(json.dumps({'puppeteer': eng['puppeteer'], 'browser': eng['browser'], 'fps': FPS, 'hands': 3, 'scenes': jobs}), encoding='utf-8')
-    for p in all_places:
-        print(f"{p['name']:9} L{p['line']:<3} {p['from']:6.2f} -> {p['to']:6.2f}  {p['to'] - p['from']:5.2f} s  {p['cues']}")
-    subprocess.run([eng['node'], str(HERE / 'demo' / 'frames.mjs'), str(job)], check=True)
+    jobs.sort(key=lambda j: -j['frames'])
+    (work / 'job.json').write_text(json.dumps({'puppeteer': eng['puppeteer'], 'browser': eng['browser'], 'fps': FPS, 'hands': 4, 'scenes': jobs}), encoding='utf-8')
+    subprocess.run([eng['node'], str(HERE / 'demo' / 'frames.mjs'), str(work / 'job.json')], check=True)
+
+
+# ---------------------------------------------------------------- the music and a sound on what lands
+
+SOUNDS = [('hook', 'editing', 'shock', 'short-bass-hit'), ('hook', 'poora', 'whoosh', ''), ('title', 'ye', 'shock', 'trailer-epic'), ('how', 'phir', 'whoosh', ''), ('cut', 'aakhiri', 'attention', 'service-bell'),
+          ('cut', 'baaki', 'fail', 'bass-buzzer'), ('cut', 'isne', 'whoosh', ''), ('plan', 'haan', 'click', ''), ('trailer', 'sabse', 'shock', 'futuristic'), ('broll', 'haazir', 'whoosh', ''),
+          ('library', 'scene', 'shock', 'knocking'), ('library', 'seedha', 'whoosh', ''), ('proof', 'ye', 'whoosh', ''), ('polish', 'graphics', 'whoosh', ''), ('polish', 'haathon', 'reveal', 'sparkle'),
+          ('blur', 'haan', 'whoosh', ''), ('blur', 'focus', 'click', ''), ('game', 'over', 'fail', 'disappoint'), ('wall', 'aur', 'whoosh', ''), ('critic', 'wapas', 'fail', 'show-wrong'),
+          ('critic', 'bilkul', 'reveal', 'tada'), ('resolve', 'ek', 'whoosh', ''), ('free', 'free', 'money', 'coin-win'), ('soon', 'daalo', 'click', ''), ('star', 'star', 'reveal', 'tile-game')]
+
+
+def bed(work, by, total, first=2.30, bar=16 / 7):
+    """The music for this cut: muffled under the opening, silent under the TV beeps, and its beat comes in with the name (first, bar: where
+    its bars begin, in seconds)."""
+    import numpy as np
+    import soundfile as sf
+    x, sr = sf.read(work / 'music-long.wav', dtype='float32')
+    ff('-i', work / 'music-long.wav', '-af', 'lowpass=f=260,lowpass=f=260,volume=5dB', work / 'music-low.wav')
+    low, _ = sf.read(work / 'music-low.wav', dtype='float32')
+    out = np.zeros((int((total + .1) * sr), 2), np.float32)
+
+    def put(src, t0, t1, at, fade_in=.01, fade_out=.06):
+        n = min(int((t1 - t0) * sr), len(out) - int(t0 * sr), len(src) - int(at * sr))
+        a = src[int(at * sr):int(at * sr) + n].copy()
+        for k, f in ((int(fade_in * sr), 1), (int(fade_out * sr), -1)):
+            r = np.linspace(0, 1, k)[:, None]
+            if f > 0:
+                a[:k] *= r
+            else:
+                a[-k:] *= r[::-1]
+        out[int(t0 * sr):int(t0 * sr) + n] += a
+    name, beep, back = by['title']['from'] + by['title']['cues']['ye'] - .05, by['trailer']['from'] + by['trailer']['cues']['beep'] - .1, by['broll']['from']
+    put(low, 0, by['hook']['from'] + by['hook']['cues']['end'] + .3, first, .3)
+    start = first + 3 * bar
+    put(x, name, beep, start)
+    on = start + (back - name)                          # where the music would be by now: go on from the bar nearest to it
+    put(x, back, total, first + round((on - first) / bar) * bar, .01, 1.6)
+    sf.write(work / 'music.wav', out, sr)
+    ff('-i', work / 'music.wav', '-b:a', '256k', work / 'music.mp3')
+
+
+def sounds(work):
+    """polish.json: one music bed, the TV beeps, and a sound where something lands."""
+    import numpy as np
+    import soundfile as sf
+    cut = Cut(work)
+    by = {p['name']: p for p in places(cut)}
+    bed(work, by, cut.total)
+    first, last = cut.anchor(0)[0], cut.anchor(cut.total)[0]
+    out = []
+    for i, (scene, cue, mood, sound) in enumerate(SOUNDS, 1):
+        p = by[scene]
+        line, say, _ = cut.anchor(p['from'] + p['cues'][cue])
+        file = next((f.name for f in (ROOT / 'sounds' / mood).glob(f'*{sound}*')), None) if sound else None
+        out.append({'id': f'S{i:02d}', 'anchor': {'line': line, 'say': say}, 'mood': mood, 'why': f'{scene}: {cue}', 'asked': True, **({'file': file} if file else {})})
+    beep = ROOT / 'sounds' / 'demo-beep'
+    beep.mkdir(exist_ok=True)
+    for k, (scene, start, long) in enumerate((('hook', by['hook']['cues']['end'] + .32, None), ('trailer', by['trailer']['cues']['beep'] - .1, None))):
+        p = by[scene]
+        t0, t1 = p['from'] + start, p['to']
+        line, say, t = cut.anchor(t0 - .5)
+        while t > t0:
+            line, say, t = cut.anchor(t - .4)
+        n, lead = int((t1 - t0) * SR), int((t0 - t) * SR)
+        x = np.sin(2 * np.pi * 1000 * np.arange(n) / SR) * 0.5
+        x[:240] *= np.linspace(0, 1, 240)
+        x[-240:] *= np.linspace(1, 0, 240)
+        sf.write(str(beep / f'beep{k}.wav'), np.concatenate([np.zeros(lead), x]).astype(np.float32), SR)
+        out.append({'id': f'B{k}', 'anchor': {'line': line, 'say': say}, 'mood': 'demo-beep', 'file': f'beep{k}.wav', 'align': 'start', 'why': 'the TV beep', 'asked': True})
+    (ROOT / 'music' / 'demo').mkdir(parents=True, exist_ok=True)
+    shutil.copy(work / 'music.mp3', ROOT / 'music' / 'demo' / 'music.mp3')
+    (PDIR / 'polish.json').write_text(json.dumps({'version': 1, 'sections': [{'from': first, 'to': last, 'name': 'the whole video', 'music': 'demo'}], 'zooms': [], 'text': [], 'sfx': out,
+                                                  'graphics': [], 'transitions': [], 'pip': [], 'effects': [], 'brand': {'logo': False, 'outro': False}, 'notes': ''}, indent=1), encoding='utf-8')
+    print(len(out), 'sounds')
+
+
+def build(work):
+    """EditKaro's own steps, with two choices for a short advert: every scene exactly as cut, and the music a little louder than in a review."""
+    import os
+    (work / 'settings.json').write_text(json.dumps({'clip_edges': False, 'broll_fit': 'as_is'}), encoding='utf-8')
+    os.environ['EDITKARO_SETTINGS'] = str(work / 'settings.json')
+    from editkaro import broll, polish
+    polish.bed_lufs = lambda card: -26.0
+    for mod, args in ((broll, ['--place']), (polish, ['--build'])):
+        sys.argv = [mod.__name__, NAME, *args]
+        mod.main()
 
 
 # ---------------------------------------------------------------- for the README
 
-MOMENTS_GIF = [(2.2, 1.3), (19.4, 1.5), (25.0, 1.3), (31.1, 1.1), (35.6, 1.5), (45.7, 1.2), (48.4, 1.1), (52.3, 1.4), (63.7, 1.6), (73.6, 1.4), (79.5, 1.3),
-               (82.6, 1.2)]                                         # the demo in 16 silent seconds: (from, seconds) in the finished video
-KINDS_GIF = {'gaming': ('12-game.mp4', 1.2, 5.0), 'tutorial': ('13-tutorial.mp4', 0.0, 5.6), 'podcast': ('14-podcast.mp4', 0.0, 2.9)}
+# the demo in 19 silent seconds: (from, seconds) in the finished video
+GIF = [(10.1, 1.5), (25.0, 1.9), (28.7, 2.0), (35.0, 1.5), (48.9, 2.7), (57.2, 1.4), (68.8, 1.8), (72.9, 1.4), (81.9, 1.6), (91.6, 1.6), (141.6, 2.0)]
+KINDS_GIF = {'gaming': (86.8, 6.7), 'tutorial': (93.9, 5.6), 'podcast': (99.7, 3.1)}
 
 
 def gif(inputs, chain, name, colors=96, fps=10, width=800):
@@ -397,7 +440,9 @@ def gif(inputs, chain, name, colors=96, fps=10, width=800):
 def finish(work):
     """docs/media/demo.mp4 (under GitHub's 10 MB for a video), demo.gif (its best moments, silent) and a GIF per kind of video."""
     src = PDIR / 'preview.mp4'
-    common = ['-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-b:v', '690k', '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p',
+    long = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(src)], capture_output=True, text=True, check=True).stdout)
+    rate = int(9.55e6 * 8 / long / 1000) - 98           # all of 9.55 MB
+    common = ['-vf', 'scale=1280:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slower', '-b:v', f'{rate}k', '-maxrate', f'{rate * 4}k', '-bufsize', f'{rate * 8}k', '-pix_fmt', 'yuv420p',
               '-passlogfile', str(work / 'pass')]
     ff('-i', src, *common, '-pass', '1', '-an', '-f', 'null', '-')
     ff('-i', src, *common, '-pass', '2', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-map_metadata', '-1', HERE / 'demo.mp4')
@@ -406,31 +451,28 @@ def finish(work):
 
 def gifs():
     src = PDIR / 'preview.mp4'
-    cuts = ''.join(f'[0:v]trim={a}:{a + s},setpts=PTS-STARTPTS[c{i}];' for i, (a, s) in enumerate(MOMENTS_GIF))
-    gif(['-i', src], cuts + ''.join(f'[c{i}]' for i in range(len(MOMENTS_GIF))) + f'concat=n={len(MOMENTS_GIF)}:v=1:a=0,', 'demo')
-    for name, (f, a, s) in KINDS_GIF.items():
-        gif(['-ss', a, '-t', s, '-i', PDIR / 'mine' / f], '[0:v]', name)
+    cuts = ''.join(f'[0:v]trim={a}:{a + s},setpts=PTS-STARTPTS[c{i}];' for i, (a, s) in enumerate(GIF))
+    gif(['-i', src], cuts + ''.join(f'[c{i}]' for i in range(len(GIF))) + f'concat=n={len(GIF)}:v=1:a=0,hqdn3d=3:2:8:8,', 'demo', colors=128, fps=8, width=720)
+    for name, (a, s) in KINDS_GIF.items():
+        gif(['-ss', a, '-t', s, '-i', src], '[0:v]hqdn3d=3:2:8:8,', name, colors=80, fps=9, width=720)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('step', choices=('voice', 'raw', 'assets', 'board', 'scenes', 'look', 'finish', 'gifs'))
+    ap.add_argument('step', choices=('raw', 'assets', 'look', 'scenes', 'sounds', 'build', 'finish', 'gifs'))
     ap.add_argument('only', nargs='*')
     ap.add_argument('--work', type=Path, required=True)
     ap.add_argument('--out', type=Path)
     a = ap.parse_args()
-    if a.step == 'voice':
-        voice(a.work)
-        sys.exit()
     sys.path.insert(0, str(ROOT))
     if a.step == 'raw':
         raw(a.work, a.out or a.work)
     elif a.step == 'assets':
-        assets(a.work)
-    elif a.step == 'board':
-        sys.path.insert(0, str(HERE))
-        import make_demos
-        board(a.work, make_demos)
+        assets(a.work, set(a.only))
+    elif a.step == 'sounds':
+        sounds(a.work)
+    elif a.step == 'build':
+        build(a.work)
     elif a.step == 'finish':
         finish(a.work)
     elif a.step == 'gifs':
