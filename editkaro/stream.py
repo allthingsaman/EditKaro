@@ -849,7 +849,7 @@ def build(pdir, doc, name=None):
     skips = [(max(row['a'], a), min(row['b'], b), r[2]) for row in rows for r in row['skip'] for a, b in [whole_lines(r[0], r[1], lines)]]
     middles = [[x, y, what] for a, b, what in skips if (x := there(a)) is not None and (y := there(b)) is not None and y > x]
     project = {k: p[k] for k in ('title', 'fps', 'width', 'height', 'vfr', 'language', 'asr_model', 'asr_device', 'verbatim', 'genre', 'webcam',
-                                 'gaming', 'gamecam', 'wishes', 'brand') if k in p}
+                                 'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
                    stream={'from': pdir.name, 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,

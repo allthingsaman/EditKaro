@@ -52,6 +52,7 @@
     python run.py together <project>           the checks before the final storyboard, side by side (EK-016)
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
     python run.py fixword <project> "wrong" "right"   fix a misheard word everywhere
+    python run.py unclear <project>            the words that were hard to hear: a second listen, then a short list for you (EK-033; --open)
     python run.py captions <project>           the caption check: every caption line as viewers read it (1.0.0)
     python run.py captions <project> --names   the names and numbers with their times, right after takes (2.1.0)
     python run.py brand [<project> [<name>]]   your brands; the brand (logo, outro, fonts) of a video (1.0.0)
@@ -131,6 +132,7 @@ COMMANDS = {
     'graphics': 'editkaro.graphics',  # 2.0.0
     'sounds': 'editkaro.sounds',
     'captions': 'editkaro.captions',
+    'unclear': 'editkaro.unclear',  # EK-033
     'test': 'editkaro.selftest',
 }
 # commands that share one module get their own name as the first argument

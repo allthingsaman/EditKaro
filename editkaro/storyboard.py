@@ -186,14 +186,21 @@ def hook_span(p, info, words=None):
     ks = [k for k in kept if norm_token(words[k]['w'])]
     have = [norm_token(words[k]['w']) for k in ks]
     i = next((i for i in range(len(ks) - len(want) + 1) if have[i:i + len(want)] == want), None)
-    if i is None:
-        return None
+    n = len(want)
+    if i is None:                                       # EK-033: written before a word of it was corrected
+        from .fixword import as_heard
+        old = as_heard(words, ks)
+        j = next((j for j in range(len(old) - n + 1) if [t for _, t, _ in old[j:j + n]] == want), None)
+        if j is None:
+            return None
+        i, last = ks.index(old[j][0]), ks.index(old[j + n - 1][2])
+        n = last - i + 1
 
     def length(some):                                   # about how long these words play: long gaps between them are cut
         return sum(words[k]['e'] - words[k]['s'] for k in some) + \
             sum(min(0.4, max(0.0, words[y]['s'] - words[x]['e'])) for x, y in zip(some, some[1:]))
     t2 = min(t1, t0 + length(ks[:i + 1]) - (words[ks[i]]['e'] - words[ks[i]]['s']))
-    return ks[i], ks[i + len(want) - 1], t2, t2 + length(ks[i:i + len(want)])
+    return ks[i], ks[i + n - 1], t2, t2 + length(ks[i:i + n])
 
 
 def check_opening(o, info, oid='opening', words=None):

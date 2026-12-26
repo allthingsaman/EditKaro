@@ -106,6 +106,7 @@ def clean_answers(body, beats, draft=False, tried=None):
 
 class Board:
     """One storyboard page being answered: the files, the key, the port, and whether he has sent it."""
+    sounds = False                       # EK-033: may this page play sounds (W01.m4a ... beside it)?
 
     def __init__(self, pdir, first=True, port=0, key=None):
         from .storyboard import page_paths
@@ -148,6 +149,7 @@ class Board:
 
 def handler(board):
     stills = re.compile(rf'^/{board.stills}/B\d{{3}}\.jpg$')
+    sounds = re.compile(r'^/W\d{2}\.m4a$')              # EK-033: the few seconds a row of `unclear` plays, on its page only
 
     class H(BaseHTTPRequestHandler):
         server_version = 'EditKaro'
@@ -199,13 +201,17 @@ def handler(board):
                                         '<script id="draft" type="application/json">'
                                         + json.dumps(draft, ensure_ascii=False).replace('</', '<\\/') + '</script>', 1)
                 return self._send(200, html.encode('utf-8'), 'text/html; charset=utf-8',
-                                  {'Content-Security-Policy': "default-src 'self'; img-src 'self'; style-src "
+                                  {'Content-Security-Policy': "default-src 'self'; img-src 'self'; media-src 'self'; style-src "
                                    "'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors "
                                    "'none'", 'X-Frame-Options': 'DENY'})
             if stills.match(u.path):
                 f = board.page.parent / u.path.lstrip('/')
                 if f.is_file():
                     return self._send(200, f.read_bytes(), 'image/jpeg')
+            if board.sounds and sounds.match(u.path):
+                f = board.page.parent / u.path[1:]
+                if f.is_file():
+                    return self._send(200, f.read_bytes(), 'audio/mp4')
             return self._send(404, b'not here')
 
         do_HEAD = do_GET

@@ -140,6 +140,10 @@ DEFAULT_SETTINGS = {
     # 1.6.0
     'proof_cards': True,         # EK-025: a fact you state (a number, a record, a law) gets a proof card on the storyboard and
                                  # the real page that proves it on screen; false = no cards, no search for sources
+    'ask_unclear_words': 8,      # EK-033: at most this many words that were hard to hear are asked, once a video, on a page where you
+                                 # hear each one (python run.py unclear); a clear recording has none. 0 = never asked, as before
+    'remember_names': True,      # EK-033: a name you corrected is put right by itself in the next video of the same game or series,
+                                 # and told; kept on this computer. false = nothing kept, nothing put right
     'gestures': True,            # a full edit: code looks at your face and hands 5 times a second (a heart with your
                                  # hands, a hand on your chest, a laugh) for the reader and the effects; false = the
                                  # reader's pictures alone. "no gesture effects" in a message: false for that video
