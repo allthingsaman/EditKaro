@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import ROOT, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
+from .common import ROOT, card_for, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
 TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof')      # (proof: EK-025, code's own)
@@ -328,6 +328,10 @@ def style_lines(niche, genre=None):
     if not card_fits(niche, genre):                     # a vlog or a tutorial isn't edited like a movie review
         return (f'STYLE: no style card for {genre} videos (the {niche} card is for other kinds): the playbook\'s numbers '
                 f'apply (data/editing-playbook.md, "{genre}")'), {}
+    from . import stylekinds
+    if niche in stylekinds.KINDS:                       # EK-037: a card of another kind has nothing about B-roll
+        return (f'STYLE {niche}: his {niche} card says nothing about B-roll: the playbook\'s numbers apply '
+                f'(data/editing-playbook.md, "{niche}")'), {}
     card = load_json(ROOT / 'styles' / niche / 'style.json')
     if not card:
         return f'STYLE {niche}: no style card yet (built-in defaults: face about 40 %, a named film gets 2-4 s within 0.5 s, memes on jokes only)', {}
@@ -381,7 +385,7 @@ def plan_input(pdir, quiet=False):
     from .common import genre_of, kind_line
     from . import twoviews                              # EK-029
     from .gaming import BROLL_LINE
-    style, _ = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
+    style, _ = style_lines(card_for(genre_of(pdir), settings(), pdir), genre_of(pdir))
     from . import lessons
     rule_rows = lessons.lines(pdir, 'plan')             # your learned rules that fit this video (LESSONS), or all of them (RULES)
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
@@ -592,7 +596,7 @@ def check_plan(pdir, quiet=False):
     words = load_json(pdir / 'transcript' / 'words.json') or []
     lines = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
     from .common import genre_of
-    _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
+    _, card = style_lines(card_for(genre_of(pdir), settings(), pdir), genre_of(pdir))
     problems, seen = [], set()
     from . import proof
     proof.into_plan(pdir, plan, timeline)               # EK-025: the facts' proof cards, as places of their own

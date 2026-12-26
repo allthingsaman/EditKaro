@@ -386,6 +386,47 @@ class WhoWins(Card):
             self.assertFalse(common.set_by_you('gaming_never_heard_of'))
 
 
+class InTheEdit(Card):
+    """From the card's file to the edit's own questions, and what the storyboard, polish and the critic are told."""
+
+    def setUp(self):
+        super().setUp()
+        self.measured(doc(), doc())
+        self.style('--confirm', '4,6')
+
+    def test_the_edit_asks_the_card(self):
+        cam, pdir = {'x': 960, 'y': 200, 'w': 216, 'h': 216}, self.project()
+        self.assertEqual(fm.scale_of(cam, 1280, 720, 0.5, 'glide', gv.look_of(pdir)), 1.8)
+        self.assertEqual(fun.look_of(pdir), gv.look_of(pdir))
+        self.assertEqual(gv.look_of(self.project(style_by_kind=False)), {})
+
+    def test_it_is_said_where_it_counts(self):
+        from tests.test_gaming_views import timeline
+        pdir, tl = self.project(), timeline()
+        self.assertEqual(gv.card_said(pdir, tl), 'made with your gaming card: how large it gets: 1.8 times; how long a glide takes: 0.25 s')
+        with mock.patch.object(gv, 'moments', lambda *_: []), mock.patch.object(gv, 'tries', lambda *_: []), \
+                mock.patch.object(gv.gaming, 'happened', lambda *_: {'story': [], 'fails': []}):
+            self.assertIn('how large it gets: 1.8 times', ' '.join(gv.polish_lines(pdir, tl)))
+            self.assertIn('He chose these numbers', ' '.join(gv.critic_lines(pdir, tl)))
+            self.project(style_by_kind=False)
+            self.assertNotIn('card', ' '.join(gv.critic_lines(pdir, tl)))
+            self.assertNotIn('1.8 times', ' '.join(gv.polish_lines(pdir, tl)))
+        self.assertEqual(gv.card_said(self.project(), {'gaming': None}), '')
+
+    def test_the_planners_are_told_which_card(self):
+        from editkaro import broll, polish
+        pdir = self.project()
+        with mock.patch.object(polish, 'settings', lambda: self.cfg):
+            c, name = polish.card(pdir)
+            self.assertEqual((c, name), ({}, 'gaming (its own card)'))
+            self.assertIn('gaming lines below', polish.card_lines(c, name))
+            self.assertEqual(polish.card(self.project(style_by_kind=False)), ({}, 'gaming (no style card)'))
+            self.assertEqual(polish.card(self.project(genre='tutorial')), ({}, 'tutorial (no style card)'))
+            self.assertTrue(polish.card(self.project(genre='review'))[0])
+        self.assertIn('nothing about B-roll', broll.style_lines('gaming', 'gaming')[0])
+        self.assertIn('no style card for gaming', broll.style_lines('movie-review', 'gaming')[0])
+
+
 class TheVideos(Card):
     def test_one_video_by_its_link_and_a_file_of_his(self):
         from editkaro import style

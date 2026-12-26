@@ -988,6 +988,9 @@ def write_page(pdir, timeline, bs, d, first=False):
                     '<b>Looks good, go ahead</b> (then it goes to Resolve).</p></div>')
     if direction:
         head.append(f"<b>Direction:</b> {html.escape(direction.get('name', ''))}: {html.escape(direction.get('what', ''))}")
+    from . import gameviews
+    if gameviews.card_said(pdir, timeline):             # EK-037: numbers he said yes to, from gaming videos he likes
+        head.append('<b>Your card:</b> ' + html.escape(gameviews.card_said(pdir, timeline)) + '. ("Without the card" in the box: as EditKaro does it.)')
     if co:
         head.append(f"<b>Opening:</b> a cold open, {html.escape(co['lines'][0])}-{html.escape(co['lines'][1])}, "
                     + ('then the TV break, ' if co.get('break') else '') + 'then the video from the start')
