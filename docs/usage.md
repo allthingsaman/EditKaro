@@ -28,7 +28,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "save the video" / "save the preview" / "render it" / "mp4 de do" / "I want to watch it here" | a video file of the edit: clean.mp4 (and preview.mp4 with B-roll and polish), in `output/<project>/` |
 | "open it in Resolve" | Resolve starts with the edit in the button (Workspace > Scripts > EditKaro) |
 | "done" / "exported" | your export is found and the video to upload made (`final`), then Claude asks about the clean-up |
-| "learn from my edit" | 2.0.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`) |
+| "learn from my edit" | 2.0.0: after Workspace > Scripts > EditKaro save my edit in Resolve: what you changed (the cut, zooms, clips, sounds, what you added) compared with EditKaro's edit; changes you made again and again are offered as rules, one by one, and only your yes adds them to `rules.md` (`learn`). EK-035: also who is on screen: your large face in a gaming video, which of two recordings is seen, your small picture's corner |
 | "post it" / "write the posting texts" | the YouTube and Facebook texts with chapters, the Instagram teaser (made with ClipKaro), and PostKaro's "Post it" link (`post`) |
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
@@ -479,6 +479,45 @@ later edit reads (the planners, polish, the critic). A rule offered again in a l
 video>" (the history is in EditKaro's cache folder). Without EditKaro's timeline in the Resolve project, the Resolve
 files stand in for it. `final` reminds you to save your timeline when it hasn't been saved (settings `"learn": false`:
 no reminders).
+**Who is on screen (EK-035).** In a gaming video and with two recordings `learn` also compares who is seen. The report has a part for it:
+```
+Who is on screen (you changed 3 places)
+- 2:15 your face stays small. EditKaro had made it large for a smile.
+- 6:02 your face stays small. Again for a smile.
+- 9:30 your face is large, 2 seconds. EditKaro had left it small: a shock.
+```
+Each change is told once, with its time in your finished video and EditKaro's reason, also when you cut the video shorter in between. It
+sees: a large face you deleted, switched off, made longer or shorter, moved, or made yourself (your own zoom to the webcam, or the webcam
+cut out and enlarged); which of two recordings is seen; the small picture in another corner, bigger, smaller or gone. Under half a second is
+no change. Where your own picture covers everything, nothing is said about what is under it. When you made a compound clip, EditKaro can't
+look into it: it says "something else is on the screen" and learns nothing there. The same for a picture that you move by hand inside one clip
+(keyframes): Resolve doesn't tell that to anybody. When something private on your screen that EditKaro had blurred can be read
+again, you get a warning before you upload.
+
+*From a change to a rule.* One change is never a rule. The same change at **3 places**, or in **2 videos**, gives an offer in plain
+words, with its reason: "Don't make my face large for a small smile, in gaming videos. Yes or no?" Three faces taken out for a smile, a laugh and a shock are
+three different things, so no offer. When you did the opposite too, there is none either. It speaks only for that kind of video
+(gaming, tutorial or podcast).
+After your yes the **next** video of that kind does it by itself, and its storyboard says why: "You smile (M02): your face stays small (your
+rule R12)". What it can follow by itself:
+
+| You change | The rule it can become |
+|---|---|
+| a large face taken out, or made | no large face for a smile (a laugh, a shock ...), or always one |
+| a large face longer or shorter | it stays about 2.5 seconds (from 1 to 4) |
+| another movement to your face | jump, glide or creep to it for a laugh (a shock ...) |
+| the small picture in another corner, bigger, smaller, gone | that corner wherever you don't work there; that size (20 to 50 % of the height); your screen alone |
+| your screen where EditKaro showed your face | your screen there: the opening, a joke, the goodbye ... |
+| both side by side taken out | not when both laugh (at the start, at the end ...) |
+| the one who listens: taken out, or shown | less often (once a minute at most), or more often (every 10 seconds at most) |
+| a view that stays longer | every view stays at least so long (3 to 8 seconds) |
+
+Everything else is a written rule: the offer then says "Claude will watch for it". The limits stay: never more than three large faces a
+minute, never over what the game's characters say, never your small picture over the place where you work. What you ask for at one
+place ("Beat 7: my face large") is stronger than a rule. Change your mind: `learn --rules --retire 12 --why "..."`, and the next video is made as before;
+`--change 12 --as "Let my large face stay 2 seconds"` takes a new number over (with other words only Claude reads the rule, and it says so).
+All of it off: settings `"learn_views": false`. Your edit in Resolve is only read, never changed, and a video you already have is never
+changed by a rule.
 **What you ask for in the chat (2.1.0):** every change you ask Claude for (at the plan, at either storyboard, after you
 watched the edit in Resolve) is kept too, with the line it was about (`learn --asked`), in the project's folder (never
 on GitHub). When you wrap up a video, Claude looks at those and your other changes together and offers a rule only for

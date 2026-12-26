@@ -334,6 +334,13 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   wording: `--add N --as "..."`). Never add a rule he didn't say yes to; one-offs stay a list (mention only what
   stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
   (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
+- **Who is on screen (EK-035):** for a gaming video or two recordings the report has the part "Who is on screen (you changed 5 places)". Read those
+  lines to him as they stand (time, what he did, EditKaro's reason) and ask once: "Is that right, and did I miss one?" A line with
+  `!` first (something private can be read again): tell him before anything else, before he uploads. Rules from it are never in "rules to
+  offer" of `learn.txt`: when `learn` says "1 rule to offer about who is on screen", run `python run.py learn --rules` and ask the line as it is
+  written ("Don't make my face large for a small smile, in gaming videos. Yes or no?"). His yes: `learn --rules --yes N` (no `--as`, unless he says it
+  another way); his no: `--no N`. When it says "Claude will watch for it", say that too: code doesn't do it by itself. One change alone is
+  never a rule: say so when he asks.
 - **The library's new clips (EK-031):** when `final` says that new clips are on no shelf yet, do it now, without asking (Claude reads
   about 150 titles per helper): the broll skill, "Sort my library". One line to him: how many got a shelf, how many stay unsorted.
 - **EditKaro's own fixes, noted during the edit (2.1.0, vision 009):** when `output/<project>/later.md` has open lines,
