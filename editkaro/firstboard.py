@@ -116,6 +116,10 @@ def sketch(pdir, quiet=False):
         wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': 1e9, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
+    from . import voiceonly
+    if voiceonly.on(timeline):                          # EK-032: only his voice: each picture stays until the next one
+        voiceonly.stretch(wanted, total)
+        cuts = []
     placed, _ = lay_out(wanted, keep, cuts, word_gaps(timeline, words), total)
     sd = pdir / 'storyboard' / 'sketch'
     for old in sd.glob('*.png'):
@@ -156,6 +160,7 @@ def sketch(pdir, quiet=False):
             v['box'] = box
             if box.get('w', box.get('scale', 1)) * timeline['width'] > box.get('h', box.get('scale', 1)) * timeline['height']:
                 card_png(items[v['plan']], timeline['media'][v['media']]['path'])   # a wide photo: a wide card
+    told = voiceonly.fill(pdir, timeline, words=words)  # ... and a red card where the plan has none
     for iid, it in items.items():
         if it['type'] == 'gif_slot':
             f = int(round(Fraction(it['at']).limit_denominator(100000) * fps))
@@ -171,6 +176,8 @@ def sketch(pdir, quiet=False):
     if not quiet:
         print(f"-> the plan's {len(placed)} picture(s) laid out as purple cards on V2 (nothing searched yet)"
               + (f"; no room for {', '.join(left)}" if left else ''))
+        for ln in told:
+            print(ln)
         print(f'next: the finishing plan (polish.json; the polish skill), python run.py polish {pdir.name} --build, then '
               f'python run.py storyboard {pdir.name} --first')
     return timeline

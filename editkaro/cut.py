@@ -361,6 +361,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     game = gamecam.game(project, cfg) if takes.get('game') else None     # EK-028: silence is judged with the game
     if game:
         cfg = gamecut.settings_for(cfg)
+    from .voiceonly import settings_for                  # EK-032: only his voice: a story teller's pauses stay
+    cfg = settings_for(project, cfg)
     pad_out, pad_in = tl.pads(cfg)
     restored = cut.get('restored') or []
     for r in removals:
@@ -572,6 +574,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     }
     if game:
         timeline['gaming'] = {'webcam': game['cam']}     # (no zoom by itself, no blur, his face only in the webcam)
+    if project.get('voice_only'):                        # EK-032: only his voice: no zoom, no face, a picture for every second
+        timeline['voice_only'] = True
     from . import alongside                             # EK-029: the second recording, in time with every piece
     alongside.lay(pdir, project, timeline, quiet=False)
     if cold_open:

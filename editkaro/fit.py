@@ -103,6 +103,8 @@ _LOCK = threading.Lock()
 def boxes(path, a, b, folder):
     """EK-020: _boxes, measured once for a clip's seconds and remembered (folder/boxes.json): the critic, the storyboard
     and export ask for the same clips (about a second each)."""
+    if Path(path).parent.name == 'moving':              # EK-032: a still made to move fills the frame: a dark edge is the picture's
+        return None, None, size_of(path)
     st = Path(path).stat()
     key = f'{BOX_VERSION}|{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}|{a:.3f}|{b:.3f}'
     f = Path(folder) / 'boxes.json'

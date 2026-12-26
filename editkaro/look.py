@@ -49,6 +49,8 @@ def edit_cells(timeline, every, out):
 def wanted(pdir):
     """The kinds of video whose picture decides the edit (the playbook): their planners look at the sheets."""
     from .common import genre_of
+    if (load_json(Path(pdir) / 'project.json', {}) or {}).get('voice_only'):       # EK-032: a voice alone: nothing to look at
+        return False
     return genre_of(pdir) in PICTURE_KINDS
 
 

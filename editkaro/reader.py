@@ -346,8 +346,9 @@ def make(pdir, quiet=False):
     found = gestures.moments(seen) if seen else []
     for n, ms in gestures.marks_for(found, [(f['n'], f['a'], f['b']) for f in facts]).items():
         mk.setdefault(n, []).extend(ms)
-    pics = picture_times(facts, words, total, sounds.get('laughter') or [],
-                         [m for m in found if m['kind'] not in gestures.FACES])
+    voice_only = bool(timeline.get('voice_only'))        # EK-032: only his voice: nothing to look at
+    pics = [] if voice_only else picture_times(facts, words, total, sounds.get('laughter') or [],
+                                               [m for m in found if m['kind'] not in gestures.FACES])
     d = read_dir(pdir)
     frames = d / 'frames'
     frames.mkdir(exist_ok=True)
@@ -360,7 +361,8 @@ def make(pdir, quiet=False):
         key = hashlib.md5(f'{path}|{at:.2f}'.encode()).hexdigest()[:12]
         jobs.append((label, kind, clean, n, path, at, frames / f'{key}.jpg'))
     if not quiet:
-        print(f'-> {len(jobs)} pictures of you ({len(rows)} lines) ...', flush=True)
+        print('-> only a voice: no pictures of you to look at' if voice_only else
+              f'-> {len(jobs)} pictures of you ({len(rows)} lines) ...', flush=True)
     lines = {m['path']: int(m.get('height') or 0) for m in timeline['media'].values() if m.get('kind') == 'raw'}
     with ThreadPoolExecutor(WORKERS) as ex:
         list(ex.map(lambda j: grab(j[4], j[5], j[6], lines.get(j[4], 0)), jobs))
@@ -412,14 +414,17 @@ def make(pdir, quiet=False):
     if gaming:
         from .gaming import reader_lines
         head += reader_lines(pdir, timeline)
+    if voice_only:
+        from .voiceonly import READER_LINE
+        head.append(READER_LINE)
     laughs = len(sounds.get('laughter') or [])
     head.append(f"SOUND: {laughs} laugh(s) heard" + ('' if sounds.get('model') else ' (no sound model: laughs not measured)')
                 + f"; {len(sounds.get('music') or [])} stretch(es) of music")
     head.append('MARKS FROM CODE (hints, not answers): laughter, louder/quieter than the lines around, a pause before, '
-                'fast/slow, looks away / no face (from the line\'s picture)'
+                'fast/slow' + ('' if voice_only else ', looks away / no face (from the line\'s picture)')
                 + ('; your hands seen 10 times a second, your face 5: ' + gestures.KINDS_LINE + ' (each gesture has its '
                    'own pink picture: check it there)' if seen else
-                   '' if gestures.on(pdir) else '; (face and hands not looked at: "gestures": false)'))
+                   '' if gestures.on(pdir) or voice_only else '; (face and hands not looked at: "gestures": false)'))
 
     def row(f):
         text = ' '.join(words[k]['w'] for k in f['ws'])
@@ -429,7 +434,7 @@ def make(pdir, quiet=False):
     out = d / 'read-input.txt'
     parts = d / 'parts'
     shutil.rmtree(parts, ignore_errors=True)
-    sheet_list = 'SHEETS (output/' + pdir.name + '/read/; each picture is labelled with its line and clean time: yellow = the ' \
+    sheet_list = 'SHEETS: none (only a voice)' if voice_only else 'SHEETS (output/' + pdir.name + '/read/; each picture is labelled with its line and clean time: yellow = the ' \
         'line\'s strongest moment, b/c = later in a long line, blue = a laugh, pink = a gesture code saw, grey = the clock, no line): ' + \
         '; '.join(f"{k}: {v[0]}..{v[-1]}" for k, v in on_sheet.items())
     if total <= PART_MIN * 60 * 1.3:

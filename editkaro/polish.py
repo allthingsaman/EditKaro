@@ -325,9 +325,11 @@ def make_input(pdir, quiet=False):
     from .common import kind_line
     from .screentext import input_line as text_line
     total = float(Fraction(timeline['frames']) / fps) if timeline.get('frames') else 0.0
+    from .voiceonly import polish_line                  # EK-032
+    voice_line = polish_line(timeline)
     out = [kind_line(pdir), card_lines(c, niche), *rule_rows, moods_line(),
            sounds_line(total, gameviews.sounds_per_min(timeline, settings(), SOUNDS_PER_MIN)),
-           text_line(pdir),
+           text_line(pdir), *([voice_line] if voice_line else []),
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
     from .broll import instruction_lines, spoken_instructions
@@ -786,7 +788,7 @@ def routine_zooms(pdir, timeline):
     "center_face" is off, or polish laid its own (then those count)."""
     cfg = settings()
     if timeline.get('zooms') is not None or not cfg.get('center_face', True) or not cfg.get('jump_zoom_resolve', True) \
-            or not timeline['tracks']['V1'] or timeline.get('gaming'):    # (EK-028: a game is not centred on him)
+            or not timeline['tracks']['V1'] or timeline.get('gaming') or timeline.get('voice_only'):   # (a game; only a voice)
         return None
     centres = face_centres(Path(pdir), timeline)
     return plan_zooms(timeline, [], centres, {}, lambda a, b: 0.0,
@@ -1518,9 +1520,11 @@ def build(pdir, quiet=False):
         timeline['media'][mid] = {'path': str(path), 'kind': kind, 'polish': True, 'edit_copy': None, **more}
 
     gaming = gameviews.on(timeline)
+    from . import voiceonly                             # EK-032: only his voice: the pictures are the video
+    voice_only = voiceonly.on(timeline)
     from . import twoviews                              # EK-029: the views once more, with the reader's marks
     twoviews.again(pdir, timeline)
-    centres = gameviews.centres(timeline) if gaming else face_centres(pdir, timeline)
+    centres = gameviews.centres(timeline) if gaming else {} if voice_only else face_centres(pdir, timeline)
     v2s = sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f'])
     # 0. side pictures (a box beside your face): first, so a punch-in beside one is not taken for hidden
     for p in plan.get('pip') or []:
@@ -1535,7 +1539,7 @@ def build(pdir, quiet=False):
                      'cy': round(0.5 - 0.05, 4)}
     # 0b. a vertical video: a landscape B-roll clip as a full-width band in the half away from your face (your face
     # stays on screen; settings "vertical_broll": "full" keeps the whole frame, blurred around the clip)
-    if H > W and cfg.get('vertical_broll', 'band') == 'band':
+    if H > W and cfg.get('vertical_broll', 'band') == 'band' and not voice_only:
         n_band = 0
         for it in v2s:
             if it.get('layout', 'full') != 'full':
@@ -1562,10 +1566,10 @@ def build(pdir, quiet=False):
     # 1. zooms
     beats = [(z['at']['t'], z['at']['t_end'], z.get('why', ''), k) for k, z in enumerate(plan.get('zooms') or []) if z.get('at')]
     middle, looks = {}, {}
-    if cfg.get('center_face', True) and not gaming:      # 2.1.2: your face in the middle
+    if cfg.get('center_face', True) and not gaming and not voice_only:      # 2.1.2: your face in the middle
         looks = face_samples(pdir)
         middle = center_plan(timeline, centres, looks)
-    timeline['zooms'] = [] if gaming else plan_zooms(timeline, beats, centres, c, covered_fn(timeline), centred=middle)
+    timeline['zooms'] = [] if gaming or voice_only else plan_zooms(timeline, beats, centres, c, covered_fn(timeline), centred=middle)
     if middle:
         center_tails(timeline, looks)
         moved = [s for parts in middle.values() for _, _, s, _ in parts if s > 1.0]
@@ -1574,6 +1578,8 @@ def build(pdir, quiet=False):
                       'your face is in the middle already: nothing moved')
     if gaming:
         gameviews.lay(pdir, plan, timeline, add_media, report)
+    elif voice_only:
+        report.append('only a voice: no zooms, nothing about your face' + (f" ({len(beats)} zoom(s) in polish.json left out)" if beats else ''))
     else:
         report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
                       f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
@@ -1777,7 +1783,9 @@ def build(pdir, quiet=False):
     # 6. still pictures moving (only when the card's channels do it, or settings say so)
     want_kb = cfg.get('still_motion', 'auto')
     kb_on = (float(_t(c, 'still_motion', 'moving_share', default=0) or 0) >= 0.3) if want_kb == 'auto' else bool(want_kb)
-    if kb_on:
+    if voice_only:                                      # EK-032: nearly the whole video: always moving, its own way
+        voiceonly.motion(pdir, timeline, v2s, add_media, fps, report)
+    elif kb_on:
         per_s = float(_t(c, 'still_motion', 'zoom_per_s', default=KB_ZOOM_PER_S) or KB_ZOOM_PER_S)
         codec = CODECS.get(cfg.get('edit_copy_codec', 'dnxhr_sq'), CODECS['dnxhr_sq'])[0]
         n_kb = 0
@@ -1885,7 +1893,8 @@ def hold_clip(timeline, folder, n_frames):
     W, H = int(timeline['width']), int(timeline['height'])
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    last = [p for p in v1_pieces(timeline) if not p.get('outro') and not p.get('hold')][-1]
+    from .voiceonly import last_picture                 # (EK-032: only a voice: the last picture, not the dark recording)
+    last = last_picture(timeline) or [p for p in v1_pieces(timeline) if not p.get('outro') and not p.get('hold')][-1]
     m = timeline['media'][last['media']]
     t = max(float(last['src_in']), float(last['src_out']) - 1.5 / float(fps))
     png = folder / 'hold.png'
@@ -1904,8 +1913,13 @@ def hold_clip(timeline, folder, n_frames):
     old = load_json(folder / 'hold.json', {}) or {}
     if not rebuild_all() and old.get('sig') == sig and out.is_file():
         return out
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', src, '-frames:v', '1',
-                    '-vf', f'scale={W}:{H}', str(png)], check=True)
+    if m.get('kind') in ('still', 'asset'):             # (EK-032: a picture or a clip of another shape: as it shows)
+        from .storyboard import _fit, _grab
+        img = Image.open(src).convert('RGB') if m['kind'] == 'still' else _grab(src, t, W)
+        _fit(img or Image.new('RGB', (W, H)), W, H).save(png)
+    else:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', src, '-frames:v', '1',
+                        '-vf', f'scale={W}:{H}', str(png)], check=True)
     if z and float(z['scale']) > 1.0:                  # as Resolve shows it: (cx, cy) in the middle, s times bigger
         img = Image.open(png).convert('RGB')
         cw, ch = W / float(z['scale']), H / float(z['scale'])

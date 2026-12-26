@@ -1315,10 +1315,15 @@ def answer(pdir):
     return got if got in (True, False) else None
 
 
+def voice_only(pdir):
+    """EK-032: only his voice was recorded: no picture of him, so no room behind him."""
+    return bool((load_json(Path(pdir) / 'project.json', {}) or {}).get('voice_only'))
+
+
 def in_game(pdir):
-    """EK-028: a gaming video has no room behind him to blur: the game fills the picture."""
+    """EK-028: a gaming video has no room behind him to blur: the game fills the picture. (EK-032: nor has a voice alone.)"""
     from .gamecam import game
-    return bool(game(pdir))
+    return voice_only(pdir) or bool(game(pdir))
 
 
 def wanted(pdir, cfg=None):
@@ -1447,7 +1452,7 @@ def changed_since(pdir, edit):
 def question_due(pdir, timeline):
     """EK-022: is the question about the blur still to be asked for this video? (the room not known to be plain)"""
     room = (load_json(state_file(pdir), {}) or {}).get('room')
-    return mode() == 'ask' and answer(pdir) is None and not (room and not room.get('busy')) and bool(talking_spans(timeline))
+    return not voice_only(pdir) and mode() == 'ask' and answer(pdir) is None and not (room and not room.get('busy')) and bool(talking_spans(timeline))
 
 
 def turn_off(pdir):
@@ -1630,7 +1635,8 @@ def offer(pdir, strength=None):
     cfg = settings()
     said = answer(pdir)
     if in_game(pdir):
-        print('-> a gaming video: the game fills the picture, there is no room to blur, nothing to ask')
+        print('-> only a voice: there is no picture of him, nothing to blur, nothing to ask' if voice_only(pdir) else
+              '-> a gaming video: the game fills the picture, there is no room to blur, nothing to ask')
         return {'ask': False}
     if mode(cfg) == 'off':
         print('-> settings "background_blur" is "off": he is never asked (nothing to show)')
@@ -1875,7 +1881,8 @@ def main():
         offer(pdir, a.strength)
         return
     if in_game(pdir):
-        print('-> a gaming video: the game fills the picture, there is no room to blur (python run.py gamecam '
+        print('-> only a voice: there is no picture of him, nothing to blur' if voice_only(pdir) else
+              '-> a gaming video: the game fills the picture, there is no room to blur (python run.py gamecam '
               f'{pdir.name} --normal if it is not one)')
         return
     if a.test:

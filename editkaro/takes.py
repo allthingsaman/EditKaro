@@ -1107,6 +1107,8 @@ def run(pdir, quiet=False, embed=None, actions=None):
     game = gamecut.for_takes(pdir, project, words, cfg, quiet)    # EK-028: None for every video that isn't a game
     if game:
         cfg = gamecut.settings_for(cfg)
+    from .voiceonly import settings_for                 # EK-032: only his voice: a story teller's pauses stay
+    cfg = settings_for(project, cfg)
     groups, keys = build(pdir, project, words, lines, sounds, cfg, audio)
     counts = {k: sum(1 for g in groups if g['kind'] == k) for k in PRIORITY}
     from . import thoughts

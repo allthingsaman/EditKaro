@@ -370,7 +370,8 @@ def plan_input(pdir, quiet=False):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
     (pdir / 'broll').mkdir(exist_ok=True)
     face = load_json(pdir / 'broll' / 'face.json')
-    if timeline.get('gaming'):                          # EK-028: a face in the game is not his, and he looks at the game
+    from . import voiceonly                             # EK-032: only his voice: no face to check, a picture for every second
+    if voiceonly.no_face(timeline):                     # EK-028: a face in the game is not his, and he looks at the game
         face = {'stretches': []}
     elif not face or face.get('built') != timeline.get('built'):
         print('-> face check (where your face could be covered) ...', flush=True)
@@ -387,7 +388,7 @@ def plan_input(pdir, quiet=False):
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
-            *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline),
+            *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline), *voiceonly.planner_lines(timeline),
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -397,7 +398,7 @@ def plan_input(pdir, quiet=False):
     from .reader import line_marks
     from .pictures import rule_lines, to_the_end
     before = (load_json(pdir / 'plan.json', {}) or {}).get('items') or []
-    for row in ([] if timeline.get('gaming') else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
+    for row in ([] if voiceonly.no_face(timeline) else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
         head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
@@ -661,7 +662,9 @@ def check_plan(pdir, quiet=False):
         marks = line_marks(pdir)
     except Exception:
         marks = {}
-    notes += pictures.full_screen_notes(plan['items'], turned, marks)
+    from . import voiceonly                      # EK-032: only his voice: every second needs a picture
+    notes += voiceonly.check_notes(pdir, plan, timeline) if voiceonly.on(timeline) else \
+        pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
         if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
             notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: the second may not fit")
@@ -2884,6 +2887,10 @@ def place(pdir, quiet=False, draft=False):
         wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': cand_len, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
+    from . import voiceonly
+    if voiceonly.on(timeline):                           # EK-032: only his voice: each picture stays until the next one
+        voiceonly.stretch(wanted, total)
+        v1_cuts = []                                     # (a cut in a dark picture is no jump cut to hide)
     placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
     if not draft:                                        # (a draft waits for no download: standins.py)
         _prefetch_pieces(placed, items, choice, todo_weak, guess, int(timeline.get('height') or 1080))
@@ -2997,6 +3004,7 @@ def place(pdir, quiet=False, draft=False):
                 v['box_cold_open'] = box
         for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], style)):
             v['box'] = box
+    edges += voiceonly.fill(pdir, timeline, picks, words)     # EK-032 (a voice alone): no second without a picture
     # weak matches: fetched too, for resolve/candidates.otio (drag one in if you like it)
     timeline['candidates'] = []
     waiting = set()                                     # the likely matches really in candidates.otio

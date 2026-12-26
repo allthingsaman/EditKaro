@@ -382,7 +382,12 @@ def events(pdir, timeline):
     out += gameviews.events(pdir, timeline) if gaming else []
     from . import twoviews                              # EK-029: which of two recordings is seen
     out += twoviews.events(timeline)
+    from . import voiceonly                             # EK-032: only his voice: a red card, with a box, where no picture is
+    out += voiceonly.hole_events(timeline)
     for it in gameviews.broll_tracks(timeline).get('V2') or []:
+        if it.get('fill'):                              # (what closes a gap: a detail or a card is said, the rest is not)
+            out += voiceonly.fill_event(it, sec(it['rec_f']), sec(it['len_f']))
+            continue
         said = proof.beat_words(pdir, it, plan_items.get(it.get('plan')))
         if said:                                        # EK-025: a proof card, or the page that proves a fact
             out.append((sec(it['rec_f']), said, [it.get('plan')]))
@@ -443,7 +448,8 @@ def events(pdir, timeline):
         out.append((sec(it['rec_f']), f"Sound {it.get('id')}: {it.get('mood')}" + (f" ({why})" if why else ''), [it.get('id')]))
     for m in timeline['markers']:
         if m.get('by') == 'broll' and m['color'] == 'purple':
-            out.append((m['at'], f"Still needed {m.get('id')}: {m.get('what')} (a purple card in the preview; todo.md)",
+            out.append((m['at'], f"Still needed {m.get('id')}: {m.get('what')} " + ('(another picture stands in; todo.md)' if
+                        voiceonly.on(timeline) else '(a purple card in the preview; todo.md)'),
                         [m.get('id')]))
         elif m.get('by') == 'broll' and m['color'] == 'blue':
             out.append((m['at'], f"GIF slot {m.get('id')}: {m.get('what')}", [m.get('id')]))
@@ -649,7 +655,13 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                           framed)
             else:
                 img.paste(framed, (int(W * box['cx'] - bw / 2), int(H * box['cy'] - bh / 2)))
-    for mk in timeline['markers']:
+    from . import voiceonly
+    hole = voiceonly.hole_at(timeline, f)               # EK-032: only his voice, and no picture of its own there: a red card
+    if hole:
+        img = voiceonly.draw_hole(img, hole)
+    marks = [] if hole else timeline['markers'] if not voiceonly.on(timeline) else \
+        [m for m in timeline['markers'] if m['color'] != 'purple']      # (another picture stands in: the beat says what is missing)
+    for mk in marks:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue') and \
                 mk['frame'] <= f < mk['frame'] + int(float(mk.get('dur') or 2.0) * float(fps)):
             from . import textdraw                      # 1.0.0: Hindi letters joined on Windows too
@@ -943,7 +955,7 @@ def write_page(pdir, timeline, bs, d, first=False):
     title = html.escape(f'{video_name(pdir)}: {TITLE[first]}')
     stills = page_paths(pdir, first)[3]
     plan = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
-    from . import proof
+    from . import proof, voiceonly
     ring_ids = {v.get('plan') for v in timeline['tracks'].get('V2') or [] if v.get('ring')} | \
         {i for i, it in plan.items() if it.get('layout') == 'ring'}
     aspect = f"{int(timeline['width'])} / {int(timeline['height'])}"
@@ -972,7 +984,7 @@ def write_page(pdir, timeline, bs, d, first=False):
                     '(your face, the zooms, the words on screen, effects and moving graphics as they will be). '
                     '<span class="chip" style="background:#4c1d95">Purple cards</span> are pictures I will look for: '
                     'the card says what. <span class="chip" style="background:#1e40af">Blue</span> = a GIF on a joke.</p>'
-                    + proof.page_note(bs) +
+                    + proof.page_note(bs) + voiceonly.page_note(timeline) +
                     '<p><b>Your words:</b> under each picture, every line you say until the next beat (L12 = line 12 of '
                     'your transcript). A word written wrong? Tell me in that beat\'s box: the captions get it right too.</p>'
                     '<p><b>How to answer:</b> write only where you want a change, and anything about the whole video at '
@@ -982,6 +994,7 @@ def write_page(pdir, timeline, bs, d, first=False):
         head.append('<div class="how"><p><b>What this is:</b> the edit as it will open in Resolve: the clips found are in '
                     'their places. <span class="chip" style="background:#4c1d95">Purple</span> = a picture still needed '
                     '(todo.md says what to drop in). Under each picture, every line you say until the next beat.</p>'
+                    + voiceonly.page_note(timeline) +
                     '<p><b>How to answer:</b> write only where you want a change, then press <b>Send my changes</b>, or '
                     '<b>Looks good, go ahead</b> (then it goes to Resolve).</p></div>')
     if direction:

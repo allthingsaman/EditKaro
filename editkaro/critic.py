@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from . import gameviews, twoviews
+from . import gameviews, twoviews, voiceonly
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -567,7 +567,9 @@ def measure(pdir, timeline, tiles, quiet=False):
         add('face_gone', 0.0, total, f'his face is on screen {share:.0%} of the video (at least about '
             f'{broll.FACE_MIN:.0%})', 'fewer or shorter full-screen clips; small pictures beside him on jokes', [])
     # purple cards and empty GIF slots
-    for mk in timeline['markers']:
+    for t0, t1, kind, what, fix, ids in voiceonly.critic_facts(timeline):       # EK-032
+        add(kind, t0, t1, what, fix, ids)
+    for mk in timeline['markers'] if not voiceonly.on(timeline) else []:
         if mk.get('by') == 'broll' and mk['color'] in ('purple', 'blue'):
             a = float(mk['at'])
             add('card_left', a, a + float(mk.get('dur') or 2.0),
@@ -580,7 +582,7 @@ def measure(pdir, timeline, tiles, quiet=False):
         mark = (lm.get(n) or (None,))[0]
         if b - a <= 0.2 or not mark:
             continue
-        if mark in ('punchline', 'sarcasm', 'sincere'):
+        if mark in ('punchline', 'sarcasm', 'sincere') and not voiceonly.on(timeline):
             c = cover(full, a, b)
             if c > COVER_SHARE * (b - a):
                 add('face_on_punchline', a, b, f'L{n} is a {mark} ({fmt_ts(a)}-{fmt_ts(b)}) and a full-screen clip '
@@ -888,6 +890,8 @@ def head_lines(pdir, timeline, tiles, rnd):
     else:
         out.append('OPENING: as recorded')
     out += gameviews.critic_lines(pdir, timeline) + twoviews.critic_lines(timeline)
+    if voiceonly.on(timeline):                          # EK-032: only his voice: no face to count
+        return out + [voiceonly.critic_line(timeline)]
     if gameviews.on(timeline):
         return out + rule_lines()
     out.append('HIS FACE ON SCREEN, EACH MINUTE (code' + ('' if share_rule() else '; a number, no rule: a long run of clips '
