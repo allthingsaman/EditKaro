@@ -288,7 +288,8 @@ def make_upload(pdir, export, info=None, quiet=False):
                 vargs = [*chips.asks('nvidia', 'upload'),
                          *rate, '-spatial-aq', '1', '-temporal-aq', '1', '-bf', '2', '-g', gop, '-profile:v', 'high']
             else:
-                vargs = [*(enc if name == 'libx264' else X264)[:4], '-crf', '18', *rate, '-g', gop, '-profile:v', 'high']
+                x264 = enc if name == 'libx264' else ['fast' if a == 'medium' and h > 1200 else a for a in X264]     # (4K: as render does)
+                vargs = [*x264[:4], '-crf', '18', *rate, '-g', gop, '-profile:v', 'high']
             vargs += ['-pix_fmt', 'yuv420p']
             if not quiet:
                 print(f"-> the picture: {info.get('width')}x{h} {fps:.3g} fps, {vcodec} -> H.264 ({name}, at most {cap:g} "
