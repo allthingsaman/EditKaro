@@ -102,6 +102,8 @@ class HisTries(unittest.TestCase):
         self.assertEqual(gv.attempts(self.X, {'X2': True}), [(20.0, 2), (50.0, 3), (90.0, 4)])
         self.assertEqual(gv.attempts(self.X, {'X2': 'new', 'X3': False}), [(20.0, 2)])
         self.assertEqual(gv.attempts(self.X, False), [])
+        gone = [{**x, 'next': None} if x['id'] == 'X2' else x for x in self.X]      # (the start of that try was cut out: it counts)
+        self.assertEqual(gv.attempts(gone, {'X2': True}), [(20.0, 2), (90.0, 4)])
 
     def test_the_same_task_before_and_after_a_fail(self):
         shows = [[t, {}, {'sub': ['Escape with Lakshman']}] for t in (2, 4, 6, 20, 22, 24)] + [[10, {}, {'fail': 'wasted'}]]

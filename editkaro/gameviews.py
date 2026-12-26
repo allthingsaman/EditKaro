@@ -382,9 +382,10 @@ def attempts(ts, said):
     out, n = [], 1
     for x in ts:
         v = said.get(x['id'], x['again'])
-        if v is True and x['next'] is not None:
+        if v is True:                                   # (a try whose start was cut out counts too: 2, then 4)
             n += 1
-            out.append((x['next'], n))
+            if x['next'] is not None:
+                out.append((x['next'], n))
         else:                                           # "new" or false: something else starts, the count too
             n = 1
     return out
