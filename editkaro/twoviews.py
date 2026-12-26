@@ -536,12 +536,13 @@ def lay(pdir, project, timeline, quiet=True):
     if not base or not total or not timeline['tracks']['V1']:
         return timeline
     said, tutorial = answers(pdir), tog['kind'] == 'tutorial'
-    from .rulefacts import view_rules
-    follow = view_rules(pdir)                           # EK-035: his own rules about who is seen
     m1 = timeline['media'][timeline['tracks']['V1'][0]['media']]
     m2 = timeline['media'][alongside.OTHER]
     here = Path(m2['path']).is_file() and Path(m1['path']).is_file()
     auto = settings().get('auto_views', True) is not False
+    from .rulefacts import view_rules
+    follow = view_rules(pdir)                           # EK-035: his own rules about who is seen; what he said for this video is stronger
+    said = {'size': viewrules.number(follow, 'corner_size', None), **said}
     rows = [{'f0': 0, 'f1': total, 'view': 'first', 'why': 'you choose the views yourself ("auto_views": false)' if not auto else ''}]
     scr = (screenlook.run(pdir, tog['second'], quiet) if here else screenlook.load(pdir)) if tutorial else None
     if scr:                                             # a message that pops up is not what you do there
@@ -564,7 +565,7 @@ def lay(pdir, project, timeline, quiet=True):
         rows = settle(overlaid(rows, timeline, said), int(round(LEAST_S * fps)))
         rows = there_only(rows, base, total, fps, int(round(LEAST_S * fps)),
                           'the screen was not recorded here' if tutorial else f"{note['names'][1]}'s camera was not running here")
-    size = min(0.6, max(0.12, float(said.get('size') or viewrules.number(follow, 'corner_size', sidebyside.CORNER_H))))
+    size = min(0.6, max(0.12, float(said.get('size') or sidebyside.CORNER_H)))
     if tutorial:
         boxes = {n: sidebyside.corner_box(face1, m1, W, H, n, size) for n in sidebyside.CORNERS}
         if scr:

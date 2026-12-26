@@ -546,7 +546,7 @@ def _laughs(pdir):
 def views(rows, laughs, at_once, faces, timeline, names, fps, base, follow=None):
     """The views from the turns [(from, to, 1 | 2)] (seconds of the first recording), the laughs, both at once and the looks. follow: his
     own rules (EK-035, viewrules.together): no side by side for one of its reasons, the listener less or more often."""
-    follow = follow or {}
+    follow, ruled = follow or {}, []                    # (ruled: the frames where both would be there without a rule of his)
     alone = {{'quick': 5, 'at_once': 4, 'laugh': 3, 'start': 6, 'end': 7}[k]: r for k, r in (follow.get('both_off') or {}).items()}
     total = int(timeline['frames'])
     what = np.zeros(total, int)                         # 1, 2: who talks; 3 ...: both, and why
@@ -559,7 +559,6 @@ def views(rows, laughs, at_once, faces, timeline, names, fps, base, follow=None)
     raw = np.zeros(total)
     for it in timeline['tracks']['V1']:
         raw[it['rec_f']:it['rec_f'] + it['len_f']] = float(it['src_in']) + np.arange(it['len_f']) / fps
-    ruled = []                                          # (the frames, the rule) where both would be there without a rule of his
     starts = np.array([r[0] for r in rows] or [0.0])
     k = np.clip(np.searchsorted(starts, raw - AFTER_S, 'right') - 1, 0, None)
     what[:] = np.array([r[2] for r in rows] or [1])[k]
