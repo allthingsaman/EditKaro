@@ -1120,8 +1120,11 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
     if not quiet:
         print(text)
         print(f'\n   (all of it: {out / "changes.json"})')
-    findings.collect_safe(pdir)                          # 2.1.0: what he changed is kept as findings (the test video's
+    kept = findings.collect_safe(pdir)                   # 2.1.0: what he changed is kept as findings (the test video's
                                                          # too, marked: its changes.json is in the learn-parked folder)
+    if kept and kept[0] and views and not quiet:
+        offer = rulefacts.view_offers_line()             # EK-035
+        print(f'   {offer}' if offer else "   (who is on screen: a rule is offered at the third place or in the second video, never from one change)")
     from . import queries
     queries.mark_final_safe(pdir)                        # 011 phase 5: the searches whose clip is still in his edit
     return doc
@@ -1355,7 +1358,8 @@ def main():
         try:
             if a.yes:
                 n = rulefacts.accept(a.yes, a.words, a.section)
-                print(f'-> R{n} added to rules.md (and its record kept)')
+                print(f'-> R{n} added to rules.md (and its record kept)' + ('. The next video it speaks for follows it by itself; the '
+                      f'storyboard says "(your rule R{n})"' if rulefacts.followed(n) else ''))
             elif a.no:
                 rulefacts.decline(a.no)
                 print('-> left out; it will not be offered again')
@@ -1365,8 +1369,10 @@ def main():
             elif a.change:
                 if not a.words:
                     die('--change R needs the better rule: --as "..."')
+                had = rulefacts.followed(a.change)
                 n = rulefacts.change(a.change, a.words, a.reach, a.why or 'changed')
-                print(f'-> R{n} written; R{a.change} retired (changed to R{n})')
+                print(f'-> R{n} written; R{a.change} retired (changed to R{n})' + ('. Code had followed the old one by itself; the new words '
+                      'only Claude can read, so Claude will watch for it' if had and not rulefacts.followed(n) else ''))
             elif a.retire:
                 rulefacts.retire(a.retire, a.why or 'you changed your mind')
                 print(f'-> R{a.retire} retired (kept in rules.md, listed with why)')

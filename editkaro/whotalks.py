@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import viewrules
 from .common import ROOT, fmt_ts, load_json, save_json
 
 TALK_V = 3
@@ -480,6 +481,7 @@ def listens_only(table):
 def cells(pdir, timeline, tog, base, fps):
     """The views of a podcast for `twoviews.lay`: [{'f0', 'f1', 'view', 'why', 'fixed'}] over the whole timeline."""
     from .arrange import order_words
+    from .rulefacts import view_rules
     total, names = int(timeline['frames']), timeline['together']['names']
     side = [{'f0': 0, 'f1': total, 'view': 'both', 'why': 'who talks could not be told: both, all the way'}]
     pj = load_json(Path(pdir) / 'project.json', {}) or {}
@@ -507,7 +509,7 @@ def cells(pdir, timeline, tog, base, fps):
     rows = turns(who, talk, words, listens_only(order_words(ROOT / 'data' / 'look_words.txt')))
     laughs = [(a, b) for a, b in _laughs(pdir) if b - a >= LAUGH_S]
     return views(rows, laughs, [(a / FPS, b / FPS) for a, b in runs(both) if b - a >= BOTH_S * FPS], (looks(got['l1']), looks(got['l2'])),
-                 timeline, names, fps, base)
+                 timeline, names, fps, base, view_rules(pdir))
 
 
 def faces_sheet(pdir, pj, moments, names):
@@ -541,8 +543,11 @@ def _laughs(pdir):
             for x in (load_json(Path(pdir) / 'sounds.json', {}) or {}).get('laughter') or []]
 
 
-def views(rows, laughs, at_once, faces, timeline, names, fps, base):
-    """The views from the turns [(from, to, 1 | 2)] (seconds of the first recording), the laughs, both at once and the looks."""
+def views(rows, laughs, at_once, faces, timeline, names, fps, base, follow=None):
+    """The views from the turns [(from, to, 1 | 2)] (seconds of the first recording), the laughs, both at once and the looks. follow: his
+    own rules (EK-035, viewrules.together): no side by side for one of its reasons, the listener less or more often."""
+    follow = follow or {}
+    alone = {{'quick': 5, 'at_once': 4, 'laugh': 3, 'start': 6, 'end': 7}[k]: r for k, r in (follow.get('both_off') or {}).items()}
     total = int(timeline['frames'])
     what = np.zeros(total, int)                         # 1, 2: who talks; 3 ...: both, and why
     why = {1: f'{names[0]} talks', 2: f'{names[1]} talks', 3: 'both laugh', 4: 'both talk at once', 5: 'they answer each other quickly',
@@ -554,32 +559,47 @@ def views(rows, laughs, at_once, faces, timeline, names, fps, base):
     raw = np.zeros(total)
     for it in timeline['tracks']['V1']:
         raw[it['rec_f']:it['rec_f'] + it['len_f']] = float(it['src_in']) + np.arange(it['len_f']) / fps
+    ruled = []                                          # (the frames, the rule) where both would be there without a rule of his
     starts = np.array([r[0] for r in rows] or [0.0])
     k = np.clip(np.searchsorted(starts, raw - AFTER_S, 'right') - 1, 0, None)
     what[:] = np.array([r[2] for r in rows] or [1])[k]
     for n, spans in ((5, quick), (4, at_once), (3, laughs)):
         for a, b in spans:
-            what[(raw >= a - (0.3 if n == 3 else 0)) & (raw <= b + (0.7 if n == 3 else 0.3))] = n
+            here = (raw >= a - (0.3 if n == 3 else 0)) & (raw <= b + (0.7 if n == 3 else 0.3))
+            if n in alone:
+                ruled.append((here, alone[n]))
+            else:
+                what[here] = n
     from .twoviews import HOLD_S, frames_of, settle, spans as there
     open_f = int(OPEN_S * fps)
     for a, b, n in ((0, open_f, 6), (total - open_f, total, 7)) if total > 5 * open_f else ():
         if sum(y - x for x, y, _ in there(base, a, b, fps)) > (b - a - 0.5) / fps:      # (both cameras were running all that time)
-            what[a:b] = n
+            if n in alone:
+                ruled.append(((np.arange(total) >= a) & (np.arange(total) < b), alone[n]))
+            else:
+                what[a:b] = n
     edges = [0, *(np.flatnonzero(np.diff(what)) + 1).tolist(), total]
     out = [{'f0': a, 'f1': b, 'view': {1: 'first', 2: 'second'}.get(int(what[a]), 'both'), 'why': why[int(what[a])], 'strong': int(what[a]) in (3, 6, 7)}
            for a, b in zip(edges, edges[1:])]
-    out = settle(out, int(round(HOLD_S * fps)))
+    for c in out:
+        got = next((r for here, r in ruled if here[c['f0']:c['f1']].any()), None) if c['view'] != 'both' else None
+        c.update({'rule': got} if got else {})
+    out = viewrules.held(out, settle, HOLD_S, follow, fps)
+    apart, often = follow.get('listener') or (None, None)
+    apart_s = viewrules.LISTENER_APART_S.get(apart, LOOK_APART_S)
     seen = sorted([(t, s, w, 1) for t, s, w in faces[0]] + [(t, s, w, 2) for t, s, w in faces[1]], key=lambda r: -r[1])
-    used = []
+    used, usual = [], []                                # (usual: the ones that would be there without a rule of his)
     for t, _, word, p in seen:                          # the listener, for a moment, when their face says a lot
         at = frames_of(timeline, t - LOOK_S[0], t + LOOK_S[1])
-        if len(at) != 1 or at[0][1] - at[0][0] < (sum(LOOK_S) - 0.2) * fps or any(abs(at[0][0] - u) < LOOK_APART_S * fps for u in used):
+        if len(at) != 1 or at[0][1] - at[0][0] < (sum(LOOK_S) - 0.2) * fps or any(abs(at[0][0] - u) < apart_s * fps for u in used):
             continue
         a, b = at[0]
         c = next((c for c in out if c['f0'] + LOOK_EDGE_S * fps <= a and b + LOOK_EDGE_S * fps <= c['f1']), None)
         if not c or c.get('fixed') or c['view'] != ('second' if p == 1 else 'first') or p == 2 and not there(base, a, b, fps):
             continue
+        more = {'rule': often} if any(abs(a - u) < LOOK_APART_S * fps for u in usual) else {}
         used.append(a)
+        usual += [] if more else [a]
         out[out.index(c):out.index(c) + 1] = [{**c, 'f1': a}, {'f0': a, 'f1': b, 'view': 'first' if p == 1 else 'second',
-                                                               'why': f'{names[p - 1]} {word} while {names[2 - p]} talks', 'fixed': True}, {**c, 'f0': b}]
+                                                               'why': f'{names[p - 1]} {word} while {names[2 - p]} talks', 'fixed': True, **more}, {**c, 'f0': b}]
     return out

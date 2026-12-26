@@ -60,7 +60,7 @@ def about(kind, detail, value=None):
     if kind == 'missed_reaction':
         if d == 'nothing':
             return rule('Make my face large more often, also where EditKaro noticed nothing')
-        return rule(f'Make my face large for {FOR[d]}', faces_more=[d]) if d in FOR else None
+        return rule(f'Make my face large for {FOR[d]}', **({} if d in ('dry', 'own') else {'faces_more': [d]})) if d in FOR else None
     if kind == 'reaction_length' and d in ('longer', 'shorter') and value:
         v = limited('stay_s', value)
         return rule(f'Let my large face stay about {_s(v)} seconds', stay_s=v)
@@ -113,7 +113,11 @@ def family(kind, detail):
         return f'move {d}', rest
     if kind == 'covers_work':
         return ('corner size' if rest in ('bigger', 'smaller') else 'corner'), rest
-    if kind == 'wrong_view':
+    if kind == 'wrong_view':                            # ("back:opening": his face again where a rule had shown the screen)
+        if d in ('face', 'back'):
+            return f'face in {rest}', d
+        if d == 'both':
+            return 'view both', 'more' if rest == 'more' else 'less'
         return f'view {d}', rest if d == 'listener' else ''
     return None
 
@@ -178,6 +182,19 @@ def no_face(units, rules):
     return units
 
 
+def held(rows, settle, default, follow, fps):
+    """twoviews.settle with a rule's own shortest view: the views it changed say so."""
+    s, rule = follow.get('hold_s') or (default, None)
+    out = settle(rows, int(round(s * fps)))
+    if rule and s != default:
+        plain = {(c['f0'], c['f1'], c['view']) for c in settle(rows, int(round(default * fps)))}
+        for c in out:
+            if (c['f0'], c['f1'], c['view']) not in plain:
+                c.setdefault('rule', rule)
+    return out
+
+
 def ends(rule):
-    """The end of a storyboard line about something a rule decided."""
-    return f' (your rule {rule})' if rule else ''
+    """The end of a storyboard line about something a rule decided: one ('R12') or several of them."""
+    rules = [rule] if isinstance(rule, str) else sorted(set(rule or ()), key=lambda r: int(r[1:]))
+    return f" (your rule{'s' if len(rules) > 1 else ''} {' and '.join(rules)})" if rules else ''

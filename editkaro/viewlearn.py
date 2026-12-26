@@ -363,9 +363,10 @@ class Views:
         """The changes of his large face: one for each moment."""
         if not self.cam or not self.s0 or not self.s1:
             return []
-        from .gameviews import KIND_WORDS
+        from .gameviews import KIND_WORDS, answers
         code = {v: k for k, v in KIND_WORDS.items()}
         why = {it['view']: code.get(it.get('why'), 'own') for tr in ('V2', 'V5') for it in self.tl['tracks'].get(tr) or [] if it.get('view') and it.get('why')}
+        why.update({k: 'asked' for k, v in answers(load_json(self.pdir / 'polish.json', {})).items() if v == 'asked'})
         was, now = self.clips_of(self.v0), self.clips_of([it for it in self.v1 if opaque(it)])
         old = self.by_hand(self.v0, self.s0, self.fps0)
         hand = [h for h in self.by_hand(self.v1, self.s1, self.fps1) if not any(min(h[3], o[3]) - max(h[2], o[2]) > 0.5 * (h[3] - h[2]) for o in old)]
@@ -538,7 +539,7 @@ class Views:
             if was == 'first' and now in ('corner', 'second') and code in viewrules.FACE:
                 return 'wrong_view', f'face:{code}'
             if was in ('corner', 'second') and now == 'first':
-                return 'wrong_view', f'screen:{code or "works"}'
+                return 'wrong_view', f'back:{code}' if code in viewrules.FACE else f'screen:{code or "works"}'
             return None
         if was == 'both' and now in ('first', 'second') and code in viewrules.BOTH:
             return 'wrong_view', f'both:{code}'

@@ -28,9 +28,10 @@ import hashlib
 import json
 import re
 import sqlite3
+import statistics
 from pathlib import Path
 
-from . import findings, library
+from . import findings, library, viewrules
 from .common import genre_of, load_json
 
 EVERY = 'every video'
@@ -62,7 +63,7 @@ for _step, _kinds in (
         ('polish', 'random_zoom zoom_removed zoom_changed sound_changed sound_too_much too_many_sounds music_too_loud '
                    'text_changed text_over_face text_cut_off title_without_clip effect_idea nothing_new pacing_slow '
                    'opening_changed caption_wrong slow_start hook_spoils made_up_reaction missed_reaction '
-                   'private_seen wrong_view covers_work')):
+                   'private_seen wrong_view covers_work reaction_length reaction_move')):
     for _k in _kinds.split():
         KIND_STEP[_k] = _step
 SECTION_OF = {'cut': 'Clean cut', 'polish': 'Polish'}          # the others go under 'B-roll and GIFs'
@@ -208,11 +209,11 @@ def _evidence(fs, n=3):
 
 def _reach_for(fs):
     vids = {f['project'] for f in fs}
+    genres = {f['genre'] for f in fs}
+    if len(genres) == 1 and None not in genres and (len(vids) > 1 or fs[0].get('detail')):
+        return f'kind:{next(iter(genres))}'                  # (EK-035: who is on screen, also from one video: it is for the next one)
     if len(vids) == 1:
         return f'project:{next(iter(vids))}'
-    genres = {f['genre'] for f in fs}
-    if len(genres) == 1 and None not in genres:
-        return f'kind:{next(iter(genres))}'
     return EVERY
 
 
@@ -224,11 +225,22 @@ def _words(kind, reach):
     return f'Watch for: {what}{where}.'
 
 
-def _offer(kind, reach, fs, type_, subject=None, said=None):
+def _view_offer(o, fs):
+    """EK-035: an offer about who is on screen: the rule in plain words, and what code does by itself after a yes (viewrules.about)."""
+    values = [f['value'] for f in fs if f.get('value') is not None]
+    got = viewrules.about(o['kind'], o['detail'], statistics.median(values) if values else None)
+    if not got:
+        return None
+    where = '' if o['reach'] == EVERY else f", in {reach_words(o['reach'])}"
+    follow = f"the next {o['reach'][5:] + ' ' if reach_type(o['reach']) == 'kind' else ''}video follows it by itself, and the storyboard says so"
+    return {**o, 'text': got['text'] + where, 'follows': got['set'], 'would_change': follow if got['set'] else 'Claude will watch for it'}
+
+
+def _offer(kind, reach, fs, type_, subject=None, said=None, detail=None):
     vids = sorted({f['project'] for f in fs})
     step = KIND_STEP.get(kind, 'plan')
     where = reach_words(reach)
-    return {'key': _k(type_, kind, reach), 'type': type_, 'kind': kind, 'reach': reach, 'subject': subject,
+    return {'key': _k(type_, f'{kind}:{detail}' if detail else kind, reach), 'detail': detail, 'type': type_, 'kind': kind, 'reach': reach, 'subject': subject,
             'videos': vids, 'count': len({_place(f) for f in fs}), 'evidence': _evidence(fs),
             'ids': [f['id'] for f in fs], 'said': said, 'stage': step,
             'text': _words(kind, reach),
@@ -242,9 +254,10 @@ def patterns(rows):
     rows = [f for f in rows if f['kind'] not in SKIP_KINDS and f['status'] in COUNTED]      # not fixed, not on purpose
     out, general = [], set()
     by_kind = {}
-    for f in rows:
-        by_kind.setdefault(f['kind'], []).append(f)
-    for kind, fs in sorted(by_kind.items()):
+    for f in rows:                                           # (EK-035: a face too much for a smile is another wish than one for a laugh)
+        by_kind.setdefault((f['kind'], f.get('detail') or ''), []).append(f)
+    counts = {k: len({_place(f) for f in fs}) for k, fs in by_kind.items() if k[1]}
+    for (kind, detail), fs in sorted(by_kind.items()):
         places = {}
         for f in fs:
             places.setdefault(_place(f), f)
@@ -255,6 +268,11 @@ def patterns(rows):
         if len(videos) >= MIN_VIDEOS or max(len(v) for v in videos.values()) >= MIN_IN_ONE:
             if len(videos) == 1:
                 fs1 = next(iter(videos.values()))
+            if detail:
+                o = None if viewrules.outvoted(kind, detail, len(fs1), counts) else \
+                    _view_offer(_offer(kind, _reach_for(fs1), fs1, 'pattern', detail=detail), fs1)
+                out += [o] if o else []
+                continue
             out.append(_offer(kind, _reach_for(fs1), fs1, 'pattern'))
             if not out[-1]['reach'].startswith('project:'):
                 general.add(kind)                            # (a pattern of one video only can make way for a person's)
@@ -297,6 +315,13 @@ def _covered(offer, rules):
     for r in rules:
         if r.get('key') and r['key'] == offer['key']:
             return True
+        if r.get('detail') or offer.get('detail'):           # EK-035: the same wish, or one that a rule of yours already settles the other
+            mine, his = (viewrules.family(x['kind'], x.get('detail')) for x in (offer, r))       # way (then votes speak: review_offers)
+            if not mine or not his or mine[0] != his[0] or mine[1] != his[1] and r['status'] != 'active':
+                continue
+            if r['reach'] in (offer['reach'], EVERY):
+                return True
+            continue
         if r['kind'] == offer['kind'] and (r['reach'] == offer['reach'] or (r['reach'] == EVERY and r['status'] == 'active')):
             return True
     return False
@@ -350,12 +375,23 @@ def _stage_section(kind):
     return SECTION_OF.get(KIND_STEP.get(kind, 'plan'), 'B-roll and GIFs')
 
 
-def _upsert(con, num, kind, reach, stage, evidence, said=None, key=None):
-    con.execute('INSERT INTO rules (num, key, kind, reach, stage, made, said, evidence, status, updated) '
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?) ON CONFLICT(num) DO UPDATE SET kind = excluded.kind, "
+def _upsert(con, num, kind, reach, stage, evidence, said=None, key=None, detail=None, follows=None):
+    con.execute('INSERT INTO rules (num, key, kind, reach, stage, made, said, evidence, status, updated, detail, follows) '
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?) ON CONFLICT(num) DO UPDATE SET kind = excluded.kind, "
                 "reach = excluded.reach, stage = excluded.stage, key = COALESCE(excluded.key, rules.key), "
-                "status = 'active', updated = excluded.updated",
-                (num, key, kind, reach, stage, _now(), said, json.dumps(evidence, ensure_ascii=False), _now()))
+                "status = 'active', updated = excluded.updated, detail = excluded.detail, follows = excluded.follows",
+                (num, key, kind, reach, stage, _now(), said, json.dumps(evidence, ensure_ascii=False), _now(), detail, _set(follows)))
+
+
+def _set(follows):
+    return json.dumps(follows, ensure_ascii=False) if follows else None
+
+
+def in_his_words(o, words):
+    """What code follows of an offer he worded himself: a number he says ("let it stay 2 seconds") wins over the one counted."""
+    v = viewrules.said_value(words, o['kind'], o.get('detail')) if o.get('detail') else None
+    got = viewrules.about(o['kind'], o['detail'], v) if v else None
+    return got['set'] if got else o.get('follows')
 
 
 def note_new(num, reach=EVERY, kind=None, evidence=''):
@@ -381,7 +417,8 @@ def accept(ref, words=None, section=None, path=None):
     num = studio.add_rule(text, section or _stage_section(o['kind']), f'from patterns: {origin}',
                           path=path or studio.RULES)
     with library.connect(write=True) as con:
-        _upsert(con, num, o['kind'], o['reach'], o['stage'], o['evidence'], said=o['said'], key=o['key'])
+        _upsert(con, num, o['kind'], o['reach'], o['stage'], o['evidence'], said=o['said'], key=o['key'], detail=o.get('detail'),
+                follows=in_his_words(o, words))
         for fid in o['ids']:
             con.execute('UPDATE findings SET rule = ? WHERE id = ? AND rule IS NULL', (f'R{num}', fid))
     return num
@@ -398,9 +435,9 @@ def decline(ref, path=None):
         keep(o['rule'])
         return o
     with library.connect(write=True) as con:
-        con.execute("INSERT INTO rules (num, key, kind, reach, stage, made, status, why, updated) "
-                    "VALUES (NULL, ?, ?, ?, ?, ?, 'declined', 'you said no', ?)",
-                    (o['key'], o['kind'], o['reach'], o['stage'], _now(), _now()))
+        con.execute("INSERT INTO rules (num, key, kind, reach, stage, made, status, why, updated, detail) "
+                    "VALUES (NULL, ?, ?, ?, ?, ?, 'declined', 'you said no', ?, ?)",
+                    (o['key'], o['kind'], o['reach'], o['stage'], _now(), _now(), o.get('detail')))
     return o
 
 
@@ -441,22 +478,63 @@ def change(num, words, reach=None, why='changed', path=None):
     with library.connect(write=True) as con:
         old = _fact(con, num)
         new_reach = norm_reach(reach) if reach else old['reach']
+        follows = _still(old, words, md[num]['text'])
         n = studio.add_rule(words, md[num]['section'] if md[num]['section'] in studio.RULE_SECTIONS else 'B-roll and GIFs',
                             f'replaces R{num}: {why}', path=path or studio.RULES)
         studio.retire_rule(num, f'changed to R{n}', path=path or studio.RULES)
-        con.execute("INSERT INTO rules (num, key, kind, reach, stage, made, said, evidence, status, updated) "
-                    "VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 'active', ?)",
-                    (n, old['kind'], new_reach, old['stage'], _now(), old['said'], old['evidence'], _now()))
-        con.execute("UPDATE rules SET status = 'changed', replaced_by = ?, why = ?, updated = ? WHERE num = ?",
+        con.execute("INSERT INTO rules (num, key, kind, reach, stage, made, said, evidence, status, updated, detail, follows) "
+                    "VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+                    (n, old['kind'], new_reach, old['stage'], _now(), old['said'], old['evidence'], _now(), old['detail'], _set(follows)))
+        con.execute("UPDATE rules SET status = 'changed', replaced_by = ?, why = ?, updated = ?, follows = NULL WHERE num = ?",
                     (n, why, _now(), num))
     return n
+
+
+def _still(old, words, before):
+    """What code follows of a rule about who is on screen after he changed its words: all of it when only its reach changed, a new number
+    when he names one; other words may mean anything, so then nobody but Claude reads them."""
+    if not old['follows']:
+        return None
+    if str(words).strip() == str(before).strip():
+        return json.loads(old['follows'])
+    v = viewrules.said_value(words, old['kind'], old['detail'])
+    got = viewrules.about(old['kind'], old['detail'], v) if v else None
+    return got['set'] if got else None
+
+
+def followed(num):
+    """Does code follow rule R<num> by itself (EK-035)? None: it has no such part, Claude watches for it."""
+    with library.connect() as con:
+        r = _rows(con, "SELECT follows FROM rules WHERE num = ? AND status = 'active'", (num,))
+    return json.loads(r[0]['follows']) if r and r[0]['follows'] else None
+
+
+def view_rules(pdir):
+    """EK-035: what the rules about who is on screen say for this video, as code follows it: {'faces_off': {'smile': 'R12'}, 'stay_s':
+    (2.5, 'R13') ...} (viewrules.together). Only rules made before this video began: a yes changes the next one, never this one.
+    {} without one, with "learn_views" off, or without a library. Never fails."""
+    from .common import settings
+    try:
+        if settings().get('learn_views', True) is False or findings.made_up(pdir) and library.is_main():
+            return {}
+        began = str((load_json(Path(pdir) / 'project.json', {}) or {}).get('created') or '')
+        return viewrules.together([(r['num'], json.loads(r['follows'])) for r in active_rules(pdir)
+                                   if r.get('follows') and not (began and r['made'] >= began)])
+    except Exception:                                        # noqa: BLE001 (a video is made without its rules rather than not at all)
+        return {}
+
+
+def view_offers_line():
+    """One line under `learn`'s report when a rule about who is on screen can be offered now, '' when not."""
+    n = sum(1 for o in offers(limit=99)[0] if o.get('detail'))
+    return f"{n} rule{'s' if n != 1 else ''} to offer about who is on screen: python run.py learn --rules" if n else ''
 
 
 def retire(num, why, path=None):
     from . import studio
     studio.retire_rule(num, why, path=path or studio.RULES)
     with library.connect(write=True) as con:
-        con.execute("UPDATE rules SET status = 'retired', why = ?, updated = ? WHERE num = ?", (why, _now(), num))
+        con.execute("UPDATE rules SET status = 'retired', why = ?, updated = ?, follows = NULL WHERE num = ?", (why, _now(), num))
 
 
 def vote(project, num, why='', key=None):
@@ -481,7 +559,7 @@ def settle(con, pdir):
     if not rules:
         return 0
     created = str((load_json(pdir / 'project.json', {}) or {}).get('created') or '')
-    fs = _rows(con, "SELECT id, key, kind, found_by, subjects, what, fix, status FROM findings WHERE project = ? "
+    fs = _rows(con, "SELECT id, key, kind, detail, found_by, subjects, what, fix, status FROM findings WHERE project = ? "
                     "AND status != 'on purpose'", (project,))
     text = None
     given = held = broke = repeated = 0
@@ -493,7 +571,8 @@ def settle(con, pdir):
         if not applies(r['reach'], pdir, text):
             continue
         who = r['reach'][8:] if r['reach'].startswith('subject:') else None
-        hits = [f for f in fs if f['kind'] == r['kind']
+        side = viewrules.family(r['kind'], r['detail'])      # EK-035: only the same wish, not the kind alone
+        hits = [f for f in fs if f['kind'] == r['kind'] and (not r['detail'] or f['detail'] == r['detail'] and f['status'] != 'fixed')
                 and (not who or who in _people(f['subjects']) or who in str(f['what']).lower())]
         result = 'broke' if hits else 'held'
         con.execute('INSERT OR REPLACE INTO rule_uses (rule, project, helper, result, made) VALUES (?, ?, ?, ?, ?)',
@@ -504,7 +583,9 @@ def settle(con, pdir):
         repeated += len(hits)
         opp = OPPOSITE.get(r['kind'])
         for f in fs:
-            if opp and f['kind'] == opp and f['found_by'] in ('you', 'final edit'):
+            that = viewrules.family(f['kind'], f['detail']) if side and f['status'] != 'fixed' else None
+            against = that and that[0] == side[0] and that[1] != side[1] if side else opp and f['kind'] == opp
+            if against and f['found_by'] in ('you', 'final edit'):
                 cur = con.execute('INSERT OR IGNORE INTO rule_votes (rule, key, project, why, made) VALUES (?, ?, ?, ?, ?)',
                                   (r['num'], f['key'], project, findings._clip(f['fix'] or f['what'], 120), _now()))
                 if cur.rowcount:
@@ -542,7 +623,8 @@ def active_rules(pdir, path=None):
             text = _video_text(pdir)
         if applies(reach, pdir, text):
             out.append({'num': r['num'], 'text': r['text'], 'section': r['section'], 'reach': reach,
-                        'kind': f.get('kind'), 'stage': f.get('stage'), 'made': f.get('made') or ''})
+                        'kind': f.get('kind'), 'stage': f.get('stage'), 'made': f.get('made') or '',
+                        'detail': f.get('detail'), 'follows': f.get('follows')})
     out.sort(key=lambda r: (RANK[reach_type(r['reach'])], [-ord(c) for c in r['made']] or [0], -r['num']))
     return out
 
@@ -557,7 +639,10 @@ def _offer_lines(got, waiting):
     for n, o in enumerate(got, 1):
         head = {'always': 'you said "always"', 'pattern': 'a pattern', 'person': 'for a person or film',
                 'review': 'a rule to look at again'}[o['type']]
-        out.append(f"   {n}. [{reach_words(o['reach'])}] {findings.KINDS.get(o['kind'], o['kind'])}  ({head})")
+        if o.get('detail'):
+            out.append(f"   {n}. {o['text']}. Yes or no?  ({head})")
+        else:
+            out.append(f"   {n}. [{reach_words(o['reach'])}] {findings.KINDS.get(o['kind'], o['kind'])}  ({head})")
         if o['type'] == 'review':
             out.append(f"      R{o['rule']}: {o['text']}")
         out.append(f"      seen {o['count']} time(s) in {len(o['videos'])} video(s): " + '; '.join(o['evidence']))
@@ -616,6 +701,7 @@ def report(path=None):
             rec = f'given to {held + broke} video(s): held {held}, broke {broke}' if held + broke \
                 else 'not given to a finished video yet'
             kind = f"about {f['kind']}" if f['kind'] else 'no kind of mistake, so held and broke are not counted'
+            kind += ', followed by itself' if f['follows'] else ''
             if in_use(r):
                 out.append(f"{line}\n        [{reach_words(f['reach'])}] {kind}; {rec}; votes against: {vote_n.get(r['num'], 0)}")
             else:

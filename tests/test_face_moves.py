@@ -139,6 +139,82 @@ class WhichOne(unittest.TestCase):
         self.assertEqual((yes['id'], yes['move']), ('M02', 'glide'))
 
 
+class HisRules(unittest.TestCase):
+    """EK-035: what his own rules say about his large face, inside the limits; his click on one place is stronger."""
+    SMILES = [look(50.0 + k / 8, happy=0.85) for k in range(8)] + [look(53.0 + k / 8, happy=0.9) for k in range(8)] + [look(80.0 + k / 8, happy=0.9) for k in range(8)]
+
+    def told(self, *args, rules=None, **kw):
+        with mock.patch('editkaro.rulefacts.view_rules', return_value=rules or {}):
+            return moments(*args, **kw)
+
+    def test_no_large_face_for_a_smile(self):
+        got = self.told([react(10.0, 11.0)], samples=self.SMILES, rules={'faces_off': {'smile': 'R12'}})
+        self.assertEqual([m['id'] for m in got], ['F01', 'M01', 'M02', 'M03'])
+        self.assertEqual({m['why'] for m in got[1:]}, {'you want it so (your rule R12)'})
+        self.assertEqual(gv.chosen(Path('.'), timeline(), {'faces': {'F01': 'no', 'M01': 'glide'}}, got), [])      # not from Claude either
+        yes, = gv.chosen(Path('.'), timeline(), {'faces': {'F01': 'no', 'M01': 'asked'}}, got)
+        self.assertEqual((yes['id'], yes['move'], gv.by_rule(yes)), ('M01', 'glide', {}))                         # (he clicked it there)
+        self.assertIn('M01 maybe', ' '.join(gv.move_lines(got)))
+        self.assertIn('no: he wants no large face for a smile (his rule R12)', ' '.join(gv.move_lines(got)))
+        with mock.patch.object(gv, 'moments', lambda *_: got), mock.patch.object(gv.gaming, 'happened', lambda *_: {'fails': []}):
+            row = next(e for e in gv.events(Path('.'), timeline()) if 'M01' in e[1])
+        self.assertEqual(row[1:], ('You smile (M01): your face stays small (your rule R12)', ['M01']))              # and no button
+
+    def test_no_large_face_for_a_laugh(self):
+        a, b = self.told([react(10.0, 11.0), react(30.0, 31.0, 'shock')], rules={'faces_off': {'laugh': 'R12'}})
+        self.assertEqual((a['why'], b['why']), ('you want it so (your rule R12)', ''))
+        with mock.patch.object(gv, 'moments', lambda *_: [a, b]), mock.patch.object(gv.gaming, 'happened', lambda *_: {'fails': []}):
+            row = next(e for e in gv.events(Path('.'), timeline()) if 'F01' in e[1])
+            self.assertEqual(row[1], 'You laugh (F01): your face stays small, you want it so (your rule R12)')
+            with mock.patch.object(gv, 'zoom_lines', lambda *_: []), mock.patch.object(gv, 'tries', lambda *_: []):
+                self.assertIn('F01: not large there', ' '.join(gv.check(Path('.'), timeline(), {'faces': {'F01': 'jump', 'F02': 'no'}})[0]))
+                self.assertEqual(gv.check(Path('.'), timeline(), {'faces': {'F02': 'no'}})[0], [])                 # nothing to answer
+
+    def test_smiles_large_and_never_more_than_three_a_minute(self):
+        rs = [react(t, t + 0.6) for t in (5.0, 12.0)]
+        smiles = [look(t + k / 8, happy=0.9) for t in (20.0, 24.0, 32.0, 44.0, 90.0) for k in range(8)]
+        plain = self.told(rs, samples=smiles)
+        self.assertTrue(all(m.get('maybe') for m in plain if m['id'].startswith('M')))
+        got = self.told(rs, samples=smiles, rules={'faces_more': {'smile': 'R12'}})
+        self.assertFalse(any(m.get('maybe') for m in got))
+        large = [m for m in got if not m['why']]
+        self.assertEqual(sum(1 for m in large if m['id'].startswith('M')), 2)       # one more in the first minute, the one at 90 s
+        for m in large:
+            self.assertLessEqual(sum(1 for x in large if m['t'] <= x['t'] < m['t'] + 60), fm.PER_MIN)
+            self.assertTrue(all(x is m or abs(x['t'] - m['t']) >= fm.APART_S for x in large))
+        self.assertIn('he wants his face large for a small smile', ' '.join(gv.move_lines(got)))
+
+    def test_how_long_it_stays(self):
+        plain, = self.told([react(10.0, 11.0)])
+        for s in (1.0, 2.5, 4.0):
+            m, = self.told([react(10.0, 11.0)], rules={'stay_s': (s, 'R13')})
+            self.assertAlmostEqual(m['b'] - m['a'], s, delta=0.02)
+            self.assertTrue(m['a'] <= m['t'] <= m['b'])
+        self.assertNotAlmostEqual(plain['b'] - plain['a'], 2.5, delta=0.2)
+        yes, = gv.chosen(Path('.'), timeline(), {'faces': {'F01': 'glide'}}, [m])
+        self.assertEqual(gv.by_rule(yes), {'rule': ['R13']})
+        near, = self.told([react(10.0, 11.0)], shut=[(11.6, 20.0, 'story')], rules={'stay_s': (4.0, 'R13')})
+        self.assertLessEqual(near['b'], 11.61)                                      # never over what the game says
+
+    def test_how_it_gets_there(self):
+        rules = {'move': {'laugh': ('jump', 'R14'), 'shock': ('creep', 'R15')}}
+        a, b, c = self.told([react(10.0, 11.0), react(30.0, 31.0, 'shock'), react(50.0, 51.0, 'fail')], rules=rules)
+        self.assertEqual((a['offer'], a['move_rule'], c.get('move_rule')), ('jump', 'R14', None))
+        self.assertEqual(b['offer'] == 'creep', bool(b.get('creep')))               # (a creep only where there is room)
+        self.assertEqual([(m['id'], m['move'], gv.by_rule(m)) for m in gv.chosen(Path('.'), timeline(), {'faces': {'F01': 'glide', 'F03': 'glide'}}, [a, b, c])],
+                         [('F01', 'jump', {'rule': ['R14']}), ('F03', 'glide', {})])
+        big, = gv.chosen(Path('.'), timeline(), {'faces': {'F01': 'large'}}, [a])
+        self.assertEqual((big['move'], gv.by_rule(big)), ('large', {}))              # his strongest moment stays big in the middle
+
+    def test_a_dry_line(self):
+        d1 = {'anchor': {'line': 'L6'}, 'move': 'jump', 'grey': True}
+        with mock.patch('editkaro.rulefacts.view_rules', return_value={'faces_off': {'dry': 'R16'}}), mock.patch.object(gv, 'moments', lambda *_: []), \
+                mock.patch.object(gv, 'zoom_lines', lambda *_: []), mock.patch.object(gv, 'tries', lambda *_: []), mock.patch.object(gv, 'dry_lines', lambda *_: {'L6'}):
+            say = lambda d: ' '.join(gv.check(Path('.'), timeline(300.0), {'faces': {'D1': d}}, lambda a: {'t': 100.0, 't_end': 102.0})[0])  # noqa: E731
+            self.assertIn('he wants no large face for a dry line (his rule R16)', say(dict(d1)))
+            self.assertEqual(say({**d1, 'asked': True}), '')
+
+
 class HisAnswers(unittest.TestCase):
     MS = [{'id': f'F{n:02d}', 'kind': 'laugh', 'score': 1, 'a': 60.0 * n, 'b': 60.0 * n + 1.5, 't': 60.0 * n + 0.5, 'why': '', 'offer': 'glide'} for n in (1, 2, 3)] \
         + [{'id': 'M01', 'kind': 'smile', 'maybe': True, 'score': 0.9, 'a': 30.0, 'b': 31.5, 't': 30.5, 'why': '', 'offer': 'glide'}]

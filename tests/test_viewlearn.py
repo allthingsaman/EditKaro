@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault('EDITKARO_NO_RESOLVE_INSTALL', '1')
 
-from editkaro import export, learn, sidebyside, studio, viewlearn  # noqa: E402
+from editkaro import assets, export, learn, library, rulefacts, sidebyside, studio, viewlearn  # noqa: E402
 
 FPS, START, W, H = 30, 108000, 1920, 1080
 CAM = {'width': W, 'height': H}
@@ -496,6 +496,113 @@ class TheOpening(Base):
         self.quiet()
         mine.drop(mine.at(2, 3))
         self.assertEqual([(r['at'], r['id']) for r in self.learned(mine)], [(2.0, 'F02')])
+
+
+
+class TheNextVideo(Base):
+    """The whole way: what he changed in one edit, the offer, his yes, and the next video of that kind."""
+
+    def setUp(self):
+        super().setUp()
+        for p in (mock.patch.object(assets, 'library', lambda: self.root / 'lib'), mock.patch.object(assets, 'CACHE', self.root),
+                  mock.patch.object(library, 'settings', lambda: {})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def about(self, genre, name='ayodhya', created='2026-12-01T10:00:00'):
+        """A video's own folder, of this kind, begun then."""
+        f = self.root / name / 'project.json'
+        f.parent.mkdir(exist_ok=True)
+        old = json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {'name': name}
+        f.write_text(json.dumps({**old, 'genre': genre, 'created': created}), encoding='utf-8')
+        return f.parent
+
+    def offered(self):
+        return [o['text'] for o in rulefacts.offers()[0]]
+
+    def test_a_gaming_video(self):
+        from tests import test_face_moves as made
+        mine = self.edit(game(self.pdir, [('M01', 100, 2, 'glide', 'a smile'), ('M02', 200, 2, 'glide', 'a smile'), ('M04', 300, 2, 'glide', 'a smile'),
+                                          ('F01', 400, 2, 'glide', 'you laugh')]))
+        self.about('gaming')
+        for s in (101, 201):
+            mine.drop(mine.at(2, s))
+        self.assertEqual(len(self.learned(mine)), 2)
+        self.assertEqual(self.offered(), [])                                 # two places: nothing yet
+        mine.drop(mine.at(2, 301))
+        self.learned(mine)
+        self.learned(mine)                                                   # (compared again: still three places)
+        self.assertEqual(self.offered(), ["Don't make my face large for a small smile, in gaming videos"])
+        after = self.about('gaming', 'lanka', '2999-01-01T10:00:00')
+        smiles = [made.look(50.0 + k / 8, happy=0.9) for k in range(8)]
+        with mock.patch.object(made.gv, 'moves', lambda *_: True):
+            def ms():
+                rules = rulefacts.view_rules(after)
+                with mock.patch.object(rulefacts, 'view_rules', return_value=rules):
+                    return made.moments([made.react(10.0, 11.0)], samples=smiles)
+            before = ms()
+            self.assertEqual([(m['id'], m['why'], m.get('maybe', False)) for m in before], [('F01', '', False), ('M01', '', True)])
+            n = rulefacts.accept('1')
+            laugh, smile = ms()
+            self.assertEqual((laugh['why'], smile['why']), ('', f'you want it so (your rule R{n})'))
+            with mock.patch.object(made.gv, 'moments', lambda *_: [laugh, smile]), mock.patch.object(made.gv.gaming, 'happened', lambda *_: {'fails': []}):
+                rows = [e[1] for e in made.gv.events(after, made.timeline())]
+            self.assertIn(f'You smile (M01): your face stays small (your rule R{n})', rows)
+            rulefacts.retire(n, 'back')
+            self.assertEqual(ms(), before)
+
+    def test_a_change_he_took_back_counts_no_more(self):
+        mine = self.edit(game(self.pdir, [(f'M0{k}', 100 * k, 2, 'glide', 'a smile') for k in (1, 2, 3)]))
+        self.about('gaming')
+        kept = mine.copy()
+        for s in (101, 201, 301):
+            mine.drop(mine.at(2, s))
+        self.learned(mine)
+        self.assertEqual(len(self.offered()), 1)
+        self.learned(kept)
+        self.assertEqual(self.offered(), [])
+
+    def test_a_podcast(self):
+        """He takes "both" away where they laugh, three times: in the next podcast the one who talks stays on the screen."""
+        from tests import test_views as made
+        rows = [(0, 'first', 'Ram talks')]
+        for k in range(3):
+            rows += [(10 + 15 * k, 'both', 'both laugh'), (15 + 15 * k, 'first', 'Ram talks')]
+        mine = self.edit(two(self.pdir, rows))
+        self.about('podcast')
+        for k in range(3):
+            for track in (2, 3):                                             # (both halves off: the first camera whole under them)
+                mine.at(track, 11 + 15 * k)['enabled'] = False
+        got = self.learned(mine)
+        self.assertEqual([(r['finding'], r['detail']) for r in got], [('wrong_view', 'both:laugh')] * 3)
+        self.assertEqual(self.offered(), ['Not both of us side by side when both laugh, in podcast videos'])
+        after = self.about('podcast', 'kishkindha', '2999-01-01T10:00:00')
+        tl, _ = made.project([(0.0, 90 * 30)], 'podcast', names=['Ram', 'Sita'])
+        base = [{'src_in': 0.0, 'rec_f': 0, 'len_f': 90 * 30}]
+
+        def views():
+            return made.wt.views([(0, 90, 1)], [(30, 34)], [(60, 63)], ((), ()), tl, ['Ram', 'Sita'], 30.0, base, rulefacts.view_rules(after))
+        self.assertIn('both laugh', [c['why'] for c in views()])
+        n = rulefacts.accept('1')
+        now = views()
+        self.assertNotIn('both laugh', [c['why'] for c in now])
+        self.assertIn('both talk at once', [c['why'] for c in now])           # (only that one of its reasons)
+        self.assertEqual(rulefacts.view_rules(after), {'both_off': {'laugh': f'R{n}'}})
+        self.assertEqual(rulefacts.view_rules(self.about('tutorial', 'panchavati', '2999-01-01T10:00:00')), {})
+
+    def test_said_after_the_comparison(self):
+        import contextlib
+        import io
+        mine = self.edit(game(self.pdir, [(f'M0{k}', 100 * k, 2, 'glide', 'a smile') for k in (1, 2, 3)]))
+        self.about('gaming')
+        for want, s in (('never from one change', (101,)), ('1 rule to offer about who is on screen: python run.py learn --rules', (201, 301))):
+            for x in s:
+                mine.drop(mine.at(2, x))
+            self.learned(mine)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                learn.learn(self.pdir, snapshot=str(self.root / 'saved.setting'))
+            self.assertIn(want, out.getvalue())
 
 
 if __name__ == '__main__':
