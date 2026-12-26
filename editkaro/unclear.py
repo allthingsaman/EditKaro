@@ -774,7 +774,7 @@ def sound_clip(pdir, a, b, out):
     import subprocess
     out.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(Path(pdir) / 'audio16k.wav'), '-ac', '1',
-                        '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', str(out)], capture_output=True, text=True, errors='replace')
+                        '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', str(out)], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode or not out.exists():
         die(f'the sound of {out.stem} could not be made: {(r.stderr or "").strip()[-200:]}')
     return out
