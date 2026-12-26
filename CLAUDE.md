@@ -89,7 +89,7 @@ tried is told, and a pasted one is recognised, `--again`), a proof page in a ver
 `library --sort-titles`, the `editkaro-library-sorter` helper reads the titles code can't sort, `--take` checks and shelves them
 (`sorttitles.py`, `--undo`; fan dubs and reactions are the last choice; `final` says when 30 new clips wait), and a watch the outline model
 leaves out at the wrist stays sharp in the blur, never the room (`wrist.py`, `"blur_keep_wrist"`).
-Next: his next new video on 2.2.0 (measured from start to end with `timing`); his changes
+Next: his next new video on 2.3.0 (measured from start to end with `timing`); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 EK-025 (25 Dec 2026, on `develop`): proof cards. The reader marks the facts he states (`fact`), `proof` keeps about one a minute and the
@@ -102,6 +102,8 @@ them up by their sound (start, middle and end must agree within a picture, else 
 `alongside.py`), the cut goes through both, `views` chooses which is seen (`twoviews.py`; tutorial: `screenlook.py`, private things on the
 screen blurred by themselves; podcast: `whotalks.py`), `sidebyside.py` draws it; the second one on V2 in Resolve, switched off where it isn't
 shown; `"auto_views": false`. One file each.
+**2.3.0 the sixth stable version, the first big release** (26 Dec 2026, his yes; EK-022 to EK-031 and the demo video, `docs/media/make_demo_video.py`; merged
+into `main` and tagged; new work on `develop` again, a commit after every piece, merged only when he asks). EK-032 to EK-039 wait in Vishwakarma-HQ for his yes.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

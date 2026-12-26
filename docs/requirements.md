@@ -76,7 +76,7 @@ graphics, Resolve must be started on the NVIDIA card ([resolve.md](resolve.md), 
 
 ## Disk space
 
-**EditKaro itself** (measured on Windows 11, 25 December 2026, the coming version 2.3.0, everything installed):
+**EditKaro itself** (measured on Windows 11, 25 December 2026, version 2.3.0, everything installed):
 
 | Part | With an NVIDIA card | Without |
 |---|---|---|

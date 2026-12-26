@@ -193,6 +193,11 @@ section, never rewritten, so the history stays readable.
 - **A stream becomes one story, not a pile of loud moments,** and you say yes to a list first.
 - **How your face gets large** follows what edited gaming videos do: smooth or sudden, "you need to intelligently decide".
 
+## 2026-12-26: 2.3.0
+- **The demo video:** in your own voice, copied by a computer with your permission, on moments from your own videos; its words stay professional, with
+  light humour, because it goes on LinkedIn. "The demo video, it is magnificent."
+- **The release:** "let's push the tag ... and merge it on main also". The eight tasks after it (EK-032 to EK-039) are started by you.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

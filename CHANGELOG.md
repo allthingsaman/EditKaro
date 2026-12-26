@@ -1,6 +1,8 @@
 # Changelog
 
-## 2.3.0 (being built)
+## 2.3.0 (2026-12-26): the first big stable release, for every kind of video
+Built from the owner's wishes and his three reviews of 25 and 26 December (EK-022 to EK-031). To update: `git pull`, then `python install.py`
+once. The better blur model is fetched only when you say yes to its licence.
 
 - **A demo video, and a README with every feature.** EditKaro in 2 min 24 s ([docs/media/demo.mp4](docs/media/demo.mp4)), each feature shown
   while it is named, on real moments from the owner's own videos. The voice is a computer copy of his own, made with his permission. EditKaro put it
