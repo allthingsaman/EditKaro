@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.
+  - **Learned first.** Eight popular Hindi gaming videos were watched second by second, together with the seconds viewers replay most
+    ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "The fun"). Few things on the right second; a meme says again what you just said; silence is the
+    strongest tool.
+  - **The video waits.** A meme that fills the picture, a freeze and a black cut stop the video for a second or two, as the TV beep does. Nothing of what you say is covered,
+    and the captions, the chapters and the Resolve file stay on time.
+  - **A shelf of memes and sounds** (`python run.py fun`), sorted by feeling, each with its source. Your own folder comes first (settings `"fun_folder"`). Nothing about
+    religion, caste, politics or a tragedy, nothing sexual, nobody under 18.
+  - **Limits by code:** never while you or the game's story talks, 4 seconds between two, the same one once in a video (a running joke at most four times), and a most per minute.
+  - **You decide.** Each one is on the storyboard with a button that takes it out. In Resolve each is one clip. A meme you take out there is learned as a meme, not as the TV break.
+  - **A viewer who doesn't know you** (a new helper) watches the finished edit: where would they leave, which joke doesn't land? That is repaired first, at most twice.
+  - **A video from a stream gets 10 to 15 minutes** when you name no length: the good scenes decide, never more than 15.
+  - The way back: "no memes in this one", settings `"gaming_fun": false`; `"light"`: sounds and jokes, no clips.
 - **A whole stream is ready much sooner** (EK-034). For a stream of 2 h 34 min the words took 1 h 44 min; now it is 33 minutes, on a busy computer.
   - **It looks before it listens.** Parts without sound (YouTube mutes a stream where a song played) and break screens ("Be Right Back") are found in a minute or two
     and never written down. Your whole channel at once: "list my streams: (link)" says for each one how long it is and what of it can be used. 12 streams, 22 hours: 5 minutes.
