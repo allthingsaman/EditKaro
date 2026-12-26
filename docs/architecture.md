@@ -21,6 +21,8 @@ For Claude, other AI helpers, and anyone reading the code. The owner's guide is
 ```
 raw video(s)
   ✅ ingest       probe, order the parts, VFR check, 16 kHz sound            -> project.json, audio16k.wav
+     gamecam      (EK-028) a game with a webcam? where?                       -> project.json "genre", "webcam"
+     alongside    (EK-029) a second recording? lined up by the sound           -> project.json "together", alongside/
   ✅ transcribe   words with times, sound events, tidy                         -> transcript/, sounds.json
   ✅ takes        candidate problems: retakes, restarts, fumbles, cues, dead air -> takes.json, takes.txt
   ✅ (Claude)     which take stays, what goes, and why                         -> cut.json
@@ -60,6 +62,18 @@ raw video(s)
               "vfr_check": {"rate_diff": 0.0, "odd_steps": 0.0, "sampled_steps": 747},
               "audio_codec": "aac", "audio_tracks": 1, "sample_rate": 48000, "mic_track": null, "size": 1734000000}]}
 ```
+
+EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as a normal one), `"webcam": {"x", "y", "w", "h", "shape": "circle" |
+"rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
+`"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
+piece). `common.own_where` says times in the whole stream.
+
+EK-029, two recordings at once: `"genre": "tutorial" | "podcast"`, `"together": {"kind", "names", "second": {as a source}, "shift", "speed", "how", "checked",
+"sound": "first" | "second" | "both", "mics"}`: the second recording's second is `(t - shift) * speed`. The first source's `"sound"` is the file
+whose sound the video plays when it isn't its own (`alongside/together.wav`). `alongside/`: `screen.npz` (what moves on the screen, 5 times a second in
+48 x 27 blocks), `private.json` (what nobody should read: the kind, the first letters, where and when), `talk.npz` (a podcast: how both move and
+look 15 times a second, voice prints twice a second), `who.jpg` (both faces while one voice talks, when it has to be asked whose it is), `faces.json`, `closer/` (stretches that go closer or are blurred). `views.json`: what he said about the views, by the
+moments of the first recording.
 
 ### transcript/words.json
 `[{"w": "Ravan", "s": 192.4, "e": 192.71, "p": 0.97, "part": 0}, {"w": "nahi", ..., "unsure": true}, ...]`
@@ -161,6 +175,21 @@ A1 and the markers.
 | blue | GIF slot | Phase 3 |
 | purple | B-roll still needed | Phase 3 |
 
+- **Two recordings at once (EK-029):** `"together": {"kind", "names", "views": [{"id": "W1", "f0", "f1", "view": "first" | "second" | "corner" | "both",
+  "corner", "why", "yours"}], "closer": [{"id": "C1", "f0", "f1", "x", "y", "w"}], "private": [{"id": "E1", "kind", "text", "f0", "f1", "blurred"}]}`. Tracks: `O1` the
+  second recording for the whole edit (`"enabled": false`: there, not seen), `O2` the first one in a corner or half of the picture (`"box"` with
+  `"crop"`), `OA` its sound, off. `twoviews.lay` makes them again on every `cut` and `polish --build` (then with the reader's marks). In Resolve they
+  are V2, V3 and A2: `export.lanes` says which track gets which number.
+- **A gaming video (EK-028)** has `"gaming": {"webcam": {box} | null}`: every step that would look for his face, zoom, blur or clean the voice by
+  itself asks this first. `takes.json` has `"game"`: `list` (the Q stretches: id, range, whole, kind, sheet), `fails`, `reactions`, `story`, `tasks`; cut.json
+  `"game"` answers them. What was measured is in `game/scan.json` (4 times a second: how much the game changes, how dark, how much the webcam moves,
+  how loud; every 2 s: what the picture shows and the words on it; the sound events) and `game/face.json` (his face, expression and hands 8 times
+  a second, inside the webcam).
+
+- **Its views (`polish --build`):** an item with `"view": "F01"` is his large face (V5, `"kind": "view"`) or the blurred game behind it (V2,
+  `"overlay": true`, no `plan`); `"view": "Z1"` is his webcam as it was over a closer game. They are no B-roll: whatever counts, checks or lists
+  clips takes `gameviews.broll_tracks(timeline)`. A closer game is a zoom with `"game": true`.
+
 ### removals.json
 Every removal in time order, numbered as in review.md: `[{"num", "range", "cut", "kind", "group",
 "label", "text", "reason", "sure", "restored", "clean_at", "said_again"}]`. `keep` reads it.
@@ -173,6 +202,19 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `transcribe.py` | language, model choice, transcription in pieces, repairs, words with parts, transcript.txt; verbatim option | `fetch.py` (most of it, copied) |
 | `sound.py` | YAMNet sound events in 60 s blocks | `sound.py`, `speakers.model_file` |
 | `tidy.py` | made-up words during laughter/noise, loops → unsure | `tidy.py` |
+| `gamecam.py` | (EK-028) is it a game, where the webcam is (a steady small face, its round or square border, the picture around it), `gamecam <project>` | `facecam.py` (the finding, made smaller) |
+| `gamescan.py` | (EK-028) the look at the game, in a process of its own: numbers 4 times a second, SigLIP and OCR every 2 s, YAMNet, his face at 8 times a second in the enlarged webcam -> `game/` | new |
+| `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
+| `gaming.py` | (EK-028) his reactions (a laugh, a shock, a start with the head, after a fail, both hands up), what the game shows in the edit's times | new |
+| `streamscan.py` | (EK-030) the quick look at a whole stream: 4 small grey pictures a second, one larger picture every 4 s, his webcam 2 times a second, loudness -> `stream/scan.npz`, `pics/`, `looks.json`, `face.json`; break screens, marks | `eagleeye.py`, `kind.py` (the ideas, made smaller) |
+| `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
+| `facemoves.py` | (EK-030) the picture that moves to his webcam: how far, how fast (`scales`), which one (`offer`), the "maybe" smiles, the clip itself in the video's own colours, the game's lines kept in place | new |
+| `gameviews.py` | (EK-028) the three views: the seconds for his large face (`moments`), `game/faces.jpg`, polish.json `"faces"`, `"zooms"` with `"where"`, `"attempts"`; the pictures (V5, V2) and the counter (V3); the storyboard's and the critic's words for them | new |
+| `alongside.py` | (EK-029) two recordings lined up by their sound (sound prints over the whole length, a line through them, then sample by sample at three places), refused when not sure; whose sound; the second one's tracks; `pair` | new |
+| `twoviews.py` | (EK-029) which of the two is seen and why: a tutorial's views, the corner, closer, what he said (`views.json`); the storyboard's, the critic's and the helpers' words for them; `views` | new |
+| `whotalks.py` | (EK-029) a podcast: who talks (a microphone each; else voice prints say when, and who moves along with each voice says whose it is; not clear: one question), "haan" ignored, both, the listener's look | new |
+| `screenlook.py` | (EK-029) what happens on a screen recording and where, and what nobody should read (the proof cards' text reader) | new |
+| `sidebyside.py` | (EK-029) two recordings in one picture: boxes, closer, the blur, the stills, the saved video | new |
 | `takes.py` | the retake finder: retakes, passages, restarts, fumbles, cues, unclear; takes.txt and parts | `cut.false_start` (generalised) |
 | `timeline.py` | removals snapped to words, pauses, slivers, parts, frames, fades, clean time | `cut.snap_range`, `jump_pieces`, `join_fade`, `piece_fades` |
 | `cut.py` | reading and checking cut.json ("said once"), building timeline.json, merging parts | new |
@@ -181,7 +223,10 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `edits.py` | `keep`, `remove` | new |
 | `render.py` | clean.mp4: chunked frame-exact picture, sample-exact sound, loudness, jump zoom | `edit.video_encoder`, `mix_audio`, `encode_audio`, `true_peak` |
 | `export.py` | timeline.otio, timeline.xml (FCP 7, written directly), removed.otio, edit copies, size estimates | new |
-| `bgblur.py` | 1.1.5: `blur`: the talking clips' background blurred (Robust Video Matting + a learned wall; on Windows on the graphics card through DirectML, its own folder in the cache), one copy per recording (`resolve/media/<name>.blur.mov`, map in `blur/blur.json`); export's `picture_for` points V1's picture at it, the sound stays; 1.2.0: `--check` (is the room busy? on by default), `source_of` for render, the preview and the storyboard | new |
+| `bgblur.py` | 1.1.5: `blur`: the talking clips' background blurred (Robust Video Matting + a learned wall; on Windows on the graphics card through DirectML, its own folder in the cache), one copy per recording (`resolve/media/<name>.blur.mov`, map in `blur/blur.json`); export's `picture_for` points V1's picture at it, the sound stays; 1.2.0: `--check` (is the room busy?); EK-022: only after his yes (`"background_blur": "ask"`, `--offer`, `--yes`, `--off`, `--keep-sharp`), made of parts (blurred, or packed as recorded) read by the recording's clock; `outline()` is where a second model goes; `source_of` for render, the preview and the storyboard | new |
+| `matanyone.py` | EK-022 phase 2: the better outline model (MatAnyone-E, the default since the owner's review of 25 Dec 2026; non-commercial, its files never in the repo: `get`, `blur --get-model --agree`, fetches them from EditKaro's release `blur-model-1`, each checked): EditKaro's own runner of its three graphs, the five pages of its memory, the good moment it starts from (`blur/start-<name>.npz`), and the reasons why today's model does it instead; `bgblur.Finders` picks per recording, `bgblur.Watch` gives back a hand it missed, `bgblur.compare` checks both at the hardest moments | new |
+| `wrist.py` | (EK-031) a watch or strap the outline model left out: what lies beside the outline, differs from the learned room (not a shadow, a thin line, or black before black) and is at a wrist the hand finder of `gestures.py` sees joins the outline, followed for up to 12 looks without the hand; one `Wrist` a stretch, called in `bgblur.blur_stretch`; `"blur_keep_wrist"` | new |
+| `seen.py` | EK-022: which stretches of his recordings the edit shows (under a full-screen clip, a shot without him, a scene he named: not), with their margins, and how a stretch is cut into blurred and as-recorded parts; no pictures, only frame numbers | new |
 | `quality.py` | 1.2.0: how good a found video looks, measured once on its 360p search copy and kept in the asset index: its best height, sharp or soft (fine detail against itself at half size), a watermark's corner; the judge's sheet reads it, and `broll` ranks a soft or marked source a little behind a clean one; EK-018: `grade` (good, ok, low) for the library | new |
 | `final.py` | 0.12.0: finds your export from Resolve (the final folder, then Videos / Desktop / Downloads / home), checks it is finished, makes the upload MP4 (H.264 at YouTube's rates, -14 LUFS) | new |
 | `post.py` | 0.13.0: the posting texts checked against YouTube's rules, chapters from transcript lines, credits; `final/post.json` for PostKaro (the long video for YouTube + Facebook, the Instagram teaser after YouTube) and its "Post it" link | new |
@@ -191,12 +236,18 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `qa.py` | the automatic checks | `qa.media_stats` ideas, the report style |
 | `find.py`, `fixword.py` | phrase search (also by sound), fixing a misheard word | `find.py`, `fixword.py` |
 | `lowquality.py` | (EK-018) low-quality library clips: the marks (`library --low`, `--not-low`, the judge's), the list, measuring a source before it covers a place, the better copies found (`better_found`, table `better_copies`), the clips named to the critic (`placed`) | new |
+| `librarytree.py` | (EK-023) the library as a tree: `library --tree` (`--dry`, `--undo`, `--again`) and `--put`; what a title belongs to (`branch_of`: TMDB's shared-world keyword, its collection as a level under it, Wikidata for games and what TMDB does not know; two franchises for a crossover; unsure = nothing); what a source's title surely names (`Namer`); the labels as rows of tables that were there (`subject_links`: `is_a`, `part_of`, `version_of`; `source_subjects`), each with who said it (`by`: tree, plan, you) since schema 10; the change in one transaction with every table counted and compared (`_change`), a copy first; `Tree`: how far a source is from a place (same title, same franchise, another), another version of its character; `keep_up` during an edit; the thin branches | new |
+| `sorttitles.py` | (EK-031) the clips code could not sort, read by helpers: `library --sort-titles` (packets in `output/library-sort/`), `--take` (the answers' form, each title known to TMDB or Wikidata, `Reading`: what would be written, one transaction by `librarytree._change`), `--undo` (`take_off`); its labels are by `read`, the readings are the table `title_reads` (each clip once; a clip whose title nobody could be asked about waits there); fan dubs and reactions get the mark of `lowquality.py`; who was read stands behind a video's title for the search | new |
+| `fresh.py` | (EK-024) newer official footage: which titles of a video are due (table `checks`), what TMDB and the official channels' feeds have that the library does not (`ask`; yt-dlp's channel list when a feed is down), which of it fits a place (`fits`, `choose`), the characters without an official clip searched again (`climb`, table `climbs`), the sources for the judge (`pool`), "fresh footage" (`now`), `library --fresh` (`report`); what one video got is in `broll/research/fresh.json` | new |
+| `sameshot.py` | (EK-024) the very same shot in an official video: the fingerprints of both videos' pictures compared at one shift in time (`compare`, `look`), kept in `better_copies` with how it is known (`link`), taken back (`undo`); `library --clearer` | new |
+| `linknames.py` | (EK-024) his own links keep the character, the actor and the film they were given for (`keep_all` after a search, `by_hand` for `library --who`) | new |
 | `pictures.py` | (EK-019) the owner's rules for the picture: how much his face is on screen as a number (`face_line`), the old share rule behind its setting, small pictures made full screen unless he asked (`full_screen`), the pictures counted in each quarter of the video (`quarter_lines`) | new |
 | `clipedges.py` | (EK-020) the last step of `broll --place`: the first and last 0.45 s of every clip read from the sharp file (a flash of another shot or a black frame: the clip moves inside its own shot or gets a little shorter), the same shot in two places named, one sheet of all clips; remembered in `broll/edges/` | new |
 | `card.py` | (EK-016) the graphics card in one place: `session` (a model on the card when wanted, free and able, else the processor; DirectML on Windows, CUDA on Linux), `ffmpeg_args` (a video job's reading and writing on the card), `free` (at most half its memory in use, not kept busy), `used` (a fact for the stopwatch), `model` (a small model that tries itself on this card once: `card.json` in the cache; all models on the card share one turn, `OnCard`), `sampled` (reading a recording on the card, only the wanted pictures copied), `x264_or_card` (small videos written), `together` and `ahead` (several pictures at once, in order; the next stretch opened early), `room` (the planner), and the tables `MODELS` and `JOBS` behind `python run.py gpu`. A new model or video job gets a row there | new |
 | `together.py` | (EK-016) `python run.py together <project>`: the steps that only read the edit (`STEPS`, with the memory each needs) side by side, their words one after the other. A new step gets a row there only when it changes nothing another one reads | new |
 | `timing.py` | (EK-016) the stopwatch's table. `run.py` (`timed`, `write_time`) times each command; the command notes its project (`common.project_dir`), its models (`card.used`) and a page that waits (`common.clock`) in a small temporary file named by EDITKARO_CLOCK, and run.py writes one line to `output/<project>/timing.jsonl` | new |
 | `arrange.py` | (EK-021) "Story order": the reader's topics -> `arrange.json` (the order, the opening's lines, lines to check), his list; `--approve`: the recording's stretches in the new order (`move.reorder`), every decision of cut.json carried over (`carry`), the same words checked, the reader's marks and the plan renumbered; `--undo` | new |
+| `shorten.py` | (EK-027) "Make it 10 minutes": project.json `target_minutes` -> `read/shorten-input.txt` -> the helper's `read/shorten.json` (stretches, a reason, a weight 1-5, what stays, pairs) -> `shorten.json` (his list; every length is a cut built in memory: `seconds`, `pick`, `never`, `pairs`), the page (`board_of`, on boardserver.py); `--approve`: removals with `"by": "shorten"` in cut.json; `keep_full` (from `cut`) writes `cut.full.json` and `timeline.full.json` with every later change; `for_resolve` gives export the full version (`edit.json` `more`); `before_move`/`after_move`: the list keeps to its lines when arrange.py renumbers; `--undo` | new |
 | `access.py` | (EK-020) which of EditKaro's folders Claude Code lets a helper change without a question (both the link and the place behind it must be allowed), and adding the missing ones to `.claude/settings.local.json` (`python run.py access`, install.py) | new |
 | `youtube.py` | the one way to run yt-dlp; (EK-017) the pace (`_wait_turn`, across all workers), the rest after a refusal, the line of refused videos (`put_off`, `line`, `since`), `patiently()` for a step with nothing else to do, the login file (looked at by the names of its entries, a copy for yt-dlp, dropped when it dies, a new one found while it runs), the one warning, `python run.py login` | copied, then EK-017 |
 | `downloads.py` | (2.1.0) downloads fetched a few at a time just before the loop that needs them; (EK-017) `try_again`: the line of refused videos, one by one, at the end of a search; `beside()`: the next videos fetched while the graphics card looks through this one, those not started yet taken back when a place stops early | new |
@@ -219,6 +270,12 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `library.py` | (010) the B-roll library's memory: `~/.cache/editkaro/library.db` (SQLite, WAL, opened per step and closed): every source's record whole (as `index.json` had it) with its main fields as columns, its shots, its map's stretches as moments (an older map kept, not latest), its uses; `assets.index()` / `remember()` / `save_index()` read and write it (nothing is deleted there; `forget()` only for a site's terms); the move from `index.json`, the maps and `frames.json` (by itself the first time, compared before it is kept; `--move --dry`), a copy before every B-roll search and `--place` (the last 5), `--to-json` (the way back), `library` (what it holds) | new |
 | `storyboard.py` | (0.7.0) the choices input and check, `--pick`, the beats, the stills drawn with Pillow (raw frame, zoom, B-roll, cards, text, logo), storyboard.html, the approval and render's gate (`sig` = the polish fingerprint + the cold open); 2.1.0: both storyboards (`--first`: pre-broll-storyboard.html), every line said per beat, the TV break's beat, the video's name, the answer boxes | new |
 | `firstboard.py` | (2.1.0) the storyboard before B-roll: `broll --sketch` (purple cards in their places on V2), the yes and the search's gate, what came out different, his answers as text; export, render, resolve and the critic refuse a sketch | new |
+| `proof.py` | (EK-025) the facts he states -> `proof.json`: which get a card (about one a minute), the green cards in the plan (`PR1` ...), his links and files from the storyboard's boxes checked and put in their places, one line per fact and what to do next | new |
+| `capture.py` | (EK-025) a web address, a PDF or a picture -> pictures of the real page and where the words are on it: walls recognised and told (blocked, login, paywall, cookies, robot check), the site and the dates read from the page, the marked words compared with the browser's own highlight; EK-031: a vertical video gets the phone's page, 300 to 430 wide, by the captions' size; `run.py capture` | new |
+| `assets/capture/page.mjs` | (EK-025) the page itself in the graphics engine's browser with no window: one screen after another, the words measured again at every picture | new |
+| `proofclip.py` | (EK-025) the capture as a moving clip: the glide down, the move closer, the marker over the line, the rest dimmed, the strip with the source and the dates | new |
+| `proofpages.py` | (EK-025) the pages of one video: one search input for the facts without a link, his number against the page's, a second source, the clips on V2, the credits, what the storyboard and the critic say | new |
+| `triedpages.py` | (EK-031) `proof/tried.json`: every page that could not be used for a fact (address, why, when): the next one is opened, all are listed when none works, a link of his that is on the list is told on the page and in the chat, the next search leaves them out | new |
 | `boardserver.py` | (2.1.0) the storyboard page with its answer boxes, served on 127.0.0.1 with a key until he presses a button; saves his answers (`first-replies.json` / `replies.json`) | new |
 | `selftest.py` | the test runner | copied |
 

@@ -25,6 +25,8 @@ def switch_off():
     os.environ.setdefault('EDITKARO_PACE', 'off')               # EK-017: no seconds between two (made-up) videos
     os.environ.setdefault('EDITKARO_MEANING', 'off')            # 010 phase 5: the meaning model never loaded unless asked
     os.environ.setdefault('EDITKARO_CARD', 'off')               # 2.1.2: the models on the processor (no card needed)
+    os.environ.setdefault('EDITKARO_FRESH', 'off')              # EK-024: no search for newer footage (it goes online)
+    os.environ.setdefault('EDITKARO_GAMECAM', 'off')            # EK-028: ingest never asks the picture model "is it a game?"
 
 
 def main():
@@ -88,17 +90,33 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_more_sources.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_faster_edit.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_proof.py', top_level_dir=str(ROOT)))   # EK-025
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_capture.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_proofpages.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_downloads.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_fewer_downloads.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_refused.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_meaning.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_lowquality.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_librarytree.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_fresh.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_broll_check.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_takes.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_questions.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_access.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_arrange.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_shorten.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_stream.py', top_level_dir=str(ROOT)))   # EK-030
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_face_moves.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_blur.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_outline.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_together.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_sample.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gamecam.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gaming_cut.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gaming_views.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_alongside.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_views.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_docs.py', top_level_dir=str(ROOT)))
     if a.full:
         suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_end_to_end.py', top_level_dir=str(ROOT)))

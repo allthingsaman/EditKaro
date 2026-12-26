@@ -7,13 +7,15 @@
     ("keep 4", or tell Claude "keep #4");
   * at the end, "please check by watching": the 3-5 riskiest cuts.
 """
+from . import gamecut
 from .common import fmt_ts, part_zero
 
 KIND_NAMES = {'retake': 'repeated lines (retakes)', 'thought': 'the same thought said again in other words',
               'restart': 'restarted sentences', 'fumble': 'fumbles and stutters',
               'cue': 'talking to yourself', 'unclear': 'unclear mumbles', 'extra': 'other removals (setup chatter ...)',
+              'shorter': 'taken out to make it shorter, on your yes',
               'manual': 'removed by hand', 'dead air': 'dead air at the start or end',
-              'lone word': 'a lone "to"/"so" left by a removed take'}
+              'lone word': 'a lone "to"/"so" left by a removed take', **gamecut.KIND_NAMES}
 
 
 def risk(r):
@@ -49,7 +51,7 @@ def item(r, project):
     elif r['kind'] == 'dead air':
         rows.append('> (silence)')
     why = r.get('reason') or ''
-    if r.get('said_once_ok') and r['kind'] not in ('extra', 'manual', 'dead air'):
+    if r.get('said_once_ok') and r['kind'] not in ('extra', 'shorter', 'manual', 'dead air'):
         why += f" (said only once, removed because: {r['said_once_ok']})"
     if why:
         rows.append(f'Why: {why}')
@@ -100,7 +102,7 @@ def write(pdir, project, words, takes, cut, timeline, numbered):
     for r in numbered:
         if r.get('sure', True) or r['restored']:
             rows += [item(r, project), '']
-    risky = sorted((r for r in active if r['kind'] not in ('dead air',)), key=risk, reverse=True)[:5]
+    risky = sorted((r for r in active if r['kind'] not in ('dead air', 'shorter')), key=risk, reverse=True)[:5]
     risky = [r for r in risky if risk(r) > 0.5][:5] or risky[:3]
     rows += ['## Please check by watching', '',
              'The cuts most worth a look in clean.mp4 (or in Resolve, at the markers):', '']

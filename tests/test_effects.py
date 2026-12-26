@@ -431,10 +431,12 @@ class SeventhLook(unittest.TestCase):
         frame[120:, 180:300] = (200, 30, 40)                                    # you: a red shirt from the bottom edge
         alpha = np.zeros((H, W), np.float32)
         alpha[120:, 180:300] = 1.0
-        alpha[100:160, 150:180] = 1.0                                           # the model's mistake: the wall beside you
+        alpha[100:160, 150:180] = 0.55                                          # the model is not sure: the wall beside you
+        frame[200:240, 220:260] = wall[200:240, 220:260]                        # EK-022: you, exactly the colour of the wall there
         plate = {'ref': bgblur.plate_small(wall), 'ok': np.ones((H // 2, W // 2), bool)}
         a = bgblur.shape(alpha, frame, plate)
-        self.assertGreater(a[200, 240], 0.99)                                   # you: kept
+        self.assertGreater(a[180, 240], 0.99)                                   # you: kept
+        self.assertGreater(a[205:235, 225:255].min(), 0.99)                     # ... whatever your colour, where the model is sure
         self.assertGreater(a[150, 181], 0.5)                                    # your edge: kept (grown, not cut)
         self.assertLess(a[130, 160], 0.1)                                       # the ornament: cut away
         self.assertGreater(bgblur.shape(alpha)[130, 160], 0.9)                  # (without the plate it stayed)
@@ -564,15 +566,15 @@ class SeventhLook(unittest.TestCase):
             want = bgblur.sig(0.5)
             for name in ('p0-100.mov', 'p200-300.mov'):
                 (work / name).write_bytes(b'x')
-            self.assertEqual(bgblur.made_before(work, want, 'voice.wav'), [])     # no record: made another way
+            self.assertEqual(bgblur.made_before(work, want, 'voice.wav')['skipped'], [])     # no record: made another way
             self.assertEqual(list(work.glob('p*.mov')), [])
             (work / 'p0-100.mov').write_bytes(b'x')
             js = json.loads((work / 'made-with.json').read_text(encoding='utf-8'))
             js['skipped'] = [[400, 500, 'no one in front of the camera']]
             (work / 'made-with.json').write_text(json.dumps(js), encoding='utf-8')
-            self.assertEqual(bgblur.made_before(work, want, 'voice.wav'), [[400, 500, 'no one in front of the camera']])
+            self.assertEqual(bgblur.made_before(work, want, 'voice.wav')['skipped'], [[400, 500, 'no one in front of the camera']])
             self.assertTrue((work / 'p0-100.mov').exists())                       # kept
-            self.assertEqual(bgblur.made_before(work, bgblur.sig(0.8), 'voice.wav'), [])
+            self.assertEqual(bgblur.made_before(work, bgblur.sig(0.8), 'voice.wav')['skipped'], [])
             self.assertFalse((work / 'p0-100.mov').exists())                      # another strength: made again
 
 
@@ -582,7 +584,8 @@ class SecondStable(unittest.TestCase):
 
     def test_a_busy_room_is_blurred_by_default_a_plain_one_not(self):
         """The owner: "If the background is not purely plain, then we should apply the blur filter by default, and
-        only when the user asks not to add the blur filter, we don't."""
+        only when the user asks not to add the blur filter, we don't. (EK-022: since then he is asked; this is settings
+        "background_blur": "auto", the way back, just as it was.)"""
         import cv2
         from editkaro import bgblur
         H, W = 540, 960
@@ -599,14 +602,14 @@ class SecondStable(unittest.TestCase):
         self.assertLess(plain_d, bgblur.ROOM_BUSY)
         self.assertGreater(busy_d, bgblur.ROOM_BUSY)
         with tempfile.TemporaryDirectory() as d:
-            pdir = Path(d)
-            self.assertIsNone(bgblur.wanted(pdir, {}))                                # not measured yet
+            pdir, auto = Path(d), {'background_blur': 'auto'}
+            self.assertIsNone(bgblur.wanted(pdir, auto))                                # not measured yet
             (pdir / 'blur').mkdir()
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': busy_d, 'busy': True}})
-            self.assertTrue(bgblur.wanted(pdir, {}))                                  # busy: on by default
+            self.assertTrue(bgblur.wanted(pdir, auto))                                  # busy: on by default
             self.assertFalse(bgblur.wanted(pdir, {'background_blur': 'off'}))         # the way back
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': plain_d, 'busy': False}})
-            self.assertFalse(bgblur.wanted(pdir, {}))
+            self.assertFalse(bgblur.wanted(pdir, auto))
             self.assertTrue(bgblur.wanted(pdir, {'background_blur': 'always'}))
             bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': busy_d, 'busy': True}})
             bgblur.turn_off(pdir)                                                     # "don't blur this one"
@@ -616,15 +619,15 @@ class SecondStable(unittest.TestCase):
         from editkaro import bgblur
         t = tl()
         with tempfile.TemporaryDirectory() as d:
-            pdir = Path(d)
+            pdir, auto = Path(d), {'background_blur': 'auto'}
             (pdir / 'blur').mkdir()
             with mock.patch.object(bgblur, 'gpu_wanted', return_value=True):
-                self.assertIn('--check', bgblur.export_note(pdir, t, 0, {}))           # not measured: measure it
+                self.assertIn('--check', bgblur.export_note(pdir, t, 0, auto))           # not measured: measure it
                 bgblur.save_json(bgblur.state_file(pdir), {'room': {'detail': 0.04, 'busy': True}})
-                note = bgblur.export_note(pdir, t, 0, {})
+                note = bgblur.export_note(pdir, t, 0, auto)
                 self.assertIn('blurred by default', note)
                 self.assertIn('minutes', note)
-                self.assertEqual(bgblur.export_note(pdir, t, 1, {}), '')               # made: nothing to say
+                self.assertEqual(bgblur.export_note(pdir, t, 1, auto), '')               # made: nothing to say
                 self.assertEqual(bgblur.export_note(pdir, t, 0, {'background_blur': 'off'}), '')
 
     def test_a_saved_video_reads_the_blurred_copy(self):

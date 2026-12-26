@@ -950,6 +950,42 @@ character in the wrong film. Now:
 in the library is another person, or another film's)", and which titles are looked through. **Switch:**
 `"library_low_last": false` (low clips count like any other). The rule about names has no switch: it is a fix.
 
+**Its own branch first (EK-023, `editkaro/librarytree.py`).** After `python run.py library --tree` every source whose title is
+sure has a label: a title, its franchise(s), its type. For a place that names a title, `rank` takes the moments of that title and
+the ones not sorted yet; when none of the sorted ones is good, those of the same franchise join; then everything.
+- **Sure only.** A title is named whole, not as the start of a longer one ("Ramayan 2"), and a name that is also a plain word or a
+  character's needs its year, a place of its own between bars, or somebody of that film beside it. The film kept with a source is
+  not used: it is the film of the video it was searched for.
+- **Another version is never offered** to a place that names a title: the game's clip for the film, the same character played by
+  another actor. A moment that names the place's own actor always may be.
+- **The label decides what film a clip is from** where there is one, before the words of its title.
+- **What code can't be sure of is read by a helper, once (EK-031, `editkaro/sorttitles.py`, `library --sort-titles`).** The helper gives
+  a title and year, a franchise, a type, "none" or "not sure"; the title must exist at TMDB or Wikidata. A franchise alone never hides
+  a clip (only another *title* does), so a wrong guess there costs little. A fan dub or a reaction is graded low.
+- **Off:** `"library_tree": false`, or a library that was never sorted: the same moments in the same order as before.
+- Measured on a copy of a real library (2,208 sources, 142 places of a real plan): the same 50 places covered, none lost; the clip
+  that was used in the end is among the 3 offered 45 times of 110 (44 before), the very seconds 27 times (25 before).
+
+**Newer and clearer footage (EK-024, `editkaro/fresh.py`, `sameshot.py`, `linknames.py`).** At a video's first B-roll search:
+- **Which titles are due.** The films, shows and games of the plan, by their label in the tree. Each has a row in `checks` (last,
+  next, what was found): 7 days for a title of the last 18 months, 30 for the others, `"fresh_days_new"` / `"fresh_days_old"`.
+- **Who is asked.** TMDB, one question a title: its official videos in English, Hindi or no language. Then the feeds of at most 3
+  official channels: the ones the library's official clips of that title came from, with their id in
+  `data/official_channels.txt`. A feed that is down: yt-dlp's list of that channel, once. "Official" is decided by our own list
+  alone, never by a word in a title or TMDB's tick. The whole check stops asking after 45 seconds.
+- **What fits a place.** It names the character or the actor, or shares a telling word with what the place asks for; a trailer of a
+  new title fits a little. At most 2 a title, 8 a video. The place stays covered: the new video joins its subject's pool (fetched at
+  the steady pace of EK-017) and the judge reads `NEW, out 17 Dec 2026`.
+- **The steps.** `lowquality.step`: low, clear but not official, official. A covered place whose character has nothing official gets
+  up to 2 official videos: from the check's own answer, else from one search. At most 6 characters a video, the worst first, and once
+  a video (`climbs`). A character filmed in a place that is searched anyway needs no extra search.
+- **The same shot.** After a search, the new official videos are laid beside the library's unofficial moments: the fingerprints of
+  their pictures, at one shift in time, every picture, 0.97 alike on average, no title card in between. Then the official
+  one is offered instead, with the old one's words until it has its own map. `library --clearer` does it for the whole library. The
+  judge can say it too: `"same_scene": true`. The old clip stays, also when it is asked for by name.
+- **Switches:** `"library_fresh": false`, `"library_climb": false`, "quick B-roll" (both off for that video). An edit that was
+  searched before EK-024 is left as it is until `broll <project> --fresh`.
+
 **Everything known about a source is kept**, used or not (`about`: what it is, its vibe, who is in it, its quality;
 `looked`: what was seen and not picked, and why). The judge may write both in its answer (`"about"`, `"looked"`); when it
 picked nothing for a place its reason is kept on the library candidates it saw. A later video shows them to the judge on

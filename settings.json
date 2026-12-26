@@ -20,5 +20,7 @@
   "preferences_to_helpers": true,
   "names_check": "start",
   "graphics_in_hook": false,
-  "stack_words": true
+  "stack_words": true,
+  "background_blur": "ask",
+  "background_blur_model": "matanyone-e"
 }

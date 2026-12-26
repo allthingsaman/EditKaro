@@ -41,7 +41,9 @@ Read your input file in full (offset/limit if the reader shows a PARTIAL view). 
   for the whole line; `{intro: ...}` a clip in the video's mood, the name on screen; `{setup}` / `{punchline}` / 
   `{sarcasm}` his face stays (no picture on the line; a funny clip comes right after it, as the reaction); `{sincere}`
   his face, nothing on top; `{explanation}` a clip as long as the explanation, showing what he says; `{list_item}` the
-  number; `{shows}` what he holds up stays in the picture. A line without a mark is plain: decide as usual;
+  number; `{shows}` what he holds up stays in the picture; `{fact: ...}` the page that proves it is shown there: **plan
+  nothing on that line** (code adds the place itself, `PR1`, `PR2`: never write those). A line without a mark is plain:
+  decide as usual;
 - `TO THE END`: how long the video is and where its last quarter starts (rule 19);
 - `LINES`: `L101  5:12.4-5:16.0 | 20:31.4  "the sentence"` (clean time | raw time).
 
@@ -93,6 +95,9 @@ The rules:
    character; a person item's title is the person. **`subject.who`** names the character the clip shows and its
    actor: `"Hanuman (Dara Singh)"`, `"Raghav (Prabhas)"` (a person item: leave it out). The search uses it
    for fan edits, scene packs and GIFs when no official video shows the moment (rule 23).
+   EK-023, two optional words for the library's tree, **only when you are sure**: `subject.franchise`, the series or shared film world
+   the title belongs to (`"Ramayan"`; a crossover names both: `"Ramayan + Mahabharat"`), and `subject.medium`: `"game"` for a video
+   game or `"anime"` for an anime (leave it out for a film or a show). Not sure: leave them out, code asks for the rest.
 6. **GIF slots** only where the card puts memes (jokes, sarcasm, shock) and never against the RULES; `emotion` is
    one word (facepalm, shocked, laughing, slow-clap, cringe, angry, sad, confused, mind-blown, celebrate).
 7. **Keep the face** where it matters: the verdict, a strong emotion, a direct appeal to viewers (`keep_face`).

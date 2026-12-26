@@ -2,6 +2,13 @@
 (Copied from ClipKaro's run.py and adapted: same launcher, EditKaro's commands.)
 
     python run.py ingest "<file>" ["<file 2>" ...] [--name NAME]   start a project: files in recording order
+    python run.py ingest "<link>" --from 1:02:00 --to 1:07:00       only that piece of a long stream or video (EK-028)
+    python run.py stream "<link or file>" --to 10   the best parts of a whole live stream as one video: a list first (EK-030;
+                                               --open, --approve, --undo)
+    python run.py pair "<camera>" "<screen>"   two recordings at once: a tutorial or a podcast, lined up by their sound (EK-029; --same)
+    python run.py views <project>              two recordings: which one is seen when, what is blurred (--beat 4 guest, --leave E2; EK-029)
+    python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)
+    python run.py sample                       no recording ready? the sample that comes with EditKaro (EK-026; --check, --pictures)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
     python run.py takes <project>              find the retakes, restarts, fumbles, cues and dead air
     python run.py takes <project> --by-meaning the thoughts said again in other words, after the reading (EK-019)
@@ -15,6 +22,8 @@
     python run.py refclip <project> <link> --from 0:45 --to 1:20 --notes "..."   a moment to copy from (2.0.0)
     python run.py style <niche> --add <channel>   the style card: how your favourite channels edit (Phase 2)
     python run.py broll <project> --plan       B-roll: the films and people you talk about (Phase 3; the broll skill)
+    python run.py proof <project>              the facts you state and the pages that prove them (EK-025; --link "Beat 7" "<link>")
+    python run.py capture "<link or path>" --quote "<words>"   a real page as a moving clip, the line highlighted (EK-025)
     python run.py library                      the B-roll library: what it holds, the space, what is missing (010; --to-json)
     python run.py login ["<file>"]             your YouTube login file: is a login in it, put a new one in its place (EK-017)
     python run.py access                       may Claude's helpers save their answers without a permission question (EK-020)
@@ -24,7 +33,8 @@
     python run.py studio <project>             the review studio: approve, swap, remove (Phase 5)
     python run.py look <project>               contact sheets of the footage (0.9.0)
     python run.py voice <project>              a noisy recording's voice cleaned (export and qa do it by themselves)
-    python run.py blur <project>               the background behind you blurred, you sharp (--test first; 1.1.5)
+    python run.py blur <project>               the background behind you blurred, you sharp (only after your yes: --offer first;
+                                               --model today|better: which outline model does this video)
     python run.py export <project>             the DaVinci Resolve files (+ edit copies on Linux)
     python run.py resolve <project>            open DaVinci Resolve with the edit in the EditKaro button (0.11.0)
     python run.py render <project>             save the video: clean.mp4 (+ preview.mp4), only when you ask
@@ -36,6 +46,7 @@
     python run.py remove <project> 31.2-33.0   remove a stretch by hand (recording seconds)
     python run.py move <project> L104-L118 --after L25   play lines somewhere else (a part recorded again later; 1.1.0)
     python run.py arrange <project>            "Story order": the video by topic, only when you ask (EK-021; --approve, --undo)
+    python run.py shorten <project> --to 10    "Make it 10 minutes", only when you ask: what could go, for your yes (EK-027; --undo)
     python run.py qa <project>                 automatic checks of the result
     python run.py together <project>           the checks before the final storyboard, side by side (EK-016)
     python run.py find <project> "exact phrase"    word-accurate time of a phrase
@@ -67,6 +78,10 @@ PY = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'
 
 COMMANDS = {
     'ingest': 'editkaro.ingest',
+    'gamecam': 'editkaro.gamecam',  # EK-028
+    'stream': 'editkaro.stream',  # EK-030
+    'pair': 'editkaro.alongside',  # EK-029
+    'views': 'editkaro.twoviews',
     'transcribe': 'editkaro.transcribe',
     'takes': 'editkaro.takes',
     'cut': 'editkaro.cut',
@@ -84,11 +99,15 @@ COMMANDS = {
     'fixword': 'editkaro.fixword',
     'move': 'editkaro.move',
     'arrange': 'editkaro.arrange',  # EK-021
+    'shorten': 'editkaro.shorten',  # EK-027
+    'sample': 'editkaro.sample',  # EK-026
     'gpu': 'editkaro.gpu',
     'together': 'editkaro.together',  # EK-016
     'timing': 'editkaro.timing',
     'style': 'editkaro.style',
     'broll': 'editkaro.broll',
+    'proof': 'editkaro.proof',  # EK-025
+    'capture': 'editkaro.capture',  # EK-025
     'library': 'editkaro.library',  # 010
     'login': 'editkaro.youtube',  # EK-017
     'access': 'editkaro.access',  # EK-020

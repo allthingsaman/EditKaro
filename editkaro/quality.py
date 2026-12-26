@@ -150,6 +150,17 @@ FILMED = re.compile(r'\b(?:hd ?cam|cam ?rip|hd ?ts|tele ?sync|pre ?dvd|hall prin
                     r'(?:theatre|theater|cinema)(?: hall)? (?:print|response|reaction|recording|copy|leak(?:ed)?))\b', re.I)
 
 
+OFF_A_SCREEN = re.compile(r'\b(?:cinema|theat(?:re|er)|hall|cam ?rip|hd ?cam|off (?:a|the) (?:screen|tv))\b', re.I)
+
+
+def off_a_screen(rec, mark=None):
+    """EK-024: filmed in a cinema or off a screen: its title says so, or whoever marked it did ("filmed in a cinema")."""
+    if mark and mark.get('low') is False:
+        return False
+    return bool(mark and mark.get('low') and OFF_A_SCREEN.search(str(mark.get('why') or '')) or
+                FILMED.search((rec or {}).get('title') or ''))
+
+
 def grade(rec, mark=None):
     """('good' | 'ok' | 'low', why) of a source's record (the library's: height, quality, official, title).
     mark: what was said about it by hand or by a judge ({'low': True or False, 'why'}): it wins over the numbers.

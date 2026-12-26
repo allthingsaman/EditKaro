@@ -168,6 +168,13 @@ def load_map(aid):
     return m if m and m.get('stretches') else None
 
 
+def mapped_whole(aid):
+    """EK-024: this source has a map of its own (not only the words a same shot elsewhere lent it: sameshot.py)."""
+    from .sameshot import borrowed
+    m = load_map(aid)
+    return bool(m) and not borrowed(m)
+
+
 def _secs(v):
     """83.5, "83.5", "1:23.5" or "0:01:23" -> seconds (None when unreadable)."""
     if isinstance(v, (int, float)):
@@ -678,8 +685,9 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     library source comes after the good ones; last, the library's own videos that name a place's film or person in
     their titles ('by_title', 'for' those places; LIBRARY_TITLES_MAX): searched by picture and seen by the judge, never
     sent to Gemini."""
-    from . import assets, broll
+    from . import assets, broll, fresh
     videos, pictures, seen = [], [], set()
+    here = [it['id'] for it in g['items']]
     places = [{**it, 'look_for': list(it.get('look_for') or []) +
                (_str_list(((ans.get('items') or {}).get(it['id']) or {}).get('look_for')) or [])} for it in g['items']]
     from . import libraryfirst
@@ -690,12 +698,13 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         taken, light = set(), playful(pdir)
         for it in sorted(places, key=lambda x: float(x.get('at', 0) or 0)):
             top, _gone = snap.rank(it, names, films, light, taken, rivals=snap.rivals(g))
-            ids += [c['asset'] for c in top if c['asset'] not in ids]
+            ids += list(dict.fromkeys(c['asset'] for c in top if c['asset'] not in ids))       # (two moments of one video: once)
             best, _low = libraryfirst.best_and_low(snap, it, top)
             if best:
                 taken.add((best['asset'], best['a']))
             else:
-                for t in snap.by_title(it, names, films):
+                named = snap.low_link(it, names, films) if not _low else None         # EK-024: his low link of this person
+                for t in snap.by_title(it, names, films) + ([named] if named else []):
                     titled.setdefault(t['asset'], []).append(it['id'])
         ids = sorted(ids, key=lambda a: bool(snap.is_low(a)))[:LIBRARY_POOL_MAX]
     if not ans.get('library_first'):
@@ -708,6 +717,9 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
         if src:
             videos.append(src)
             seen.add(aid)
+    newer = fresh.pool(pdir, here, film, seen, quiet)           # EK-024: newer (and clearer) official videos, for their places
+    videos += newer
+    seen |= {v['asset'] for v in newer}
     new, covered = 0, set()
     for ln in links[:LINKS_MAX]:
         places = set(_str_list(ln.get('for')) or [])
@@ -741,7 +753,7 @@ def gather(pdir, g, ans, film, notes, quiet=False, snap=None):
     if libraryfirst.on():
         libraryfirst.tag_sources(g, [v['asset'] for v in videos])
     if not quiet:
-        print(f"   {g['key']}: {len(videos)} source(s) in its pool ({len(videos) - new} from the library), "
+        print(f"   {g['key']}: {len(videos)} source(s) in its pool ({len(videos) - new - len(newer)} from the library), "
               f'{len(pictures)} picture(s)', flush=True)
     return videos, pictures
 
@@ -758,7 +770,7 @@ def map_pool(pdir, g, pool, quiet=False):
     use = gemini.on(pdir)
     for src in pool:
         aid = src['asset']
-        if load_map(aid):
+        if mapped_whole(aid):
             continue
         if src.get('by_title'):                   # EK-018: only its title says it fits: no minutes of Gemini for that
             left[aid] = 'named by its title'
@@ -851,7 +863,8 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
     scene may also get a stretch that doesn't name them, when two or more of its words match. 2.1.0 (library first):
     adjust(asset, stretch, item) -> (points, note) or (None, why): the library's own ranking (words, used before,
     looked at before, gone) laid over the fit; the note goes to the judge. EK-018: a stretch of a low-quality library
-    source ('low': why; adjust.low) comes after all the others, one of them past the first n."""
+    source ('low': why; adjust.low) comes after all the others, one of them past the first n. EK-023: one that is surely
+    from another franchise (adjust.far) comes after the rest."""
     dur = float(item.get('dur', 3.0) or 3.0)
     taken = taken if taken is not None else set()
     found, notes, by_meaning = [], {}, set()
@@ -875,6 +888,7 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
                 sc, notes[key] = sc + pts, note
             found.append((sc - (1.0 if key in taken else 0.0), src, s, key))
     found.sort(key=lambda x: -x[0])
+    far = getattr(adjust, 'far', None) or (lambda aid, item: False)
     if adjust and hasattr(adjust, 'meaning'):         # 010 phase 5: the library's moments also by their meaning
         from .libraryfirst import join_meaning
         cos = {f[3]: adjust.meaning(f[1]['asset'], f[2], item) if f[1].get('library') else None for f in found}
@@ -883,6 +897,7 @@ def map_candidates(item, pool, names, playful=True, taken=None, n=MAP_SHOWN, adj
             if c is not None:
                 notes[key] = '; '.join(x for x in (notes.get(key), f'meaning {c:.2f}' +
                                                    (' (by meaning alone)' if key in by_meaning else '')) if x)
+    found.sort(key=lambda f: bool(f[1].get('library')) and far(f[1]['asset'], item))    # EK-023: another franchise's last
     is_low = getattr(adjust, 'low', None) or (lambda aid: '')
     low = {f[3]: why for f in found if f[1].get('library') and not f[1].get('given') and (why := is_low(f[1]['asset']))}
     out = []

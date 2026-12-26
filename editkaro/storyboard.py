@@ -331,7 +331,7 @@ def pick(pdir, d_id, o_id):
 def sig(timeline):
     """What the storyboard shows: the polish fingerprint (cut, B-roll, zooms, text, sound) and the cold open."""
     from .polish import polish_sig
-    extra = json.dumps({'co': timeline.get('cold_open'), 'mk': [(m.get('id'), m.get('frame')) for m in timeline['markers']
+    extra = json.dumps({**({'two': timeline['together']} if timeline.get('together') else {}), 'co': timeline.get('cold_open'), 'mk': [(m.get('id'), m.get('frame')) for m in timeline['markers']
                                                                if m.get('by') == 'broll']}, sort_keys=True)
     return hashlib.md5((polish_sig(timeline) + extra).encode()).hexdigest()[:16]
 
@@ -377,7 +377,16 @@ def events(pdir, timeline):
     sfx_why = {x.get('id'): x.get('why') for x in pol.get('sfx') or []}
     plan_items = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
     rings_seen = set()
-    for it in timeline['tracks'].get('V2') or []:
+    from . import gameviews, proof                      # EK-028: the views of a gaming video, in rows of their own
+    gaming = gameviews.on(timeline)
+    out += gameviews.events(pdir, timeline) if gaming else []
+    from . import twoviews                              # EK-029: which of two recordings is seen
+    out += twoviews.events(timeline)
+    for it in gameviews.broll_tracks(timeline).get('V2') or []:
+        said = proof.beat_words(pdir, it, plan_items.get(it.get('plan')))
+        if said:                                        # EK-025: a proof card, or the page that proves a fact
+            out.append((sec(it['rec_f']), said, [it.get('plan')]))
+            continue
         if it.get('ring') and it.get('sketch'):         # 2.1.0: a ring or a pile of photos to find: one line
             if it['ring'] in rings_seen:
                 continue
@@ -409,12 +418,14 @@ def events(pdir, timeline):
     for z in timeline.get('zooms') or []:
         if z.get('kind') == 'jump':
             continue
-        out.append((sec(z['f0']), f"Punch-in to {z['scale'] * 100:.0f} %" + (f" ({z['why']})" if z.get('why') else ''),
+        out.append((sec(z['f0']), f"{'The game closer:' if z.get('game') else 'Punch-in to'} {z['scale'] * 100:.0f} %" + (f" ({z['why']})" if z.get('why') else ''),
                     [f"Z{z['beat']}" if z.get('beat') is not None else 'zoom']))
     for it in timeline['tracks'].get('V3') or []:
         out.append((sec(it['rec_f']), f"Text {it.get('id')}: \"{it.get('text')}\"", [it.get('id')]))
     eff = {x.get('id'): x for x in pol.get('effects') or []}
     for it in timeline['tracks'].get('V5') or []:      # 2.1.0: effects (hearts, love ...) as beats too
+        if it.get('view'):
+            continue
         e = eff.get(it.get('id')) or {}
         out.append((sec(it['rec_f']), f"Effect {it.get('id')}: {e.get('kind') or it.get('label')}"
                     + (f" ({e['why']})" if e.get('why') else ''), [it.get('id')]))
@@ -443,6 +454,8 @@ def events(pdir, timeline):
                     '(a freeze while the sound at the end plays)', ['hold']))
     if timeline.get('outro'):
         out.append((float(timeline['duration']), 'Your outro', ['outro']))
+    if gaming:
+        out = gameviews.fill(out, timeline)
     return sorted(out, key=lambda e: e[0])
 
 
@@ -498,7 +511,8 @@ def beats(pdir, timeline):
             nxt = b['end'] if k + 1 < len(out) else total + 1
             b['script'] = [(f"L{x[0]['n']}", ' '.join(words[i]['w'] for i in x[1])) for x in rows
                            if (x is r) or (b['t'] - 0.05 <= x[2] < nxt - 0.05)]
-    return out
+    from . import gameviews, twoviews
+    return twoviews.with_views(gameviews.with_views(out, timeline), timeline)
 
 
 # ---------------------------------------------------------------- the stills (Pillow: no render)
@@ -568,6 +582,13 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
             y0 = min(max(0.0, z['cy'] * H - ch / 2), H - ch)
             img = img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H))
         return img
+    if timeline.get('together'):                        # EK-029: the picture two recordings make together
+        from . import sidebyside
+        from .bgblur import source_of
+        alone = of_you
+
+        def of_you():
+            return sidebyside.still(timeline, f, t, W, H, alone, lambda m, s, w: _grab(*source_of(m, s), w, int(m.get('height') or 0)))
     look = None
     if front:                                           # the teaser look: the opening in black and white, its label
         from .teaser import black_and_white, grey, look_of
@@ -765,15 +786,22 @@ header p { margin: 4px 0; color: var(--muted); } .how { color: var(--fg); backgr
 main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; padding: 12px 16px 20px; max-width: 1200px; margin: auto; }
 article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
 article img { width: 100%; display: block; object-fit: cover; background: #000; }
+article li { overflow-wrap: anywhere; }
 .meta { padding: 8px 12px 0; display: flex; justify-content: space-between; } .meta b { color: var(--accent); }
 .meta span { color: var(--muted); font-variant-numeric: tabular-nums; }
 ul { margin: 6px 0 6px; padding: 0 12px 0 30px; }
 .script { margin: 4px 12px 8px; padding: 6px 8px; border-left: 3px solid var(--line); max-height: 11em; overflow: auto; font-size: 14px; }
 .script p { margin: 2px 0; } .script .ln { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 .script .co { color: var(--muted); font-style: italic; }
-textarea { box-sizing: border-box; width: calc(100% - 24px); margin: auto 12px 12px; min-height: 52px; font: inherit; color: var(--fg);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
-textarea:not(:placeholder-shown) { border-color: var(--accent); }
+.ask { margin: 0 12px 4px; font-size: 13px; display: flex; gap: 8px; align-items: center; } .ask.first { margin-top: auto; }
+.ask label { font-weight: 600; } .ask small { color: var(--muted); font-weight: 400; } .ask .quick { margin-left: auto; padding: 2px 9px; font-size: 13px; }
+.ask .quick.on { background: #0f766e; border-color: #0f766e; color: #fff; }
+textarea { box-sizing: border-box; width: calc(100% - 24px); margin: 0 12px 10px; min-height: 56px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+textarea:not(:placeholder-shown), .src:not(:placeholder-shown) { border-color: var(--accent); }
+.src { box-sizing: border-box; width: calc(100% - 24px); margin: 0 12px 12px; font: inherit; font-size: 14px; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.src.proof { border-color: #0f766e; } .bad { color: #dc2626; margin: -6px 12px 12px; font-size: 14px; } .bad:empty { display: none; }
 .all { max-width: 1200px; margin: 0 auto; padding: 0 16px; } .all textarea { width: 100%; margin: 6px 0 0; min-height: 80px; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px;
   display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -788,13 +816,32 @@ const KEY = document.querySelector('meta[name="ek"]').content;
 const INFO = JSON.parse(document.getElementById('info').textContent);
 const STORE = 'editkaro:' + INFO.project + ':' + INFO.page;
 const boxes = [...document.querySelectorAll('textarea[data-n]')], general = document.getElementById('general');
+const links = [...document.querySelectorAll('input[data-src]')];
 const say = document.getElementById('count'), sent = document.getElementById('sent');
 function collect() {
-  return {general: general.value, replies: boxes.filter(t => t.value.trim()).map(t => ({n: +t.dataset.n, reply: t.value}))};
+  const by = {};
+  boxes.forEach(t => { if (t.value.trim()) by[t.dataset.n] = {n: +t.dataset.n, reply: t.value}; });
+  links.forEach(t => { if (!t.value.trim()) return;
+    const r = by[t.dataset.src] = by[t.dataset.src] || {n: +t.dataset.src, reply: ''};
+    r.source = t.value; if (t.dataset.again) r.again = true; });
+  return {general: general.value, replies: Object.values(by)};
 }
 function count() {
   const c = collect(), n = c.replies.length + (c.general.trim() ? 1 : 0);
   say.textContent = n ? n + (n === 1 ? ' answer written' : ' answers written') : 'No answers yet: write under any beat you want changed';
+}
+// what is wrong with a link, at its beat; a page that failed before (tried) can be sent all the same, with one click
+function bad(n, words, tried) {
+  const spot = document.getElementById('bad' + n), link = links.find(t => +t.dataset.src === n);
+  spot.textContent = words;
+  if (!tried) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'quick'; b.textContent = 'Open it once more all the same';
+  b.addEventListener('click', () => { link.dataset.again = '1'; spot.textContent = 'It will be opened once more when you send your answers.'; keep(); });
+  spot.append(' ', b);
+}
+function known(list) {
+  for (const x of list || []) { const s = document.getElementById('bad' + x.n); if (!s.textContent) bad(x.n, x.wrong + '.', true); }
 }
 let timer = null;
 function keep() {
@@ -804,18 +851,31 @@ function keep() {
   if (!KEY) return;
   clearTimeout(timer);
   timer = setTimeout(() => fetch('/draft', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY},
-                                           body: JSON.stringify(c)}).catch(() => {}), 1200);
+                                           body: JSON.stringify(c)}).then(r => r.json()).then(r => known(r.tried)).catch(() => {}), 1200);
 }
 (function load() {
   let d = JSON.parse(document.getElementById('draft').textContent || 'null');
   if (!d) { try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {} }
   if (d) {
     general.value = d.general || '';
-    for (const r of d.replies || []) { const t = boxes.find(b => +b.dataset.n === r.n); if (t) t.value = r.reply; }
+    for (const r of d.replies || []) {
+      const t = boxes.find(b => +b.dataset.n === r.n), s = links.find(b => +b.dataset.src === r.n);
+      if (t) t.value = r.reply;
+      if (s) { s.value = r.source || ''; if (r.again) s.dataset.again = '1'; }
+    }
   }
   count();
 })();
-boxes.concat([general]).forEach(t => t.addEventListener('input', keep));
+const quick = [...document.querySelectorAll('.quick')];          // one click writes (or takes back) that answer in the feedback box
+const lit = () => quick.forEach(b => b.classList.toggle('on', boxes.find(t => t.dataset.n === b.dataset.for).value.includes(b.dataset.say)));
+quick.forEach(b => b.addEventListener('click', () => {
+  const t = boxes.find(x => x.dataset.n === b.dataset.for), say = b.dataset.say;
+  t.value = (t.value.includes(say) ? t.value.replace(say, '') : say + ' ' + t.value).trim();
+  keep(); lit();
+}));
+links.forEach(t => t.addEventListener('input', () => { delete t.dataset.again; document.getElementById('bad' + t.dataset.src).textContent = ''; }));
+boxes.concat(links, [general]).forEach(t => t.addEventListener('input', () => { keep(); lit(); }));
+lit();
 async function send(approve) {
   const c = collect();
   if (approve && !c.replies.length && !c.general.trim() && !confirm('Go ahead with this plan as it is?')) return;
@@ -825,6 +885,15 @@ async function send(approve) {
   if (KEY) {
     try {
       const r = await fetch('/submit', {method: 'POST', headers: {'content-type': 'application/json', 'x-editkaro': KEY}, body});
+      if (r.status === 422) {                              // a link or a path that can't be used: said at its beat, he mends it
+        const p = await r.json(), spot = document.getElementById('bad' + p.n);
+        document.querySelectorAll('.bad').forEach(b => b.textContent = '');
+        bad(p.n, 'Not sent yet: ' + p.wrong + '.', p.tried);
+        sent.textContent = 'Not sent yet: look at beat ' + p.n + '.';
+        spot.scrollIntoView({block: 'center'});
+        document.querySelectorAll('.bar button').forEach(b => b.disabled = false);
+        return;
+      }
       if (!r.ok) throw new Error(await r.text());
       sent.textContent = 'Sent. Claude has your answers now; you can close this page.';
       try { localStorage.removeItem(STORE); } catch (e) {}
@@ -846,6 +915,25 @@ def _json_in_html(obj):
     return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
 
 
+def _answer_boxes(b, plan, hint):
+    """The two boxes of a beat, each with its name over it (the owner, 25 Dec 2026: on a proof card he saw only the link's):
+    his feedback, always; and (EK-025) a link, or the path of a file on this computer (proof.check_source checks it). On a
+    proof card "No proof here" is one click (proof.take_answers does it by itself)."""
+    from .gameviews import MAYBE_SAY
+    from .proof import BOX_HELP, NO_PROOF, PROOF_FEEDBACK, box_hint
+    n = b['n']
+    kind, name, link = box_hint(b['ids'], any((plan.get(i) or {}).get('type') not in (None, 'keep_face') for i in b['ids']))
+    proof = kind == 'proof'
+    return (f'<div class="ask first"><label for="say{n}">Your feedback</label>'
+            + (f'<button type="button" class="quick" data-for="{n}" data-say="{html.escape(NO_PROOF)}">No proof here</button>' if proof else '')
+            + ''.join(f'<button type="button" class="quick" data-for="{n}" data-say="{MAYBE_SAY} ({i[6:]}).">Make it large</button>'      # EK-030
+                      for i in b['ids'] if str(i).startswith('maybe-'))
+            + f'</div>\n<textarea data-n="{n}" id="say{n}" placeholder="{html.escape(PROOF_FEEDBACK if proof else hint)}"></textarea>'
+            f'\n<div class="ask"><label for="src{n}">{html.escape(name)}</label> <small>{"empty: I look for it myself" if proof else "optional"}</small></div>'
+            f'<input class="src {kind}" id="src{n}" type="text" data-src="{n}" placeholder="{html.escape(link)}" title="{html.escape(BOX_HELP)}" '
+            f'spellcheck="false" autocomplete="off"><p class="bad" id="bad{n}"></p>')
+
+
 def write_page(pdir, timeline, bs, d, first=False):
     """The page: one card per beat (its still, what happens, every line said until the next beat, a box for his
     answer), the video's name, what the page is in plain words, and one Submit (2.1.0; boardserver.py saves it)."""
@@ -855,6 +943,7 @@ def write_page(pdir, timeline, bs, d, first=False):
     title = html.escape(f'{video_name(pdir)}: {TITLE[first]}')
     stills = page_paths(pdir, first)[3]
     plan = {it.get('id'): it for it in (load_json(pdir / 'plan.json', {}) or {}).get('items', [])}
+    from . import proof
     ring_ids = {v.get('plan') for v in timeline['tracks'].get('V2') or [] if v.get('ring')} | \
         {i for i, it in plan.items() if it.get('layout') == 'ring'}
     aspect = f"{int(timeline['width'])} / {int(timeline['height'])}"
@@ -875,7 +964,7 @@ def write_page(pdir, timeline, bs, d, first=False):
             f'<article id="b{b["n"]}"><img src="{stills}/B{b["n"]:03d}.jpg" alt="Beat {b["n"]}" loading="lazy" '
             f'style="aspect-ratio: {aspect}">\n<div class="meta"><b>Beat {b["n"]}</b> <span>{where}</span></div>\n'
             f'<ul>{items}</ul>' + (f'<div class="script">{script}</div>' if script else '')
-            + f'\n<textarea data-n="{b["n"]}" placeholder="{html.escape(hint)}"></textarea></article>')
+            + '\n' + _answer_boxes(b, plan, hint) + '</article>')
     head = []
     if first:
         head.append('<div class="how"><p><b>What this is:</b> my whole plan for this video, before I search for a single '
@@ -883,6 +972,7 @@ def write_page(pdir, timeline, bs, d, first=False):
                     '(your face, the zooms, the words on screen, effects and moving graphics as they will be). '
                     '<span class="chip" style="background:#4c1d95">Purple cards</span> are pictures I will look for: '
                     'the card says what. <span class="chip" style="background:#1e40af">Blue</span> = a GIF on a joke.</p>'
+                    + proof.page_note(bs) +
                     '<p><b>Your words:</b> under each picture, every line you say until the next beat (L12 = line 12 of '
                     'your transcript). A word written wrong? Tell me in that beat\'s box: the captions get it right too.</p>'
                     '<p><b>How to answer:</b> write only where you want a change, and anything about the whole video at '
@@ -902,6 +992,9 @@ def write_page(pdir, timeline, bs, d, first=False):
     from .arrange import story_line
     if story_line(pdir):                                # EK-021: he asked for his video by topic
         head.append(f'<b>Story order:</b> {html.escape(story_line(pdir))}')
+    from .shorten import story_line as length_line
+    if length_line(pdir):                               # EK-027: he asked for a length
+        head.append(f'<b>The length:</b> {html.escape(length_line(pdir))}')
     from .pictures import face_line
     share = face_line(timeline)
     if share:                                           # EK-019: a number, no rule: he says so when it is too much
@@ -911,6 +1004,8 @@ def write_page(pdir, timeline, bs, d, first=False):
         head.append(f'<b>Not sharp yet:</b> {html.escape(standins.line(timeline))}')
     if not first:
         from .firstboard import differences
+        from .proofpages import final_note               # EK-025: the facts whose page could not be shown
+        head += [final_note(pdir, timeline)] if final_note(pdir, timeline) else []
         diff = differences(pdir, timeline)
         if diff:                                        # 2.1.0: what came out different from the first storyboard
             head.append('<div class="how"><b>Different from the storyboard before B-roll</b> (the one you said yes '
@@ -974,10 +1069,12 @@ def still_times(timeline, bs):
     ring_of = {v.get('plan'): ring_last[v['ring']] for v in v2 if v.get('ring')}
     clip_on, clip_off = {}, {}
     for v in v2:
-        if v.get('plan') and not v.get('ring'):
-            clip_on.setdefault(v['plan'], float(Fraction(v['rec_f']) / fps)
-                               + min(0.4, float(Fraction(v.get('len_f') or 0) / fps) / 2))
-            clip_off.setdefault(v['plan'], float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
+        vid = v.get('plan') or v.get('view')             # (EK-028: or his face large)
+        if vid and not v.get('ring'):
+            ln = float(Fraction(v.get('len_f') or 0) / fps)
+            on = (v.get('page') or {}).get('marked_at')     # EK-025: a page, when its line is marked
+            clip_on.setdefault(vid, float(Fraction(v['rec_f']) / fps) + (min(on, ln - 0.1) if on and ln > 0.2 else min(0.4, ln / 2)))
+            clip_off.setdefault(vid, float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
     done = graphic_moments(timeline)
     out = []
     for b in bs:
@@ -1051,6 +1148,8 @@ def build(pdir, quiet=False, first=False):
         from .firstboard import differences
         lines += [f"DIFFERENT from the storyboard before B-roll: {'Beat ' + str(n) + ' there ' if n else ''}{x}"
                   for n, x in differences(pdir, timeline)]
+        from .proofpages import not_shown                # EK-025
+        lines += not_shown(pdir, timeline)
         sc = critic_score(pdir)
         lines += [f'SCORE (the critic): {sc}'] if sc else []
         lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
@@ -1115,6 +1214,10 @@ def approve(pdir, note=''):
         die(f'make the storyboard for this edit first: python run.py storyboard {pdir.name}')
     save_json(sb_dir(pdir) / 'approved.json', {'sig': sig(timeline), 'at': datetime.datetime.now().isoformat(timespec='seconds'),
                                                'note': note})
+    from .bgblur import question_due                    # EK-022: the blur is asked about once, when the edit is approved
+    if question_due(pdir, timeline):
+        print(f'   first: python run.py blur {pdir.name} --offer  (the room behind him: one moment before and after, and the '
+              'minutes; ask him once, before Resolve opens)')
     print(f'-> approved. next: python run.py export {pdir.name}  then  python run.py resolve {pdir.name}  (render: only '
           'when the owner asks to save the video)')
 

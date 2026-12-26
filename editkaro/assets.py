@@ -26,6 +26,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -124,24 +125,47 @@ def rest_key(name, k, seconds):
     save_json(CACHE / RESTING, r)
 
 
-def official_names():
+CHANNEL_LINE = re.compile(r'^(?P<name>.+?)\s*(?:=\s*(?P<id>UC[\w-]{22}))?$')
+
+
+def official_list():
+    """data/official_channels.txt -> [(name, only exactly this name?, its YouTube channel id or None)]. EK-024: a line may
+    end with "= UC..." (the channel's id: its newest videos are asked by it), and a name in quotes counts only as
+    exactly that name ("Disney", never "Disney fan edits")."""
     path = DATA / 'official_channels.txt'
-    names = set()
-    if path.exists():
-        for ln in path.read_text(encoding='utf-8').splitlines():
-            ln = ln.strip()
-            if ln and not ln.startswith('#'):
-                names.add(ln.lower())
-    return names
+    return _official_list(path, path.stat().st_mtime_ns) if path.exists() else []
+
+
+@functools.lru_cache(maxsize=4)
+def _official_list(path, stamp):
+    out = []
+    for ln in path.read_text(encoding='utf-8').splitlines():
+        m = CHANNEL_LINE.match(ln.strip())
+        if m and not ln.strip().startswith('#'):
+            name = m['name'].strip()
+            exact = len(name) > 2 and name[0] == name[-1] == '"'
+            out.append((name.strip('"') if exact else name, exact, m['id']))
+    return out
+
+
+def official_names():
+    return {n.lower() for n, exact, _ in official_list() if not exact}
+
+
+def official_ids():
+    """{channel id: name} of the official channels whose id the list gives."""
+    return {cid: n for n, _, cid in official_list() if cid}
 
 
 OFFICIAL_LICENCE = 'studio copyright; used as short review clips'
 
 
-def is_official(channel, title, verified=False):
+def is_official(channel, title, verified=False, channel_id=None):
     ch = (channel or '').lower().strip()
     names = official_names()
     if ch in names or any(ch == n or ch.startswith(n + ' ') for n in names):
+        return True
+    if any((exact and ch == n.lower()) or (channel_id and channel_id == cid) for n, exact, cid in official_list()):
         return True
     return bool(verified) and 'official' in (title or '').lower()
 
@@ -162,11 +186,24 @@ def _norm_text(s):
     return ' '.join(re.sub(r'[^a-z0-9]+', ' ', s).split())
 
 
+@functools.lru_cache(maxsize=20_000)
+def _letters(s):
+    return Counter(s)
+
+
 def _close(a, b, least=0.85):
-    """The two are spelled nearly the same (difflib's ratio; its two quick upper limits first: the same answer, sooner)."""
+    """The two are spelled nearly the same (difflib's ratio). Its two quick upper limits first, counted here (EK-023:
+    difflib prepares every pair before it can say no, and a plan's places ask a million times): the same answer, sooner."""
+    n = len(a) + len(b)
+    if not n:
+        return True
+    if 2.0 * min(len(a), len(b)) / n < least:
+        return False
+    have, want = _letters(a), _letters(b)
+    if 2.0 * sum(min(k, have[ch]) for ch, k in want.items() if ch in have) / n < least:
+        return False
     import difflib
-    m = difflib.SequenceMatcher(None, a, b)
-    return m.real_quick_ratio() >= least and m.quick_ratio() >= least and m.ratio() >= least
+    return difflib.SequenceMatcher(None, a, b).ratio() >= least
 
 
 def names_it(title, name, year=None):
@@ -180,6 +217,8 @@ def names_it(title, name, year=None):
     names = [n] + ([n[1:]] if n[0] == 'the' and len(n) > 2 else [])
     for nm in ([] if found else names):
         k, want = len(nm), ' '.join(nm)
+        if len(want) < FUZZY_FROM and want not in ' '.join(t):       # (a short name must be there letter by letter)
+            continue
         for i in range(len(t) - k + 1):
             win = ' '.join(t[i:i + k])
             same = win == want or (len(want) >= FUZZY_FROM and _close(win, want))
@@ -235,11 +274,12 @@ def youtube_search(query, n=8, max_len=900):
     kept = _searches['kept']
     if kept is not None and (query, n, max_len) in kept:
         return [dict(h) for h in kept[(query, n, max_len)]]
-    r = ytdlp('--flat-playlist', '--print', '%(id)s\t%(title)s\t%(channel)s\t%(duration)s\t%(channel_is_verified)s',
+    r = ytdlp('--flat-playlist', '--print', '%(id)s\t%(title)s\t%(channel)s\t%(duration)s\t%(channel_is_verified)s\t%(channel_id)s',
               f'ytsearch{n}:{query}', timeout=180)
     out = []
     for ln in (r.stdout or '').splitlines():
-        vid, title, channel, dur, ver = (ln.split('\t') + [''] * 5)[:5]
+        vid, title, channel, dur, ver, cid = (ln.split('\t') + [''] * 6)[:6]
+        cid = cid if cid.startswith('UC') else None
         try:
             dur = float(dur)
         except ValueError:
@@ -248,13 +288,14 @@ def youtube_search(query, n=8, max_len=900):
             continue
         if channel in ('', 'NA'):               # the quick search sometimes leaves the channel out
             channel, ver = channel_of(vid)
-        official = is_official(channel, title, ver == 'True')
+        official = is_official(channel, title, ver == 'True', cid)
         if not official and NOT_OTHERS.search(title or ''):
             continue
         fan = not official and bool(FAN_MADE.search(title or ''))
         if fan and not settings().get('broll_fan_material', True):
             continue
-        out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official, 'fan': fan})
+        out.append({'id': vid, 'title': title, 'channel': channel, 'duration': dur, 'official': official, 'fan': fan,
+                    **({'channel_id': cid} if cid else {})})         # (EK-024: an official channel's id, learned)
     out.sort(key=lambda x: not x['official'])
     if kept is not None and r.returncode == 0:
         kept[(query, n, max_len)] = [dict(h) for h in out]
@@ -708,22 +749,23 @@ INFO_TIMEOUT = 60            # seconds for one look at a video's page (no downlo
 
 def video_info(site, key):
     """One look at a video's page, nothing downloaded: {'title', 'channel', 'height', 'duration'} (None where the site
-    gives nothing), or {'error': yt-dlp's words} when it could not be read. 2.1.0 (vision 009): may be fetched ahead."""
+    gives nothing), its width when known (EK-024: a Short is taller than wide), or {'error': yt-dlp's words} when it could
+    not be read. 2.1.0 (vision 009): may be fetched ahead."""
     from . import downloads
     ahead, got = downloads.ready('video_info', site, key)
     if ahead:
         return got
     r = ytdlp('--skip-download', '--playlist-items', '1', '--print',
-              '%(title)s\t%(channel)s\t%(height)s\t%(duration)s', source_url(site, key), timeout=INFO_TIMEOUT)
+              '%(title)s\t%(channel)s\t%(height)s\t%(duration)s\t%(width)s', source_url(site, key), timeout=INFO_TIMEOUT)
     parts = ((r.stdout or '').strip().splitlines() or [''])[-1].split('\t')
-    if len(parts) not in (3, 4):
+    if len(parts) not in (3, 4, 5):
         return {'error': getattr(r, 'stderr', '') or ''}
     try:
-        dur = float(parts[3]) if len(parts) == 4 else None
+        dur = float(parts[3]) if len(parts) > 3 else None
     except ValueError:
         dur = None
     return {'title': parts[0], 'channel': parts[1], 'height': int(parts[2]) if parts[2].isdigit() else None,
-            'duration': dur}
+            'duration': dur, **({'width': int(parts[4])} if len(parts) > 4 and parts[4].isdigit() else {})}
 
 
 def page_status(url, timeout=20):

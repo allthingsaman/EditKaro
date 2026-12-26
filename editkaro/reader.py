@@ -66,6 +66,7 @@ MARKS = {
     'list_item': 'an item of a list or ranking ("number 3: the war scene"): the number on screen (a rank graphic)',
     'shows': 'shows something to the camera (a phone, a poster): the face and the thing stay in the picture',
     'cta': 'asks to like, subscribe or comment: the face, with the subscribe / like button graphic',
+    'fact': 'states a fact a page can prove: code shows that page there (a proof card, PR1 ...): no clip, no graphic, no pop-up',
 }
 NEEDS = ('scene', 'mood', 'picture')
 PART_MIN = 15.0                   # a part for one reader: 15 minutes of the clean cut (and 20 s over the edge)
@@ -276,8 +277,27 @@ def grab(path, at, out, lines=0):
     return out
 
 
-def tile(frame_path):
-    """(the picture of you, its face facts): the crop around the biggest face, or the frame's middle."""
+def game_tile(img, cam, W):
+    """EK-028: a gaming video's picture: the whole game above, his webcam under it, larger. W: the recording's width."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    out = np.full((TH, TW, 3), 24, np.uint8)
+    gh = round(TW * img.shape[0] / img.shape[1])
+    out[:gh] = cv2.resize(img, (TW, gh), interpolation=cv2.INTER_AREA)
+    if cam:
+        k = img.shape[1] / W
+        x, y, w, h = (int(cam[n] * k) for n in ('x', 'y', 'w', 'h'))
+        s = min((TH - gh - 4) / h, TW / w)
+        w1, h1 = int(w * s), int(h * s)
+        x1 = (TW - w1) // 2
+        out[gh + 4:gh + 4 + h1, x1:x1 + w1] = cv2.resize(img[y:y + h, x:x + w], (w1, h1), interpolation=cv2.INTER_CUBIC)
+    return Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
+
+
+def tile(frame_path, game=None):
+    """(the picture of you, its face facts): the crop around the biggest face, or the frame's middle. game (EK-028): (the
+    webcam's box or None, the recording's width): the game and your webcam; no face facts (you look at the game)."""
     import cv2
     import numpy as np
     from PIL import Image
@@ -285,6 +305,8 @@ def tile(frame_path):
     img = cv2.imread(str(frame_path))
     if img is None:
         return Image.new('RGB', (TW, TH), (40, 40, 44)), None
+    if game:
+        return game_tile(img, *game), None
     h, w = img.shape[:2]
     fs = vision.faces(img, min_h=0.05)
     face = fs[0][3] if fs else None
@@ -344,6 +366,7 @@ def make(pdir, quiet=False):
         list(ex.map(lambda j: grab(j[4], j[5], j[6], lines.get(j[4], 0)), jobs))
     font = font_for('L100 0:00', 15)
     per = COLS * ROWS
+    gaming = timeline.get('gaming')                      # EK-028
     sheets, on_sheet, face_of = [], {}, {}
     for old in d.glob('sheet-*.jpg'):
         old.unlink()
@@ -351,14 +374,14 @@ def make(pdir, quiet=False):
         sheet = Image.new('RGB', (COLS * TW, ROWS * (TH + LABEL_H)), (16, 16, 20))
         dr = ImageDraw.Draw(sheet)
         for k, (label, kind, clean, n, path, at, fp) in enumerate(jobs[s0:s0 + per]):
-            pic, ff = tile(fp)
+            pic, ff = tile(fp, (gaming.get('webcam'), timeline['width']) if gaming else None)
             x, y = (k % COLS) * TW, (k // COLS) * (TH + LABEL_H)
             sheet.paste(pic, (x, y + LABEL_H))
             colour = {'line': (255, 230, 120), 'laugh': (140, 220, 255), 'hands': (255, 150, 210)}.get(kind, (170, 170, 170))
             dr.text((x + 4, y + 3), f'{label}  {fmt_ts(clean)}', fill=colour, font=font)
             name = f'sheet-{s0 // per + 1:02d}.jpg'
             on_sheet.setdefault(name, []).append(label)
-            if kind == 'line' and n is not None:
+            if kind == 'line' and n is not None and not gaming:
                 if ff is None:
                     face_of.setdefault(n, 'no face')
                 elif abs(ff['yaw']) > AWAY or ff['edge']:
@@ -380,8 +403,15 @@ def make(pdir, quiet=False):
     if references_line(project):
         head.append(references_line(project))
     head += instruction_lines(spoken_instructions(pdir, timeline), ('show', 'note', 'zoom', 'text', 'sound', 'music'))
+    from . import proof                                  # EK-025
+    head += [proof.reader_line(pdir)] if proof.reader_line(pdir) else []
     from . import arrange                                # EK-021: he asked for his video by topic: the reader names them
     story = arrange.asked(pdir) and not arrange.arranged(pdir)
+    from . import twoviews                               # EK-029
+    head += twoviews.reader_lines(timeline)
+    if gaming:
+        from .gaming import reader_lines
+        head += reader_lines(pdir, timeline)
     laughs = len(sounds.get('laughter') or [])
     head.append(f"SOUND: {laughs} laugh(s) heard" + ('' if sounds.get('model') else ' (no sound model: laughs not measured)')
                 + f"; {len(sounds.get('music') or [])} stretch(es) of music")
@@ -449,8 +479,9 @@ def merge_parts(pdir):
         if d.get('video'):
             doc['video'].append(d['video'])
         for x in d.get('lines') or []:
-            if x.get('line') not in seen:
-                seen.add(x.get('line'))
+            key = (x.get('line'), x.get('mark') == 'fact')      # (EK-025: a line may be a fact and something else too)
+            if key not in seen:
+                seen.add(key)
                 doc['lines'].append(x)
         for s in d.get('subjects') or []:
             key = str(s.get('name', '')).lower()
@@ -508,6 +539,8 @@ def check(pdir, quiet=False):
                 problems.append(f"{s.get('name')} {m.get('line')}: need must be one of {', '.join(NEEDS)}")
     for g in doc.get('gestures') or []:
         line_ok(g.get('line'), 'gesture')
+    from . import proof                                 # EK-025: the facts a page can prove
+    problems += proof.problems_of(doc)
     for u in doc.get('unsure') or []:
         line_ok(u.get('line'), 'unsure')
         if not str(u.get('question') or '').strip():
@@ -534,11 +567,16 @@ def check(pdir, quiet=False):
                       + f": {len(ms)} moment(s): " + ', '.join(f"{m.get('line')} {m.get('need')}" for m in ms[:6]))
             for g in doc.get('gestures') or []:
                 print(f"GESTURE {g.get('line')}: {g.get('what')} -> {g.get('effect', '?')}")
+            for row in proof.summary_lines(doc, pdir):
+                print(row)
             for u in doc.get('unsure') or []:
                 print(f"UNSURE {u.get('line')}: {u.get('question')}")
             from .arrange import arranged, asked
             if asked(pdir) and not arranged(pdir):
                 print(f'STORY ORDER (he asked for it): first  python run.py arrange {pdir.name}  (the plan shows its list)')
+            from .shorten import waiting
+            if waiting(pdir):                            # EK-027
+                print(f'A LENGTH (he asked for it): first  python run.py shorten {pdir.name}  (the plan shows its list)')
             print(f'-> fine. Next: write output/{pdir.name}/brief.json (the full-edit skill), then  '
                   f'python run.py brief {pdir.name} --check')
     return doc, problems
@@ -546,19 +584,22 @@ def check(pdir, quiet=False):
 
 def line_marks(pdir):
     """{line number: (mark, note)}: the reader's marks, with the approved plan's changes over them (1.3.0)."""
+    from . import proof
     doc = load_json(Path(pdir) / 'read' / 'reader.json', {}) or {}
     out = {}
     for x in doc.get('lines') or []:
         n = _num(x.get('line'))
+        if x.get('mark') == 'fact' and (n in out or not proof.on(pdir)):      # (EK-025: a line's other mark is said first)
+            continue
         if n is not None and x.get('mark') in MARKS:
-            out[n] = (x['mark'], x.get('note') or '')
+            out[n] = (x['mark'], x.get('note') or x.get('claim') or '')
     brief = load_json(Path(pdir) / 'brief.json', {}) or {}
     for x in brief.get('marks') or []:
         n = _num(x.get('line'))
         if n is None:
             continue
         if x.get('mark') in MARKS:
-            out[n] = (x['mark'], x.get('note') or '')
+            out[n] = (x['mark'], x.get('note') or x.get('claim') or '')
         elif x.get('mark') in (None, '', 'none', 'plain'):
             out.pop(n, None)
     return out

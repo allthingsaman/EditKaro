@@ -68,7 +68,14 @@ first and finds by meaning (010); learning from every video and smarter searches
 **2.2.0 (24 Dec 2026), the fifth stable version: a faster edit, and your film review as defaults.** Six tasks from your full edit of a film
 review: the graphics card and steps side by side (EK-016), a B-roll search that keeps going when YouTube refuses (EK-017), the
 library's best quality and the right person (EK-018), your picture and word rules (EK-019), 16 fixes (EK-020) and story order, only when you
-ask (EK-021). Next: your next video from start to end, measured with `timing`.
+ask (EK-021).
+
+**2.3.0 (26 Dec 2026), the sixth stable version and the first big release: every kind of video.** Ten tasks: the blur only after your yes, with a
+better model (EK-022); the library sorted like shelves, with newer and clearer clips (EK-023, EK-024); proof cards (EK-025); the sample and the
+one-page guide without a terminal (EK-026); "make it 10 minutes" (EK-027); gaming (EK-028) and whole live streams (EK-030); tutorials and podcasts
+from two recordings (EK-029); the fixes from your review (EK-031). And the demo video. Next, written and waiting for your yes: documentaries, words
+that are hard to hear, faster long streams, learning from the views you change, recordings in parts, the style of gaming and podcast channels, every
+make of graphics card, a desktop app (EK-032 to EK-039).
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),

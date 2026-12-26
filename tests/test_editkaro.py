@@ -387,6 +387,14 @@ class Pauses(unittest.TestCase):
         self.assertLessEqual(a, 0.48)               # before word b (removed)
         self.assertAlmostEqual(b, 2.35)             # c removed, the pause after it too, 0.15 s kept before d
 
+    def test_in_a_gaming_video_the_silence_beside_a_removal_stays(self):     # EK-030: a man on fire, without a word
+        words = [W('a', 0.0, 0.4), W('b', 3.0, 3.4), W('c', 9.0, 9.4)]
+        for exact, want in ((True, (2.5, 4.0)), (False, (0.65, 8.85))):
+            a, b, _ = tl.removal_regions(words, [{'range': [2.5, 4.0], 'exact': exact}], 12.0, 0.25, 0.15)[0]
+            self.assertEqual((round(a, 2), round(b, 2)), want)
+        a, b, _ = tl.removal_regions(words, [{'range': [3.1, 9.2], 'exact': True}], 12.0, 0.25, 0.15)[0]    # never through a word
+        self.assertTrue(a <= 3.0 and 3.4 <= b, (a, b))
+
 
 class Frames(unittest.TestCase):
     def test_snap_to_frame_grid(self):
@@ -1378,6 +1386,16 @@ class BrollPlaceProject(unittest.TestCase):
             self.assertIn('Ravan laughs', next(x for x in text.splitlines() if x.startswith('- P3 at')))
             self.assertIn('https://example.test/ravan-laughs', text)
             self.assertIn('your own file', next(x for x in text.splitlines() if x.startswith('- P1 at')))
+            # EK-026: whoever wrote the note looked the licence up: taken at its word, no warning
+            (mine / 'P3.source.txt').write_text('A museum: the bridge to Lanka https://example.test/bridge Licence: CC0 1.0, no conditions.',
+                                                encoding='utf-8')
+            (mine / 'P1.source.txt').write_text('A drawing by my sister. Licence: hers, she said yes', encoding='utf-8')
+            self.run_place(pdir, lib)
+            text = (pdir / 'credits.md').read_text(encoding='utf-8')
+            p3, p1 = (next(x for x in text.splitlines() if x.startswith(f'- {k} at')) for k in ('P3', 'P1'))
+            self.assertIn('A museum: the bridge to Lanka. CC0 1.0, no conditions. https://example.test/bridge (your copy', p3)
+            self.assertNotIn('WARNING', p3)
+            self.assertIn('A drawing by my sister. hers, she said yes. ', p1)
 
     def test_your_files_win_and_are_never_judged(self):
         """mine/P3.jpg fills marker P3 (nothing was found for it); mine/P1.gif beats the weak guess and becomes an mp4
@@ -1422,6 +1440,34 @@ class BrollPlaceProject(unittest.TestCase):
             self.assertEqual(finds['P1']['candidates'][0]['in'], 1.0)                      # "mine_from": 1 s in
             v = broll.verdict({'id': 'P1', 'dur': 3.0}, finds['P1'], {'picks': [], 'quick_check': {'ok': [], 'reject': []}})
             self.assertEqual((v['state'], v['why']), ('pick', 'your file'))
+
+    def test_a_newer_version_of_your_file_plays_in_its_own_length(self):
+        """The plan names a file ("mine"); after the search it is saved again, longer, under the same name: the place gets
+        the new length, not the one the search saw."""
+        from editkaro import broll
+        from editkaro.common import ffmpeg
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            mine = pdir / 'mine'
+            mine.mkdir()
+            film = mine / '01-scene.mp4'
+            make = lambda s: ffmpeg('-y', '-f', 'lavfi', '-i', f'testsrc=size=160x90:rate=30:duration={s}', str(film))
+            make(1.2)
+            plan = json.loads((pdir / 'plan.json').read_text())
+            it = next(x for x in plan['items'] if x['id'] == 'P1')
+            it['mine'] = film.name
+            (pdir / 'plan.json').write_text(json.dumps(plan))
+            finds = json.loads((pdir / 'broll' / 'finds.json').read_text())
+            finds['P1'] = {'status': 'strong', 'candidates': [broll.your_candidate(film, float(it['dur']))], 'what': it.get('what'), 'mine': film.name}
+            (pdir / 'broll' / 'finds.json').write_text(json.dumps(finds))
+            long = lambda: next(x for x in self.run_place(pdir, lib)['tracks']['V2'] if x['plan'] == 'P1')['len_f']
+            short = long()
+            make(6)
+            self.assertGreater(long(), short)
+            film.unlink()                                   # taken away again: what the search saw is used, nothing breaks
+            self.assertIsNone(broll.own_file(pdir, it, {}))
 
     def test_generation_prompt_only_for_things_and_places(self):
         from editkaro.broll import generation_prompt

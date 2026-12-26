@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for "try the sample" (a recording that comes with EditKaro), and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -20,6 +20,25 @@ deletes a leftover in Resolve in a second, but may never notice a lost line.
 If `.venv/` doesn't exist, run `python install.py` (`python3` on Linux; on a Mac `python3.13 install.py`).
 If it prints a command with `sudo` or one the owner must run, show it in ONE block and wait for "done".
 **Never run `sudo` yourself.**
+
+## 0a. "Try the sample" (EK-026)
+He has no recording ready, or wants to see it work first ("try the sample", "show me how it works", "sample chalao"). A
+90-second recording with mistakes made on purpose comes with EditKaro. Edit it as you would edit his video; nothing is asked on
+the way, no login, no internet search:
+1. `python3 run.py sample` in the background (about a minute on an NVIDIA card; without one a few seconds, because the words came with
+   the sample: when it says so, tell him his own videos will take his processor much longer). Meanwhile two lines to him: what it is,
+   and that he can watch you decide.
+2. Read `output/sample/takes.txt` and decide `cut.json` by step 3's rules, `cut sample --check`, `cut sample`. **Never open
+   `sample/expected.json` or `make_sample.py`:** the answers are in there, and the try would be worth nothing.
+3. `python3 run.py sample --check` compares the cut with the known answers. A `[!!]` line: look there in takes.txt, correct
+   cut.json, cut and check again (at most twice), and tell him honestly what was wrong the first time.
+4. `python3 run.py sample --pictures` lays the four pictures that come with it over their words.
+5. `export sample`, `qa sample`, then `resolve sample --anyway` (the sample needs no storyboard); Resolve isn't installed, or he wants
+   to watch it here: `render sample --anyway` (say where the video is). Skip everything else on the way: the names check, the reading by meaning, the blur question, the storyboards, the critic, `learn`, posting.
+6. Tell him in a few lines: how long it was and is, the mistakes that went (each in a few words), the pictures, how long it took. Then
+   what a drawing can't show: the room behind him blurred, his gestures, words behind his head, the search for film clips (the moving
+   pictures in the README show those). Last line: **now yours:** `edit this video: "<path>"`.
+"the sample is not in this copy": say so in one line, offer to update EditKaro, or to use a short video of his own.
 
 ## 1. Start the project
 **Which edit (1.3.0)?** "just remove the mistakes: <path>", "clean cut: <path>" → this skill. "edit the whole video:
@@ -41,6 +60,40 @@ It probes the files, checks for a variable frame rate, writes the 16 kHz sound a
 **Run it in the background** and give a short progress update every few minutes. Run **one heavy job
 at a time** (the laptop has 14 GB of memory; a past session crashed it by running several): never
 start render, export --make-copies or another ingest while one is running.
+
+**A piece of a long stream or recording (EK-028):** "from 1:02:00 to 1:07:00" → `--from 1:02:00 --to 1:07:00` (a link: only that piece is
+fetched). Every time you tell him is the stream's own ("1:03:20 in your 2:31:00 stream"), as `takes` and `questions` print it.
+
+**A gaming video (EK-028):** `ingest` finds a game with his webcam by itself and says it in one line (`-> a gaming video: ...`); pass that
+line on to him. "Not a gaming video" / "treat it as a normal video": `gamecam <project> --normal`. The webcam is somewhere else: look at a
+picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `gamecam.jpg` or a picture yourself; a game without his
+webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
+in `references/deciding-takes.md`.
+
+**A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10`
+in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
+Pass on the line with the waiting time at once (about 1 to 2 hours for a stream of 2.5 hours, on an NVIDIA card).
+Then it says what comes next, one step at a time:
+1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
+2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
+3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
+   (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
+4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
+   Nothing is cut before it.
+5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
+   go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
+   "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).
+
+**Two recordings at once (EK-029):** "these two belong together: <camera>, <screen>", "a podcast: <his camera>, <the guest's>" → instead of
+`ingest`: `python run.py pair "<camera>" "<screen>" [--kind tutorial|podcast] [--names "Ram, Sita"]` (the names: the first recording's person first;
+ask for them once in a podcast, they are used on the storyboard). It lines both up by their sound and says how sure it is: pass that on in
+one line. **`!! I could not line up`:** never guess and never go on; ask him for one moment that is in both ("the clap: when in the camera, when
+on the screen?"), then `pair <project> --same "0:42=0:12"`. Then takes, cut.json and `cut` as with any video: the words are the first
+recording's, and both are cut together. `cut` chooses the views; `python run.py views <project>` lists them. **A podcast, and it prints
+`! who talks: ... Who talks at 2:15?`:** look at the picture it names (both people while that one voice talks: whose mouth and hands move?)
+and at the words (who asks, who answers, who is called by name), then `views <project> --talks "2:15=Ram"`. Ask him only when you can't tell.
+**Read its E list** (what was found private on his screen: blurred by itself) and tell him in one line; "leave E2 visible" →
+`views <project> --leave E2`. "Show my face at 1:20" → `views <project> --show "1:20-1:26=me"`.
 
 Languages: Hindi, Hinglish and English only. A wrong language guess: `transcribe <project> --again --lang hinglish`.
 
@@ -80,6 +133,13 @@ that says "as I said before" or "one more thing" where it no longer fits: take t
 `"order"`), run it again, and show him the list as it is. His yes: `arrange <project> --approve --note "<his words>"` (the cut is made
 again by itself; line numbers change; a `LOOK` line names a thought now said twice close together). "Recorded order": `arrange
 <project> --undo`. A passage recorded again to replace an old one is still `move`, before the takes are decided.
+
+**"Make it 10 minutes" (EK-027): only when he asks for a length.** After the clean cut (step 4's `cut`), before `export`:
+`python3 run.py shorten <project> --to 10`, one `editkaro-video-reader` helper with the text it names ("Length only. Input: ..."), then
+`python3 run.py shorten <project>`. Read every join it prints for you, mend `PROBLEM`s in read/shorten.json, then show him the list as it
+is: what could go, the least important first, with the time in his recording and the length after it. His yes: `shorten <project>
+--approve --note "<his words>"` ("keep 2 and 5": with `--keep 2,5`; "take 9 too": `--take 9`). Nothing is cut before it. The full version
+stays (a second timeline in Resolve); back: `--undo`. "11:30 is the honest limit" is said as it is. More: the full-edit skill, step 2c.
 
 **The same thought in other words (EK-019, the owner: "sometimes the similar word doesn't repeat, I completely change the
 whole sentence").** `takes` compares words; for these it ends with "to read once ...: takes-meaning/read-01.txt". After any
@@ -137,17 +197,38 @@ offer it). settings.json `"save_video": "always"` = every edit gets one (as befo
 the purple cards are filled shows the purple cards: say so.
 ```
 python3 run.py cut <project>          # timeline.json + review.md
-python3 run.py blur <project> --check # 1.2.0: is the room behind him busy? (a few seconds)
 python3 run.py export <project>       # resolve/: timeline.otio, timeline.xml, removed.otio, the button's plan
 python3 run.py qa <project>           # FAIL / check / ok (no video saved: the joins on the edit's sound)
 python3 run.py resolve <project>      # opens Resolve; the EditKaro button builds the edit there
 ```
-**The background blur, on by default (1.2.0, the owner: "if the background is not purely plain, apply the blur
-filter by default; only when I ask not to, don't").** When `blur --check` says the room is busy and the blur is wanted,
-run `python3 run.py blur <project>` before `export` (a heavy job: background, alone; it prints its minutes, about 40
-for 6 minutes of 4K on the graphics card; `--test` first on a new room, and show him the stills). His talking clips
-only. He says "no blur" / "don't blur this one": `blur <project> --off` (that video), or settings `"background_blur":
-"off"` (always). After `keep` brings a clip back, `blur` again makes only the new stretch.
+**The background blur, never by yourself (EK-022, the owner, 25 Dec 2026; it replaces "blur a busy room by default").**
+He is asked once, when the edit is as he wants it, and before Resolve opens: a clean cut right before `resolve` (it has no
+storyboard), a full edit after "approved" (the full-edit skill, step 4.6).
+1. **He answered already** ("blur the room", "no blur", in his first message or later): don't ask. A yes: `python3 run.py
+   blur <project> --yes` keeps it until the end; a no: `--off`. "Not the scene where I show my room": `--keep-sharp
+   "L12-L18"` (lines, or the time in his own recording: `"2:10-2:25"`).
+2. **Else** `python3 run.py blur <project> --offer` (a few minutes, alone, in the background). It ends with `ASK HIM`, or
+   says why there is nothing to ask (a plain wall, a no, copies made already). A line `! the two outline models differ`
+   (only when the better model is here): look at the `blur/CHECK-*.jpg` it names (the recording | today's model | the
+   better one). A hand, hair or clothes of his blurred in the last column: `blur <project> --model today`, then `--offer`
+   again; you can't tell: show him that picture too. A chair, a bag or the wall: nothing to do.
+   `ASK HIM ONCE` about the better outline model (its files are not here yet): put it into the same message, with its terms in plain words
+   ("sharper edges, 109 MB once; its makers allow only non-commercial use, so for a video that earns money it is your decision"). Yes: `python3 run.py
+   blur --get-model --agree`, then `--offer` again. No: `"background_blur_model": "rvm"` into `settings.local.json`. Never `--agree` without his yes.
+3. **Ask him in one short message:** the full paths of `blur/BEFORE.jpg`, `AFTER.jpg` and `EDGE.jpg` (his edge close up, before
+   | after; look at them yourself first: if something of him is blurred, say so), the minutes it printed, and "Do you want
+   it? A scene can stay sharp: tell me which."
+4. **Yes:** `blur <project>` (alone, in the background; the same `differ` line can come for his other recordings in its first
+   minutes: look at once), then `polish --build` if the edit is polished (the held last frame),
+   `export`, `resolve`. **No:** `blur <project> --off`, tell him the line it prints (how to do it by hand in Resolve), `resolve`.
+   **No answer** ("just open it"): `resolve`, nothing blurred.
+
+Tell him to decide before he edits in Resolve: a blur made later comes in a new timeline, without his changes there.
+After `keep` brings a clip back, or a full-screen clip is taken away, `blur` again makes only the new part.
+"the better outline model is not used" or "part(s) by today's model": it says why. The card was full: ask him to close Resolve
+(and games), then `blur <project>` again makes only those parts. A vertical recording or files missing: nothing to do. The way back:
+settings `"background_blur": "auto"` (a busy room blurred without asking: `blur --check` after `cut`, `blur` before `export`
+when it says so); `"off"`: never, and no question.
 **His face in the middle, by itself (EK-019, the owner: "from next time on I didn't have to tell you, because these are
 basic knowledge of editing"):** `export` moves the picture when he sat a little to one side (settings `"center_face"`);
 nothing to do and nothing to ask. In Resolve it is the clip's Zoom and Position. "Leave the picture as I recorded it":
@@ -219,7 +300,7 @@ Don't paste review.md; point to it.
 | "remove 1:05-1:08 in the clean video" | find the raw time first: the line in `review.md` / `transcript.txt`, or `python3 run.py find <project> "words"` |
 | "part 2 comes after part 1" / wrong order | `python3 run.py ingest "<p1>" "<p2>" --name <project> --force` (re-transcribes; old results are kept aside) |
 | "that word is wrong: X should be Y" | `python3 run.py fixword <project> "X" "Y"`, then `takes` again if it was in a retake |
-| "blur my background" / "the background distracts" (1.1.5) | `python3 run.py blur <project> --test` (show him `blur/test-*.jpg`: before \| after, his edges close up), then on his OK `blur <project>` (about 40 minutes for 6 minutes of 4K on the graphics card, the add-on installed by itself the first time; background, alone; stopped halfway it goes on), then `polish --build` if polished (the held frame), `export`, `resolve`. Only his talking clips; `--off` = back |
+| "blur my background" / "the background distracts" | his yes: `python3 run.py blur <project>` (alone, in the background; the add-on is installed by itself the first time; stopped halfway, it goes on where it stopped), then `polish --build` if polished (the held frame), `export`, `resolve`. He wants to see it first: `--offer`. "But not the scene where ...": `--keep-sharp "L12-L18"` before it. Only the parts where he is on screen; `--off` = back |
 | "Brand: allthings" / "this one is for my anime channel" | `python3 run.py brand <project> <name>` (`brand` alone lists his brands; `none` = no logo or outro); then `polish --build` again if polished |
 | "make the Resolve copies" | step 4, edit copies |
 | "save the video" / "render it" / "mp4 de do" / "I want to watch it here" | `python3 run.py render <project>` (clean.mp4, and preview.mp4 when the edit has B-roll or polish; a full edit asks for its storyboard first: `--anyway` on "just render it") |
@@ -253,6 +334,8 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   wording: `--add N --as "..."`). Never add a rule he didn't say yes to; one-offs stay a list (mention only what
   stands out). A rule that clashes with one in `rules.md` or `CLAUDE.local.md`: ask which stays. Rules kept aside
   (`learn --parked`) move into `rules.md` only when he asks (`learn --unpark all`).
+- **The library's new clips (EK-031):** when `final` says that new clips are on no shelf yet, do it now, without asking (Claude reads
+  about 150 titles per helper): the broll skill, "Sort my library". One line to him: how many got a shelf, how many stay unsorted.
 - **EditKaro's own fixes, noted during the edit (2.1.0, vision 009):** when `output/<project>/later.md` has open lines,
   offer them after the rules, one line each, as new tasks in Vishwakarma-HQ (the studio skill's learning round, step 7).
 - **The clean-up, always asked, never on your own:** `python3 run.py cleanup <project>` shows both choices with

@@ -56,6 +56,10 @@ whole plan beat by beat (`storyboard/pre-broll-storyboard.html`, called "<the vi
 B-roll"; `--name "..."` sets the name). `--first --open` (in the background) shows it with the answer boxes and ends
 when he presses a button; `--first --replies` lists his answers; `--first --approve` takes his "go ahead", and only
 then may the researchers and the search start (`broll` stops before it; `--anyway`).
+EK-025: green cards are facts he states (`python run.py proof <project>`). Every beat has two boxes: **Your feedback** (any words of his), and one for a link
+or the path of a file, checked when he presses a button and put in its place by itself (`--replies` shows it as `| his link: ...`). "No proof here" on a
+green card is one click; the page takes that card out by itself (then `broll --check`). A link that was opened before and did not work
+(EK-031) is told at its box, with a button to send it all the same (`"again": true` in the replies).
 
 ## 2. The storyboard (after B-roll and polish are built, before `resolve` and `render`)
 2.1.0 (vision 009): in a full edit, `export` and `qa` (and the caption check) run just before this page (the full-edit
@@ -75,7 +79,16 @@ python run.py storyboard <project> --replies    # his answers again, one line ea
 Tell the owner in a few lines: the number of beats, what to look at, and that he can write under any beat and press
 one button at the end (or answer in the chat: then stop the page's task). After a storyboard before B-roll (2.1.0),
 the page and `storyboard.txt` (`DIFFERENT` lines) list what came out different from it: a picture with no good clip
-found yet, one left out, one added since: name those first, they are what's new to him.
+found yet, one left out, one added since: name those first, they are what's new to him. EK-025: `PROOF NOT SHOWN` lines are facts whose
+page could not be shown, with why (blocked, paid, another number): say each in one line, with what he can give (a link, the page saved
+as a PDF, "show it", "leave it"). On a beat with a page he found nothing himself for, ask him to look at the link once: you found it.
+
+**A gaming video (EK-028):** every beat starts with its view ("the game with your webcam", "your face large", "the game closer (130 %)"),
+the fails and the reactions that stayed small are beats too (with the reason; a clear smile has a button, "Make it large"), and a still of the game comes at least every 20 seconds.
+
+**Two recordings at once (EK-029):** every change of view is a beat with its reason ("Your screen, you small in the corner (bottom right) (you say
+"click karo")", "Ram, full screen (Ram talks)"), so is the screen closer (C1 ...) and everything blurred on his screen (E1 ...): say the E list
+in one line above the page.
 
 ## 3. The owner answers
 **Change only where he points (1.2.0, the owner: "the edit I asked for is only for the Hanuman part which comes later
@@ -91,19 +104,32 @@ of working").
 
 | The owner says | You do |
 |---|---|
-| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
+| "approved" / "looks good" / **Looks good, go ahead** on the page | `python run.py storyboard <project> --approve --note "<their words>"`, then **the question about the blur** (EK-022, below), then `resolve` (`render` only if he asked to save the video); notes sent with it: make them first (small ones without asking again). `export` and `qa` ran before the page (2.1.0): `qa` again only when his notes changed the edit (`resolve` makes the Resolve files again by itself); without that earlier run (not a full edit): `export`, `qa`, then `resolve` |
 | "Beat 4: L12 says Raavan, not Ravan" (a word written wrong) | `python run.py fixword <project> "Ravan" "Raavan" --at <second>` (the captions follow) |
 | "Beat 9: use these people: ..." (a ring or a pile) | those names in the ring items' `what` and `look_for` in plan.json, in his order |
 | "Beat 7: no zoom" | remove that zoom from polish.json (the beat's line in storyboard.txt names it) |
+| A gaming video (EK-028), "Beat 9: my face stays small" / "Beat 9: my face large" | polish.json `"faces"`: that beat's F-id `"no"` / `"asked"` (no F-id there: an entry with its words), then `polish --check`, `--build` |
+| A gaming video (EK-030), "Make my face large here (M03)." (the button on a smile) | polish.json `"faces": {"M03": "asked"}`, then `polish --check`, `--build` |
+| A gaming video (EK-030), "Beat 9: slower" / "not so sudden" / "bigger" | polish.json `"faces"`: that F-id `"creep"` / `"glide"` / `"large"` |
+| A gaming video, "Beat 5: this isn't the third try" / "no attempt counter" | polish.json `"attempts"`: `{"X2": false}` / `false` |
+| Two recordings (EK-029), "Beat 4: show my face" / "show the guest" / "both" / "the screen alone" / "not closer there" | `python run.py views <project> --beat 4 me` / `guest` / `both` / `only-screen` / `whole`, then the storyboard again |
+| Two recordings, "leave E2 visible" / "blur my screen at 1:20" / "me at the top left" | `views <project> --leave E2` / `--hide "1:20-1:30=x,y,w,h"` (look at the still for the place) / `--corner "top left"` |
 | "Beat 7: small, in the corner" | that B-roll item in plan.json: `"asked": true, "layout": "corner"` (EK-019: B-roll is full screen unless he asks) |
 | "the hook in colour" / "no COMING UP" | cut.json opening: `"look": {"style": "none"}`, then `cut`, `broll --place`, `polish --build` |
 | "Beat 12: another clip" / "Beat 12: no B-roll" | the B-roll item (P-id) in plan.json: another candidate, `"removed_by_you": true`, or a file in `mine/` |
 | "Beat 3: the text should say ..." | that text in polish.json |
 | "Beat 9: a pile of photos" / "photos until the screen is covered" | the ring's items in plan.json: `"layout": "ring"`, `"ring": "R1"`, `"ring_style": "pile"` (2.1.0: tilted photos piling up; `"cover"`: a straight wall, only when he asks for rows or a grid) |
 | "a different opening" / "the cold open is too long" | `storyboard --pick` again (or edit cut.json "opening"), then `cut`, `broll --place`, `polish --build` |
+| "Beat 7: https://..." or a path (EK-025) | `python run.py proof <project> --link "Beat 7" "<it>"` (on the final storyboard: with `--final`), then `broll --check` and the change below. It says `NOT TAKEN: I already tried this page ...` (EK-031)? Tell him that line at once; `--again` only when he says "try it again" |
+| "Beat 7: no proof" / "that is not a fact" | `python run.py proof <project> --skip PR2`, then `broll --check` |
+| "show it anyway" (his number is not the page's) | `python run.py proof <project> --show PR3`, then `broll --place` and `polish --build` |
+| "mark the other sentence" / "that is from The Hindu, 3 December" | `python run.py proof <project> --quote PR2 "<the sentence as the page has it>"` / `--label PR2 "The Hindu, 3 Dec 2026"`, then the same |
 | "just open it in Resolve" / "just render it" | `python run.py resolve <project> --anyway` / `python run.py render <project> --anyway` (no approval needed) |
 After a change: `broll --place` (if B-roll changed) and `polish --build`, then `storyboard` again and show only what
 changed. An approval holds for exactly that edit: any later change asks for a new storyboard.
+
+**The question about the blur (EK-022), once, after "approved" and before Resolve opens** (`--approve` says when it is due):
+the full-edit skill, step 4.6, and the edit-video skill, step 4. "Just open it" asks nothing and blurs nothing.
 
 **Only this video's files (2.1.0, vision 009):** his answers change `output/<project>/` only. When one needs something
 EditKaro can't do or does wrong, don't fix EditKaro now: a line in `output/<project>/later.md` and one line to him

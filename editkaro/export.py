@@ -293,7 +293,7 @@ def jump_zoom(timeline, k):
     settings "jump_zoom_resolve": false = plain cuts in Resolve (before 0.12.1)."""
     cfg = settings()
     if timeline.get('zooms') is not None or not cfg.get('jump_zoom', True) or not cfg.get('jump_zoom_resolve', True) \
-            or k % 2 == 0:
+            or k % 2 == 0 or timeline.get('gaming'):    # EK-028: nothing zooms by itself in a gaming video
         return None
     from .render import ZOOM_Y
     s = float(cfg.get('jump_zoom_scale', 1.08))
@@ -427,7 +427,7 @@ OTIO_COLORS = {'red': 'RED', 'yellow': 'YELLOW', 'blue': 'BLUE', 'purple': 'PURP
 
 
 def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
-    """A track of clips at their timeline frames, with gaps between (V2-V4, A2, A3)."""
+    """A track of clips at their timeline frames, with gaps between (V2-V4, A2, A3; EK-029: the second recording's)."""
     RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
     tl_fps = rate(timeline['fps'])
     track = otio.schema.Track(name=name, kind=kind)
@@ -443,7 +443,7 @@ def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
                 last.source_range = TR(last.source_range.start_time, RT(n, pf))
             else:
                 track.remove(last)
-        path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+        path, s_in, s_out, fps, dur = (picture_for if name in ('O1', 'O2') else media_for)(timeline, it, use_copies)
         f = float(fps)
         n_in = frames(s_in, fps)
         n_len = max(1, int(round(it['len_f'] * f / fr)))
@@ -451,6 +451,7 @@ def _otio_lane(otio, timeline, name, kind, items, use_copies, fr):
                                             available_range=TR(RT(0, f), RT(max(frames(dur, fps), n_in + n_len), f)))
         clip = otio.schema.Clip(name=it.get('label') or Path(path).name, media_reference=ref,
                                 source_range=TR(RT(n_in, f), RT(n_len, f)))
+        clip.enabled = it.get('enabled') is not False   # EK-029: the view not chosen is there, switched off
         clip.metadata['editkaro'] = {k: it.get(k) for k in ('plan', 'layout', 'box', 'id', 'kind', 'text', 'mood') if it.get(k)}
         track.append(clip)
         at, prev = it['rec_f'] + it['len_f'], it
@@ -495,12 +496,12 @@ def otio_timeline(timeline, name, use_copies, items=None, markers=None, gaps=0.0
             track.append(clip)
     out.tracks.append(v)
     if main:
-        for tr in ('V2', 'V3', 'V4', 'V5', 'V6'):       # Phase 3 B-roll, Phase 4 text pop-ups, the logo, effects, graphics
+        for tr, _, _ in lanes(timeline, 'video')[1:]:   # Phase 3 B-roll, Phase 4 text pop-ups, the logo, effects, graphics
             if timeline['tracks'].get(tr):
                 out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Video, timeline['tracks'][tr], use_copies, fr))
     out.tracks.append(a)
     if main:
-        for tr in ('A2', 'A3'):                         # Phase 4: the music bed and the sound effects
+        for tr, _, _ in lanes(timeline, 'audio')[1:]:   # Phase 4: the music bed and the sound effects
             if timeline['tracks'].get(tr):
                 out.tracks.append(_otio_lane(otio, timeline, tr, otio.schema.TrackKind.Audio, timeline['tracks'][tr], use_copies, fr))
     for m in markers if markers is not None else timeline['markers']:
@@ -539,6 +540,17 @@ def basic_motion(scale, h, v):
             f'<value>{scale * 100:.2f}</value></parameter>'
             f'<parameter><parameterid>center</parameterid><name>Center</name>'
             f'<value><horiz>{h:.5f}</horiz><vert>{v:.5f}</vert></value></parameter></effect></filter>')
+
+
+def crop_filter(crop):
+    """EK-029: a picture cut at its sides (two people side by side): Final Cut 7's Crop, in percent."""
+    if not crop:
+        return ''
+    return ('<filter><effect><name>Crop</name><effectid>crop</effectid><effectcategory>motion</effectcategory>'
+            '<effecttype>motion</effecttype><mediatype>video</mediatype>'
+            + ''.join(f'<parameter><parameterid>{k}</parameterid><name>{k}</name><valuemin>0</valuemin><valuemax>100</valuemax>'
+                      f'<value>{100 * float(crop.get(k) or 0):.3f}</value></parameter>' for k in ('left', 'right', 'top', 'bottom'))
+            + '</effect></filter>')
 
 
 def zoom_motion(z):
@@ -620,20 +632,21 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
     def lane(track, prefix, audio=False):
         clips = []
         for k, it in enumerate(sorted(timeline['tracks'].get(track) or [], key=lambda x: x['rec_f']), 1):
-            path, s_in, s_out, fps, dur = media_for(timeline, it, use_copies)
+            path, s_in, s_out, fps, dur = (picture_for if track in ('O1', 'O2') else media_for)(timeline, it, use_copies)
             m = timeline['media'][it['media']]
             file_xml = file_ref(path, m, fps, dur)
             n_in = frames(s_in, fps)
             n_len = max(1, int(round(it['len_f'] * float(fps) / float(tl_fps))))
-            motion = basic_motion(*box_motion(it['box'])) if boxed(it) else ''
+            motion = crop_filter(it['box'].get('crop')) + basic_motion(*box_motion(it['box'])) if boxed(it) else ''
+            on = 'FALSE' if it.get('enabled') is False else 'TRUE'
             src = '<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>' if audio else ''
-            clips.append(f'<clipitem id="{prefix}-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>TRUE</enabled>'
+            clips.append(f'<clipitem id="{prefix}-{k}"><name>{escape(it.get("label") or Path(path).name)}</name><enabled>{on}</enabled>'
                          f'<duration>{max(frames(dur, fps), n_in + n_len)}</duration>{_rate(fps)}<start>{it["rec_f"]}</start>'
                          f'<end>{it["rec_f"] + it["len_f"]}</end><in>{n_in}</in><out>{n_in + n_len}</out>{file_xml}{src}{motion}</clipitem>')
         return f'<track>{"".join(clips)}</track>' if clips else ''
 
-    video_tracks = f'<track>{"".join(out_v)}</track>' + lane('V2', 'v2') + lane('V3', 'v3') + lane('V4', 'v4') + lane('V5', 'v5') + lane('V6', 'v6')
-    audio_tracks = f'<track>{"".join(out_a)}</track>' + lane('A2', 'a2', True) + lane('A3', 'a3', True)
+    video_tracks = f'<track>{"".join(out_v)}</track>' + ''.join(lane(tr, tr.lower()) for tr, _, _ in lanes(timeline, 'video')[1:])
+    audio_tracks = f'<track>{"".join(out_a)}</track>' + ''.join(lane(tr, tr.lower(), True) for tr, _, _ in lanes(timeline, 'audio')[1:])
     markers = ''.join(f'<marker><name>{escape(m["name"])}</name><comment>{escape(m["note"])}</comment>'
                       f'<color>{m["color"].capitalize()}</color><in>{m["frame"]}</in>'
                       f'<out>{m["frame"] + int(round(float(m["dur"]) * float(tl_fps))) if m.get("dur") else -1}</out></marker>'
@@ -655,6 +668,18 @@ def fcp7_xml(timeline, name, use_copies, voices=None):
 TRACK_NAMES = {'video': ['You', 'B-roll', 'Text', 'Logo', 'Effects', 'Graphics'], 'audio': ['Voice', 'Music', 'Sound effects']}
 
 
+def lanes(timeline, kind):
+    """[(track in timeline.json, its number in Resolve, its name there)], from the bottom up. EK-029: two recordings at once
+    have tracks of their own right above yours, so everything else sits higher there."""
+    from .alongside import more_lanes
+    own, letter = list(TRACK_NAMES[kind]), 'V' if kind == 'video' else 'A'
+    if kind == 'video' and any(it.get('view') for it in timeline['tracks'].get('V5') or []):   # EK-028: his large face in a gaming video
+        own[4] = 'Your face'
+    rows = [(f'{letter}{k}', name) for k, name in enumerate(own, 1)]
+    rows = more_lanes(timeline, kind, rows)
+    return [(tr, k, name) for k, (tr, name) in enumerate(rows, 1)]
+
+
 def resolve_fps(fps):
     fps = Fraction(fps)
     return {Fraction(24000, 1001): '23.976', Fraction(30000, 1001): '29.97', Fraction(60000, 1001): '59.94'}.get(
@@ -669,12 +694,19 @@ def zoom_transform(z, W, H):
 
 def boxed(it):
     """A V2 picture in a box (beside your face: 'side'; 1.1.0: small, in a corner: 'corner'), not full screen."""
-    return it.get('layout') in ('side', 'corner', 'ring') and bool(it.get('box'))
+    return it.get('layout') in ('side', 'corner', 'ring', 'half') and bool(it.get('box'))
 
 
 def box_transform(box, W, H):
     return {'ZoomX': box['scale'], 'ZoomY': box['scale'], 'Pan': round((box['cx'] - 0.5) * W, 1),
             'Tilt': round(-(box['cy'] - 0.5) * H, 1)}
+
+
+def box_crop(box, W, H):
+    """EK-029: how much of a picture's sides is cut off, in Resolve's Inspector (pixels of the frame), or None."""
+    c = box.get('crop')
+    return {'CropLeft': round(c['left'] * W, 1), 'CropRight': round(c['right'] * W, 1), 'CropTop': round(c['top'] * H, 1),
+            'CropBottom': round(c['bottom'] * H, 1)} if c else None
 
 
 def placeholders_needed(timeline):
@@ -800,12 +832,22 @@ def resolve_plan(timeline, name, use_copies, voices=None):
                       'transform': None, 'name': it.get('name') or Path(wav).name, 'voice': True, 'link': k})
         if it.get('gain_db'):
             clips[-1]['volume'] = it['gain_db']
-    for n, tr in ((2, 'V2'), (3, 'V3'), (4, 'V4'), (5, 'V5'), (6, 'V6')):
+    video, audio = lanes(timeline, 'video'), lanes(timeline, 'audio')
+    for tr, n, _ in video[1:]:
         for it in timeline['tracks'].get(tr) or []:
-            clip(it, 'video', n, 1, box_transform(it['box'], W, H) if boxed(it) else None)
-    for n, tr in ((2, 'A2'), (3, 'A3')):
+            clip(it, 'video', n, 1, box_transform(it['box'], W, H) if boxed(it) else None, picture=tr in ('O1', 'O2'))
+            if boxed(it) and it['box'].get('crop'):         # EK-029: set apart from the size and place (an older Resolve
+                clips[-1]['crop'] = box_crop(it['box'], W, H)               # that doesn't know it still sets those)
+            if it.get('enabled') is False:                  # EK-029: the view not chosen: on its track, switched off
+                clips[-1]['off'] = True
+    off = []
+    for tr, n, _ in audio[1:]:
         for it in timeline['tracks'].get(tr) or []:
             clip(it, 'audio', n, 2)
+            if it.get('enabled') is False:
+                clips[-1]['off'] = True
+        if timeline['tracks'].get(tr) and all(it.get('enabled') is False for it in timeline['tracks'][tr]):
+            off.append(n)
     markers = [{'frame': m['frame'], 'color': m['color'], 'name': m['name'], 'note': m['note'],
                 'duration': max(1, int(round(float(m['dur']) * float(tl_fps)))) if m.get('dur') else 1}
                for m in timeline['markers']]
@@ -815,8 +857,8 @@ def resolve_plan(timeline, name, use_copies, voices=None):
     from .handoff import BASE_TIMELINE, WORK_TIMELINE
     return {'version': 1, 'name': name, 'fps': f'{tl_fps.numerator}/{tl_fps.denominator}', 'fps_resolve': resolve_fps(tl_fps),
             'width': W, 'height': H, 'video_tracks': used_v, 'audio_tracks': used_a,
-            'video_names': TRACK_NAMES['video'][:used_v], 'audio_names': TRACK_NAMES['audio'][:used_a],
-            'clips': clips, 'markers': markers, 'by_hand': by_hand,
+            'video_names': [n for _, _, n in video][:used_v], 'audio_names': [n for _, _, n in audio][:used_a],
+            **({'audio_off': off} if off else {}), 'clips': clips, 'markers': markers, 'by_hand': by_hand,
             # 0.11.0: the button's own project and two timelines (EditKaro's edit, untouched, and your working copy)
             'frames_total': max([c['record'] + c['frames'] for c in clips] or [0]),
             'timelines': {'base': BASE_TIMELINE, 'work': WORK_TIMELINE}}
@@ -872,9 +914,10 @@ def snapshots_dir():
 def save_script():
     """2.0.0: the text of "EditKaro save my edit": where to write, and the two timelines' names."""
     from .handoff import BASE_TIMELINE, WORK_TIMELINE
+    from .shorten import FULL_TIMELINE
     text = Path(__file__).with_name('resolve_save.lua').read_text(encoding='utf-8')
     return (text.replace('{{SNAPSHOTS}}', str(snapshots_dir().resolve())).replace('{{BASE}}', BASE_TIMELINE)
-            .replace('{{WORK}}', WORK_TIMELINE))
+            .replace('{{WORK}}', WORK_TIMELINE).replace('{{FULL}}', FULL_TIMELINE))
 
 
 def install_script(plan=None):
@@ -901,12 +944,14 @@ def install_script(plan=None):
         return None
 
 
-def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False, voices=None):
+def write_resolve_plan(pdir, timeline, name, use_copies, project_name=None, originals=False, voices=None, more=None):
     from .common import CACHE
     from .handoff import deliver
     plan = resolve_plan(timeline, name, use_copies, voices)
     plan['project'] = project_name or pdir.name         # 0.11.0: the button makes (or opens) this Resolve project ...
     plan['originals'] = bool(originals)                 # (export --originals: `resolve` asks for no edit copies)
+    if more:                                            # EK-027: timelines built after this one (the full version)
+        plan['more'] = more
     try:                                                # ... and sets its Deliver page (folder, name, format)
         plan['deliver'] = deliver(pdir, plan['width'], plan['height'], float(rate(plan['fps'])),
                                   float(Fraction(plan['frames_total']) / rate(plan['fps'])))
@@ -934,14 +979,15 @@ def resolve_voices(pdir, timeline, quiet=True):
     Mac Resolve played the noisy sound. Cleans the noisy recordings first (cached; qa did it right after export anyway).
     settings "resolve_clean_voice": false = the recording's own sound in Resolve (before 0.14.0); "voice_clean": "off"
     cleans nothing at all."""
-    if not settings().get('resolve_clean_voice', True):
-        return {}
     raws = {mid: m for mid, m in timeline['media'].items() if m.get('kind') in (None, 'raw')}
+    if not settings().get('resolve_clean_voice', True):
+        raws = {mid: m for mid, m in raws.items() if m.get('sound')}     # (EK-029: another recording's sound: always)
     if not raws or not (Path(pdir) / 'audio16k.wav').exists():
         return {}
     from . import voice as vc
     try:
-        vc.prepare(Path(pdir), quiet=quiet)
+        if settings().get('resolve_clean_voice', True):
+            vc.prepare(Path(pdir), quiet=quiet)
     except (Exception, SystemExit) as e:                # (no voice cleaned: Resolve gets the recording's own sound)
         print(f'   ! the voice could not be cleaned ({type(e).__name__}): Resolve plays the recording\'s own sound')
         return {}
@@ -984,6 +1030,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     voices = {} if need else resolve_voices(pdir, timeline, quiet)   # 0.14.0: Resolve reads the originals: the cleaned voice
     from . import bgblur                                # 1.1.5: the talking clips' picture with the background blurred
     n_blur = bgblur.attach(pdir, timeline)
+    from . import sidebyside                            # EK-029: the screen closer, and what nobody should read
+    sidebyside.attach(pdir, timeline, quiet)
     blur_out = bgblur.missing(timeline) if n_blur else 0
     from .polish import routine_zooms                  # 2.1.2: without polish too, your face in the middle
     zooms = routine_zooms(pdir, timeline)
@@ -1001,8 +1049,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
     tl_otio = otio_timeline(shown, name, use_copies, voices=voices)
     otio.adapters.write_to_file(tl_otio, str(rdir / 'timeline.otio'))
     (rdir / 'timeline.xml').write_text(fcp7_xml(shown, name, use_copies, voices), encoding='utf-8')
+    from .shorten import for_resolve                    # EK-027: he asked for a length: the full version is a timeline too
+    full, full_sharp = for_resolve(pdir, rdir, project, name, use_copies, voices)
     edit_json, script = write_resolve_plan(pdir, shown, name, use_copies, project.get('title') or pdir.name, originals,
-                                         voices)
+                                         voices, [full] if full else None)
     from .captions import write_all
     n_cues = write_all(pdir, timeline)                  # 0.8.0: resolve/captions.srt (File > Import > Subtitle)
     # removed.otio: full copies hold the removed takes; --used-only copies don't, so it points at the originals
@@ -1037,7 +1087,8 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
         print(f"-> {rdir / 'timeline.otio'}\n-> {rdir / 'timeline.xml'}" + (f"\n-> {rdir / 'removed.otio'}" if rem else '')
               + (f"\n-> {rdir / 'candidates.otio'}" if cands else ''))
         extra = ''.join(f" + {len(timeline['tracks'][t])} {what}" for t, what in
-                        (('V2', 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
+                        (('O1', 'piece(s) of the second recording'), ('O2', 'corner or side-by-side picture(s)'),
+                         ('V2', 'clip(s) on V2' if timeline.get('gaming') else 'B-roll on V2'), ('V3', 'text on V3'), ('V4', 'logo on V4'), ('V5', 'effect(s) on V5'),
                          ('V6', 'graphic piece(s) on V6'), ('A2', 'music on A2'),
                          ('A3', 'sound(s) on A3')) if timeline['tracks'].get(t))
         zooms = sum(1 for p in v1_pieces(timeline) if p.get('zoom'))
@@ -1050,6 +1101,10 @@ def export(pdir, make=False, codec=None, used_only=None, originals=False, quiet=
                  if timeline.get('cold_open') else '') + f", {len(timeline['markers'])} markers, "
               f"{fmt_ts(shown['duration'])}; pointing at "
               + ('the edit copies' if use_copies else 'your original files'))
+        if full:
+            print(f"   and the full version ({fmt_ts(float(Fraction(full['frames_total']) / rate(full['fps'])))}) as a timeline of its "
+                  f"own, \"{full['timelines']['base']}\": the clean cut only, no B-roll or finishing touches"
+                  + (f' (the background is sharp in {full_sharp} clip(s) that are only there)' if full_sharp else ''))
         if voices:
             print(f"   the voice track (A1) plays the cleaned voice ({', '.join(Path(w).name for w in voices.values())}): "
                   'Resolve reads your original files, and their own sound is the noisy one (settings '

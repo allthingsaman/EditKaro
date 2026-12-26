@@ -105,6 +105,11 @@ the numbers below apply.
     - **A small, low-quality GIF is never full screen when a video of the moment exists** (the owner, 2026-12-23).
 10c. **A clip starts and ends on its subject:** no studio logo or title card (a studio's name on black), no shot of another
     film or character at its edges; trim inside the scene (the owner, 2026-12-12).
+10d. **A fact gets the page that proves it** (EK-025, the owner, 2026-12-25), when the viewer could ask "is that true?": money, a record, a
+   date, a law, "they said ...". Not on an opinion, a joke or what everybody knows; about one a minute. The real page, never a drawn or
+   typed one: it comes in on the fact's first word, the sentence is marked within about 2.5 s, and stays until it is read (4.5-9 s).
+   The source's name and date are on screen the whole time. The official source beats a newspaper, a newspaper beats a blog. When the page
+   says another number, he hears both before the edit is made. No page to show: his face, and he is told why.
 11. **How long:** a quick fact 2-4 s; a process as a chain of 1.5-3 s shots; an emotional or story shot 6-10 s. Never
     under ~1 s unless it is a deliberate flash. **A clip on an explanation lasts the whole explanation** (the owner,
     2026-12-12, twice: a 5 s explanation got a 2 s clip): match the clip to the explaining words (`until`), with a
@@ -159,6 +164,10 @@ the numbers below apply.
 20. **Re-hook** around minutes 3 and 6 of a long video: a new question, a reveal, a turn; keep the back half strong.
 21. **End fast:** once the last value is given, only the call to action; no long recap or goodbye. Leave 5-20 s for
     YouTube's end screen (videos of 25 s or more).
+21a. **Making it shorter (only when the creator asks for a length; EK-027), in this order:** what is said twice; side stories; one
+    example of several, the weaker ones; details few viewers need; slow ways into a topic. Whole stretches, not many small snips: the talk before and
+    after must read as if nothing was there. Never first: a point said only once, a punchline, a sincere moment, the verdict. If the
+    length needs those, say what it would cost and let the creator decide.
 22. **Structure:** beats linked by "but" or "therefore", not "and then"; anything that serves no beat goes ("kill your
     darlings"). Chapters for explainers, tutorials, reviews and podcasts: first at 0:00, at least 3, each at least 10 s.
 
@@ -181,10 +190,12 @@ the numbers below apply.
     dark; blacks near 0, highlights under 100; skin hue on the skin-tone line, never toward green.
 27. **Fix order:** exposure, then white balance (correct part of the way, keep the room's mood), then contrast, then
     saturation; never desaturate to hide a cast. Clipped highlights can't be recovered.
-27a. **A busy room behind the talking head is blurred by default** (the owner, 2026-12-12: "if the background is not
-    purely plain, then we should apply the blur filter by default, and only when the user asks not to, we don't"):
-    `blur --check` measures the room; only his talking clips, never B-roll or a shot with no one in front of the
-    camera; his edges, hair and hands stay sharp. A plain wall stays as it is.
+27a. **The room behind the talking head is blurred only after his yes** (EK-022, the owner, 2026-12-25; from 1.2.0 to
+    2.2.0 a busy room was blurred by itself): a finished edit is asked about once, when it is approved and before
+    Resolve opens, with one moment before and after and the minutes (`blur --offer`). Only where he is on screen, never
+    B-roll, a shot with no one in front of the camera, or a scene he names; his edges, hair and hands stay sharp ("nothing
+    from body, hair, or something got blur"): a small piece of the room left sharp is the smaller mistake. A plain wall is
+    not asked about.
 27b. **His face in the middle of the picture, by itself** (the owner, 2026-12-23: "these are basic knowledge of editing"):
     a recording a little to one side is moved by code (settings `"center_face"`), one small steady zoom for the whole
     recording. Never ask him about it. Clearly at the side the whole time is on purpose, and stays.
@@ -281,6 +292,10 @@ doesn't keep.
   one highlight box at a time on the thing named.
 - Don't cut while the cursor moves; chapters and step titles ("Step 3: Export"); check captions for product terms.
 - Blur private information (emails, keys, notifications).
+- **Two recordings, his camera and his screen (EK-029).** The screen while he works on it or points at it ("yahan click karo"), he small in
+  one free corner, the same one for the whole chapter. His face full screen for the opening, the result, an opinion, a joke and the goodbye. A
+  view stays at least about 3 seconds, and the change falls on a cut or the start of a sentence. What he points at is never under him, a
+  pop-up or a graphic.
 
 ## explainer (educational)
 - Show each graphic or picture at the moment its words describe it; label parts next to the part, not in a bar.
@@ -296,14 +311,34 @@ doesn't keep.
   hold shots at least ~2-3 s; offset the camera change from the voice change by a few frames.
 - Reaction shots after a strong line or a laugh (1-3 s); reactions also cover cuts in a long answer.
 - Open with a 15-40 s teaser of the best moment ("coming up"), then the wide shot, then the introductions.
+- **Two cameras (EK-029).** Both side by side in the first seconds, when both laugh and in quick back and forth; else whoever talks. The
+  one who listens only for a real laugh or surprise, about 2 seconds, never over the end of an answer.
 - A name lower third on each person's first close-up. Music only as a sting at segment breaks and very low under the
   outro.
 
 ## gaming (let's play, stream highlights)
-- Cut anything that doesn't change the story: loading, travel, menus, repeated failures, commentary narrating the
-  obvious. Keep comedic silence after a fail and tension pauses.
-- The game's own sound plays through scares and cues; the voice comes back after.
-- Zoom (120-150 %, 1-3 s) onto what matters (the kill feed, the funny detail) or the facecam on big reactions only.
+- **The game decides what is dead air (EK-028).** His silence in a fight, before a fall or in a cutscene is part of the video. Cut only
+  where nothing is said and nothing happens: loading, a menu or map left open, a break screen, the middle of a long ride. The start and
+  end of a ride stay, so the viewer knows where he went.
+- Cut what doesn't change the story: repeated failures, commentary narrating the obvious. Keep comedic silence after a fail and tension
+  pauses.
+- **Live talk is not a script.** "chalo chalo chalo", a shout said three times, a question asked again: no retakes. Take out only a sentence
+  he clearly starts again.
+- What the game's characters say is the story: never cut into a line of theirs, never cover one.
+- The game's own sound plays through scares and cues; the voice comes back after. Game and voice are one sound: a soft fade at each cut,
+  at a quiet moment.
+- **Three views (EK-028):** the game with his webcam where it is (normal), his face large for 1-3 s on a big reaction (a real laugh, a
+  shock, just after a fail), the game closer (120-150 %) on what he points at. Never before the fail's title was read; a line of the game's
+  characters stays readable, and a closer picture never cuts one off. A made-up reaction is worse than a missed one. A calm moment gets nothing.
+- **How his face gets large (EK-030, measured in edited videos):** the whole picture moves to his webcam, the game stays in it. A laugh or a
+  joke: it glides (a third of a second). A scream, a crash, rage: it jumps. Dread, a stare before it goes wrong: it creeps for 2-3 s and is there
+  when it happens. His face big in the middle over the blurred game only for the one or two strongest moments. At most three a
+  minute, 6 s apart; two laughs close together are one. Vary them: the same movement every time looks like a machine.
+- A dry line said with a straight face may go black and white, at most once in 3 minutes.
+- A large face from a small webcam is soft: at most about half the picture's height.
+- **A video from a whole stream (EK-030):** one game, one story, in the order it happened (only the opening peeks ahead); a setup stays with its
+  payoff; the strongest scene is in; it ends right after the payoff, no goodbye. Loud is a hint, not a reason. Inside a scene about half
+  stays: driving, looting, a second explanation go when both sides still make sense. Short gaps with nothing said and nothing happening go too.
 - Show progress on screen ("Attempt 3"); a shape: cold-open payoff 5-12 s, setup, attempts, turning point, payoff,
   next tease.
 - Sound effects quiet and few; heavy hits only at key moments.

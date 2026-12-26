@@ -3,6 +3,7 @@
     python run.py ingest "/home/you/Videos/ramayana raw.mp4"
     python run.py ingest "part1.mp4" "part2.mp4" --name ramayana-review     # several files, in this order
     python run.py ingest "https://youtu.be/..." --name test-video           # a public video, for testing
+    python run.py ingest "<link or file>" --from 1:02:00 --to 1:07:00       # only that piece of a long stream (EK-028)
     options: --lang auto|hinglish|en|hi   --no-transcribe   --force (start the project again)
 
 What it does (nothing is copied or moved: your files are used where they are):
@@ -13,19 +14,24 @@ What it does (nothing is copied or moved: your files are used where they are):
     ends); every word keeps its part and its time inside that part;
   * writes the sound as 16 kHz mono (audio16k.wav) for transcription; a separate microphone track is
     used when a file has one;
-  * then runs `transcribe` (words with times, and sound events), unless --no-transcribe.
+  * then runs `transcribe` (words with times, and sound events), unless --no-transcribe;
+  * says when the recording is a game with your webcam in it (EK-028: gamecam.py).
+
+A piece (--from, --to): of a link only that piece is fetched, of a file on your computer only that piece is edited
+(nothing is copied). Times shown to you stay the stream's own: "1:03:20 in your 2:31:00 stream".
 
 Writes output/<project>/project.json and audio16k.wav.
 """
 import argparse
 import hashlib
+import re
 import subprocess
 import time
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
-from .common import (OUTPUT, clock, die, fmt_ts, load_json, probe, rate, rate_str, save_json, slugify)
+from .common import (OUTPUT, clock, die, fmt_ts, load_json, own_clock, own_video, probe, rate, rate_str, save_json, slugify)
 
 SR = 16000
 # frame rates editors use; a variable-rate phone video gets the nearest one for its timeline
@@ -85,21 +91,49 @@ def timeline_rate(info, vfr):
     return Fraction(round(float(want) * 1000), 1000).limit_denominator(1001)
 
 
-def download(url, pdir):
-    """A public video from a link (for testing): best quality up to 1080p, into the project folder."""
+def piece_of(length, a, b, what='the video'):
+    """EK-028: --from/--to against the whole length (None: not known) -> (start, end) in seconds."""
+    a = max(0.0, a or 0.0)
+    if length and a >= length:
+        die(f'--from {own_clock(a)} is after the end of {what} ({own_clock(length)} long)')
+    b = (length or 0.0) if b is None else (min(b, length) if length else b)
+    if b <= a:
+        die('the end (--to) must come after the start (--from)')
+    return a, b
+
+
+def download(url, pdir, piece=None):
+    """A public video from a link: best quality up to 1080p, into the project folder. piece (EK-028): (start, end), only
+    that much is fetched, as it is (nothing is made smaller again)."""
     src = pdir / 'source'
     src.mkdir(parents=True, exist_ok=True)
-    found = [p for p in src.glob('video.*') if p.suffix in ('.mp4', '.mkv', '.webm')]
-    if found:
-        return found[0]
+    name = 'video' if not piece else 'video-' + '-to-'.join(own_clock(t).replace(':', '.') for t in piece)
+
+    def got():
+        return [p for p in src.iterdir() if p.stem == name and p.suffix in ('.mp4', '.mkv', '.webm')]
+    if got():
+        return got()[0]
     from .youtube import problem, run
-    print('-> downloading the video (max 1080p) ...', flush=True)
+    print('-> downloading ' + (f'{own_clock(piece[0])} to {own_clock(piece[1])} of the video' if piece else 'the video')
+          + ' (max 1080p) ...', flush=True)
+    only = ['--download-sections', f'*{piece[0]:.2f}-{piece[1]:.2f}'] if piece else []
+    if not piece and re.search(r'twitch\.tv/|kick\.com/', url):       # EK-030: a whole stream comes in thousands of small pieces
+        only += ['-N', '6']
     r = run('--no-playlist', '-f', 'bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b',
-            '--merge-output-format', 'mp4', '-o', str(src / 'video.%(ext)s'), url, timeout=None, tell=False)
-    found = [p for p in src.glob('video.*') if p.suffix in ('.mp4', '.mkv', '.webm')]
-    if r.returncode != 0 or not found:
+            *only, '--merge-output-format', 'mp4', '-o', str(src / f'{name}.%(ext)s'), url, timeout=None, tell=False)
+    if r.returncode != 0 or not got():
         die('download failed:\n' + problem(r.stderr, r.cookies_file))
-    return found[0]
+    return got()[0]
+
+
+def link_length(url):
+    """How long the whole video behind a link is (seconds), or None."""
+    from .youtube import run
+    r = run('--no-playlist', '--skip-download', '--print', '%(duration)s', url, timeout=120, tell=False)
+    try:
+        return float((r.stdout or '').strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        return None
 
 
 HDR_TRANSFER = {'smpte2084': 'HDR10 / HDR10+', 'arib-std-b67': 'HLG'}
@@ -144,9 +178,10 @@ def write_audio16k(sources, dst):
     with sf.SoundFile(str(tmp), 'w', samplerate=SR, channels=1, subtype='PCM_16') as out:
         for k, src in enumerate(sources):
             want = int(round(src['duration'] * SR))
-            pick = ['-map', f"0:a:{src['mic_track']}"] if src.get('mic_track') is not None else ['-map', '0:a:0']
+            own = src.get('sound') or src['path']           # EK-029: "sound": the better sound of two recordings, as long as this one
+            pick = ['-map', f"0:a:{src['mic_track']}"] if src.get('mic_track') is not None and own == src['path'] else ['-map', '0:a:0']
             seek = ['-ss', f"{src['in']:.6f}"] if src.get('in') else []     # 1.1.0: a part that is a stretch of its file
-            p = subprocess.Popen(['ffmpeg', '-v', 'error', *seek, '-i', src['path'], *pick, '-vn', '-ac', '1', '-ar', str(SR),
+            p = subprocess.Popen(['ffmpeg', '-v', 'error', *seek, '-i', own, *pick, '-vn', '-ac', '1', '-ar', str(SR),
                                   '-f', 's16le', '-'], stdout=subprocess.PIPE)
             got = 0
             while got < want:
@@ -172,14 +207,36 @@ def project_name(files, wanted):
     return slugify(Path(first).stem if not is_url(first) else 'video', 50)
 
 
-def ingest(files, name=None, force=False):
-    """-> project folder. Safe to run again with the same files (nothing is redone)."""
+def same_recording(old, paths, piece):
+    """Is this project about these files (and, EK-028, about this piece of them)?"""
+    srcs = (old or {}).get('sources') or []
+    if [s['path'] for s in srcs] != paths:
+        return False
+    return not piece or (abs(float(srcs[0].get('in') or 0.0) - piece[0]) < 0.5
+                         and abs(float(srcs[0]['duration']) - (piece[1] - piece[0])) < 0.5)
+
+
+def ingest(files, name=None, force=False, start=None, end=None):
+    """-> project folder. Safe to run again with the same files (nothing is redone). start, end (EK-028): only this piece
+    of the one link or file, in its own seconds."""
     pdir = OUTPUT / project_name(files, name)
     old = load_json(pdir / 'project.json')
+    piece, stream = None, None
+    if (start is not None or end is not None) and len(files) > 1:
+        die('--from and --to work with one link or file at a time')
     if is_url(files[0]):
         if len(files) > 1:
             die('give one link at a time')
-        files = [str(download(files[0], pdir))]
+        if start is not None or end is not None:
+            length = link_length(files[0])
+            if length is None and end is None:
+                die('the length of that video is not known: give the end too (--to 1:07:00)')
+            stream = {'stream_at': 0.0, 'stream_s': length}
+            a, b = piece_of(length, start, end)
+            stream['stream_at'] = a
+            files = [str(download(files[0], pdir, (a, b)))]
+        else:
+            files = [str(download(files[0], pdir))]
     paths = []
     for f in files:
         p = Path(f.strip().strip('"\'')).expanduser().resolve()
@@ -190,13 +247,16 @@ def ingest(files, name=None, force=False):
         paths.append(str(p))
     if len(set(paths)) != len(paths):
         die('the same file is given twice')
-    if old and [s['path'] for s in old.get('sources', [])] != paths and not force:
+    if not stream and (start is not None or end is not None):
+        piece = piece_of(probe(paths[0]).get('duration'), start, end, Path(paths[0]).name)
+    if old and not same_recording(old, paths, piece) and not force:
         if name:
             die(f'a project named {pdir.name} already exists with other files. Use another --name, or --force '
                 'to start it again (its transcript and decisions are then made again).')
-        pdir = pdir.with_name(f'{pdir.name}-{hashlib.sha1("|".join(paths).encode()).hexdigest()[:6]}')
+        key = '|'.join(paths) + (f'|{piece[0]:.1f}-{piece[1]:.1f}' if piece else '')
+        pdir = pdir.with_name(f'{pdir.name}-{hashlib.sha1(key.encode()).hexdigest()[:6]}')
         old = load_json(pdir / 'project.json')
-    if old and [s['path'] for s in old.get('sources', [])] == paths and not force:
+    if old and same_recording(old, paths, piece) and not force:
         print(f'-> project {pdir.name} already exists with these files')
         return pdir
     if old and force:
@@ -211,6 +271,11 @@ def ingest(files, name=None, force=False):
     sources, offset = [], 0.0
     for k, p in enumerate(paths):
         src = describe(p)
+        if piece:                                       # a stretch of the file, as `move` makes them (1.1.0)
+            src.update(file_duration=src['duration'], duration=round(piece[1] - piece[0], 3))
+            src['in'] = round(piece[0], 3)
+        if stream:
+            src.update({k: v for k, v in stream.items() if v})
         src['offset'] = round(offset, 3)
         offset += src['duration']
         sources.append(src)
@@ -223,6 +288,10 @@ def ingest(files, name=None, force=False):
         if src['mic_track'] is not None:
             tags.append(f"microphone on track {src['mic_track'] + 1}")
         print(f"-> part {k + 1}: {src['name']}  {fmt_ts(src['duration'])}  ({', '.join(tags)})", flush=True)
+        if piece or stream:
+            at = piece[0] if piece else src.get('stream_at', 0.0)
+            print(f"   the piece {own_clock(at)} to {own_clock(at + src['duration'])} of "
+                  f"{own_video([src], src)}; times are shown as in the whole", flush=True)
     first = sources[0]
     sizes = {(s['width'], s['height']) for s in sources}
     rates = {s['fps'] for s in sources}
@@ -258,14 +327,19 @@ def main():
     ap.add_argument('files', nargs='+', help='video file(s) in recording order, or one link')
     ap.add_argument('--name', default=None, help='project name (default: the first file name)')
     ap.add_argument('--lang', default=None, help='auto (default), hinglish, en or hi')
+    ap.add_argument('--from', dest='start', default=None, help='only a piece of a long stream: where it starts (1:02:00)')
+    ap.add_argument('--to', dest='end', default=None, help='... and where it ends (1:07:00)')
     ap.add_argument('--no-transcribe', action='store_true', help="don't transcribe now")
     ap.add_argument('--force', action='store_true', help='start the project again with these files')
     a = ap.parse_args()
-    pdir = ingest(a.files, a.name, a.force)
+    from .edits import parse_time
+    pdir = ingest(a.files, a.name, a.force, *(parse_time(t) if t else None for t in (a.start, a.end)))
     clock(project=str(pdir.resolve()))
     if not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)
+    from .gamecam import after_ingest
+    after_ingest(pdir)
     print(f'\nproject: {pdir.name}')
     print(f'next:    python run.py takes {pdir.name}')
 

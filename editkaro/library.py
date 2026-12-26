@@ -14,6 +14,16 @@ online, kept in one database for every later video.
     python run.py library --low           the low-quality sources, with why, and the better copies found (EK-018)
     python run.py library --low <source> --why "filmed in a cinema"    mark one by hand (its name, title or link)
     python run.py library --not-low <source>    never call this source low quality, whatever was measured
+    python run.py library --fresh [title] [--dry]   when a title was last checked for newer official videos, and what is new
+                                          (EK-024, fresh.py)
+    python run.py library --clearer [--dry]   the same shots found in an official video of the library (--undo; sameshot.py)
+    python run.py library --not-same <source>   its clearer copy is not the same: it counts again
+    python run.py library --who <source> "Hanuman (Dara Singh) in Ramayan (1987)"   who is in a link of yours (linknames.py)
+    python run.py library --tree [--dry]  sorted by type, franchise, title and character (EK-023, librarytree.py): --dry shows
+                                          what would be sorted where; --undo takes the sorting off again
+    python run.py library --put <source or title> "<title, franchise or type>"   a correction by hand: it always wins
+    python run.py library --sort-titles   EK-031: packets of the clips code could not sort, for the editkaro-library-sorter helpers;
+                                          --take puts their sure answers on the shelves (--dry, --from <folder>); --undo (sorttitles.py)
 
 What is kept: each source's record (where it came from, its title, licence, height, quality ...), the moments mapped
 inside it (seconds, who, what happens, the mood, close or wide: its map), its shots, and where each project used it.
@@ -49,7 +59,7 @@ from pathlib import Path
 from .common import fmt_size, load_json, save_json, settings
 
 DB_NAME = 'library.db'
-SCHEMA = 9                        # 9: EK-018, low-quality marks and the better copies found; 8: the moments' meanings
+SCHEMA = 11                       # 11: EK-024, when a title was last checked for newer footage, and the climbs; 10: EK-023, who said a label (by, made, why); 9: EK-018, low-quality marks and the better copies found; 8: the moments' meanings
 BACKUPS_KEPT = 5
 VIDEO_SUFFIXES = ('.mp4', '.webm', '.mkv', '.mov', '.gif')
 STRETCH_KEYS = ('a', 'b', 'who', 'what', 'mood', 'shot', 'bad')
@@ -317,6 +327,29 @@ CREATE TABLE IF NOT EXISTS better_copies (
     date TEXT,
     PRIMARY KEY (low, start_s, project, item)
 );
+-- EK-024 (editkaro/fresh.py): when the official channels were last asked about a title, and what they had
+CREATE TABLE IF NOT EXISTS checks (
+    title TEXT PRIMARY KEY,              -- 'film:ramayan-1987' (subjects.id)
+    name TEXT,
+    tmdb TEXT,                           -- 'movie/123' or 'tv/123'
+    released TEXT,                       -- the day it came out, or will
+    last TEXT,                           -- the day it was last checked
+    newest TEXT,                         -- the date of the newest official video seen
+    next TEXT,                           -- the day it is due again
+    found TEXT                           -- the official videos the library does not have yet (a JSON list)
+);
+-- EK-024: a character whose best clip was not official yet, searched again in this video: how far they were then
+CREATE TABLE IF NOT EXISTS climbs (
+    who TEXT NOT NULL,                   -- the character or person (subjects.id), and the title they are in ('' = any)
+    title TEXT NOT NULL DEFAULT '',
+    project TEXT NOT NULL,
+    date TEXT,
+    step INTEGER,                        -- 0 filmed in a cinema, 1 low quality, 2 clear, 3 official (lowquality.STEPS)
+    best TEXT,                           -- their best clip then
+    query TEXT,                          -- the search ('' = nothing was searched)
+    found TEXT,                          -- the videos it brought (a JSON list)
+    PRIMARY KEY (who, title, project)
+);
 """
 
 
@@ -375,7 +408,11 @@ USES_COLUMNS = (
               ('line', 'TEXT'), ('line_text', 'TEXT'), ('layout', 'TEXT'), ('why', 'TEXT'), ('status', 'TEXT'),
               ('replaced_by', 'TEXT'), ('note', 'TEXT'), ('updated', 'TEXT'))),
     ('findings', (('use', 'INTEGER'), ('event', 'TEXT'))),                 # the use it is about; approved, replaced ...
+    ('better_copies', (('how', 'TEXT'),)),             # EK-024: 'same pictures' (sameshot.py), 'judge', 'you' (not the same)
 )
+
+
+LABEL_COLUMNS = (('subject_links', ('by', 'made')), ('source_subjects', ('by', 'why')))
 
 
 def _schema(con):
@@ -391,6 +428,11 @@ def _schema(con):
         for name, ddl in cols:
             if name not in have:
                 con.execute(f'ALTER TABLE {table} ADD COLUMN {name} {ddl}')
+    for table, cols in LABEL_COLUMNS:                                    # EK-023: who said a label: the sorting (tree), a plan, you
+        have = {r[1] for r in con.execute(f'PRAGMA table_info({table})')}
+        for name in cols:
+            if name not in have:
+                con.execute(f'ALTER TABLE {table} ADD COLUMN {name} TEXT')
     for ddl in ("CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED, "
                 "tokenize = \"unicode61 remove_diacritics 0 categories 'L* N* Co Mn Mc'\")",
                 'CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, moment UNINDEXED)'):
@@ -411,11 +453,31 @@ def has_fts():
     return True if sqlite3.sqlite_version_info >= (3, 9) else False
 
 
+def _copy_before_schema(path, con, have):
+    """EK-023: a library made by an older EditKaro is copied once before its tables get new columns
+    (library-backups/before-schema-10.db, never pushed out by later copies). Nothing when it is new, or was copied."""
+    if not have or not is_main():                      # (a new library; a folder of its own, as the tests')
+        return
+    out = Path(path).parent / 'library-backups' / f'before-schema-{SCHEMA}.db'
+    if out.exists():
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_suffix('.part')
+    dst = sqlite3.connect(str(part))
+    try:
+        con.backup(dst)
+    finally:
+        dst.close()
+    os.replace(part, out)
+
+
 def _open(path):
     con = sqlite3.connect(str(path), timeout=30, isolation_level=None)   # transactions by hand (BEGIN IMMEDIATE)
     con.execute('PRAGMA busy_timeout = 30000')
     con.execute('PRAGMA foreign_keys = ON')
-    if con.execute('PRAGMA user_version').fetchone()[0] < SCHEMA:
+    have = con.execute('PRAGMA user_version').fetchone()[0]
+    if have < SCHEMA:
+        _copy_before_schema(path, con, have)
         con.execute('PRAGMA journal_mode = WAL')       # kept in the file: several steps may read and write at once
         _schema(con)
     con.execute('PRAGMA synchronous = NORMAL')         # safe with WAL: a power cut loses at most the last change
@@ -885,7 +947,7 @@ SPACE_KINDS = (('360p copies (to look through)', lambda p: p.name == 'search.mp4
                ('videos from links', lambda p: p.name == 'video.mp4'),
                ('stock clips', lambda p: p.parts[-2:-1] == ('stock',)),
                ('pictures', lambda p: p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')))
-PLATFORMS = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'Internet Archive', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web',
+PLATFORMS = {'youtube': 'YouTube', 'dailymotion': 'Dailymotion', 'archive': 'Internet Archive', 'tmdb': 'TMDB', 'wikimedia': 'Wikimedia', 'giphy': 'GIPHY', 'tumblr': 'Tumblr', 'klipy': 'KLIPY', 'x': 'X', 'web': 'web', 'page': 'pages shown as proof',
              'pexels': 'Pexels', 'pixabay': 'Pixabay'}
 
 
@@ -937,7 +999,8 @@ def report():
         by_project = con.execute('SELECT project, COUNT(DISTINCT source) FROM uses GROUP BY project '
                                  'ORDER BY MAX(date) DESC').fetchall()
         moved = _meta(con, 'moved')
-        n_sub = con.execute('SELECT COUNT(*), COUNT(DISTINCT kind) FROM subjects').fetchone()
+        n_sub = con.execute("SELECT COUNT(*) FROM subjects WHERE kind IN ('person', 'character', 'film')").fetchone()
+        sorted_ = _meta(con, 'tree')
         n_res = con.execute('SELECT COUNT(*), COUNT(DISTINCT subject) FROM research').fetchone()
         n_notes = con.execute("SELECT COUNT(*) FROM sources WHERE about IS NOT NULL AND about != '[]'").fetchone()[0], \
             con.execute("SELECT COUNT(*) FROM sources WHERE looked IS NOT NULL AND looked != '[]'").fetchone()[0]
@@ -971,6 +1034,8 @@ def report():
     if n_sub[0] or n_res[0] or any(n_notes):
         print(f'  kept for later videos: {n_sub[0]} people, characters and films, {n_res[0]} researcher answer(s) '
               f'about {n_res[1]} subject(s); {n_notes[0]} source(s) described as a whole, {n_notes[1]} with a reason it was passed over')
+    print('  sorted by franchise: ' + (f"since {json.loads(sorted_)['at'][:10]} (python run.py library --tree)" if sorted_ else
+                                       'not yet (python run.py library --tree --dry shows what would be sorted where)'))
     if moved:
         m = json.loads(moved)
         print(f"  moved from index.json and the maps on {m['at'][:10]} (the old file: "
@@ -981,7 +1046,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--to-json', action='store_true', help='write index.json and the maps from the database')
     ap.add_argument('--move', action='store_true', help='bring index.json and the maps in (again)')
-    ap.add_argument('--dry', action='store_true', help='with --move: only show what would come in, compared')
+    ap.add_argument('--dry', action='store_true', help='with --move, --tree, --fresh or --clearer: only show what would be done')
     ap.add_argument('--check', action='store_true', help='which files are missing, unknown or damaged (phase 2)')
     ap.add_argument('--deep', action='store_true', help='with --check: read every checksum again')
     ap.add_argument('--space', action='store_true', help='the space by kind and the 20 biggest sources')
@@ -995,8 +1060,56 @@ def main():
     ap.add_argument('--low', nargs='?', const='', metavar='SOURCE',
                     help='EK-018: the low-quality sources, with why; with a source (its name, title or link): mark it')
     ap.add_argument('--why', metavar='WORDS', help='with --low SOURCE: why ("filmed in a cinema")')
+    ap.add_argument('--tree', action='store_true', help='EK-023: sort what is new by type, franchise and title, and show the tree')
+    ap.add_argument('--fresh', nargs='?', const='', metavar='TITLE',
+                    help='EK-024: when a title was last checked for newer official videos, and what is new (asks now)')
+    ap.add_argument('--clearer', action='store_true',
+                    help='EK-024: the moments of unofficial or low-quality videos that an official video of the library shows too')
+    ap.add_argument('--not-same', dest='not_same', metavar='SOURCE', help='its clearer copy is not the same: it counts again')
+    ap.add_argument('--who', nargs=2, metavar=('SOURCE', 'NAMES'),
+                    help='who is in a link of yours: "Hanuman (Dara Singh) in Ramayan (1987)", or none')
+    ap.add_argument('--file', metavar='VIDEO', help='with --who: the video of that link, when the library does not have it')
+    ap.add_argument('--undo', action='store_true', help='with --tree, --sort-titles or --clearer: take it off again')
+    ap.add_argument('--again', action='store_true', help='with --tree: ask TMDB and Wikidata about every title again')
+    ap.add_argument('--put', nargs=2, metavar=('SOURCE', 'WHERE'),
+                    help='a source or a title put under a title, franchise or type by hand')
+    ap.add_argument('--sort-titles', dest='sort_titles', action='store_true',
+                    help='EK-031: the clips code could not sort, in packets for the helpers that read their titles')
+    ap.add_argument('--take', action='store_true', help='with --sort-titles: check the helpers\' answers and use them')
+    ap.add_argument('--from', dest='from_', metavar='FOLDER', help='with --sort-titles --take: the answers in another folder')
     ap.add_argument('--not-low', dest='not_low', metavar='SOURCE', help='never call this source low quality')
     a = ap.parse_args()
+    if a.fresh is not None:
+        from . import fresh
+        fresh.report(a.fresh or None, dry=a.dry)
+        return
+    if a.clearer or a.not_same:
+        from . import lowquality, sameshot
+        if a.clearer:
+            sameshot.command(a.dry, a.undo)
+            return
+        with connect() as con:
+            aid, problem = lowquality.source_id(con, a.not_same)
+        print(problem or f'-> {aid}: {sameshot.undo(aid)} moment(s) count again as they did, whatever was found clearer')
+        return
+    if a.who:
+        from . import linknames
+        linknames.by_hand(*a.who, file=a.file)
+        return
+    if a.sort_titles:
+        from . import sorttitles
+        if code := sorttitles.command(a):
+            sys.exit(code)
+        return
+    if a.tree or a.put:
+        from . import librarytree
+        if a.put:
+            librarytree.put(*a.put)
+        elif a.undo:
+            librarytree.undo()
+        else:
+            librarytree.sort(dry=a.dry, again=a.again)
+        return
     if a.low is not None or a.not_low:
         from . import lowquality
         if a.not_low:

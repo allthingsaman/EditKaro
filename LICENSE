@@ -28,3 +28,4 @@ Third-party models, downloaded on first use (not part of this repository):
 - Whisper speech models (MIT) and the Hinglish model Hub84/faster-whisper-hinglish-prime (Apache 2.0),
   run with faster-whisper (MIT) and CTranslate2 (MIT)
 - YAMNet sound events (Apache 2.0), run with onnxruntime (MIT)
+- WeSpeaker's voice prints (ResNet34, trained on VoxCeleb; CC BY 4.0, github.com/wenet-e2e/wespeaker), for who talks in a podcast

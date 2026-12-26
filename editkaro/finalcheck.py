@@ -66,7 +66,7 @@ def _voiced_level(x, sr=SR):
     return float(np.median(voiced)) if len(voiced) >= LEVEL_MIN_FRAMES else None
 
 
-TAKE_KINDS = ('retake', 'restart', 'thought', 'fumble', 'cue', 'unclear', 'instruction', 'extra', 'manual',
+TAKE_KINDS = ('retake', 'restart', 'thought', 'fumble', 'cue', 'unclear', 'instruction', 'extra', 'shorter', 'manual',
               'opening', 'lone word')
 
 

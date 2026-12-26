@@ -9,6 +9,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 ## What to tell Claude
 | You say | What happens |
 |---|---|
+| "try the sample" | EK-026: no recording ready? A made-up one that comes with EditKaro, 90 seconds with mistakes on purpose, is edited while you watch: the clean cut, and four pictures over the words they belong to (`sample`) |
 | "edit this video: C:\Videos\ramayana raw.mp4" | 1.3.0: Claude starts writing down your words and asks once: "Just take the mistakes out, or the full edit?" |
 | "just remove the mistakes: (path)" / "clean cut: (path)" | the whole clean cut: ingest, takes, decisions, cut, export, qa, then Resolve opens with the edit in the EditKaro button, and a short report (0.11.0: no video file unless you ask) |
 | "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the checks, the storyboard, and after your "approved" Resolve opens with the edit |
@@ -32,7 +33,13 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "no teaser" | only YouTube and Facebook |
 | "clean up, keep the edit" / "delete the whole project" / "what would a clean-up delete?" | the clean-up (shown with sizes first; deleted only after your yes) |
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
+| "edit this stream: (link or path), from 1:02:00 to 1:07:00" | EK-028: only that piece is fetched and edited; every time you are told is the stream's own ("1:03:20 in your 2:31:00 stream") |
+| "my face large at 3:24" / "my face stays small at 0:41" / "no attempt counter" | EK-028, a gaming video: one large face added or taken out; the "Attempt 2" text off |
+| "edit this stream, 10 minutes: (link or path)" | EK-030: the whole stream is fetched and read; you get a list of its best scenes as one story, with tick boxes; after your yes they become a video of about that length (`stream`) |
+| "without scene 4" / "take 9 too" / "make it 15 minutes" / "make the other one too" | your changes to that list; a stream often holds a second story |
+| "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
+| "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
 | "keep #12" / "bring back 4 and 7" | those removals come back (numbers from review.md), then the edit is made again (new timelines in Resolve) |
 | "remove 3:12 to 3:15" | that stretch (raw recording time) goes |
@@ -46,7 +53,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "I made changes in the studio" | Claude reads your corrections and proposes rules (with the evidence); you approve each; `rules.md` |
 | "polish it" / "add zooms and text" / "finish the edit" | Phase 4: punch-ins, text pop-ups, sound effects, music, logo and outro, matched to the style card, in Resolve through the EditKaro button |
 | "add B-roll" / "show the films I talk about" / "cover where I look down" | Phase 3: plan, search, Claude's judge, then the B-roll on V2 of the Resolve timeline, `todo.md` for what wasn't found (never guessed; a purple card in Resolve) and `credits.md` |
-| "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: on to Resolve / that beat changes and a new storyboard is made / to Resolve without it |
+| "blur it" / "no blur" / "blur it, but not the scene where I show my room" | the room behind you (EK-022): asked once, when the edit is approved, with a picture before and after and the minutes |
+| "approved" / "Beat 7: no zoom" / "just open it" | the storyboard: the question about the blur, then Resolve / that beat changes and a new storyboard is made / to Resolve without it |
 | "here are my files" (you put them into `output/<project>/mine/`) | a file named after a purple marker (`P8.mp4`, `P8.jpg`) fills it; other files (best `01-website.mp4`, `02-dashboard.png` in speaking order) are placed where your words talk about them |
 | while recording: "yahan zoom karo", "Cursor ki website yahan dikhana", "put a text here" | an edit instruction: Claude checks it was for the editor, the words are cut out, and it is done there (B-roll, zoom, text, sound or music) |
 | "the film is Ramayana (2026)" | the film being reviewed, written into project.json (Phase 3 asks once when it can't tell) |
@@ -71,6 +79,157 @@ Files in recording order. Your files are used where they are (never copied or mo
 - `--force`: start again with other files or another order (the old results are kept aside in a
   `replaced-...` folder inside the project).
 - A YouTube link works too, for testing with a public video.
+- `--from 1:02:00 --to 1:07:00` (EK-028): only that piece of a long stream or recording. Of a link, only the piece is
+  downloaded (it can start a few seconds early, on the nearest full picture). One of the two alone works too. Every time
+  you are told is the stream's own: "1:03:20 in your 2:31:00 stream".
+
+### gamecam: a gaming video with your webcam (EK-028)
+```
+python run.py gamecam <project>                         what EditKaro sees, with a picture (gamecam.jpg)
+python run.py gamecam <project> --box 1580,380,320,320 --round     your webcam is here (pixels from the top left; --round: a circle)
+python run.py gamecam <project> --no-webcam             a game without you in the picture
+python run.py gamecam <project> --normal                not a gaming video: edit it as a normal one
+```
+`ingest` does this by itself: 24 pictures of the recording, a few seconds. A small face that stays in one spot near a side, with a
+border around it, and a game around it: that is a gaming video, and one line says where the webcam was found. A talking video, slides
+or a vlog stay normal videos. A game without a webcam is only a "maybe" (an animated film looks the same to the computer): it stays a
+normal video until you say `--no-webcam`.
+
+**What is different in a gaming video:**
+- **Silence is judged with the game.** In a talking video a pause is dead air. In a game you are often quiet because something happens.
+  So no pause and no "um" goes by itself. `takes` lists the stretches where nothing is said **and** nothing happens (Q1, Q2 ...), with a
+  row of pictures each (`game/quiet-01.jpg`): a black or frozen picture, a menu or map left open, a break screen ("Be Right Back"), the
+  middle of a long ride or walk. `cut` takes them out, and each is a numbered removal, so "keep #3" brings it back.
+- **What always stays:** everything you say, what the game's characters say (read from the subtitles), shots, explosions, crashes, a new
+  task on the screen, a fail screen (WASTED, GAME OVER, YOU DIED) with the 4 seconds before it, and your reactions.
+- **Retakes** are only a hint: "chalo chalo chalo" is live talk, not a script. What Claude doesn't answer stays.
+- **A soft fade at every cut:** game and voice are one sound, so the cut looks for a quiet moment near its edge and fades a little longer.
+  An explosion or music is not chopped, and the fade never touches your words.
+- **Your face is looked for in the webcam only:** a character's face in the game is never taken for yours.
+- **Nothing moves by itself:** no zoom on every other piece, no "face in the middle", no blurred room, no voice cleaning (it would eat the
+  game's sound; `"voice_clean": "always"` still does it).
+
+### stream: a whole live stream becomes a video (EK-030)
+```
+python run.py stream "<link or file>" --to 10      the whole stream: fetched once, its words, a quick look; then what comes next
+python run.py stream <stream>                      the next step, until the list is there
+python run.py stream <stream> --open               the list as a page: a picture, why it is good, how long it plays, a tick box a scene
+python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length
+python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
+python run.py stream <stream> --other              the second story of the same stream, as its own list
+python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
+```
+- **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
+  fetches nothing. It also says how long it takes until the list is there: about 1.5 to 2 hours for 2.5 hours of stream on an NVIDIA card, most of it
+  for writing down the words (a first real stream: 1 h 44 min). Nothing is needed from you meanwhile.
+- **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
+  the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
+  picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
+- **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
+  first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
+- **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
+  gaming edit goes on. Every time you are told is your stream's own.
+- **A tighter cut:** there, every gap from 1.5 s on where nothing is said **and** nothing happens goes (settings `"gaming_pace"`), and so do the dull
+  middles of long scenes. Each is a numbered removal, so "keep #12" works. Where minutes of the stream are gone between two scenes, a small place card
+  helps the viewer ("Thodi der baad: hospital").
+
+**The three views (`polish`):**
+- **The game with your webcam** is the normal picture. Calm moments get nothing.
+- **Your face large, 1 to 3 seconds,** on a real reaction: a laugh, a shock, right after a fail, both fists up. EditKaro measures your
+  expression inside the webcam, makes a picture of every strong moment (`game/faces.jpg`), and Claude looks at each before it answers. At
+  most three a minute, never in the first second of a fail screen. When the game's characters speak meanwhile, their line stays sharp in its own
+  place, and where your face would cover it, your face stays small. When in doubt it stays small too. "My face large at 3:24" puts one
+  there; "my face stays small at 0:41" takes one out.
+- **How it gets large (EK-030)** depends on the moment, as in the edited gaming videos measured for it ([knowledge/gaming.md](knowledge/gaming.md)). The whole
+  picture moves to your webcam, the game stays in it: it **glides** there on a laugh, **jumps** on a scream or a crash, **creeps** slowly while
+  you see it coming. Only the one or two strongest moments get your face big in the middle over a blurred game. Two laughs close together are one.
+- **A smile that is no laugh yet** stays small, and the storyboard has a button there: **Make it large**.
+- **A dry line** can go black and white for its two seconds, at most once in 3 minutes.
+- **The game closer** (120 to 150 %) for a few seconds, only on what you point at with your words, never while the game's characters speak
+  (a closer picture would cut their line off). Your webcam doesn't grow with it.
+- **"Attempt 2"** in a corner when the same task comes back after a fail. Few and quiet sounds: at most one a minute.
+
+A webcam of 320 pixels gets soft when it is large, so it takes at most half the picture's height (settings `"gaming_face_size"`). In DaVinci Resolve a
+picture that moves to your webcam is one clip on V2: delete it, and the normal picture is back. Your face big in the middle is two: your face on
+V5, the blurred game on V2. Settings `"gaming_face_moves": "large"`: only the big one in the middle, at most two a minute, as before. The storyboard says the view of every beat, and also where a reaction stayed small and why.
+
+In cut.json Claude can answer for each stretch: `"game": {"Q3": "keep", "Q4": [812.0, 819.5]}` (only that much goes). Settings: `"gaming"`
+and `"gaming_quiet_s"`. `takes` needs about a quarter of the piece's length to look at the game (59 s for 4 minutes, on the graphics card).
+
+### pair: two recordings at once (EK-029)
+
+```
+python run.py pair "<camera>" "<screen>"                          a tutorial: your camera and your screen
+python run.py pair "<camera 1>" "<camera 2>" --names "Ram, Sita"  a podcast: a camera for each person
+python run.py pair <project>                                      how the two are lined up
+python run.py pair <project> --same "0:42=0:12"                   one moment that is in both, when EditKaro can't find it
+python run.py pair <project> --sound second                       whose sound the video plays: first, second or both
+python run.py pair <project> --alone                              forget the second recording
+```
+
+You say: **"These two belong together: `<camera>`, `<screen>`"**. Give the camera first (when you give the screen first, EditKaro
+sees it and turns them round).
+
+**How they are lined up.** Both recordings heard the same voice. EditKaro looks for pieces of the second one's sound in the first one,
+over the whole length, and checks the result at the start, in the middle and at the end: all three must be within one picture. Two
+recorders never run at exactly the same speed (a few hundredths of a second in ten minutes): that is measured and put right at every
+cut, so nothing drifts, however long the video is. Where only one of the two was running (the other started later or stopped sooner), that one is
+seen.
+
+**When it can't be sure, it asks.** Two recordings that don't belong together, one without sound, one that stopped for a moment: EditKaro
+says which it is and asks for one moment that is in both: "the clap is at 0:42 in the camera and at 0:12 on the screen". It never
+guesses. **Clap once at the start** and let the screen recorder record your microphone too, then this never happens.
+
+**The cut.** The camera decides: every sentence that goes is cut out of both recordings at the same moment. One file each: a recording in
+several parts can't be paired yet.
+
+**The sound.** By itself the clearer one of the two is heard. With a microphone for each person, whoever talks is heard from their own
+one, and the other one is lower meanwhile. `--sound` changes it.
+
+**In DaVinci Resolve** your camera is on V1, the second recording on V2 right above it, everything else higher. What isn't shown is there
+too, switched off: select the clip and press **D** to show it. The second recording's own sound is on A2, switched off.
+
+### views: which of the two is seen (EK-029)
+
+```
+python run.py views <project>                       what is seen when, and why
+python run.py views <project> --beat 4 guest        that beat of the storyboard: me, screen, only-screen, guest, both, whole, auto
+python run.py views <project> --show "1:20-1:40=me" the same by the times of the edit
+python run.py views <project> --corner "top left"   you always in this corner ("auto": the freest one)
+python run.py views <project> --size 0.35           you larger in the corner (a share of the picture's height)
+python run.py views <project> --leave E2            something found on your screen stays readable (--blur E2: blurred again)
+python run.py views <project> --hide "1:20-1:30=0.6,0.1,0.3,0.1"   blur a place yourself: from the left, from the top, wide, high
+python run.py views <project> --talks "0:12=Ram"    a podcast: who talks at one moment, when EditKaro asks or has the two the wrong way round
+python run.py views <project> --auto                forget everything you said here
+```
+
+You don't need the command: say it to Claude ("Beat 4: show my face", "keep me in the top left corner", "leave E2 visible").
+
+**A tutorial.** Your screen is seen while something happens there or you point at it ("yahan click karo", "as you can see"), with you
+small in a corner. Your face is large in the opening, for a joke, an opinion, the goodbye, and while you talk and nothing happens on the
+screen. A view stays at least about three seconds. The corner is the one your screen needs least, and it stays the same; when no corner is
+free, the screen is shown alone. While you work in one part of the screen the picture goes closer there (125 to 160 %), slowly in and out.
+
+**A podcast.** Whoever talks is seen. A short "haan" or "right" doesn't change the picture, the change comes a little after the voice, and no
+view is shorter than about two seconds. Both are seen side by side at the start, at the end, and when both laugh or talk at once. Now and
+then, at a strong laugh or a surprised face, the one who listens is seen for a moment.
+
+**Who talks:** the louder microphone, when each person has one. With one microphone for both, a small model tells the two voices apart (26 MB,
+fetched once; it compares voices, not words, so the language should not matter; tried on an English talk so far), and EditKaro looks at
+who moves along with which voice. When that isn't clear it doesn't guess: both stay side by side, and it asks one thing, "who talks at
+0:12?", with a picture of both. The answer (`views <project> --talks "0:12=Ram"`) settles the whole video. The same sentence turns the two
+round when they are the wrong way.
+
+**What nobody should read.** E-mail addresses, phone and card numbers, keys, one-time codes and messages that pop up are looked for on your
+screen and **blurred by themselves**: in the saved video, on the storyboard and in DaVinci Resolve (there the blurred stretch is a small
+file of its own, so the text isn't in it). The storyboard lists each one (E1, E2 ...): "leave E2 visible" when it is fine. EditKaro writes
+down only the first letters. Look yourself too: it reads the screen where a page changed, and a word it can't read is not found.
+
+What you say is kept in `views.json` by the moment of your recording, so it stays through a new cut. Settings `"auto_views": false`: no view
+is chosen (your camera is shown, the screen waits on its track); a blur stays a blur.
+
+A screen recording with pictures at uneven times (many screen recorders do that) is copied once with an even beat, because DaVinci Resolve
+drifts on such files.
 
 ### transcribe: the words and sound events
 ```
@@ -124,32 +283,89 @@ by `render`, the preview and the Resolve edit copies; your recording itself is n
 left alone. `--check` only measures; `--again` cleans again (after a settings change). The way back:
 `"voice_clean": "off"`. Today a whole file is cleaned or not; a noisy stretch inside one long file is a later step.
 
-### blur: the background behind you blurred (1.1.5; on by default since 1.2.0)
+### blur: the background behind you blurred (1.1.5; since EK-022 only when you say yes)
 ```
+python run.py blur <project> --offer       one hard moment before and after, and the minutes: for your yes or no
+python run.py blur <project>               your yes: the blurred copies (alone, in the background)
+python run.py blur <project> --off         your no, or back to your original picture in the next export
+python run.py blur <project> --yes         your yes, kept for later (nothing is made now)
+python run.py blur <project> --keep-sharp "L12-L18, 2:10-2:25"     scenes that stay as recorded ("none" clears them)
 python run.py blur <project> --check       is the room behind you busy or plain? (a few seconds; makes nothing)
 python run.py blur <project> --test        stills of four moments, before | after, and your edges close up
-python run.py blur <project>               the blurred copies (about 40 minutes for 6 minutes of 4K: in the background)
-python run.py blur <project> --off         back to your original picture in the next export
+python run.py blur <project> --model today|better     which outline model does this video (see "The better outline model")
+python run.py blur --get-model             the better outline model: what it is and its licence; with --agree it is fetched, once
 ```
-Only the clips where you talk to the camera (V1): never the B-roll, pictures, effects, or a stretch without you in
-front of the camera (a laptop shot stays as it is). An AI model (107 MB, downloaded once) finds you in every frame,
-hair and ears included; your camera doesn't move, so the empty wall behind you is learned from the moments you moved
-aside, and whatever touches your outline but matches that wall (an ornament by your neck) is cut away. Your outline
-is grown a little and softened, so your edges are never blurred. One copy per recording, of only the stretches the
-edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a minute); the next `export` points the talking clips'
-picture at it. Your voice doesn't change. How strong: settings `"background_blur_strength"` (0 light - 1 strong;
-0.5) or `--strength 0.7`, then `blur` again. After `keep` brings a clip back, `blur` again makes only the new
-stretch; stopped halfway, `blur` again goes on where it stopped. On Windows the model runs on your graphics card (an
-add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of card); elsewhere, or with
-settings `"background_blur_gpu": false`, on the processor (about twice as long). 2.1.0: `blur` again with nothing changed (same recordings, stretches and strength) says "nothing changed" in a second; if Resolve is holding the blurred copy it says "close Resolve, then run blur again" and leaves nothing half-made.
+**When you are asked.** Once, when the edit is as you want it (a full edit: after you approved the final storyboard) and before
+Resolve opens. `--offer` really blurs three seconds at the moment that is hardest to cut out (a raised hand, hair against
+the room), so the AFTER picture is what you get. It writes `blur/BEFORE.jpg`, `blur/AFTER.jpg` and `blur/EDGE.jpg` (your
+edge close up, before | after), and says how long the blur takes for this video, measured on your computer at that moment.
+It takes two to three minutes itself. A plain wall is not asked about. "Blur the room" or "no blur" in your first message
+is the answer, and nothing is asked.
 
-**On by default (1.2.0, your rule: "if the background is not purely plain, apply the blur by default").** `--check`
+**What is blurred.** Only your talking clips, and only where they are on screen, with half a second around it:
+- the parts under a full-screen clip stay as recorded (settings `"background_blur_visible_only": false` blurs them too, as `"auto"` does);
+- a shot without you (a laptop, the room alone) stays as recorded;
+- a scene you name stays as recorded: lines (`L12-L18`), or the time in your own recording (`2:10-2:25`; with several
+  recordings `part 2 0:30-0:50`);
+- B-roll, pictures and effects are never touched.
+
+In Resolve your clips stay in one piece: the parts that are not blurred are packed into the same copy, frame on frame with your
+recording. If you take a full-screen clip away in Resolve, the room under it is sharp there. In EditKaro, `blur` again
+makes only what is missing (`export` says so).
+
+**How it works.** An AI model finds you in every frame (the better one, once you said yes to its licence, else today's: 107 MB,
+downloaded once), hair and ears included; your camera doesn't
+move, so the empty wall behind you is learned from the moments you moved aside. Where the model is not sure about a spot and it
+matches that wall (an ornament by your neck), it is cut away; where the model is sure, nothing is. Your outline is grown a little
+and softened, so your edges stay sharp. Today's model has weak spots: a raised hand in front of something dark can be blurred for a
+moment, and a dark bag behind you can stay sharp; the better one keeps both right. **Your watch stays sharp with your hand** (EK-031): when
+the model leaves something out right at your wrist, and that something is not in the learned empty room, it is put back, in that picture and
+the next ones. The room is never put back: a shadow, a line along your arm or a spot that was never learned stays blurred. So a black strap
+in front of something just as black can still go soft for a moment (look at `EDGE.jpg` before you say yes). Off: settings
+`"blur_keep_wrist": false`. A copy made before this step stays as it is, so nothing long starts by itself; `blur <project>
+--strength 0.51` (a hair more than 0.5) makes it again, with the step. One copy per recording, of only the stretches the edit uses (`resolve/media/<name>.blur.mov`, about 1-2 GB a
+minute, and as much again for its parts, kept beside it for the next run until the clean-up); the next `export` points
+the talking clips' picture at it. Your voice doesn't change. A saved video (`render`) and the storyboard stills show the
+blur too.
+
+**How long.** About 5 minutes for each minute of 4K 60 fps video in which you are on screen (0.055 seconds a picture on an RTX 3050
+laptop card, with either model). A 16-minute review where clips cover a third of your talking: about 55 minutes, worked out from a
+timed 3-minute piece (9 min 17 s); all of it would be a little more than an hour. The minutes are said before it starts, and corrected while it runs. On Windows the model
+runs on your graphics card (an add-on of 25 MB, installed the first time into EditKaro's own cache folder; any make of
+card); elsewhere, or with settings `"background_blur_gpu": false`, on the processor (about four times as long). Stopped
+halfway, `blur` again goes on where it stopped; with nothing changed (same recordings, stretches and strength) it says
+"nothing changed" in a second; if Resolve is holding the blurred copy it says "close Resolve, then run blur again" and
+leaves nothing half-made. How strong: settings `"background_blur_strength"` (0 light - 1 strong; 0.5) or `--strength
+0.7`, then `blur` again.
+
+**By hand in Resolve, after a no.** For one place only, on the Color page: draw a Power Window (the circle) around yourself,
+track it, and put the effect "Defocus Background" on the same node. The edge is soft and there is no automatic
+outline: Magic Mask is only in the paid Studio version. (From Resolve's manual; not tried here in the free version.)
+
+**The way back.** Settings `"background_blur": "auto"`: a busy room is blurred without asking, as from 1.2.0 to 2.2.0, the parts
+under full-screen clips too (with `"background_blur_visible_only": true` only where you are seen). `--check`
 looks at 8 moments of your talking clips and measures how much of the room around you is edges (posters, shelves,
 things on the wall): a plain wall, its grain or a door frame is about 0 %, one poster and a cabinet 0.45 %, your room
-4 %; from 0.3 % it counts as busy. Claude runs it after the clean cut, and on a busy room makes the blurred copies
-before Resolve (`export` reminds you when they are wanted but not made). A saved video (`render`) and the storyboard
-stills show the blur too. Say "no blur" for a video (`blur <project> --off`), or settings `"background_blur": "off"`
-for every video (the way back); `"always"` blurs even a plain wall.
+4 %; from 0.3 % it counts as busy. `"always"` blurs even a plain wall; `"off"`: never, and you are never asked.
+
+**The better outline model (switched on; its files come after one yes).** EditKaro has two outline models. The better one, MatAnyone-E, keeps
+raised hands whole, its edge is calmer, and it doesn't take a bag behind you for a part of you.
+```
+python run.py blur --get-model             what it is, its licence, and how to say yes or no
+python run.py blur --get-model --agree     your yes: 109 MB, once
+```
+- **Read this first: its makers allow only non-commercial use** (S-Lab License 1.0). A video that earns money is probably not that. The
+  licence is on the makers' page (github.com/Shuyun-Wang/MatAnyone-E): you decide, and it is your responsibility. That is why its files are not part of
+  EditKaro and never come by themselves: Claude asks you once, with the first blur. EditKaro changed the makers' model into another form
+  (their licence allows that); the licence lies beside the files.
+- **Your no:** `"background_blur_model": "rvm"` in `settings.local.json`. Today's model (free for every use) does every blur, and you are not asked again.
+- **What it needs:** Windows, a graphics card with 4 GB, and a 16:9 recording. `python run.py gpu` says whether it is used. When it can't be (a
+  vertical recording, no files yet, no room on the card), today's model does the work and one line says why. Was the card full? Close DaVinci Resolve
+  and run `blur` again: only those parts are made again.
+
+Before the long run both models look at the 12 hardest moments of each recording. Where the better one leaves out a part of you, or keeps a
+piece of the room, you get close-ups in `blur/CHECK-<recording>.jpg` (the recording | today's model | the better one), and nothing stops.
+**The way back:** `blur <project> --model today` for one video. The copies are then made again.
 
 ### export: the DaVinci Resolve files
 ```
@@ -325,6 +541,28 @@ AGAIN?]` (a later file says the same lines again).
   `cut.before-move-<time>.json`).
 - In Resolve each stretch is a clip of your original file, so a moved part plays from the right place in it.
 
+### sample: "Try the sample"
+For a first try, or to see on a new computer that everything works. No recording, no YouTube login, no Resolve needed.
+```
+python run.py sample              # start it: its words written down, its mistakes found (project "sample")
+python run.py sample --check      # how good the edit is, against the known answers
+python run.py sample --pictures   # after the cut: the four pictures that come with it, over their words
+python run.py sample --again      # from the beginning (the old one is kept aside)
+python run.py sample --again --listen   # no NVIDIA card: let your processor write the words down after all
+```
+- **What it is:** EditKaro's mascot talks for a minute and a half in Hinglish, with mistakes made on purpose: a line said three times, a sentence that
+  stops halfway, "ek minute, phir se", a six-second pause, a stutter. The voice is a computer's. Say "try the sample" and Claude edits it as it would
+  edit your video.
+- **`--check` knows the right answers,** because a program made the recording. It listens: in the seconds of a mistake nothing may be heard any more,
+  and in the seconds of a good line nothing may be missing. Before the cut it says which mistakes `takes` found.
+- **No NVIDIA card?** The words that came with the sample are used, and it says so: a processor needs 3 to 15 minutes to write them down. For your own
+  video that wait is real, about twice as long as the video: [requirements.md](requirements.md).
+- **What it can't show:** a drawing is not a person. The room behind you blurred, your gestures, words behind your head, and the search for film clips need a
+  real recording: the README's moving pictures show those.
+- **What it learns about you: nothing.** The project is marked as a test. Delete `output/sample` when you like.
+- Where its voice, its pictures and everything else come from, with each licence: `sample/LICENCES.md`. `sample/make_sample.py` made it.
+- Your own project is called "sample" already? This one becomes `output/editkaro-sample`.
+
 ### arrange: "Story order", your video by topic (only when you ask)
 Say it with your request ("put it in a better order", "story order") or later, before the B-roll. For a talk where a
 thought about the first topic comes at the end, or a video recorded in several parts.
@@ -345,6 +583,33 @@ python run.py arrange <project> --undo     # back to the order you recorded
 - Line numbers change after your yes (Claude renumbers the plan and the reader's marks). A B-roll plan or a finishing plan made for the
   other order no longer fits: `--force` puts them aside.
 - `output/<project>/arrange.json` holds the offer. The storyboard says at the top that the video was arranged.
+
+### shorten: "Make it 10 minutes" (only when you ask)
+Say the length in your first message ("edit this video, make it 10 minutes"). Later works too, but then the clips of the lines that go were
+searched for nothing.
+```
+python run.py shorten <project> --to 10        # you asked for 10 minutes (also 10:30); one reading, nothing changes
+python run.py shorten <project>                # the list: what could go, the least important first
+python run.py shorten <project> --open         # the same list as a page with a tick box a row
+python run.py shorten <project> --keep 2,5     # those two stay (--take 7: that one goes as well)
+python run.py shorten <project> --approve      # your yes: the ticked parts go, the cut is made again
+python run.py shorten <project> --undo         # back to the full version (--no: before your yes)
+python run.py shorten <project> --full         # the whole edit for the full version too: a second project
+```
+- **The list** says what each part is, where it is in your own recording, why it can go and how long the video is after it. The
+  length is what plays: with the hook and the TV beep at the start, and the last frame and outro at the end.
+- **The order:** first what you say twice, side stories, one example of many and slow ways into a topic. Code adds them up, the lightest first,
+  until your length is reached, then puts back what isn't needed for it. "10 minutes" may come out as 10:12.
+- **Never on the list:** the opening, the goodbye, the lines your hook plays, and what you said must stay. A joke's setup and its
+  punchline, a question and its answer go or stay together. A part starts and ends where a sentence does.
+- **A real point is never ticked for you.** When the rest isn't enough, it says "11:30 is the honest limit" and what more would cost.
+- **Your yes counts only for the list you saw.** If the cut changed since, you get the new list first.
+- **After your yes** the short version gets the B-roll, the storyboard and the finishing touches. The full version stays next to it: in
+  Resolve the timeline "full version - only the mistakes out" (your clean cut and the hook, no B-roll), and
+  `resolve/timeline-full.otio` to import by hand. A later change to the cut reaches both.
+- `keep #12` brings one part back like any other cut (review.md: "taken out to make it shorter, on your yes").
+- It doesn't speed up your voice, and it can't make a video longer.
+- Files: `output/<project>/shorten.json` (the list), `cut.full.json` and `timeline.full.json` (the full version).
 
 ### qa: the automatic check
 ```
@@ -423,6 +688,8 @@ python run.py broll <project> --place --draft   # EK-017: small copies stand in 
                                                 #   can start at once
 python run.py broll <project> --sharp           # EK-017: ... meanwhile: the sharp clips fetched and put in their places
                                                 #   (export, render and resolve wait for them)
+python run.py broll <project> --fresh [--dry]  # EK-024, "fresh footage": every title of this video is checked now, whatever its
+                                                #   date (--dry: only say what would be fetched)
 python run.py render <project>           # clean.mp4 and preview.mp4 (B-roll and placeholder cards)
 python run.py export <project>           # V2 in the Resolve files, marker lengths, candidates.otio
 python run.py broll --library [--clean]  # the asset library (as `library`); remove expired / over-the-limit items
@@ -441,6 +708,22 @@ python run.py library --keep <source>    # 010 phase 2: never delete this source
 python run.py library --low              # EK-018: the low-quality sources, with why, and the better copies found
 python run.py library --low <source> --why "filmed in a cinema"   # mark one yourself: its name (yt:...), some words of its
                                          #   title, or its link (--not-low <source>: never call it low)
+python run.py library --tree --dry       # EK-023: what would be sorted by type, franchise and title (writes nothing)
+python run.py library --tree             # EK-023: a copy of the library first, then sort what is new, and show the tree: clips
+                                         #   per branch, what has no branch yet, who needs more or better clips
+python run.py library --tree --undo      # EK-023: take the sorting off again (--again: ask about every title once more)
+python run.py library --put <source or title> "<title (year), franchise or type>"   # EK-023: put it right by hand: that always wins
+python run.py library --sort-titles         # EK-031: the clips no code could sort, in packets for Claude's helpers (--dry: how many)
+python run.py library --sort-titles --take  # EK-031: check the helpers' answers and put the sure ones on their shelves (--dry: only show;
+                                            #   --from <folder>: answers that lie in another folder)
+python run.py library --sort-titles --undo  # EK-031: take all of that off again
+python run.py library --fresh            # EK-024: which titles were checked for newer official footage, when, and the next date
+python run.py library --fresh "Ramayan (1987)"   # EK-024: check one title now and list what is new (fetches nothing)
+python run.py library --clearer --dry    # EK-024: moments you have only from an unofficial video that an official video of the
+                                         #   library shows too, the very same pictures (without --dry: prefer those from now on)
+python run.py library --clearer --undo   # EK-024: forget those pairs again (--not-same <source>: only that source's)
+python run.py library --who <source or link> "Hanuman (Dara Singh) in Ramayan (1987)"   # EK-024: the name you gave a link
+                                         #   (--file <video> when the library has only the link; "none": take it off)
 python run.py library --searches [--person NAME]   # 011 phase 5: the B-roll searches that worked and failed, by person
 python run.py library --history <video or person>  # 010 phase 4: where each clip went (line, layout, why) and what happened
                                          #   to it (approved, replaced or removed by you, flagged, kept in your final edit)
@@ -507,6 +790,58 @@ A place also counts as covered only when the moment is surely that person: the f
 film. One shared first name, or another role of the same actor, is not enough. And before the internet is searched, the
 library's own videos whose titles name the place's film or person are looked through ("IN YOUR LIBRARY, by title").
 
+**The library as a tree (EK-023).** You make film reviews, anime reviews and gaming videos, so the library is sorted like this:
+**type** (movies and shows, anime, games), then **franchise**, then **title**, then **character or person**. These are labels, not
+folders: no file moves, and a crossover film sits in both its franchises.
+- **Once, by you or Claude:** `python run.py library --tree --dry` shows what would go where and writes nothing.
+  `python run.py library --tree` makes a copy of the library, sorts, and counts everything before and after: if anything but the
+  labels changed, it puts all of it back. After that, new clips are sorted by themselves during every edit.
+- **What it does for a video:** a place that names a title gets the clips of that title first, then of its franchise, then
+  everything. It only goes wider when the nearer branch has nothing good. The judge reads "of Ramayan (1987)" or "ANOTHER
+  FRANCHISE than this place asks for".
+- **The same character in several versions.** Ram of the 1987 series, of a new film and of a game are one character with three
+  versions. A place about the film never gets the game's clip or the other actor's. A place that names no title may use all.
+- **What it is not sure of stays "not sorted yet".** It is listed, and still looked at for every place, so nothing hides. Put one
+  right by hand: `python run.py library --put yt:abc123 "Ramayan (1987)"`, or a whole title: `--put "Lanka Fighters (2023)"
+  games`. Two franchises: `"A franchise + B franchise"`. `none`: it belongs to nothing. `auto`: forget what you put.
+- **Titles that only a person understands (EK-031).** "Hanuman burns Lanka, the last episode" names no title, so code leaves it. Say
+  "sort my library": `library --sort-titles` writes such clips in packets of about 150 (the title, the channel, who was seen, what
+  happens), one helper reads each packet, and `--take` checks the answers:
+  - a title that is new to the library must be known to TMDB or Wikidata, by its name and year; a title nobody knows, two films of one name,
+    or a "not sure" stays unsorted. Works without a TMDB key too, then slowly (Wikidata wants about a second for each question);
+  - what you put by hand is never changed. A service that is down: the clip waits, and the next `--take` asks again;
+  - **fan dubs** (fans' own voices over a scene; an official Hindi version is none) and **reactions** become the last choice, like a clip
+    filmed in a cinema: `library --low` lists them, `--not-low <clip>` takes one back;
+  - a copy of the library first (`before-titles-...`), everything counted before and after, `--sort-titles --undo` brings it all back.
+  Each clip is read once, ever. At the end of a video `final` says when 30 or more new clips wait.
+- **Pictures from TMDB** go by the film's number in their name, not by their words: "Ramayan (poster)" may be another film of that name.
+- **Thin branches,** at the end of the tree: the people and characters of your videos with no clip, only low-quality ones, no
+  official one, or only clips you used in your last 3 videos. A list, nothing is searched.
+- **Your own franchise names:** `data/franchises.txt`, one line each (`Marvel Cinematic Universe = MCU`).
+- **The way back:** `--tree --undo` (what the helpers read goes too), or settings `"library_tree": false` (the labels stay, nobody uses them). The copies are in
+  `~/.cache/editkaro/library-backups/` (`before-tree-...`; the first one is never deleted).
+
+**Newer and clearer footage (EK-024).** The library keeps what it knows, so without this it would show the same old clips when a
+studio has just put out a better scene.
+- **New videos of your titles.** At the B-roll search, the films, shows and games of your video are checked for official videos
+  that came out since the last look: every 7 days for a title that is new (18 months), every 30 days for the others. It asks TMDB's
+  list of official videos and the studio channels' own news lists: a few seconds, no video page is opened. What fits a place goes
+  to the judge **beside** your library's clips, marked `NEW, out 17 Dec 2026`. At most 2 a title and 8 a video. Interviews, red
+  carpets, Shorts, song texts and adverts that are only a slogan are left out.
+- **"Fresh footage"** in your message: every title is checked now, whatever its date (`broll <project> --fresh`).
+- **In a hurry?** "quick B-roll" checks nothing.
+- **From low to official.** Each clip has a step: low quality, clear but not official, official. A character of your video whose best
+  clip is not official yet is searched again in **every** video that names it, until there is an official one (at most 6 a video).
+  `library --low` says how far each one got: `low quality (found 24 Dec 2026) -> clear, not official (3 Jan 2027)`.
+- **The clearer one is added, never swapped in.** Your old clip keeps its file, its record and its story. It is only offered less.
+- **The same scene, or not.** A clearer clip takes an old one's place in later videos only when it is the very same shot: the
+  pictures are compared one by one (`library --clearer`), or the judge says so. The right person in another scene is never called
+  the same. When it is not sure, both are offered.
+- **Your own links keep their names.** A link you give for a place is kept with the character, the actor and the film of that place, so
+  "which clip did I give for Hanuman?" has an answer later.
+- **When nobody answers** (no internet, a list that is down), the search goes on with your library, and it is asked again next time.
+- **The way back:** settings `"library_fresh": false` (no checks at all) and `"library_climb": false` (no steps, no clearer copies).
+
 Where things come from (in order, per item): your own links first; the film you review (its official trailers and
 teasers on YouTube, TMDB stills), a film you name (that scene on YouTube, its trailer), a person or a painting
 (Wikimedia Commons), a place or a thing (stock video, then Wikimedia), a joke (your meme folder; otherwise a GIPHY
@@ -568,7 +903,8 @@ photo into `mine/`).
 
 **Where a file of yours came from:** a clip cut or cropped by hand from a known video is not "your own". Write its link
 (and a title, if you like) into a small text file next to it, `mine/P8.source.txt` for `mine/P8.mp4`: `credits.md` and
-the line for the video description then name that source. No such file: "your own file", as before.
+the line for the video description then name that source. You know its licence too? End with `licence: CC0`: the credits say that instead of
+"unclear". No such file: "your own file", as before.
 
 **Your own files** go into `output/<project>/mine/` (make the folder): a picture or clip named after a marker
 (`P8.mp4`, `P8.jpg`, `P8.png`, `G3.gif`) fills that marker over anything found, with no judge, after
@@ -577,6 +913,74 @@ the line for the video description then name that source. No such file: "your ow
 item; `"mine_from": 12.5` starts a long clip 12.5 s in). `todo.md` says which name to use, and for a thing or a place
 (never a real film or person) gives a prompt for an AI video tool, if you'd like to make the shot yourself.
 `credits.md` lists them as your own files.
+
+### proof: a fact you state gets the page that proves it (EK-025)
+```
+python run.py proof <project>                                  # the facts of this video, each with its source and where it stands
+python run.py proof <project> --link "Beat 7" "<link or path>" # the same as the box on the page (also PR1, or a place: P7)
+python run.py proof <project> --skip PR2                       # no proof card there: your face stays (--back PR2: again)
+python run.py proof <project> --search                         # the facts without a link: one list for one helper
+python run.py proof <project> --check                          # what the helper found, checked and kept
+python run.py proof <project> --make                           # opens the pages, marks the lines, makes the clips (--fresh: again)
+python run.py proof <project> --quote PR1 "<words>"            # the words to mark, as the page has them
+python run.py proof <project> --show PR1                       # show it although the numbers differ (after your yes)
+python run.py proof <project> --link PR1 "<link>" --again      # open a page once more that did not work before (EK-031)
+```
+You state a fact ("the Ramayan has 24,000 verses"): the reader notices it (a number, a date, a record, a law, "they said ...";
+never an opinion), and the storyboard before B-roll shows a **green proof card** at that line, with the fact and what page would
+prove it. About one a minute, the strongest first. A video without facts looks exactly as before.
+**A box at every beat of that storyboard.** On a proof card: paste the link, or the path of a file on this computer (a PDF, a
+picture). On any other beat: a clip, a picture or a GIF you found yourself. Leave it empty and Claude looks for it. In the chat:
+"Beat 7: https://...". A path: in the Explorer, right-click the file, "Copy as path". Only web addresses (http, https) and
+PDFs, pictures and videos that are there are taken; anything else is said at its box, and nothing you typed is lost. No file is
+opened before you press the button. What happens with it:
+- a link at an ordinary beat: looked at first, for that place only;
+- a picture or a video: shown there as it is (copied to `mine/`);
+- a PDF: shown as a moving page.
+**From a link to the picture (phase 2).** After your yes to that storyboard:
+1. **Facts without a link:** one helper searches once for all of them. Official pages first (the government office, the law, the
+   company, the official channel), then known newspapers. For a number it brings two sources. The final storyboard shows each link,
+   the marked sentence and the date, so you can check them.
+2. **`--make` opens every page** in a browser without a window that knows nothing about you (no login, no cookies), finds the
+   sentence and makes a clip (see `capture` below). **A page that is blocked gives way to the next one that says the same** (EK-031: the
+   helper brings up to 3 spare pages a fact). None can be shown? The message, `todo.md` and the final storyboard name **every page tried, and
+   why it failed**, so you don't send the same one. Paste one of them all the same, and you are told at its box within a second or two, with a
+   button to open it once more. A page you can read yourself, saved as a PDF, is always taken, and its sentence is marked by itself. The
+   list: `output/<project>/proof/tried.json`. `--make` never opens a page again that said no (`--fresh` does); one that was only slow, yes.
+3. **Your number and the page's are compared by code** ("500 crore" is the same as "5 billion"; "more than 500 crore" may be up to
+   15 % above). When they differ, **both are shown to you before anything is made**, and you decide: show it, leave it out, or
+   another page. Your words are never changed.
+4. **`broll --place` puts the clip on V2**, full screen, from the first word of the fact to the end of it (4.5 to 9 seconds).
+No page to show? Your face stays there, never a purple card. The top of the final storyboard and `todo.md` say which fact, and why.
+`credits.md` gets a "Sources" list for your video's description. A few more:
+- `--label PR1 "The Hindu, 3 Dec 2026"`: where a file of yours is from (it stands on the strip);
+- `--plain PR1`: the page without a marked line; `--card PR1`: a plain card with only the source's name, for a page that can't be
+  shown. Both only when you ask for them.
+Off: settings `"proof_cards": false` (no cards; the boxes stay and may stay empty).
+
+### capture: a real page as a moving clip (EK-025)
+```
+python run.py capture "<link, or a file's path>" --quote "<the words, as the page has them>"
+python run.py capture "<link>"                                 # without a quote: some sentences of the page, to choose from
+```
+The same tool the proof cards use, by hand. The page comes in, runs down to the line and comes closer; a marker goes over the words
+and the rest gets darker. **The source, its date and the day of the capture stay on screen the whole time.**
+- `--project <name>`: in that video's size and speed (else 1920x1080). `--size 1080x1920`: a vertical one. `--seconds 6`.
+- **In a vertical video** (EK-031) the page is laid out narrow, as on a phone, so the marked words are at least as large as the captions, and
+  they stand above the apps' buttons. A wide table gets the width it needs. A PDF can't be laid out again: its column with the sentence
+  fills the picture, and when the words are still small a `NOTE` says so (mark fewer words, or take a web page).
+- `--label "..."`: the source's name for a file of yours. `--page 3`: that page of a PDF. `--plain`: nothing marked. `--fresh`: open
+  the page again (a capture younger than 12 hours is used again).
+- **Works with:** a web page, a PDF (on the internet or on this computer, also a scanned one) and a picture (a photo of a form, a
+  screenshot): its words are read by the text reader.
+- **Only what the page really says.** Words that are not on it are not marked, and the nearest sentences are named. One more
+  picture is taken with the browser's own mark on the words and compared: the marker can't be on a wrong line.
+- **Nothing goes around a wall.** A page that wants money, a login, a robot check or a yes to its cookies is not shown, and one line
+  says so. Many newspapers and some government sites refuse visitors like EditKaro. You can read it? Save it as a PDF (Ctrl+P, "Save
+  as PDF") and give that file.
+- One or two sentences are enough; a longer quote gets a note. A photo of a form gets a note too: look at it once, no phone number, ID
+  number or address of anybody should be readable.
+About 10 to 15 seconds a page, and 4 to 5 seconds for the clip (4K at 60 pictures a second: about 25).
 
 ### polish: the finishing touches (Phase 4)
 ```
@@ -739,6 +1143,7 @@ python run.py critic <project> --second        # a second fresh look where only 
 python run.py critic <project> --skip X3 --why "the owner asked for that clip"   # a fix not made: on your list
 python run.py critic <project> --again         # the next round: only the pictures that changed (under 9.5, at most 3)
 python run.py critic <project> --stop          # stop the rounds now: the score and your list
+python run.py critic <project> --fixed X1 --why "the line plays to its end now"   # put right after the last round: off your list
 python run.py critic <project> --status        # the score, what was fixed, and your list ("I'm not sure about these")
 ```
 After polish, before the storyboard. **critic** draws the edit as it will look (the storyboard's pictures: your frame
@@ -974,6 +1379,11 @@ never put on GitHub, and stays when you update EditKaro.
 | `asset_library` | `~/.cache/editkaro/assets` | Phase 3: where found clips and pictures are kept, shared by all projects |
 | `library_first` | `true` | 2.1.0 (010 phase 3): the B-roll library is asked first for every place: a place with a good moment there goes to the judge without an internet search, a person whose places are all covered needs no researcher. The judge decides; a place it turns down is searched on the internet right away (`broll <project> --turned-down`). `false`: the research exactly as before, the library never asked first |
 | `library_low_last` | `true` | EK-018: a low-quality clip of the B-roll library (under 480 lines, soft, another channel's watermark, filmed in a cinema hall) never covers a place: a better copy of the same moment is searched first, official uploads first, and the low one goes to the judge last, marked. See and mark them: `python run.py library --low`. `false`: they count like any other library clip, as before |
+| `library_tree` | `true` | EK-023: a place looks in its own title and franchise of the B-roll library first, then wider, and never gets another version of the character (the game's, for the film). New clips are sorted by themselves once you ran `library --tree`. `false`: everything is searched at once, as before |
+| `library_fresh` | `true` | EK-024: at the B-roll search, the titles of your video are checked for official videos that came out since the last check, and what fits is offered beside your library's clips. `false`: nothing is checked, "fresh footage" neither |
+| `fresh_days_new` | `7` | EK-024: days between two checks of a title that came out in the last 18 months |
+| `fresh_days_old` | `30` | EK-024: ... of an older title |
+| `library_climb` | `true` | EK-024: a character whose best clip in your library is not official is searched again in every video that names it, and the clearer copy of the very same shot is preferred. `false`: as before (only low-quality clips are searched again) |
 | `library_meaning` | `true` | 2.1.0 (010 phase 5): the library's moments are also found by what they mean, not only by matching words: "Ram aur Sita ka pyaar" finds "a romantic moment in the garden". It only changes the order of the moments that already fit (the closest in meaning comes first), and brings one scene described in other words to the judge, which never stops the internet search on its own. A small model (about 58 MB) downloads once the first time; the first search works out every moment's meaning (about 20 seconds), later ones take no time. `false`: words alone, as before |
 | `library_db` | `""` (= `~/.cache/editkaro/library.db`) | 010: the B-roll library's memory: what was learned about every clip and picture, kept when its files are deleted. Next to the downloads folder, never inside it; copy it too when you move to a new computer |
 | `sounds_folder` | (EditKaro's `sounds/`, else ClipKaro's) | Phase 4: your sound effects, one folder per mood (`shock/`, `funny/` ...) |
@@ -984,9 +1394,12 @@ never put on GitHub, and stays when you update EditKaro.
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
-| `background_blur` | `"auto"` | 1.2.0: `"auto"` blurs the room behind you when it isn't plain (`blur --check`), your rule; `"always"`; `"off"`: never by itself (as before) |
+| `background_blur` | `"ask"` | EK-022: `"ask"`: nothing is blurred before your yes; you are asked once, when the edit is approved (`blur --offer`). `"auto"`: the room behind you is blurred by itself when it isn't plain (`blur --check`), as from 1.2.0 to 2.2.0; `"always"`: a plain wall too; `"off"`: never, and never asked |
+| `background_blur_visible_only` | not set | EK-022: `true`: only what the edit shows of you is blurred; `false`: the parts under full-screen clips too, as before. Not set: `true`, but `false` with `"background_blur": "auto"` or `"always"`, so those two do what they always did |
 | `background_blur_strength` | `0.5` | 1.1.5: how strongly `blur` blurs the room behind you: 0 light - 1 strong |
-| `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about twice as fast); `false`: on the processor |
+| `background_blur_gpu` | `true` | 1.1.5: on Windows `blur` runs its model on the graphics card (about four times as fast); `false`: on the processor |
+| `background_blur_model` | `"matanyone-e"` | EK-022: the better outline model, used as soon as its files are on this computer (`blur --get-model`; **non-commercial use only**, see `blur`); until then, and where it can't, today's model does the blur. `"rvm"`: always today's model, and you are never asked |
+| `blur_keep_wrist` | `true` | EK-031: a watch or strap the outline model leaves out at your wrist stays sharp with your hand; never the room around it. `false`: exactly the model's outline, as before |
 | `models_gpu` | `true` | EK-016: the small models (your hands, your expression, the sound check, the voice cleaner) on the graphics card where they are faster there with the same answers: each tried once on your computer. `false`: always the processor, as before |
 | `video_gpu` | `true` | EK-016: your recording is read on the NVIDIA card without copying the pictures nobody looks at (4K 60 fps: 30-60 % faster, the same pictures bit for bit), single pictures of a 4K recording for the storyboard, the critic and the reader are read there too, and B-roll pieces of 1080 lines and more and a held last picture are written there. `false`: as before |
 | `steps_together` | `true` | EK-016: several pictures, sounds or clips worked on at once on the processor's cores (the same answers), and `together`'s steps side by side. `false`: one after the other, as before (cooler and quieter on a laptop) |
@@ -997,6 +1410,12 @@ never put on GitHub, and stays when you update EditKaro.
 | `broll_flash` | `0.4` | 1.1.0: the shortest a B-roll may be when its right shot is shorter than 1 s (trailers cut fast) or the plan asks for a quick burst; `0`: never under 1 s (as before) |
 | `broll_fit` | `"blur"` | 1.1.0: a full-screen B-roll of another shape (a portrait photo, a trailer with black bars) is shown whole over a blurred copy of itself in Resolve too (export makes small files in `resolve/fit/`); `"fill"`: cropped to fill the frame; `"as_is"`: as it is (before 1.1.0: your face or black bars around it) |
 | `titles_follow_footage` | `true` | 1.1.0: a film's title shows exactly while that film's clips are on screen, and is left out when they never show; `false`: 3-4 s from the word (as before) |
+| `gaming` | `true` | EK-028: a recording of a game with your webcam in it is edited as one (`gamecam`); `false`: every video as a talking video. One video: "treat it as a normal video" |
+| `gaming_face_size` | `0.5` | EK-028: how large your face gets on a real reaction in a gaming video, as a share of the picture's height (0.25 to 0.9). A small webcam gets soft when it is larger |
+| `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
+| `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
+| `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
+| `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |
 | `level_voice` | `true` | 1.1.0: where a removed take meets the next one and the voice jumps 6 dB or more, the clip further from your usual level is evened out (3-10 dB; in Resolve each clip's volume); `false`: as recorded |
 | `broll_fan_material` | `true` | 0.9.2: when nothing official shows a moment, fan art, fan edits and fan videos may be used (marked "fan-made" in credits.md); 1.2.0: the search then looks for fan edits and scene packs of the character itself; `false`: never (as before) |
@@ -1019,6 +1438,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `search_memory` | `true` | 2.1.0: every B-roll search is remembered in the library (`~/.cache/editkaro/library.db`): what it was, how many results named the people, which clip it found, whether the clip was picked, used and is still in your finished edit. A search that found a used clip for the same people and the same kind of place is tried first next time (and the usual specific search still runs after it); a search that found nothing for them is not run again (it is tried again after a year); the researcher is told both, 4 lines a person at most. `false`: nothing remembered, nothing asked |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `first_storyboard` | `true` | 2.1.0: a full edit shows you the whole plan as a storyboard before B-roll (purple cards where pictures go, everything else as it will be) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
+| `proof_cards` | `true` | EK-025: a fact you state (a number, a date, a record, a law) gets a green proof card on the storyboard before B-roll, with a box for your link. `false`: no cards, no search for sources. "no proof cards" in a message: project.json `"proof_cards": false`, off for that video |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
 | `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video. 2.1.0: one video's map waits at most 5 minutes, every try included (Google sometimes never answers); then the judges map it |

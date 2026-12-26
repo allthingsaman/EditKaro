@@ -272,12 +272,14 @@ def model(path, key, exam, options=None, again=False):
 def openers():
     """{key: opens this model, tried again} of every model that tries itself (`gpu --try`). Only the ones whose file is
     here: nothing is downloaded for a list."""
-    from . import sound, vision, voice
+    from . import sound, vision, voice, whotalks
     out = {k: (lambda k=k: vision.open_small(k, again=True)) for k in vision.SMALL_MODELS if vision.here(k)}
     if sound.MODEL_PATH.exists():
         out['sounds'] = lambda: sound.open_model(again=True)
     if (CACHE / 'models' / f'{voice.MODEL}.onnx').exists():
         out['voice'] = lambda: voice.open_model(again=True)
+    if vision.here('who'):
+        out['who'] = lambda: whotalks.open_model(again=True)
     return out
 
 
@@ -340,6 +342,42 @@ def together(fn, items, workers=None):
         finally:
             for f in waiting:
                 f.cancel()
+
+
+def read_ahead(items, keep):
+    """The items of one iterator, in order, read by a thread of their own while the last one is worked on (at most `keep`
+    wait). Stopped early, the thread ends by itself."""
+    import queue
+    q, stop, end = queue.Queue(keep), threading.Event(), object()
+
+    def put(x):
+        while not stop.is_set():
+            try:
+                q.put(x, timeout=0.2)
+                return True
+            except queue.Full:
+                pass
+        return False
+
+    def read():
+        try:
+            for x in items:
+                if not put((x, None)):
+                    return
+            put((end, None))
+        except Exception as e:
+            put((end, e))
+    threading.Thread(target=read, daemon=True).start()
+    try:
+        while True:
+            x, e = q.get()
+            if x is end:
+                if e:
+                    raise e
+                return
+            yield x
+    finally:
+        stop.set()
 
 
 def ahead(streams, keep=30, two=None):
@@ -454,6 +492,19 @@ def stays(src, read):
     return _READS[key]
 
 
+def tried_once(job, src, fn):
+    """A video job that tries itself on the card with this file, once a run: fn() -> does it work there, with the same
+    pictures? An error is a no: the processor does it, as always."""
+    key = f'{src}|{job}'
+    if key not in _READS:
+        try:
+            _READS[key] = bool(fn())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            _READS[key] = False
+    used(job, _READS[key])
+    return _READS[key]
+
+
 def writes(encoder):
     """Does this encoder of the NVIDIA card (h264_nvenc, hevc_nvenc) work here? A tiny test, once a run."""
     if encoder not in _WRITES:
@@ -480,9 +531,10 @@ SMALL_NUMBERS = 'an 8-bit model: the card\'s part (DirectML) can\'t run it; mill
 # is on the card ("card"; "tries": it tries itself here once, model()) or why the processor does it ("why")
 MODELS = {
     'speech': {'name': 'speech to text', 'in': 'transcribe, qa --listen', 'card': 'device'},
-    'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search', 'card': 'vision_gpu'},
-    'words': {'name': 'words on a picture', 'in': 'the B-roll search', 'card': 'vision_gpu'},
+    'pictures': {'name': 'what a picture shows', 'in': 'the B-roll search, takes (a game)', 'card': 'vision_gpu'},
+    'words': {'name': 'words on a picture', 'in': 'the B-roll search, takes (a game)', 'card': 'vision_gpu'},
     'outline': {'name': 'you apart from the room', 'in': 'blur, words behind you', 'card': 'background_blur_gpu'},
+    'outline-fine': {'name': 'the same, by the better model', 'in': 'blur', 'card': 'background_blur_gpu'},
     'siglip-text': {'name': 'a description to match pictures', 'in': 'the B-roll search', 'why': SMALL_NUMBERS},
     'meaning': {'name': 'the library by meaning', 'in': 'the B-roll search', 'why': SMALL_NUMBERS},
     'voice': {'name': 'the voice cleaned', 'in': 'voice, export, qa', 'card': 'models_gpu', 'tries': True},
@@ -490,6 +542,7 @@ MODELS = {
     'palm': {'name': 'where your hands are', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
     'hand': {'name': 'the shape of your hands', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
     'expressions': {'name': 'your expression', 'in': 'gestures, read', 'card': 'models_gpu', 'tries': True},
+    'who': {'name': 'whose voice it is', 'in': 'pair (a podcast)', 'card': 'models_gpu', 'tries': True},
     'faces': {'name': 'faces and whose they are', 'in': 'read, critic, export, style',
               'why': 'it runs through OpenCV, whose normal package has no part for the card'},
     'language': {'name': 'which language you speak', 'in': 'transcribe', 'why': 'a small model, a few seconds'},
@@ -497,6 +550,9 @@ MODELS = {
 }
 JOBS = {
     'blur-video': {'name': 'the copy with the room blurred', 'in': 'blur', 'read': True, 'write': 'hevc_nvenc'},
+    'room-over': {'name': 'the blurred room laid behind you', 'in': 'blur', 'write': 'hevc_nvenc', 'setting': 'video_gpu'},
+    'room-blur': {'name': 'your outline softened, the room blurred', 'in': 'blur',
+                  'why': 'tried (25 Dec 2026): 0.071 s a picture there, 0.055 here: the card is full with the model'},
     'recording': {'name': 'your recording read for face and hands', 'in': 'gestures, read, takes', 'read': True},
     'save-video': {'name': 'a saved video', 'in': 'render', 'write': 'h264_nvenc'},
     'upload-video': {'name': 'the video you upload', 'in': 'final', 'write': 'h264_nvenc'},
@@ -510,6 +566,11 @@ JOBS = {
     'stills': {'name': 'the pictures of every beat (of a 4K recording)', 'in': 'storyboard, critic', 'read': True,
                'setting': 'video_gpu'},
     'polish-video': {'name': 'the last picture held', 'in': 'polish', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'proof-page': {'name': 'the moving page of a proof card', 'in': 'proof, capture', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
+    'screen': {'name': 'your screen recording looked at', 'in': 'pair', 'read': True, 'setting': 'video_gpu'},
+    'screen-closer': {'name': 'your screen closer or blurred', 'in': 'views, export, render', 'read': True, 'write': 'h264_nvenc',
+                      'setting': 'video_gpu'},
+    'second-even': {'name': 'an even copy of the second recording', 'in': 'pair', 'write': 'h264_nvenc', 'setting': 'video_gpu'},
     'edit-copies': {'name': 'edit copies for Resolve', 'in': 'export', 'why': 'no card writes their formats (DNxHR, ProRes)'},
 }
 
@@ -536,6 +597,9 @@ def _tried(key):
     """A model that should run on the card, really started there: True / False, or None when its file isn't here yet
     (the list downloads nothing)."""
     from . import bgblur, vision
+    if key == 'outline-fine':
+        from . import matanyone
+        return matanyone.open_model(quiet=True) is not None
     if key == 'outline':
         if not (bgblur.CACHE / 'models' / f'{bgblur.MODEL}.onnx').exists():
             return None
@@ -568,6 +632,11 @@ def listing(cfg=None, tried=_tried):
             out.append(('model', key, on, why))
         else:
             on, why = _add_on_state(m['card'], cfg)
+            if key == 'outline-fine':                   # (fetched only after his yes to its licence: `blur --get-model`)
+                from . import matanyone
+                off = ('' if matanyone.chosen(cfg) else 'not switched on: docs/usage.md, "The better outline model"') \
+                    or matanyone.why_not(cfg=cfg)
+                on, why = (False, off) if off else (on, why)
             if on:
                 got = tried(key)
                 on = got is not False

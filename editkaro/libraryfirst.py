@@ -67,6 +67,8 @@ TITLES_SHOWN = 3         # EK-018: the library's own videos named for a place by
 TITLE_NOISE = {'official', 'trailer', 'teaser', 'movie', 'full', 'best', 'edit', 'pack', 'scenes', 'moments', 'clips', 'hindi',
                'season', 'episode', 'part', 'marvel', 'studios', 'theaters', 'shows', 'walks', 'looks', 'face', 'facing', 'behind'}
 TITLE_KINDS = {'trailer', 'teaser', 'official', 'season', 'episode', 'finale'}   # ... these count in the place's own film ("the trailer")
+NAMES_KEPT = 1_000_000    # EK-023: a name is compared with each different "who" text once for the whole edit (2,802 texts, 150 names)
+NO_BRANCH = (None, '', False)     # EK-023: (how far, another version, another title) of a source nobody can tell about
 _words_cache = {}
 
 
@@ -84,7 +86,7 @@ def _today():
     return datetime.date.today().isoformat()
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _whole(who, name):
     """`who` names this person whole: the name's words in order, or all of them in one part of it ("Devi Sita" for
     "Sita Devi")."""
@@ -101,7 +103,7 @@ def _people(who):
     return [p for part in WHO_SPLIT.split(who or '') for p in re.split(r'[()\[\]]', part) if p.strip()]
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _shares_a_name(who, name):
     """One telling word of the name is in `who` (a first name, a surname; not a colour or a title), and it is not part of
     somebody else's name: the word beside it is no other name ("Ram Kumar" shares "Ram" with "Ram Gopal" and is not him)."""
@@ -109,6 +111,9 @@ def _shares_a_name(who, name):
     if any(w in WEAK_NAME_WORDS for w in words):       # "Mighty Thor" is not "Thor", "Black Widow" is not a black top:
         return False                                   # a name with a colour or a title in it must match whole
     telling = {w for w in words if len(w) >= 4}
+    text = _norm(who)
+    if not any(w in text for w in telling):            # (most texts: a quick no)
+        return False
 
     def another_name(tok):
         w = (_norm(tok).split() or [''])[0]
@@ -133,7 +138,7 @@ def names_moment(who, name, title='', films=()):
     return _shares_a_name(who, name) and (_titled(title, name) or any(_titled(title, f) for f in films if f))
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _titled(title, name, year=None):
     """A source's title names this film or person (assets.names_it, remembered: the same titles are asked for every place)."""
     from .assets import names_it
@@ -152,7 +157,7 @@ def in_its_film(item, title):
     return bool(film) and _titled(title, film, year)
 
 
-@functools.lru_cache(maxsize=200_000)
+@functools.lru_cache(maxsize=NAMES_KEPT)
 def _shares_word(who, name):
     """Loosely the same name (one telling word in common): how a moment was matched before EK-018, for the dry run's words."""
     have = set(_norm(who).split())
@@ -227,17 +232,20 @@ def _upsert_subject(con, sid, kind, name, aliases=()):
 
 
 def _link(con, a, how, b):
-    con.execute('INSERT OR IGNORE INTO subject_links (a, how, b) VALUES (?, ?, ?)', (a, how, b))
+    if how in ('part_of', 'is_a') and con.execute("SELECT 1 FROM subject_links WHERE a = ? AND how = ? AND by = 'you'",
+                                                  (a, how)).fetchone():
+        return                                           # EK-023: put by hand: that wins
+    con.execute("INSERT OR IGNORE INTO subject_links (a, how, b, by, made) VALUES (?, ?, ?, 'plan', ?)", (a, how, b, _today()))
 
 
 def plan_subjects(pdir):
     """The people, characters and films of a plan, with their other spellings and links, read from the plan alone ->
     ({id: (kind, name, [aliases])}, {(a, how, b)}). Nothing is written."""
-    from . import broll, searchsteps as ss
+    from . import broll, librarytree, searchsteps as ss
     pdir = Path(pdir)
     plan = load_json(pdir / 'plan.json', {}) or {}
     film = film_of(plan, load_json(pdir / 'project.json', {}))
-    subs, links = {}, set()
+    subs, links, versions = {}, set(), []
     for it in plan.get('items') or []:
         if it.get('dropped') or not broll.wants_footage(it):
             continue
@@ -256,19 +264,32 @@ def plan_subjects(pdir):
             links.add((ids['character'], 'played_by', ids['person']))
         if 'character' in ids and 'film' in ids:
             links.add((ids['character'], 'in', ids['film']))
-        fr = str((it.get('subject') or {}).get('franchise') or '').strip()
-        if fr and 'film' in ids:
-            fid = f'franchise:{_slug(fr)}'
-            subs[fid] = ('franchise', fr, [])
-            links.add((ids['film'], 'part_of', fid))
+        fr = (it.get('subject') or {}).get('franchise') or ''
+        for one in (fr if isinstance(fr, list) else re.split(r'\s+\+\s+', str(fr))) if 'film' in ids else []:
+            if str(one).strip():                         # (a crossover names two: "A + B")
+                fid = librarytree.franchise_id(one)
+                subs[fid] = ('franchise', librarytree.franchise_name(one), [])
+                links.add((ids['film'], 'part_of', fid))
+        medium = librarytree.MEDIA.get(str((it.get('subject') or {}).get('medium') or '').strip().lower())
+        if medium and 'film' in ids:                     # EK-023: a game or an anime, said by the planner
+            subs[medium] = ('type', librarytree.TYPES[medium], [])
+            links.add((ids['film'], 'is_a', medium))
+        if len(ids) == 3 and librarytree.on():           # ... and who plays this character in this title: one version of him
+            versions.append((ids['character'], ids['person'], ids['film']))
+    names = {sid: x[1] for sid, x in subs.items()}
+    for ch, actor, title in versions:
+        vid, name = librarytree.version_row(names, ch, actor, title)
+        subs[vid] = ('version', name, [])
+        links |= {(vid, 'version_of', ch), (vid, 'in', title), (vid, 'played_by', actor)}
     return subs, links
 
 
-def record_subjects(pdir):
+def record_subjects(pdir, ask=True):
     """The people, characters and films of this plan kept in the library with their other spellings and their links
     (a character played_by a person; a character in a film; a film part_of a franchise) -> how many subjects. Adds,
-    never deletes; a plan with nothing to keep, or a library that can't be written, is no stop."""
-    from . import library
+    never deletes; a plan with nothing to keep, or a library that can't be written, is no stop. EK-023: its new titles
+    get their branch (ask: TMDB and Wikidata, once for each title)."""
+    from . import library, librarytree
     try:
         subs, links = plan_subjects(pdir)
         with library.connect(write=True) as con:
@@ -276,7 +297,8 @@ def record_subjects(pdir):
                 _upsert_subject(con, sid, kind, name, aliases)
             for a, how, b in links:
                 _link(con, a, how, b)
-        return len(subs)
+        librarytree.keep_up(ask)
+        return sum(1 for kind, _n, _a in subs.values() if kind not in ('version', 'type'))
     except library.NotInTests:
         raise
     except Exception as e:
@@ -457,27 +479,38 @@ class Snapshot:
         self.moments, self.sources, self.recent, self.used = [], {}, [], {}
         self.subjects, self.links, self.fts = {}, [], False
         self._ranks, self._mvec, self._sims = {}, {}, {}
-        self._them, self._roles, self.others = {}, {}, {}
-        from . import lowquality
+        self._them, self._theirs, self._roles, self.others = {}, {}, {}, {}
+        self.tree, self._places, self._far, self._asked = None, {}, {}, (None, None)     # EK-023: the branches (librarytree.py)
+        from . import librarytree, linknames, lowquality, sorttitles
         self.low_last, self.low, self.videos = lowquality.on(), {}, []
+        self.climb, self.steps, self.heights = lowquality.climb_on(), {}, {}      # EK-024: how far each source is from the official one
         with library.connect() as con:
+            who = sorttitles.who_is_in(con)                      # EK-031: who a helper read out of a title that names nobody
             for aid, title, official, folder, status, low, data in con.execute(
                     'SELECT id, title, official, folder, status, low, data FROM sources ORDER BY rowid'):
-                g, why = lowquality.grade(aid, json.loads(data or '{}'), low) if self.low_last else ('ok', '')
+                rec = json.loads(data or '{}')
+                g, why = lowquality.grade(aid, rec, low) if self.low_last else ('ok', '')
                 if g == 'low':
                     self.low[aid] = why
-                if folder and title and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title)
-                    self.videos.append({'id': aid, 'title': title, 'official': bool(official), 'folder': folder,
-                                        'status': status or 'ok'})
+                self.steps[aid], self.heights[aid] = lowquality.step(aid, rec, low), rec.get('height')
+                names = linknames.known_title(title, rec)
+                names = f'{names} ({who[aid]})'.strip() if aid in who else names
+                if folder and names and not aid.startswith(NO_MOMENTS):        # (for by_title: videos with a title, or a
+                    self.videos.append({'id': aid, 'title': names, 'official': bool(official), 'folder': folder,    # name)
+                                        'status': status or 'ok', 'link': bool(linknames.said(rec))})
             self.better = lowquality.replaced(con) if self.low_last else {}
             for r in con.execute('SELECT id, kind, name, aliases FROM subjects'):
                 self.subjects[r[0]] = {'id': r[0], 'kind': r[1], 'name': r[2], 'aliases': json.loads(r[3] or '[]')}
-            self.links = con.execute('SELECT a, how, b FROM subject_links').fetchall()
+            self.links = [ln for ln in con.execute('SELECT a, how, b FROM subject_links').fetchall()
+                          if not ln[0].startswith('version:')]         # (the versions are the tree's)
+            if librarytree.on():
+                self.tree = librarytree.Tree(con)
             for r in con.execute('SELECT id, title, official, status, platform, folder, about, looked, data FROM sources '
                                  'WHERE id IN (SELECT DISTINCT source FROM moments WHERE latest = 1)'):
                 if r[0].startswith(NO_MOMENTS):          # (a picture or a GIF has no moments to offer)
                     continue
-                self.sources[r[0]] = {'id': r[0], 'title': r[1] or '', 'official': bool(r[2]), 'status': r[3] or 'ok',
+                self.sources[r[0]] = {'id': r[0], 'title': linknames.known_title(r[1], json.loads(r[8] or '{}')),
+                                      'official': bool(r[2]), 'status': r[3] or 'ok',
                                       'platform': r[4], 'folder': r[5], 'about': _notes(r[6]), 'looked': _notes(r[7])}
             for r in con.execute('SELECT id, source, start_s, end_s, who, what, mood, shot, bad FROM moments '
                                  'WHERE latest = 1 ORDER BY id'):
@@ -503,7 +536,48 @@ class Snapshot:
                 cur['aliases'] = list(dict.fromkeys(cur['aliases'] + aliases))
             else:
                 self.subjects[sid] = {'id': sid, 'kind': kind, 'name': name, 'aliases': aliases}
-        self.links = list(set(map(tuple, self.links)) | links)
+        self.links = list(set(map(tuple, self.links)) | {ln for ln in links if not ln[0].startswith('version:')})
+        if self.tree:
+            self.tree.add(subs, links)
+            self._places, self._far, self._asked = {}, {}, (None, None)
+
+    # ---- EK-023: the branches
+
+    def place(self, item):
+        """The branch a place asks for (librarytree.Tree.place), or None: no title named, or settings "library_tree": false."""
+        if not self.tree:
+            return None
+        if self._asked[0] is not item:                    # (the same place, asked for each of its moments)
+            key = json.dumps([item.get('subject'), item.get('need')], sort_keys=True, ensure_ascii=False)
+            if key not in self._places:
+                self._places[key] = {**x, 'key': key} if (x := self.tree.place(item)) else None
+            self._asked = (item, self._places[key])
+        return self._asked[1]
+
+    def branch_of(self, item, aid):
+        """(how far a source is from a place, or None when nobody can tell; why it shows another version of its character or
+        ''; surely another title?): librarytree.Tree, remembered."""
+        place = self.place(item)
+        if place is None:
+            return NO_BRANCH
+        far = self._far.setdefault(place['key'], {})
+        if aid not in far:
+            far[aid] = (self.tree.tier(place, aid), self.tree.other_version(place, aid), self.tree.another_title(place, aid))
+        return far[aid]
+
+    def other_version(self, item, aid, who):
+        """Why this moment is another version of the place's character ('' = it may be offered): never when the moment names
+        the place's own actor."""
+        from .broll import who_of
+        why = self.branch_of(item, aid)[1]
+        return '' if why and (actor := who_of(item)[1]) and _whole(who or '', actor) else why
+
+    def its_film(self, item, aid, title, film=None):
+        """This source is of the place's own film: its label says so, else its title names the film."""
+        far, _why, another = self.branch_of(item, aid)
+        if far == 0 or another:
+            return far == 0
+        return _titled(title, film) if film else in_its_film(item, title)
 
     # ---- the full-text index
 
@@ -565,9 +639,7 @@ class Snapshot:
         if key in self._sims or not self._mvec:
             return self._sims.get(key, {})
         from . import meaning
-        them = self._asks(item, names, films)
-        named = [m['id'] for m in self.moments if m['id'] in self._mvec and m['s']['who']
-                 and them(m['s']['who'], self.sources[m['source']]['title'])]
+        named = [m['id'] for m in self._of_them(item, names, films)[0] if m['id'] in self._mvec]
         text = ' '.join([item.get('what') or '', item.get('also_ok') or ''] + list(item.get('look_for') or [])).strip()
         q = meaning.embed([text], 'query') if named and text else None
         self._sims[key] = {mid: float(self._mvec[mid] @ q[0]) for mid in named} if q is not None else {}
@@ -691,26 +763,45 @@ class Snapshot:
             def ask(who, title):
                 k = (who, title)
                 if k not in memo:
-                    memo[k] = any(names_moment(who, x, title, films) for x in mine) or \
-                        any(_whole(who, x) for x in others) and in_its_film(item, title)
+                    if who not in memo:               # (the same who text comes in many videos: its names compared once)
+                        memo[who] = (any(_whole(who, x) for x in mine), [x for x in mine if _shares_a_name(who, x)],
+                                     any(_whole(who, x) for x in others))
+                    whole, shared, other = memo[who]
+                    memo[k] = bool(who) and (whole or any(names_moment(who, x, title, films) for x in shared) or
+                                             other and in_its_film(item, title))
                 return memo[k]
             self._them[key] = ask
         return self._them[key]
 
-    def sure_of(self, item, s, title, films=()):
+    def _of_them(self, item, names, films=()):
+        """(the library's moments that show this place's person, the first who-text that only shares a word of the name):
+        looked through once for every person and film a plan asks for (EK-023), not once for every place."""
+        ask = self._asks(item, names, films)
+        if ask not in self._theirs:
+            mine, other = [], None
+            for m in self.moments:
+                who = m['s']['who']
+                if who and ask(who, self.sources[m['source']]['title']):
+                    mine.append(m)
+                elif who and other is None and any(_shares_word(who, x) for x in names if x):
+                    other = who
+            self._theirs[ask] = (mine, other)
+        return self._theirs[ask]
+
+    def sure_of(self, item, s, title, films=(), aid=None):
         """EK-018: enough to cover a place without looking further: the person's full name (on screen or in the title), or
         the character together with the film (a character's one name, "Hanuman", is played by many). A place that says
         its film in what to show also needs that film."""
         from .broll import who_of
         ch, actor = who_of(item)
         film, _year = place_film(item)
-        who, here = s.get('who') or '', in_its_film(item, title)
+        who, here = s.get('who') or '', self.its_film(item, aid, title) if aid else in_its_film(item, title)
         if film and _titled(item.get('what') or '', film) and not here:
             return False
         if actor and (_whole(who, actor) or _titled(title, actor)):
             return True
-        if ch and len(_norm(ch).split()) > 1 and _whole(who, ch):
-            return True
+        if ch and len(_norm(ch).split()) > 1 and _whole(who, ch) and not (aid and self.branch_of(item, aid)[0] == 2):
+            return True                                         # (EK-023: not a namesake from another franchise)
         return here or (not film and any(_titled(title, f) for f in films if f)) or not (ch or actor)
 
     # ---- EK-018: low quality last, and the library's own titles
@@ -735,14 +826,52 @@ class Snapshot:
 
     def better_copy(self, aid, a, item):
         """The source that was chosen instead of this low-quality moment, when it is not to be offered here again: at this
-        very place, or (an exact scene) anywhere, as long as the better one can still be had. None = offer it."""
-        if not self.is_low(aid):
-            return None
-        for b in self.better.get((aid, round(float(a), 2)), []):
+        very place, or (surely the same scene) anywhere, as long as the better one can still be had. None = offer it. EK-024: a
+        clear moment too, when an official video of the library shows the very same pictures (sameshot.py)."""
+        from . import lowquality
+        low = self.is_low(aid)
+        for b in self.better.get((aid, round(float(a), 2)), []) if low or self.climb else []:
+            if not low and b.get('how') != 'same pictures' or b.get('how') == 'same pictures' and not self.climb:
+                continue
             here = b['project'] == self.project and b['item'] == item.get('id')
+            if b.get('how') == 'same pictures' and (self.is_low(b['better']) or not lowquality.not_smaller(
+                    self.heights.get(b['better']), self.heights.get(aid))):
+                continue                                          # (measured since: it is no clearer than the old one)
             if (here or b['scene']) and (b['better'] not in self.sources or self.usable(b['better'])[0]):
                 return b['better']
         return None
+
+    def low_link(self, item, names, films=()):
+        """EK-024: a low-quality link of his that was given for this place's person (linknames.py) and that nobody has mapped yet,
+        as the low moment that comes last here: a better copy is searched first. None when there is none on this computer."""
+        from . import assets
+        film, year = place_film(item)
+        for v in self.videos if self.climb else []:
+            if not (v['link'] and self.is_low(v['id']) and v['id'] not in self.sources and v['status'] == 'ok'):
+                continue
+            if not any(_titled(v['title'], x) for x in names if x) or self.branch_of(item, v['id'])[1] or \
+                    (film and not self.its_film(item, v['id'], v['title'])):
+                continue
+            folder = assets.library() / v['folder']
+            if (folder / 'video.mp4').exists() or (folder / 'search.mp4').exists():
+                dur = float(item.get('dur', 3.0) or 3.0)
+                return {'asset': v['id'], 'title': v['title'], 'a': 0.0, 'b': dur, 'low': self.is_low(v['id']), 'link': True,
+                        's': {'a': 0.0, 'b': dur, 'who': '', 'what': str(item.get('what') or ''), 'mood': 'other'}}
+        return None
+
+    def best_step(self, item, names, films=()):
+        """EK-024: how far the library got for this place's person, in this place's branch: (the best step, that source) of
+        the moments that show them and his links with their name; (None, None) when it has nothing of them."""
+        best = (None, None)
+        theirs = [m['source'] for m in self._of_them(item, names, films)[0] if not m['s']['bad']
+                  and not self.other_version(item, m['source'], m['s']['who'])]
+        theirs += [v['id'] for v in self.videos if v['link'] and any(_titled(v['title'], x) for x in names if x)]
+        for aid in dict.fromkeys(theirs):
+            if self.branch_of(item, aid)[0] == 2 or (aid in self.sources and not self.usable(aid)[0]):
+                continue
+            if best[0] is None or self.steps.get(aid, 2) > best[0]:
+                best = (self.steps.get(aid, 2), aid)
+        return best
 
     def by_title(self, item, names, films=(), skip=(), n=TITLES_SHOWN):
         """EK-018: the library's own videos whose title names this place's film or person and shares a word with what it
@@ -763,7 +892,9 @@ class Snapshot:
         for v in self.videos:
             if v['id'] in skip or v['status'] != 'ok' or self.is_low(v['id']):
                 continue
-            of_film = bool(film) and _titled(v['title'], film, year)
+            if self.branch_of(item, v['id'])[1]:
+                continue                                  # EK-023: another version of the character (the game's)
+            of_film = bool(film) and self.its_film(item, v['id'], v['title'])
             of_them = any(_titled(v['title'], x) for x in own)
             if not (of_film or (of_them and not exact)):
                 continue
@@ -822,8 +953,7 @@ class Snapshot:
             pts += max(0.0, WORDS_UP - 0.1 * pos)
             notes.append('words match')
         title = self.sources[aid]['title']
-        from .assets import names_it
-        if any(names_it(title, f) for f in films if f):
+        if any(_titled(title, f) for f in films if f):
             pts += LINKED_UP
         used, down = self.history(aid)
         if used:
@@ -834,6 +964,8 @@ class Snapshot:
         if looked:
             pts -= LOOKED_DOWN
             notes.append(f'looked at before and passed over: "{looked[0].get("why")}" ({looked[0].get("project") or "?"})')
+        if self.tree and (said := self.tree.said(self.place(item), aid)):      # EK-023: the judge sees another franchise at once
+            notes.append(said)
         about = self.sources[aid]['about']
         if about:
             notes.append(f'about the video: {about[0].get("text")}')
@@ -848,47 +980,70 @@ class Snapshot:
         counts as covered, stay as before. An exact scene in other words: the person's closest moment in meaning
         (MEANING_RESCUE) still goes to the judge ('meaning_only': never covering the place). EK-018: a low-quality moment
         ('low': why) comes after all the others, one of them past the first n; a moment that shares a name and is somebody
-        else's is left out (its words in self.others, for the dry run)."""
+        else's is left out (its words in self.others, for the dry run). EK-023: the place's own branch first: the moments of
+        its title and the ones not sorted yet, then its franchise, then everything; it goes wider until a branch has a good
+        one, and the wider ones only fill up what is left of n."""
         from . import research
-        from .assets import names_it
         taken = taken if taken is not None else set()
-        out, gone = [], []
+        gone, light = [], playful
         other_actors, my_actors = rivals
         film = str((item.get('subject') or {}).get('title') or '')
-        sims, them = self.meanings_for(item, names, films), self._asks(item, names, films)
-        for m in self.moments:
+        sims, (theirs, other) = self.meanings_for(item, names, films), self._of_them(item, names, films)
+        if other:
+            self.others.setdefault(item.get('id'), other)
+
+        def entry(m):
+            """One moment as the judge would get it, or None when it is never offered to this place."""
             aid, s = m['source'], m['s']
             title = self.sources[aid]['title']
-            if not s['who'] or not them(s['who'], title):
-                if s['who'] and item.get('id') not in self.others and any(_shares_word(s['who'], x) for x in names if x):
-                    self.others[item.get('id')] = s['who']
-                continue
-            if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
-                continue                                  # another actress's Jean Grey: not this place's
-            fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, playful)
+            if any(_titled(title, r) for r in other_actors) and not any(_titled(title, x) for x in my_actors):
+                return None                               # another actress's Jean Grey: not this place's
+            if self.other_version(item, aid, s['who']):
+                return None                               # EK-023: the game's, for a place about the film
+            fit = research._fit(item, title, {**s, 'a': s['a'], 'b': s['b']}, names, light)
             alone = fit is None and self.by_meaning_alone(item, names, aid, s, title, films)
             if alone:
                 fit = 1.0                                 # 010 phase 5: that scene in other words
             if fit is None or self.better_copy(aid, s['a'], item):
-                continue
+                return None
             pts, note = self.moment_bonus(aid, s, item, names, m['id'], films)
             if pts is None:
                 if note == 'gone' and aid not in gone:
                     gone.append(aid)
-                continue
+                return None
             total = fit + pts - (1.0 if (aid, s['a']) in taken else 0.0)
             if m['id'] in sims:
                 note = '; '.join(x for x in (note, f"meaning {sims[m['id']]:.2f}" + (' (by meaning alone)' if alone else ''))
                                  if x)
-            out.append({'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
-                        'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
-                        'film_ok': not film or bool(names_it(title, film)), 'meaning': sims.get(m['id']),
-                        'meaning_only': alone, 'sure': self.sure_of(item, s, title, films), 'low': self.is_low(aid)})
-        out.sort(key=lambda x: -x['total'])
-        if sims:
-            out = join_meaning(out, lambda c: c['meaning'], lambda c: c['total'])
-        low = [c for c in out if c['low']]
+            return {'asset': aid, 'title': title, 'a': s['a'], 'b': s['b'], 'fit': round(fit, 2),
+                    'total': round(total, 2), 'note': note, 's': s, 'mid': m['id'],
+                    'film_ok': not film or self.its_film(item, aid, title, film), 'meaning': sims.get(m['id']),
+                    'meaning_only': alone, 'sure': self.sure_of(item, s, title, films, aid), 'low': self.is_low(aid)}
+        parts, found = [[]], False
+        for group in self._by_branch(item, theirs):
+            got = [(k, c) for k, m in group if (c := entry(m))]
+            if found:
+                parts.append(got)
+            else:
+                parts[0] += got
+            found = found or any(self.branch_of(item, c['asset'])[0] is not None and (c['asset'], c['a']) not in taken
+                                 and good(item, c) for _k, c in got)
+            if found and sum(not c['low'] for part in parts for _k, c in part) >= n:
+                break
+        out = []
+        for part in parts:                                # (the library's own order among equals, as ever)
+            part = [c for _k, c in sorted(part, key=lambda x: (-x[1]['total'], x[0]))]
+            out += join_meaning(part, lambda c: c['meaning'], lambda c: c['total']) if sims else part
+        low = sorted((c for c in out if c['low']), key=lambda c: -self.steps.get(c['asset'], 1) if self.climb else 0)
         return [c for c in out if not c['low']][:n] + low[:1], gone
+
+    def _by_branch(self, item, moments):
+        """EK-023: these moments, nearest branch first, each with its place in the library's order: the place's own title
+        and what is not sorted yet; its franchise; the rest. All in one for a place that names no title."""
+        groups = ([], [], [])
+        for k, m in enumerate(moments):
+            groups[self.branch_of(item, m['source'])[0] or 0].append((k, m))
+        return [g for g in groups if g]
 
     def mid_at(self, aid, a):
         """The moment id of a source's stretch that starts at a (a map's stretch -> the library's moment)."""
@@ -981,6 +1136,8 @@ def cover(pdir, snap=None):
             best, low = best_and_low(snap, it, top, taken)
             if best:
                 taken.add((best['asset'], best['a']))
+            elif not low:
+                low = snap.low_link(it, names, films)
             places[it['id']] = {'best': best, 'good': best is not None, 'top': top[:SHOWN], 'gone': gone,
                                 'low': low,
                                 'titles': [] if best else snap.by_title(it, names, films)}
@@ -1121,6 +1278,8 @@ def adjuster(snap, item_names, films, rivals=((), ())):
             return None, 'not named'
         if snap.better_copy(aid, s['a'], item):
             return None, 'a better copy was found'
+        if snap.other_version(item, aid, s.get('who')):
+            return None, 'another version of the character'
         if any(names_it(title, r) for r in other_actors) and not any(names_it(title, x) for x in my_actors):
             return None, 'another actor'
         return snap.moment_bonus(aid, s, item, item_names, None, films)
@@ -1132,6 +1291,7 @@ def adjuster(snap, item_names, films, rivals=((), ())):
         return aid in snap.sources and snap.is_them(item, s.get('who'), snap.sources[aid]['title'], item_names, films) and \
             snap.by_meaning_alone(item, item_names, aid, s, snap.sources[aid]['title'], films)
     adjust.meaning, adjust.alone, adjust.low = meaning, alone, snap.is_low
+    adjust.far = lambda aid, item: snap.branch_of(item, aid)[0] == 2        # EK-023: surely another franchise: offered last
     return adjust
 
 
@@ -1152,12 +1312,27 @@ def find_for(item, extra):
     cands = [c for c in cands if not c.get('low')]      # EK-018: never a low-quality one before the internet was searched
     if not cands:
         return None
-    for k, c in enumerate(cands, 1):
-        c['c'] = f'C{k}'
+    for c in cands:
         c['library'] = True
         c['q'] = {}
+    cands = beside(item, texts, extra, cands)
+    for k, c in enumerate(cands, 1):
+        c['c'] = f'C{k}'
     return {'status': 'weak', 'loose': False, 'candidates': cands, 'suggest': cands[0]['c'], 'library_only': True,
             'tried': [{'source': 'library', 'query': ', '.join(names[:2]), 'results': len(cands)}]}
+
+
+def beside(item, texts, extra, cands):
+    """EK-024: the library's moments with this place's newer (or official) videos among them, the best moment of each: the
+    judge sees both and chooses; the place stays covered."""
+    from . import broll, moments, research
+    new = [p for p in extra.get('pool') or [] if p.get('fresh') and not p.get('library') and item.get('id') in (p.get('for') or ())]
+    add, dur = [], float(item.get('dur', 3.0) or 3.0)
+    for p in new:
+        got = research.map_candidates({**item, 'look_for': texts}, [p], extra.get('names') or [], extra.get('playful', True), n=1)
+        got = got or moments.candidates([p], texts or [item.get('what', '')], dur, n=1)[0]
+        add += [{**c, 'video': p['video'], 'found': True, 'fresh': p['fresh'], 'q': {}} for c in got[:1]]
+    return broll._into_top(cands, add, (), broll.SHEET_SHOWN, keep_others=2) if add else cands
 
 
 def turned_down(pdir):

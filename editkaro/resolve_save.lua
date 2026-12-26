@@ -11,6 +11,7 @@ did. Lua, like the button: every Resolve runs Lua scripts from its menu.
 local OUT_DIR = [==[{{SNAPSHOTS}}]==]
 local BASE = [==[{{BASE}}]==]
 local WORK = [==[{{WORK}}]==]
+local FULL = [==[{{FULL}}]==]                             -- EK-027: the whole video before it was made shorter
 local SEP = string.find(OUT_DIR, "\\", 1, true) and "\\" or "/"
 local said = {}
 
@@ -224,7 +225,8 @@ local function main()
     if tl then all[#all + 1] = tl end
   end
   local yours = call(project, "GetCurrentTimeline")
-  if yours and starts(call(yours, "GetName"), BASE) then yours = nil end   -- EditKaro's own: not yours
+  local open = call(yours, "GetName")
+  if starts(open, BASE) or starts(open, FULL) then yours = nil end         -- EditKaro's own: not yours
   if not yours then                                       -- the newest working copy
     for i = #all, 1, -1 do
       if starts(call(all[i], "GetName"), WORK) then yours = all[i] break end

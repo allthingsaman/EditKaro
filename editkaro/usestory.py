@@ -108,7 +108,7 @@ def rows_of(pdir, timeline=None, plan=None, picks=None, fps=None):
     for v in (timeline.get('tracks') or {}).get('V2') or []:
         iid, media = v.get('plan'), (timeline.get('media') or {}).get(v.get('media')) or {}
         aid = media.get('asset')
-        if not iid or not aid or str(aid).startswith('yours:'):
+        if not iid or not aid or str(aid).startswith(('yours:', 'page:')):
             continue
         it = items.get(iid) or {}
         a = float(v.get('rec_in') or 0.0)

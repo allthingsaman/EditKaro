@@ -1,57 +1,69 @@
 # Official channels: YouTube channels of studios, streaming services and music labels.
 # A search result from one of these counts as "official" (Phase 3 prefers official sources and warns about
 # others). One name per line, as YouTube shows it; case doesn't matter. Add your own; lines starting with # are notes.
+# "= UC..." after a name is the channel's id (EK-024): its newest videos are asked with it when a title of your video is
+# checked for fresh footage; a name without one works too. A name in quotes counts only as exactly that name.
 
 # Hollywood studios and streaming
-Marvel Entertainment
+Marvel Entertainment = UCvC4D8onUfXzvjTOM-dBfEA
 Marvel India
+Warner Bros. = UCjmJDM5pRKbUlVIzDYYWb6g
 Warner Bros. Pictures
 Warner Bros. India
 Warner Bros. Entertainment
-DC
-Sony Pictures Entertainment
+DC = UCiifkYAs_bq1pt_zbNAzYGg
+Sony Pictures Entertainment = UCz97F7dMxBNOfGYu3rx8aCw
 Sony Pictures India
-Universal Pictures
+Universal Pictures = UCq0OueAsdxH6b8nyAspwViw
 Universal Pictures India
-Paramount Pictures
+Paramount Pictures = UCF9imwPMSGz4Vq1NiTWCC7g
 Paramount Pictures India
-20th Century Studios
+20th Century Studios = UC2-BeLxzUBSs0uSrmzWhJuQ
 20th Century Studios India
 Walt Disney Studios
+"Disney" = UC_5niPa-d35gg88HaS7RrIw
 Disney India
-Pixar
+Pixar = UC_IRYSp4auq7hKLvziWVH6w
 DreamWorks
-Lionsgate Movies
+Lionsgate Movies = UCJ6nMHaJPZvsJ-HmUmj1SeA
 Lionsgate Play
-A24
+"Star Wars"
+"Marvel UK"
+"IndiaMarvel"
+"X-Men Movies"
+"Harry Potter"
+"The Hunger Games"
+"Game of Thrones"
+"GameofThrones"
+A24 = UCuPivVjnfNo4mb3Oog_frZg
 Legendary
 Toho
-Netflix
+Netflix = UCWOA1ZGywLbqmigxE4Qlvuw
 Netflix India
-Prime Video
+Prime Video = UCQJWtTnAHhEG5w4uN0udnUQ
 Prime Video India
 JioHotstar
 Disney+ Hotstar
-HBO
+HBO = UCVTQuK2CaWaTgSsoNkn5AiQ
 HBO Max
 Max
-Apple TV
+Apple TV = UC1Myj674wRVXB9I4c6Hm5zA
 SonyLIV
 ZEE5
 JioCinema
 
 # Licensed trailer and scene channels (Fandango: studio clips and trailers posted with permission)
-Movieclips
+Movieclips = UC3gNmTGu-TTbFPpfSs5kNkg
 Movieclips Trailers
 Movieclips Classic Trailers
-Rotten Tomatoes Trailers
+Rotten Tomatoes Trailers = UCi8e0iOVk1fEOogdfu4YgfA
 Rotten Tomatoes Classic Trailers
 Rotten Tomatoes Indie
 
 # Indian studios and music labels
-T-Series
+T-Series = UCq-Fj5jknLsUf-MWSy4_brA
 Zee Music Company
-YRF
+YRF = UCbTLwN10NoCU4WDzLf1JMOA
 Yash Raj Films
 Dharma Productions
 Excel Entertainment

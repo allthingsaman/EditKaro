@@ -20,6 +20,9 @@ DaVinci Resolve is installed separately: [resolve.md](resolve.md).
 4. When it says "Setup complete", start Claude Code inside the EditKaro folder and say
    `edit this video: <path>`.
 
+**You don't use a terminal or a code editor?** The Claude app for your computer does the same in its **Code** tab, step by step on
+one page: [code-tab.md](code-tab.md).
+
 The rest of this page is the same setup by hand.
 
 ## What gets installed
@@ -255,6 +258,8 @@ EditKaro finds more GIFs with two free keys. Put them into `~/.cache/editkaro/ke
   (`broll_gif_sources`, `gif_hunt`).
 
 ## Check that it works
+**The nicest check:** open Claude in the EditKaro folder and say **try the sample**. A made-up recording that comes with EditKaro is edited from start
+to end in a few minutes, and Claude tells you whether every mistake in it was found ([usage.md](usage.md), "sample").
 ```bash
 python run.py test --full          # EditKaro's own tests: a tiny drawn video, start to end (about a minute)
 python run.py gpu large-v3-turbo   # with an NVIDIA card: the real speech model on it
@@ -268,10 +273,12 @@ card everything runs on the processor. Close games and DaVinci Resolve before a 
 ## Where things are kept
 | What | Where | Size |
 |---|---|---|
-| EditKaro's private parts | `.venv` inside EditKaro | about 1 GB, about 3 GB with an NVIDIA card |
-| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 0.6-3 GB |
-| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | 16 MB and up |
-| Your projects | `output/` inside EditKaro | a few hundred MB per video (on Linux plus the edit copies: tens of GB per hour of video) |
+| EditKaro's private parts | `.venv` inside EditKaro | about 0.6 GB, about 2.5 GB with an NVIDIA card |
+| Speech models (shared with ClipKaro) | `~/.cache/huggingface/hub/` (Windows: `C:\Users\<you>\.cache\huggingface\hub`) | 1.7 GB, 3.2 GB with an NVIDIA card |
+| EditKaro's models and the B-roll library | `~/.cache/editkaro/` (Windows: `C:\Users\<you>\.cache\editkaro`; `EDITKARO_CACHE` changes it): the library's memory in `library.db`, its downloads in `assets/`, small models in `models/` (the one that finds library moments by meaning, 58 MB, comes by itself the first time the library is searched) | about 1 GB, plus the library (it grows with use) |
+| Your projects | `output/` inside EditKaro | a few hundred MB for a clean cut, 2-3 GB for a full edit, plus your exported video (on Linux plus the edit copies: tens of GB per hour of video) |
+
+All parts and their sizes: [requirements.md](requirements.md#disk-space).
 
 ### Short of space? Another drive
 Ask Claude Code: **"move EditKaro's material to D:"**. It moves the B-roll library (`~/.cache/editkaro`), your projects

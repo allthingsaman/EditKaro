@@ -821,7 +821,7 @@ longer the slow part (the outline 0.059 s a frame, the blur 0.026, the packing 0
 run three frames at once beside it: 0.104 s a frame in all (0.135 with one at a time; five at once no faster), the
 copy the same to the bit. DirectML's own requirements: memory patterns off, operators one after another.
 
-**On by default when the room isn't plain (1.2.0, the owner's rule).** How to tell a plain wall from a busy room
+**On by default when the room isn't plain (1.2.0, the owner's rule; since EK-022 only after his yes, see "The blur only after a yes" at the end).** How to tell a plain wall from a busy room
 without a new model: the share of the room (everything but him, his outline from the same model, grown a little) that
 is edges, found the classic way (Canny, on the picture at half size and smoothed as the plate is, so phone grain and
 soft shadows give none). Tried three edge settings on made-up rooms and his own: at 40/120 a plain wall with heavy
@@ -1698,6 +1698,38 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
 - **Decided:** a grade from what is measured already, no new model and no new download; strict names in code; the library's own
   titles searched before the internet.
 
+## Newer and clearer footage for the library (2026-12-25, EK-024)
+
+- **How to hear of a studio's new video without opening YouTube's pages?** Three free ways, none needs a login:
+  - TMDB keeps the official videos of a film or show, with the day they came out. One question gives the title's date and the list.
+  - Every channel has a public feed (`youtube.com/feeds/videos.xml`): its 15 newest videos. With `UULF` and the channel's id it lists the
+    long videos only, no Shorts.
+  - `youtube.com/oembed` says which channel a video is from. TMDB says "official" about other channels' copies too, so this is asked
+    before a video counts.
+- **The feeds fail for hours at a time** (December 2025 and again since:
+  [Google's forum](https://discuss.ai.google.dev/t/youtube-rss-feed-endpoint-returns-404-errors/113379),
+  [n8n](https://community.n8n.io/t/youtube-rss-feed-endpoint-returns-404-errors/241692), [Feeder](https://feeder.co/help/rss/youtube-feeds/)).
+  So a feed that does not answer is never "nothing new": yt-dlp's list of the channel is asked once, else the next video asks again.
+- **The YouTube Data API was not used:** it needs a key and a Google project from everybody who installs EditKaro.
+- **Is it the very same shot?** The library keeps a fingerprint of every shot's pictures already (SigLIP2). Two copies of one shot
+  were compared at one shift in time. Measured on 1,500 unofficial moments and 187 official videos of a real library:
+
+| Mean likeness | Pairs whose film was known | Of two different films |
+|---|---|---|
+| 0.97 and more | 70 | 0 |
+| from 0.965 | more | 2 |
+
+  So 0.97 it is, and at least 3 pictures, each near its place in time, none of them a title card. By eye: the weakest match of each of
+  the 29 pairs of videos was the same shot; three began or ended on a title card, which the last rule now leaves out. With our own
+  list for "official" 21 pairs stay: 203 moments. It takes 13 seconds for the whole library, on the processor (one multiplication
+  of two tables: the card would not save anything).
+- **Tried for real, small (a copy of the library, 25 Dec 2026):** the check of 37 titles took 10 to 15 seconds. For the newest film one
+  new official video fitted a place, but its page said "not available in your country": it is noted and never offered again. For a
+  character with only other channels' copies, TMDB's list had only interviews; one search on YouTube brought the studio's own video of
+  him, 2.6 MB, and it stood on the judge's sheet beside the library's three.
+- **Which new videos are worth fetching?** Of 12 new official videos of the newest film 11 were adverts: a slogan and writing.
+  One word shared with a place is not enough for a title that says nothing else; a character's name is.
+
 ## A thought said again in other words (2026-12-24, EK-019 phase 2)
 
 - **A newer model for the meaning of a Hinglish sentence?** None found that is small and better. The one already installed
@@ -1781,3 +1813,298 @@ video in 4K 60 fps. The old and the new code did the same steps on the same file
   same order in both; the recorded order: 92.2 %). It brought the same later thoughts to their topics and put the parts recorded after
   the goodbye in nearly the same places. What it needed: to be asked for the playing order too, or the film's ending came in the middle.
 - **The decisions go along:** the edit's 74 take decisions and 43 other cuts moved with 23 pieces: the same 3,540 words stayed.
+
+## Making a talk shorter without losing its points (2026-12-25, EK-027)
+
+- **Who does the sums?** A language model alone misses the length: in one study its shortened talks were off by up to 73 percentage points,
+  and by 1 to 3 when it only weighed the pieces and plain code chose them ([the study](https://arxiv.org/abs/2507.15202)). A
+  second one also picks by weight and length ([picking under a limit](https://arxiv.org/abs/2510.08458)), and a third shows that
+  models keep to a length only after correcting themselves ([length control](https://arxiv.org/abs/2501.00233)). So here: a helper weighs,
+  code adds up, the order he talked in stays.
+- **What goes wrong:** a line that points at something that is gone ("that's why", "the second reason"). So Claude reads the
+  words on both sides of every join before he sees the list.
+- **Who decides?** In the same study editors wanted to see how important each piece is, and to have the last word. So: a list with a
+  reason and a length per row, and his yes.
+- **Every length is a real cut.** Adding up seconds is wrong by the pauses that close up around a removed part. The whole cut is built
+  in memory for each row instead (0.1 to 0.3 seconds each).
+- **Tried on his last long review** (a copy, 16:17 with its hook): for 12 minutes a list of 10 parts, 12:07. For 10 minutes the honest
+  answer was 11:06, and 9:42 with two real points gone.
+
+## The blur only after a yes, and only where he is seen (2026-12-25, EK-022 phase 1)
+
+- **What it saves, worked out on three real edits** (his recordings, 4K 60 fps):
+
+  | Edit | He talks | Blurred now | New | All of it, as before |
+  |---|---|---|---|---|
+  | a 16-minute review | 17.2 min | 11.7 min in 135 parts | about 87 min | about 114 min |
+  | a 6-minute list | 6.4 min | 4.9 min in 58 parts | about 38 min | about 45 min |
+  | the same list, another edit | 6.2 min | 4.5 min in 58 parts | about 35 min | about 44 min |
+
+  In the review he is seen for only 9.0 minutes. The rest of the 11.7 is the half second kept on each side of every clip, so a
+  clip can be moved a little in Resolve without the room turning sharp. Many short clips make many edges.
+- **His clips stay in one piece in Resolve.** The parts that are not blurred are packed into the same copy, with the same encoder, so
+  the parts are joined without a second encoding. A part without the model takes 0.017 seconds a picture instead of 0.10-0.13.
+- **The copy was sometimes one picture ahead of his voice, since 1.1.5.** A phone's pictures don't come at exactly 60 a
+  second. The copy was read from the second a stretch starts; when a picture was stamped a hair before that second, it was
+  skipped, and the whole stretch played one picture (17 ms) early. Now every stretch is read half a picture earlier and laid out by the
+  recording's own clock. Checked on the real recording at 6 places: the old way one picture off at several, the new way at
+  none. Copies made before stay as they are.
+- **The hardest moment, for the AFTER picture:** of 12 moments spread over what the edit shows of him, and his gestures, the one where the
+  model is least sure along his outline. It found real weak spots: faint cuts in a raised forearm, and a piece of his dark hair gone soft in
+  front of a dark frame on the wall. Looked at with and without the learned wall at both moments: the wall step makes these cuts, not the
+  model (it takes away 1.5 and 1.8 % of his outline; most of it is wall between his neck and the ornaments, rightly, but his hair and arm lose
+  a little too). So a better model alone does not mend it: phase 2 has to look at the wall step as well.
+- **The minutes said against the minutes taken,** on two 50-second pieces of the review (copies, 9 and 10 parts):
+
+  | Piece | Said by `--offer` | Taken |
+  |---|---|---|
+  | 32 s of him, 23 s hidden | 4 min 50 s | 4 min 28 s (8 % less) |
+  | 28 s of him, 26 s hidden | 3 min 53 s | 4 min 12 s (8 % more) |
+
+  The speed is measured while the offer blurs its 3 seconds, and it moves: 0.128 seconds a picture in the first, 0.098 in the second (other
+  work was running on the computer). After the first piece the time for the start, a new part and a packed picture was corrected. A whole
+  video has not been timed yet. The offer itself took 2 min 34 s and 2 min 9 s.
+- **What a small change costs:** one full-screen clip taken away: 19 seconds, only the part under it was made. One scene named to stay
+  sharp: 18 seconds. Nothing changed: under a second.
+- **By hand in Resolve** (its installed manual, version 21, read on 25 December 2026): "Defocus Background" needs a mask and keeps the white
+  part sharp; Magic Mask is marked Studio only, Power Windows with the tracker are not. Not tried in the free version yet.
+
+## A better outline for the blur, and what the graphics card does in it (2026-12-25, EK-022 phase 2)
+
+**The model.** Three were tried on 10-second pieces of his recordings (RTX 3050 laptop, 4 GB): today's (Robust Video Matting), MatAnyone-E
+(ICLR 2027) and SAM2Matting (ECCV 2026). MatAnyone-E won: today's lost his raised hand and arm in front of the black backpack and
+kept the backpack instead; the winner's outline is also 2 to 4 times calmer. SAM2Matting was as good and 2.5 times slower.
+- It runs as three ONNX files (109 MB) at 1280 x 720 on the onnxruntime EditKaro already has; at 1920 x 1080 hair and fingers looked the
+  same and it took twice as long. PyTorch (3.3 GB) was only needed to make the files, and is not needed to run them.
+- **It may only be used non-commercially** (S-Lab License 1.0). `editkaro/matanyone.py` is our own code: it knows only what goes into the three graphs
+  and what comes out. At first it was off by default and never downloaded. **Changed the same day, the owner's decision** ("I want you to do that", about having the better
+  model on GitHub): the switch is on for everybody. The licence, read again on 25 December 2026, allows "redistribution and use for non-commercial purpose in source and
+  binary forms, with or without modification", with the licence beside it. So the three files wait on EditKaro's own release page (`blur-model-1`) with that
+  licence, never in the repo (109 MB would stay in its history for good, and the repo itself is MIT), and `blur --get-model` says the terms
+  and fetches them only after a yes (`--agree`). Each file is checked by its SHA-256.
+- Its memory keeps the first picture for the whole recording. So it starts at one good moment (of up to 120 looked at, the one with the least
+  room in the outline), and every stretch starts again from there.
+
+**The small cuts in his hair and arm came from the wall step, not from a model.** Until now whatever matched the learned wall within 31 pixels of
+the edge was cut away, also where the model was sure. Now the wall only decides where the model itself is unsure (under 0.6 fully, from 0.9 up
+never). Pixels of him lost, and of the room kept, per picture (the average; "him" and "the room" = where two other good models agree):
+
+| | hands | both arms up | hair | neck | moment 1 | moment 2 |
+|---|---|---|---|---|---|---|
+| today's model, before: him lost | 10,122 | 3,217 | 792 | 3,080 | 2,216 | 5,540 |
+| today's model, now: him lost | 7,274 | 428 | 200 | 513 | 271 | 78 |
+| the better model, before: him lost | 3,364 | 3,497 | 765 | 3,378 | 2,392 | 5,738 |
+| the better model, now: him lost | 138 | 74 | 0 | 346 | 0 | 0 |
+
+What it costs: with today's model a sliver of the ornament by his neck can stay sharp (0 to 146 pixels a picture there), and the backpack it
+takes for him stays as before or a little more (109,084 instead of 93,290 with both arms up). The better model keeps 0 to 348.
+
+**A hand that comes in from the side.** Found by the check before the long run (below): the better model did not know a hand that was not joined to the
+rest of him, and blurred it for about 10 pictures (a sixth of a second). Now a look at every picture (1 to 4 ms, on the processor) asks: is there something of the colour of
+skin outside the outline that is not the learned wall? Only then today's model looks too, and what it is sure of is shown to the better one
+once. At the two places found: 114,296 pixels left out before, 3,726 after; 80,631 before, 0 after. Without the skin rule it also took the
+backpack and the arm of the chair for him (21,920 pixels a picture), so a dark sleeve that is alone in the picture is not given back.
+
+**Tried and left out: his black watch in front of the black backpack.** The idea was to add small patches today's model is sure of when they touch
+his arm. In 480 pictures that gave 12 patches of him and 162 of the room.
+
+**Found another way (EK-031, 26 December 2026, `wrist.py`).** Not a model's opinion now but the learned empty room: what lies beside the outline and is not in the
+room there, at a wrist the hand finder sees. Tried on 21 pieces of two recordings, 1,367 looks (every second picture), with both outline models:
+
+| | put back | of that his | of that the room |
+|---|---|---|---|
+| the better model, his last review (20 pieces with raised hands) | 0 | | |
+| the better model, black bag behind him (10 s) | 6 | 6 (the watch face) | 0 |
+| today's model, all 21 pieces | 3 | 3 (watch, shirt, sleeve) | 0 |
+
+- What had to be ruled out, each seen in a trial picture: the arm's shadow (the same colours, 0.6 to 0.76 of the light; a watch 0.12 or 2.7), a thin line of
+  wall along the arm (a watch is at least 14 pixels deep), something hanging behind him that had moved a little, and black before black, where nobody can tell.
+- The hand finder's direction of the forearm is off by up to 40 degrees when the hand is bent, so a circle around the wrist, not the narrow oval first planned.
+- The hand is not found in every picture: a watch found once is followed for up to 12 looks (0.4 s).
+- The time: 5 to 10 ms a look beside the model's 80 (nearly always nothing is found and the hand finder isn't asked). Whole runs of 420 and 192 pictures, four with
+  and four without: 2 to 3 % longer.
+- One look is left as it was: a lit watch face in front of the wall, 1/30 of a second. Making the rule looser for it let the room in.
+
+**He leaves the picture and comes back** (a made-up clip from his own pictures: he slides out, 4 seconds of empty room, he slides in; then cuts):
+nothing of the empty room is kept, he is whole again 0.1 seconds after he comes in. If the better model sees no one for a second, today's model
+looks at the same picture; if he is there, that stretch is made by today's.
+
+**What runs on the graphics card, measured** (4K 60 fps, for each picture of the video):
+
+| Step | On the card | On the processor | Used |
+|---|---|---|---|
+| the model (every second picture) | 40 ms (today's: 32) | 125 (today's) | card |
+| reading the recording | 10 | not measured again | card |
+| the outline finished, the room blurred, alone | 28 (OpenCV), 15 (a graph of our own, half precision) | 22, three at once | |
+| ... inside the whole run | 71 to 74 for everything | 55 for everything | **processor** |
+| the room laid over the picture and packed | 17 | 29 | card (new) |
+
+The outline and the blur are faster alone on the card, but the card is full with the model: the whole run gets slower. (Two models running there at the
+same moment also ended the program.) They stay on the processor, written again to need 22 ms a picture instead of 62; the picture moved by half a
+step of 255 on average. `python run.py gpu` shows the line with both numbers. On another card this can come out differently.
+- Laying the room over the picture on the card is tried once per recording with two pictures and compared with the processor's; the processor
+  does it when they differ, or without an NVIDIA card.
+- **A trap:** closing one of the better model's graphs while today's model was open on the card ended the whole program at today's next picture
+  (DirectML 1.24.4). So all graphs stay open to the end (0.34 GB more), and if the card stops, everything is closed before today's is opened again.
+
+**The time.** On a 2:57 copy of a real edit (two recordings, 1:46 blurred in 29 parts, 1:11 packed as recorded): 9 min 1 s said, 9 min 17 s taken,
+of it 100 seconds for the two walls, the start and the comparison of both models. A part costs 0.055 s a picture and half a second more; a packed part
+0.014 s a picture. For the 16-minute edit (11.7 minutes blurred, 135 parts, four recordings) that gives about 54 minutes; phase 1 needed 87, and the way
+before that 114. Worked out, not timed.
+
+## A real page on screen as proof (2026-12-25, EK-025)
+
+**The law, in short.** India (Copyright Act, section 52: criticism, review, reporting) and the USA (fair use) give no number of words
+that is always allowed. What counts: only what the point needs, commented on, with its source. So: one or two sentences, the source
+and the date always on screen, a note above 320 letters, never a stop.
+
+**Opening the page.** The browser that came with the moving graphics, without a window and with an empty profile, and its own
+honest name. Tried: it opens an encyclopedia, a space agency, two big Indian newspapers, a broadcaster and a film chart; five big
+sites answered "no" (401 or 403). A browser that pretends to be somebody else would get in more often. Not taken: that is going around a
+wall, and he said "if it's blocked or paywalled, tell me".
+
+**Pictures of the page.** One picture of the whole page took about 20 seconds each on a long page (32,000 lines high). One screen at a time:
+0.1 to 0.2 seconds, and sharp at any size. A page can move its words while it scrolls (a header that starts to float), so the
+words are measured again at every picture, and one more picture with the browser's own mark is compared by code.
+
+**PDFs.** `pypdfium2` (the PDF reader of Chrome; Apache 2.0 / BSD-3): it gives the pictures and the place of every letter. PyMuPDF
+does the same, but its licence (AGPL) does not fit a program people may pass on. It works on one page at a time, so the pages of two
+PDFs are never read side by side.
+
+**The moving page** is drawn with OpenCV, not as a kind of the moving graphics' engine (the spec's first idea): the page is a very tall
+picture and the camera moves over it, which needs cutting out and resizing 60 times a second, no web page. The marker, the shade and the
+strip are all it adds. **Written on the graphics card** (6.6 seconds of clip, everything included): 1080p at 30 pictures a second 4.0 to
+4.9 s on the card, 5.2 to 5.6 on the processor; 4K at 60: 24.6 to 26.5 against 34.7 to 41.2. The drawing itself stays on the processor: it is
+most of the time, but only seconds a video.
+
+## A game with a small webcam: can it be read, and what is dead air (2026-12-25, EK-028 phase 1)
+
+**Tried on** two pieces of one real stream (1080p, 60 pictures a second, 4 and 5 minutes; a round webcam of 320 pixels at the right edge, his
+face about 110 pixels high).
+
+**Do the face and expression models read a face that small?** Yes, when the webcam is cut out and enlarged twice.
+- The face was found in every picture looked at. Read as it is in the whole picture, characters of the game are found as well, so only the
+  webcam's box is looked at.
+- The expression model tells a real grin from talk: four real grins gave 0.88 to 1.00 for happiness. Its false friend is a mouth open on
+  "ee": 0.66 to 0.91 for up to half a second. So a laugh counts from 0.95 held for 0.4 s; right after a fail screen 0.80 is enough.
+- **Shock is hardly ever seen:** in nine minutes surprise went over 0.55 at eight moments, for one or two looks each (0.76 at most). One was
+  real (the second after a fail screen); at the highest he wiped his nose. So surprise alone needs 0.85 for 0.3 s; a shorter, weaker one counts only
+  when his head jerks at the same moment, or right after a fail screen.
+- The hands are found when they are up beside the face; the webcam shows no more of them.
+
+**What is on the screen.** The words of the game (OpenCV's text finder and RapidOCR, already here) say most: a fail screen, a task, a subtitle. The
+game's characters are hardly in the transcript, so without the subtitles a cutscene looks like silence. The same line at four looks or more is a
+task that stays on the screen, not speech. What the picture shows (SigLIP 2 with seven kinds: a fight, a ride, a menu, a map, a cutscene, loading, a break screen) is right
+about a ride and a menu, and unsure between a fight and a cutscene; it only decides rides, menus and break screens.
+
+**First tries that were wrong:** 8 seconds of silence behind a wall in a gunfight is part of the fight. Now 8 s is enough only on a ride or
+walk; everything else needs 12 s, and nothing goes where the pictures look like a fight. And an animated film without a face looks like a game
+(75 % of the pictures), so a game without a webcam is only a "maybe".
+
+**Speed:** the look takes 59 s for 4 minutes and 75 s for 5 (the picture model, the words and the expression on the graphics card).
+
+**A crash worth knowing:** the picture model through DirectML, used again in a process that has loaded the sound model (YAMNet) in between,
+ends the process every time ("access violation"). The look runs in a process of its own, in the order pictures, sound, face.
+
+**One piece of a link:** yt-dlp's `--download-sections "*62-82"` without forced cuts copies the pictures as they are (no new encoding) and starts on the
+nearest full picture before; the sound and picture stay together. ffmpeg reads the piece's own start time, so nothing is shifted.
+
+### His face large, and the game closer (phase 2)
+**When.** A strong look is only an offer: Claude sees each as a row of five pictures. On the lively 4 minutes code offered one (after the fail
+screen; it is real). On the calm 5 minutes: none. The first version turned down two real laughs there, because lines of the game's characters were
+on the screen; see "The game's lines" below.
+
+**A start with the head.** After a fail he turned away first and only then made a face, so the expression alone came 1.5 s late. How far his face
+moves from one look to the next (8 a second; over 12 % of its own height, for a quarter of a second) finds the beginning. Two looks within
+2.5 s after a fail are one reaction.
+
+**How large.** Four ways compared by eye at two moments: 540 pixels (half the height), the same 1.25 times closer inside the circle, 620 pixels, and 540
+over the game only darker, not blurred. Half the height and 1.25 times closer won: his eyes and mouth are clear, and his own coloured ring falls
+away for a clean white edge. 620 is softer and shows no more. Over a sharp game the eye doesn't know where to look; blurred and a quarter
+darker, it does. The size is a setting, for the owner's own eye.
+
+**On which track.** His face with soft edges needs a see-through picture, so it is one on V5 (as the effects are), and the blurred game lies on V2. A
+crop in Resolve itself can't make a circle from a script.
+
+**The game's lines** are read 4 times a second around each reaction and each closer picture: the look every 2 seconds (enough for the cut) can miss
+a short line. The first version kept his face small while a line was on the screen. In a story game that is nearly always, so most real laughs
+stayed small. Now the letters are cut out of the recording (what is brighter than its surroundings and as thin as a letter, inside the box the text
+model found) and laid sharp, with a soft dark edge, on the blurred game under his face. The line stands at 88 % of the height, his face ends at 78 %.
+
+**A line of one or two words** ("Sita?") was skipped at first, because a game's own signs are that short too. It counts when it stands exactly where, and
+is as big as, at least three longer lines of the same recording.
+
+**The last check** (8 minutes nobody had built on: a hospital, a chase, a motel). His reactions were written down by eye first, two looks a second: 4 strong
+ones, 2 small ones. Code offered 6: all 4 strong ones and 2 wrong ones (his hands at his face, pointing while he talks), both turned down when
+looked at. The 2 small smiles were missed. The check also found the two faults above (his face hid two short lines, a closer
+picture cut one off); they were corrected afterwards, so for them this piece is no longer an honest test. And it called 8 seconds of a chase a
+quiet ride: the look by eye kept them.
+
+## A whole stream becomes a video, and how a face gets large (2026-12-25, EK-030)
+**What edited gaming videos do** was measured, because written guides hardly say it: [knowledge/gaming.md](knowledge/gaming.md) (eight videos, and one stream with
+the video made from it). A model that watches a video called nearly every movement of the face "instant"; code that looks at every picture found
+three kinds. So: measure movements, don't ask a model for them.
+
+**Finding the good parts.** Studies of stream highlights use the chat's speed, the voice and the webcam ([moments from the
+chat](https://www.microsoft.com/en-us/research/uploads/prod/2020/02/icde20lightor.pdf), [chat, webcam and game](https://etheses.whiterose.ac.uk/id/eprint/32406/));
+the chat of a finished stream can't be fetched. Loudness alone tells kept from dropped 70 % of the time, words 53 %, so code only points and
+helpers that read the whole stream choose.
+
+**Checked on the pair** (a stream of 2 h 26 min, its video of 16 minutes, 25 Dec 2026). The helpers had only its words and what code heard, no pictures:
+- Their strength for each half minute tells kept from dropped 0.79 of the time (1.0 = always, 0.5 = a coin), loudness 0.73 there.
+- Of what EditKaro chose, the professional used 79 % (by chance: 24 %). Both use one game's story, and end at the same landing, 40 seconds apart.
+- The professional shows short bits of many scenes (about half of each), EditKaro longer ones of fewer. After this the readers were told to mark more
+  that can go inside a scene.
+
+**The quick look** (`streamscan.py`): 2 h 34 min of 1080p at 60 pictures a second in about 6 minutes: small grey pictures from the
+processor, one larger picture every 4 seconds from the graphics card, side by side; his face twice a second, read on the card in 3 minutes. The careful look of EK-028 (a quarter
+of the length) then runs only on the chosen parts.
+
+**Writing down the words faster?** (26 Dec 2026) They take the longest: 1 h 44 min for 2 h 34 min of stream. The speech model hears each short piece on its own;
+faster-whisper can also hear several at once. Tried on ten minutes of his stream, same model, same settings: 144 s instead of 340 s with four at once,
+slower again with eight (the 4 GB card is full). But 348 words instead of 440, and what was missing were real sentences the slow way was sure of. Not
+taken: "never lose what he said" comes before speed.
+
+**The moving picture.** DaVinci Resolve's scripts still can't set a moving zoom on the Edit page (its manual, version 21.2.1), so the moved stretch is drawn into a
+clip of its own: about 1.5 s of work for a second of it. In the recording's own colours (YUV): through RGB the shade can change by a step where the clip begins.
+
+## Two recordings of the same moment (2026-12-26, EK-029)
+
+**Lining up by sound.** The usual tools find one shift for a whole file. That is not enough: two recorders run at slightly different
+speeds, so a shift that is right at the start is wrong an hour later. Written here with numpy, no new package: 28 pieces of the second
+sound are looked for in the first one (how the loudness of ten pitches goes up and down, so a dull or noisy microphone doesn't
+matter), the pieces that agree give the shift and the speed, and the sound itself, sample by sample, checks the start, the middle and the end.
+
+| Tried with a real voice (92 seconds, or 15 minutes made of it) | Found |
+|---|---|
+| 0.4 s, 3.2 s and 90 s apart, 11 minutes apart in 15 minutes | to a tenth of a millisecond, 0.6 to 4 s of work |
+| a dull microphone with an echo; noise twice as loud as the voice | to a tenth of a millisecond |
+| one clock 0.01 % slower | shift and speed both right, 0.1 ms off at most |
+| one clock 0.1 % faster (more than real ones differ) | 2 ms off, a twentieth of a picture |
+| noise four times louder than the voice; another voice; no sound | refused, with the reason and one question |
+
+**Who talks.** With a microphone each, the louder one. With one for both, the first try used no new model: the mouth that moves
+with the sound is the one that talks. On a real talk that was right only 72 % and 52 % of the time (they sit half turned away, nod,
+laugh and move while they listen). The small models made for finding the speaker have free code, but were taught on film scenes
+whose terms say nothing clear about videos that earn money, and none says anything about Hindi. So the question is split in two:
+
+- **When does the other one talk?** The two voices say it. A small voice model (WeSpeaker ResNet34-LM, 26 MB, CC BY 4.0, from its makers'
+  page, checked by its fingerprint) turns every half second into a voice print, and the prints fall into two groups. It compares voices, not
+  words, so the language matters little (tried here on English only).
+- **Whose voice is which?** Whose picture moves with that voice, over the whole talk. When that isn't clearly one of the two, one question
+  with a picture ("Who talks at 2:15?"), never a guess.
+
+| Tried on a real talk of 5:20, one microphone, two people half turned away | Right |
+|---|---|
+| only the mouths | guest 72 %, host 52 % |
+| the voices, after one answer | guest 99 %, host 100 % of the moments written down by hand (3 minutes 20) |
+
+The faces pointed at the right person there too, but not clearly enough (2.2 to 2.6 times the noise, 3 are needed), so EditKaro asks.
+The voice model takes 77 ms for 16 pieces on the graphics card and 419 ms on the processor; looking at both cameras and all voices took 55 s.
+
+**Reading the screen.** The text reader EditKaro already has (for captions in other videos) reads a page once when it changes, not every
+picture. What looks like an e-mail address, a phone or card number, a key or a one-time code is blurred; only its first letters are written down.
+
+**Lone facts that decided the rest.** Many screen recorders write pictures at uneven times, and DaVinci Resolve drifts on such files: they are copied
+once with an even beat. A view shorter than two seconds reads as a mistake, so three is the aim. A page that just opened is read first,
+so his face waits eight seconds there.

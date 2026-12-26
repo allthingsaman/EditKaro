@@ -56,8 +56,20 @@ def pick_port(pdir, first):
         return s.getsockname()[1]
 
 
-def clean_answers(body, beats):
-    """His answers, checked: {'approve', 'general', 'replies': [{n, reply}]}; or raises ValueError with why."""
+class BadSource(ValueError):
+    """EK-025: a link or a path that can't be used: the beat, and why in simple words (the page shows it there).
+    tried (EK-031): it is a page that failed before; he may send it all the same ("again")."""
+
+    def __init__(self, n, wrong, tried=False):
+        super().__init__(f'beat {n}: {wrong}')
+        self.n, self.wrong, self.tried = n, wrong, tried
+
+
+def clean_answers(body, beats, draft=False, tried=None):
+    """His answers, checked: {'approve', 'general', 'replies': [{n, reply, source?, again?}]}; or raises ValueError with why.
+    source (EK-025): a web address, or the path of a PDF, picture or video that is there (proof.check_source); while he
+    still types (draft) it is only kept. tried (EK-031): (link, the beat's ids) -> what to say about a page that failed before."""
+    from .proof import MOST_SOURCE, check_source
     if not isinstance(body, dict):
         raise ValueError('not an object')
     approve = body.get('approve', False)
@@ -67,7 +79,7 @@ def clean_answers(body, beats):
         raise ValueError('wrong kinds')
     if len(general) > MAX_GENERAL or len(replies) > len(beats) + 1:
         raise ValueError('too long')
-    known = {b['n'] for b in beats}
+    known = {b['n']: b.get('ids') or [] for b in beats}
     out = []
     for r in replies:
         if not isinstance(r, dict) or not isinstance(r.get('n'), int) or not isinstance(r.get('reply'), str):
@@ -76,8 +88,19 @@ def clean_answers(body, beats):
             raise ValueError(f"no beat {r['n']}")
         if len(r['reply']) > MAX_REPLY:
             raise ValueError(f"beat {r['n']}: too long")
-        if r['reply'].strip():
-            out.append({'n': r['n'], 'reply': r['reply'].strip()})
+        source = r.get('source') or ''
+        if not isinstance(source, str) or len(source) > MOST_SOURCE:
+            raise ValueError(f"beat {r['n']}: the link is too long")
+        if source.strip() and not draft:
+            source, wrong = check_source(source)
+            if wrong:
+                raise BadSource(r['n'], wrong)
+            before = tried(source, known[r['n']]) if tried and r.get('again') is not True else None
+            if before:
+                raise BadSource(r['n'], before, tried=True)
+        if r['reply'].strip() or source.strip():
+            out.append({'n': r['n'], 'reply': r['reply'].strip(), **({'source': source.strip()} if source.strip() else {}),
+                        **({'again': True} if source.strip() and r.get('again') is True else {})})
     return {'approve': approve, 'general': general.strip(), 'replies': out}
 
 
@@ -100,6 +123,12 @@ class Board:
     def host_ok(self, host):
         return host in (f'127.0.0.1:{self.port}', f'localhost:{self.port}')
 
+    def tried(self, source, ids):
+        """EK-031: this link was opened already and did not work: what to say (None: it is new)."""
+        from .proof import check_source, tried_before
+        source, wrong = check_source(source)
+        return None if wrong else tried_before(self.pdir, source, ids)
+
     def save(self, answers):
         """His answers with what each beat was (its time, line, ids and what happens), for Claude and for learning."""
         beats = {b['n']: b for b in self.made.get('beats') or []}
@@ -107,7 +136,8 @@ class Board:
                'page': 'first' if self.first else 'last', 'sig': self.made.get('sig'),
                'approve': answers['approve'], 'general': answers['general'],
                'replies': [{'n': r['n'], 't': beats[r['n']].get('t'), 'line': beats[r['n']].get('line'),
-                            'ids': beats[r['n']].get('ids'), 'what': beats[r['n']].get('what'), 'reply': r['reply']}
+                            'ids': beats[r['n']].get('ids'), 'what': beats[r['n']].get('what'), 'reply': r['reply'],
+                            **{k: r[k] for k in ('source', 'again') if r.get(k)}}
                            for r in answers['replies']]}
         save_json(self.out, rec)
         with open(self.out.parent / 'answers-history.jsonl', 'a', encoding='utf-8') as f:   # every send kept
@@ -200,22 +230,29 @@ def handler(board):
                 body = json.loads(self.rfile.read(n).decode('utf-8'))
                 if u.path == '/draft':
                     body = {**(body if isinstance(body, dict) else {}), 'approve': False}
-                answers = clean_answers(body, board.made.get('beats') or [])
+                answers = clean_answers(body, board.made.get('beats') or [], draft=u.path == '/draft', tried=board.tried)
+            except BadSource as e:
+                return self._send(422, json.dumps({'n': e.n, 'wrong': e.wrong, 'tried': e.tried}, ensure_ascii=False).encode('utf-8'),
+                                  'application/json; charset=utf-8')
             except (ValueError, UnicodeDecodeError) as e:
                 return self._send(400, f'not saved: {e}'.encode())
             if u.path == '/draft':                      # kept as he types
                 save_json(board.draft, {'general': answers['general'], 'replies': answers['replies']})
-                return self._send(200, b'{"ok": true}', 'application/json')
+                ids = {b['n']: b.get('ids') or [] for b in board.made.get('beats') or []}
+                known = [{'n': r['n'], 'wrong': w} for r in answers['replies'] if r.get('source') and not r.get('again')
+                         and (w := board.tried(r['source'], ids[r['n']]))]        # (said while he still types: EK-031)
+                return self._send(200, json.dumps({'ok': True, 'tried': known}, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
             board.save(answers)
             self._send(200, b'{"ok": true}', 'application/json')
             board.sent.set()
     return H
 
 
-def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
-    """Serve the page until he presses a button (or `wait` seconds pass); print his answers. -> the answers or None."""
+def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S, board=None, what=None, answer=None):
+    """Serve the page until he presses a button (or `wait` seconds pass); print his answers. -> the answers or None.
+    board, what, answer: another page than the storyboard's (shorten.py): its Board, its name, his answers as text."""
     from .firstboard import replies_text
-    board = Board(pdir, first, port)
+    board = board or Board(pdir, first, port)
     if not board.page.exists() or not board.made:
         raise SystemExit(f'no storyboard page yet: python run.py storyboard {Path(pdir).name}'
                          + (' --first' if first else ''))
@@ -223,8 +260,8 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
     httpd.daemon_threads = True
     url = f'http://127.0.0.1:{board.port}/?k={board.key}'
     name = board.made.get('name') or Path(pdir).name
-    print(f'-> "{name}": {"storyboard before B-roll" if first else "final storyboard"}, open for his answers:\n'
-          f'   {url}\n   (only on this computer; it stops when he presses "Send my changes" or "Looks good", '
+    print(f'-> "{name}": {what or ("storyboard before B-roll" if first else "final storyboard")}, open for his answers:\n'
+          f'   {url}\n   (only on this computer; it stops when he presses {"a button" if what else chr(34) + "Send my changes" + chr(34) + " or " + chr(34) + "Looks good" + chr(34)}, '
           f'or after {wait // 3600} hours)', flush=True)
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
@@ -240,5 +277,8 @@ def serve(pdir, first=True, open_browser=True, port=0, wait=WAIT_S):
               f'{board.draft.name}). Open it again with the same command.')
         return None
     print('SUBMITTED')
-    print(replies_text(pdir, first), flush=True)
+    print(answer() if answer else replies_text(pdir, first), flush=True)
+    if not answer:
+        from .proof import take_answers                 # EK-025: his links and files, each put where it belongs
+        take_answers(pdir, load_json(board.out))
     return load_json(board.out)

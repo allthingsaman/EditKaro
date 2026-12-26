@@ -257,6 +257,10 @@ def build(resolve, plan):
         for it in got:                                  # picture and sound come back; the zoom sticks to the picture
             if c.get('transform') and it.SetProperties(c['transform']):
                 zoomed += 1
+            if c.get('crop'):                           # EK-029: two people side by side: each picture's sides cut off
+                call(it, 'SetProperties', c['crop'])
+            if c.get('off'):                            # EK-029: the camera not chosen: on its track, switched off
+                call(it, 'SetClipEnabled', False)
             if c.get('color'):
                 it.SetClipColor(c['color'])
             if c.get('volume'):                         # 1.1.0: a take evened out with the next (the sound's volume)
@@ -279,6 +283,8 @@ def build(resolve, plan):
         say('the voice track plays the cleaned voice: %d of %d clips linked to their picture%s'
             % (linked, len(groups), ' (select a picture and its voice, right-click > Link Clips)' if linked < len(groups)
                else ''))
+    for n in plan.get('audio_off') or []:                   # EK-029: the second recording's own sound: there, not heard
+        call(timeline, 'SetTrackEnable', 'audio', n, False)
     if long:
         say("%d picture(s) kept Resolve's own length (this Resolve can't trim from a script): shorten them to their "
             "marker by hand: %s" % (len(long), ', '.join(long[:12])))
@@ -290,7 +296,7 @@ def build(resolve, plan):
         say('not placed (%d): %s' % (len(failed), ', '.join(failed[:12])))
     for n in plan.get('by_hand') or []:
         say('by hand: ' + n)
-    work = (plan.get('timelines') or {}).get('work')
+    work, opened = (plan.get('timelines') or {}).get('work'), timeline
     if work:                                                # 0.11.0: you edit a copy; EditKaro's edit stays as it was
         wname = work if nth == 1 else '%s (%d)' % (work, nth)
         try:
@@ -299,10 +305,17 @@ def build(resolve, plan):
             copy = None
         if copy:
             project.SetCurrentTimeline(copy)
+            opened = copy
             say('your working copy: "%s" (open now). "%s" stays as EditKaro made it; before a big change, right-click '
                 'your timeline in the media pool > Duplicate Timeline' % (wname, name))
         else:
             say('make your working copy yourself: right-click "%s" in the media pool > Duplicate Timeline' % name)
+    for m in plan.get('more') or []:                        # EK-027: the full version of a video made shorter, next to it
+        try:
+            build(resolve, m)
+        except Exception as e:
+            say('the timeline "%s" could not be built (%s)' % ((m.get('timelines') or {}).get('base'), e))
+        project.SetCurrentTimeline(opened)                  # your edit stays the one that is open
     try:
         set_deliver(project, plan.get('deliver'))
     except Exception as e:

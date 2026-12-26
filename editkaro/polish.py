@@ -243,9 +243,9 @@ def moods_line():
     return f'MOODS with files: sounds: {s} | music: {m}'
 
 
-def sounds_line(total):
+def sounds_line(total, per_min=None):
     """2.0.0: the polish input's SOUNDS line: this video's budget, "drop then hit", a sound the owner asked for."""
-    per_min = float(settings().get('sounds_per_min', SOUNDS_PER_MIN) or 0)
+    per_min = float(settings().get('sounds_per_min', SOUNDS_PER_MIN) or 0) if per_min is None else per_min
     budget = (f'about {per_min:g} a minute at most across the video (here at most '
               f'{max(2, int(round(per_min * total / 60.0)))} of yours; a button\'s clicks and the graphics\' whooshes '
               'come with them, and routine whooshes are left out first)') if per_min > 0 and total else 'no cap (settings)'
@@ -312,7 +312,8 @@ def make_input(pdir, quiet=False):
     items = {it['id']: it for it in plan.get('items', [])}
     fps = rate(timeline['fps'])
     v2 = []
-    for it in timeline['tracks'].get('V2') or []:
+    from . import gameviews
+    for it in gameviews.broll_tracks(timeline).get('V2') or []:
         t0 = float(Fraction(it['rec_f']) / fps)
         v2.append((t0, t0 + float(Fraction(it['len_f']) / fps), it.get('plan'), (items.get(it.get('plan')) or {}).get('what', '')))
     gifs = [(m['at'], m.get('id'), m.get('what') or '') for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] == 'blue']
@@ -324,7 +325,8 @@ def make_input(pdir, quiet=False):
     from .common import kind_line
     from .screentext import input_line as text_line
     total = float(Fraction(timeline['frames']) / fps) if timeline.get('frames') else 0.0
-    out = [kind_line(pdir), card_lines(c, niche), *rule_rows, moods_line(), sounds_line(total),
+    out = [kind_line(pdir), card_lines(c, niche), *rule_rows, moods_line(),
+           sounds_line(total, gameviews.sounds_per_min(timeline, settings(), SOUNDS_PER_MIN)),
            text_line(pdir),
            f"FILM: {film.get('title') or '(none set)'}{' (' + str(film['year']) + ')' if film.get('year') else ''}",
            'LINES (clean time) | B-ROLL on V2 / GIF slots in that line']
@@ -351,6 +353,11 @@ def make_input(pdir, quiet=False):
     out.insert(-1, input_line(pdir))
     from .refclip import lines as reference_lines       # 2.0.0: a moment he pointed at, and what to copy from it
     for row in reference_lines(pdir, 'polish'):
+        out.insert(-1, row)
+    for row in gameviews.polish_lines(pdir, timeline) if gameviews.on(timeline) else []:      # EK-028
+        out.insert(-1, row)
+    from .twoviews import polish_lines                  # EK-029
+    for row in polish_lines(timeline):
         out.insert(-1, row)
     for ln, ws, a, b in rows:
         text = ' '.join(words[k]['w'] for k in ws)
@@ -391,7 +398,8 @@ def change_times(timeline, plan=None):
             if z.get('kind') == 'punch':
                 out += [sec(z['f0']), sec(z['f1'])]
         out += [float(x['t']) for x in timeline.get('transitions') or []]
-        return sorted(out)
+        from .twoviews import changes                   # EK-029: another view, the screen closer
+        return sorted(out + changes(timeline))
     for z in plan.get('zooms') or []:
         if z.get('at'):
             t0 = z['at']['t']
@@ -603,12 +611,19 @@ def check(pdir, quiet=False):
             problems.append(f"transition at {(tr.get('at') or {}).get('line')}: that line doesn't exist")
     # 2.0.0: the sounds a minute, "drop then hit", the pace, the language of the words on screen
     cfg = settings()
+    from . import gameviews
+    if gameviews.on(timeline):                           # EK-028: his face large, the game closer, the tries
+        more = gameviews.check(pdir, timeline, plan, lambda a: _anchor(a, words, lines, timeline))
+        problems += more[0]
+        notes += more[1]
     total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else 0.0
-    more = sound_lines(plan, moods, total, float(cfg.get('sounds_per_min', SOUNDS_PER_MIN) or 0))
+    more = sound_lines(plan, moods, total, gameviews.sounds_per_min(timeline, cfg, SOUNDS_PER_MIN))
     problems += more[0]
     notes += more[1]
-    if total and timeline.get('fps'):
+    if total and timeline.get('fps') and not gameviews.on(timeline):      # (a game moves by itself)
         notes += still_notes(change_times(timeline, plan), total, float(cfg.get('still_note_s', STILL_NOTE_S) or 0))
+    from .proofpages import over_a_page                 # EK-025
+    notes += over_a_page(timeline, plan)
     from .screentext import check as check_text
     more = check_text(plan, pdir)
     problems += more[0]
@@ -771,7 +786,7 @@ def routine_zooms(pdir, timeline):
     "center_face" is off, or polish laid its own (then those count)."""
     cfg = settings()
     if timeline.get('zooms') is not None or not cfg.get('center_face', True) or not cfg.get('jump_zoom_resolve', True) \
-            or not timeline['tracks']['V1']:
+            or not timeline['tracks']['V1'] or timeline.get('gaming'):    # (EK-028: a game is not centred on him)
         return None
     centres = face_centres(Path(pdir), timeline)
     return plan_zooms(timeline, [], centres, {}, lambda a, b: 0.0,
@@ -875,6 +890,8 @@ def covered_fn(timeline):
     fps = rate(timeline['fps'])
     spans = [(float(Fraction(it['rec_f']) / fps), float(Fraction(it['rec_f'] + it['len_f']) / fps))
              for it in timeline['tracks'].get('V2') or [] if it.get('layout', 'full') == 'full']
+    from .twoviews import hides_you                      # EK-029: where the other recording is seen
+    spans += [(float(Fraction(a) / fps), float(Fraction(b) / fps)) for a, b in hides_you(timeline)]
 
     def covered(t0, t1):
         if t1 <= t0:
@@ -1459,6 +1476,8 @@ def build(pdir, quiet=False):
     (pol / 'effects').mkdir(parents=True, exist_ok=True)   # 2.1.0 (vision 009): kept, each effect drawn again only
                                                             # when it changed; one no longer in the plan removed (3b)
     # start from Phase 3's timeline: take out what an earlier build added
+    from . import gameviews
+    gameviews.clear(timeline)
     for tr in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3'):
         timeline['tracks'][tr] = []
     timeline.pop('voice_levels', None)
@@ -1498,7 +1517,10 @@ def build(pdir, quiet=False):
     def add_media(mid, path, kind, **more):
         timeline['media'][mid] = {'path': str(path), 'kind': kind, 'polish': True, 'edit_copy': None, **more}
 
-    centres = face_centres(pdir, timeline)
+    gaming = gameviews.on(timeline)
+    from . import twoviews                              # EK-029: the views once more, with the reader's marks
+    twoviews.again(pdir, timeline)
+    centres = gameviews.centres(timeline) if gaming else face_centres(pdir, timeline)
     v2s = sorted(timeline['tracks'].get('V2') or [], key=lambda x: x['rec_f'])
     # 0. side pictures (a box beside your face): first, so a punch-in beside one is not taken for hidden
     for p in plan.get('pip') or []:
@@ -1540,18 +1562,21 @@ def build(pdir, quiet=False):
     # 1. zooms
     beats = [(z['at']['t'], z['at']['t_end'], z.get('why', ''), k) for k, z in enumerate(plan.get('zooms') or []) if z.get('at')]
     middle, looks = {}, {}
-    if cfg.get('center_face', True):                     # 2.1.2: your face in the middle
+    if cfg.get('center_face', True) and not gaming:      # 2.1.2: your face in the middle
         looks = face_samples(pdir)
         middle = center_plan(timeline, centres, looks)
-    timeline['zooms'] = plan_zooms(timeline, beats, centres, c, covered_fn(timeline), centred=middle)
+    timeline['zooms'] = [] if gaming else plan_zooms(timeline, beats, centres, c, covered_fn(timeline), centred=middle)
     if middle:
         center_tails(timeline, looks)
         moved = [s for parts in middle.values() for _, _, s, _ in parts if s > 1.0]
         report.append(f"your face in the middle: {len(moved)} stretch(es) moved, by a zoom of {max(moved):.0%} at most "
                       '(settings "center_face": false leaves the picture as recorded)' if moved else
                       'your face is in the middle already: nothing moved')
-    report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
-                  f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
+    if gaming:
+        gameviews.lay(pdir, plan, timeline, add_media, report)
+    else:
+        report.append(f"zooms: {sum(1 for b in beats)} punch-in(s) asked, at {max((z['scale'] for z in timeline['zooms'] if z['kind'] == 'punch'), default=0):.0%} "
+                      f"at most (limit {max_zoom(timeline):.0%} for this footage); jump cuts {'zoomed' if cfg.get('jump_zoom', True) else 'plain'}")
     # 2. text pop-ups on V3
     text_len = float(_t(c, 'text_popups', 'length_s', default=TEXT_LEN_DEFAULT))
     follow = cfg.get('titles_follow_footage', True)
@@ -1584,6 +1609,7 @@ def build(pdir, quiet=False):
         piece = next((p for p in timeline['tracks']['V1'] if p['rec_f'] <= frame(t0) < p['rec_f'] + p['len_f']), None)
         face = centres.get(timeline['tracks']['V1'].index(piece)) if piece else None
         side = 'right' if face and face[0] < 0.42 and face[1] > 0.55 else 'left'
+        side = twoviews.side_of_text(timeline, frame(t0), side)
         png = pol / 'overlays' / f"{it.get('id') or f'T{k + 1:02d}'}.png"
         text_png(png, it['text'].strip(), W, H, side, it.get('kind', 'other'))
         mid = f"txt-{png.stem}"
@@ -1672,7 +1698,7 @@ def build(pdir, quiet=False):
     n_cues = len(cues)
     have = {it['mood'] for it in catalog}
     cues, thinned = thin_sounds([q for q in cues if q[1] in have], kinds, total,
-                                float(cfg.get('sounds_per_min', SOUNDS_PER_MIN) or 0))
+                                gameviews.sounds_per_min(timeline, cfg, SOUNDS_PER_MIN))
     placed = place_sfx(cues, catalog, salt=pdir.name, onset=cfg.get('sound_onset', 'moment'),
                        vary=bool(cfg.get('vary_repeats', True)))
     # 2.0.0, "drop then hit": the music stops just before the hit; a routine sound in that gap goes
@@ -1681,6 +1707,8 @@ def build(pdir, quiet=False):
     for cue in placed:
         if cue['id'] in drop_of:
             cue['drop'] = drop_of[cue['id']]
+        if gaming:
+            cue['gain_db'] = round(cue['gain_db'] - gameviews.SOUND_LOWER_DB, 2)      # (the game has its own sound)
     windows = drop_windows(placed)
     in_gap = [q for q in placed if kinds.get(q['id']) in ('broll', 'graphic') and q['mood'] == 'whoosh' and
               any(q['start'] < b and q['start'] + q['length'] > a and q['id'] != cid for a, b, cid in windows)]
@@ -1822,7 +1850,7 @@ def build(pdir, quiet=False):
     timeline['markers'] = sorted(by_frame.values(), key=lambda m: m['frame'])
     # 2.0.0: the pace, measured again on what was laid (a punch-in under a clip is left out, a title follows its clip)
     notes = [n for n in notes if 'with nothing new on screen' not in n] + \
-        still_notes(change_times(timeline), total, float(cfg.get('still_note_s', STILL_NOTE_S) or 0))
+        ([] if gaming else still_notes(change_times(timeline), total, float(cfg.get('still_note_s', STILL_NOTE_S) or 0)))
     timeline['polish'] = {'built': datetime.datetime.now().isoformat(timespec='seconds'), 'report': report + notes,
                           'sig': polish_sig(timeline)}
     save_json(pdir / 'timeline.json', timeline)
@@ -1831,7 +1859,7 @@ def build(pdir, quiet=False):
         print('-> polish built:')
         for ln in report + notes:
             print('   ' + ln)
-        print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['V5'])} effect(s) on V5, "
+        print(f"   {len(timeline['tracks']['V3'])} text pop-up(s) on V3, {len(timeline['tracks']['V5'])} {'picture(s) of you' if gaming else 'effect(s)'} on V5, "
               f"{len({x['id'] for x in timeline['tracks']['V6']})} graphic(s) on V6, "
               f"{len(timeline['tracks']['A3'])} sound(s) on A3, "
               f"{'music on A2' if timeline['tracks']['A2'] else 'no music'}; style-check.txt written")

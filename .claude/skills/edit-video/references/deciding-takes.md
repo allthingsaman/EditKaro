@@ -99,6 +99,23 @@ pause for a joke to land) with `keep_pauses` (the times of the pause itself):
 "keep_pauses": [{"range": [612.0, 613.4], "reason": "dramatic pause before the twist"}]
 ```
 
+## A gaming video (EK-028)
+takes.txt says `GAMING VIDEO` at the top. He plays and talks live; nothing is a script.
+- **Groups:** take a line out only where he clearly breaks a sentence off and says it again. Shouts, "chalo chalo", counting, reading
+  the game's text aloud, a question asked again: leave the group out of cut.json (it then stays whole). Some lines may be the game's
+  characters or a radio: they stay.
+- **The Q list** (nothing said and nothing happens): `cut` takes each out by itself. **Look at its row in `game/quiet-NN.jpg` first**, and
+  at the words before and after. Keep it (`"game": {"Q3": "keep"}`) when something happens that code can't hear: a fall, a find, a joke of
+  the game, a view he stops for, or when the words after it need what is seen there ("dekha? kya tha ye"). Only a part of it goes:
+  `{"Q4": [from, to]}`, recording seconds inside the stretch.
+- **Never add a removal over a fail screen, the seconds before it, a line of the game's characters or one of his reactions** (the header
+  lists them). Long stretches where he talks about nothing and nothing happens in the game: `extra_removals`, `"sure": false`.
+- `keep_pauses` is not needed: no pause is shortened.
+- **A video made from a stream (EK-030):** takes.txt says `TIGHT`. Every gap from 1.5 s on where nothing is said and nothing happens goes by
+  itself (`keep_pauses` brings one back), and the Q list also has the **middles** the reader of the stream marked ("middle: swims to the boat"):
+  each goes unless you keep it. Then make it as long as he asked: `cut` says "it plays 11:40; he asked for 10:00". Too long: more middles out
+  (`extra_removals` where he explains the same thing twice, drives, loots), never inside a joke, a fight, or between a setup and its payoff.
+
 ## Writing the file
 - `output/<project>/cut.json` (or `takes-parts/part-NN.json` for a helper: the same format, decisions
   for that part's groups only, plus HEAD/TAIL `extra_removals` only in the first/last part).

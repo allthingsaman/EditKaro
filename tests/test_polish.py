@@ -480,6 +480,10 @@ class FakeResolve:
         def SetClipColor(self, c):
             self.color = c
 
+        def SetClipEnabled(self, on):                  # EK-029: the camera not chosen, switched off
+            self.enabled = on
+            return True
+
     # 0.11.0: projects by name, the Deliver page's choices (the free Resolve on Linux: no MP4)
     FORMATS = {'QuickTime': 'mov', 'MP4': 'mp4'}
     CODECS = {'mov': {'Apple ProRes 422 HQ': 'ProRes422HQ', 'Apple ProRes 422 LT': 'ProRes422LT',
@@ -515,6 +519,10 @@ class FakeResolve:
 
             def SetTrackName(self, k, i, n):
                 fake.names[(k, i)] = n
+
+            def SetTrackEnable(self, k, i, on):         # EK-029: the second recording's own sound
+                fake.track_on = {**getattr(fake, 'track_on', {}), (k, i): on}
+                return True
 
             def AddMarker(self, *a):
                 fake.markers.append(a)
@@ -699,6 +707,7 @@ local function item(info, kind)
     return kind ~= "audio"
   end
   it.SetClipColor = function(self, c) end
+  it.SetClipEnabled = function(self, on) if not on then log.off = (log.off or "") .. kind .. info.trackIndex .. ":" .. info.recordFrame .. " " end return true end
   return it
 end
 local function overlaps(a, b)
@@ -710,6 +719,7 @@ local timeline = {
   GetTrackCount = function(self, k) return tracks[k] end,
   AddTrack = function(self, k) tracks[k] = tracks[k] + 1 return true end,
   SetTrackName = function(self, k, i, n) log.names[k .. i] = n end,
+  SetTrackEnable = function(self, k, i, on) if not on then log.off = (log.off or "") .. "track-" .. k .. i .. " " end return true end,
   AddMarker = function(self, f, c, n, note, d) log.markers[#log.markers + 1] = {f, c, n, note, d} return true end,
   DeleteClips = function(self, items)
     log.deleted = log.deleted + #items
@@ -837,6 +847,7 @@ print("IMPORTED\\t" .. tostring(log.imported))
 print("LINKED\\t" .. tostring(log.linked or 0))
 print("VOLUMES\\t" .. tostring(log.volumes or ""))
 print("SEQUENCES\\t" .. tostring(log.sequences or ""))
+print("OFF\\t" .. tostring(log.off or ""))
 for _, it in ipairs(placed) do print(table.concat({"PLACED", it.kind, it.track, it.start, it.length}, "\\t")) end
 print("DELIVER\\t" .. tostring(log.format) .. "\\t" .. tostring(log.render.TargetDir) .. "\\t"
       .. tostring(log.render.CustomName) .. "\\t" .. tostring(log.render.SelectAllFrames))

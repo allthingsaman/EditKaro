@@ -1,0 +1,350 @@
+<!doctype html>
+<!-- The pictures inside EditKaro's demo video (docs/media/make_demo_video.py): one page, one scene at a time, drawn for any
+     second (window.draw(t)), so every frame is exact. DATA (what each scene shows, how long, when each word is said) is put in by the
+     program. 1920 x 1080. The moments of real videos are frames in film/<name>/0001.jpg ..., cut out by the program. -->
+<html lang="en"><head><meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+@font-face { font-family: M; src: url("Montserrat-ExtraBold.ttf"); font-weight: 800; }
+@font-face { font-family: P; src: url("Poppins-ExtraBold.ttf"); font-weight: 800; }
+:root { --y: #FFD60A; --ink: #0b0e13; --line: #2b323c; --soft: #9aa4b0; --g: #3FB950; --r: #FF4D4D; --p: #a371f7; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0e13; overflow: hidden; }
+body { width: 1920px; height: 1080px; color: #f2f5f8; font: 500 30px/1.35 "Segoe UI", system-ui, sans-serif; position: relative; }
+#bg { position: absolute; inset: -80px; background: radial-gradient(1100px 700px at 15% 8%, rgba(255,214,10,.13), transparent 70%),
+  radial-gradient(1300px 900px at 92% 96%, rgba(88,120,255,.16), transparent 70%), #0b0e13; }
+#grid { position: absolute; inset: -80px; opacity: .55; background-image: radial-gradient(rgba(255,255,255,.10) 1.6px, transparent 1.7px); background-size: 46px 46px; }
+#stage { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.abs { position: absolute; } .full { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.m { font-family: M; font-weight: 800; }
+.card { position: absolute; background: #141920; border: 2px solid var(--line); border-radius: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); overflow: hidden; }
+.chip { display: inline-block; font: 800 27px/1 M; padding: 13px 20px 12px; border-radius: 11px; background: #30363d; color: #fff; white-space: nowrap; }
+.chip.y { background: var(--y); color: #111; } .chip.r { background: var(--r); color: #fff; } .chip.g { background: var(--g); color: #06210d; } .chip.p { background: var(--p); color: #fff; }
+.mono { font-family: Consolas, "Cascadia Mono", monospace; }
+.tag { position: absolute; left: 60px; top: 48px; z-index: 40; padding: 12px 32px 12px 24px; border-radius: 18px; background: rgba(11,14,19,.74); display: flex; align-items: center; gap: 20px; font: 800 44px/1 M; color: #fff; text-shadow: 0 3px 16px rgba(0,0,0,.75); white-space: nowrap; }
+.tag i { width: 14px; height: 60px; background: var(--y); border-radius: 4px; display: block; }
+.tag span { display: block; overflow: hidden; padding: 8px 0; } .tag b { color: var(--y); font-weight: 800; }
+.note { position: absolute; font-size: 25px; color: #cfd6de; text-shadow: 0 2px 8px #000; z-index: 40; }
+#shade { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(transparent, rgba(0,0,0,.72)); z-index: 45; }
+#cap { position: absolute; left: 0; right: 0; bottom: 62px; text-align: center; font: 800 60px/1.15 M; z-index: 50; letter-spacing: -.3px; }
+#cap span { display: inline-block; margin: 0 9px; color: #fff; text-shadow: 0 0 10px rgba(0,0,0,.9), 0 4px 14px rgba(0,0,0,.95), 0 0 3px #000; }
+#wipe { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
+</style></head><body>
+<div id="bg"></div><div id="grid"></div><div id="stage"></div><div id="shade"></div><div id="cap"></div><canvas id="wipe" width="1920" height="1080"></canvas>
+<script>
+const D = /*DATA*/{};
+const stage = document.getElementById('stage'), L = D.len, Y = '#FFD60A';
+const tl = gsap.timeline({ paused: true });
+const after = [];                                   // extra drawing for a second (canvas, film frames); may return a promise
+const el = (html, parent = stage) => { const d = document.createElement('div'); d.innerHTML = html.trim(); const n = d.firstElementChild; parent.appendChild(n); return n; };
+const at = (k, d) => (D.cues && D.cues[k] != null ? Math.max(0, D.cues[k]) : d);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3), both = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const pop = (n, t, d = .42) => tl.fromTo(n, { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: d, ease: 'back.out(1.8)' }, Math.max(0, t));
+const rise = (n, t, d = .42, y = 60) => tl.fromTo(n, { y, opacity: 0 }, { y: 0, opacity: 1, duration: d, ease: 'power3.out' }, Math.max(0, t));
+const show = (n, a, b = 99) => after.push((t) => { n.style.visibility = t >= a && t < b ? 'visible' : 'hidden'; });
+function tag(text, t = .1, end = 99) {                // what this feature is called, top left
+  const n = el(`<div class="tag"><i></i><span><div>${text}</div></span></div>`);
+  tl.fromTo(n.children[0], { scaleY: 0 }, { scaleY: 1, duration: .25, ease: 'power3.out' }, t); tl.fromTo(n.querySelector('span div'), { xPercent: -104 }, { xPercent: 0, duration: .45, ease: 'power3.out' }, t + .08);
+  tl.fromTo(n, { opacity: 0 }, { opacity: 1, duration: .15 }, t); show(n, t - .01, end); return n;
+}
+// a run of frames of a real video: from = the second of the scene it starts at, off = seconds skipped, slow = speed
+function film(img, name, { from = 0, off = 0, slow = 1, to = 99, loop = false } = {}) {
+  const n = D.n[name];
+  after.push(async (t) => {
+    if (t < from - .001 || t >= to) { img.style.visibility = 'hidden'; return; }
+    img.style.visibility = 'visible';
+    let k = Math.floor(((t - from) * slow + off) * 30 + .01); k = loop ? k % n : clamp(k, 0, n - 1);
+    const src = `film/${name}/${String(k + 1).padStart(4, '0')}.jpg`;
+    if (img.getAttribute('src') !== src) { img.setAttribute('src', src); await img.decode(); }
+  });
+  return img;
+}
+const full = (name, o = {}, zoom = [1.06, 1.0]) => {   // a full-screen moment that lands with a small zoom
+  const im = film(el('<img class="full">'), name, o), a = o.from || 0;
+  after.push((t) => { const u = ease((t - a) / .5); im.style.transform = `scale(${zoom[0] + (zoom[1] - zoom[0]) * u + .012 * Math.max(0, t - a)})`; }); return im; };
+const mascot = (n, amp = 1, phase = 0, from = 0) => after.push(async (t) => {              // the mascot talks
+  const talk = t < from ? 0 : clamp(Math.abs(Math.sin((t + phase) * 9.5)) * .75 + Math.abs(Math.sin((t + phase) * 23)) * .3) * (typeof amp === 'function' ? amp(t) : amp);
+  const src = `mascot/${Math.round(talk * 6)}.png`;
+  if (n.getAttribute('src') !== src) { n.setAttribute('src', src); await n.decode(); }
+  n.style.transform = `rotate(${2.2 * Math.sin(t * 2.1 + phase)}deg) translateY(${-9 * talk}px)`;
+});
+const pointer = (from, to, t, press) => {              // a mouse pointer that goes and clicks
+  const m = el(`<svg class="abs" style="left:0;top:0;z-index:60;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))" width="74" height="74" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1 4 7-3 1.5-4-7-5 5z" fill="#fff" stroke="#111" stroke-width="1.3"/></svg>`);
+  tl.fromTo(m, { x: from[0], y: from[1], opacity: 0 }, { x: to[0], y: to[1], opacity: 1, duration: press - t, ease: 'power2.inOut' }, t);
+  tl.to(m, { scale: .8, duration: .08 }, press).to(m, { scale: 1, duration: .16 }, press + .08);
+  const r = el(`<div class="abs" style="left:${to[0] - 40}px;top:${to[1] - 40}px;width:96px;height:96px;border-radius:50%;border:6px solid ${Y};z-index:59"></div>`);
+  tl.fromTo(r, { scale: .2, opacity: 0 }, { scale: 1.3, opacity: 1, duration: .12 }, press).to(r, { scale: 2, opacity: 0, duration: .3 }, press + .12); return m; };
+function burst(x, y, t, n = 40, stars = true) {        // little stars that fly out
+  for (let i = 0; i < n; i++) { const a = i * 2.399, d = 180 + (i * 97) % 620, s = 18 + (i * 31) % 40, p = el(`<div class="abs m" style="left:${x}px;top:${y}px;font-size:${s}px;color:${[Y, '#fff', '#ff9f1c'][i % 3]};z-index:58">${stars ? '★' : '■'}</div>`);
+    tl.fromTo(p, { x: 0, y: 0, opacity: 0, rotation: 0, scale: .3 }, { x: Math.cos(a) * d, y: Math.sin(a) * d * .72, opacity: 1, scale: 1, rotation: 200, duration: .7, ease: 'power3.out' }, t).to(p, { y: '+=240', opacity: 0, duration: .9, ease: 'power1.in' }, t + .55); } }
+
+const SCENES = {
+  // a teaser of its own: black and white, COMING UP, then the TV beep
+  hook() {
+    const tPar = at('par', 2.0), tEd = at('editing', 2.4), tM = at('poora', 3.0), tTo = at('to', 5), tB = at('end', 7) + .32;
+    const bw = 'grayscale(1) contrast(1.28) brightness(.92)', F = (n, o, z) => { const i = full(n, o, z); i.style.filter = bw; return i; };
+    F('face1', { from: 0, to: tEd - .05, off: .3 }, [1.18, 1.04]);
+    const cv = el('<canvas class="full" width="1920" height="1080"></canvas>'), g = cv.getContext('2d');   // his real timeline, too close
+    after.push((t) => { const on = t >= tEd - .05 && t < tM; cv.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+      const u = (t - tEd + .05) / (tM - tEd + .05), z = 1 + 2.4 * u * u; g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 1920, 1080); g.save(); g.translate(960 + 14 * Math.sin(t * 61), 540 + 12 * Math.sin(t * 47)); g.rotate(-.06 * u); g.scale(z, z); g.translate(-960, -540);
+      D.tracks.forEach((tr, i) => { const y = 120 + i * 118; g.fillStyle = '#1b1d22'; g.fillRect(-900, y, 3800, 104); tr.forEach(([a, b], k) => { g.fillStyle = ['#e8e8e8', '#9b9b9b', '#c4c4c4', '#6e6e6e'][(k + i) % 4]; g.fillRect(-700 + a / D.total * 3300, y + 5, Math.max(4, (b - a) / D.total * 3300 - 2), 94); }); });
+      g.restore(); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, 1920, 1080); });
+    const big = el(`<div class="abs m" style="left:0;right:0;top:390px;text-align:center;font-size:250px;line-height:1;text-shadow:0 10px 60px #000">${D.clips} CLIPS</div>`); show(big, tEd, tM); tl.fromTo(big, { scale: 1.7 }, { scale: 1, duration: Math.max(.3, tM - tEd), ease: 'power4.out' }, tEd);
+    const shots = ['thorfire', 'wolv', 'strange', 'hulk', 'doom'], w = (tTo - .08 - tM) / shots.length;
+    shots.forEach((n, i) => F(n, { from: tM + i * w, to: tM + (i + 1) * w, off: n === 'wolv' ? .45 : n === 'strange' ? .4 : n === 'doom' ? .35 : 0 }, [1.35, 1.04]));
+    F('point', { from: tTo - .08, to: tB }, [1.2, 1.04]);
+    const flash = el('<div class="full" style="background:#fff"></div>'); after.push((t) => { let o = 0; for (const c of [tEd - .05, tM, tM + w, tM + 2 * w, tM + 3 * w, tM + 4 * w, tTo - .08]) if (t >= c) o = Math.max(o, .75 * (1 - (t - c) / .1)); flash.style.opacity = clamp(o); });
+    const no = el('<canvas class="full" width="480" height="270" style="opacity:.16;mix-blend-mode:overlay"></canvas>'), h = no.getContext('2d'), d = h.createImageData(480, 270); after.push((t) => { let s = Math.floor(t * 24) * 7919 + 17; for (let i = 0; i < d.data.length; i += 4) { s = (s * 1103515245 + 12345) & 0x7fffffff; const v = (s >> 16) & 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } h.putImageData(d, 0, 0); });
+    const box = el('<div class="full" style="box-shadow:inset 0 0 300px rgba(0,0,0,.8)"><div style="position:absolute;left:0;right:0;top:0;height:104px;background:#000"></div><div style="position:absolute;left:0;right:0;bottom:0;height:104px;background:#000"></div></div>');
+    const cu = el('<div class="abs m" style="left:84px;top:140px;font-size:46px;display:flex;align-items:center;gap:20px;z-index:20;text-shadow:0 3px 16px #000"><i style="width:0;height:0;border:20px solid transparent;border-left:32px solid #fff;margin-right:-14px"></i>COMING UP</div>');
+    after.push((t) => { cu.style.opacity = .55 + .45 * Math.abs(Math.cos(t * 3.2)); });
+    const bars = film(el('<img class="full" style="z-index:60">'), 'bars', { from: tB, loop: true }); after.push((t) => { if (t >= tB) bars.style.transform = `translateX(${8 * Math.sin(t * 90)}px) scale(1.02)`; });
+  },
+
+  // the name
+  title() {
+    const t1 = at('ye', 1.6) - .15, t2 = at('aapka', 2.9);
+    full('army', { from: 0, to: t1, off: .45 }, [1.36, 1.46]);
+    const w = el('<div class="full" style="perspective:1600px"></div>'); show(w, t1);
+    ['badge', 'names', 'love', 'heart', 'thor2', 'hookreal', 'game', 'stat'].forEach((n, i) => { const x = [-120, 300, 1240, 1640, -60, 420, 1180, 1560][i], y = i < 4 ? 20 : 720, c = el(`<div class="abs" style="left:${x}px;top:${y}px;width:470px;height:264px;border-radius:18px;overflow:hidden;border:3px solid #333b46;opacity:.0"><img style="width:100%;height:100%;object-fit:cover"></div>`, w);
+      film(c.firstChild, n, { from: t1, loop: true, off: [1.4, 1, .8, 1, 1, 2, 2, 1][i] }); tl.fromTo(c, { z: -900, opacity: 0, rotationY: x < 700 ? 38 : -38 }, { z: 0, opacity: .5, rotationY: x < 700 ? 16 : -16, duration: 1.1, ease: 'power3.out' }, t1 + .05 * i); tl.to(c, { y: i < 4 ? -26 : 26, duration: L, ease: 'none' }, t1); });
+    el('<div class="full" style="background:radial-gradient(900px 560px at 50% 47%, rgba(11,14,19,.97) 35%, rgba(11,14,19,.35) 100%)"></div>', w);
+    const m = el('<img class="abs" src="mascot/0.png" style="left:180px;top:235px;width:520px">', w); mascot(m, .9, 0, t1); const mw = el('<div class="abs" style="left:0;top:0"></div>', w); mw.appendChild(m); tl.fromTo(mw, { scale: 0, transformOrigin: '440px 640px' }, { scale: 1, duration: .55, ease: 'back.out(1.9)' }, t1);
+    const name = el(`<div class="abs m" style="left:700px;top:345px;font-size:228px;line-height:1;letter-spacing:-7px;white-space:nowrap">${[...'EditKaro'].map((c, i) => `<span style="display:inline-block;color:${i < 4 ? '#fff' : Y}">${c}</span>`).join('')}</div>`, w);
+    tl.fromTo(name.children, { y: 190, opacity: 0, rotation: 14 }, { y: 0, opacity: 1, rotation: 0, duration: .5, stagger: .045, ease: 'back.out(1.8)' }, t1 + .12);
+    const u = el(`<div class="abs" style="left:712px;top:592px;width:1010px;height:14px;border-radius:7px;background:${Y};transform-origin:0 50%"></div>`, w); tl.fromTo(u, { scaleX: 0 }, { scaleX: 1, duration: .45, ease: 'power3.inOut' }, t1 + .6);
+    const s = el('<div class="abs m" style="left:712px;top:640px;font-size:50px;color:#dfe5ea;white-space:nowrap;line-height:1.3">Your own video editor.<br>On your own computer.</div>', w); tl.fromTo(s, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .9, ease: 'power2.inOut' }, t2 - .1);
+  },
+
+  // talk, then one sentence
+  how() {
+    const t2 = at('phir', 2.6) - .1, tb = at('bas2', L - 1) - .05;
+    const cam = el('<div class="card" style="left:260px;top:120px;width:1400px;height:788px;border-radius:26px"><img style="width:100%;height:100%;object-fit:cover"></div>'); film(cam.firstChild, 'rawcam', {});
+    el('<svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1400 788" fill="none" stroke="#fff" stroke-width="5" opacity=".85"><path d="M50 130V50h100M1250 50h100v80M1350 658v80h-100M150 738H50v-80"/></svg>', cam);
+    const rec = el('<div class="abs m" style="right:86px;top:74px;font-size:40px;display:flex;gap:16px;align-items:center;text-shadow:0 2px 10px #000"><i style="width:26px;height:26px;border-radius:50%;background:#ff3b30"></i><span></span></div>', cam); after.push((t) => { rec.firstChild.style.opacity = Math.floor(t * 2) % 2 ? .2 : 1; const s = 1 + Math.floor(t * t * 60); rec.lastChild.textContent = `REC ${String(Math.min(24, Math.floor(s / 60))).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; });
+    tl.fromTo(cam, { scale: 1.37, transformOrigin: '50% 45%' }, { scale: 1, duration: .7, ease: 'power3.out' }, 0); tl.to(cam, { x: -480, y: 20, scale: .56, duration: .6, ease: 'power3.inOut' }, t2 - .15);
+    const c = el(`<div class="card" style="left:930px;top:250px;width:900px;height:560px;padding:44px 48px;background:#0f1319"><div style="display:flex;gap:12px;margin-bottom:30px"><i style="width:20px;height:20px;border-radius:50%;background:#ff5f57"></i><i style="width:20px;height:20px;border-radius:50%;background:#febc2e"></i><i style="width:20px;height:20px;border-radius:50%;background:#28c840"></i><span style="font-size:26px;color:#8b949e;margin:-8px 0 0 14px">Claude Code</span></div>
+      <div class="mono" style="font-size:43px;line-height:1.35;display:flex;gap:20px"><span style="color:${Y}">&gt;</span><span id="ty"></span></div><div id="ok" style="margin-top:42px;display:grid;gap:18px;font-size:36px"></div></div>`);
+    tl.fromTo(c, { x: 1100, rotation: 4 }, { x: 0, rotation: 0, duration: .6, ease: 'power3.out' }, t2 - .1);
+    const T = 'edit the whole video: review.mp4', a = at('likho', t2 + .8), b = tb - .3; after.push((t) => { c.querySelector('#ty').textContent = T.slice(0, Math.round(clamp((t - a) / Math.max(.4, b - a)) * T.length)) + (Math.floor(t * 3) % 2 && t > b ? '' : '▌'); });
+    ['cuts the mistakes', 'finds the clips', 'adds words, sounds, effects'].forEach((x, i) => rise(el(`<div><b style="color:#3FB950">✓</b>&nbsp; ${x}</div>`, c.querySelector('#ok')), b + .05 + i * .14, .3, 26));
+    tag('Talk. Then <b>one sentence.</b>', t2);
+  },
+
+  // the same line three times, his real takes; then the whole recording gets short
+  cut() {
+    const tl0 = at('teen', 2), keep = at('aakhiri', 4), gone = at('baaki', 5), t2 = at('maine', 7) - .15, squeeze = at('isne', t2 + 2);
+    const one = el('<div class="abs" style="inset:0"></div>'), W = 560;
+    D.takes.forEach((k, i) => { const x = 80 + i * 600, c = el(`<div class="card" style="left:${x}px;top:250px;width:${W}px;height:500px;border-width:5px;background:#10151b"><img style="width:100%;height:312px;object-fit:cover;display:block"><canvas width="${W}" height="140" style="position:absolute;left:0;top:322px"></canvas></div>`, one);
+      film(c.querySelector('img'), `take${i + 1}`, { loop: true }); const lab = el(`<div class="abs" style="left:18px;top:18px"><span class="chip">TAKE ${i + 1}</span></div>`, c), g = c.querySelector('canvas').getContext('2d'), good = i === 2;
+      tl.fromTo(c, { y: 700, rotation: 6 - 6 * i, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: .55, ease: 'back.out(1.2)' }, .25 + i * .22);
+      after.push((t) => { g.clearRect(0, 0, W, 140); const n = k.length, u = clamp((t - .5 - i * .2) / 1.0) * n; for (let j = 0; j < u; j++) { const h = Math.max(3, k[j] * 58); g.fillStyle = good && t > keep ? '#3FB950' : !good && t > gone ? '#FF4D4D' : Y; g.fillRect(24 + j * (W - 48) / n, 76 - h, (W - 48) / n * .6, h * 2); }
+        c.style.borderColor = good && t > keep ? '#3FB950' : !good && t > gone ? '#FF4D4D' : '#2b323c'; });
+      if (good) { tl.to(c, { scale: 1.09, duration: .35, ease: 'back.out(2)', zIndex: 5 }, keep); pop(el('<div class="abs" style="right:18px;top:18px"><span class="chip g" style="font-size:34px">KEPT ✓</span></div>', c), keep); }
+      else { const X = el('<svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 560 500"><path d="M60 60L500 440M500 60L60 440" stroke="#FF4D4D" stroke-width="26" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>', c); tl.set(X.firstChild, { opacity: 0 }, 0).set(X.firstChild, { opacity: 1 }, gone + i * .1); tl.to(X.firstChild, { strokeDashoffset: 0, duration: .22 }, gone + i * .1); tl.to(c.querySelector('img'), { filter: 'grayscale(1) brightness(.5)', duration: .2 }, gone + i * .1); tl.to(c, { y: 900, rotation: i ? 14 : -16, duration: .55, ease: 'power2.in' }, gone + .4 + i * .08); } });
+    tag('The last take stays. <b>The rest goes.</b>', .35, t2);
+    tl.to(one, { opacity: 0, scale: .9, duration: .2 }, t2 - .1);
+    const two = el('<div class="abs" style="inset:0"></div>'), cv = el('<canvas class="abs" width="1920" height="1080" style="left:0;top:0"></canvas>', two), g = cv.getContext('2d'); tl.fromTo(two, { opacity: 0 }, { opacity: 1, duration: .2 }, t2);
+    const num = el('<div class="abs m" style="left:0;right:0;top:190px;text-align:center;font-size:260px;line-height:1;letter-spacing:-6px"></div>', two), sub = el('<div class="abs m" style="left:0;right:0;top:470px;text-align:center;font-size:44px;color:#9aa4b0"></div>', two);
+    after.push((t) => { if (t < t2 - .1) return; const p = both((t - squeeze) / .95), s = D.raw + (D.out - D.raw) * p; num.innerHTML = `${Math.floor(s / 60)}<span style="color:${Y}">:</span>${String(Math.floor(s % 60)).padStart(2, '0')}`; sub.textContent = p < .5 ? 'recorded, mistakes and all' : 'the finished video';
+      g.clearRect(0, 0, 1920, 1080); const X = 110, W0 = 1700, y = 610, H = 150, grow = both((t - t2) / .6); let x = X, last = 0; const sc = W0 / D.raw; D.pieces.forEach(([a, b]) => { const gap = (a - last) * sc * (1 - p), w = (b - a) * sc; if (x - X < W0 * grow) { g.fillStyle = `rgba(255,77,77,${.95 * (1 - p * .6)})`; g.fillRect(x, y + H * .18, gap, H * .64); g.fillStyle = Y; g.fillRect(x + gap, y, Math.max(1, w - 1.2), H); } x += gap + w; last = b; });
+      if (p < 1) { g.fillStyle = 'rgba(255,77,77,.9)'; g.fillRect(x, y + H * .18, Math.max(0, (D.raw - last) * sc * (1 - p)) * (grow > .99 ? 1 : 0), H * .64); } });
+    const lg = el('<div class="abs" style="left:0;right:0;top:800px;text-align:center;font-size:32px;color:#cfd6de"><b style="color:#FF4D4D">■</b> mistakes, repeats, silence &nbsp;&nbsp; <b style="color:#FFD60A">■</b> what stays &nbsp;&nbsp; <span style="color:#8b949e">my real review, every real cut</span></div>', two);
+  },
+
+  // the real storyboard page of that review, before any clip was searched
+  plan() {
+    const y = at('haan', L - 1.5);
+    const box = el('<div class="card" style="left:700px;top:60px;width:1150px;height:860px;background:#fff;border:0"><div style="height:58px;background:#e8ebf0;display:flex;gap:12px;align-items:center;padding:0 24px"><i style="width:18px;height:18px;border-radius:50%;background:#ff5f57"></i><i style="width:18px;height:18px;border-radius:50%;background:#febc2e"></i><i style="width:18px;height:18px;border-radius:50%;background:#28c840"></i><span style="color:#5a6472;font-size:24px;margin-left:14px">The storyboard</span></div><div style="height:802px;overflow:hidden"><img src="board.png" style="width:1150px;display:block"></div></div>'), im = box.querySelector('img');
+    tl.fromTo(box, { y: 1000, rotationX: 20 }, { y: 0, rotationX: 0, duration: .65, ease: 'power3.out' }, 0); tl.fromTo(im, { y: 0 }, { y: -Math.min(D.boardH - 810, 2300), duration: Math.max(1, y - .9), ease: 'power1.inOut' }, .7); box.style.overflow = 'hidden';
+    tag('You see the plan <b>first</b>', .1);
+    const list = el('<div class="abs" style="left:90px;top:230px;width:560px;display:grid;gap:34px;font-size:37px;line-height:1.25"></div>');
+    [['#a371f7', 'every clip it wants to find'], ['#3FB950', 'every fact it can prove'], ['#FFD60A', 'every zoom, word and sound'], ['#8b949e', 'and a box for your “no”']].forEach(([c, x], i) => rise(el(`<div style="display:flex;gap:24px;align-items:center"><i style="flex:none;width:40px;height:40px;border-radius:10px;background:${c}"></i><span>${x}</span></div>`, list), .5 + i * .22));
+    const b = el('<div class="abs" style="left:90px;top:640px;z-index:30"><span class="chip y" style="font-size:52px;padding:34px 52px;border-radius:20px">Yes, go ahead</span></div>'); pop(b, y - .7); tl.to(b, { scale: .9, duration: .08 }, y + .1).to(b, { scale: 1.08, duration: .22, ease: 'back.out(3)' }, y + .18); after.push((t) => { b.firstChild.className = 'chip ' + (t > y + .15 ? 'g' : 'y'); b.firstChild.textContent = t > y + .15 ? 'Yes, go ahead ✓' : 'Yes, go ahead'; });
+    pointer([900, 950], [380, 720], Math.max(.3, y - .75), y + .1);
+  },
+
+  // the strongest lines go to the front
+  trailer() {
+    const pick = at('sabse', 2.2), front = at('aage', 4), bw = at('black', 5) - .05, cu = at('coming', 6) - .1, beep = at('beep', L - .8);
+    const a = el('<div class="abs" style="inset:0"></div>'), cv = el('<canvas class="abs" width="1920" height="1080" style="left:0;top:0"></canvas>', a), g = cv.getContext('2d'), X = 110, W0 = 1700, y0 = 560, H = 190, S = D.hooks; show(a, 0, bw);
+    after.push((t) => { if (t >= bw) return; g.clearRect(0, 0, 1920, 1080); const n = D.wave.length, m = both((t - front + .55) / .7), lead = S.length * 118 * m;
+      for (let i = 0; i < n * both(t / .7); i++) { const s = i / n, h = D.wave[i] * 84 + 4, hot = S.some(([q, r]) => s >= q && s <= r), u = clamp((t - pick) / .3); g.fillStyle = hot ? `rgb(255,${214 - 0 * u},${10})` : `rgba(140,150,165,${.75 - .35 * u})`; const x = X + lead + s * (W0 - lead); g.fillRect(x, y0 + H / 2 - h * (hot ? 1 + .25 * u : 1), W0 / n * .6, 2 * h * (hot ? 1 + .25 * u : 1)); } });
+    D.hookShots.forEach((n, i) => { const [q] = S[i], c = el(`<div class="card" style="left:0;top:0;width:330px;height:186px;border:5px solid ${Y};border-radius:16px"><img style="width:100%;height:100%;object-fit:cover"></div>`, a); film(c.firstChild, n, { loop: true }); const x0 = clamp(X + q * W0 - 120, 60, 1500);
+      tl.fromTo(c, { x: x0, y: 560, scale: .1, opacity: 0 }, { x: x0, y: 270 + (i % 2) * 36, scale: 1, opacity: 1, duration: .4, ease: 'back.out(1.6)' }, pick + i * .13); tl.to(c, { x: 110 + i * 346, y: 280, duration: .55, ease: 'power3.inOut' }, front - .55 + i * .04); });
+    const br = el(`<div class="abs m" style="left:110px;top:800px;font-size:40px;color:${Y}">▲ goes to the front</div>`, a); rise(br, front - .1, .3, 30);
+    const f = full('face1', { from: bw, to: cu, off: .2 }, [1.12, 1.03]); after.push((t) => { f.style.filter = `grayscale(${clamp((t - bw - .12) / .35)}) contrast(${1 + .2 * clamp((t - bw - .12) / .35)})`; });
+    full('hookreal', { from: cu, to: beep - .1, off: 1.5 }, [1.14, 1.02]);
+    const ring = el(`<div class="abs" style="left:78px;top:46px;width:400px;height:112px;border:7px solid ${Y};border-radius:20px;z-index:20"></div>`); show(ring, cu + .15, beep - .1); tl.fromTo(ring, { scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'power3.out' }, cu + .15);
+    film(el('<img class="full" style="z-index:44">'), 'bars', { from: beep - .1, loop: true });
+    tag('It makes your <b>trailer</b>', .1, bw);
+  },
+
+  // names, then his real line with a clip on every name (the finished video, untouched)
+  broll() {
+    const t2 = D.real; const a = el('<div class="abs" style="inset:0"></div>'); show(a, 0, t2);
+    ['Cyclops', 'Thor', 'Scott Lang', 'Steve Rogers'].forEach((n, i) => { const c = el(`<div class="card" style="left:${100 + i * 440}px;top:270px;width:400px;height:480px;background:linear-gradient(160deg,#8d5cf0,#5b34b8);border:0;display:grid;place-content:center;text-align:center"><div class="m" style="font-size:150px;line-height:1;opacity:.35">?</div><div class="m" style="font-size:46px;margin-top:26px">${n}</div><div style="font-size:28px;color:#e2d5ff;margin-top:10px">a clip to find</div></div>`, a);
+      tl.fromTo(c, { y: 900, rotation: 10 }, { y: 0, rotation: 0, duration: .5, ease: 'back.out(1.3)' }, .1 + i * .13); tl.to(c, { rotationY: 90, duration: .22, ease: 'power2.in' }, t2 - .3 + i * .03); });
+    tag('Say a name. <b>See them.</b>', .1, t2);
+    full('names', { from: t2 }, [1.0, 1.0]); const n = tag('My real video, <b>untouched</b>', t2 + .1); n.style.zIndex = 30;
+  },
+
+  // every clip is remembered: what it is, who, what happens
+  library() {
+    const tf = at('film', 3), tw = at('character', 3.7), ts = at('scene', 4.4), t2 = at('agle', 6) - .12, tt = at('thor', t2 + 1), tz = at('seedha', L - 1.2);
+    const w = el('<div class="abs" style="left:-260px;top:-160px;width:2500px;height:1500px;transform:perspective(1700px) rotateX(24deg) rotateZ(-7deg);opacity:.42"></div>');
+    D.wall.forEach((n, i) => { const c = el(`<div class="abs" style="left:${(i % 5) * 500}px;top:${Math.floor(i / 5) * 290}px;width:480px;height:270px;border-radius:14px;overflow:hidden"><img style="width:100%;height:100%;object-fit:cover"></div>`, w); film(c.firstChild, n, { loop: true, off: (i * .7) % 1.6 }); });
+    after.push((t) => { w.style.marginLeft = -t * 34 + 'px'; w.style.marginTop = -t * 16 + 'px'; }); el('<div class="full" style="background:radial-gradient(1300px 800px at 50% 50%, rgba(11,14,19,.45), rgba(11,14,19,.9))"></div>');
+    const a = el('<div class="abs" style="inset:0"></div>'); tl.to(a, { opacity: 0, x: -500, duration: .3, ease: 'power2.in' }, t2 - .12);
+    const c = el(`<div class="card" style="left:90px;top:200px;width:1040px;height:585px;border:5px solid ${Y}"><img style="width:100%;height:100%;object-fit:cover"></div>`, a); pop(c, .15, .5); film(c.firstChild, 'punch', { from: 0, off: Math.max(0, 3.4 - ts), slow: Math.min(1, 3.4 / ts) });      // the punch lands on "scene"
+    [['FILM', 'The Avengers (2012)', tf], ['WHO', 'Hulk and Thor', tw], ['SCENE', 'Hulk suddenly punches<br>Thor out of the picture', ts], ['MOOD', 'funny', ts + .45]].forEach(([k, v, t], i) => { const r = el(`<div class="card" style="left:1180px;top:${[200, 325, 450, 660][i]}px;width:650px;height:${i === 2 ? 190 : 105}px;padding:16px 28px;border-radius:18px;display:flex;gap:26px;align-items:center"><span class="m" style="font-size:24px;color:${Y};width:98px;letter-spacing:1px">${k}</span><span style="font-size:37px;font-weight:600;line-height:1.2">${v}</span></div>`, a); tl.fromTo(r, { x: 760, opacity: 0 }, { x: 0, opacity: 1, duration: .38, ease: 'power3.out' }, t - .05); });
+    const cnt = el('<div class="abs m" style="left:90px;top:812px;font-size:42px;white-space:nowrap"></div>', a); rise(cnt, .7); after.push((t) => { const p = ease((t - .8) / 1.6); cnt.innerHTML = `<span style="color:${Y}">${Math.round(D.facts[0] * p).toLocaleString('en-US')}</span> sources, <span style="color:${Y}">${Math.round(D.facts[1] * p).toLocaleString('en-US')}</span> moments in my library`; });
+    tag('It <b>remembers</b> every clip', .1, t2);
+    const b = el('<div class="abs" style="inset:0"></div>'); show(b, t2, 99); const tr = el('<div class="card" style="left:90px;top:430px;width:1740px;height:300px;background:#10151b"></div>', b); rise(tr, t2, .35);
+    [0, 1, 2].forEach((r) => el(`<div class="abs" style="left:24px;top:${28 + r * 84}px;width:1690px;height:72px;border-radius:10px;background:#1b222b"></div>`, tr)); [[0, 520], [540, 330], [890, 240], [1360, 330]].forEach(([x, q]) => el(`<div class="abs" style="left:${24 + x}px;top:112px;width:${q}px;height:72px;border-radius:10px;background:#2f6fb3"></div>`, tr));
+    const hole = el(`<div class="abs m" style="left:1160px;top:28px;width:220px;height:72px;border-radius:10px;border:4px dashed ${Y};display:grid;place-content:center;font-size:30px;color:${Y}">Thor?</div>`, tr); after.push((t) => { hole.style.opacity = .5 + .5 * Math.abs(Math.sin(t * 7)); });
+    const k = el(`<div class="card" style="left:0;top:0;width:1920px;height:1080px;border:0;border-radius:0;transform-origin:0 0;z-index:20"><img style="width:100%;height:100%;object-fit:cover;transform:scale(1.35)"></div>`, b); film(k.firstChild, 'thor2', { from: tt - .1, off: .7 });
+    after.push((t) => { const p = ease((t - tt) / .45), z = both((t - tz) / .42), S0 = .34 - (.34 - .115) * p, S = S0 + (1 - S0) * z, X = (560 + (1274 - 560) * p) * (1 - z), Y0 = (60 + (458 - 60) * p) * (1 - z); k.style.transform = `translate(${X}px,${Y0}px) scale(${S})`; k.style.visibility = t >= tt - .1 ? 'visible' : 'hidden'; });
+    const q = tag('Next video? <b>No searching.</b>', t2 + .05); q.style.zIndex = 60;
+  },
+
+  // people ask for proof: the real page
+  proof() {
+    const lo = at('log', 1.6), ye = at('ye', 3.4) - .08; full('says', { from: 0, to: ye }, [1.1, 1.03]);
+    [['Source?', 1240, 210, 0], ['Saboot do bhai', 130, 300, .16], ['Fake!', 1420, 420, .32], ['Kaun bola?', 190, 520, .46], ['Link?', 1290, 620, .6]].forEach(([s, x, y, d], i) => { const c = el(`<div class="abs" style="left:${x}px;top:${y}px;background:#fff;color:#111;font:700 46px 'Segoe UI';padding:20px 34px;border-radius:34px;box-shadow:0 14px 40px rgba(0,0,0,.5);z-index:10">${s}</div>`); show(c, 0, ye); tl.fromTo(c, { scale: 0, rotation: i % 2 ? -12 : 12 }, { scale: 1, rotation: i % 2 ? -4 : 5, duration: .34, ease: 'back.out(2.4)' }, lo + d); });
+    full('proof', { from: ye }, [1.16, 1.0]); const n = tag('The real page. <b>The real line.</b>', ye + .1); n.style.background = 'rgba(11,14,19,.9)'; tl.to(cap, { x: 300, duration: .01 }, ye - .06);
+  },
+
+  // his finished videos: one moment per word
+  polish() {
+    const c = [['title2', 0, 'Then the <b>polish</b>'], ['behind', at('shabd', 1.2) - .08, 'Words <b>behind you</b>'], ['badge', at('graphics', 2.4) - .1, 'Moving <b>graphics</b>'], ['zoomer', at('zoom', 3) - .06, '<b>Zooms</b>'], ['stat', at('sound', 3.6) - .06, '<b>Sounds</b> on the beat'], ['love', at('full', 4.2) - .1, '<b>Effects</b>'], ['heart', at('haathon', 5) - .12, 'Your hands <b>start the effect</b>']];
+    const src = { title2: ['says', 3.2], behind: ['behind', .25], badge: ['badge', .45], zoomer: ['face1', .4], stat: ['stat', .7], love: ['love', .45], heart: ['heart', .35] };
+    c.forEach(([n, a, label], i) => { const b = i + 1 < c.length ? c[i + 1][1] : 99, im = full(src[n][0], { from: a, to: b, off: src[n][1] }, n === 'heart' ? [1, 1] : [1.1, 1.0]); if (n === 'heart') { el('<div class="full" style="background:#0b0e13"></div>', im.parentNode).after(im); Object.assign(im.style, { inset: 'auto', left: '230px', top: '118px', width: '1460px', height: '821px', borderRadius: '26px', border: `5px solid ${Y}` }); const back = im.previousSibling; show(back, a, b); } if (n === 'zoomer') after.push((t) => { im.style.transform = `scale(${1 + .62 * ease((t - a) / .32)})`; im.style.transformOrigin = '50% 34%'; }); const g = tag(label, a + .02, b); g.style.zIndex = 30; });
+    const wv = el('<canvas class="abs" width="1920" height="260" style="left:0;top:600px"></canvas>'), g = wv.getContext('2d'); after.push((t) => { const a = c[4][1], b = c[5][1]; g.clearRect(0, 0, 1920, 260); if (t < a || t > b) return; for (let i = 0; i < 96; i++) { const h = 118 * Math.abs(Math.sin(i * .37 + t * 9) * Math.sin(i * .11 + t * 13)) * (1 - .6 * (t - a) / (b - a)); g.fillStyle = Y; g.fillRect(i * 20 + 4, 130 - h, 11, h * 2); } });
+    el('<div class="note" style="right:70px;top:80px">real moments from finished videos</div>');
+  },
+
+  // a line sweeps: the room before, the room after
+  blur() {
+    const y = at('haan', 3.2), a = film(el('<img class="full">'), 'blur-before', {}), b = film(el('<img class="full">'), 'blur-after', {});
+    const bar = el(`<div class="abs" style="top:0;width:10px;height:1080px;background:${Y};box-shadow:0 0 40px rgba(255,214,10,.7);z-index:10"><div style="position:absolute;top:480px;left:-39px;width:88px;height:88px;border-radius:50%;background:${Y};color:#111;display:grid;place-content:center;font:800 36px M">◂▸</div></div>`);
+    after.push((t) => { const p = 1 - both((t - y + .1) / 1.0), x = 1920 * p; b.style.clipPath = `inset(0 0 0 ${x}px)`; bar.style.left = x - 5 + 'px'; bar.style.opacity = p > .001 && p < .999 ? 1 : 0; const z = 1.02 + .01 * t; a.style.transform = b.style.transform = `scale(${z})`; });
+    const fo = at('focus', y + 1.4) - .12, fx = 965, fy = 400, box = el(`<svg class="abs" style="left:${fx - 330}px;top:${fy - 330}px;z-index:9" width="660" height="660" viewBox="0 0 660 660"><path d="M20 150V20H150 M510 20H640V150 M640 510V640H510 M150 640H20V510" fill="none" stroke="${Y}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    show(box, fo); tl.fromTo(box, { scale: 1.7, opacity: 0 }, { scale: 1, opacity: 1, duration: .38, ease: 'back.out(1.8)' }, fo).to(box, { opacity: .25, duration: .09, repeat: 3, yoyo: true }, fo + .42);
+    const s1 = tag('Your room, <b>as recorded</b>', .1, y); const s2 = tag('The focus on you, <b>after your yes</b>', y + .1); s1.style.zIndex = s2.style.zIndex = 30;
+  },
+
+  // a long stream becomes a short video; at the big moment his face gets large (his real stream)
+  game() {
+    const ten = at('minute', 4) - .35, t2 = at('aur2', L - 2.4) - .1;
+    const o = el('<div class="abs" style="inset:0"></div>'); show(o, 0, t2); full('game', { from: 0, to: 99, off: 0 }, [1, 1]).style.display = 'none';
+    const back = film(el('<img class="full" style="filter:blur(14px) brightness(.35);transform:scale(1.08)">', o), 'game', {});
+    const num = el('<div class="abs m" style="left:0;right:0;top:215px;text-align:center;font-size:230px;line-height:1;letter-spacing:-5px"></div>', o), sub = el('<div class="abs m" style="left:0;right:0;top:460px;text-align:center;font-size:44px;color:#cfd6de"></div>', o);
+    after.push((t) => { const p = both((t - ten) / .6), s = 150 * 60 + (600 - 9000) * p, H = Math.floor(s / 3600); num.innerHTML = p < .02 ? '2<span style="color:#FFD60A">h</span> 30<span style="color:#FFD60A">m</span>' : `<span style="color:${p > .98 ? Y : '#fff'}">${H ? H + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:00</span>`; sub.textContent = p < .5 ? 'one live stream' : 'one video, the best scenes, in order'; });
+    const bar = el('<div class="abs" style="left:110px;top:600px;width:1700px;height:150px;border-radius:20px;background:rgba(255,255,255,.10);overflow:hidden"></div>', o); [.05, .13, .22, .31, .39, .48, .57, .66, .74, .86, .93].forEach((m, i) => { const k = el(`<i style="position:absolute;left:${m * 100}%;top:0;width:46px;height:150px;background:${Y}"></i>`, bar); tl.fromTo(k, { scaleY: 0 }, { scaleY: 1, duration: .25, ease: 'back.out(2)' }, at('ghanton', 1.8) + i * .05); tl.to(k, { left: (28 + i * 4) + '%', width: 66, duration: .5, ease: 'power3.inOut' }, ten); });
+    tag('Gaming: <b>stream in, video out</b>', .1, t2);
+    full('game', { from: t2, off: D.wasted }, [1.0, 1.0]); const n = tag('The big moment: <b>your face gets large</b>', t2 + .1); n.style.zIndex = 30;
+  },
+
+  // your screen, you in the corner, and nothing private to read
+  tutorial() {
+    const sp = at('phone', 2.7) - .15, bl = at('dhundhla', sp + 1.2) - .15, scr = el('<div class="abs" style="inset:0;background:#f4f6fa;color:#1c2430;transform-origin:0 0"></div>');
+    const side = '<div style="position:absolute;left:0;top:0;bottom:0;width:330px;background:#1f2a44;color:#c9d3ea;padding:46px 34px;font-size:30px;line-height:2.3"><b style="color:#fff;font-size:36px">My Website</b><br>Home<br>Pages<br>Contact<br>Settings</div>';
+    const p1 = el(`<div class="abs" style="inset:0">${side}<div style="position:absolute;left:420px;top:200px;font-size:34px"><div style="font:800 58px M">New page</div><div style="margin:40px 0 12px;color:#667085">Title</div><div id="ty" style="width:920px;height:92px;border:4px solid #1f6feb;border-radius:14px;background:#fff;padding:18px 26px;font-size:40px"></div><div style="margin:30px 0 12px;color:#667085">Text</div><div style="width:920px;height:180px;border:3px solid #cbd3df;border-radius:14px;background:#fff"></div></div></div>`, scr);
+    const p2 = el(`<div class="abs" style="inset:0;background:#f4f6fa">${side}<div style="position:absolute;left:420px;top:200px;font-size:34px"><div style="font:800 58px M">Contact</div><div style="margin:40px 0 12px;color:#667085">Phone</div><div style="width:920px;height:100px;border:3px solid #cbd3df;border-radius:14px;background:#fff;padding:18px 26px;font-size:46px"><span>+91 12345 67890</span></div><div style="margin:30px 0 12px;color:#667085">E-mail</div><div style="width:920px;height:100px;border:3px solid #cbd3df;border-radius:14px;background:#fff;padding:18px 26px;font-size:46px"><span>thor@example.com</span></div></div></div>`, scr);
+    tl.set(p2, { opacity: 0 }, 0).set(p2, { opacity: 1 }, sp); p2.querySelectorAll('span').forEach((s, i) => { s.style.display = 'inline-block'; tl.fromTo(s, { filter: 'blur(0px)' }, { filter: 'blur(14px)', duration: .22 }, bl + i * .12); });
+    after.push((t) => { const T = 'Thor ki kahani'; p1.querySelector('#ty').textContent = T.slice(0, Math.round(clamp((t - .6) / 1.1) * T.length)) + (t < sp ? '|' : ''); const z = both((t - .3) / .5) * (1 - .55 * both((t - sp + .1) / .1)), S = 1 + .42 * z; scr.style.transform = `matrix(${S},0,0,${S},${-330 * z},${-130 * z})`; });
+    const cam = el(`<div class="abs" style="right:56px;top:560px;width:500px;height:300px;border-radius:24px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45);border:6px solid ${Y}"><img style="width:100%;height:100%;object-fit:cover"></div>`); film(cam.firstChild, 'take3', { loop: true }); tl.fromTo(cam, { x: -650, y: -340, scale: 3.9 }, { x: 0, y: 0, scale: 1, duration: .55, ease: 'power3.inOut' }, .15);
+    for (const [x, a, b] of [['Tutorial: <b>your screen, and you</b>', .1, sp], ['Private things: <b>blurred by themselves</b>', sp + .05, 99]]) { const g = tag(x, a, b); g.style.zIndex = 30; g.style.background = 'rgba(11,14,19,.92)'; }
+  },
+
+  // who talks is shown
+  podcast() {
+    const make = (hue, name) => el(`<div class="abs" style="left:0;top:0;width:1920px;height:1080px;overflow:hidden"><div style="position:absolute;inset:0;background:url(room.jpg) center/cover;filter:hue-rotate(${hue}deg) brightness(${hue ? .82 : 1})${hue ? ';transform:scaleX(-1)' : ''}"></div><img src="mascot/0.png" style="position:absolute;left:500px;top:30px;width:920px;filter:hue-rotate(${hue}deg)"></div>`);
+    const a = make(0), b = make(310), t1 = at('jo', L * .34), t2 = at('simple', L * .7);
+    mascot(a.querySelector('img'), (t) => (t < t1 || t > t2 ? 1 : 0)); mascot(b.querySelector('img'), (t) => (t >= t1 ? 1 : 0), 1.7);
+    after.push((t) => { const d = t >= t2; a.style.display = t >= t1 && !d ? 'none' : ''; b.style.display = t < t1 ? 'none' : ''; a.style.clipPath = b.style.clipPath = d ? 'inset(0 484px 0 484px)' : ''; a.style.left = d ? '-480px' : '0'; b.style.left = d ? '480px' : '0'; });
+    const n = tag('Podcast: <b>who talks is on screen</b>', .1); n.style.zIndex = 30;
+  },
+
+  // everything it can do
+  wall() {
+    const F = ['Cuts the mistakes', 'Trims the silence', 'Plan before work', 'Trailer + TV beep', 'Finds the B-roll', 'Library with memory', 'Newer, clearer clips', 'Proof pages', 'Word pop-ups', 'Words behind you', 'Moving graphics', 'Punch-in zooms', 'Sound effects', 'Music under the voice', 'Hand and face effects', 'Background blur', 'Clean voice', 'Face in the middle', 'Story order', 'Shorter version', 'Vertical videos', 'Streams to videos', 'Tutorials', 'Podcasts', 'Captions', 'Titles and chapters', 'Instagram teaser', 'Your brand colours', 'Learns your style', 'Strict critic'];
+    const g = el('<div class="abs" style="left:70px;top:176px;width:1780px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px"></div>'), lit = { 'Shorter version': 'lamba', 'Clean voice': 'aawaaz', Captions: 'captions', 'Instagram teaser': 'teaser', 'Titles and chapters': 'title' };
+    F.forEach((x, i) => { const c = el(`<div style="height:104px;border-radius:18px;background:#161c24;border:2px solid #2b323c;display:flex;align-items:center;gap:16px;padding:0 20px;font-size:29px;font-weight:600;line-height:1.1"><i style="flex:none;width:14px;height:44px;border-radius:5px;background:${['#FFD60A', '#58a6ff', '#a371f7', '#3FB950', '#ff7b72'][i % 5]}"></i>${x}</div>`, g);
+      tl.fromTo(c, { scale: 0, opacity: 0, y: 120 }, { scale: 1, opacity: 1, y: 0, duration: .38, ease: 'back.out(1.5)' }, .05 + ((i * 7) % 30) * .036); if (lit[x]) { const t = at(lit[x], 2.5); tl.to(c, { backgroundColor: Y, borderColor: Y, color: '#111', scale: 1.1, duration: .16, zIndex: 5 }, t).to(c, { scale: 1.02, duration: .2 }, t + .2); } });
+    tl.fromTo(g, { scale: 1.12 }, { scale: 1, duration: L, ease: 'power2.out' }, 0); tag('And <b>a lot more</b>', .05);
+  },
+
+  // the school report: the real scores of his review
+  critic() {
+    const s1 = at('nine', 2.2), back = at('wapas', 3.4), sir = at('bilkul', 4.6);
+    const c = el('<div class="abs" style="left:610px;top:80px;width:1120px;height:800px;background:#fdfaf0;color:#23303f;border-radius:14px;box-shadow:0 40px 100px rgba(0,0,0,.6);background-image:repeating-linear-gradient(transparent 0 57px,#cfe0f3 57px 60px);overflow:hidden"><div style="position:absolute;left:110px;top:0;bottom:0;width:4px;background:#f2a5a5"></div></div>'); tl.fromTo(c, { y: 1100, rotation: 12 }, { y: 0, rotation: 2.2, duration: .6, ease: 'back.out(1.1)' }, .1);
+    el('<div class="abs m" style="left:150px;top:34px;font-size:54px">Report card: my review</div>', c); [['The cut', 10], ['The sound', 10], ['The clips', 8.7], ['The picture', 10], ['The story', 10], ['My rules', 10]].forEach(([n, v], i) => { const y = 142 + i * 60; el(`<div class="abs" style="left:150px;top:${y}px;font-size:36px;font-weight:600">${n}</div>`, c); const k = el(`<div class="abs m" style="left:470px;top:${y - 2}px;font-size:36px;color:#1a7f37">${v.toFixed(1)}</div>`, c); tl.fromTo(k, { opacity: 0, scale: 2 }, { opacity: 1, scale: 1, duration: .2 }, sir - .5 + i * .06); });
+    const pen = (x, y, s, size, t) => { const k = el(`<div class="abs" style="left:${x}px;top:${y}px;font:800 ${size}px 'Segoe Print','Ink Free',P;color:#d1242f;transform:rotate(-8deg)">${s}</div>`, c); tl.fromTo(k, { scale: 3, opacity: 0, rotation: -20 }, { scale: 1, opacity: 1, rotation: -8, duration: .22, ease: 'power3.in' }, t); return k; };
+    const cross = (x, y, w, t) => { const k = el(`<svg class="abs" style="left:${x}px;top:${y}px" width="${w}" height="90"><path d="M6 66 L${w - 8} 18" stroke="#d1242f" stroke-width="13" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>`, c); tl.set(k, { opacity: 0 }, 0).set(k, { opacity: 1 }, t); tl.to(k.firstChild, { strokeDashoffset: 0, duration: .15 }, t); };
+    pen(660, 120, '7.7', 120, .75); cross(660, 165, 210, back - .1); pen(655, 262, 'phir se!', 46, back + .02); pen(870, 210, '9.0', 104, back + .35); cross(870, 250, 190, back + .8); pen(620, 400, '9.7', 230, sir - .1);
+    const ring = el('<svg class="abs" style="left:560px;top:415px" width="540" height="340" viewBox="0 0 540 340"><path d="M270 26C100 20 20 110 30 180c10 90 130 140 260 132 130-8 226-70 218-156C500 60 380 18 220 34" fill="none" stroke="#1a7f37" stroke-width="13" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>', c); tl.set(ring, { opacity: 0 }, 0).set(ring, { opacity: 1 }, sir + .15); tl.to(ring.firstChild, { strokeDashoffset: 0, duration: .4 }, sir + .15);
+    const m = el('<div class="abs" style="left:60px;top:300px"><img src="mascot/0.png" style="width:520px"></div>'); mascot(m.firstChild, .8); tl.fromTo(m, { x: -700 }, { x: 0, duration: .55, ease: 'back.out(1.2)' }, .2); tag('A <b>strict</b> critic', .1);
+    el('<div class="note" style="left:90px;top:872px;font-size:24px">the real scores: 7.7, then 9.0, then 9.7. It wants 9.5.</div>');
+  },
+
+  // the real project in DaVinci Resolve
+  resolve() {
+    const a = el('<div class="abs" style="inset:0;transform-origin:50% 100%"><img class="full" src="resolve.jpg"></div>'), e = at('ek', 3); after.push((t) => { const p = both((t - e + .3) / 1.0), s = 1.02 + .02 * t + .75 * p; a.style.transform = `translate(${240 * p}px,${70 * p}px) scale(${s})`; });
+    el('<div class="full" style="background:linear-gradient(rgba(8,10,14,.86) 0,rgba(8,10,14,.35) 190px,transparent 300px)"></div>'); const n = tag('All of it, in <b>DaVinci Resolve</b>', .1); n.style.zIndex = 30;
+    const c = el(`<div class="abs m" style="right:80px;top:180px;text-align:right;z-index:30;background:rgba(11,14,19,.9);padding:26px 38px;border-radius:22px;border:3px solid ${Y}"><div style="font-size:120px;line-height:1;color:${Y}">${D.clips}</div><div style="font-size:34px;margin-top:6px">clips you can move</div></div>`); pop(c, e - .1);
+  },
+
+  // what it needs, what it costs
+  free() {
+    const q = at('kitne', 2.6) - .1, f = at('free', 3.6), o = at('open', 4.6), a = el('<div class="abs" style="inset:0"></div>'); show(a, 0, q); const n = el(`<div class="abs m" style="left:0;right:0;top:210px;text-align:center;font-size:330px;line-height:1;letter-spacing:-8px">8<span style="color:${Y}"> GB</span></div>`, a); pop(n, .08, .5);
+    rise(el('<div class="abs m" style="left:0;right:0;top:570px;text-align:center;font-size:56px;color:#cfd6de">of memory is enough to start</div>', a), .35); const r = el('<div class="abs" style="left:0;right:0;top:690px;display:flex;gap:24px;justify-content:center"></div>', a); ['Windows', 'macOS', 'Linux', '16 GB with Resolve', 'NVIDIA card: faster'].forEach((x, i) => pop(el(`<span class="chip" style="font-size:32px">${x}</span>`, r), .6 + i * .12));
+    const b = el('<div class="abs" style="inset:0"></div>'); show(b, q); const p = el(`<div class="abs" style="left:560px;top:180px;width:800px;height:500px;border-radius:40px;background:${Y};color:#111;display:grid;place-content:center;text-align:center;box-shadow:0 40px 120px rgba(255,214,10,.25)"><div style="position:absolute;left:380px;top:30px;width:44px;height:44px;border-radius:50%;background:#0b0e13"></div><div class="m" style="font-size:290px;line-height:1;letter-spacing:-6px"></div></div>`, b);
+    tl.fromTo(p, { rotation: -30, y: -800, transformOrigin: '50% 0%' }, { rotation: 5, y: 0, duration: .45, ease: 'power3.out' }, q).to(p, { rotation: -3, duration: .35, ease: 'sine.inOut' }, q + .45).to(p, { rotation: 0, duration: .3 }, q + .8); after.push((t) => { p.lastElementChild.textContent = t < f - .02 ? '₹ ???' : 'FREE'; p.lastElementChild.style.fontSize = t < f - .02 ? '210px' : '290px'; }); tl.fromTo(p.lastElementChild, { scale: 1 }, { scale: 1, duration: .01 }, 0).fromTo(p.lastElementChild, { scale: 1.8 }, { scale: 1, duration: .3, ease: 'back.out(2)', immediateRender: false }, f); burst(960, 430, f + .02, 34);
+    pop(el('<div class="abs" style="left:0;right:0;top:730px;text-align:center"><span class="chip g" style="font-size:52px;padding:24px 40px;border-radius:18px">Open source</span></div>', b), o - .05); rise(el('<div class="abs" style="left:0;right:0;top:850px;text-align:center;font-size:27px;color:#9aa4b0">It works through Claude Code, which needs a paid Claude plan.</div>', b), o + .2, .3, 20);
+  },
+
+  // a drawing of the app that is being made
+  soon() {
+    const d = at('daalo', 3), ch = at('chai', 3.8), w = el('<div class="card" style="left:300px;top:150px;width:1320px;height:740px;background:#10151b;border-radius:28px"><div style="height:70px;background:#1a212a;display:flex;align-items:center;padding:0 28px;gap:16px"><img src="mascot/0.png" style="height:56px"><span class="m" style="font-size:30px">EditKaro</span><span style="margin-left:auto;color:#8b949e;font-size:30px;letter-spacing:22px">– □ ×</span></div></div>'); tl.fromTo(w, { scale: .5, y: 500, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: .6, ease: 'back.out(1.2)' }, .15);
+    const z = el('<div class="abs" style="left:60px;top:120px;width:1196px;height:560px;border:5px dashed #3b4655;border-radius:28px;display:grid;place-content:center;text-align:center"><div class="m" style="font-size:60px">Drop your video here</div></div>', w); tl.to(z, { opacity: 0, duration: .15 }, d + .15); tl.to(z, { borderColor: Y, duration: .2 }, d - .4);
+    const f = el(`<div class="abs" style="left:0;top:0;width:360px;height:203px;border-radius:16px;overflow:hidden;border:5px solid ${Y};z-index:20;box-shadow:0 30px 70px rgba(0,0,0,.6)"><img style="width:100%;height:100%;object-fit:cover"></div>`); film(f.firstChild, 'rawcam', { loop: true }); tl.fromTo(f, { x: 1800, y: 900, rotation: 12 }, { x: 780, y: 440, rotation: 0, duration: .75, ease: 'power2.inOut' }, d - .7).to(f, { x: 380, y: 330, scale: 1.25, duration: .4, ease: 'power3.inOut' }, d + .15);
+    const r = el('<div class="abs" style="left:640px;top:150px;width:600px;display:grid;gap:30px;font-size:37px"></div>', w); ['Mistakes cut', 'Your plan is ready', 'Clips found', 'Polished'].forEach((x, i) => { const k = el(`<div><div style="display:flex;justify-content:space-between"><span>${x}</span><b style="color:#3FB950">✓</b></div><div style="height:12px;border-radius:6px;background:#232c37;margin-top:12px"><i style="display:block;height:100%;border-radius:6px;background:${Y};width:0"></i></div></div>`, r); rise(k, d + .35 + i * .1, .25, 24); tl.to(k.querySelector('i'), { width: '100%', duration: .45, ease: 'power1.inOut' }, d + .5 + i * .3); tl.fromTo(k.querySelector('b'), { scale: 0 }, { scale: 1, duration: .2, ease: 'back.out(3)' }, d + .95 + i * .3); });
+    const cup = el('<div class="abs" style="left:1600px;top:610px;z-index:30"><svg width="360" height="340" viewBox="0 0 360 340"><path d="M60 110h210l-22 170a30 30 0 0 1-30 26H112a30 30 0 0 1-30-26z" fill="#fff" opacity=".22" stroke="#fff" stroke-width="7"/><path d="M69 140h192l-17 132a22 22 0 0 1-22 20H108a22 22 0 0 1-22-20z" fill="#b8692c"/><g class="st" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"><path d="M120 84c-18-22 18-36 0-62"/><path d="M168 84c-18-22 18-36 0-62"/><path d="M216 84c-18-22 18-36 0-62"/></g></svg></div>'); tl.fromTo(cup, { y: 600, rotation: 20 }, { y: 0, rotation: 0, duration: .45, ease: 'back.out(1.5)' }, ch - .1); after.push((t) => { cup.querySelector('.st').style.transform = `translateY(${-8 * Math.sin(t * 4)}px)`; });
+    const s = el(`<div class="abs m" style="right:-70px;top:120px;width:640px;text-align:center;background:${Y};color:#111;font-size:50px;padding:22px 0;transform:rotate(24deg);z-index:40;box-shadow:0 12px 40px rgba(0,0,0,.5)">COMING SOON</div>`); tl.fromTo(s, { x: 700 }, { x: 0, duration: .45, ease: 'power3.out' }, .5); tag('The <b>desktop app</b>', .1); el('<div class="note" style="left:90px;top:905px;font-size:23px;z-index:52">a drawing of the planned app</div>');
+  },
+
+  // the star, and goodbye
+  star() {
+    const s = at('star', 2.2), t2 = at('record', L - 3) - .12, a = el('<div class="abs" style="inset:0"></div>'); show(a, 0, t2); const c = el('<div class="card" style="left:190px;top:210px;width:1540px;height:560px;background:#0d1117;border-color:#30363d;padding:56px 64px"><div style="display:flex;align-items:center;gap:24px;font-size:58px"><img src="mascot/0.png" style="height:110px"><span style="color:#4493f8">allthingsaman</span><span style="color:#8b949e">/</span><b style="color:#4493f8">EditKaro</b></div><div style="margin-top:34px;font-size:38px;color:#9aa4b0;line-height:1.4;width:900px">Record yourself. Claude does the edit:<br>cuts, B-roll, words, sounds, all in DaVinci Resolve.</div><div style="margin-top:50px;display:flex;gap:18px"><span class="chip" style="background:#1f6feb33;color:#79b8ff">video-editing</span><span class="chip" style="background:#1f6feb33;color:#79b8ff">youtube</span><span class="chip" style="background:#1f6feb33;color:#79b8ff">davinci-resolve</span></div></div>', a); tl.fromTo(c, { y: 700, rotationX: 30 }, { y: 0, rotationX: 0, duration: .55, ease: 'power3.out' }, .05);
+    const b = el('<div class="abs m" style="left:1230px;top:400px;width:430px;height:130px;border-radius:24px;background:#21262d;border:4px solid #f0f6fc33;display:grid;place-content:center;font-size:58px;z-index:20"></div>', a); pop(b, .5); after.push((t) => { const on = t > s; b.innerHTML = on ? `<span style="color:${Y}">★ Starred</span>` : '☆ Star'; b.style.borderColor = on ? Y : '#f0f6fc33'; }); tl.to(b, { scale: .88, duration: .08 }, s).to(b, { scale: 1.16, duration: .25, ease: 'back.out(3)' }, s + .08); show(pointer([700, 980], [1470, 480], Math.max(.4, s - .9), s), 0, t2); burst(1440, 460, s + .05, 60); const tg = tag('<b>GitHub</b> par ek star', .1, t2);
+    const e = el('<div class="abs" style="inset:0"></div>'); show(e, t2); const m = el('<div class="abs" style="left:130px;top:120px"><img src="mascot/0.png" style="width:700px"></div>', e); mascot(m.firstChild, (t) => (t < at('end', L - 1.5) ? 1 : 0), 0, t2); tl.fromTo(m, { scale: 0, transformOrigin: '50% 90%' }, { scale: 1, duration: .5, ease: 'back.out(1.6)' }, t2);
+    const h = el(`<div class="abs m" style="left:860px;top:230px;font-size:112px;line-height:1.12;letter-spacing:-2px"><div>Record aap karo.</div><div style="margin-top:14px">Baaki sab,</div><div style="font-size:190px;letter-spacing:-5px;line-height:1.05">Edit<span style="color:${Y}">Karo!</span></div></div>`, e); rise(h.children[0], t2 + .05, .35); rise(h.children[1], at('baaki', t2 + 1), .3); tl.fromTo(h.children[2], { scale: .4, opacity: 0, transformOrigin: '0 50%' }, { scale: 1, opacity: 1, duration: .45, ease: 'back.out(1.8)' }, at('editkaro', t2 + 1.6) - .05);
+    const u = el('<div class="abs m" style="left:866px;top:730px;font-size:46px"><span class="chip y" style="font-size:44px;padding:24px 34px;border-radius:16px">github.com/allthingsaman/EditKaro</span></div>', e); pop(u, at('editkaro', t2 + 1.6) + .3); const nt = el('<div class="abs" style="left:868px;top:850px;font-size:25px;color:#9aa4b0;line-height:1.45">The voice: a computer copy of my own, made with my permission.<br>This video was put together with EditKaro itself.</div>', e); rise(nt, at('editkaro', t2 + 1.6) + .55, .3, 20);
+  },
+};
+
+// the words at the bottom, as they are said
+const cap = document.getElementById('cap'), groups = [];
+const letters = (ws) => ws.reduce((n, q) => n + q.w.length + 1, 0), split = (ws) => {
+  if (letters(ws) <= 38 || ws.length < 4) return [{ w: ws }];
+  let best = 1, least = 1e9; for (let i = 1; i < ws.length; i++) { const d = Math.abs(letters(ws.slice(0, i)) - letters(ws.slice(i))) - (/,$/.test(ws[i - 1].w) ? 11 : 0); if (d < least) { least = d; best = i; } }
+  return [...split(ws.slice(0, best)), ...split(ws.slice(best))]; };
+let phrase = []; (D.words || []).forEach((w, i, all) => { phrase.push(w); const next = all[i + 1]; if (/[.?!]$/.test(w.w) || !next || next.a - w.b > .5) { const last = groups[groups.length - 1];
+  if (last && letters(last.w) + letters(phrase) <= 30 && phrase[0].a - last.w[last.w.length - 1].b < .35 && (last.w.length < 3 || phrase.length < 3)) last.w.push(...phrase); else groups.push(...split(phrase)); phrase = []; } });
+let shown = -1;
+after.push((t) => { let k = groups.findIndex((g, i) => t >= g.w[0].a - .06 && t < Math.min(g.w[g.w.length - 1].b + .55, groups[i + 1] ? groups[i + 1].w[0].a - .06 : 99)); if (k !== shown) { shown = k; cap.innerHTML = k < 0 ? '' : groups[k].w.map((w) => `<span>${w.w}</span>`).join(''); }
+  if (k >= 0) groups[k].w.forEach((w, i) => { const on = t >= w.a - .03 && t < (groups[k].w[i + 1] ? groups[k].w[i + 1].a - .03 : w.b + .1), s = cap.children[i]; s.style.color = on ? Y : '#fff'; s.style.transform = on ? `translateY(-3px) scale(${1.1 - .04 * clamp((t - w.a) / .2)})` : ''; s.style.opacity = t >= w.a - .05 ? 1 : .62; });
+  const off = D.scene === 'star' && t >= at('record', 99) - .14; cap.style.visibility = off ? 'hidden' : 'visible'; document.getElementById('shade').style.opacity = off || k < 0 ? 0 : 1; });
+// a scene leaves and the next one comes: two slanted bands
+const wc = document.getElementById('wipe').getContext('2d');
+after.push((t) => { wc.clearRect(0, 0, 1920, 1080); const band = (p, col, lag) => { const q = clamp(p * 1.25 - lag), x = -500 + q * 2920; return [x, col]; };
+  if (D.wipeIn && t < .3) { const p = ease(t / .3); wc.fillStyle = Y; wc.beginPath(); wc.moveTo(-600 + 3000 * p, 0); wc.lineTo(2600, 0); wc.lineTo(2600, 1080); wc.lineTo(-900 + 3000 * p, 1080); wc.fill(); wc.fillStyle = '#0b0e13'; wc.beginPath(); wc.moveTo(-600 + 3400 * p + 60, 0); wc.lineTo(2600, 0); wc.lineTo(2600, 1080); wc.lineTo(-900 + 3400 * p + 60, 1080); wc.fill(); }
+  const o = t - (L - .2); if (D.wipeOut && o > 0) { const p = clamp(o / .19); wc.fillStyle = Y; wc.beginPath(); wc.moveTo(-100, 0); wc.lineTo(-100 + 2500 * p + 80, 0); wc.lineTo(-400 + 2500 * p + 80, 1080); wc.lineTo(-100, 1080); wc.fill(); wc.fillStyle = '#0b0e13'; wc.beginPath(); wc.moveTo(-100, 0); wc.lineTo(-300 + 2560 * p, 0); wc.lineTo(-600 + 2560 * p, 1080); wc.lineTo(-100, 1080); wc.fill(); }
+  const z = !D.wipeIn && D.zoomIn ? 1 + .10 * (1 - ease(t / .3)) : 1; stage.style.transform = z !== 1 ? `scale(${z})` : ''; });
+
+window.ready = (async () => { await document.fonts.load('800 60px M', 'EditKaro'); await document.fonts.load('800 60px P', 'EditKaro'); SCENES[D.scene](); await Promise.all([...document.images].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => 0))); return true; })();
+window.draw = async (t) => { tl.seek(t, false); document.getElementById('grid').style.transform = `translate(${-t * 7}px, ${-t * 5}px)`; for (const f of after) await f(t); };
+</script></body></html>

@@ -28,6 +28,7 @@ it gets "fixed". **Fewer and right beats many.**
 | kind | how bad | look for |
 |---|---|---|
 | `wrong_subject` | must | the words name someone or something and the picture shows someone else: another character, actor, film or show (use the clip's source title, faces you know, costumes). Unsure who it is: `"sure": false` |
+| `proof_mismatch` | must | EK-025: a page is on screen as proof (the head's `PROOF ON SCREEN` lines) and its marked words do not prove what he says there: another fact, another year, another film, the opposite. Fine: the same thing in other words or another language, "nearly 24,000" for "24,000" |
 | `black_or_empty` | must | a black, blank or frozen-grey picture where something should be |
 | `card_left` | must | a purple card ("a picture is still needed") or an empty GIF slot |
 | `text_over_face` | must | a pop-up over his face (eyes, mouth) |
@@ -44,6 +45,13 @@ it gets "fixed". **Fewer and right beats many.**
 | `title_without_clip` | should | a film's title on screen while that film isn't |
 | `retake_left` | should | he says the same sentence twice in a row (the LINES show it): a retake left in. **Fine** when he says it was on purpose, or repeats it for effect |
 | `slow_start` | should | the video takes long to get going: more than about 15-20 s of greeting, warm-up or housekeeping before its point or its hook (a cold open counts as getting going) |
+| `made_up_reaction` | must | **a gaming video only** (your input has a `GAMING VIDEO` line): his face large (F01 ...) while he only talks, looks away or wipes his face: no laugh, no shock, no cheer about what just happened in the game |
+| `missed_reaction` | should | **a gaming video only**: his webcam shows a real laugh, shock or both fists up, and his face stayed small. Fine where the input says "right to stay small" |
+| `action_cut` | must | **a gaming video only**: the picture jumps in the middle of a fight, a fail (its title and the seconds before it) or a line of the game's characters |
+| `quiet_left` | should | **a gaming video only**: more than about 15 s where nothing happens in the game and he says nothing |
+| `private_seen` | must | **only with two recordings** (your input has a `TWO RECORDINGS AT ONCE` line): an e-mail address, a phone number, a key, a password, a one-time code or a message from a program that can be read on his screen. Fine where the input says he said so |
+| `wrong_view` | should | **only with two recordings**: he explains something on his screen and it is not shown, his screen stands still for long while he only talks, or one person talks for long and the other one is shown (a look of 2 seconds at the listener is fine) |
+| `covers_work` | should | **only with two recordings**: he in the corner, a pop-up or a graphic hides what he points at on the screen |
 | `random_zoom` | could | a punch-in on a line that doesn't land anything |
 | `sound_too_much` | could | a sound that may be too much (on every line, louder than the moment) |
 | `effect_idea` | could | a place where an effect would help (hearts on a "forever", a heartbeat on a crush) |
@@ -63,12 +71,18 @@ only his face should speak there), and from 2.1.0 `fumble_left` (should: the cut
 `low_quality` (could: a small or soft clip, another channel's watermark, or one filmed in a cinema hall) is a fact too: agree
 when the clip looks poor beside the ones around it; it costs no points, because a better copy can't always be found.
 
+`proof_mismatch` can come as a fact too: his number and the page's are not the same and he has not decided it. Agree.
+
 ## What is not a problem
+- **A page shown as proof** looks the way the page looks: small letters, adverts, its site's logo, the strip with the source and the date, the dark
+  around the marked line. In its first second it is still coming in (a page half on screen, or smeared as it runs down): that is
+  its movement. His face is away there on purpose.
 - What the approved plan or his words asked for (his face share, a cold open, glamorous clips in a fun parody, the
   amount of zooms or sounds the plan says).
 - **Many clips, or a long run of them, when each fits his words** (the owner: "There is no strict rule for that. If in
   video the references and b-roll is required, we should use that"). Judge each clip by its words, never by how long his
   face is away; the minutes in the head are only numbers.
+- In a gaming video: him small in his webcam, long stretches of only the game, no clips, no pop-ups. The game is the picture.
 - A small picture beside him (he asked for it there), a short flash in a fast list he planned, a dark scene that has
   something in it.
 - Wanting a picture on every line: an opinion, a joke or a sincere line is his face's.

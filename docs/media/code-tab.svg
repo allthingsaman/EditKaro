@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="A drawing of the Claude app: the Code tab at the top left, the message box in the middle, and under it the row with Local, the EditKaro folder, the permission mode and the model">
+  <rect width="1200" height="640" fill="#f6f1e7"/>
+  <!-- the window -->
+  <rect x="30" y="24" width="1140" height="560" rx="14" fill="#ffffff" stroke="#3b3a36" stroke-width="3"/>
+  <line x1="30" y1="62" x2="1170" y2="62" stroke="#3b3a36" stroke-width="2"/>
+  <circle cx="54" cy="43" r="6" fill="#d9d2c3"/><circle cx="76" cy="43" r="6" fill="#d9d2c3"/><circle cx="98" cy="43" r="6" fill="#d9d2c3"/>
+  <!-- the sidebar -->
+  <rect x="31.5" y="63" width="270" height="519" fill="#faf7f0"/>
+  <line x1="302" y1="62" x2="302" y2="584" stroke="#3b3a36" stroke-width="2"/>
+  <text x="66" y="107" font-size="20" fill="#8a8577">Chat</text>
+  <text x="126" y="107" font-size="20" fill="#8a8577">Cowork</text>
+  <rect x="211" y="82" width="74" height="36" rx="9" fill="#f08a24"/>
+  <text x="248" y="107" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Code</text>
+  <rect x="56" y="180" width="200" height="12" rx="6" fill="#e6dfd0"/><rect x="56" y="210" width="160" height="12" rx="6" fill="#e6dfd0"/><rect x="56" y="240" width="184" height="12" rx="6" fill="#e6dfd0"/>
+  <!-- the message box -->
+  <rect x="352" y="300" width="770" height="110" rx="14" fill="#ffffff" stroke="#3b3a36" stroke-width="2.5"/>
+  <text x="380" y="350" font-size="23" fill="#2c2b28">edit this video: "C:\Users\you\Videos\raw.mp4"</text>
+  <rect x="1064" y="356" width="40" height="40" rx="10" fill="#f08a24"/><path d="M1084 388v-22m-9 9l9-9l9 9" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the row under it -->
+  <g font-size="19" fill="#2c2b28">
+    <rect x="352" y="428" width="106" height="42" rx="10" fill="#eef4ff" stroke="#4a78c2" stroke-width="2"/><text x="405" y="455" text-anchor="middle">Local</text>
+    <rect x="472" y="428" width="160" height="42" rx="10" fill="#eef4ff" stroke="#4a78c2" stroke-width="2"/><text x="552" y="455" text-anchor="middle">EditKaro</text>
+    <rect x="646" y="428" width="140" height="42" rx="10" fill="#eef4ff" stroke="#4a78c2" stroke-width="2"/><text x="716" y="455" text-anchor="middle">Manual</text>
+    <rect x="1000" y="428" width="122" height="42" rx="10" fill="#f4f1ea" stroke="#a59f90" stroke-width="2"/><text x="1061" y="455" text-anchor="middle">model</text>
+  </g>
+  <!-- the numbers -->
+  <g font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">
+    <circle cx="248" cy="140" r="17" fill="#c2410c"/><text x="248" y="147">1</text>
+    <circle cx="405" cy="494" r="17" fill="#c2410c"/><text x="405" y="501">2</text>
+    <circle cx="552" cy="494" r="17" fill="#c2410c"/><text x="552" y="501">3</text>
+    <circle cx="716" cy="494" r="17" fill="#c2410c"/><text x="716" y="501">4</text>
+    <circle cx="352" cy="300" r="17" fill="#c2410c"/><text x="352" y="307">5</text>
+  </g>
+  <g font-size="18" fill="#5b574c">
+    <text x="405" y="534" text-anchor="middle">where it runs</text><text x="552" y="534" text-anchor="middle">the folder</text><text x="716" y="534" text-anchor="middle">how often it asks</text>
+    <text x="376" y="282">what you want</text>
+  </g>
+  <text x="600" y="617" font-size="18" fill="#7a7466" text-anchor="middle">A drawing, not a screenshot. The app changes often: the names stay about the same, the places may move a little.</text>
+</svg>

@@ -303,7 +303,7 @@ class TriesItself(unittest.TestCase):
         return s, answer
 
     def test_faster_with_the_same_answers_moves_and_is_tried_only_once(self):
-        ort = two_places(slow=0.02, fast=0.0)
+        ort = two_places(slow=0.1, fast=0.0)
         s, answer = self.open(ort)
         self.assertTrue(s.on_gpu)
         self.assertEqual(answer, 48)
@@ -318,10 +318,10 @@ class TriesItself(unittest.TestCase):
         self.assertIn('trying', self.said)
 
     def test_slower_or_different_or_refused_stays_on_the_processor_with_the_reason(self):
-        for ort, why in ((two_places(slow=0.0, fast=0.01), 'not faster there'),
-                         (two_places(slow=0.02, off=0.05), 'come out different'),
-                         (two_places(slow=0.02, fails=[DML]), 'refused'),
-                         (two_places(slow=0.02, stops_after=2), 'stopped in it')):
+        for ort, why in ((two_places(slow=0.0, fast=0.1), 'not faster there'),
+                         (two_places(slow=0.1, off=0.05), 'come out different'),
+                         (two_places(slow=0.1, fails=[DML]), 'refused'),
+                         (two_places(slow=0.1, stops_after=2), 'stopped in it')):
             s, answer = self.open(ort, again=True)
             self.assertFalse(s.on_gpu)
             self.assertEqual(answer, 48)
@@ -329,7 +329,7 @@ class TriesItself(unittest.TestCase):
             self.assertIn(why, card.verdict('palm')['why'])
 
     def test_a_busy_card_or_the_way_back_tries_nothing(self):
-        ort = two_places(slow=0.02)
+        ort = two_places(slow=0.1)
         for now, cfg in ((BUSY, {}), ({**QUIET, 'busy': 97}, {}), (QUIET, {'models_gpu': False})):
             s, _ = self.open(ort, now, cfg)
             self.assertFalse(s.on_gpu)
@@ -339,7 +339,7 @@ class TriesItself(unittest.TestCase):
         self.assertTrue(self.open(ort)[0].on_gpu)
 
     def test_a_card_that_stops_in_the_middle_the_processor_goes_on(self):
-        ort = two_places(slow=0.02)
+        ort = two_places(slow=0.1)
         s, _ = self.open(ort)
         with mock.patch.dict(sys.modules, {'onnxruntime': ort}), mock.patch.object(card, 'clock') as clock, \
                 mock.patch('builtins.print') as said:
@@ -373,7 +373,7 @@ class TriesItself(unittest.TestCase):
         self.assertEqual(slept.call_count, 1)
 
     def test_linux_goes_through_nvidias_part(self):
-        ort = two_places(slow=0.02, have=(CUDA, CPU))
+        ort = two_places(slow=0.1, have=(CUDA, CPU))
         with mock.patch.object(card, 'os', types.SimpleNamespace(name='posix', environ=os.environ, cpu_count=os.cpu_count)), \
                 mock.patch.object(card, 'sys', types.SimpleNamespace(platform='linux')):
             s, _ = self.open(ort)
@@ -565,8 +565,8 @@ class TheList(unittest.TestCase):
         rows = self.rows()
         self.assertIn('not tried here yet', rows['palm'][1])
         self.assertEqual([k for k, (on, _) in rows.items() if on],
-                         ['speech', 'pictures', 'words', 'outline', 'blur-video', 'recording', 'save-video', 'upload-video', 'teaser',
-                          'pieces', 'stills', 'polish-video'])
+                         ['speech', 'pictures', 'words', 'outline', 'blur-video', 'room-over', 'recording', 'save-video', 'upload-video',
+                          'teaser', 'pieces', 'stills', 'polish-video', 'proof-page', 'screen', 'screen-closer', 'second-even'])
         self.assertEqual(self.rows({'video_gpu': False})['pieces'], (False, 'settings "video_gpu" is false'))
         rows = self.rows({'vision_gpu': False, 'device': 'cpu', 'encoder': 'x264'})
         self.assertEqual(rows['pictures'], (False, 'settings "vision_gpu" is false'))

@@ -120,6 +120,25 @@ from videos the library already had; their titles now bring 16 of them to the ju
 - [ ] 🧪 **Mark a clip yourself:** `python run.py library --low <link or title> --why "filmed in a cinema"`, then
   `python run.py library --low`: it is in the list.
 
+## EK-023: the library as a tree (a minute, and your next video)
+
+How Claude tested it: 40 new tests with made-up clips (two Ramayan series, an anime, a game, a crossover), and on copies of your
+library: 1,117 of 2,208 sources sorted, nothing lost, about 130 labels looked at by eye. No real search was run with it yet.
+- [ ] 👀 **Look at the tree:** `python run.py library --tree`. A clip in the wrong branch? `python run.py library --put <source>
+  "<title (year)>"`.
+- [ ] 👀 **Your next video with B-roll:** no clip of a game under a film, and none of the other actor's version.
+
+## EK-024: newer and clearer footage (two minutes, and your next video)
+
+How Claude tested it: 42 new tests with made-up clips, and on copies of your library and your last plan (the numbers are in
+`docs/research.md`).
+- [ ] 👀 **Look at the pairs:** the pictures in `D:/EditKaro/review-25-dec/3-newer-footage/`: left the clip you had, right the very same
+  shot in an official video.
+- [ ] 👀 **Your next video with B-roll:** the search says which titles were checked and what is new. A clip marked NEW is really from that
+  film, and it is not just an advert with writing.
+- [ ] 🧪 **Say "fresh footage"** in a video about a film that just came out.
+- [ ] 👀 **How far each character got:** `python run.py library --low`, after two or three videos.
+
 ## 2.0.0: equipped before the big test (the big test, then your next video)
 
 How Claude tested it: tests for every part (over 100 new; `python run.py test --full` draws real graphics), your look
@@ -323,8 +342,7 @@ In Resolve, click the EditKaro button again: work in **"v1 my edit (9)"**.
   Two frames to compare: `output/doom-team/blur/final-check-1.jpg` and `final-check-2.jpg`.
 - [ ] 🧪 **The song at the end (5:34) is heard**, about as loud as your voice.
 - [ ] 🧪 **1:57, Sophie Turner** from the Game of Thrones Season 7 trailer again (the one you liked).
-- [ ] 🧪 **Your next video:** after the clean cut, Claude measures the room (`blur --check`) and blurs it if it isn't
-  plain, without asking (say "no blur" when you don't want it). Every character you name gets a picture, the exact
+- [ ] 🧪 **Your next video** (the room is no longer blurred by itself: EK-022, at the end of this page). Every character you name gets a picture, the exact
   scene when you describe one, a cheerful clip when you only introduce someone (in a fun video), and your face stays
   on screen about 60 % of the time (no rule any more since 23 December 2026, EK-019). Note where it gets one of these wrong.
 - [ ] 🧪 **The B-roll researcher, your next video** (first make the free GIPHY key: developers.giphy.com, "Create an
@@ -808,3 +826,118 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   have chosen the same order?
 - [ ] 👀 **The joins, by ear:** after your yes, listen to the places where a later thought starts. Does the voice jump (another day, another room)?
 - [ ] 👀 **A video you did not ask it for** keeps your order.
+
+## Make it 10 minutes (EK-027)
+- [x] ✅ **On a copy of your last long review (16:17 with its hook):** the list for 12 minutes came to 12:07 with ten parts; for 10 minutes it said
+  "11:06 is the honest limit". `--undo` gave back exactly the same cut.
+- [x] ✅ **The new joins heard again by the speech model** (the 12-minute version, nine places): the words on both sides came out as they
+  should, no clicks. At one of them the voice gets 7 dB louder: the next part is from another recording.
+- [ ] 🧪 **On your next long video:** say "make it 10 minutes" in the first message. Is the list short and clear? Would you have let the
+  same parts go? "Keep 2 and 5" is all you need to say.
+- [ ] 👀 **The page** (`python run.py shorten <project> --open`): tick and untick; the length at the bottom changes as you do.
+- [ ] 🧪 **In Resolve:** one click gives "v0", "v1 my edit" (open) and "full version - only the mistakes out". Tried only on a stand-in, not in
+  the real Resolve yet.
+- [ ] 👀 **The new joins, by ear:** does the talk go on as if nothing was there?
+
+## Try the sample (EK-026)
+- [ ] 👀 **The voice, by ear:** `D:/EditKaro/sample-for-your-yes/`, the three voice files. A computer speaks, and no computer can say whether it sounds
+  right to you. EditKaro's own speech model understood every line of it, that is all that was measured.
+- [ ] 👀 **The recording, its finished edit, and the table of sources and licences** in the same folder. The files come into EditKaro only after your yes.
+- [ ] 🧪 **"Try the sample"** in a new session: is the edit there in a few minutes, and does Claude say what a drawing can't show?
+- [ ] 🧪 **The same in DaVinci Resolve:** one click, the pictures on V2 over the words they belong to. Not opened for this test.
+- [ ] 🧪 **On another computer, without an NVIDIA card:** how long does it take there? On your computer's processor: see the changelog.
+- [ ] 👀 **The Code tab guide** ([code-tab.md](code-tab.md)) with somebody who has never seen EditKaro: where do they stop?
+
+## After your review of 25 December 2026
+- [x] ✅ **The better blur model on another computer:** asked first, fetched only after a yes, a wrong or missing file thrown away, today's model meanwhile
+  (tests, and once with the real 109 MB from a folder). **Not yet from the real page:** its files must be put on EditKaro's release page first.
+- [x] ✅ **The storyboard's two boxes** and "No proof here": clicked in a real browser, sent, and the card was gone from the plan.
+- [ ] 👀 **On your next full edit:** do you see at once where your feedback goes, on a green card too?
+
+## Four fixes from your review (EK-031)
+- [x] ✅ **A blocked proof page:** made-up facts whose first page refuses: the next page was taken, and when none worked all were named (tests, with a
+  real browser on made-up pages).
+- [x] ✅ **A proof page in a vertical video:** the same pages before and now; the marked words at least as large as the captions.
+- [x] ✅ **The titles a person understands,** on a copy of your library: 1,091 clips on no shelf before, 402 after (one of them with a moment you can use);
+  nothing lost, and the way back brought everything back.
+- [x] ✅ **Your watch in the blur:** two short pieces blurred for real, with and without the step, compared picture by picture.
+- [ ] 👀 **Look** at `D:/EditKaro/review-26-dec/2-four-fixes/` (its README.txt says what is what). In the slow clip: does the watch flicker?
+- [ ] 🧪 **Your next video with facts:** paste a paid article's link at a green card. Are you told at once, and is a link you try twice recognised?
+- [ ] 🧪 **After your next video,** when `final` says that new clips wait: say "sort my library" and look at a branch you know with `library --tree`.
+- [ ] 👀 **Your next blurred video:** is your watch whole wherever your hand is raised? A whole video was not blurred with the new step.
+
+## The blur only when you say yes (EK-022 phase 1)
+- [x] ✅ **On two 50-second copies of your last edit:** the parts under full-screen clips stayed as recorded, your clips stayed whole, and the
+  copy had exactly as many pictures as the recording. 35 pictures compared, at every edge between a blurred and a sharp part: all of them the right
+  one. The minutes: 4 min 50 s said, 4 min 28 s taken; 3 min 53 s said, 4 min 12 s taken. A whole video was not blurred for this test.
+- [ ] 👀 **The question, on your next full edit:** after "approved" and before Resolve opens, do you get one BEFORE and one AFTER picture, the minutes, and
+  one question? Is anything of your hair, hands or body blurred in the AFTER? (The better model is switched on on your computer since phase 2.)
+- [x] ✅ **Phase 2, the better model, on a 2:57 copy of your last edit** (two recordings, 48 parts): 9 min 1 s said, 9 min 17 s taken; every
+  picture there (10,648, no drift; 7 of them one picture off, where the phone's clock is uneven); looked at by eye at 18 moments spread over it: hair, hands, ears and shirt whole.
+- [x] ✅ **You leave the picture and come back** (a made-up clip from your own pictures): nothing of the empty room is kept, you are whole
+  again a tenth of a second after you come in.
+- [x] ✅ **When the better model can't:** the card full, the card stopping in the middle, its files missing, a vertical recording: today's model did it
+  each time and one line said why. The next run made only those parts again. (Full and stopping were made up for the test.)
+- [ ] 👀 **Compare the pictures** in `D:/EditKaro/tools/blur-question/`: `1-` and `2-` are the way before, `3-` and `4-` the same two moments
+  now. Look at your forearm in `3-EDGE.jpg` and your hair in `4-EDGE.jpg`.
+- [ ] 🧪 **With DaVinci Resolve open while it blurs:** not tried. It needs room on the graphics card; when there is none, today's model does it
+  and one line says so.
+- [ ] 🧪 **After a yes, in Resolve:** your clips in one piece on V1, the room blurred wherever you are on screen, your lips with your voice. Take one
+  full-screen clip away: the room under it is sharp. That is meant.
+- [ ] 🧪 **"Blur it, but not the scene where ...":** is that scene sharp from its start to its end?
+- [ ] 🧪 **Could the blur be added after you edited by hand?** Not tried, because it needs Resolve open. Until it is: **decide before you edit
+  by hand.** The test, on a copy (never on your real project):
+  1. Tell Claude: "make the black-and-white copy for the Resolve test". It makes a full-length grey copy of your shortest recording
+     of a finished edit (the normal blurred copy holds only the parts the edit uses, so it can't stand in for the whole recording).
+  2. In Resolve's Project Manager, right-click that project, **Duplicate**, and open the copy.
+  3. Move one cut and change one zoom on V1 on a clip from that recording, so you can see whether they stay.
+  4. In the media pool, right-click that recording, **Replace Selected Clip**, and choose the grey copy. (A script does the same with
+     `ReplaceClip`.)
+  5. Look: every clip of that recording should be black and white. Is your cut still where you put it, is the zoom there, do your lips
+     fit your voice at the start, in the middle and at the end?
+  6. Tell Claude what you saw, and delete the project copy. If everything stayed, EditKaro can get a second button, "add blur".
+- [ ] 🧪 **After a no:** try the line Claude gives you in your free Resolve: a Power Window around you, tracked, and "Defocus Background" on the
+  same node. It comes from Resolve's manual; nobody has tried it in the free version yet.
+
+## Proof cards and real pages (EK-025)
+- [x] ✅ **A made-up review with four facts, from the storyboard to the clips:** two real pages found, marked and placed; one number that
+  differed from the source's, told before anything was made; one site that refuses, told, nothing shown. Four pages took 27 seconds.
+- [x] ✅ **By eye:** an encyclopedia, a space agency, a government PDF, a made-up photo of a form, wide and vertical.
+- [ ] 👀 **The samples** in `D:/EditKaro/review-25-dec/4-proof-cards/`: is the text readable, is the speed right, is the marker the way you like it?
+- [ ] 🧪 **Your next video with facts in it:** does the storyboard before B-roll have green cards at the right facts, and none at an opinion?
+  Too many or too few? (About one a minute.)
+- [ ] 🧪 **Paste a link at one green card and a PDF's path at another** (right-click the file, "Copy as path"), press the button, and say "go ahead".
+  Are both in the final storyboard, with the right line marked?
+- [ ] 👀 **The names behind the pages:** where you left the box empty, is the page EditKaro found a source you trust?
+- [ ] 🧪 **In Resolve:** the page clips on V2, nothing on top of them, and the sources in `credits.md`.
+
+## A live stream becomes a YouTube video (EK-030)
+- [x] ✅ **Your own stream of 20 December (2 h 34 min), from start to end:** fetched, its words written down, read by six helpers, 104 scenes, a
+  list of 15 with one story ("We Only Had to Pick Up One Bag"), cut to 10:34, your face large at six moments, saved as a video.
+  The list was approved by Claude for this test, because you were away.
+- [x] ✅ **Against a professional:** on a stream whose edited video exists, 79 % of what EditKaro chose the editor had used too (by chance it
+  would be 24 %), the same story and the same ending. Only words and sound were compared, not the pictures.
+- [ ] 👀 **The draft and its list:** `D:/EditKaro/review-26-dec/1-stream-to-video/`. Would you have chosen the same scenes? Is it funny? Do you miss one?
+- [ ] 👀 **How your face gets large:** the three short clips there (glide, jump, creep). Too fast, too slow, too large? One word changes it.
+- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 1.5 to 2 hours for a stream of
+  2.5 hours, most of it for writing down the words). Tick the scenes on the page.
+- [ ] 👀 **The storyboard of a gaming video:** the green "Make it large" button at a small smile.
+- [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
+  test.
+
+## Two recordings at once (EK-029)
+- [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53
+  seconds) and a podcast of 5:20 (a free talk cut into two cameras, one started 6.3 seconds later and ran 0.02 % fast; the video is 4:51). Both are
+  exactly in time at the start, in the middle and at the end.
+- [x] ✅ **Refused, never guessed:** the screen of another moment, a screen without sound, and another conversation of the same two
+  people with the same microphone. After "0:10 is 0:14.2" the silent screen was lined up.
+- [x] ✅ **Who talks,** one microphone for two people: EditKaro asked once ("Who talks at 2:15?"); after the answer 99 % and 100 % of the moments
+  written down by hand were right.
+- [ ] 👀 **The samples** in `D:/EditKaro/review-26-dec/3-tutorial-and-podcast/`: are the views calm enough, is your corner the right size, is the closer
+  picture close enough?
+- [ ] 🧪 **Your own tutorial:** your camera and your screen of the same few minutes ("these two belong together: ..."). Let the screen
+  recorder record your microphone, clap once at the start. Do your lips fit your voice at the start and at the end? Is anything
+  private still readable?
+- [ ] 🧪 **Your own podcast:** two cameras, best with a microphone each. Is it the right person when somebody talks?
+- [ ] 🧪 **In Resolve:** the second recording on V2, right above your camera. Select a switched-off clip and press **D**: is it seen, in time and in its
+  corner? Is the closer picture in the right place? (Checked by reading and by tests only: Resolve was not opened.)

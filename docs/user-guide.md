@@ -42,10 +42,15 @@ heavy jobs at once, never cleaning up), a full disk or a crash comes quickly: vi
    Say **"set up Gemini"**: Claude shows you the file; you paste the key in yourself, never into the chat. Several
    free keys (from other accounts) can go in as a list: when one's free limit is used up, the next one is used.
 
+## Try it first: "try the sample"
+No recording ready yet? Say **try the sample**. EditKaro's mascot talks for a minute and a half in Hinglish and makes mistakes on purpose: a line said
+three times, a sentence that stops halfway, a six-second pause. Claude takes them out, puts four pictures over the words they belong to, and
+tells you how much it got right. It takes a few minutes, with no login and nothing to answer.
+
 ## Step by step
 
 ### 1. Give Claude your video
-Open Claude Code in the EditKaro folder and type:
+Open Claude Code in the EditKaro folder (a terminal, or the Claude app's **Code** tab: [code-tab.md](code-tab.md)) and type:
 
 > edit this video: "C:\Users\you\Videos\ramayana raw.mp4"
 
@@ -63,9 +68,31 @@ if it has spaces.
 > It's a review, a bit funny. The film is Ramayana (2026). Brand: allthings. Cold open.
 > Keep my face most of the time, real movie scenes. Links: Hanuman https://..., Sita https://...
 
+**A gaming video or a stream (EK-028)?** Say which piece: "edit this stream: https://... from 1:02:00 to 1:07:00". EditKaro sees by itself
+that it is a game and where your webcam sits, and says so in one line. Then it cuts another way: your silence is judged with the game, so a
+fight or a fail stays even when you say nothing, and only loading, open menus, break screens and long empty rides go. Your face comes large for a second or
+three only when you really laugh, get a shock or cheer; calm moments stay as they are. Not right? "treat it as a normal video", "my webcam is
+at the top left", "my face large at 3:24", "my face stays small at 0:41".
+
+**The whole stream, and you don't know which piece (EK-030)?** "edit this stream, 10 minutes: https://...". EditKaro fetches all of it, reads it from
+start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
+good and how long it plays. Tick what you want ("without scene 4", "take 9 too"). Nothing is cut before your yes. Then it goes on as with every
+gaming video, only cut tighter.
+
+**Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong
+together: `<camera>`, `<screen>`". EditKaro lines them up by their sound and cuts both at the same moments. In a tutorial your screen is seen while
+you work or point at something, with you small in a corner, and your face for the opening, a joke, an opinion and the goodbye; e-mail addresses,
+keys and messages on your screen are blurred by themselves. In a podcast the one who talks is seen, both when both laugh.
+- **Before you record:** clap once at the start where both recordings hear it, and let the screen recorder record your microphone too.
+  For a podcast, a microphone for each person is best. With one for both EditKaro tells the two voices apart by itself, and may ask you
+  once: "who talks at 0:12?"
+- **When it can't line them up** it says why and asks for one moment that is in both: "0:42 in the camera is 0:12 on the screen".
+- **On the storyboard** every change of view is a beat with its reason. "Beat 4: show my face", "Beat 9: show the guest", "both there".
+
 What you can add: what the video is and its mood ("a funny parody", "a serious review"), the film, the brand, the
 opening ("cold open", "start as recorded"), "keep my face most of the time" or "more clips", "cute and
-behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur",
+behind-the-scenes clips" or "real movie scenes", "fast and punchy" or "relaxed", your links, "no music", "no blur" (or "blur
+the room behind me": else you are asked once, at the end),
 "no sound effects", "B-roll only where I name someone", "and save the video". Claude keeps your words exactly as you
 wrote them.
 
@@ -101,6 +128,11 @@ They are big: Claude tells you the size and your free space and asks first:
   Say **"put it in story order"** with your request. The plan then shows, in a few lines, which topic plays when and which later
   thoughts join it, and can open with 3 to 6 short lines like a trailer. After your yes the video plays in that order, with every
   line you kept. **"Use the recorded order"** puts it back. Nobody asked? Then your order is never touched.
+- **"Make it 10 minutes"** (only when you ask): say the length with your request. With the plan you get a list of what could go, the least
+  important first: "The popcorn and the parking, 7:40 in your 22:10 video, not about the film, then it is 12:50". Say **"yes"**, or
+  **"keep 2 and 5"**, or tick the boxes on a page. Nothing leaves before that. If the length would cost you a real point, it says so:
+  "11:30 is the honest limit". The full version stays too, as a second timeline in Resolve; "polish the full one too" is possible and
+  takes extra time. **"The full length after all"** puts everything back.
 - **Your hands and face** (1.6.0): while it looks at you, code also watches your hands and face, 10 times a second:
   a heart you make with both hands (even a quick one), fists crossed on your chest, a thumbs up, a hand resting on your
   heart, a hand on your face, a laugh, a big smile. The plan offers an effect where you made a heart or put a hand on
@@ -127,15 +159,39 @@ They are big: Claude tells you the size and your free space and asks first:
   footage, how much the video needs (lots of variety, one exact scene, a short introduction), then a web search in
   your order (official, fan edits, scene packs, behind the scenes, GIFs, pictures). Every clip they find gets a map of
   what happens in it, kept for your next video about the same people. Say **"quick B-roll"** for the plain search.
+- **Fresh footage.** Your B-roll library keeps every clip, but a studio may have put out a better scene since. So the titles of your
+  video are checked for new official videos by themselves: every week for a new film, every month for an old one. What fits is shown
+  to the judge next to your old clip, and the better one wins. Want everything checked now? Say **"fresh footage"**. A character you
+  only have in a poor copy is searched again in every video, until there is an official clip. Your old clips are never deleted.
 - **Before any clip is searched** (2.1.0), a **storyboard before B-roll**: the whole plan, beat by beat, named after
   your video ("Ramayana review: storyboard before B-roll"): a purple card wherever a picture will go (saying what it
   will show), the zooms, words on screen, effects, graphics, the cold open and the TV beep as they will look, and
   under each picture every line you say (tell Claude if a word is written wrong). Write in the box under any beat you
   want changed (for a pile of photos: the people you want), then press **Send my changes** or **Looks good, go
   ahead**. Nothing is searched before you say go ahead.
+- **Green cards: proof for a fact you state** (EK-025). You say "the Ramayan has 24,000 verses": that page shows a green card at the
+  line. **Under every beat are two boxes:** *Your feedback* (any wish, in your words) and, below it, one for a link or a file. At a green card
+  paste the page that proves it (an article, a government page), or the path of a PDF or a picture on this computer; leave it empty and
+  Claude looks for the source. No proof wanted there? Press **No proof here**. At every other beat the lower box is for a clip or a picture you
+  found yourself. Opinions get no card, and a video without facts looks as before. "Beat 7: no proof" takes one out; "no proof cards" for
+  the whole video.
+- **What happens with it:** the real page comes on screen while you say the fact, runs down to the sentence and marks it, with the site's name
+  and the date always there. Is your number not the one on the page? You are shown both first, and you decide; your words are never changed.
+  A page that is blocked, paid or asks for a login is never shown and never gone around: your face stays, and the final storyboard says
+  why. **You can read it yourself?** Save it as a PDF (Ctrl+P, "Save as PDF") and give the file's path. A photo of a form works too.
+- **A blocked page is not the end** (EK-031): Claude has up to 4 spare pages a fact and opens the next one by itself. When none can be shown,
+  you see all of them with the reason ("it asks for a login first"). Paste one of them again, and its box tells you so within a second or two; one
+  click opens it once more.
+- **In a vertical video** the page looks as on a phone: narrow, with its marked words as large as your captions (EK-031).
+- **One page by hand:** `python run.py capture "<link or file>" --quote "<the words on it>"`.
 - Then the **final storyboard**: the same page with the real clips (`storyboard/storyboard.html`), and at the top what
   came out different and the critic's short list, **"I'm not sure about these"**, by beat. Answer on the page the same
   way, or say **"approved"**, or change things by number: "Beat 7: no zoom". "Just open it" skips it.
+- Then **one question: the room behind you, blurred or not?** You get one picture before, one after, your edge close up, and the
+  minutes it takes for this video. "Yes", "no", or "yes, but not the scene where I show my room". Only the parts where you are on
+  screen are blurred. Answer before you edit in Resolve: a blur made later comes in a new timeline. A plain wall: no question. With your
+  first blur Claude also asks once about the better outline model (109 MB; its makers allow non-commercial use only). A no is fine: the
+  other model does it.
 - What EditKaro couldn't find (a picture, a clip) is never guessed: it becomes a **purple card** in Resolve and a line
   in `todo.md`. **Have it yourself?** Put the file into `output/<project>/mine/` named after the card (`P8.jpg`,
   `P8.mp4`) and say "I put my files in".
@@ -206,9 +262,17 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "just remove the mistakes: <path>" / "clean cut: <path>" | the clean cut, checked, then Resolve opens with the edit one click away |
 | "edit the whole video: <path>" / "full edit: <path>" | the clean cut, a short plan for your yes, B-roll, polish, the storyboard, then Resolve |
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
+| "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
+| "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
+| "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
+| "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
+| "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
+| "Beat 4: show my face" · "Beat 9: show the guest" · "leave E2 visible" | two recordings: another view there; something on your screen stays readable |
 | "no plan, just edit" | a full edit without the plan (the direction and the opening to pick instead) |
 | "no critic" | a full edit without the critic's look before the storyboard |
 | "quick B-roll" · "no Gemini" | a full edit with the plain clip search, no researchers · without Gemini's maps |
+| "sort my library" | Claude's helpers read the titles of the clips that are on no shelf yet, once each, and put the sure ones under their film, show, anime or game ([docs/library.md](library.md)) |
+| **"fresh footage"** | every film, show and game of this video is checked for new official clips now, whatever the date |
 | "no gesture effects" | a full edit where code doesn't look at your hands and face (no hearts or heartbeats offered from them) |
 | "no motion graphics" | 2.0.0: a full edit without the moving graphics (the plain text pop-ups stay) |
 | "this video, 0:45-1:20: copy its motion graphics" · "use its colours" | 2.0.0: a moment of another video to copy from; its colours for your pop-ups |
@@ -243,8 +307,8 @@ Video work is heavy. These habits avoid a full disk and crashes:
 ## Things to know
 - **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file? Put it back,
   or tell Claude the new path.
-- **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models (the first
-  time) and the B-roll it finds.
+- **Your recordings stay on your computer.** Claude reads the words and looks at small pictures from them; the cutting, the
+  models and the edit run on your computer. What it downloads: the speech models (the first time) and the B-roll it finds.
 - **Captions** come as a file (`resolve/captions.srt`): in Resolve File → Import → Subtitle; on YouTube Subtitles →
   Upload file.
 - **Your preferences:** "add to my preferences: ..." and Claude follows it every time (`CLAUDE.local.md`: yours,

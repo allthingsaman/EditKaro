@@ -63,20 +63,55 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "cold open", "start as recorded", "open with the war scene line" | the plan's `opening` |
 | "no black and white in the hook" / "make the hook black and white with COMING UP" | `"look": {"style": "none"}` / `{"style": "bw", "label": "COMING UP"}` on the plan's `opening` (EK-019: a video over 10 minutes gets it by itself, and the plan says so; settings `"teaser_look": "none"` for every video) |
 | "put it in story order" / "arrange it by topic" / "put the later parts where they belong" (EK-021; never by yourself) | project.json `"arrange": true` before `read`; step 2b. "Use the recorded order": `arrange <project> --undo` |
+| "make it 10 minutes" / "keep it under 8" / "10 minute mein" (EK-027; only a length for the finished video, in his own message; never by yourself) | after the clean cut: `python run.py shorten <project> --to 10`; step 2c. "The full length after all": `shorten <project> --no`, after his yes `--undo` |
 | "keep my face most of the time" / "more clips" | the plan's `face_share` (about 0.7 / 0.45): only when he says so; there is no share to keep to by itself (EK-019) |
 | "small pictures beside me" / "Beat 7: small, in the corner" | `"asked": true` with `"layout": "corner"` on those places in plan.json (`"asked": true` on a `pip` in polish.json); for every video: settings `"corner_pictures": true` |
 | a mood ("it's a funny parody"), "cute and behind-the-scenes clips" / "real movie scenes", "fast and punchy" / "relaxed" | the plan (`mood`, `how`, `direction`) |
 | "no music", "no sound effects", "no clips on my jokes", "B-roll only where I name someone" | the plan's `direction` (music none, sfx none, broll less) and `how` |
-| "no blur" | `python run.py blur <project> --off` |
+| "no blur" / "blur the room behind me" (EK-022: then he is not asked at the end) | `python run.py blur <project> --off` / `--yes` |
+| "blur it, but not the scene where I show my room" | `python run.py blur <project> --keep-sharp "L12-L18"` (after `cut`; its lines, or its time in his recording), with `--yes` in the same command when he wants the blur |
 | "and save the video" | `render` at the end (edit-video, step 4) |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
 | "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
 | "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
+| "fresh footage" / "check for new clips" | project.json `"fresh": true` (EK-024: every title is checked for new official clips at the search, whatever its date) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
 | "no gesture effects" (or settings `"gestures": false`) | project.json `"gestures": false`: code doesn't look at his face and hands (1.6.0); the reader's pictures alone |
+| "no proof cards" (or settings `"proof_cards": false`, EK-025) | project.json `"proof_cards": false`: no green cards for the facts he states, no search for sources; the boxes stay |
+| "Beat 7: https://..." / a path to his own picture or PDF (EK-025) | `python run.py proof <project> --link "Beat 7" "<link or path>"` (his answers from the page do this by themselves; `--final`: a beat of the final storyboard) |
 | "set up Gemini" | tell him where keys.json is (`python -c "from editkaro.common import CACHE; print(CACHE / 'keys.json')"`) and to paste `"gemini": "<his key>"` into it himself (aistudio.google.com > Get API key; several keys: a list in the order of use); never ask for the key in the chat. He names a file of his keys instead: copy only the ones he names with a small script, never printing a value |
+
+## 0a. Two recordings at once (EK-029)
+A tutorial (his camera and his screen) or a podcast (a camera for each person): `pair` instead of `ingest` (the edit-video skill, step 1). Below
+stays the same path, with these differences:
+- **The views are code's:** `cut` chooses them, `polish --build` again with the reader's marks (a joke, a sincere line: his face). Never lay his
+  screen or the other camera as B-roll. The kind of video is `tutorial` or `podcast`: follow that section of the playbook.
+- **B-roll:** in a tutorial only where his face is full screen (the plan's input says when) and the thing isn't on his screen; in a podcast few.
+- **Polish:** punch-ins only where the first recording is full screen (the input says when); code goes closer on the screen itself. In a podcast a
+  name for each person the first time they are seen.
+- **The storyboard** has a beat for every change of view, with its reason, and the E list (what is blurred on his screen).
+- **The critic** gets three more kinds: `private_seen` (always a must: `views <project> --hide "1:20-1:30=x,y,w,h"`), `wrong_view` and `covers_work`
+  (`views <project> --show` or `--corner`).
+
+## 0b. A gaming video (EK-028)
+`ingest` says `-> a gaming video: ...` when the recording is a game with his webcam in it (the edit-video skill, step 1; not right:
+`gamecam <project> --normal` or `--box`). Everything below stays the same path, with these differences:
+- **The cut:** the quiet stretches of takes.txt (`references/deciding-takes.md`, "A gaming video"); follow the playbook's gaming section.
+- **The reader** gets the whole game with his webcam larger under it, and lines about the game: fail screens, loud moments, tasks, what the
+  characters say, his measured reactions. The plan is about what happens in the game, not about films he names.
+- **B-roll only where he asks for it,** or names another game, a film or a person and it helps to see it. None is normal: then no
+  researchers, no search, and no purple cards.
+- **Polish** (its skill, "2b. A gaming video"): the picture glides, jumps or creeps to his webcam for 1 to 3 seconds on real reactions only, the game closer on what he
+  points at, "Attempt 3" when he tries again, few and quiet sounds. Look at `game/faces.jpg` yourself before you answer.
+- **The critic** gets four more kinds (a made-up reaction, a missed one, a cut inside a fight or a line of the game, a long empty stretch).
+  When it calls a large face made up: that face goes back to `"no"`, without a second opinion.
+- **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
+- **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes
+  (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes
+  (`<stream>-10min`); project.json `"stream"` has the title, the story, each scene with why it was chosen, and the opening. The opening for
+  cut.json is printed by `stream --approve`; look at its moments before you take it over.
 
 ## 1. The clean cut
 The edit-video skill, steps 1-3: `ingest` (background), the kind of video, `takes`, the reading for thoughts said twice
@@ -115,6 +150,28 @@ use it as the plan's `opening`. Run the command again after a change (it checks)
 yes: `brief --approve`, then **`python run.py arrange <project> --approve --note "<his words>"`** (every decision goes along, the cut
 is made again, line numbers change; brief.json and reader.json are renumbered), then go on with step 3's last lines. He says yes to
 the plan but not to the order: leave it out. A `LOOK` line: a thought now said twice close together: decide it in cut.json.
+
+## 2c. "Make it 10 minutes" (EK-027): only when he asked for a length
+Together with step 2 (its helper can run beside the reader's; after `read --check` run `shorten` again, so it knows the jokes):
+```
+python run.py shorten <project> --to 10    # says how long it is now; writes read/shorten-input.txt (text only)
+```
+Start one **`editkaro-video-reader`** helper ("Length only. Input: output/<project>/read/shorten-input.txt"), then
+`python run.py shorten <project>`: a `PROBLEM` is mended in read/shorten.json (by you). It prints his list, then lines for you:
+- **Read every join it prints** (the words before || the words after). Does the talk go on? A hole, a "but" with nothing before it, a
+  "second" without a first (`CHECK`): change that stretch's edges in read/shorten.json, or `--keep` that number, and run it again.
+- **Would you, as an editor, let this go?** A line he was proud of, the best joke, a wish of his: put it under `must_stay`.
+- "11:30 is the honest limit": say it as it is. Never talk him into losing a real point.
+
+The plan message shows the list by itself (`brief --check`). Or the page with a tick box a row, in the background:
+`python run.py shorten <project> --open`; it ends when he presses a button. **His answer:** "keep 2 and 5" -> `--approve --keep 2,5`;
+"take 12 too" -> `--approve --take 12`; "yes" -> `python run.py shorten <project> --approve --note "<his words>"`. No answer about the
+list, only about the plan: ask once; nothing goes without his yes (`broll` waits for it). When he also asked for story order: `brief
+--approve`, then `shorten --approve`, then `arrange --approve`.
+After it everything goes on with the short version. The full one stays: a second timeline in Resolve ("full version - only the
+mistakes out"), without B-roll. "Polish the full one too": `python run.py shorten <project> --full` makes a second project; tell him
+first what it costs (it prints it): the clips for the extra minutes, then polish, the critic and the storyboard once more.
+"Bring 5 back" later: `shorten <project> --approve --keep 5`, then `broll --check`, `--place` and `polish --build`.
 
 ## 3. The plan, and his yes (before anything expensive)
 Read `read/reader.json` (small), his wishes, `CLAUDE.local.md`, and `data/editing-playbook.md`: "Opening, middle,
@@ -198,8 +255,8 @@ is not in brief.json go through `questions --ask` first (above). His plan answer
 | "change: open with the Hanuman line", "1:35 is just a joke", "Ram: only trailer clips", "use this for Sita: https://..." | `questions <project> --reply "<his words>"`, then change brief.json (and `references`; an `unsure` or a question he has now seen comes out: `--check` refuses it), `brief --check`; a small change: say in one line what changed, then `--approve --note "<his words>"`; a big one (another mood or opening): show the plan again and ask again |
 | "always do this" | offer it for his preferences (`CLAUDE.local.md`), in his words |
 
-Then `python run.py blur <project> --check` (seconds; the edit-video skill, step 4, on the blur): when the blur is
-wanted, run `blur` in the background when no other heavy job runs, before `export`. His face is put in the middle of the
+Nothing is blurred now (EK-022): he is asked once, at the end (step 4.6). Only with settings `"background_blur": "auto"`:
+`python run.py blur <project> --check` here, and `blur` before `export` when it says so. His face is put in the middle of the
 picture by code when he sat a little to one side (settings `"center_face"`): never ask him about it.
 
 ## 3b. The storyboard before B-roll: the whole plan, his yes (2.1.0, before any search)
@@ -219,16 +276,23 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 4. **The finishing plan, on top of it:** the `polish` skill, steps 1-3 up to `polish <project> --build` (zooms, words
    on screen, sounds, music, the plan's effects, moving graphics, the logo, the outro). `pip` works on the cards (they
    carry the plan's ids). Not `export`, `render` or `resolve`: they refuse a sketch.
+   **Proof cards (EK-025):** the lines the reader marked `fact` get a green card by themselves (`broll --check` adds the places
+   `PR1`, `PR2` ... to plan.json: never write or change those there; `python run.py proof <project>` lists them, `--skip PR2`
+   takes one out). Nothing goes on top of them: no pop-up, no zoom. No facts, no cards.
 5. **The page:** `python run.py storyboard <project> --first` (seconds), then **in the background**
    `python run.py storyboard <project> --first --open`: it opens his browser on the page (only on this computer, with
    a key) and ends by itself when he presses **Send my changes** or **Looks good, go ahead**, printing his answers
    (you're told when it ends). In the chat, 3-4 lines: what it shows (how many beats and pictures to find, the
    opening, the effects and graphics, anything you're unsure of), that he can write under any beat and press one
-   button at the end, or answer here. Ask nothing else while the page waits. If he answers in the chat instead, stop
+   button at the end, or answer here; with green proof cards: that he can paste a link or a file's path in a card's lower box, press
+   "No proof here" or write his feedback in the upper one, and that you look for the ones he leaves empty. Ask nothing else while the page waits. If he answers in the chat instead, stop
    the page (its task) and go on from his words.
 6. **His answers** (`python run.py storyboard <project> --first --replies`: one line per answer, with the beat, its
    line and ids; the file is `storyboard/first-replies.json`):
    - **Looks good, nothing written:** `python run.py storyboard <project> --first --approve --note "looks good (page)"`.
+   - **A link or a file in a box** (`| his link: ...`, EK-025) is put in its place by the page itself: read what it printed (his
+     link searched first at that place, his file in `mine/`, a proof card's source). Nothing to do, except a beat where no
+     picture was planned: add a place there, then `proof <project> --link <its id> "<the link>"`.
    - **Answers:** do each at its beat only (the storyboard skill's change table): a word written wrong ("L12 says
      Raavan, not Ravan") -> `fixword <project> "wrong" "right" --at <second>`; another picture, his face instead, a
      pile with the people he names -> that item in plan.json (`what`, `look_for`), `broll --check`, `broll --sketch`;
@@ -242,6 +306,33 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      (a big change, another opening or many pictures: show it again).
    The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
    the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
+
+## 3c. The pages that prove his facts (EK-025; only with green cards; beside the researchers)
+After his yes to that storyboard. It needs no graphics card and little of anything: run it while the researchers search.
+1. `python run.py proof <project> --search` writes `proof/search-input.txt`: every fact he gave no link for. **ONE**
+   `editkaro-fact-finder` helper for all of them (prompt: "Input: output/<project>/proof/search-input.txt"; type not available
+   yet: a general helper with "You are the EditKaro fact finder. Read .claude/agents/editkaro-fact-finder.md; everything after
+   its front matter is your instructions."). Then `proof <project> --check` until no PROBLEM. Nothing to search: skip this. Also on
+   "quick B-roll" (it is one helper).
+2. `python run.py proof <project> --make` (about 15 s a page) opens each page, marks the sentence, compares the numbers and makes
+   the clips. **Read every line it prints:**
+   - `ready`: nothing to do. A `NOTE the marked words are small` (a PDF in a vertical video, EK-031): `--quote` with fewer words of the same
+     sentence, those with the number or the name. A `NOTE where is it from?`: ask him, then `--label PR1 "<site or paper, date>"`.
+   - `the words are not on the page`: one of the sentences it names says the fact? `--quote PR1 "<that sentence, as it is there>"`. None
+     does: say so; never a sentence that only looks like it.
+   - `!! THE NUMBERS DIFFER`: his number and the page's. Never choose for him, never touch his words. Another sentence of the same
+     page may have the very number he means (dollars and rupees, one weekend and the whole run): `--quote`.
+   - A blocked page of the search gives way to its next one by itself (EK-031, up to 5 pages a fact); `tried first: ...` names them.
+   - `!! none of these 4 pages can be shown` / `!! ... Nothing is shown there` (blocked, paid, a login, a robot check, cookies): never go
+     around it, never look for a copy of that article elsewhere. His own link is never swapped.
+3. **One message to him for all that is open**, in a few lines, and go on without waiting: each fact with his words, both numbers or
+   the reason, and what he can answer: "show it" (`--show PR3`), "leave it out" (`--skip PR3`), a link or a file (`--link PR3 "..."`),
+   "save it as a PDF" when the page is one he can read himself. **Every page that was tried stands in that message, with why** (his ask of
+   25 Dec 2026: "so I don't end up sending the same one"). `--link` says `NOT TAKEN: I already tried this page` for one of them: tell him
+   at once, in one line; `--again` only when he then says so. A PDF of that very page is welcome: its sentence is marked by itself. A plain card with the source's name (`--card`) or a page without a
+   marked line (`--plain`): only when he asks for it.
+4. `broll --place` puts the clips on V2 by itself, and says `NOTE PR3: his face stays` for the others. They are also at the top of the
+   final storyboard and in `todo.md`. After an answer: the command, then `broll --place` and `polish --build`.
 
 ## 4. B-roll, polish, the critic, export and qa, the storyboard, Resolve
 1. **B-roll:** the `broll` skill from step 1b (the planner ran in 3b); `broll --place` swaps every purple card for
@@ -266,7 +357,9 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    library moments they turned down (then judges for the new sheets). `broll <project> --research --dry` lists what the
    library covers without running anything. `"library_first": false` = as before. EK-018: a low-quality library clip never
    covers a place (a better copy is searched first); when he gives clips filmed in a cinema hall, mark them with `python
-   run.py library --low <link> --why "filmed in a cinema"`. Its moments are also ordered by
+   run.py library --low <link> --why "filmed in a cinema"`. EK-024: the search also checks the video's titles for newer official
+   footage and searches an official clip for characters that have none (the broll skill, "Newer and clearer footage"): give him the
+   lines it prints in one sentence. Its moments are also ordered by
    meaning (vision 010 phase 5; the first search fetches a 58 MB model once; `"library_meaning": false` = words alone).
    **2.1.0:** every place has a `need` (the planner writes it; `broll --check` fills the rest from the reader's marks and
    the plan) and the search goes step by step from it (`broll <project> --steps` lists them without searching); a place
@@ -312,6 +405,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
      line (its anchor), `"until"` for a clip as long as its words, the text, zoom or sound in `polish.json`.
      Then `broll --place` and `polish --build`. A fix that goes against the approved plan, his words or a clip he
      praised: don't make it: `critic <project> --skip X3 --why "<why>"` (it goes to his list).
+     Put right although the rounds are over: `critic <project> --fixed X1 --why "<what is different now>"` (off "not sure"; the storyboard says so).
    - **The score and the 9.5 rule (2.0.0, his rule):** every `--check` prints a SCORE out of 10 for six areas (the
      cut, the sound, B-roll, the picture and graphics, the story and the opening, his rules), added up by code from
      what is still open; a must left keeps it at 9.0 at most. Under 9.5 (settings `"min_score"`) it says what to fix:
@@ -337,7 +431,13 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    what needs him; qa's "check" lines (step 4); and what came out different from the storyboard before B-roll (the
    page lists it at the top: a picture with no good clip found yet, one left out, one new), so he sees only what's new
    to him.
-6. **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
+6. **The question about the blur, then Resolve.** EK-022: while he looks at the final storyboard, run `python run.py blur
+   <project> --offer` in the background (alone; a few minutes; it says so when there is nothing to ask). After "approved", and
+   only then, ask him as the edit-video skill says (step 4, "The background blur": the two pictures, the edge, the minutes,
+   "Do you want it?"). Yes: `blur`, `polish --build`, `export`; no: `blur <project> --off` and the line it prints. His yes to
+   the storyboard still counts after the blur. If his answers on the storyboard changed what is on screen, the minutes changed
+   too: `--offer` again. "Just open it": no question, no blur. "The two outline models differ": the edit-video skill, step 4.
+   **Resolve:** after his yes, `qa <project>` again only when his answers changed the edit (a clip, a zoom, a word, the
    cut: `resolve` makes the Resolve files again by itself when the timeline changed since `export`; `qa --listen`
    again only when the cut changed), then `resolve <project>` and the report (the edit-video skill, steps 4-5). He said
    "looks good" and nothing changed: straight to `resolve`.
@@ -349,6 +449,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
 - Ask more than "Does this plan look right?" and two more questions (besides the colours and the words' language,
   each asked once); ask what you can decide.
 - Change a part of the plan he didn't point at.
+- Blur the room before his yes, or let Resolve open before the question was asked (step 4.6).
 - Change EditKaro's code, skills, helpers or playbook during an edit: a line in `later.md` instead (unless the edit
   can't go on and he says "fix it now").
 - Make a "could fix" (taste) yourself, or a fix the critic's list leaves to him; start a critic round `--check` didn't

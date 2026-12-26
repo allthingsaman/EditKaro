@@ -13,11 +13,14 @@ happens. The finished video is the one he exported from DaVinci Resolve (final/*
 in the raw recording comes from timeline.json, and the shift between the two (anything he added in Resolve before the
 edit's start) is measured by matching their sound.
 
-    storyboard (also makes critic.png), how-it-works: pictures of pages, taken by Chrome or Edge with no window.
+    storyboard, critic, how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window. storyboard goes
+    online (the real page of its proof card).
+    proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
 SQLite (a copy of ~/.cache/editkaro/library.db opened read-only with -R, so the real one is never touched; the
-moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar.
+moments table on Browse Data, and Database Structure), the window captured and cropped below its title bar. Since
+25 Dec 2026 the README shows library-map.png first, and these two under "For the curious".
 resolve-face.jpg and resolve-broll.jpg: the owner's own screenshots of his edit of this video in DaVinci Resolve 21
 (the Deliver page), the Windows taskbar cropped off.
 """
@@ -33,6 +36,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
 PROJECT = 'fresh-test'
 FONTS = ROOT / 'assets' / 'fonts'
 W, H = 800, 362                     # the GIF (GitHub shows a README about 830 px wide)
@@ -346,19 +350,93 @@ def labelled(parts, name, width=860):
     print(f'{name}.png: {canvas.width}x{canvas.height}')
 
 
-def storyboards(edit):
-    """The same two beats on both storyboard pages: purple cards before any search, the clips found after."""
-    sb = edit.dir / 'storyboard'
-    first = page_shot(sb / 'pre-broll-storyboard.html', 860, 3200).crop((0, 1628, 860, 2198))
-    final = page_shot(sb / 'storyboard.html', 860, 3200)
+def ramayana(tmp, seconds=6.0):
+    """The real page of the made-up review's fact (Wikipedia's page of the Ramayana, CC BY-SA), as a moving clip. Goes online."""
+    from fractions import Fraction
+    from editkaro import capture, proofclip
+    rec = capture.take('https://en.wikipedia.org/wiki/Ramayana', 'consists of nearly 24,000 shlokas', tmp / 'page', 1920, 1080)
+    if rec.get('problem') or not rec.get('found'):
+        sys.exit('proof: ' + '\n'.join(capture.told(rec)))
+    return proofclip.make(rec, tmp / 'page', 1920, 1080, Fraction(30), seconds)
+
+
+PROOF_CARD = {'id': 'PR1', 'type': 'proof', 'dur': 6.0, 'claim': 'the Ramayan has 24,000 verses',
+              'proof': 'a page that gives the number of verses'}
+
+
+def storyboards():
+    """Two beats on both storyboard pages, drawn by today's code: a purple card of the owner's video and the clip that was
+    found for it; a made-up review's green proof card (his video states no such fact) and the real page. With an example answer
+    in each kind of box."""
+    from PIL import Image
+    from editkaro import firstboard, storyboard as sb
+    src, tmp = ROOT / 'output' / PROJECT / 'storyboard', Path(tempfile.mkdtemp(prefix='editkaro-board-'))
+    timeline = json.loads((ROOT / 'output' / PROJECT / 'timeline.json').read_text(encoding='utf-8'))
+    clip, parts = ramayana(tmp), []
+    say = 'The Ramayan has 24,000 verses, and I read every one of them.'
+    for first in (True, False):
+        pdir = tmp / ('first' if first else 'last')
+        page, _, made, stills, _ = sb.page_paths(pdir, first)
+        (page.parent / stills).mkdir(parents=True)
+        (pdir / 'project.json').write_text('{}', encoding='utf-8')
+        card = dict(PROOF_CARD, layout='full')
+        (pdir / 'plan.json').write_text(json.dumps({'items': [{'id': 'P2', 'type': 'movie_clip'}, card]}), encoding='utf-8')
+        beat = next(b for b in json.loads((src / made.name).read_text(encoding='utf-8'))['beats'] if 'P2' in b['ids'])
+        shutil.copy(src / stills / f"B{beat['n']:03d}.jpg", page.parent / stills / 'B001.jpg')
+        if first:
+            firstboard.card_png(card, tmp / 'card.png')
+            Image.open(tmp / 'card.png').convert('RGB').save(page.parent / stills / 'B002.jpg', quality=90)
+            what = [f"Proof card PR1: you say \"{card['claim']}\". I will show {card['proof']}, with that line highlighted (full screen, 6.0 s)."]
+        else:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '4.5', '-i', str(clip), '-frames:v', '1', '-q:v', '3',
+                            str(page.parent / stills / 'B002.jpg')], check=True)
+            what = ['The real page: Wikipedia (full screen).']
+        beats = [dict(beat, n=1), {'n': 2, 't': 41.2, 'what': what, 'ids': ['PR1'], 'line': 'L14', 'script': [['L14', say]]}]
+        sb.write_page(pdir, timeline, beats, page.parent, first)
+        s = page.read_text(encoding='utf-8').replace('</style>', 'header, .bar, .all { display: none; } body { margin: 0; }</style>', 1)
+        answers = {'say1': 'the last duel, blue and red sabers', 'src2': 'https://en.wikipedia.org/wiki/Ramayana'} if first else {}
+        s = s.replace('</body>', f'<script>for (const [k, v] of Object.entries({json.dumps(answers)})) document.getElementById(k).value = v;'
+                                 '</script></body>')
+        page.write_text(s, encoding='utf-8')
+        im = page_shot(page, 860, 900)
+        ink = np.asarray(im.convert('L')).astype(int)                    # cut below the last card
+        parts.append(im.crop((0, 0, 860, int(np.where(np.abs(ink - ink[-1, 0]).max(axis=1) > 6)[0][-1]) + 14)))
     labelled([('1. Before any search: the storyboard before B-roll',
-               'Purple cards say what each picture will be; every line you say is under it; a box to answer.', first),
+               'Purple: a clip to find. Green: a fact to prove. Your feedback, or your own link, under any beat.', parts[0]),
               ('2. After the search: the final storyboard',
-               'The clips found, in the same places, for your yes before DaVinci Resolve.',
-               final.crop((0, 2388, 860, 2918)))], 'storyboard')
+               'The clip found and the real page, in the same places, for your yes before DaVinci Resolve.', parts[1])], 'storyboard')
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def critic(edit):
+    """The critic's score and list, from the head of the final storyboard."""
+    final = page_shot(edit.dir / 'storyboard' / 'storyboard.html', 860, 3200)
     labelled([('The critic looked before you',
                'Its score out of 10, and what it is not sure about, beat by beat, with a fix for each.',
                final.crop((0, 396, 860, 790)))], 'critic')
+
+
+def proof():
+    """EK-025: a fact of a made-up review: its green card on the storyboard before B-roll, then the real page as it plays
+    in the video. No footage and no project needed; it goes online."""
+    from editkaro import firstboard
+    seconds, tmp = PROOF_CARD['dur'], Path(tempfile.mkdtemp(prefix='editkaro-proof-'))
+    clip = ramayana(tmp, seconds)
+    card = firstboard.card_png(PROOF_CARD, tmp / 'card.png')
+    g = Gif(seconds)
+    i = g.input(card, length=seconds, image=True)
+    g.chains.append(f'[{i}:v]fps={FPS},scale={PW}:{PH}:flags=lanczos,setsar=1,format=yuv420p[L]')
+    g.panel([(clip, 0.0, seconds)], 'R')
+    g.text('Proof, from the real page', LX, 14, 26, 'white', 'm')
+    g.chip('FIRST', LX, 52, GREY, 'white', 60)
+    g.text('a green card on the storyboard', LX + 70, 54, 16, MUTED, 'p')
+    g.chip('THEN', RX, 52, ACCENT, 'black', 54)
+    g.text('the page itself, in your video', RX + 64, 54, 16, MUTED, 'p')
+    g.text('You say: "The Ramayan has 24,000 verses"', LX, PY + PH + 14, 16, 'white', 'p')
+    g.text('The line marked, the site and the date', RX, PY + PH + 14, 16, 'white', 'p')
+    g.text("Real output, for a made-up review. The page: Wikipedia, CC BY-SA 4.0", LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('proof')
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 HOW = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -396,17 +474,105 @@ def how_it_works():
     print(f'how-it-works.png: {im.width}x{im.height}')
 
 
+LIB_CSS = """
+:root { --bg: #0d1117; --box: #161b22; --line: #30363d; --fg: #e6edf3; --muted: #9da7b1; --yellow: #FFD60A; --green: #3fb950; --bar: #338ced; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.4 'Segoe UI', system-ui, sans-serif; }
+.page { max-width: 1180px; margin: auto; text-wrap: pretty; padding: 26px 30px 34px; } h1 { font-size: 30px; margin: 0 0 6px; } h2 { font-size: 22px; margin: 38px 0 4px; }
+.page > p { color: var(--muted); margin: 0 0 14px; max-width: 900px; } b { color: var(--fg); }
+.fig { background: var(--box); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.row { display: flex; gap: 10px; align-items: stretch; } .b { flex: 1; border: 2px solid var(--line); border-radius: 12px; padding: 11px 14px; background: var(--bg); }
+.b b { display: block; font-size: 18px; } .b span { color: var(--muted); font-size: 15.5px; } .b.you { border-color: var(--yellow); } .b.you b { color: var(--yellow); }
+.b.ok { border-color: var(--green); } .b.ok b { color: var(--green); } .b.none { border-style: dashed; }
+.a { display: flex; align-items: center; justify-content: center; color: var(--yellow); font-weight: 700; font-size: 24px; } .down { padding: 5px 0; font-size: 17px; gap: 8px; }
+.down small, .tag { color: var(--muted); font-size: 15px; font-weight: 600; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two h3 { margin: 0 0 8px; font-size: 17px; } .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; padding: 7px 0 7px 38px; position: relative; border-top: 1px solid var(--line); } .steps li:first-child { border: 0; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 25px; height: 25px; border-radius: 50%; background: var(--line); text-align: center; line-height: 25px; font-size: 14px; font-weight: 700; }
+.steps span { color: var(--muted); font-size: 15.5px; } .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+.shelf h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.shelf div div { border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; margin-bottom: 7px; background: var(--bg); position: relative; }
+.shelf small { color: var(--muted); display: block; font-size: 14px; } .shelf .on { border: 2px solid var(--yellow); }
+.shelf .on.next::after { content: "\\2192"; color: var(--yellow); font-size: 24px; font-weight: 700; position: absolute; right: -31px; top: 50%; transform: translateY(-50%); }
+table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child th, tr:first-child td { border-top: 0; } th { color: var(--muted); font-weight: 600; font-size: 15px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .tiles div { background: var(--box); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+.tiles b { display: block; font-size: 30px; } .tiles span { color: var(--muted); font-size: 15.5px; }
+.bars { display: grid; grid-template-columns: 215px 1fr; row-gap: 9px; column-gap: 12px; align-items: center; } .bars i { display: block; height: 18px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 3px; }
+.bars .v { display: flex; align-items: center; gap: 9px; } .bars small { color: var(--muted); font-size: 15px; white-space: nowrap; }
+"""
+
+
+def lib_shelves(cols):
+    """Four shelves (type, franchise, title, character); a "*" in front of a name: the way to this place."""
+    names = ('Type', 'Franchise', 'Title', 'Who')
+    out = []
+    for k, (name, rows) in enumerate(zip(names, cols)):
+        out.append(f'<div><h3>{name}</h3>' + ''.join(
+            f'<div class="{"on" + (" next" if k < 3 else "") if n.startswith("*") else ""}">{n.lstrip("*")}<small>{w}</small></div>' for n, w in rows) + '</div>')
+    return '<div class="fig shelf">' + ''.join(out) + '</div>'
+
+
+def lib_flow(line, shelf):
+    """What happens for one line of his: the library first, the internet only when it must, and everything found goes back in."""
+    return f"""<div class="fig">
+<div class="row"><div class="b you"><b>You say a line</b><span>{line}</span></div></div>
+<div class="a down">↓</div>
+<div class="row"><div class="b"><b>📚 1. The library is asked first</b><span>on the right shelf: {shelf}</span></div></div>
+<div class="two"><div>
+<div class="a down">↓ <small>it has a good clip of that</small></div>
+<div class="b"><b>No internet search</b><span>Its best 2 or 3 moments go to the judge. Only one quick question: did the studio put out something newer?
+Asked every 7 days for a new film, every 30 for an older one.</span></div></div>
+<div><div class="a down">↓ <small>it has nothing, or only a poor copy</small></div>
+<div class="b"><b>🔎 The internet search</b><span>your own links → official videos → fan edits and scene packs → GIFs. It stops at the first clear match.</span></div></div></div>
+<div class="a down">↓ <small>both ways end here</small></div>
+<div class="row"><div class="b"><b>👀 2. The judge looks</b><span>a helper looks at the pictures: is it really that person, that scene, that film?</span></div><div class="a">→</div>
+<div class="b ok"><b>🎬 3. In your video</b><span>at your line, as long as your words about it</span></div><div class="a">→</div>
+<div class="b"><b>💾 4. Back into the library</b><span>who is in it, what happens, at which second. The next video finds it at once.</span></div></div>
+<div class="row" style="margin-top:12px"><div class="b none"><span><b style="display:inline;font-size:16px">Nothing fits?</b> It never guesses: you get a purple card and are asked for it.</span></div></div>
+</div>"""
+
+
+LIB_WINS = """<div class="fig two"><div><h3>First: does it show what you say?</h3><ul class="steps">
+<li>The right person <span>(another version of them does not count: a game's Hanuman is not the film's)</span></li>
+<li>The right film</li><li>The right scene, long enough for your words</li></ul></div>
+<div><h3>Two clips show the same? Then this order:</h3><ul class="steps">
+<li>The official video <span>(the studio's own upload, clear)</span></li><li>A clear fan edit or scene pack</li>
+<li>A poor copy, last <span>(filmed in a cinema, soft, somebody's sticker on it)</span></li></ul></div></div>"""
+
+
+def library_map():
+    """docs/media/library-map.png: how the B-roll library works (docs/library.md)."""
+    body = ('<div class="page"><h1>How the B-roll library works</h1><p>Every clip that was ever found stays, with a note of what is in it. '
+            'So a new video asks the library first, and the internet only for what is missing.</p>'
+            + lib_flow('"Hanuman leaps across the sea"', 'Ramayana &gt; Ramayan (1987) &gt; Hanuman')
+            + '<h2>The shelves</h2>' + lib_shelves([
+                [('*Movies and shows', ''), ('Anime', ''), ('Games', ''), ('Not sorted yet', 'still looked at, every time')],
+                [('*World of Ramayana', ''), ('Another franchise', 'a film can stand in two')],
+                [('*Ramayan (1987)', ''), ('Ramayana (2026)', '')],
+                [('*Hanuman', 'his moments, official ones first'), ('Ram', ''), ('Sita', '')]])
+            + '<h2>Which clip wins</h2>' + LIB_WINS + '</div>')
+    im = page_shot(f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{LIB_CSS}</style></head><body>{body}</body></html>', 1240, 1372)
+    im.save(OUT / 'library-map.png', optimize=True)
+    print(f'library-map.png: {im.width}x{im.height}')
+
+
 def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
         project, names = names[1], names[2:]
+    if names == ['proof']:                               # (needs no project)
+        return proof()
+    if names == ['library-map']:                         # (nor does this one)
+        return library_map()
+    if names == ['storyboard']:                          # (only its pages, not the finished video)
+        return storyboards()
     edit = Edit(project)
     print(f'the finished video runs {edit.shift} s ahead of the timeline')
     todo = demos(edit)
     todo.update({'teaser': lambda: teaser(edit), 'film-review': lambda: before_after(edit, 'film-review', [
         (406.3, 416.6, 'Every name gets its film', 'Full screen while you talk about it; back to you for your opinion')])})
-    todo.update({'storyboard': lambda: storyboards(edit), 'how-it-works': how_it_works})
-    for name in names or [n for n in todo if n not in ('teaser', 'film-review')]:
+    todo.update({'storyboard': storyboards, 'critic': lambda: critic(edit), 'how-it-works': how_it_works, 'proof': proof})
+    for name in names or [n for n in todo if n not in ('teaser', 'film-review', 'proof', 'storyboard')]:
         todo[name]()
 
 

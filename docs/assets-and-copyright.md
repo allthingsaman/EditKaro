@@ -40,11 +40,14 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 | 3 | **Stills: Wikimedia Commons** | public-domain and openly licensed art and photos (for example Raja Ravi Varma's Ramayana paintings, which are old enough to be public domain) | Wikimedia's API | none |
 | 4 | **Generic visuals: Pexels and Pixabay** | stock videos and photos of everyday things ("rain on a window", "a crowd in a cinema") | their APIs | a free key for each |
 | 5 | **Your own meme and GIF folder** | reaction memes and GIFs, sorted by emotion | read from your folder | none |
+| — | **Pages that prove a fact you state** (EK-025) | a picture of the open web page, PDF or photo you give, or one that a helper finds: the page as it is, one or two sentences marked | a browser without a window, with no login and no cookies | none |
 | — | **Music and sound effects** (Phase 4) | only from your own folders (`music/<mood>/`, `sounds/<mood>/`) | read from your folders | none |
 
 **Which YouTube videos count as official:** the studios', streaming services' and music labels' own channels, and
 the licensed clip channels that post studio scenes and trailers with permission (Movieclips, Movieclips Classic
-Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. A
+Trailers, Rotten Tomatoes Trailers). The list is `data/official_channels.txt`; add the channels you trust. Since EK-024 a name can carry the channel's
+id (`Marvel Entertainment = UC...`): then its newest videos can be asked for when a title is checked for fresh footage. A name in
+quotes counts only as exactly that name (`"Disney"`, not every channel with Disney in it). A
 video only counts for a film when its title names that film (and no other year): an official trailer of another
 film never stands in. A title in Hindi letters counts too, by sound ("रामायण कथा - जटायु ..." names Ramayan and
 Jatayu): Tilak, the official channel of Ramanand Sagar's 1987 Ramayan, titles its scenes this way.
@@ -99,6 +102,11 @@ for each key the first time it needs it.
 - **What EditKaro does:** keeps movie snippets short (the style card decides; usually 2-5 seconds),
   talks over them (your voice continues on A1, the clip's own sound is off by default), logs each one
   in `credits.md`, and warns you about the risky ones (section 6).
+- **Looking for newer official videos (EK-024, checked 2026-12-25)** opens no video page and needs no login. EditKaro reads the
+  channel's public news list (`youtube.com/feeds/videos.xml`: its 15 newest videos, made by YouTube for feed readers) and asks
+  YouTube's public "who made this" address (`youtube.com/oembed`) for a video's title and channel. A few questions a video of yours,
+  4 at a time. The news list sometimes fails for hours: then it is asked again at your next video. Only a new video that fits a
+  place of yours is downloaded, small first, at the steady pace of every B-roll search.
 - **Downloading from YouTube:** YouTube's Terms of Service say you may not "access, reproduce, download,
   distribute ... any Content except: (a) as expressly authorized by the Service; or (b) with prior
   written permission from YouTube and, if applicable, the respective rights holders"
@@ -106,6 +114,21 @@ for each key the first time it needs it.
   therefore against YouTube's terms, even though it is common among reviewers. This was your decision
   (decision 3 in `decisions.md`); EditKaro keeps the downloads small (low resolution for searching, then
   only the short pieces it uses, at full quality) and never re-uploads whole videos.
+
+### 3.1b Articles, official pages and documents shown as proof (EK-025)
+
+- **Who owns them:** the newspaper or the writer. Many government pages may be used freely with their source named; an article may not.
+- **Why a short look is usually fine:** India's law (Copyright Act, section 52) and the USA's fair use both allow showing a part of a work
+  to comment on it or report on it. Neither gives a number of words that is always safe. What counts: only the part your point needs, your
+  own words about it, and the source named.
+- **What EditKaro does:** one or two sentences are marked, the page is on screen a few seconds, the source, its date and the day it was captured
+  stay on screen the whole time, and the link goes into `credits.md` with a "Sources" list for your description. A quote longer
+  than 320 letters gets a note, never a stop.
+- **What it never does:** draw, rebuild or complete an article, a headline or a number; go around a paywall, a login, a robot check or a
+  cookie wall; use a copy of a blocked page from somewhere else. A page like that is not shown, and you are told.
+- **Something you photographed or saved yourself** (a form, a letter, a page you pay for): look at it once before the video goes out. No
+  phone number, ID number, address or name of a private person should be readable. A page you pay for: its terms may not allow
+  showing it, you decide.
 
 ### 3.2 TMDB (posters, backdrops, stills)
 
@@ -130,6 +153,12 @@ https://developer.themoviedb.org/docs/faq
   EditKaro's asset library gives every TMDB item an expiry date six months after download and deletes
   it after that, its file and its record: the one exception to "the library keeps what it learned" (010). The next
   use downloads it again.
+- **Which franchise a title belongs to (EK-023, checked 2026-12-25).** For `library --tree` EditKaro asks TMDB for a film or show
+  by its title and year: its type, its film series, the shared film world and "anime" keywords, its actors. Only titles are
+  sent (also the ones a helper read out of your clips' titles, EK-031), never anything of yours. The answer is kept with its date; after 6 months it is forgotten and asked again.
+
+- **A title's official videos (EK-024, checked 2026-12-25).** In the same way EditKaro asks TMDB for the list of a title's videos. It
+  gets names, dates and links to YouTube, never the videos. What the library remembers of a check is replaced by the next one, and forgotten after 6 months.
 
 ### 3.3 Wikimedia Commons
 
@@ -147,6 +176,10 @@ Checked 2026-11-17: https://commons.wikimedia.org/wiki/Commons:Reusing_content_o
 - **Not used automatically:** licences with "NC" (no commercial use) or "ND" (no changes).
 - **People in photos:** "personality rights" can still apply, especially for commercial use. EditKaro
   warns when a Commons photo shows an identifiable person.
+
+**Wikidata (EK-023, checked 2026-12-25)** says which series a game (or a film TMDB cannot place) belongs to. It is free, needs no key,
+and its facts are public domain (CC0), so they may be kept. EditKaro asks one question a second, waits when it is told to, and sends
+only the title.
 
 ### 3.4 Pexels
 
@@ -357,6 +390,7 @@ None of their footage is ever placed in your videos, and the contact sheets stay
 |---|---|
 | TMDB API terms | https://www.themoviedb.org/api-terms-of-use |
 | TMDB FAQ (cost, commercial use, image ownership, credit) | https://developer.themoviedb.org/docs/faq |
+| Wikidata data access and licence | https://www.wikidata.org/wiki/Wikidata:Data_access |
 | Pexels licence | https://www.pexels.com/license/ |
 | Pexels API rules | https://www.pexels.com/api/documentation/ |
 | Pixabay content licence | https://pixabay.com/service/license-summary/ |

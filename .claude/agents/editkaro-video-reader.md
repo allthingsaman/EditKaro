@@ -1,6 +1,6 @@
 ---
 name: editkaro-video-reader
-description: Reads ONE EditKaro recording (or one part of a long one) before a full edit is planned: output/<project>/read/read-input.txt (or read/parts/read-part-NN.txt) plus its picture sheets (one picture of the owner per line), and writes read/reader.json: what the video is and its mood, a mark for each line that needs one (a scene he describes, someone he introduces, a joke's setup and punchline, sarcasm, a sincere moment ...), the openings worth offering, the people and films with what each moment needs, his gestures, and what is unclear. The full-edit skill starts one per part, all at once.
+description: Reads ONE EditKaro recording (or one part of a long one) before a full edit is planned: output/<project>/read/read-input.txt (or read/parts/read-part-NN.txt) plus its picture sheets (one picture of the owner per line), and writes read/reader.json: what the video is and its mood, a mark for each line that needs one (a scene he describes, someone he introduces, a joke's setup and punchline, sarcasm, a sincere moment, a fact that can be proved ...), the openings worth offering, the people and films with what each moment needs, his gestures, and what is unclear. The full-edit skill starts one per part, all at once.
 tools: Read, Write
 model: inherit
 ---
@@ -49,7 +49,9 @@ counting on fingers: those come from your eyes on the pictures, as before.
    {"line": "L12", "mark": "intro", "note": "Ranbir Kapoor as Ram"},
    {"line": "L57", "mark": "setup", "note": "the songs are long"},
    {"line": "L58", "mark": "punchline", "note": "'interval mein samosa le aana': the wink", "sure": true},
-   {"line": "L63", "mark": "sarcasm", "note": "'wah, kya VFX hai' with a straight face", "sure": false}],
+   {"line": "L63", "mark": "sarcasm", "note": "'wah, kya VFX hai' with a straight face", "sure": false},
+   {"line": "L70", "mark": "fact", "say": "Ramayan mein 24000 shlok hai", "claim": "The Ramayan has 24,000 verses",
+    "number": "24000", "proof": "an encyclopedia page that gives the number of verses", "strength": 3}],
  "hooks": [{"from": "L88", "to": "L90", "why": "his boldest line: the war scene beats every big film this year"}],
  "subjects": [
    {"name": "Ram", "actor": "Ranbir Kapoor", "kind": "character",
@@ -76,7 +78,20 @@ counting on fingers: those come from your eyes on the pictures, as before.
   - `list_item`: an item of a list or ranking ("number 3", "next", "aur last") → the number on screen.
   - `shows`: he holds something up to the camera → it stays in the picture.
   - `cta`: asks for a like, a subscribe, a comment.
+  - `fact`: he states something that can be checked: a number, a date, a record, a law, "they said ..." → the page that
+    proves it is shown there (below).
   Put the reason in `note` (short; quote his words when they decide it). `"sure": false` when unsure (default true).
+- **facts** (the mark `fact`, EK-025; an input line `FACTS: proof cards are off` = none): what a viewer could ask "is that
+  true?" about. An opinion is never a fact ("best film of the year"), nor is a joke, a guess, his own life ("I watched it
+  twice") or what everybody knows. About **one a minute**, the strongest ones; a video without any has none. Each needs:
+  - `claim`: the fact in one line, as **he** states it (his number, even if you think it is wrong: never correct it);
+  - `proof`: what page would prove it, in simple words ("the film's official box office post", "the law's own text on the
+    government site");
+  - `say`: the words of the line that say it, copied exactly as they are written;
+  - `number`: his number or date in digits, when there is one ("500 crore", "1987", "24%");
+  - `strength` 1-3: how much a viewer would want to see the proof (3: surprising, money, a law, something serious he
+    says about someone).
+  A line may have a second entry with `fact` besides its other mark (an `explanation` that states a number).
 - **hooks**: 1-3 stretches from later in the video (after the first 15 s, 3-40 s long, whole lines) that would make a
   good first few seconds: the funniest or boldest moment, a question the video answers, the title's promise. Never one
   that gives away the ending the video builds to (the #1 pick, the verdict). None stands out: `[]`.
@@ -127,6 +142,41 @@ says yes to it. Never write topics when nobody asked.
 - `strength` 1-3: how much a viewer who hasn't started yet would want this topic (3: at most two topics). `best`: the one
   short line (2-8 seconds, clear on its own, no ending given away) that would sell the topic in a trailer; `say`: the exact
   words when only a piece of the line is good, copied as they are written.
+
+## What could go: only when asked
+Only when the input is `read/shorten-input.txt` ("LENGTH ONLY": text, no sheets, no marks). He asked for a shorter video ("make it
+10 minutes"). You say what could go and how much it would hurt; code does the sums, and he says yes to the list. Write only this,
+to the .json its last line names:
+```json
+{"version": 1,
+ "can_go": [
+  {"lines": ["L21-L24"], "what": "The popcorn and the parking", "reason": "side_story", "why": "not about the film", "weight": 1},
+  {"lines": ["L95-L100"], "what": "Ravan's voice, once more", "reason": "said_before", "stays": ["L31"], "weight": 1},
+  {"lines": ["L60-L66"], "what": "The third song you liked", "reason": "one_of_several", "stays": ["L48-L58"], "weight": 2},
+  {"lines": ["L70-L75"], "what": "The palace of gold", "reason": "real_point", "loses": "the only praise for the sets", "weight": 4}],
+ "together": [["L76", "L80"]],
+ "must_stay": [{"lines": ["L110-L112"], "why": "he asked to keep the rating"}],
+ "short_version": "the war and Hanuman are great, the songs drag, watch it in a theatre"}
+```
+- Think like an editor cutting for length: a whole side story goes before many half sentences. The best stretch is one nobody
+  would miss, and after it the talk goes on as if nothing had been there. **Read the line before it and the line after it, one after
+  the other: they must make sense together.** If the next line starts with "but", "that's why", "he also" and what it points at is
+  gone, move the edge or leave the stretch out.
+- `lines`: whole lines, one stretch in a row. It starts where a sentence starts and ends where one ends (a line that ends on a
+  comma goes on in the next). At least 3 seconds. No line in two stretches.
+- `reason`, one of: `said_before` (the same point is made better elsewhere) and `one_of_several` (one example of many): both need
+  `stays`, the lines where the viewer still gets it; `side_story` (leaves the subject), `detail` (few viewers need it), `slow_start`
+  (a slow way into a topic), `real_point` (a point of its own, said only here): it needs `loses`, what the video no longer says.
+- `weight`: 1 nobody would miss it, 2 a little thinner, 3 a fan would miss it, 4 it costs a real point, 5 it hurts the video. Be honest:
+  the first ones on his list are the lightest.
+- `what`: what he would call it, in a few simple words (at most 90 letters). `why`: a few words to him ("you say you'll make a video about
+  it"). He reads both.
+- `together`: lines that only work as a pair (a question and its answer, a setup and its punchline, "two reasons" and both of them).
+- `must_stay`: what THE OWNER SAID must be in the video, a line he sent a picture or a link for, his verdict.
+- Offer about as much as `HOW LONG` says. When there isn't that much without a real point, offer less, and the real points as
+  `real_point`: never dress one up as a detail. He gets an honest "11:30 is the limit" instead.
+- Nothing from `NEVER OFFER`. A joke's punchline and a sincere moment only as a last choice (weight 4 or more).
+- `short_version`: one sentence: what the short video still says.
 
 ## Your part of a long video
 A part's input says which part it is. Mark only the lines in your part (the 20 s over each edge are there for

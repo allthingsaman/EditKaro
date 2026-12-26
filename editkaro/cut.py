@@ -44,6 +44,7 @@ EDGE_NEAR_S = 20.0        # ... within this many seconds of the removal are name
 EDGE_SKIP = ('cue', 'instruction', 'manual', 'opening', 'dead air', 'unclear', 'lone word')   # ... except these removals
 EDGE_HEAD_S = 20.0        # ... and the setup chatter in the first and last 20 seconds of the recording
 LONG_REMOVAL_S = 60.0     # a single removal longer than this gets a warning (check it)
+SHORTER = 'shorter'       # EK-027: what the owner let go to make the video shorter (shorten.py)
 SAMPLE_RATE = 48000
 COLORS = {'removal': 'red', 'unsure': 'yellow', 'gif': 'blue', 'broll': 'purple'}   # the meaning of each colour
 
@@ -149,6 +150,9 @@ def removals_of(cut, takes, total):
         warns.append(f"{len(left)} thought(s) maybe said twice, not decided: {', '.join(left[:15])}{' ...' if len(left) > 15 else ''}"
                      ' (they stay whole)')
     missing = [gid for gid in groups if gid not in decided and gid not in left]
+    if missing and takes.get('game'):                    # EK-028: live talk repeats itself; what isn't decided stays whole
+        warns.append(f"{len(missing)} group(s) not decided: {', '.join(missing[:15])} (live talk: they stay whole)")
+        missing = []
     if missing:
         errors.append(f'{len(missing)} group(s) not decided: {", ".join(missing[:15])}'
                       + (' ...' if len(missing) > 15 else '') + ' (decide every group; "keep": "all" leaves one as it is)')
@@ -159,7 +163,8 @@ def removals_of(cut, takes, total):
             continue
         if not (x.get('reason') or '').strip():
             errors.append(f'extra_removals[{k}] {fmt_ts(r[0])}: give a reason (why it goes)')
-        out.append({'range': list(r), 'kind': 'extra', 'group': None, 'label': None, 'reason': x.get('reason', ''),
+        out.append({'range': list(r), 'kind': SHORTER if x.get('by') == 'shorten' else 'extra', 'group': None, 'label': None,
+                    'reason': x.get('reason', ''),
                     'sure': bool(x.get('sure', True)), 'said_once_ok': x.get('reason') or None,
                     'edge_ok': x.get('edge_ok')})
     op = cut.get('opening') or {}
@@ -307,9 +312,15 @@ def check(pdir, project, words, takes, cut, cfg):
     """-> (removals, errors, warnings) for cut.json."""
     total = project.get('duration') or words[-1]['e']
     removals, errors, warns = removals_of(cut, takes, total)
+    from . import gamecut                                # EK-028: a gaming video's quiet stretches ([] for every other one)
+    errors += gamecut.problems(takes, cut)
+    removals += gamecut.removals(takes, cut)
     restored = cut.get('restored') or []
     active = [r for r in removals if not is_restored(r, restored)]
     cues = cue_keys()
+    # EK-027: the takes were decided for the whole video, so they are checked against it: a retake whose good take he let go
+    # for the length was still said again; what he let go himself (his yes to the list) needs no "said once"
+    active = [r for r in active if r['kind'] != SHORTER]
     cov = said_once(words, active, float(cfg.get('retake_window', 180)), cues)
     edges = edge_lost(words, active, cues, total)
     for k, r in enumerate(active):
@@ -331,7 +342,7 @@ def check(pdir, project, words, takes, cut, cfg):
                           f'(at {fmt_ts(words[p]["s"])}), words nothing kept within {EDGE_NEAR_S:.0f} s says, though the '
                           f'rest of it is said again. Keep them (move the removal\'s {side} past them), or add '
                           f'"edge_ok": "<why>" to the decision if they are not for the viewer.')
-        if b - a > LONG_REMOVAL_S:
+        if b - a > LONG_REMOVAL_S and not r.get('game'):
             warns.append(f"a long removal: {fmt_ts(a)}-{fmt_ts(b)} ({b - a:.0f} s, {r['group'] or r['kind']}): check it")
     spans = sorted((r['range'][0], r['range'][1], r['group'] or r['kind']) for r in active if not r.get('keep_only'))
     for (a, b, x), (c, d, y) in zip(spans, spans[1:]):
@@ -346,6 +357,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     total = project['duration']
     sources = project['sources']
     tl_fps = rate(project['fps'])
+    from . import gamecam, gamecut
+    game = gamecam.game(project, cfg) if takes.get('game') else None     # EK-028: silence is judged with the game
+    if game:
+        cfg = gamecut.settings_for(cfg)
     pad_out, pad_in = tl.pads(cfg)
     restored = cut.get('restored') or []
     for r in removals:
@@ -355,6 +370,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     keep_p = [tuple(x['range']) for x in cut.get('keep_pauses') or []]
     from .actions import kept as kept_actions
     acts = kept_actions(takes, cut, cfg)             # 2.1.0: actions with no words stay (settings "keep_action")
+    short = [r['range'] for r in active if r['kind'] == SHORTER]
+    if short:                                        # EK-027: a pause or an action kept for a line goes with that line
+        from .shorten import still_held
+        keep_p, acts = still_held(words, short, keep_p), still_held(words, short, acts)
     sounds = load_json(pdir / 'sounds.json', {}) or {}
     protect = [(e[0], e[1]) for e in sounds.get('laughter', [])]
     max_pause = float(cfg.get('max_pause', 0.6))
@@ -370,9 +389,12 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
     gone = tl.removed_mask(words, [r['range'] for r in active])
+    if game:                                         # (silence next to a removal can be a car on fire: it stays as judged)
+        for r in active:
+            r['exact'] = bool(r.get('game')) or r['kind'] == 'extra'
     regions = tl.removal_regions(words, active, total, pad_out, pad_in, keep_p + acts, max_pause, protect)
     # the dead air at both ends: numbered removals too, so `keep` can bring them back
-    for a, b, which in tl.head_tail(words, gone, total, acts):
+    for a, b, which in [] if game else tl.head_tail(words, gone, total, acts):
         r = {'range': [a, b], 'kind': 'dead air', 'group': None, 'label': which,
              'reason': 'silence before the first word' if which == 'head' else 'silence after the last word',
              'sure': True}
@@ -381,7 +403,7 @@ def build(pdir, project, words, takes, cut, cfg, removals):
         if not r['restored']:
             active.append(r)
             regions.append([a, b, len(active) - 1])
-    pauses = tl.pause_cuts(words, gone, regions, cfg, protect, keep_p, acts)
+    pauses = gamecut.pauses(takes, protect + keep_p) if game else tl.pause_cuts(words, gone, regions, cfg, protect, keep_p, acts)
     final = tl.drop_slivers(tl.merge_cuts([[a, b, 'removal'] for a, b, _ in regions]) + pauses, total)
     pauses = [c for c in final if c[2] in ('pause', 'filler')]
     cuts = tl.merge_cuts(final)
@@ -389,6 +411,8 @@ def build(pdir, project, words, takes, cut, cfg, removals):
     pieces = tl.snap_pieces(stretches, sources, words)
     n_frames = tl.rec_map(pieces, tl_fps, sources)
     fades = tl.piece_fades(pieces, words)
+    if game:
+        fades = gamecut.soft(pieces, fades, words)
 
     # numbers: every removal (also restored ones) in time order, so the numbers stay put after a `keep`
     real.sort(key=lambda r: r['range'][0])
@@ -546,6 +570,10 @@ def build(pdir, project, words, takes, cut, cfg, removals):
                   'pauses': pause_n, 'pause_saved': round(saved_pause, 1),
                   'fillers': sum(1 for c in pauses if c[2] == 'filler')},
     }
+    if game:
+        timeline['gaming'] = {'webcam': game['cam']}     # (no zoom by itself, no blur, his face only in the webcam)
+    from . import alongside                             # EK-029: the second recording, in time with every piece
+    alongside.lay(pdir, project, timeline, quiet=False)
     if cold_open:
         timeline['cold_open'] = cold_open
         if cold_open.get('look'):                       # (polish draws it again with the logo and your colours)
@@ -614,13 +642,16 @@ def run(pdir, only_check=False):
         print('-> cut.json is fine. next: python run.py cut ' + pdir.name)
         return
     timeline, numbered = build(pdir, project, words, takes, cut, cfg, removals)
-    if cfg.get('level_voice', True):                     # 1.1.0: one take much louder than the next: evened out
+    if cfg.get('level_voice', True) and not timeline.get('gaming'):     # 1.1.0: one take much louder than the next: evened out
         from .finalcheck import level_voice
         try:
             level_voice(pdir, timeline, numbered)
         except (OSError, ValueError, KeyError) as e:
             print(f'   ! the voice levels could not be measured ({e}): left as recorded', flush=True)
     save_json(pdir / 'timeline.json', timeline)
+    if project.get('shortened'):                        # EK-027: the full version stays, next to the short one
+        from .shorten import keep_full
+        keep_full(pdir, project, words, takes, cut, cfg)
     save_json(pdir / 'removals.json', [{k: r.get(k) for k in ('num', 'range', 'cut', 'kind', 'group', 'label', 'text',
                                                               'reason', 'sure', 'restored', 'clean_at', 'said_again')}
                                        for r in numbered])
@@ -631,6 +662,14 @@ def run(pdir, only_check=False):
     print(f"-> clean timeline: {fmt_ts(s['raw'])} -> {fmt_ts(s['clean'])} ({gone / max(1e-6, s['raw']):.0%} removed), "
           f"{s['pieces']} pieces, {len(timeline['markers'])} marker(s)")
     print(f"-> {pdir / 'timeline.json'}\n-> {path}")
+    if project.get('target_minutes') or project.get('shortened'):
+        from .shorten import after_cut                  # EK-027: he asked for a length
+        for ln in after_cut(pdir, project, timeline):
+            print(ln)
+    if project.get('stream'):
+        from .stream import after_cut as as_long         # EK-030: a video made from a whole stream
+        for ln in as_long(project, timeline):
+            print(ln)
     print(f'next: python run.py render {pdir.name}   and   python run.py export {pdir.name}')
 
 

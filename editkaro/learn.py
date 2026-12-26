@@ -56,6 +56,7 @@ CAT_WORDS = {               # (many, one)
     'broll': ('B-roll clips', 'B-roll clip'), 'picture': ('pictures', 'picture'), 'card': ('purple cards', 'purple card'),
     'text': ('text pop-ups', 'text pop-up'), 'sound': ('sound effects', 'sound effect'), 'music': ('music', 'music'),
     'effect': ('effects over the picture', 'effect over the picture'), 'graphic': ('animated graphics', 'animated graphic'),
+    'view': ('large pictures of your face over the game', 'large picture of your face over the game'),
     'logo': ('the logo', 'the logo'), 'outro': ('the outro', 'the outro'), 'hold': ('the held last frame', 'the held last frame'),
     'break': ('the TV break after the cold open', 'the TV break after the cold open'),
     'other': ('other clips (generators, adjustment clips)', 'other clip'),
@@ -65,7 +66,8 @@ LAYOUT_WORDS = {'full': 'full-screen clips over your face', 'side': 'pictures be
                 'corner': 'small pictures in a corner', 'ring': 'rings, walls or piles of photos',
                 'cover': 'clips covering your face'}
 KIND_WORDS = {'retake': 'the earlier takes of a repeated line', 'restart': 'a line begun again (the restart)',
-              'extra': 'a line said twice (the first time)', 'dead air': 'the silences', 'lone word': 'a lone word',
+              'extra': 'a line said twice (the first time)', 'shorter': 'what you let go for the length',
+              'dead air': 'the silences', 'lone word': 'a lone word',
               'cue': 'what you say to yourself (cues)', 'fumble': 'the fumbles', 'manual': 'what was cut by hand',
               'opening': 'the start before the first line', 'filler': 'the filler words', 'stutter': 'the stutters'}
 SECTION = {'cut': 'Clean cut', 'jump': 'Clean cut', 'broll': 'B-roll and GIFs', 'picture': 'B-roll and GIFs',
@@ -484,6 +486,8 @@ def category(track, it, media):
         return 'outro'
     if it.get('hold'):
         return 'hold'
+    if it.get('view'):                                  # EK-028: his face large in a gaming video
+        return 'view'
     if m.get('kind') == 'raw':
         return 'talk'
     if it.get('kind') == 'music_bed':
@@ -515,11 +519,13 @@ def meanings(timeline):
                       and z['scale'] > 1.0), None)
             info['zoom'] = (z.get('kind') or 'punch') if z else ('jump' if p.get('zoom') else None)
         out.setdefault('V1', []).append(info)
+    from .export import lanes
+    number = {tr: ('V' if kind == 'video' else 'A') + str(k) for kind in ('video', 'audio') for tr, k, _ in lanes(shown, kind)}
     for tr, items in shown['tracks'].items():
-        if tr in ('V1', 'A1'):
+        if tr in ('V1', 'A1', 'O1', 'O2', 'OA'):            # (EK-029: the second recording's tracks are left out below)
             continue
         for it in items:
-            out.setdefault(tr, []).append({'cat': category(tr, it, media), 'rec_f': it['rec_f'], 'len_f': it['len_f'],
+            out.setdefault(number.get(tr, tr), []).append({'cat': category(tr, it, media), 'rec_f': it['rec_f'], 'len_f': it['len_f'],
                                            'label': it.get('label') or it.get('name') or '', 'layout': it.get('layout'),
                                            'mood': it.get('mood'), 'plan': it.get('plan'), 'text': it.get('text')})
     return out
@@ -1033,6 +1039,11 @@ def learn(pdir, snapshot=None, test=False, quiet=False):
                          f'({len(plan.get("clips") or [])} clips): compared with the one in Resolve')
     else:
         items0, fps0, v0_from = plan_items(plan), tl_fps, 'the Resolve files (EditKaro\'s timeline was not in the project)'
+    from .alongside import resolve_tracks
+    second = resolve_tracks(timeline)                   # EK-029: which of two cameras is shown: not learned from (yet)
+    if second:
+        items0, items1 = ([x for x in items if x['track'] not in second] for items in (items0, items1))
+        notes.append('two recordings at once: which of the two is shown is not compared')
     voices = {norm(c['path']) for c in plan.get('clips') or [] if c.get('voice')}
     if v0:
         fixed = calibrate(items0, items1, plan)

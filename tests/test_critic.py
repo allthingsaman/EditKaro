@@ -164,6 +164,26 @@ class ChangedGraphics(unittest.TestCase):
                 tl['media'][mid]['path'] = was
 
 
+class PutRightAfterTheLastRound(unittest.TestCase):
+    """EK-030: a good score ends the rounds with a "must" one critic saw. Put right, it no longer stands there as "not sure"."""
+    def test_it_leaves_his_list_and_the_storyboard_says_what_changed(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch('builtins.print'):
+            p = Path(d) / 'critic' / 'fixes.json'
+            p.parent.mkdir()
+            doc = {'round': 1, 'final': False, 'fix': [], 'pending': [], 'score': {'total': 9.7, 'areas': {}}, 'for_you': [
+                {'id': 'X1', 'what': 'the line breaks off', 't': 57.0, 'how_bad': 'must'}, {'id': 'X4', 'what': 'a little early', 't': 244.0}]}
+            p.write_text(json.dumps(doc), encoding='utf-8')
+            with self.assertRaises(SystemExit):                  # (while the rounds go on, a critic looks: --again)
+                cr.fixed(d, 'X1', 'the line plays to its end')
+            p.write_text(json.dumps({**doc, 'final': True}), encoding='utf-8')
+            cr.fixed(d, 'X1', 'the line plays to its end')
+            self.assertEqual(cr.owner_list(d), [(57.0, "changed after the critic's last look: the line plays to its end"), (244.0, 'a little early')])
+            now = json.loads(p.read_text(encoding='utf-8'))
+            self.assertEqual(([f['id'] for f in now['for_you']], now['score']['total']), (['X4'], 9.7))
+            with self.assertRaises(SystemExit):
+                cr.fixed(d, 'X1', 'again')
+
+
 class TheMerge(unittest.TestCase):
     @mock.patch.object(cr, 'rounds_cfg', return_value=(9.5, 3))
     def test_his_own_pictures_and_the_ones_nobody_found_are_never_scored(self, _cfg):

@@ -185,7 +185,7 @@ def _clean(sess, x, limit_db=None, quiet=True):
 # ---------------------------------------------------------------- cleaning a project
 
 def _sig(src, limit):
-    st = Path(src['path']).stat()
+    st = Path(src.get('sound') or src['path']).stat()   # (EK-029: "sound": two recordings at once, the better sound of both)
     return f"{st.st_size}-{int(st.st_mtime)}-{MODEL}-{limit}"
 
 
@@ -208,6 +208,11 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
     import soundfile as sf
     cfg = settings()
     mode = str(cfg.get('voice_clean', 'auto')).lower()
+    from .gamecam import game
+    if game(pdir, cfg) and mode != 'always':            # EK-028: his voice and the game are one sound: cleaning takes the game out
+        if not quiet:
+            print('-> a gaming video: the voice is not cleaned (the game is on the same sound track and would go too)')
+        return {}
     limit = cfg.get('voice_clean_limit_db')
     found = measure(pdir)
     vdir = pdir / 'voice'
@@ -242,7 +247,7 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
             long = float(src.get('file_duration', src['duration']))
             print(f"-> cleaning the voice of part {m['part']} ({fmt_ts(long)}; about "
                   f"{max(1, int(long * 0.45))} s) ...", flush=True)
-        x = _read_48k(src['path'], src.get('mic_track'))
+        x = _read_48k(src['sound']) if src.get('sound') else _read_48k(src['path'], src.get('mic_track'))
         y = denoise(x, limit, quiet)
         spans = []                                      # the words of this file, in file seconds (all its parts)
         for s2 in sources:
@@ -265,12 +270,15 @@ def prepare(pdir, quiet=False, again=False, only_measure=False):
 
 def sound_of(pdir, media):
     """The sound file to use for a timeline media: its cleaned voice (voice/part-NN.wav) when it has one, else
-    its own file."""
-    if media.get('kind') not in (None, 'raw') or str(settings().get('voice_clean', 'auto')).lower() == 'off':
+    its own file (EK-029: or the sound chosen from two recordings, alongside/together.wav, as long and in the same time)."""
+    if media.get('kind') not in (None, 'raw'):
         return media['path']
+    own = media['sound'] if media.get('sound') and Path(media['sound']).exists() else media['path']
+    if str(settings().get('voice_clean', 'auto')).lower() == 'off':
+        return own
     book = load_json(Path(pdir) / 'voice' / 'voice.json', {}) or {}
     wav = (book.get(media['path']) or {}).get('wav')
-    return wav if wav and Path(wav).exists() else media['path']
+    return wav if wav and Path(wav).exists() else own
 
 
 def resolve_sound(pdir, media, quiet=True):

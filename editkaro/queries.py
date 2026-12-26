@@ -133,7 +133,7 @@ def rows_of(finds, plan=None):
         linked = {a for r in rows for a in r['assets']}
         for c in f.get('candidates') or []:
             aid = c.get('asset') if isinstance(c, dict) else None
-            if not aid or aid in linked or str(aid).startswith(('yours:', 'tmdb', 'wikimedia')) or c.get('still'):
+            if not aid or aid in linked or str(aid).startswith(('yours:', 'page:', 'tmdb', 'wikimedia')) or c.get('still'):
                 continue
             site = _site_of_asset(aid)
             logged = [r for r in rows if r['site'] == site]
@@ -218,7 +218,7 @@ def settle(pdir, picks=None, project=None):
             continue
         v = broll.verdict(it, f, picks)
         c = v.get('cand') if v.get('state') in ('pick', 'unsure') else None
-        if c and not c.get('still') and not str(c.get('asset', '')).startswith('yours:'):
+        if c and not c.get('still') and not str(c.get('asset', '')).startswith(('yours:', 'page:')):
             chosen[it['id']] = (c['asset'], float(v.get('in', c.get('in', 0.0)) or 0), float(v.get('out', c.get('out', 0.0)) or 0))
     lib = _library()
     n_pick = n_used = 0

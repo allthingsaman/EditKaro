@@ -123,9 +123,9 @@ class TheVectors(StandIn):
         self.assertNotEqual(meaning.sig(text), meaning.sig(text + '!'))
         self.assertIn(meaning.MODEL_ID, 'indic-e5-small-v2-int8')
 
-    def test_the_database_is_version_9_with_the_meanings(self):
+    def test_the_database_has_the_meanings(self):
         with library.connect() as con:
-            self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], 9)
+            self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0], library.SCHEMA)
             self.assertEqual({r[1] for r in con.execute('PRAGMA table_info(meanings)')}, {'moment', 'sig', 'vec'})
 
 
