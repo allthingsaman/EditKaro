@@ -25,7 +25,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from .common import DATA, die, fmt_ts, has_devanagari, is_filler, load_json, norm_token, own_clock, project_dir, save_json, settings, sound_key
+from .common import DATA, die, fmt_ts, has_devanagari, is_filler, load_json, norm_token, own_clock, own_time, project_dir, save_json, settings, sound_key
+from .heardnames import norm
 
 LOW_P = 0.45              # the model was unsure of a word (its own number, 0 to 1)
 CLEAR = 0.08              # a recording with a smaller share of unsure words is a clear one: nothing is heard again or asked
@@ -35,6 +36,7 @@ GUESS_MOST = 4            # what the second model heard is offered as a guess up
 CLOSE = 0.85              # two words that sound this much alike are the same word ("service", "services")
 LEAD_S, TAIL_S = 5.0, 0.6  # the second listen starts this long before the line (with less, a line's start was missed)
 WINDOW_S = 28.0           # ... and hears at most this much at once (the model's own window is 30 s)
+SAME_MOMENT_S = 0.15      # two videos cut from one recording: the same moment, give or take a picture or two
 SR = 16000
 # every spelling of a "no": nothing with one in it is changed by itself (copied from ClipKaro's clipper/hearing.py, NEGATIONS; same
 # owner, MIT)
@@ -515,9 +517,79 @@ def find(pdir, device=None, again=False, hear=None):
         heardnames.by_itself(pdir, words, got['fix'], 'a name the video knows')
         say.append(f"Put right by itself (names this video knows): {heardnames.told(got['fix'])}. Wrong? "
                    f'Say it (python run.py unclear {pdir.name} --undo).')
+    got['rows'], more = carry(pdir, got['rows'])
+    say += more
     doc.update(all=got['rows'], places=got['places'], same=got['same'], fixed=len(got['fix']), game=got['game'], second=hearings is not None)
     choose(pdir, doc)
     return doc, say
+
+
+def _sources(pdir):
+    return (load_json(Path(pdir) / 'project.json', {}) or {}).get('sources') or []
+
+
+def _moment(sources, t):
+    """(the file, its own second) of a place: the same moment in every video cut from that file."""
+    src, at = own_time(sources, t)
+    return re.sub(r'[\\/]+', '/', str(src.get('path') or src.get('name'))).lower(), at
+
+
+def answered_before(pdir):
+    """[(file, second, what was heard, his answer or '', the video)] of the lists he saw for other videos cut from the same recordings (two videos
+    of one stream share scenes): a moment is asked once, not once a video."""
+    pdir, out = Path(pdir), []
+    mine = {_moment([s], float(s.get('offset') or 0))[0] for s in _sources(pdir)}
+    for f in sorted(pdir.parent.glob('*/unclear/unclear.json')):
+        other, doc = f.parent.parent, load_json(f, {}) or {}
+        if other == pdir or not doc.get('asked') or not _sources(other):
+            continue
+        for r in doc.get('rows') or []:
+            for p in r['places']:
+                name, at = _moment(_sources(other), p['a'])
+                if name in mine:
+                    out.append((name, at, norm(p['text']), r.get('answer') or '', other.name))
+    return out
+
+
+def carry(pdir, rows):
+    """His answers about the same moments in another video, used here; what he left there stays. -> (the rows still to ask, lines to print)"""
+    known = answered_before(pdir) if rows and _sources(pdir) else []
+    if not known:
+        return rows, []
+    words, left, spots, quiet, names = load_json(Path(pdir) / 'transcript' / 'words.json'), [], [], set(), set()
+    for r in rows:
+        open_ = []
+        for p in r['places']:
+            name, at = _moment(_sources(pdir), p['a'])
+            hit = next((k for k in known if k[0] == name and abs(k[1] - at) <= SAME_MOMENT_S and k[2] == norm(p['text'])), None)
+            if not hit:
+                open_.append(p)
+                continue
+            names.add(hit[4])
+            if hit[3].startswith('"') and locate(words, p):
+                spots.append((*locate(words, p), hit[3].strip('"')))
+            elif hit[3] == 'not me':
+                got = heard_there(pdir, {'places': [p]}, words)
+                quiet |= set(got[1]) if got else set()
+        if open_:
+            left.append({**r, 'places': open_})
+    _write(pdir, words, spots, quiet)
+    if not names:
+        return left, []
+    return left, [f"asked before, in {', '.join(sorted(names))} (the same moments of your recording): {len(rows) - len(left)} not asked again"
+                  + (f', {len(spots)} place(s) put right as you said there' if spots else '') + (f', {len(quiet)} words without captions ("not me")' if quiet else '')]
+
+
+def _write(pdir, words, spots, quiet):
+    """His answers written: words put right at `spots`, the `quiet` ones left out of the captions. -> as fixword.put, or {}"""
+    from . import fixword
+    for k in quiet:
+        words[k] = {**words[k], 'caption': False}
+    if spots:
+        return fixword.put(pdir, spots, words)
+    if quiet:
+        fixword.write(pdir, words)
+    return {}
 
 
 def choose(pdir, doc):
@@ -675,13 +747,7 @@ def take(pdir, replies, everything=False):
         else:
             r['answer'] = 'stays as it was heard'
         r['answered'] = now
-    for k in quiet:
-        words[k] = {**words[k], 'caption': False}
-    got = {}
-    if spots:
-        got = fixword.put(pdir, spots, words)
-    elif quiet:
-        fixword.write(pdir, words)
+    got = _write(pdir, words, spots, quiet)
     doc['asked'] = doc.get('asked') or now
     doc['his'] = (doc.get('his') or []) + [list(x) for x in his]
     save_json(path_of(pdir), doc)

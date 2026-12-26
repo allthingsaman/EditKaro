@@ -365,6 +365,27 @@ class HisAnswer(Base):
         self.assertEqual(len(questions.load(p)), 1)
         self.assertTrue(questions.load(p)[0]['replied'])
 
+    def test_the_same_moment_in_another_video_of_the_stream_is_not_asked_again(self):
+        """Two videos from one stream share scenes: his answers there count here, at the stream's own second."""
+        p = self.video()
+        self.find(p)
+        n = {r['heard']: r['n'] for r in unclear.load(p)['rows']}
+        self.take(p, {n['Chatayo']: 'word:Jatayu', n['stranger']: 'not me'}, everything=True)
+        other = [(a - 4.0, text) for a, text in LINES[1:]] + [(18.0, 'Ek aur gufa/0.2 mili.')]        # (begins 4 s later in the same file)
+        q = self.video('lanka-day-1-short', lines=other)
+        doc = read(q / 'project.json')
+        doc['sources'][0].update({'in': 4.0})
+        put(q / 'project.json', doc)
+        got, say = self.find(q)
+        self.assertEqual(self.heard(got), ['gufa'])
+        self.assertIn('Phir Jatayu ne', self.text(q))
+        self.assertIn('asked before, in lanka-day-1', say[-1])
+        self.assertIs([w for w in self.words(q) if w['w'] == 'stranger'][0]['caption'], False)
+        r = self.video('another-file', lines=other)                   # another recording: asked
+        doc['sources'][0].update({'path': 'day2.mp4'})
+        put(r / 'project.json', doc)
+        self.assertIn('Chatayo', self.heard(self.find(r)[0]))
+
     def test_not_me_stays_out_of_the_captions_and_in_the_transcript(self):
         p = self.video()
         self.find(p)
