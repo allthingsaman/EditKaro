@@ -21,7 +21,8 @@ Claude writes output/<project>/maps.json, one map per place in the video:
        {"kind": "route", "stops": ["Ayodhya", "Chitrakoot"], "source": "https://...", "quote": "a sentence that names every stop"}]}]}
 
 "say" (a thing, or {"year": 500, "say": "..."} in "years"): it comes on the word that names it; without it one after another. A label
-in Hindi is fine. "view": {"middle": [lat, lon], "km": 3000} or a country's name shows more around it. "skip": true: this map stays out.
+in Hindi is fine. "view": {"middle": [lat, lon], "km": 3000} or a country's name shows more around it: places close
+together need that (2000 km or so), else nobody sees where in the country they lie. "skip": true: this map stays out.
 
 The rules, held by code (`check`):
     a source is a must         a border, a place, a label or a way without one stops the map, with its name. A border comes only from the two
