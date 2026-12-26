@@ -670,7 +670,8 @@ def pause_words(tog):
         unsure = p['hi'] - p['lo'] + 2 * lineup.SAFE_S
         out.append(f"{who['name']} was paused at {own_clock(p['at'])} for {p['gap'][1] - p['gap'][0]:.1f} s ({ran['name']} ran on, "
                    f"{own_clock(p['gap'][0])}-{own_clock(p['gap'][1])})"
-                   + (f". The place is known to {unsure:.1f} s, and those show only {tog['firsts'][p['first']]['name']}" if unsure > 0.5 else ''))
+                   + (f'. The place is known to {unsure:.1f} s' + (f", and those show only {ran['name']}" if p['who'] == 'second' else '')
+                      if unsure > 0.5 else ''))
     return out
 
 
