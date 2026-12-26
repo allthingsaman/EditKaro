@@ -777,7 +777,7 @@ def wrong_labels(doc, labels):
 
 def one_video(wd, name, path, wav=None):
     """kind.json, input.txt and the sheets of one video. -> kind.json's content"""
-    doc = measure(path, wav)
+    doc = measure(path, wav, say=lambda s: print(s, flush=True))          # (seen while it works, also in a file)
     save_json(Path(wd) / 'kind.json', doc)
     n = packet(wd, path, doc, name)
     print(f"   {len(doc['moments'])} large face(s) in {doc['duration'] / 60:.1f} min, {len(doc['closer'])} time(s) the game closer, {len(doc['black'])} black, "

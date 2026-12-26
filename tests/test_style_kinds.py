@@ -23,7 +23,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import common, facemoves as fm, fun, gamestyle, gameviews as gv, stylekinds as sk  # noqa: E402
+from editkaro import common, facemoves as fm, fun, gamestyle, gameviews as gv, stylecompare, stylekinds as sk  # noqa: E402
 
 W, H, FPS = 426, 240, 30
 CAM = {'x': 326, 'y': 140, 'w': 92, 'h': 92, 'shape': 'square'}
@@ -345,6 +345,9 @@ class WhoWins(Card):
         self.style('--confirm', 'all')
         self.assertIn('fun_freeze', sk.in_use('gaming'))
 
+    def test_numbers_for_one_video_only(self):
+        self.assertEqual(sk.in_use('gaming', self.project(style_by_kind={'face_times': 1.6, 'sita': 3, 'glide_s': None})), {'face_times': 1.6})
+
     def test_what_he_says_for_this_video(self):
         self.assertTrue(sk.in_use('gaming', self.project()))
         self.assertEqual(sk.in_use('gaming', self.project(style_by_kind=False)), {})
@@ -425,6 +428,69 @@ class InTheEdit(Card):
             self.assertTrue(polish.card(self.project(genre='review'))[0])
         self.assertIn('nothing about B-roll', broll.style_lines('gaming', 'gaming')[0])
         self.assertIn('no style card for gaming', broll.style_lines('movie-review', 'gaming')[0])
+
+
+class SideBySide(Card):
+    """A stretch twice in one picture: left as EditKaro does it, right with the card (before his yes too). The project stays as it is."""
+
+    def setUp(self):
+        super().setUp()
+        self.measured(doc(times=2.2), doc(times=2.2))
+        self.pdir = self.project(sources=[], style_by_kind=False)
+        film = draw(self.dir / 'game.mp4', 12)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(film), '-f', 'lavfi', '-i', 'sine=300:d=12', '-shortest', '-c:v', 'copy', '-c:a', 'aac', str(self.dir / 'sound.mp4')], check=True)
+        n = 12 * FPS
+        common.save_json(self.pdir / 'timeline.json', {
+            'fps': f'{FPS}/1', 'width': W, 'height': H, 'frames': n, 'duration': 12.0, 'gaming': {'webcam': CAM}, 'markers': [],
+            'media': {'m1': {'path': str(self.dir / 'sound.mp4'), 'kind': 'raw', 'fps': f'{FPS}/1'}},
+            'tracks': {'V1': [{'media': 'm1', 'src_in': 0.0, 'src_out': 12.0, 'rec_f': 0, 'len_f': n, 'rec_range': [0.0, 12.0], 'rec_in': 0.0}],
+                       **{k: [] for k in ('V2', 'V3', 'V4', 'V5', 'V6', 'A1', 'A2', 'A3')}}})
+        common.save_json(self.pdir / 'polish.json', {'faces': {'F01': 'glide'}, 'zooms': []})
+        laughs = [{'a': 5.0, 'b': 7.0, 'peak': 6.0, 'kind': 'laugh', 'score': 0.98}]
+        for p in (mock.patch.object(gv.gaming, 'reactions', lambda *_: laughs), mock.patch.object(gv, 'near_words', lambda *_: []),
+                  mock.patch.object(gv, 'closed', lambda *_: []), mock.patch('editkaro.gamescan.fresh', lambda *_: None),
+                  mock.patch.object(stylecompare, 'settings', lambda: self.cfg), mock.patch.object(stylecompare, 'project_dir', lambda name: self.pdir)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_left_as_before_and_right_with_the_card(self):
+        import cv2
+        before = {f.name: f.read_bytes() for f in self.pdir.iterdir() if f.is_file()}
+        said = self.style('--compare', 'lanka-ride', '--from', '0:02', '--to', '0:10')
+        out = self.pdir / 'style-compare' / 'compare-0m02-0m10.mp4'
+        self.assertIn('how large it gets: 2.2 times', said)
+        self.assertNotIn('freeze', said)
+        self.assertEqual([f.name for f in (self.pdir / 'style-compare').iterdir()], [out.name])          # the stand-ins are gone
+        self.assertEqual({f.name: f.read_bytes() for f in self.pdir.iterdir() if f.is_file()}, before)
+        cap = cv2.VideoCapture(str(out))
+        w, frames = stylecompare.HIGH * W // H // 2 * 2, int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        self.assertAlmostEqual(frames / FPS, 8.0, delta=0.1)
+
+        def high(t):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * FPS))
+            img = cap.read()[1][stylecompare.BAR:]
+            return [find(img[:, x:x + w])[0][2] for x in (0, w + 4)]
+        calm, large = high(0.5), high(4.0)
+        cap.release()
+        self.assertAlmostEqual(calm[0], calm[1], delta=0.01)
+        usual = fm.scale_of(CAM, W, H, gv.share_of(self.cfg), 'glide')
+        self.assertAlmostEqual(large[0] / calm[0], usual, delta=0.12)
+        self.assertAlmostEqual(large[1] / calm[1], 2.2, delta=0.12)
+        self.assertGreater(large[1], large[0] * 1.2)
+        sound = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', str(out)], capture_output=True, text=True)
+        self.assertEqual(sound.stdout.strip(), 'aac')
+
+    def test_it_says_why_it_cannot(self):
+        with self.assertRaises(SystemExit):
+            self.style('--compare', 'lanka-ride', '--from', '0:11', '--to', '0:12')
+        common.save_json(self.pdir / 'polish.json', {'faces': {}})
+        with self.assertRaises(SystemExit):
+            self.style('--compare', 'lanka-ride')
+
+    def test_what_beats_the_card_is_not_shown(self):
+        self.assertEqual(stylecompare.tried('gaming')['face_times'], 2.2)
+        self.mine = {'gaming_face_size'}
+        self.assertNotIn('face_times', stylecompare.tried('gaming'))
 
 
 class TheVideos(Card):

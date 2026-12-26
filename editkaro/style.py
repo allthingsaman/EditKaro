@@ -19,6 +19,7 @@ videos do, what would change. Nothing changes before your yes, and only the line
     python run.py style gaming --confirm 1,3,4                your yes to these lines ("all": to every one)
     python run.py style gaming --override face_times=1.7 --why "..."     another number for a line (then --confirm it)
     python run.py style gaming --override face_times --off    this line as before (--off alone: all of them)
+    python run.py style gaming --compare <project> --from 3:00 --to 5:00      a stretch twice, side by side (only when you want to see it)
 
 What is measured, per video (code, no Claude usage): every cut (shots.py); three frames per shot; the faces, and
 which face is the host (the person seen across the whole video, from face fingerprints); a first guess of what each
@@ -96,7 +97,8 @@ def pick_kind(auto, niche=None):
 def niche_dir(niche):
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', niche or ''):
         die(f'"{niche}": a niche is a short name in small letters, like movie-review')
-    return STYLES / niche
+    from . import stylekinds
+    return ((stylekinds.folder() if niche in stylekinds.KINDS else None) or STYLES) / niche
 
 
 def ytdlp(*args, timeout=900):
@@ -876,6 +878,9 @@ def main():
     ap.add_argument('--why', default='')
     ap.add_argument('--confirm', nargs='?', const='', metavar='LINES', help='you agree; (gaming) with the lines you say yes to: 1,3,4 or all')
     ap.add_argument('--redo', choices=['shots', 'words', 'sounds', 'labels', 'card'])
+    ap.add_argument('--compare', metavar='PROJECT', help='(gaming) a stretch of this project twice, side by side: as it is, and with the card')
+    ap.add_argument('--from', dest='start', metavar='TIME', help='--compare: from here in the clean video (3:00)')
+    ap.add_argument('--to', dest='end', metavar='TIME')
     ap.add_argument('--keep-videos', action='store_true', help='--card: keep the downloaded videos')
     a = ap.parse_args()
     nd = niche_dir(a.niche)

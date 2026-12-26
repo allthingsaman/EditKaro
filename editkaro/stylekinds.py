@@ -31,6 +31,7 @@ CARD_V = 1
 VIDEOS_LEAST = 2               # a line needs this many videos ...
 MINUTES_LEAST = 20.0           # ... and for "how often" this many minutes of them
 MOMENTS_LEAST = 20             # ... for "how large", "how long", "which" this many moments
+ZOOMS_LEAST = 5                # the game closer: fewer than this seen says nothing (one of the game alone can't be seen by code)
 HABIT = 0.6                    # "which": this share of them, else "no clear habit"
 SAME = 0.05                    # a measured number this near to EditKaro's own changes nothing
 MOVES = ('glide', 'jump', 'creep')
@@ -41,7 +42,7 @@ MOVES = ('glide', 'jump', 'creep')
 # how: rate = so many a minute; mid = the middle one; range = the middle 80 %; low = the shortest usual one; more = against the others; which
 
 GAMING = (
-    ('face_per_min', 'how often his face gets large', 'rate', (0.5, 6.0), 'a minute'),
+    ('face_per_min', 'how often his face gets large', 'rate', (0.5, 6.0), 'a minute over the whole video'),
     ('face_apart_s', 'at least this long between two', 'low', (2.0, 30.0), 's'),
     ('face_s', 'how long it stays (glide, jump)', 'range', (0.8, 5.0), 's'),
     ('face_times', 'how large it gets', 'mid', (1.2, 2.5), 'times'),
@@ -127,16 +128,17 @@ def read(kind):
 def in_use(kind, pdir=None, cfg=None):
     """{line: number} of the lines he said yes to, for this video (pdir) or in general; {} = everything as EditKaro does it. The numbers are the
     ones he said yes to, not what was measured since. A video begun before his yes keeps its look."""
-    card = read(kind) if kind in KINDS else {}
-    if not card:
+    if kind not in KINDS:
         return {}
     cfg = settings() if cfg is None else cfg
     project = (load_json(Path(pdir) / 'project.json', {}) or {}) if pdir else {}
     here = project.get('style_by_kind')                 # what he says for this one video
     if here is False or here is None and not cfg.get('style_by_kind', True):
         return {}
+    if isinstance(here, dict):                          # numbers for this one video ({"face_times": 1.6}), and the side by side (stylecompare.py)
+        return {k: v for k, v in here.items() if k in {x[0] for x in KINDS[kind]['lines']} and v is not None}
     begun, out = str(project.get('created') or ''), {}
-    for line in card.get('lines') or []:
+    for line in read(kind).get('lines') or []:
         if not line.get('use') or line.get('set') is None or line['name'] not in {x[0] for x in KINDS[kind]['lines']}:
             continue
         if pdir and not here and not begun >= str(line.get('yes') or '~'):
@@ -211,7 +213,7 @@ def worked_out(line, per):
         rates, minutes = [h['count'] / max(1e-6, h['minutes']) for h in have], sum(h['minutes'] for h in have)
         out.update(examples=sum(h['count'] for h in have), minutes=round(minutes, 1), middle=round(float(np.median(rates)), 2), lowest=round(min(rates), 2),
                    highest=round(max(rates), 2))
-        few = len(have) < VIDEOS_LEAST or minutes < MINUTES_LEAST
+        few = len(have) < VIDEOS_LEAST or minutes < MINUTES_LEAST or line['name'] == 'zoom_per_min' and out['examples'] < ZOOMS_LEAST
         got = out['middle']
     else:
         have = [h for h in have if h['values']]
@@ -222,7 +224,8 @@ def worked_out(line, per):
             return {**out, 'tell': 'few'}
 
         def q(x):
-            return round(weighted_quantile(vs, ws, x), 2)
+            v = weighted_quantile(vs, ws, x)
+            return round(v, 2 if v < 5 else 1)
         out.update(middle=q(0.5), lowest=q(0.1), highest=q(0.9))
         few = len(have) < VIDEOS_LEAST or len(vs) < MOMENTS_LEAST
         got = {'mid': out['middle'], 'low': out['lowest'], 'range': [out['lowest'], out['highest']]}.get(line['how'])
@@ -230,7 +233,7 @@ def worked_out(line, per):
             against = [v for h in have for v in h.get('against') or []]
             few = len(have) < VIDEOS_LEAST or len(vs) + len(against) < MOMENTS_LEAST or min(len(vs), len(against)) < 5
             got = round(out['middle'] / float(np.median(against)), 2) if against else None
-            out['examples'] = len(vs) + len(against)
+            out.update(examples=len(vs) + len(against), middle=got, lowest=None, highest=None)
     out['tell'] = 'few' if few or got is None else ''
     if out['tell']:
         return out
@@ -409,7 +412,10 @@ def change(row, now, words, beaten=None):
         return f'nothing: {why}' + more
     if same(v, now) and not more:
         return 'nothing: the same'
-    held = f" (these videos: {say(row['name'], row['held'])}; EditKaro goes no further)" if row.get('held') is not None and not row.get('his') else ''
+    held = ''
+    if row.get('held') is not None and not row.get('his'):
+        less = np.mean(row['held']) < np.mean(v)
+        held = f" (these videos: {'never' if not np.any(row['held']) else say(row['name'], row['held'])}; EditKaro goes no {'lower' if less else 'further'})"
     his = f" (your number: {row['his'].get('why') or 'no reason given'})" if row.get('his') else ''
     return f"{words} -> {say(row['name'], v)}" + held + his + more + (f' (but {beaten} is stronger)' if beaten else '')
 
@@ -422,9 +428,9 @@ def seen(row, how):
     if how == 'which':
         got = ', '.join(f'{k} {v}' for k, v in sorted((row.get('seen') or {}).items(), key=lambda x: -x[1]))
         return f'{got} ({n})' if got else f'none ({n})'
-    if row['middle'] is None:
-        return f'none ({n})'
-    return f"{say(row['name'], row['middle'])}" + (f" ({row['lowest']:g} to {row['highest']:g})" if row['lowest'] != row['highest'] else '') + f", {n}"
+    if not row['middle']:
+        return f'none ({n})' if row['middle'] is None else f"never, in {row['videos']} videos"
+    return f"{say(row['name'], row['middle'])}" + (f" ({row['lowest']:g} to {row['highest']:g})" if row['lowest'] is not None and row['lowest'] != row['highest'] else '') + f", {n}"
 
 
 def render(card):
@@ -539,6 +545,9 @@ def run(nd, a):
             confirm(nd, a.confirm)
     elif a.confirm is not None:
         confirm(nd, a.confirm)
+    elif a.compare:
+        from .stylecompare import compare
+        compare(nd.name, a.compare, a.start, a.end)
     elif a.show:
         card = load(nd)
         write(nd, card)
