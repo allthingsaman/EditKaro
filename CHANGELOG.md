@@ -39,6 +39,25 @@
   - **Fixed on the way:** a black-and-white teaser at the start was told as "yours: B-roll" when you learned from an edit.
   - Your edit in Resolve is only read. A compound clip, and a picture moved by hand inside one clip, can't be read: it says so and learns nothing there.
   - The way back: `learn --rules --retire 12 --why "..."` for one rule; settings `"learn_views": false` for all of it.
+- **A documentary from your voice alone** (EK-032): "make a documentary from this: (your voice recording)".
+  - **A sound file starts a project** (wav, mp3, m4a, flac, ogg, aac; `ingest "<voice.wav>"`, `--vertical` for a vertical video). The mistakes go as always; a story
+    teller's pauses up to 1.2 seconds stay. Nothing looks for your face, asks about the blur or zooms on you.
+  - **Every second has a picture.** What the plan leaves empty is filled: the picture before stays longer (at most 9 seconds), another part of the same picture, a
+    card with the date or the place. What is still empty is a red card on the storyboard with a box: "what do you want to see here?" The finished
+    video is never black. Still pictures always move, in and out by turns.
+  - **Old pictures come first:** Wikimedia Commons, the Cleveland Museum of Art, The Metropolitan Museum of Art, the Rijksmuseum, then free old footage, then stock, and
+    YouTube only when nothing was found. Each has its year ("painted about 1580, 130 years after the siege"), and the credit lines that must be in the
+    video's description are written for you.
+  - **Prophets, the Sikh Gurus and others whom believers do not picture** never get a picture by EditKaro's choice; it asks you once. A picture of your own is
+    always used. A film scene shows its name and year, so nobody takes it for real.
+  - **A date and place card, and a line of years or days** (`when`, `years`): the line comes back further along ("Day 10", then "Day 13"). Only what you say.
+  - **Maps that move** (`python run.py map <project>`): a state grows from year to year, places and a dashed way come on their words. **Nothing without a
+    source:** old borders only from a file made by historians, with "about 1450" when the year isn't exact; a place or a way only from a page whose sentence
+    names it. No source: not drawn, and you are told.
+  - **India on a map of today** always has all of Jammu and Kashmir, Ladakh and Arunachal Pradesh: checked with seven places before every such map; any other
+    outline is refused.
+  - The map files (88 MB) are fetched once, when a video has its first map.
+  - The way back: settings `"voice_only": false`, `"history_first": false`, `"maps": false`; or say "no maps in this one". Your other videos are edited as before.
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 

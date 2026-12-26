@@ -115,6 +115,10 @@ EK-035 (26 Dec 2026, on `develop`): `learn` also compares who is on screen (`vie
 corner; by the recording's own time, each change told once with EditKaro's reason); a finding has a `detail` ("smile", "corner:top left"), the third place or the
 second video gives an offer in plain words, and after his yes code follows it in the next video of that kind (`viewrules.py`, `rulefacts.view_rules`; the storyboard
 says "(your rule R12)"); `"learn_views": false`.
+EK-032 (26 Dec 2026, on `develop`): a documentary, also from a voice alone (`ingest "<voice.wav>"`; `voiceonly.py`: a plain dark carrier video, every second a picture,
+red cards for holes, `"voice_only"`); museums and Wikimedia Commons first (`oldsources.py`, year and credit lines, `data/faith_words.txt`: no picture of a prophet or a Guru
+by our choice, `"history_first"`); the graphics `when` and `years` (`whenwhere.py`, only what he says); maps with a source for everything (`maps.py`, `mapdata.py`,
+`mapdraw.py`, `output/<project>/maps.json`, `python run.py map`; India's outline checked before every map of today, `"maps"`).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
