@@ -152,6 +152,9 @@ def session(path, key, want_card=True, options=None, trial=None, if_free=True):
     import onnxruntime as ort
     s = try_card(ort, path, f'the model for "{name_of(key)}"', part, trial) if part else None
     on_gpu = s is not None
+    if on_gpu and chips.others():                       # EK-038: when it stops there, the processor goes on
+        used(key, True)
+        return OnCard(s, key, lambda: session(path, key, False, options))
     if s is None:
         s = ort.InferenceSession(str(path), options(ort) if options else ort.SessionOptions(),
                                  providers=['CPUExecutionProvider'])
@@ -172,13 +175,18 @@ def card_file():
 
 def _sign(path, ort, now):
     """What a try belongs to: this card, its driver, this onnxruntime, this model file."""
-    now = now or {}
+    now = now or (chips.chosen() if chips.others() else None) or {}
     return [now.get('name', '?'), now.get('driver', '?'), str(getattr(ort, '__version__', '?')), Path(path).stat().st_size]
+
+
+def book_key(key):
+    """A model's name in card.json: alone for an NVIDIA card (as before), with the maker's before it for the others."""
+    return f'{chips.make()}|{key}' if chips.others() else key
 
 
 def verdict(key, sign=None):
     """What came out when this model was tried here, or None (never tried; or on another card or driver)."""
-    v = (load_json(card_file(), {}) or {}).get(key)
+    v = (load_json(card_file(), {}) or {}).get(book_key(key))
     return v if v and (sign is None or v.get('sign') == sign) else None
 
 
@@ -260,7 +268,7 @@ def try_out(ort, part, path, key, exam, processor, sign):
         except Exception as e:
             v['why'] = f'the card stopped in it ({type(e).__name__})'
     book = load_json(card_file(), {}) or {}
-    book[key] = v
+    book[book_key(key)] = v
     card_file().parent.mkdir(parents=True, exist_ok=True)
     save_json(card_file(), book)
     print(f"   -> {'the graphics card' if v['on'] else 'the processor'} ({v['why']})", flush=True)
@@ -286,6 +294,10 @@ def model(path, key, exam, options=None, again=False):
     import onnxruntime as ort
     sign = _sign(path, ort, now)
     v = None if again else verdict(key, sign)
+    if v is None and chips.others():                    # EK-038: another make's driver may end the program: one of its own
+        from . import modeltrials
+        if not modeltrials.in_trial():
+            v = modeltrials.own_process(key, sign)
     if v is None:
         v = try_out(ort, part, path, key, exam, processor(note=False), sign)
     s = try_card(ort, path, f'the model for "{name_of(key)}"', part) if v['on'] else None
@@ -293,6 +305,14 @@ def model(path, key, exam, options=None, again=False):
         return processor()
     used(key, True)
     return OnCard(s, key, processor)
+
+
+def earned(key, path):
+    """EK-038: may this model go to the card without card.model()'s trial? NVIDIA: yes, as before. Another make: when it earned it."""
+    if not chips.others():
+        return True
+    from . import modeltrials
+    return modeltrials.earned(key, path)
 
 
 def openers():
@@ -321,7 +341,19 @@ def try_all():
         return False
     for open_it in openers().values():
         open_it()
+    if chips.others():                                  # EK-038: the big models and the video jobs earn it there too
+        from . import modeltrials, trials
+        for key in modeltrials.EXAMS:
+            path = modeltrials.file_of(key)
+            if path is not None and (key != 'outline-fine' or _fine_wanted()):
+                modeltrials.earned(key, path, again=True)
+        trials.try_all()
     return True
+
+
+def _fine_wanted():
+    from . import matanyone
+    return matanyone.chosen() and matanyone.has_room()
 
 
 def picture_exam(count=12):
@@ -587,6 +619,7 @@ def encodes(job, purpose, lines, src=None, q=None, anyway=False):
 # ---------------------------------------------------------------- the list (`python run.py gpu`)
 
 NOT_MOVED = 'not moved to the card yet'
+NOT_TRIED = 'not tried here yet: the first time it runs while the card is free, or  gpu --try'
 SMALL_NUMBERS = 'an 8-bit model: the card\'s part (DirectML) can\'t run it; milliseconds here'
 # key (as the stopwatch keeps it): the name in plain words, the commands that use it, and either the setting of a step that
 # is on the card ("card"; "tries": it tries itself here once, model()) or why the processor does it ("why")
@@ -667,8 +700,12 @@ def _add_on_state(setting, cfg, linux=False):
 
 def _tried(key):
     """A model that should run on the card, really started there: True / False, or None when its file isn't here yet
-    (the list downloads nothing)."""
+    (the list downloads nothing). Another make (EK-038): (True / False, why) of its trial."""
     from . import bgblur, vision
+    if chips.others():
+        from . import modeltrials
+        v = verdict(key)
+        return (v['on'], v['why']) if v else (False, NOT_TRIED) if modeltrials.file_of(key) else None
     if key == 'outline-fine':
         from . import matanyone
         return matanyone.open_model(quiet=True) is not None
@@ -701,7 +738,7 @@ def listing(cfg=None, tried=_tried):
             if on:
                 v = verdict(key)
                 on, why = (v['on'], v['why']) if v else \
-                    (False, 'not tried here yet: the first time it runs while the card is free, or  gpu --try')
+                    (False, NOT_TRIED)
             out.append(('model', key, on, why))
         else:
             on, why = _add_on_state(m['card'], cfg)
@@ -712,6 +749,9 @@ def listing(cfg=None, tried=_tried):
                 on, why = (False, off) if off else (on, why)
             if on:
                 got = tried(key)
+                if isinstance(got, tuple):
+                    out.append(('model', key, *got))
+                    continue
                 on = got is not False
                 why = ('its model comes with the first use: not tried yet' if got is None
                        else '' if got else 'the card refused it, or was slower')

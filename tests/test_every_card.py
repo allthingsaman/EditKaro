@@ -13,7 +13,7 @@ from unittest import mock
 
 import numpy as np
 
-from editkaro import bgblur, card, chips, final, gpu, render, trials
+from editkaro import bgblur, card, chips, final, gpu, matanyone, modeltrials, render, trials, vision
 from tests import test_card_photo as photo
 
 DML, CPU = 'DmlExecutionProvider', 'CPUExecutionProvider'
@@ -287,6 +287,131 @@ class TheModels(Base):
     def test_on_linux_the_processor(self):
         with mock.patch.object(card, 'os', types.SimpleNamespace(name='posix', environ=os.environ)):
             self.assertIsNone(card.provider())
+
+    def onnx(self, stops_after=None):
+        """A made-up onnxruntime and a model file: every session says where it runs; the card's stops after so many questions."""
+        path, asked = self.folder / 'palm.onnx', []
+        path.write_bytes(b'12345')
+
+        class Session:
+            def __init__(self, _path, _so, providers):
+                self.on, self.n = (DML if len(providers) > 1 else CPU), 0
+                asked.append(providers)
+
+            def get_providers(self):
+                return [self.on]
+
+            def run(self, names, feed):
+                self.n += 1
+                if self.on == DML and stops_after is not None and self.n > stops_after:
+                    raise RuntimeError('the card is gone')
+                return [np.float32([feed['x'] * 2])]
+        ort = types.SimpleNamespace(__version__='1', SessionOptions=types.SimpleNamespace, InferenceSession=Session,
+                                    ExecutionMode=types.SimpleNamespace(ORT_SEQUENTIAL=1), get_available_providers=lambda: [DML, CPU])
+        for p in (mock.patch.dict(sys.modules, {'onnxruntime': ort}), mock.patch.object(card, 'provider', return_value=DML),
+                  mock.patch.object(card, 'add_on_here', return_value=True)):
+            p.start()
+            self.addCleanup(p.stop)
+        return path, asked
+
+    def kept(self, key):
+        return (json.loads((self.folder / 'card.json').read_text(encoding='utf-8')) if (self.folder / 'card.json').exists() else {}).get(key)
+
+    def test_a_first_trial_is_a_program_of_its_own_and_a_crash_is_a_no(self):
+        path, asked = self.onnx()
+        with mock.patch.object(modeltrials.subprocess, 'run') as ran:                      # (it ends without an answer)
+            s = card.model(path, 'palm', lambda s: [])
+            self.assertFalse(s.on_gpu)
+            self.assertEqual(ran.call_args.args[0][-2:], ['editkaro.modeltrials', 'palm'])
+            self.assertEqual(ran.call_args.kwargs['env']['EDITKARO_TRIAL'], '1')
+            self.assertIn("driver stopped it", self.kept('amd|palm')['why'])
+            self.assertIsNone(self.kept('palm'))                                           # (NVIDIA's answers stay apart)
+            self.assertFalse(card.model(path, 'palm', lambda s: []).on_gpu)
+            self.assertEqual(ran.call_count, 1)                                            # once a computer
+        self.assertEqual(asked, [[CPU], [CPU]])                                            # nothing was started on the card in this program
+
+    def test_what_a_trial_says_counts(self):
+        path, asked = self.onnx()
+
+        def trial(cmd, **kw):
+            modeltrials.keep(cmd[-1], {'on': True, 'why': '10 ms, the processor 40', 'sign': modeltrials.signed(path)})
+        with mock.patch.object(modeltrials.subprocess, 'run', side_effect=trial):
+            self.assertTrue(card.model(path, 'palm', lambda s: []).on_gpu)
+        self.assertEqual(asked, [[(DML, {'device_id': 0}), CPU]])
+
+    def test_an_old_answer_does_not_stand_in_for_a_crash(self):
+        path, _ = self.onnx()
+        modeltrials.keep('outline', {'on': True, 'why': 'yesterday', 'sign': modeltrials.signed(path)})
+        with mock.patch.object(modeltrials.subprocess, 'run'):
+            self.assertTrue(modeltrials.earned('outline', path))
+            self.assertFalse(modeltrials.earned('outline', path, again=True))
+        with mock.patch.object(modeltrials.subprocess, 'run', side_effect=modeltrials.subprocess.TimeoutExpired('x', 1)):
+            self.assertFalse(modeltrials.earned('pictures', path))
+        self.assertIn('did not finish', self.kept('amd|pictures')['why'])
+
+    def test_a_busy_card_is_left_alone(self):
+        path, _ = self.onnx()
+        modeltrials.keep('outline', {'on': True, 'why': 'yesterday', 'sign': modeltrials.signed(path)})
+        with mock.patch.object(chips, 'now', return_value={**AMD, 'busy': 99}), mock.patch.object(card.time, 'sleep'), \
+                mock.patch.object(modeltrials.subprocess, 'run', side_effect=AssertionError('nothing is tried')):
+            self.assertFalse(card.earned('outline', path))
+            self.assertFalse(card.model(path, 'palm', lambda s: []).on_gpu)
+
+    def test_nvidia_earns_nothing_it_goes_there(self):
+        with mock.patch.dict(os.environ, {'EDITKARO_CHIPS': 'nvidia'}):
+            self.assertTrue(card.earned('outline', None))
+            self.assertEqual(vision._other_card('ocr'), {})
+
+    def test_a_card_that_stops_in_the_middle(self):
+        path, asked = self.onnx(stops_after=1)
+        s = card.session(path, 'outline', if_free=False)
+        self.assertEqual([float(s.run(None, {'x': x})[0][0]) for x in (1, 2, 3)], [2, 4, 6])   # nothing is lost
+        self.assertFalse(s.on_gpu)
+        self.assertEqual(asked, [[(DML, {'device_id': 0}), CPU], [CPU]])
+        self.assertIn('the processor goes on', self.words())
+
+    def test_the_exam(self):
+        self.assertTrue(modeltrials.judged(0.9, 0.3, 0.001)['on'])
+        slow = modeltrials.judged(0.9, 0.8, 0.001)
+        self.assertEqual((slow['on'], slow['why']), (False, 'not faster there: 800 ms, the processor 900'))
+        self.assertIn('come out different', modeltrials.judged(0.9, 0.1, 0.05)['why'])
+
+    def test_an_exam_that_fails_is_kept_as_a_no(self):
+        path, _ = self.onnx()
+        with mock.patch.object(modeltrials, 'file_of', return_value=path), \
+                mock.patch.dict(modeltrials.EXAMS, {'outline': mock.Mock(side_effect=MemoryError()), 'words': lambda ort, part: None}):
+            modeltrials.examine('outline')
+            modeltrials.examine('words')
+        self.assertEqual(self.kept('amd|outline')['why'], 'the card stopped in it (MemoryError)')
+        self.assertEqual((self.kept('amd|words')['on'], self.kept('amd|words')['why']), (False, 'the card refused it'))
+
+    def test_the_text_reader_gets_the_makers_number_and_off_means_off(self):
+        self.onnx()
+        with mock.patch.object(vision, '_LOADED', {'card': True}), mock.patch.object(card, 'earned', return_value=True), \
+                mock.patch.object(chips, 'directml_number', return_value=3):
+            self.assertEqual(vision._other_card('ocr'), {'EngineConfig.onnxruntime.dml_ep_cfg': {'device_id': 3}})
+        with mock.patch.object(vision, '_LOADED', {'card': True}) as loaded, mock.patch.object(card, 'earned', return_value=False):
+            self.assertEqual(vision._other_card('ocr'), {})
+            self.assertTrue(loaded['ocr-processor'])
+        self.cfg = {'card': 'off'}
+        with mock.patch.object(vision, '_LOADED', {}):
+            self.assertFalse(vision.card())
+        self.assertFalse(bgblur.gpu_wanted({'card': 'off'}))
+        self.assertIn('needs the graphics card', matanyone.no_card({'card': 'off'}))
+
+    def test_the_better_outline_model_needs_the_computers_memory_free(self):
+        with mock.patch('editkaro.style.free_memory_gb', return_value=2.0):
+            self.assertFalse(matanyone.has_room(AMD))
+        with mock.patch('editkaro.style.free_memory_gb', return_value=4.0):
+            self.assertTrue(matanyone.has_room(AMD))
+
+    def test_the_list_says_what_the_trials_said(self):
+        with mock.patch.object(modeltrials, 'file_of', return_value=None):
+            self.assertIsNone(card._tried('outline'))
+        with mock.patch.object(modeltrials, 'file_of', return_value='x'):
+            self.assertEqual(card._tried('outline'), (False, card.NOT_TRIED))
+        modeltrials.keep('outline', {'on': False, 'why': 'not faster there: 9 ms, the processor 9'})
+        self.assertEqual(card._tried('outline'), (False, 'not faster there: 9 ms, the processor 9'))
 
 
 class TheReport(Base):

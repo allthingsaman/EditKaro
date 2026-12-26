@@ -139,7 +139,7 @@ GPU_DIR = CACHE / 'ort-directml'            # kept apart: the blur and (2.1.2) t
 def gpu_wanted(cfg=None):
     """The graphics card for the blur: on Windows, unless settings "background_blur_gpu" is false (the way back)."""
     cfg = settings() if cfg is None else cfg
-    return os.name == 'nt' and cfg.get('background_blur_gpu', True) is not False
+    return os.name == 'nt' and cfg.get('background_blur_gpu', True) is not False and hw.chips.make(cfg) != 'off'
 
 
 def gpu_ready(quiet=False):
@@ -172,7 +172,7 @@ def gpu_ready(quiet=False):
 def session(gpu=None):
     """The model, on the graphics card when it can (else the processor). gpu None = as settings say."""
     if gpu is None:
-        gpu = gpu_wanted() and gpu_ready()
+        gpu = gpu_wanted() and gpu_ready() and hw.earned('outline', model_file())
     return hw.session(model_file(), 'outline', gpu, if_free=False)
 
 
@@ -440,12 +440,12 @@ def work_size(src_w, src_h):
     return int(round(src_w * k / 2)) * 2, int(round(src_h * k / 2)) * 2
 
 
-def encoder(codec_args=None):
+def encoder(codec_args=None, lines=2160):
     """The copy's picture format: the edit copies' (where Resolve needs edit copies), else H.265 on the graphics card's encoder
     (else H.264 on the processor)."""
     if codec_args:
         return list(codec_args)
-    args = hw.encodes('blur-video', 'blur', 2160)
+    args = hw.encodes('blur-video', 'blur', lines)
     if args:
         return args
     return ['-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-pix_fmt', 'yuv420p']
@@ -1069,7 +1069,7 @@ def make(pdir, strength=None, quiet=False):
     if not quiet:
         print(f'-> background blur: {len(spans_by)} recording(s), {fmt_ts(total_fr / float(fps))} of your talking clips '
               f'(strength {strength:.2f})', flush=True)
-    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)   # (it asks ffmpeg: after the check)
+    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None, int(timeline['height']))   # (it asks ffmpeg: after the check)
     who = Finders(cfg, project, quiet)
     if any(w['model'] != MODEL for w in wants.values()):
         who.better()                                    # (now: whether it can run decides what is made again below)
@@ -1682,7 +1682,7 @@ def offer(pdir, strength=None):
     if finder is not None:
         compare(pdir, who, finder, timeline, src, plate, moments=hard)
     need, _ = copies_wanted(load_json(pdir / 'project.json', {}) or {}, cfg)
-    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None)
+    enc = encoder(CODECS[cfg.get('edit_copy_codec', 'dnxhr_lb')][0] if need else None, SH)
     last = int(float(m.get('duration') or 1e9) * float(fps)) - 2
     n = min(int(round(OFFER_S * float(fps))), last)
     a = max(0, min(f - n // 2, last - n))
