@@ -101,7 +101,7 @@ EK-029 (26 Dec 2026, for 2.3.0): two recordings at once ("these two belong toget
 them up by their sound (start, middle and end must agree within a picture, else it asks for one moment that is in both, never a guess;
 `alongside.py`), the cut goes through both, `views` chooses which is seen (`twoviews.py`; tutorial: `screenlook.py`, private things on the
 screen blurred by themselves; podcast: `whotalks.py`), `sidebyside.py` draws it; the second one on V2 in Resolve, switched off where it isn't
-shown; `"auto_views": false`. One file each.
+shown; `"auto_views": false`. One file each, or several (EK-036).
 **2.3.0 the sixth stable version, the first big release** (26 Dec 2026, his yes; EK-022 to EK-031 and the demo video, `docs/media/make_demo_video.py`; merged
 into `main` and tagged; new work on `develop` again, a commit after every piece, merged only when he asks). EK-032 to EK-039 wait in Vishwakarma-HQ for his yes.
 EK-040 (26 Dec 2026, on `develop`): the fun of a gaming video (`fun.py`, `fundraw.py`; polish.json `"fun"`): memes, jokes, words, freezes in grey, black cuts, sounds from a shelf
@@ -132,6 +132,10 @@ EK-038 (27 Dec 2026, on `develop`): every make of graphics card. `chips.py` know
 `tests/data/card-nvidia.json`: never change it), `"card": "auto"` (NVIDIA first), and on AMD or Intel every step tries itself once (`trials.py` for video jobs,
 `modeltrials.py` for models, each in a program of its own; answers in `card.json`); the words stay on the processor there (tried, failed: `docs/research.md`);
 `gpu --report` is the text a user with another card sends.
+EK-036 (27 Dec 2026, on `develop`): two recordings at once when one comes in parts ("these belong together: <camera 1>, <camera 2> and <screen 1>,
+<screen 2>"): `pair ... --with ...`, every file lined up by itself (`lineup.py`, `inparts.py`, project.json `together.map`), a pause inside a file found,
+where only the second one ran and he talks it is a part of the video, a file without a place is asked about (`--same`, `--leave-out`, `--by-itself`,
+`--keep`), a wrong order said and nothing made.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

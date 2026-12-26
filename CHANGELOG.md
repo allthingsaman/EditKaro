@@ -96,6 +96,19 @@
   - **An honest table** in docs/requirements.md: what was tried and on what, what should work, what doesn't. Intel and Linux are written by the makers' pages and
     tested with made-up answers only.
   - `install.py`: no NVIDIA card is no warning any more; it says what this computer will use.
+- **Two recordings at once, when one of them comes in parts** (EK-036): "these belong together: `<camera 1>`, `<camera 2>` and `<screen 1>`, `<screen 2>`,
+  `<screen 3>`".
+  - **Every file finds its place by its sound,** also a file that lies over two others, a recorder that was stopped and started again, and a clock that runs
+    a little fast. Each stretch is within one picture at its start, middle and end. A sentence that goes is cut out of both, also over the edge of two files.
+  - **A pause inside one file is found,** up to ten of them, also with one file for each side: who was paused, when, and for how long.
+  - **Where only one was running:** your camera is seen where the screen was off. Where your camera was off and you talked on, that stretch is a part of the
+    video, and your screen is seen. Without a word it is left out. It says so each time and prints the line that keeps it.
+  - **It never guesses.** A file without a place is named with the reason, and the others stay lined up: give one moment for it, leave it out, or say that
+    nothing ran beside it. A wrong order is told with the right command, and nothing is made. Music over a pause: it asks.
+  - **One sound for the whole video,** chosen once; where that microphone was off, the other one is heard, as loud.
+  - One file for each side without a pause is made exactly as before. The way back: `python run.py pair <project> --alone`.
+  - **New warning:** with the screen's sound chosen and the screen recorder started later than the camera, your first words have no sound in the video.
+    It now says so and names the way out (`--sound first`).
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
 
