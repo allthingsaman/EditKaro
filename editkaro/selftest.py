@@ -86,6 +86,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_hook_graphics.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_hook_lines.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_card.py', top_level_dir=str(ROOT)))
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_card_photo.py', top_level_dir=str(ROOT)))   # EK-038
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_timing.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_teaser.py', top_level_dir=str(ROOT)))
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_preferences.py', top_level_dir=str(ROOT)))
