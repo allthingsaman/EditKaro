@@ -297,7 +297,7 @@ def model(path, key, exam, options=None, again=False):
     if v is None and chips.others():                    # EK-038: another make's driver may end the program: one of its own
         from . import modeltrials
         if not modeltrials.in_trial():
-            v = modeltrials.own_process(key, sign)
+            v = modeltrials.own_process(key, sign, again)
     if v is None:
         v = try_out(ort, part, path, key, exam, processor(note=False), sign)
     s = try_card(ort, path, f'the model for "{name_of(key)}"', part) if v['on'] else None

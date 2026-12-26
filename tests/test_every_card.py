@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
@@ -363,6 +364,25 @@ class TheModels(Base):
         with mock.patch.object(modeltrials.subprocess, 'run', side_effect=trial):
             self.assertTrue(card.model(path, 'palm', lambda s: []).on_gpu)
         self.assertEqual(asked, [[(DML, {'device_id': 0}), CPU]])
+
+    def test_two_threads_that_ask_at_once_wait_for_one_trial(self):
+        path, _ = self.onnx()
+        at_once, worst = [], []
+
+        def trial(cmd, **kw):
+            at_once.append(1)
+            worst.append(len(at_once))
+            threading.Event().wait(0.05)
+            modeltrials.keep(cmd[-1], {'on': True, 'why': 'faster', 'sign': modeltrials.signed(path)})
+            at_once.pop()
+        with mock.patch.object(modeltrials.subprocess, 'run', side_effect=trial) as ran:
+            asks = [threading.Thread(target=card.earned, args=(key, path)) for key in ('outline', 'pictures', 'outline', 'pictures')]
+            for a in asks:
+                a.start()
+            for a in asks:
+                a.join()
+        self.assertEqual((ran.call_count, max(worst)), (2, 1))
+        self.assertTrue(self.kept('amd|outline')['on'] and self.kept('amd|pictures')['on'])
 
     def test_an_old_answer_does_not_stand_in_for_a_crash(self):
         path, _ = self.onnx()

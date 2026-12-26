@@ -34,7 +34,7 @@ def earned(key, path, again=False):
         return False
     sign = signed(path, now)
     v = None if again else card.verdict(key, sign)
-    return bool((v or own_process(key, sign))['on'])
+    return bool((v or own_process(key, sign, again))['on'])
 
 
 def signed(path, now=None):
@@ -54,8 +54,15 @@ def in_trial():
     return bool(os.environ.get('EDITKARO_TRIAL'))
 
 
-def own_process(key, sign):
-    """The trial of a model in a program of its own -> what came out. A trial that ends without an answer is a no."""
+def own_process(key, sign, again=False):
+    """The trial of a model in a program of its own -> what came out. A trial that ends without an answer is a no. One trial at a time:
+    two at once would slow each other down and write over each other's answer."""
+    from . import trials
+    with trials._one:
+        return (None if again else card.verdict(key, sign)) or _own_process(key, sign)       # (another thread may just have done it)
+
+
+def _own_process(key, sign):
     book = load_json(card.card_file(), {}) or {}
     if book.pop(card.book_key(key), None):                # (what is there afterwards is this trial's)
         save_json(card.card_file(), book)
