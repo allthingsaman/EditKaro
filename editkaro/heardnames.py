@@ -207,6 +207,7 @@ def by_itself(pdir, words, got, why):
 def undo(pdir):
     """What was put right by itself goes back, and is not done again in this video. -> lines to print."""
     from . import fixword
+    from .unclear import locate
     log = load_json(log_of(pdir), {}) or {}
     done = log.get('done') or []
     if not done:
@@ -215,10 +216,10 @@ def undo(pdir):
     changes = []
     lines = load_json(Path(pdir) / 'transcript' / 'sentences.json') or []
     for d in done:
-        here = [k for k, w in enumerate(words) if d['at'] - 0.02 <= w['s'] and w['e'] <= d['end'] + 0.02]
-        if not here or norm(' '.join(words[k]['w'] for k in here)) != norm(d['right']):
+        hit = locate(words, {'a': d['at'], 'b': d['end'], 'text': d['right']})
+        if not hit:
             continue                                     # (he corrected it himself since: his word stays)
-        words = words[:here[0]] + d['old'] + words[here[-1] + 1:]
+        words = words[:hit[0]] + d['old'] + words[hit[0] + hit[1]:]
         changes.append({'old': d['right'], 'new': re.sub(r'[.,?!]+$', '', d['was']), 'gone': False,
                         'lines': {ln['n'] for ln in lines if ln['s'] - 0.02 <= d['at'] <= ln['e'] + 0.02}})
     fixword.write(pdir, words)

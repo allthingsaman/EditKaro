@@ -306,7 +306,7 @@ def _texts(x):
 class Seen:
     """Where a viewer meets a word: 1 the title, the opening and the posting texts, 2 names and the texts on screen, 3 captions in the
     picture, 4 the captions one can switch on."""
-    WHY = {1: 'in the title or the opening', 2: 'a name, or on the screen', 3: 'in the captions', 4: 'in the captions one can switch on'}
+    WHY = {1: 'in the title or the opening', 2: 'a name, or on the screen', 3: 'in the captions in the picture', 4: 'in the captions'}
 
     def __init__(self, pdir, timeline):
         from .captions import burn_wanted
@@ -533,10 +533,10 @@ def fine(pdir, ids):
 
 def locate(words, place):
     """(first word, how many) of a place now, or None when its words are others by now."""
-    ks = [k for k, w in enumerate(words) if place['a'] - 0.02 <= w['s'] and w['e'] <= place['b'] + 0.02]
-    if not ks or [norm_token(words[k]['w']) for k in ks] != [norm_token(t) for t in place['text'].split()]:
-        return None
-    return ks[0], len(ks)
+    want = [norm_token(t) for t in place['text'].split()]
+    n = len(want)
+    return next(((k, n) for k, w in enumerate(words) if abs(w['s'] - place['a']) <= 0.02 and k + n <= len(words)
+                 and abs(words[k + n - 1]['e'] - place['b']) <= 0.02 and [norm_token(x['w']) for x in words[k:k + n]] == want), None)
 
 
 def heard_there(pdir, r, words=None, lines=None, timeline=None):
@@ -564,12 +564,18 @@ def heard_there(pdir, r, words=None, lines=None, timeline=None):
     return (round(a, 2), round(b, 2)), shown, (i0, i1)
 
 
-def sentence(words, ks, spot, mark=('[', ']')):
-    out = []
-    for k in ks:
-        t = words[k]['w']
-        out.append((mark[0] if k == spot[0] else '') + t + (mark[1] if k == spot[1] else ''))
-    return ' '.join(out)
+def sentence(words, span, ks, spot, mark=('[', ']'), grey=('(', ')'), write=str):
+    """The line with the doubtful words marked, and around it, in brackets, the words of the lines next to it that are heard too."""
+    def some(k0, k1):
+        text = ' '.join(write(words[k]['w']) for k in range(k0, k1))
+        return [grey[0] + text + grey[1]] if text else []
+    a, b = ks[0], ks[-1]
+    while a and words[a - 1]['s'] >= span[0]:
+        a -= 1
+    while b + 1 < len(words) and words[b + 1]['e'] <= span[1]:
+        b += 1
+    line = [(mark[0] if k == spot[0] else '') + write(words[k]['w']) + (mark[1] if k == spot[1] else '') for k in ks]
+    return ' '.join(some(a, ks[0]) + line + some(ks[-1] + 1, b + 1))
 
 
 def where_of(pdir, t):
@@ -594,7 +600,7 @@ def listing(pdir, doc):
     out.append(f"ASK HIM ({len(doc['rows'])} of {len(doc['all'])}; what is plainly right in its sentence first goes off: --fine W3,W5):")
     for r in doc['rows']:
         got = heard_there(pdir, r, words, lines)
-        text = sentence(words, *got[1:]) if got else r['heard']
+        text = sentence(words, *got) if got else r['heard']
         out.append(f"  W{r['n']} \"{text}\" at {where_of(pdir, r['places'][0]['a'])} (L{r['line']}, {Seen.WHY[r['level']]}"
                    + (f", {len(r['places'])} places" if len(r['places']) > 1 else '') + ')'
                    + (f"  maybe: {' / '.join(r['guesses'])}" if r['guesses'] else '') + (f"  = {r['answer']}" if r.get('answer') else ''))
@@ -689,7 +695,7 @@ main.rows { display: flex; flex-direction: column; gap: 10px; max-width: 820px; 
 main.rows article { padding: 12px; gap: 10px; outline: none; } main.rows article.now { border-color: var(--accent); }
 .top { display: flex; gap: 12px; align-items: center; } .top .play { flex: none; min-width: 84px; font-weight: 600; }
 .say { font-size: 18px; overflow-wrap: anywhere; } .say mark { background: #fde68a; color: #1d1d1f; border-radius: 4px; padding: 0 3px; }
-.why { color: var(--muted); font-size: 13px; } .pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.say i { color: var(--muted); font-style: normal; font-size: 15px; } .why { color: var(--muted); font-size: 13px; } .pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pick input { flex: 1 1 180px; min-width: 0; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--muted);
   border-radius: 8px; padding: 7px 9px; } .pick button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 """
@@ -777,19 +783,18 @@ def write_page(pdir, doc):
         got = heard_there(pdir, r, words, lines)
         if not got or r.get('answer'):
             return ''
-        (a, b), ks, spot = got
-        sound_clip(pdir, a, b, folder(pdir) / f"W{r['n']:02d}.m4a")
-        text = ' '.join(('<mark>' if k == spot[0] else '') + e(words[k]['w']) + ('</mark>' if k == spot[1] else '') for k in ks)
+        sound_clip(pdir, *got[0], folder(pdir) / f"W{r['n']:02d}.m4a")
+        text = sentence(words, *got, mark=('<mark>', '</mark>'), grey=('<i>', '</i>'), write=e)
         many = f" · {len(r['places'])} places" if len(r['places']) > 1 else ''
         guesses = ''.join(f'<button data-a="{e("word:" + g, quote=True)}">{e(g)}</button>' for g in r['guesses'])
         return (f'<article tabindex="0" data-n="{r["n"]}" data-sound="W{r["n"]:02d}.m4a"><div class="top"><button class="play" type="button">Play</button>'
                 f'<div><div class="say">{text}</div><div class="why">{e(where_of(pdir, r["places"][0]["a"]))} · {Seen.WHY[r["level"]]}{many}</div></div></div>'
-                f'<div class="pick">{guesses}<input type="text" maxlength="80" placeholder="Or write what you said" aria-label="What you said">'
+                f'<div class="pick">{guesses}<input type="text" maxlength="80" placeholder="{'Or write' if guesses else 'Write'} what you said" aria-label="What you said">'
                 '<button data-a="leave">Leave it</button><button data-a="not me">Not me</button></div></article>')
     title = e(f'{video_name(pdir)}: a few words I could not hear well')
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<meta name="ek" content=""><title>{title}</title><style>{PAGE_CSS}{PAGE_MORE}</style></head><body><header><h1>{title}</h1>\n'
-            '<div class="how"><p><b>Press Play and correct the marked word once:</b> it is right in the captions, the texts on screen and the '
+            '<div class="how"><p><b>Press Play and correct the marked word once:</b> it is then right in the captions, the texts on screen and the '
             'YouTube texts. "Not me": somebody else is talking there (the game), so it gets no caption. A row you skip stays as it is.</p>'
             '<p>Space plays the row, Enter goes to the next one.</p></div></header><main class="rows">'
             + ''.join(card(r) for r in doc['rows'])

@@ -181,6 +181,24 @@ class TheList(Base):
         self.assertIn('Put right by itself', ' '.join(say))
         self.assertTrue(any('nahin' in r['heard'] for r in doc['rows']))
 
+    def test_a_word_without_a_length_beside_it_hides_nothing(self):
+        """The speech model writes some words with no time at all ("hi" at 5.88-5.88): the place is still found."""
+        p = self.video(game='Lanka 2')
+        words = self.words(p)
+        k = next(k for k, w in enumerate(words) if w['w'] == 'Chatayo')
+        words.insert(k + 1, {'w': 'hi', 's': words[k]['e'], 'e': words[k]['e'], 'p': 0.01})
+        transcribe.write_transcript(p, words, read(p / 'project.json'))
+        doc, _ = self.find(p)
+        self.assertTrue(all(unclear.heard_there(p, r) for r in doc['rows']))
+        with library.connect(write=True) as con:
+            con.execute(heardnames.TABLE)
+            con.execute("INSERT INTO heard_names VALUES ('chatayo', 'Jatayu', 'ktyo', 'lanka2', 'Lanka 2', '', 'x', 1, '', '')")
+        with redirect_stdout(io.StringIO()):
+            heardnames.apply(p)
+            self.assertNotIn('Chatayo', self.text(p))
+            heardnames.undo(p)
+        self.assertEqual(self.words(p), words)
+
     def test_a_known_name_is_written_as_the_video_knows_it_an_ordinary_word_is_asked(self):
         lines = [(1.0, 'Hum Raavann/0.2 ko dekhenge.'), (5.0, 'Phir call/0.2 aaya udhar.')]
         p = self.video(lines=lines, references=[{'for': 'Ravan'}, {'for': 'Kaal'}])
@@ -346,6 +364,19 @@ class ThePage(Base):
         self.assertIn('0:02', self.html)                             # the time in his own recording
         self.assertEqual(self.html.count('<article'), len(unclear.load(self.p)['rows']))
         self.assertTrue(all(2.9 <= b - a <= 6.1 for a, b in self.cut), self.cut)
+
+    def test_a_short_line_shows_the_words_around_it_and_not_me_leaves_them(self):
+        p = self.video('short-line', lines=[(1.0, 'Hum chalte hain.'), (3.0, 'Dwaar/0.2'), (4.2, 'Sita ruko.')])
+        words = said([(1.0, 'Hum chalte hain.'), (3.0, 'Aur dwaar./0.2'), (4.2, 'Sita ruko.')])
+        transcribe.write_transcript(p, words, read(p / 'project.json'))
+        self.find(p)
+        doc = unclear.load(p)
+        got = unclear.heard_there(p, doc['rows'][0])
+        text = unclear.sentence(self.words(p), *got)
+        self.assertIn('Aur [dwaar.]', text)
+        self.assertIn('(Sita', text)
+        self.take(p, {1: 'not me'})
+        self.assertEqual([w['w'] for w in self.words(p) if w.get('caption') is False], ['Aur', 'dwaar.'])
 
     def test_the_sound_never_goes_over_the_edge_of_a_part(self):
         p = self.video('two-parts', lines=[(10.2, 'Yahan Chatayo/0.2 mila.'), (14.0, 'Phir pul/0.2 toota.')])
