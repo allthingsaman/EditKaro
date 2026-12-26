@@ -38,6 +38,8 @@ Words like B-roll, Content ID and GIF slot are explained in `glossary.md`.
 | 2 | **Films and shows you mention** ("the new Batman") | a YouTube video of that exact scene if one exists, else the official trailer, and the matching moment inside it | yt-dlp search, then the moment finder (see `phase-3-broll.md`) | none |
 | 3 | **Stills: TMDB** (The Movie Database) | posters, backdrops (wide film stills) and photos of a film | TMDB's API | a free TMDB API key |
 | 3 | **Stills: Wikimedia Commons** | public-domain and openly licensed art and photos (for example Raja Ravi Varma's Ramayana paintings, which are old enough to be public domain) | Wikimedia's API | none |
+| — | **Old pictures for a documentary** (EK-032) | paintings, manuscripts, photos, objects that are free to use: Wikimedia Commons, the Metropolitan Museum, the Cleveland Museum of Art, the Rijksmuseum; free films of the Internet Archive | their own open APIs | none |
+| — | **Maps** (EK-032) | coasts, rivers, towns, today's countries (Natural Earth); the borders of old states (Cliopatria) | files fetched once | none |
 | 4 | **Generic visuals: Pexels and Pixabay** | stock videos and photos of everyday things ("rain on a window", "a crowd in a cinema") | their APIs | a free key for each |
 | 5 | **Your own meme and GIF folder** | reaction memes and GIFs, sorted by emotion | read from your folder | none |
 | — | **Pages that prove a fact you state** (EK-025) | a picture of the open web page, PDF or photo you give, or one that a helper finds: the page as it is, one or two sentences marked | a browser without a window, with no login and no cookies | none |
@@ -180,6 +182,28 @@ Checked 2026-11-17: https://commons.wikimedia.org/wiki/Commons:Reusing_content_o
 **Wikidata (EK-023, checked 2026-12-25)** says which series a game (or a film TMDB cannot place) belongs to. It is free, needs no key,
 and its facts are public domain (CC0), so they may be kept. EditKaro asks one question a second, waits when it is told to, and sends
 only the title.
+
+### 3.3b Museums, and the maps of a documentary (EK-032)
+
+Checked 2026-12-26.
+- **The Metropolitan Museum of Art** (https://metmuseum.github.io/) and **the Cleveland Museum of Art** (https://openaccess-api.clevelandart.org/)
+  give away their pictures of works that are in the public domain (CC0): free for every use, no credit needed. EditKaro takes only works
+  marked so and names the museum all the same.
+- **The Rijksmuseum** (https://data.rijksmuseum.nl/): public-domain works, each with its own licence line, which EditKaro reads.
+- **Wikimedia Commons:** as above, and for a documentary a **CC BY-SA** picture is used too (many photos of old places have it). The
+  description then has one line for each such picture with its maker, its licence and its page. Left out: GFDL-only files, files with NC or ND,
+  and pictures made by an AI.
+- **Natural Earth** (https://www.naturalearthdata.com/about/terms-of-use/): public domain. EditKaro uses its file of today's countries **from India's
+  point of view**, and refuses to draw a map of today when India's outline in it leaves out any of seven places in Jammu and Kashmir,
+  Ladakh and Arunachal Pradesh. In India, publishing a map with a wrong outline can be an offence. No official file of the outline that a
+  program may use was found, so **look at the first map of today once yourself** next to the Survey of India's map
+  (https://surveyofindia.gov.in).
+- **Cliopatria** (https://github.com/Seshat-Global-History-Databank/cliopatria), the borders of old states: **CC BY 4.0**: name it, link it, say it was changed. The
+  map shows "Borders: Cliopatria", and the description gets the whole line by itself. Borders of the past are never exact: historians
+  disagree, and the screen says "about" when the year is not in the file.
+- **A slideshow is not enough for YouTube's money:** its rules for earning money name "image slideshows, templated storylines, or scrolling
+  text with minimal or no narrative, commentary, or educational value" as content that can't earn (https://support.google.com/youtube/answer/1311392). Your own voice with your
+  own story is what makes the difference.
 
 ### 3.4 Pexels
 

@@ -75,6 +75,17 @@ Write `plan.json` (or the part file named in the input's last line), in this for
  "notes": "two lines name films I could not identify (L171, L188)"}
 ```
 
+**A documentary, or a recording that is only his voice (EK-032).** Three kinds of lines may stand in your input; they come before the rules below:
+- `VOICE ONLY`: there is no picture of him, so the pictures are the whole video. Rules 6, 7, 8, 9, 15 and 19 do not count then: no `keep_face`,
+  no `face_cover`, no GIF slot, and **every second has a picture**, the quiet ones too. One picture per thought, 3 to 9 seconds, each with
+  `"until"`. A feeling with nothing to show gets a quiet picture of the same world, never a random one. The same picture again on purpose:
+  `"again": "P03"`.
+- `OLD PICTURES FIRST`: museums and Wikimedia Commons are searched before anything else. Give the name museums use as the first search, 2 to 4
+  plain words, and `"year"` when he says one. A film scene only when no old picture can show it, with its name and year in `what`. Never plan
+  a picture of a prophet or a Guru: a place, a building or a manuscript instead (`"instead"`).
+- `MAPS`: code draws these itself (`MP1`, `MP2`: never write those). Plan nothing on the words they cover.
+A `{when: 1453 · Constantinople}` mark is a card with the date or the place that polish puts over your picture: plan the picture as usual.
+
 The rules:
 1. **anchor.say** is a few words copied exactly from that line (code finds them). `lag` is seconds from those
    words to the picture (leave it out to use the card's).

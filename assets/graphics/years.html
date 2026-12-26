@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- EditKaro EK-032: a line of years (or days): its points at their true distances, a long empty stretch shown broken;
+     the marker glides to the point he talks about, the way behind it fills, and that point's words stand above. Seen
+     again later, it starts where it stood. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "EK"; src: url("{{FONT}}"); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { position: relative; width: {{W}}px; height: {{H}}px; --u: {{U}}px; font-family: "EK", sans-serif; }
+  #band { position: absolute; left: 0; top: 0; width: {{W}}px; }
+  #panel { position: relative; background: {{BG_RGBA}}; padding: calc(var(--u) * 26) 0 calc(var(--u) * 30);
+           box-shadow: 0 0 calc(var(--u) * 40) rgba(0, 0, 0, 0.35); }
+  #title { font-size: calc(var(--u) * 27); color: {{ACCENT2}}; letter-spacing: 0.14em; text-align: center; white-space: nowrap;
+           min-height: 1.2em; }
+  #says { position: relative; height: calc(var(--u) * 78); margin-top: calc(var(--u) * 2); text-align: center; color: {{TEXT}};
+          overflow: hidden; }
+  #says div { position: absolute; left: 0; right: 0; top: 0; white-space: nowrap; line-height: 1.3; }
+  #way { position: relative; height: calc(var(--u) * 92); margin-top: calc(var(--u) * 14); }
+  #rail, #done { position: absolute; top: calc(var(--u) * 22); height: calc(var(--u) * 6); border-radius: calc(var(--u) * 3);
+                 transform-origin: 0 50%; }
+  #rail { background: {{TEXT}}; opacity: 0.32; }
+  #done { background: {{ACCENT}}; }
+  .dot { position: absolute; top: calc(var(--u) * 14); width: calc(var(--u) * 22); height: calc(var(--u) * 22); margin-left: calc(var(--u) * -11);
+         border-radius: 50%; background: {{BG}}; border: calc(var(--u) * 5) solid {{TEXT}}; box-sizing: border-box; }
+  .year { position: absolute; top: calc(var(--u) * 48); font-size: calc(var(--u) * 27); color: {{TEXT}}; white-space: nowrap; }
+  .gap { position: absolute; top: calc(var(--u) * 9); font-size: calc(var(--u) * 30); line-height: 1; color: {{TEXT}}; background: {{BG}};
+         padding: 0 calc(var(--u) * 5); border-radius: calc(var(--u) * 6); }
+  #here { position: absolute; top: calc(var(--u) * 5); width: calc(var(--u) * 40); height: calc(var(--u) * 40); margin-left: calc(var(--u) * -20);
+          border-radius: 50%; background: {{ACCENT}}; box-shadow: 0 0 calc(var(--u) * 24) {{ACCENT}}; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ek" data-start="0" data-duration="{{DUR}}" data-width="{{W}}" data-height="{{H}}"
+     data-fps="{{FPS}}">
+  <div id="band" class="clip" data-start="0" data-duration="{{DUR}}" data-track-index="0">
+    <div id="panel">
+      <div id="title"></div>
+      <div id="says"></div>
+      <div id="way"><div id="rail"></div><div id="done"></div></div>
+    </div>
+  </div>
+</div>
+<script src="ek.js"></script>
+<script>
+const D = {{DATA}};
+const U = EK.U, W = EK.W;
+const band = document.getElementById("band"), way = document.getElementById("way"), says = document.getElementById("says");
+document.getElementById("title").textContent = D.title || "";
+const LEFT = W * 0.09, LONG = W * 0.82;                        // the line: from 9 % to 91 % of the width
+const X = D.points.map(function (p) { return LEFT + p.x * LONG; });
+function add(cls, parent, text) {
+  const el = document.createElement("div");
+  el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+function build() {
+  document.getElementById("rail").style.cssText += "left:" + LEFT + "px;width:" + LONG + "px";
+  document.getElementById("done").style.cssText += "left:" + LEFT + "px;width:" + LONG + "px";
+  D.breaks.forEach(function (k) {
+    const g = add("gap", way, "//");
+    g.style.left = (X[k] + X[k + 1]) / 2 - g.getBoundingClientRect().width / 2 + "px";
+  });
+  const dots = [], years = [];
+  let right = -1e9;
+  D.points.forEach(function (p, k) {
+    const d = add("dot", way), y = add("year", way, p.show);
+    d.style.left = X[k] + "px";
+    dots.push(d); years.push(y);
+  });
+  // the years never touch: smaller letters until every two neighbours have air
+  let size = 27;
+  function widths() { return years.map(function (y) { return y.getBoundingClientRect().width; }); }
+  function grown(w) { return w.map(function (x, k) { return k === D.to ? x * 1.25 : x; }); }     // (the year he names grows at the end)
+  function touch(w) { for (let k = 1; k < X.length; k++) if (X[k] - w[k] / 2 < X[k - 1] + w[k - 1] / 2 + 10 * U) return true; return false; }
+  while (touch(grown(widths())) && size > 16) { size -= 1; years.forEach(function (y) { y.style.fontSize = size * U + "px"; }); }
+  const w = widths(), room = grown(w);
+  years.forEach(function (y, k) {
+    const side = 12 * U + (room[k] - w[k]) / 2;
+    y.style.left = Math.max(side, Math.min(W - w[k] - side, X[k] - w[k] / 2)) + "px";
+  });
+  const here = add("", way); here.id = "here"; here.style.left = "0px";
+  const from = add("", says, D.points[D.from].label), to = add("", says, D.points[D.to].label);
+  [from, to].forEach(function (el) { EK.fit(el, 0.86, 58, 26); });
+
+  const at = EK.place(band, { ax: "left", x: 0, ay: D.ay, y: D.y });
+  gsap.set(band, { x: 0, y: at.top });
+  const share = function (k) { return (X[k] - LEFT) / LONG; };
+  const same = D.from === D.to;
+  gsap.set("#done", { scaleX: share(D.from) });
+  gsap.set(here, { x: X[D.from], scale: 0 });
+  gsap.set(to, { opacity: same ? 1 : 0, y: same ? 0 : 50 * U });
+  gsap.set(from, { opacity: same || !D.again ? 0 : 1 });
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo("#panel", { opacity: 0, y: 50 * U }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0);
+  tl.fromTo("#rail", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 0.1);
+  tl.fromTo(dots, { scale: 0 }, { scale: 1, duration: 0.25, ease: "back.out(2)", stagger: 0.05 }, 0.3);
+  tl.fromTo(years, { opacity: 0 }, { opacity: 0.75, duration: 0.25, stagger: 0.05 }, 0.35);
+  tl.fromTo(".gap", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.6);
+  tl.to(here, { scale: 1, duration: 0.25, ease: "back.out(2)" }, 0.7);
+  const go = 0.95, long = 0.9;                                  // the marker's way to the point he names
+  if (!same) {
+    tl.to(here, { x: X[D.to], duration: long, ease: "power2.inOut" }, go);
+    tl.to("#done", { scaleX: share(D.to), duration: long, ease: "power2.inOut" }, go);
+    if (D.again) tl.to(from, { opacity: 0, y: -50 * U, duration: 0.25, ease: "power2.in" }, go + 0.3);
+    tl.to(to, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, go + 0.65);
+  }
+  tl.to(dots.slice(0, D.to + 1), { borderColor: "{{ACCENT}}", duration: 0.2 }, go + (same ? 0 : long - 0.2));
+  tl.to(years[D.to], { opacity: 1, color: "{{ACCENT}}", scale: 1.25, duration: 0.25, ease: "power2.out" }, go + (same ? 0 : long - 0.15));
+  const out = {{DUR}} - 0.35;
+  tl.to("#panel", { opacity: 0, y: 40 * U, duration: 0.33, ease: "power2.in" }, out);
+  EK.done(tl);
+}
+EK.ready((D.title || "") + D.points.map(function (p) { return p.show + p.label; }).join("") + "/", build);
+</script>
+</body>
+</html>

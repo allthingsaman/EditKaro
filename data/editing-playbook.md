@@ -353,6 +353,14 @@ doesn't keep.
 - Photos come to life with a slow move; names, places and dates as lower thirds.
 - Music subtle; stop it as the key line lands; sometimes no music at all. Freeze frames and slow motion only for the
   biggest moment.
+- **Only a voice (EK-032):** the pictures are the video: one per thought, 3-9 s, no second without one; the kinds mixed (a painting, the place
+  today, a page, a map, an object), at most three of one kind in a row; each still moves slowly, towards what the words are about.
+- **Old pictures first,** from museums and Wikimedia Commons, with the year they were made when it is not the story's own time; a film or serial
+  scene only when nothing old shows it, with its name and year on screen. Never a prophet's or a Guru's picture by our choice.
+- **Maps where the viewer must know where** (2-3 in 10 minutes): every border, place and way with a source, "about" when it is not exact, no border when
+  nobody knows; India's outline only from EditKaro's own file.
+- A card for the first time a year or a place comes up; one line of years or days that comes back further along. Only what he says.
+- War, death and prayer: no joke, no sound effect, the music down.
 
 ## Vertical videos (Shorts, Reels; any kind, 9:16)
 - The first 1-2 seconds decide: open on the hook line or the payoff, never a greeting; one idea per video, under ~60 s.

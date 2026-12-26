@@ -336,6 +336,12 @@ says which are missing (`NOTE PR3: his face stays`). `mine/PR1.mp4` or `mine/PR1
 gives for an ordinary place becomes a page there too. "Show the page that says it" without a full edit: `python run.py capture
 "<link or file>" --quote "<the words>" --project <project>` makes the clip, to drop into `mine/` under the place's name.
 
+**A documentary (EK-032):** the maps of `maps.json` (`MP1` ..., type `map`) are places like those pages: drawn by EditKaro from their sources,
+never searched, judged or swapped; `NOTE MP2: no map there: ...` says why one is missing (`python run.py map <project>` shows it again). Places
+that show a person, an artwork, a place or a thing look for **old pictures** first (Wikimedia Commons and three museums), then free old footage, stock,
+and YouTube only when nothing was found; the judge reads their year and what the source says about them. **A voice alone:** every second needs a
+picture. `broll --check` lists `NO PICTURE 0:25-0:31`: plan one there; what `--place` still couldn't fill is a red card on the storyboard.
+
 ## Never
 - Place a weak or unsure match: it gets a purple marker and goes into `candidates.otio` instead.
 - Use clips from other creators' reviews or reactions; download a whole film; upload anything.

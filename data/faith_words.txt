@@ -1,0 +1,21 @@
+# EK-032: people of a faith whom many of its own people do not picture. In a documentary no picture of them is chosen by itself: a
+# place, a building or a manuscript is searched instead, and you are asked once. Your own picture ("mine") is always used.
+# One a line: name | other spellings, with ; between them | what is searched instead, with ; between them
+# A single common word is never here ("guru", "Muhammad"): Guru Drona and Muhammad bin Tughlaq are pictured as always.
+
+Prophet Muhammad | Paigambar Muhammad; Paigambar Mohammed; Paigambar Mohammad; Paigambar sahab; Prophet Mohammed; Prophet Mohammad; Muhammad sahab; Mohammad sahab; Mohammed sahab; Hazrat Muhammad; Hazrat Mohammad; Rasool Allah; Nabi sahab; पैगंबर मुहम्मद; पैग़म्बर मुहम्मद; पैगंबर मोहम्मद; पैगंबर साहब; मुहम्मद साहब; मोहम्मद साहब; हज़रत मुहम्मद; हजरत मोहम्मद | Medina mosque; Quran manuscript
+Hazrat Ali | हज़रत अली; हजरत अली; Imam Ali | Najaf shrine; Quran manuscript
+Hazrat Umar | Hazrat Omar; हज़रत उमर; हजरत उमर | Medina mosque; Quran manuscript
+Hazrat Abu Bakr | हज़रत अबू बकर; हजरत अबू बकर | Medina mosque; Quran manuscript
+Hazrat Usman | Hazrat Uthman; हज़रत उस्मान; हजरत उस्मान | Medina mosque; Quran manuscript
+Imam Hussain | Imam Husain; Imam Hussein; Hazrat Hussain; इमाम हुसैन; हज़रत हुसैन; हजरत हुसैन | Karbala shrine; Quran manuscript
+Guru Nanak | Guru Nanak Dev; गुरु नानक | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Angad | Guru Angad Dev; गुरु अंगद | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Amar Das | गुरु अमरदास; गुरु अमर दास; Guru Amardas | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Ram Das | गुरु रामदास; गुरु राम दास; Guru Ramdas | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Arjan | Guru Arjan Dev; Guru Arjun Dev; गुरु अर्जन; गुरु अर्जुन देव | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Hargobind | Guru Har Gobind; गुरु हरगोबिंद | Akal Takht Amritsar; Guru Granth Sahib manuscript
+Guru Har Rai | गुरु हर राय; गुरु हरराय | Golden Temple Amritsar; Guru Granth Sahib manuscript
+Guru Har Krishan | Guru Harkrishan; गुरु हर किशन; गुरु हरकिशन | Gurdwara Bangla Sahib; Guru Granth Sahib manuscript
+Guru Tegh Bahadur | Guru Teg Bahadur; गुरु तेग बहादुर | Gurdwara Sis Ganj Sahib; Guru Granth Sahib manuscript
+Guru Gobind Singh | गुरु गोबिंद सिंह; गुरु गोविंद सिंह; Guru Govind Singh | Anandpur Sahib; Guru Granth Sahib manuscript

@@ -546,9 +546,11 @@ def in_webcam(pdir, timeline):
 
 
 def on(pdir):
-    """Code looks at your face and hands: project.json, else settings, "gestures" (default on)."""
+    """Code looks at your face and hands: project.json, else settings, "gestures" (default on). EK-032: never for a voice alone."""
     from .common import settings
     pj = load_json(Path(pdir) / 'project.json', {}) or {}
+    if pj.get('voice_only'):
+        return False
     v = pj.get('gestures')
     if v is None:
         v = settings().get('gestures', True)

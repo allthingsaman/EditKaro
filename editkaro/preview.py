@@ -183,7 +183,8 @@ def overlays(timeline, work):
         out.append(('dip', ['-f', 'lavfi', '-i', f'color=c=black:s={W}x{H}:r={tl_fps.numerator}/{tl_fps.denominator}:d={2 * half + 0.1:.3f}'],
                     t0, d['t'] + half, f'format=yuva420p,fade=t=in:st=0:d={half:.3f}:alpha=1,'
                     f'fade=t=out:st={half:.3f}:d={half:.3f}:alpha=1', 0, 0))
-    for k, mk in enumerate(m for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] in ('purple', 'blue')):
+    needed = () if timeline.get('voice_only') else ('purple', 'blue')      # (EK-032: another picture stands in: no card over it)
+    for k, mk in enumerate(m for m in timeline['markers'] if m.get('by') == 'broll' and m['color'] in needed):
         t0 = float(Fraction(mk['frame']) / tl_fps)
         t1 = t0 + float(mk.get('dur') or 2.0)
         png = work / f'card-{k:03d}.png'

@@ -597,6 +597,26 @@ the code, with a comment saying why.
 | A place or a thing | "a packed cinema hall" | Pexels or Pixabay → Wikimedia Commons → purple |
 | A reaction (GIF slot) | facepalm | your meme folder, on a clear match only → GIPHY (1.2.0, with its key; the judge decides) → otherwise a blue marker |
 
+**A documentary (EK-032): old pictures first.** When the kind of video is `documentary`, a person, an event, a place or a thing of the past is
+searched in this order (`editkaro/oldsources.py`):
+1. **Wikimedia Commons and three museums** (the Metropolitan Museum, the Cleveland Museum of Art, the Rijksmuseum), all free and without a key:
+   paintings, manuscripts, photos, coins, buildings. Only pictures that are free to use; long side 1920 dots or more when there are three such.
+   Fewer than three pictures: free films of the Internet Archive too (at most 15 minutes long).
+2. **Pexels and Pixabay** for a quiet picture or a place today.
+3. **YouTube** only when nothing above fits, or when you ask for another look. A scene of a film or serial then keeps its name and year on
+   screen, and the critic says so when it is missing.
+
+Each picture keeps **when it was made** and where it is kept. A painting made long after the story says so on the storyboard ("painted about
+1590, 400 years after the story"). The judge reads the museum's own text: the right name there beats a nicer picture. Prophets, the Sikh
+Gurus and others whom believers do not picture (`data/faith_words.txt`) get a place, a building or a manuscript instead; the first
+storyboard asks once, and a picture you gave yourself is always used. For the search a small copy is enough; only the chosen picture is
+fetched large. Off: settings `"history_first": false`.
+
+**A voice alone (EK-032): no second without a picture.** `broll --check` lists every stretch without one; `--place` closes what is left: the
+picture before stays longer (up to 9 seconds), then another part of the same picture, then a card with the date or the place you say
+there. Still nothing: a **red card** on the storyboard with a box for your wish; in the edit the pictures around it go on, so it is never
+black. Still pictures always move slowly, in and out by turns, towards what the line is about.
+
 **The ladder (1.2.0).** For a film or a person (the owner: "the first option is YouTube official source or fan made
 edits or anything. Then GIF is an easy way out"): your links and official videos, as in the table; when no shot
 stands out clearly, **fan edits and scene packs** of the character or actor the item names (`subject.who`, "Hanuman

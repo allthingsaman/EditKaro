@@ -228,6 +228,11 @@ DEFAULT_SETTINGS = {
     # EK-029 (two recordings at once: your camera and your screen, or two cameras)
     'auto_views': True,          # EditKaro chooses which of the two is seen when (a tutorial, a podcast); false = both lined up
                                  # and cut together, the camera shown, the other one on its track in Resolve, switched off
+    # EK-032 (documentaries: only your voice, the pictures tell the story)
+    'voice_only': 'auto',        # a sound file (.wav, .mp3, .m4a, .flac, .ogg) starts a video that is all pictures: every second gets
+    'history_first': True,        # EK-032: a documentary: old pictures from museums first (oldsources.py)
+    'maps': True,                # EK-032: the maps of output/<project>/maps.json (maps.py); false = none, as before
+                                 # one, nothing looks for your face; false = EditKaro asks for a video file, as before
     # 1.1.1
     'cold_open_break': 'tv',     # between a cold open and the video's real start: "tv" (colour bars and a beep, 1 s),
                                  # the path of a video of yours with its sound, or false (a straight cut)

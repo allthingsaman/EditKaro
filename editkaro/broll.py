@@ -32,7 +32,7 @@ import numpy as np
 from .common import ROOT, die, film_of, fmt_ts, load_json, preferences_block, project_dir, rate, save_json, settings
 
 PART_MIN = 20.0           # long videos: one planner part per this many minutes
-TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof')      # (proof: EK-025, code's own)
+TYPES = ('broll', 'insert', 'gif_slot', 'face_cover', 'keep_face', 'proof', 'map')      # (proof: EK-025, map: EK-032, code's own)
 YOURS = 'mine'            # output/<project>/mine/: your own files ("P8.mp4" for a marker; "01-website.mp4" in order)
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.gif')
 IMAGE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
@@ -370,7 +370,8 @@ def plan_input(pdir, quiet=False):
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
     (pdir / 'broll').mkdir(exist_ok=True)
     face = load_json(pdir / 'broll' / 'face.json')
-    if timeline.get('gaming'):                          # EK-028: a face in the game is not his, and he looks at the game
+    from . import maps, oldsources, voiceonly           # EK-032: only his voice: no face to check, a picture for every second
+    if voiceonly.no_face(timeline):                     # EK-028: a face in the game is not his, and he looks at the game
         face = {'stretches': []}
     elif not face or face.get('built') != timeline.get('built'):
         print('-> face check (where your face could be covered) ...', flush=True)
@@ -387,7 +388,8 @@ def plan_input(pdir, quiet=False):
     head = [f"FILM: {film.get('title') or '(not set: tell from the lines, or ask the owner)'}"
             f"{' (' + str(film['year']) + ')' if film.get('year') else ''}, the film reviewed. Own copy: "
             f"{film.get('own_copy') or 'none'}.", kind_line(pdir), style, *rule_rows,
-            *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline),
+            *([BROLL_LINE] if timeline.get('gaming') else []), *twoviews.broll_lines(timeline), *voiceonly.planner_lines(timeline), *oldsources.planner_lines(pdir),
+            *maps.planner_lines(pdir),
             'FACE (cover if possible): ' + (' | '.join(f"{s['id']} {fmt_ts(s['clean'][0])}-{fmt_ts(s['clean'][1])} {s['note']}"
                                                        for s in face['stretches']) or 'none'),
             'LINES (clean time | raw time)']
@@ -397,7 +399,7 @@ def plan_input(pdir, quiet=False):
     from .reader import line_marks
     from .pictures import rule_lines, to_the_end
     before = (load_json(pdir / 'plan.json', {}) or {}).get('items') or []
-    for row in ([] if timeline.get('gaming') else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
+    for row in ([] if voiceonly.no_face(timeline) else to_the_end(float(timeline.get('duration') or 0), before)) + rule_lines():   # EK-019
         head.insert(-1, row)
     if direction_line(pdir):
         head.insert(2, direction_line(pdir))
@@ -594,8 +596,9 @@ def check_plan(pdir, quiet=False):
     from .common import genre_of
     _, card = style_lines(settings().get('style', 'movie-review'), genre_of(pdir))
     problems, seen = [], set()
-    from . import proof
-    proof.into_plan(pdir, plan, timeline)               # EK-025: the facts' proof cards, as places of their own
+    from . import maps, proof
+    maps.into_plan(pdir, plan)                          # EK-032: the maps of maps.json, as places of their own
+    proof.into_plan(pdir, plan, timeline)               # EK-025: ... and the facts' proof cards
     turned = pictures.full_screen(plan.get('items', []), small)     # EK-019: B-roll is full screen
     for it in plan.get('items', []):
         iid = it.get('id', '?')
@@ -661,10 +664,16 @@ def check_plan(pdir, quiet=False):
         marks = line_marks(pdir)
     except Exception:
         marks = {}
-    notes += pictures.full_screen_notes(plan['items'], turned, marks)
+    from . import oldsources, voiceonly          # EK-032: only his voice: every second needs a picture
+    notes += oldsources.plan_notes(plan['items']) if oldsources.on(pdir) else []     # ... a prophet or a Guru: no picture of him
+    notes += maps.plan_notes(plan['items'])
+    notes += voiceonly.check_notes(pdir, plan, timeline) if voiceonly.on(timeline) else \
+        pictures.full_screen_notes(plan['items'], turned, marks)
     for a, b in zip(ones, ones[1:]):
         if b['at'] < a['at'] + a.get('dur', 3.0) - 0.2:
-            notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: the second may not fit")
+            one = next((x['id'] for x in (a, b) if x.get('type') == 'map'), None)        # EK-032: a map goes first
+            notes.append(f"{a['id']} and {b['id']} (both must-have) overlap at {fmt_ts(b['at'])}: "
+                         + (f'{one} goes first (a map), the other may not fit' if one else 'the second may not fit'))
     for it, gap in short_of_explanation(plan, timeline, words, lines):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
@@ -684,7 +693,7 @@ def check_plan(pdir, quiet=False):
         project = load_json(pdir / 'project.json', {}) or {}
         finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
         live = [{**it, 'sources': effective_sources(it, project)} for it in plan['items']
-                if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
+                if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
         note = links_news(live, finds)
         if note:
             notes.append(note + ' (python run.py broll ' + pdir.name + ')')
@@ -920,15 +929,30 @@ def _queries(item, film):
     return [q for q in (item.get('search') or []) if q], [q for q in trailer if title]
 
 
-def search_item(item, film, extra=None, project=None, thorough=False):
+def stock_sources(queries, tried):
+    """Stock clips for these searches, ready for the match (a place or a thing as it is today)."""
+    from . import assets, moments
+    out = []
+    for q in queries:
+        vids = assets.stock_videos(q)
+        tried.append({'source': 'stock', 'query': q, 'results': len(vids)})
+        for v in vids:
+            fp = moments.fingerprint(Path(v['file']), Path(v['file']).with_suffix(''))
+            if fp:
+                out.append({'asset': v['id'], 'title': f"stock: {v['author']}", 'official': True, 'fp': fp, 'video': v['file']})
+    return out
+
+
+def search_item(item, film, extra=None, project=None, thorough=False, history=None):
     """-> finds entry: {status, tried, candidates, suggest, loose}. extra (1.5.0, the researcher): {'pool': [sources of
     the item's subject], 'pictures', 'fan_search', 'gif_search', 'look_for', 'names', 'playful', 'taken'}: the pool is
     searched with the official videos, its maps give candidates, the researcher's searches steer the ladder. EK-018:
     'low' is the low-quality library moment that would have covered the place: a better copy of it is searched
     (better_query); a low-quality library source ('is_low') comes last, only when nothing clear was found (low_last).
     EK-017 phase 2: no more videos once the place has a clear match, a known scene alone; thorough: every one of them, as
-    before (a place asked for by name: broll --again P6, which is how a place the judge left empty is searched again)."""
-    from . import assets, moments, youtube
+    before (a place asked for by name: broll --again P6, which is how a place the judge left empty is searched again).
+    EK-032 phase 2: history ({line: the year he tells about}), only for a documentary: old pictures first (oldsources.py)."""
+    from . import assets, moments, oldsources, youtube
     extra = extra or {}
     is_low = extra.get('is_low') or (lambda aid: '')
     if extra.get('library_only'):        # 2.1.0 (010 phase 3): the library first: the judge sees its moments alone; the
@@ -977,6 +1001,8 @@ def search_item(item, film, extra=None, project=None, thorough=False):
     elif st in ('reviewed_film', 'referenced_film'):
         order = own + trailers if st == 'referenced_film' else trailers + own
         sources = _video_sources(order[:3], film, tried, name=name, year=year)
+    elif history is not None and st in oldsources.SUBJECTS:
+        sources, stills = oldsources.search(item, tried, history, thorough)
     elif st in ('art', 'person'):
         for q in (item.get('search') or [item.get('what', '')])[:2]:
             got = assets.wikimedia(q)
@@ -996,16 +1022,11 @@ def search_item(item, film, extra=None, project=None, thorough=False):
                 sources = _video_sources(own[:2], film, tried, per_query=1, name=name)
     elif st in ('place', 'thing'):
         for q in (item.get('search') or [item.get('what', '')])[:1]:
-            vids = assets.stock_videos(q)
-            tried.append({'source': 'stock', 'query': q, 'results': len(vids)})
-            for v in vids:
-                fp = moments.fingerprint(Path(v['file']), Path(v['file']).with_suffix(''))
-                if fp:
-                    sources.append({'asset': v['id'], 'title': f"stock: {v['author']}", 'official': True, 'fp': fp,
-                                    'video': v['file']})
+            sources += stock_sources([q], tried)
             got = assets.wikimedia(q)
             tried.append({'source': 'wikimedia', 'query': q, 'results': len(got)})
             stills += got
+    old = history is not None and any(oldsources.facts(s) for s in stills)     # old pictures: no fan edits, no GIFs to look for
     if st in ('reviewed_film', 'referenced_film'):
         imgs = assets.tmdb_images(subj.get('title') or film.get('title', ''), subj.get('year'))
         if imgs:
@@ -1050,7 +1071,7 @@ def search_item(item, film, extra=None, project=None, thorough=False):
     # GIF is a easy way out"): his links and official videos first (above); nothing clear yet -> fan edits and scene
     # packs of the character or the actor; still nothing clear -> GIFs; then pictures, then a purple card.
     scene = (run or {}).get('scene')            # EK-017 phase 2: the scene itself is there: no fan edits to look through
-    if status != 'strong' and not scene and not waits and wants_footage(item) \
+    if status != 'strong' and not scene and not waits and wants_footage(item) and not old \
             and settings().get('broll_fan_material', True):
         fan_q = fan_queries(item)
         if run is not None:             # 2.1.0: never the same search again, and the place's cap counts these too
@@ -1107,7 +1128,7 @@ def search_item(item, film, extra=None, project=None, thorough=False):
                           'score': 0.0, 'z': 0.0, 'gif': True, 'found': True})
             status = 'weak' if status == 'none' else status
     alongside = gifs_alongside(item, dur, need)
-    if (status != 'strong' or alongside) and wants_footage(item):
+    if (status != 'strong' or alongside) and wants_footage(item) and not old:
         gifs = other_kind_of_source(item, texts, dur, tried, need)
         if gifs:
             cands = _into_top(cands, gifs[:GIF_SHOWN], given_ids, SHEET_SHOWN, keep_others=2)
@@ -1118,15 +1139,18 @@ def search_item(item, film, extra=None, project=None, thorough=False):
         ranked = moments.still_scores(stills, texts or [item.get('what', '')])
         mine_p = [r for r in ranked if r[0]['id'] in given_ids][:GIVEN_SHOWN]
         other = [r for r in ranked if r[0]['id'] not in given_ids]
-        n_other = max(0, 6 - len(cands) - len(mine_p)) if cands else 4
+        n_other = max(0, 6 - len(cands) - len(mine_p)) if cands and not old else 4
         for im, sc, z in mine_p + other[:n_other]:
             pics.append({'asset': im['id'], 'title': im.get('title'), 'official': im['id'].startswith('tmdb'),
-                         'still': True, 'file': im['file'], 'score': sc, 'z': z})
+                         'still': True, 'file': im['file'], 'score': sc, 'z': z, **oldsources.facts(im)})
         n_given_pics = len(mine_p)
         if status == 'none' and ranked:
             status = 'weak'                     # pictures always go to the judge: it decides
     if n_given_pics:                            # the owner's pictures: among the ones the judge sees
         cands = with_given_pictures(cands, pics[:n_given_pics], given_ids) + pics[n_given_pics:]
+    elif old:
+        cands = oldsources.order(cands, pics)
+        status = 'weak' if status == 'strong' else status        # (a clear stock clip never keeps an old picture from the judge)
     else:
         cands = cands + pics
     if given_ids:                               # 2.1.0: whatever happened above, each of his links is on the sheet
@@ -1621,7 +1645,9 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
     library_size_note()
     film = film_of(plan, load_json(pdir / 'project.json', {}))
     finds = load_json(pdir / 'broll' / 'finds.json', {}) or {}
-    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped')]
+    todo = [it for it in plan['items'] if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped')]
+    from . import oldsources
+    history = oldsources.told_years(pdir) if oldsources.on(pdir) else None      # EK-032: a documentary: old pictures first
     project = load_json(pdir / 'project.json', {}) or {}
     for it in todo:                  # 2.1.0: his references reach every place of that person (not saved in plan.json)
         it['sources'] = effective_sources(it, project) or it.get('sources')
@@ -1700,7 +1726,8 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
                     if it['id'] in only and it['id'] not in redo and not before.get('library_turned_down'):
                         extra.update(library_only=True, names=names_x)
             f = search_gif(it) if it['type'] == 'gif_slot' else \
-                search_item(it, film, extra, project=pdir.name, thorough=it['id'] in named)
+                search_item(it, film, extra, project=pdir.name, thorough=it['id'] in named,
+                            **({'history': history} if history is not None else {}))
             if extra and snap:
                 if gone:                        # a place's library source that is gone from the internet: never offered; its
                     f['library_gone'] = gone    # place is searched, and the source that replaces it is recorded (--place)
@@ -1853,7 +1880,7 @@ def search_time(pdir, plan):
     project = load_json(pdir / 'project.json', {}) or {}
     todo = []
     for it in plan['items']:
-        if it.get('type') not in ('keep_face', 'proof') and not it.get('dropped'):
+        if it.get('type') not in ('keep_face', 'proof', 'map') and not it.get('dropped'):
             links = effective_sources(it, project) or it.get('sources')
             todo.append({**it, 'sources': links} if links else {k: v for k, v in it.items() if k != 'sources'})
     covered = deep and libraryfirst.on() and (research.rdir(pdir) / libraryfirst.COVER_FILE).exists()
@@ -2056,6 +2083,7 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
     """One item on a judge's sheet: (its row of candidates as a picture, its lines for judge-NN.txt). 1.2.0: an exact
     scene not clearly found also gets the whole of its best official (or linked) source, every shot (look_harder)."""
     import cv2
+    from . import oldsources
     want = float(it.get('dur', 0) or 0)
     shown = [c for c in f['candidates'] if not c.get('whole')][:SHEET_SHOWN]   # 1.5.0: a W source: its own sheets
     cells = [_cand_cell(c, want) for c in shown] or [np.zeros((TH + 24, CW, 3), np.uint8)]
@@ -2082,7 +2110,7 @@ def _choose_block(iid, it, f, ix, d, shown_w=None):
                      'is wrong)')
     for c in shown:
         run = stretch(c, want)
-        where = 'a picture' if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
+        where = oldsources.judge_words(c) if c.get('still') else f"{fmt_ts(c['in'])}-{fmt_ts(c['out'])} (shot {fmt_ts(c['shot'][0])}-{fmt_ts(c['shot'][1])})" + \
             (f", frames shown {run[0]:.1f}-{run[1]:.1f} s" if run else '')
         how = f"the map says: {c['mapped']}" if c.get('mapped') else f"z {c['z']}"
         lines.append(f"  {c['c']} {_source_kind(c)}: {c.get('title')} | {where} | {how}{_quality(c, ix)}"
@@ -2300,7 +2328,8 @@ def sheets(pdir, plan, finds, searched=None):
             batches.append((list(unit_texts), head))
     from . import usestory                                  # 2.1.0 (010 phase 4): what he did before, as a hint
     from . import lessons
-    earlier = usestory.hint_lines(pdir, 'judge') + lessons.lines(pdir, 'judge')
+    from . import oldsources
+    earlier = usestory.hint_lines(pdir, 'judge') + lessons.lines(pdir, 'judge') + ([oldsources.JUDGE_RULE] if oldsources.on(pdir) else [])
     for n, (batch, head) in enumerate(batches, 1):
         (pdir / 'broll' / f'judge-{n:02d}.txt').write_text('\n'.join(judge_body(n, batch, head, earlier)) + '\n', encoding='utf-8')
     none = [i for i, f in finds.items() if not f['candidates']]
@@ -2811,7 +2840,7 @@ def _clip(aid, a, b, height, draft=False):
 def place(pdir, quiet=False, draft=False):
     import shutil
     from fractions import Fraction
-    from . import assets, proofpages
+    from . import assets, maps, proofpages
     from .common import probe, rate
     plan, problems = check_plan(pdir, quiet=True)
     if problems:
@@ -2849,6 +2878,11 @@ def place(pdir, quiet=False, draft=False):
             if not c:
                 continue
             v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c.get('out', it.get('dur', 3.0)), 'why': 'the page that proves it'}
+        elif it['type'] == 'map':                       # EK-032: drawn from its own sources, never judged
+            c = maps.candidate(pdir, it)
+            if not c:
+                continue
+            v = {'state': 'pick', 'cand': c, 'in': 0.0, 'out': c['out'], 'why': 'a map'}
         else:
             v = verdict(it, finds.get(iid), picks)
         if v['state'] != 'pick' and it.get('none_found'):   # 2.1.0 (the owner): he looked too and found nothing:
@@ -2881,12 +2915,19 @@ def place(pdir, quiet=False, draft=False):
         least = shortest(cand_len, rng[0], flash)
         if it.get('layout') == 'ring':                  # 1.1.1: a ring photo stays on: its step can be short
             least = min(least, max(RING_STEP, rng[0]))
-        wanted.append({'id': iid, 'priority': it.get('priority', 2), 't0': it['at'], 't1': it['at'] + dur,
+        wanted.append({'id': iid, 'priority': maps.turn(it), 't0': it['at'], 't1': it['at'] + dur,
                        'min': max(least, rng[0]), 'max': rng[1], 'cand_len': cand_len, 'least': least,
                        'boxed': it.get('layout') in ('corner', 'ring'), 'ring': it.get('layout') == 'ring'})
+    from . import voiceonly
+    if voiceonly.on(timeline):                           # EK-032: only his voice: each picture stays until the next one
+        voiceonly.stretch(wanted, total)
+        v1_cuts = []                                     # (a cut in a dark picture is no jump cut to hide)
     placed, moved = lay_out(wanted, keep_zones, v1_cuts, gaps, total)
     if not draft:                                        # (a draft waits for no download: standins.py)
         _prefetch_pieces(placed, items, choice, todo_weak, guess, int(timeline.get('height') or 1080))
+    from . import oldsources                             # EK-032: a chosen old picture is fetched big (the search had a small copy)
+    wide = {} if draft else oldsources.sharpen([(choice[p[0]][0]['asset'], choice[p[0]][0]['file'], oldsources.moves_in(items[p[0]], picks, p[0]))
+                                                for p in placed if choice[p[0]][0].get('old')])
     # the media and the V2 items
     timeline['tracks']['V2'] = []
     timeline['media'] = {k: m for k, m in timeline['media'].items()      # the old B-roll goes; polish's pictures stay
@@ -2903,7 +2944,7 @@ def place(pdir, quiet=False, draft=False):
         aid = c['asset']
         rec_f, len_f = frame_span(t0, t1, tl_fps)
         if c.get('still'):
-            path = Path(c.get('path') or c['file'])
+            path = Path(wide.get(aid) or c.get('path') or c['file'])
             if path.suffix.lower() in ('.gif', '.mp4', '.webm', '.mov'):
                 media = {'path': str(path), 'kind': 'asset', 'asset': aid, 'fps': None, 'duration': None}
             else:
@@ -2937,7 +2978,7 @@ def place(pdir, quiet=False, draft=False):
         label = f"{iid} {it.get('what') or it.get('describe')}"[:80]
         timeline['tracks']['V2'].append({'media': mid, 'src_in': src_in, 'src_out': src_out, 'rec_in': round(float(Fraction(rec_f) / tl_fps), 6),
                                          'rec_f': rec_f, 'len_f': len_f, 'plan': iid, 'layout': it.get('layout', 'full'),
-                                         'still': media['kind'] == 'still', 'label': label})
+                                         'still': media['kind'] == 'still', 'label': label, **oldsources.placed(picks, c, iid)})
         if aid.startswith('page:'):                     # EK-025: which page, and the second its line is marked
             timeline['tracks']['V2'][-1]['page'] = {'id': aid.split('/', 1)[-1], 'marked_at': c.get('marked_at')}
         if it.get('layout') == 'corner':                # 1.1.0: a small picture in a corner, your face stays on screen
@@ -2959,10 +3000,11 @@ def place(pdir, quiet=False, draft=False):
                   'licence': licence, 'clean': [t0, t1],
                   'source_time': used, 'official': official, 'film': film_name(it),
                   'author': a_ix.get('author') or (a_ix.get('channel') if aid.startswith(('dm:', 'ia:')) else None)}
+        credit.update(oldsources.credit(a_ix))          # EK-032: an old picture: its museum and its licence's page
         if made_from:                                   # (its place in that source isn't known: a file cut by hand)
             credit.update(made_from, source_time=None, copy=f"{YOURS}/{aid.split('/', 1)[-1]}")
-        credits.append(proofpages.credit(pdir, it, credit) if aid.startswith('page:') else credit)
-        if not aid.startswith(('yours:', 'page:')):
+        credits.append(proofpages.credit(pdir, it, credit) if aid.startswith('page:') else maps.credit(pdir, it, credit) if aid.startswith('map:') else credit)
+        if not aid.startswith(('yours:', 'page:', 'map:')):
             used = ix['assets'].setdefault(aid, {}).setdefault('used', [])
             used.append({'project': pdir.name, 'item': iid, 'date': datetime.date.today().isoformat()})
             ix['assets'][aid]['in_use'] = True
@@ -2997,6 +3039,7 @@ def place(pdir, quiet=False, draft=False):
                 v['box_cold_open'] = box
         for v, box in zip(group, ring_boxes(len(group), timeline['width'], timeline['height'], style)):
             v['box'] = box
+    edges += voiceonly.fill(pdir, timeline, picks, words)     # EK-032 (a voice alone): no second without a picture
     # weak matches: fetched too, for resolve/candidates.otio (drag one in if you like it)
     timeline['candidates'] = []
     waiting = set()                                     # the likely matches really in candidates.otio
@@ -3034,7 +3077,7 @@ def place(pdir, quiet=False, draft=False):
                                        'name': f"{iid} weak: {best.get('title') or ''}"[:80],
                                        'note': f"{iid} at {fmt_ts(it['at'])}: {it.get('what')} (my best guess, not sure)"})
     for iid, why in moved:
-        if items[iid]['type'] == 'proof':               # (his face stays: proofpages.place_lines says so)
+        if items[iid]['type'] in ('proof', 'map'):      # (his face stays: place_lines below says so)
             continue
         todo_missing.append(iid)
         reasons[iid] = f'Found, but not placed: {why}'
@@ -3080,7 +3123,7 @@ def place(pdir, quiet=False, draft=False):
               f"{b['gif_slots']} GIF slot(s) (blue). todo.md and credits.md written.")
         for x in edges:
             print(x)
-        for x in proofpages.place_lines(pdir, items.values(), timeline):      # EK-025
+        for x in proofpages.place_lines(pdir, items.values(), timeline) + maps.place_lines(pdir, items.values(), timeline):      # EK-025, EK-032
             print('   ' + x)
         from . import standins
         if standins.left(timeline):                     # EK-017 phase 2
@@ -3173,6 +3216,8 @@ def write_todo(pdir, items, timeline, finds, todo, reasons, words):
         L.append('')
     from .proofpages import todo_lines                  # EK-025: the facts whose page is not shown
     L += todo_lines(pdir, items.values(), timeline, shift)
+    from .maps import todo_lines as map_lines           # EK-032: the maps that are not drawn
+    L += map_lines(pdir, items.values(), timeline, shift)
     (pdir / 'todo.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -3205,6 +3250,8 @@ def credit_kind(c, a_ix):
 
 def _source_kind(c):
     kind = 'official' if c.get('official') else 'NOT official, fan-made' if _fan(c) else 'NOT official'
+    if c.get('old'):                            # EK-032: a museum's picture
+        return 'an old picture'
     if c.get('fresh'):                          # EK-024: beside the library's clips
         return f"{c['fresh']} ({kind})"
     if is_gif(c):
@@ -3236,7 +3283,7 @@ def write_credits(pdir, credits):
         L.append(f"- {c['item']} at {fmt_ts(c['clean'][0])}-{fmt_ts(c['clean'][1])}: {c['title']}{src}"
                  f"{' — ' + c['author'] if c.get('author') else ''}. {c['licence']}. {c.get('url') or ''}"
                  f"{' (your copy: ' + c['copy'] + ')' if c.get('copy') else ''}"
-                 + ('' if c.get('official') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
+                 + ('' if c.get('official') or c.get('old') or c['asset'].startswith(('wikimedia', 'pexels', 'pixabay', 'mine'))
                     else ' (a GIF on GIPHY, not official)' if c['asset'].startswith('giphy:')
                     else ' (a fan-made GIF on Tumblr, not official)' if c['asset'].startswith('tumblr:')
                     else ' (a GIF on KLIPY, not official)' if c['asset'].startswith('klipy:')
@@ -3247,7 +3294,8 @@ def write_credits(pdir, credits):
         name = c.get('film') or (c['title'] if c['asset'].startswith(('yt:', 'dm:', 'ia:')) else None)
         if name and name not in films:
             films.append(name)
-    pics = sorted({c.get('author') + ', ' + c['licence'] for c in credits if c['asset'].startswith('wikimedia') and c.get('author')})
+    pics = sorted({c.get('author') + ', ' + c['licence'] for c in credits if c['asset'].startswith('wikimedia') and c.get('author')
+                   and not c.get('old')})
     if films:
         L.append('Clips used for review and commentary: ' + ', '.join(films) + '. All rights belong to their owners.')
     if pics:
@@ -3263,6 +3311,10 @@ def write_credits(pdir, credits):
     blogs = sorted({c.get('author') for c in credits if c['asset'].startswith('tumblr:') and c.get('author')})
     if blogs:
         L.append('GIFs from Tumblr blogs: ' + ', '.join(blogs) + '.')
+    from .oldsources import description_lines as old_pictures     # EK-032: one line for each picture whose licence asks for it
+    L += old_pictures(credits)
+    from .maps import description_lines as map_sources   # EK-032: the borders' licence asks for its line
+    L += map_sources(credits)
     from .proofpages import description_lines           # EK-025: the pages shown as proof
     L += description_lines(credits)
     (pdir / 'credits.md').write_text('\n'.join(L) + '\n', encoding='utf-8')

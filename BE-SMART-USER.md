@@ -53,6 +53,7 @@ with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#c
 | You already have the pictures and clips | Put them into `output/<project>/mine/` **before** "add B-roll" (best named in the order you talk about them: `01-website.mp4`, `02-dashboard.png`): no searching or judging needed for those. |
 | A piece of a long stream | "edit this stream: (link), from 1:02:00 to 1:07:00": only that piece is downloaded and read. |
 | A whole live stream | "edit this stream, 10 minutes: (link or file)": it is read from start to end, and you get its best scenes as one story, with tick boxes. Do it soon: Twitch deletes old streams after days or weeks. It costs more of your Claude plan than a piece (a stream of 2.5 hours: 6 helpers read it), and about 12 GB of free disk. |
+| A story you only tell, without a camera | Record your voice as one sound file: "edit the whole video: (the wav)". Every second gets a picture, so it costs more pictures to look at than a review: 5 to 10 minutes is a good start. Say the years and the places out loud: they become the cards and the maps. |
 | A vertical video for Shorts / Reels | Just record it vertical: EditKaro edits it as vertical (titles clear of the apps' buttons, B-roll as a band). |
 
 ---
@@ -197,6 +198,7 @@ On Windows and Mac no edit copies are needed and Resolve makes the MP4 itself: m
 | "learn from my edit" | After Workspace > Scripts > EditKaro save my edit in Resolve: your repeated changes offered as rules (2.0.0) |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" · "treat it as a normal video" | A piece of a stream or a long recording; a gaming video corrected |
 | "edit this stream, 10 minutes: (link or file)" · "without scene 4" · "take 9 too" · "make the other one too" | A whole stream becomes a video; your changes to its list |
+| "edit the whole video: (a voice recording)" · "no maps" | A documentary from your voice: old pictures from museums, maps, dates; or without the maps (EK-032) |
 | "my face large at 3:24" · "my face stays small at 0:41" · "not so sudden" · "no attempt counter" | A gaming video: a large face added or taken out, a softer movement, the "Attempt 2" text off |
 | "these two belong together: (camera), (screen)" · "a podcast: (Ram's camera), (Sita's camera)" | Two recordings at once: a tutorial or a podcast, lined up and cut together (EK-029) |
 | "Beat 4: show my face" · "Beat 9: show the guest" · "both there" · "keep me in the top left corner" | Which of the two is seen, or where you sit on your screen |

@@ -37,7 +37,7 @@ PACKET = 150                       # clips in one packet: about 6,000 tokens to 
 WORTH = 30                         # so many new clips are worth a helper at the end of a video; fewer wait for the next one
 KINDS = {'fan edit': 'fan edit', 'scene pack': 'scene pack', 'fan dub': 'fan dub', 'reaction': 'reaction'}
 LAST = {'fan dub': 'a fan dub: other voices over it', 'reaction': 'a reaction: others watch it or talk about it'}
-NOT_READ = ('tmdb:', 'page:', 'pexels:', 'pixabay:')      # a film's number says it; a page and a stock clip are from no film
+NOT_READ = ('tmdb:', 'page:', 'map:', 'pexels:', 'pixabay:')      # a film's number says it; a page and a stock clip are from no film
 SMALL = ('giphy:', 'tumblr:', 'klipy:', 'wikimedia:')     # GIFs and photos: never a dub or a reaction
 MAYBE = re.compile(r'\b(?:react(?:s|ed|ing|ion|ions|ors?)?|fan ?dub\w*|dub(?:s|bed|bing)?|parody|review(?:ed|s)?|explained|theory|'
                    r'breakdown|commentary|podcast)\b', re.I)      # on a shelf already: only its kind is asked

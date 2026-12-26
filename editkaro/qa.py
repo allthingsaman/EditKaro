@@ -225,7 +225,9 @@ def check(pdir):
             fail.append(f"peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
         elif ms['peak'] is not None:
             ok.append(f"peaks {ms['peak']:.1f} dBFS")
-        if ms['black']:
+        if timeline.get('voice_only'):                   # EK-032: the voice alone; the pictures are in preview.mp4
+            ok.append('clean.mp4 is only the voice under a plain picture (the video itself: preview.mp4, or your export)')
+        elif ms['black']:
             fail.append(f"black picture at {', '.join(f'{fmt_ts(x)}-{fmt_ts(y)}' for x, y in ms['black'][:3])}")
         else:
             ok.append('no black frames')
@@ -333,9 +335,20 @@ def broll_checks(pdir, timeline, frame, fail, look, ok):
     if missing:
         fail.append(f"marker(s) without a line in todo.md: {', '.join(missing)}")
     credits = (pdir / 'credits.md').read_text(encoding='utf-8') if (pdir / 'credits.md').exists() else ''
-    uncredited = [it.get('plan') for it in v2 if f"- {it.get('plan')} at" not in credits]
+    uncredited = [it.get('plan') for it in v2 if f"- {it.get('plan')} at" not in credits and not it.get('fill')]
     if uncredited:
         fail.append(f"placed but not in credits.md: {', '.join(uncredited)}")
+    from . import voiceonly
+    if voiceonly.on(timeline):                           # EK-032: only his voice: every second has a picture
+        fps, clock = rate(timeline['fps']), lambda f: fmt_ts(float(Fraction(f) / rate(timeline['fps'])))
+        empty = [(a, b) for a, b in voiceonly.open_frames(timeline)]
+        if empty:
+            fail.append(f"no picture at {', '.join(f'{clock(a)}-{clock(b)}' for a, b in empty[:5])} (only the dark recording is there): "
+                        f'python run.py broll {pdir.name} --place')
+        else:
+            ok.append(f'only a voice: every one of its {float(Fraction(timeline["frames"]) / fps):.0f} seconds has a picture')
+        if timeline.get('holes'):
+            look.append(f"no picture of its own at {', '.join(clock(h['f0']) for h in timeline['holes'][:8])} (the pictures around it go on)")
     from .broll import FLASH, MIN_BROLL
     from .common import settings
     flash = float(settings().get('broll_flash', FLASH) or 0) or MIN_BROLL       # 1.1.0: short flashes are allowed
@@ -376,6 +389,9 @@ def polish_checks(pdir, timeline, fail, look, ok):
             fail.append(f"preview.mp4 peaks at {ms['peak']:.1f} dBFS (the limit is {MAX_TP:.0f})")
         else:
             ok.append(f"preview.mp4 (voice + music + sounds): {ms['lufs']:.1f} LUFS, peaks {ms['peak']:.1f} dBFS")
+        if timeline.get('voice_only'):                   # EK-032: the pictures are the video
+            (fail.append(f"black picture in preview.mp4 at {', '.join(f'{fmt_ts(x)}-{fmt_ts(y)}' for x, y in ms['black'][:3])}")
+             if ms['black'] else ok.append('no black frames in preview.mp4'))
     missing = [it.get('label') or it['media'] for k in ('V3', 'V4', 'V5', 'V6', 'A2', 'A3') for it in timeline['tracks'].get(k) or []
                if not Path(timeline['media'][it['media']]['path']).exists()]
     if missing:

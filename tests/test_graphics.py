@@ -41,7 +41,7 @@ class Pages(unittest.TestCase):
                                 kw.pop('fps', '60/1'), **kw)
 
     def test_every_value_filled_in_every_template(self):
-        self.assertEqual(len(graphics.KINDS), 12)
+        self.assertEqual(len(graphics.KINDS), 14)
         for kind in graphics.KINDS:
             self.assertTrue((graphics.TEMPLATES / f'{kind}.html').is_file(), kind)
             d = self.compose(kind)

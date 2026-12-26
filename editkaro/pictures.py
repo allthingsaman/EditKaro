@@ -45,7 +45,7 @@ def clips_share(timeline):
 
 def face_line(timeline):
     """"your face is on screen 54 % of the video, full-screen clips 46 %": a number for him to look at, or ''."""
-    if not timeline['tracks'].get('V2') or timeline.get('gaming'):      # (a gaming video: the game is the picture)
+    if not timeline['tracks'].get('V2') or timeline.get('gaming') or timeline.get('voice_only'):   # (a game, or only a voice)
         return ''
     clips = clips_share(timeline)
     if clips is None:

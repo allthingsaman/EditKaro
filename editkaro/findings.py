@@ -68,6 +68,8 @@ KINDS = {
     'private_seen': 'something private on his screen that could be read (two recordings)',      # EK-029
     'wrong_view': 'the wrong one of two recordings shown',
     'covers_work': 'he in the corner over what he works on (two recordings)',
+    'film_not_named': 'a film scene in a documentary without its name on screen',          # EK-032
+    'map_wrong': 'a map with a wrong name, place or year',
     # more (vision 011)
     'too_much_broll': 'too much B-roll over his face',
     'face_hidden_long': 'his face hidden for long',

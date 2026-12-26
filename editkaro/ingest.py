@@ -4,7 +4,8 @@
     python run.py ingest "part1.mp4" "part2.mp4" --name ramayana-review     # several files, in this order
     python run.py ingest "https://youtu.be/..." --name test-video           # a public video, for testing
     python run.py ingest "<link or file>" --from 1:02:00 --to 1:07:00       # only that piece of a long stream (EK-028)
-    options: --lang auto|hinglish|en|hi   --no-transcribe   --force (start the project again)
+    python run.py ingest "voice.wav"                                        # only your voice: a documentary (EK-032)
+    options: --lang auto|hinglish|en|hi   --no-transcribe   --force (start the project again)   --vertical (a voice alone: 9:16)
 
 What it does (nothing is copied or moved: your files are used where they are):
   * looks at each file (length, frame rate, size, codecs, sound tracks);
@@ -15,7 +16,9 @@ What it does (nothing is copied or moved: your files are used where they are):
   * writes the sound as 16 kHz mono (audio16k.wav) for transcription; a separate microphone track is
     used when a file has one;
   * then runs `transcribe` (words with times, and sound events), unless --no-transcribe;
-  * says when the recording is a game with your webcam in it (EK-028: gamecam.py).
+  * says when the recording is a game with your webcam in it (EK-028: gamecam.py);
+  * takes a sound file too (EK-032: voiceonly.py): your voice, unchanged, under a plain dark video of the same length, and
+    the pictures you see are all B-roll.
 
 A piece (--from, --to): of a link only that piece is fetched, of a file on your computer only that piece is edited
 (nothing is copied). Times shown to you stay the stream's own: "1:03:20 in your 2:31:00 stream".
@@ -210,13 +213,13 @@ def project_name(files, wanted):
 def same_recording(old, paths, piece):
     """Is this project about these files (and, EK-028, about this piece of them)?"""
     srcs = (old or {}).get('sources') or []
-    if [s['path'] for s in srcs] != paths:
+    if [s.get('voice_file') or s['path'] for s in srcs] != paths:
         return False
     return not piece or (abs(float(srcs[0].get('in') or 0.0) - piece[0]) < 0.5
                          and abs(float(srcs[0]['duration']) - (piece[1] - piece[0])) < 0.5)
 
 
-def ingest(files, name=None, force=False, start=None, end=None):
+def ingest(files, name=None, force=False, start=None, end=None, vertical=False):
     """-> project folder. Safe to run again with the same files (nothing is redone). start, end (EK-028): only this piece
     of the one link or file, in its own seconds."""
     pdir = OUTPUT / project_name(files, name)
@@ -269,8 +272,13 @@ def ingest(files, name=None, force=False, start=None, end=None):
         print(f'-> the earlier results of {pdir.name} are kept in {keep.name}/')
     pdir.mkdir(parents=True, exist_ok=True)
     sources, offset = [], 0.0
+    from . import voiceonly                             # EK-032: a sound file is his voice under a plain dark picture
+    looks = [probe(p) for p in paths]
+    shape = next(((i['width'], i['height'], timeline_rate(i, False)) for i in looks if i.get('width')), None)
+    size, fps = ((shape[0], shape[1]), shape[2]) if shape else ((1080, 1920) if vertical else None, None)
     for k, p in enumerate(paths):
-        src = describe(p)
+        p, voice = voiceonly.recording(p, looks[k], pdir, size, fps)
+        src = {**describe(p), **voice}
         if piece:                                       # a stretch of the file, as `move` makes them (1.1.0)
             src.update(file_duration=src['duration'], duration=round(piece[1] - piece[0], 3))
             src['in'] = round(piece[0], 3)
@@ -292,6 +300,9 @@ def ingest(files, name=None, force=False, start=None, end=None):
             at = piece[0] if piece else src.get('stream_at', 0.0)
             print(f"   the piece {own_clock(at)} to {own_clock(at + src['duration'])} of "
                   f"{own_video([src], src)}; times are shown as in the whole", flush=True)
+    only_voice, said = voiceonly.ingest_note(sources)
+    for ln in said:
+        print(ln, flush=True)
     first = sources[0]
     sizes = {(s['width'], s['height']) for s in sources}
     rates = {s['fps'] for s in sources}
@@ -313,6 +324,7 @@ def ingest(files, name=None, force=False, start=None, end=None):
         'created': datetime.now().isoformat(timespec='seconds'), 'sources': sources,
         'duration': round(offset, 3), 'fps': first['fps'], 'width': first['width'], 'height': first['height'],
         'vfr': any(s['vfr'] for s in sources), 'language': None,
+        **({'voice_only': True, 'genre': 'documentary'} if only_voice else {}),
     }
     save_json(pdir / 'project.json', project)
     t = time.time()
@@ -324,22 +336,24 @@ def ingest(files, name=None, force=False, start=None, end=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('files', nargs='+', help='video file(s) in recording order, or one link')
+    ap.add_argument('files', nargs='+', help='video (or sound) file(s) in recording order, or one link')
     ap.add_argument('--name', default=None, help='project name (default: the first file name)')
     ap.add_argument('--lang', default=None, help='auto (default), hinglish, en or hi')
     ap.add_argument('--from', dest='start', default=None, help='only a piece of a long stream: where it starts (1:02:00)')
     ap.add_argument('--to', dest='end', default=None, help='... and where it ends (1:07:00)')
+    ap.add_argument('--vertical', action='store_true', help='only a voice (a sound file): a vertical video, 1080 x 1920')
     ap.add_argument('--no-transcribe', action='store_true', help="don't transcribe now")
     ap.add_argument('--force', action='store_true', help='start the project again with these files')
     a = ap.parse_args()
     from .edits import parse_time
-    pdir = ingest(a.files, a.name, a.force, *(parse_time(t) if t else None for t in (a.start, a.end)))
+    pdir = ingest(a.files, a.name, a.force, *(parse_time(t) if t else None for t in (a.start, a.end)), vertical=a.vertical)
     clock(project=str(pdir.resolve()))
     if not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)
-    from .gamecam import after_ingest
-    after_ingest(pdir)
+    if not (load_json(pdir / 'project.json', {}) or {}).get('voice_only'):      # (EK-032: a voice alone is no game)
+        from .gamecam import after_ingest
+        after_ingest(pdir)
     print(f'\nproject: {pdir.name}')
     print(f'next:    python run.py takes {pdir.name}')
 

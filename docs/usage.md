@@ -15,6 +15,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit the whole video: (path)" / "full edit: (path)" | 1.3.0: the clean cut; Claude looks at you line by line (`read`) and shows you a short plan (what it understood, how it will edit, where it will look for clips, what it is unsure about); after your yes: B-roll, polish, the checks, the storyboard, and after your "approved" Resolve opens with the edit |
 | "edit the whole video: https://youtu.be/..." | a link instead of a file: downloaded first, then the same (your own video is never sent to any outside service) |
 | "it's a funny parody" · "keep my face most of the time" · "cute and behind-the-scenes clips" · "fast and punchy" · "cold open" · "no music" (with the request) | 1.3.0: kept word for word (project.json `"wishes"`) and followed in the plan |
+| "edit the whole video: C:\\Videos\\my story.wav" (only your voice) | EK-032: a documentary: the same steps, but every second of it gets a picture: old paintings and photos from museums first, maps, dates and places on screen; a film scene only with its name |
 | "yes" / "yes, start" / "theek hai, start karo" | 1.3.0: your yes to the plan: the edit goes on (`brief --approve`) |
 | "change: open with the Hanuman line" / "1:35 is just a joke" / "Ram: only trailer clips" | 1.3.0: the plan changes there; a big change is shown again |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
@@ -83,6 +84,10 @@ Files in recording order. Your files are used where they are (never copied or mo
 - `--from 1:02:00 --to 1:07:00` (EK-028): only that piece of a long stream or recording. Of a link, only the piece is
   downloaded (it can start a few seconds early, on the nearest full picture). One of the two alone works too. Every time
   you are told is the stream's own: "1:03:20 in your 2:31:00 stream".
+- **Only a voice, no camera (EK-032):** `ingest "my story.wav" --name my-story` (wav, mp3, m4a, flac, ogg, aac; a video without a picture too). It makes a plain dark picture of the
+  same length (1920x1080, 30 pictures a second; `--vertical`: 1080x1920) and says `only a voice, no picture of you`. The sound stays your own
+  file, untouched. From there the whole edit knows that there is no face: nothing looks for one, no zooms, no blur, and **every second needs
+  a picture**. The kind of video is `documentary` (another kind: project.json `"genre"`).
 
 ### gamecam: a gaming video with your webcam (EK-028)
 ```
@@ -1032,6 +1037,36 @@ No page to show? Your face stays there, never a purple card. The top of the fina
   shown. Both only when you ask for them.
 Off: settings `"proof_cards": false` (no cards; the boxes stay and may stay empty).
 
+### map: where it happened, with a source for everything (EK-032)
+```
+python run.py map <project>              # checks maps.json against its sources, a picture of each map in output/<project>/maps/
+python run.py map <project> --check      # the same without the pictures;  --clip: the moving clips too, to look at
+python run.py map --find "Chola" --year 1100    # the old states whose borders are known
+python run.py map --get                  # the map files, once (88 MB; --from <folder>: they lie there already)
+```
+For a documentary: a state that grows from year to year, the places of a story, a way from stop to stop. The map fills the screen like a
+clip (track V2), comes closer slowly, and each place comes in on the word that names it. Claude writes what is on it into
+`output/<project>/maps.json` (how: the top of `editkaro/maps.py`); without that file the command lists the dates and places you say.
+
+**Nothing without a source.** A border, a place, a label or a way without one stops the map and names the thing:
+| On the map | Its source |
+|---|---|
+| the border of an old state | the borders' file (Cliopatria: about 1,600 states from 3400 BC on, each shape with its years), never a page, never drawn by hand |
+| a place, a label | a page that names it, with the sentence (code opens the page and looks for it), or the towns' file. Wikipedia also tells where it lies: more than 50 km off is a mistake |
+| a way | a page whose sentence names **every** stop. It is drawn as dashes from stop to stop: nobody knows the road |
+- **Years:** the shape that holds in that year. None: the nearest one within 25 years, and "about 1200" on the screen. None at all: no
+  border, only the places. Years before Christ work ("600 BC").
+- **Then is not now:** a map of the past never shows today's borders, a map of today never an old one. From 1947 on no old border is used.
+- **India:** a map of today is drawn from the file for India's point of view: all of Jammu and Kashmir, Ladakh with Aksai Chin, and Arunachal
+  Pradesh are India. Before every map of today, code checks seven places against the outline (Gilgit, Skardu, Muzaffarabad, Siachen,
+  Shaksgam, Aksai Chin, Tawang); if one is left out, no map is drawn.
+- **On the storyboards** you see the map itself, already before B-roll, and under it where each thing comes from, and what code could not
+  check ("look whether the dot is right"). The critic gets the same list.
+- **The description** gets the line the borders' licence asks for, and the pages (`credits.md`).
+
+The files come once, into EditKaro's cache (45 MB after packing); `where-from.txt` beside them says what came from where. Off: settings
+`"maps": false`.
+
 ### capture: a real page as a moving clip (EK-025)
 ```
 python run.py capture "<link, or a file's path>" --quote "<the words, as the page has them>"
@@ -1194,7 +1229,7 @@ moment you point at. Only that stretch is downloaded (up to 720p, into `refclip/
 the picture changes, the shortest shot, zooms and moves, its colours, how loud it is, the music and the sound effects
 with their seconds, and draws a sheet of its pictures. Then Gemini watches the stretch (the small file is sent and
 deleted from Google's side right after; up to 4 pictures a second, so quick graphics are seen) and writes what to copy,
-your notes first: the graphics (matched to EditKaro's twelve kinds where one fits), the colours, how the words on
+your notes first: the graphics (matched to EditKaro's fourteen kinds where one fits), the colours, how the words on
 screen look, the sounds and when they fall, the music, the pace, where the speaker and the pictures sit, the
 transitions, and what EditKaro can't make (3D, hand-drawn animation).
 
@@ -1517,6 +1552,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `first_storyboard` | `true` | 2.1.0: a full edit shows you the whole plan as a storyboard before B-roll (purple cards where pictures go, everything else as it will be) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
 | `proof_cards` | `true` | EK-025: a fact you state (a number, a date, a record, a law) gets a green proof card on the storyboard before B-roll, with a box for your link. `false`: no cards, no search for sources. "no proof cards" in a message: project.json `"proof_cards": false`, off for that video |
+| `voice_only` | `"auto"` | EK-032: a sound file without a picture (a wav, an mp3) is a voice alone: every second gets a picture, nothing looks for a face. `false`: a sound file is refused, as before |
+| `history_first` | `true` | EK-032: in a documentary, museums and Wikimedia Commons are searched before anything else (paintings, manuscripts, photos, coins; each with its year and its credit line), then stock, then YouTube. `false`: the same search as in every other video |
+| `maps` | `true` | EK-032: the maps in `output/<project>/maps.json` are drawn and put into the edit. `false`: no maps |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
 | `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video. 2.1.0: one video's map waits at most 5 minutes, every try included (Google sometimes never answers); then the judges map it |
