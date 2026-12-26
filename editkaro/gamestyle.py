@@ -374,6 +374,8 @@ def closely(path, fps, W, H, who, looks, his, base, spell, before, after, find):
     if not came or came['times'] < 1.1:
         return None
     came['times'] = how_large(came, [x for x in some if high[0] <= x[0] <= high[-1]], ts, hs, rh, expected, find)
+    if came['times'] < 1.1:                             # (measured well he was never larger)
+        return None
     out = {'t': round(came['t'], 3), 'end': round(-went['t'], 3) if went and went['times'] > 1.1 else round(tb + LOOK_S, 3), 'from': round(rh, 4),
            'to': round(rh * came['times'], 4), 'times': round(came['times'], 3), 'in': came['how'], 'in_s': round(came['s'], 3),
            'out': went['how'] if went and went['times'] > 1.1 else None, 'out_s': round(went['s'], 3) if went and went['times'] > 1.1 else None}
