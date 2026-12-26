@@ -135,6 +135,12 @@ class TheList(Base):
         self.assertNotIn('stranger', self.heard(doc))
         self.assertEqual(self.heard(doc)[0], 'Chatayo')
 
+    def test_noise_and_half_a_sentence_are_no_guess(self):
+        doc, _ = self.find(self.video(), self.hear({**AGAIN, 1: 'जाज जाज जाज', 3: 'Phir we have to go and see what is there', 6: 'Sab log kahan chale gaye'}))
+        guesses = [g for r in doc['rows'] for g in r['guesses']]
+        self.assertFalse(any('जाज' in g or 'we have' in g for g in guesses), guesses)
+        self.assertIn('Chatayo', self.heard(doc))
+
     def test_one_question_for_every_place_of_the_same_sound(self):
         doc, _ = self.find(self.video(), self.hear())
         rows = [r for r in doc['rows'] if r['heard'] == 'Chatayo']

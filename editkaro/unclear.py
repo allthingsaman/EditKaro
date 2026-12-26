@@ -29,6 +29,7 @@ LOW_P = 0.45              # the model was unsure of a word (its own number, 0 to
 CLEAR = 0.08              # a recording with a smaller share of unsure words is a clear one: nothing is heard again or asked
 SENTENCE_GAP_S = 0.3      # the first word after a pause this long gets a low number even when it is right (measured): it doesn't count
 MOST_WORDS = 6            # a doubtful place is at most this many words
+GUESS_MORE = 2            # what the second model heard is offered as a guess when it is at most this many words longer
 CLOSE = 0.85              # two words that sound this much alike are the same word ("service", "services")
 LEAD_S, TAIL_S = 5.0, 0.6  # the second listen starts this long before the line (with less, a line's start was missed)
 WINDOW_S = 28.0           # ... and hears at most this much at once (the model's own window is 30 s)
@@ -182,7 +183,7 @@ def listen(audio, clips, device=None, progress=None, model=None):
 def compare(words, place, got):
     """The second listener's words `got` laid over the line. -> (True, '', i0, i1) when both hear the same there, else (False, what it
     heard ('' = nothing), i0, i1); the place grows by a word that also differs."""
-    ks = place['ks']
+    ks, got = place['ks'], [w for w in got if not has_devanagari(w['w'])]      # (it writes English letters; in noise it loops: "जाज जाज जाज")
     a, b = [sound_key(words[k]['w']) for k in ks], [sound_key(w['w']) for w in got]
     ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
     where = {k: n for n, k in enumerate(ks)}
@@ -391,7 +392,8 @@ def judge(words, lines, shown, pdir, timeline, hearings=None):
                 continue
         low = [1.0 - words[k].get('p', 1.0) for k in p['hits']]
         doubt = sum(low) / len(low) + (0.0 if second is None else 0.25 if second else 0.1)
-        guesses = [g for g in dict.fromkeys(_respell(bare(x), table) for x in (as_name(first, names), second) if x) if norm_token(g) != norm_token(first)]
+        near = second if second and len(second.split()) <= i1 - i0 + 1 + GUESS_MORE else ''     # (half a sentence is no guess for a word)
+        guesses = [g for g in dict.fromkeys(_respell(bare(x), table) for x in (as_name(first, names), near) if x) if norm_token(g) != norm_token(first)]
         rows.append(_row(words, p['line'], i0, i1, guesses[:2], doubt, seen,
                          not gaming or any(_in(words[k]['w'], 'small-hi') for k in p['ks'])))
     line_at = {k: ln['n'] for ln in lines for k in range(ln['i0'], ln['i1'] + 1)}
