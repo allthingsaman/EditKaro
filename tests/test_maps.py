@@ -346,6 +346,14 @@ class InTheEdit(World):
         it = maps.into_plan(self.p, {'items': []})['items'][0]
         self.assertIn('full screen, 7 s', maps.beat_words(self.p, {'src_in': 0.0, 'src_out': 7.0}, it))
 
+    def test_its_still_on_the_storyboard_is_the_whole_map(self):
+        from editkaro.storyboard import still_times
+        tl = {'fps': '25/1', 'duration': 30.0, 'media': {'a1': {'asset': 'map:x/MP1'}, 'a2': {'asset': 'wikimedia:x'}},
+              'tracks': {'V2': [{'media': 'a1', 'plan': 'MP1', 'rec_f': 100, 'len_f': 150}, {'media': 'a2', 'plan': 'P1', 'rec_f': 250, 'len_f': 150}]}}
+        t = still_times(tl, [{'n': 1, 't': 4.0, 'end': 10.0, 'ids': ['MP1']}, {'n': 2, 't': 10.0, 'end': 16.0, 'ids': ['P1']}])
+        self.assertAlmostEqual(t[0], 9.8)
+        self.assertLess(t[1], 11.0)
+
     def test_a_map_has_its_room_before_a_picture_that_overlaps_it(self):
         from editkaro.broll import lay_out
         plan = [{'id': 'P1', 'type': 'broll', 'priority': 1, 'at': 0.3}, {'id': 'MP1', 'type': 'map', 'priority': 1, 'at': 1.1}]

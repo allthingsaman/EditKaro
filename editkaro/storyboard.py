@@ -1076,6 +1076,7 @@ def still_times(timeline, bs):
     clip that starts a moment after the beat's first event (a sound just before it): a little into the clip, so the
     beat shows it (the owner saw his face on the beat of a clip he asked about). EK-020: a moving graphic when it is
     complete (while a clip of the same beat is still on)."""
+    from . import maps
     fps = rate(timeline['fps'])
     v2 = timeline['tracks'].get('V2') or []
     ring_last = {}                                      # a ring or a pile: its still when the last photo is on
@@ -1089,6 +1090,7 @@ def still_times(timeline, bs):
         if vid and not v.get('ring'):
             ln = float(Fraction(v.get('len_f') or 0) / fps)
             on = (v.get('page') or {}).get('marked_at')     # EK-025: a page, when its line is marked
+            on = ln - 0.2 if maps.is_map(timeline, v) else on   # EK-032: a map, when all of it has come in
             clip_on.setdefault(vid, float(Fraction(v['rec_f']) / fps) + (min(on, ln - 0.1) if on and ln > 0.2 else min(0.4, ln / 2)))
             clip_off.setdefault(vid, float(Fraction(v['rec_f'] + (v.get('len_f') or 0)) / fps))
     done = graphic_moments(timeline)
