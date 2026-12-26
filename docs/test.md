@@ -931,8 +931,11 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   would be 24 %), the same story and the same ending. Only words and sound were compared, not the pictures.
 - [ ] 👀 **The draft and its list:** `D:/EditKaro/review-26-dec/1-stream-to-video/`. Would you have chosen the same scenes? Is it funny? Do you miss one?
 - [ ] 👀 **How your face gets large:** the three short clips there (glide, jump, creep). Too fast, too slow, too large? One word changes it.
-- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 1.5 to 2 hours for a stream of
-  2.5 hours, most of it for writing down the words). Tick the scenes on the page.
+- [ ] 🧪 **Your next stream:** "edit this stream, 10 minutes: <link>". The first message says how long it takes (about 40 to 60 minutes for a stream of
+  2.5 hours). Tick the scenes on the page.
+- [x] ✅ **Two listens (EK-034), tried on a copy of the same stream:** the words of a stream of 2 h 34 min in 33 minutes instead of 1 h 44 min. All 13 scenes
+  of your first video were found again, and the ten strongest too. Two small jokes were missed.
+- [ ] 👀 **Captions of a video from a stream:** its words were heard twice. Is every line right, at the first and last second of a scene too?
 - [ ] 👀 **The storyboard of a gaming video:** the green "Make it large" button at a small smile.
 - [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
   test.

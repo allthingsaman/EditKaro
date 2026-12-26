@@ -95,7 +95,7 @@ class QuickwordsWhich(unittest.TestCase):
 
     def test_the_waiting_time_is_the_quick_one(self):
         with mock.patch.object(qw, 'wanted', return_value=True), mock.patch('editkaro.gpu.pick_device', return_value='cuda'):
-            self.assertIn('35 to 55 minutes', stream.wait_line(9247.0))
+            self.assertIn('40 to 60 minutes', stream.wait_line(9247.0))
 
 
 class QuickwordsProject(unittest.TestCase):

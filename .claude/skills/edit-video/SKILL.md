@@ -71,15 +71,18 @@ webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts
 in `references/deciding-takes.md`.
 
 **A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10` (no length named: `--to 10-15`, the good scenes decide; EK-040)
-in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look. No length named: 10.
-Pass on the line with the waiting time at once (about 1 to 2 hours for a stream of 2.5 hours, on an NVIDIA card).
+in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look.
+Pass on the line with the waiting time at once (about 40 to 60 minutes for a stream of 2.5 hours, on an NVIDIA card). Before that it finds the muted parts and
+break screens (EK-034) and leaves them out; `!! only 8:20 ... can be used. Leave this stream out?`: ask him that.
+**Several streams or "my channel":** `stream "<channel link>" --list` first: what each has, giveaways left out. Then one stream at a time.
 Then it says what comes next, one step at a time:
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
 3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
    (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
 4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
-   Nothing is cut before it.
+   Nothing is cut before it. EK-034: the list is made from **quick** words; `--approve` first hears the ticked scenes carefully (it says how long, a
+   few minutes; run it in the background). While he looks at the list, `stream <stream> --listen` does that ahead.
 5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
    go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
    "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).

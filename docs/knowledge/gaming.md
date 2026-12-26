@@ -38,7 +38,7 @@ limits above.
 5. **The end comes right after the payoff.** No long goodbye.
 6. Viewers like failing, winning and funny moments best (a study of stream highlights).
 
-*EditKaro:* `python run.py stream` (`stream.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
+*EditKaro:* `python run.py stream` (`stream.py`; muted parts and break screens are left out first, `quicklook.py`): code marks what is loud, what moves, his smiles and the game's own words; helpers read the whole
 stream with pictures and write down its scenes; one helper chooses a story from all of them, in order, no payoff without its setup, ending on
 the payoff. He ticks the list; nothing is cut before his yes.
 

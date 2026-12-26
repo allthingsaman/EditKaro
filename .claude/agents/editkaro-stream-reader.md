@@ -20,6 +20,8 @@ a YouTube video of ten minutes or so out of hours of stream. The first line of y
   its key line may be needed.
 - The speech was written down by a machine: names and single words can be wrong, and some lines are the game's own characters. Say what you are
   sure of; never make up an event you don't read or see.
+- Your input may say these are QUICK words: more of them are wrong, and `(speech, unclear)` marks where somebody talks and nothing was understood. Judge
+  such a place by the pictures and the marks, and by the lines around it. A quote (`line`, `opening`) is copied as it stands in the input.
 
 ## JOB: SCENES
 Read the whole input, then look at **every** sheet the `SHEETS` line names: about one picture every 12 seconds (its time over it, his webcam

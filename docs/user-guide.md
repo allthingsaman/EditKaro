@@ -76,8 +76,12 @@ at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
 **The whole stream, and you don't know which piece (EK-030)?** "edit this stream: https://...". EditKaro fetches all of it, reads it from
 start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
-good and how long it plays. Tick what you want ("without scene 4", "take 9 too"). Nothing is cut before your yes. Then it goes on as with every
+good and how long it plays. The list is there after about 40 to 60 minutes for a stream of 2.5 hours. Tick what you want ("without scene 4", "take 9 too"). Nothing is
+cut before your yes. Then it goes on as with every
 gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
+
+**All your streams at once (EK-034)?** "list my streams: `<your channel's link>`". For each one: how long it is, which parts have no sound or show a break
+screen, and how much is left to choose from. Giveaways are left out.
 
 **The fun in a gaming video (EK-040).** Where a moment asks for it, a gaming video gets what gaming channels use: a meme that says again what you just said,
 a written joke (what you think, never what you say), your words popping up one by one, an emoji, the picture frozen in grey, a cut to black, a funny sound. Never

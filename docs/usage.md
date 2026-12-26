@@ -141,11 +141,22 @@ python run.py stream <stream> --open               the list as a page: a picture
 python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length (one number, or 10-15: between the two, the good scenes decide)
 python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
 python run.py stream <stream> --other              the second story of the same stream, as its own list
+python run.py stream "<your channel's link>" --list      all your streams: how long each is, and what of it can be used
+python run.py stream "<link>" --words "<folder>"   the words are there already, from another copy of the same stream
+python run.py stream <stream> --listen             the careful words of the ticked scenes now, while you look at the list
 python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
 ```
 - **Before the download** it looks at the size: a stream of 2.5 hours is about 6 GB, and it wants as much again free. Too little room: it says so and
-  fetches nothing. It also says how long it takes until the list is there: about 1.5 to 2 hours for 2.5 hours of stream on an NVIDIA card, most of it
-  for writing down the words (a first real stream: 1 h 44 min). Nothing is needed from you meanwhile.
+  fetches nothing. It also says how long it takes until the list is there: about 40 to 60 minutes for 2.5 hours of stream on an NVIDIA card. Nothing is
+  needed from you meanwhile.
+- **It looks before it listens (EK-034).** Parts without sound (YouTube mutes a stream where a song played) and break screens ("Be Right Back", "Starting
+  soon") are found in a minute or two from the sound and small pictures, and never written down. Less than ten minutes left with sound: it asks
+  whether to leave this stream out.
+- **It listens twice (EK-034).** First quickly to all of it, good enough to choose from (31 minutes for 2 h 34 min; before: 1 h 44 min). Then, after your
+  yes, carefully to the chosen scenes, as to every normal video. So every word in your video, its cuts and its captions is as good as before. The
+  quick words can't slip into an edit: `takes` and `cut` refuse them. The way back: settings `"stream_words": "careful"`.
+- **Words from another copy:** the same stream on another site is often a few seconds shifted. `--words` compares when somebody speaks in both, moves
+  the times, and refuses when it is another recording.
 - **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
   the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
   picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
@@ -1478,6 +1489,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_quiet_s` | `8` | EK-028: a ride or walk with nothing said and nothing happening for longer than this many seconds loses its middle (2 s stay at each end). Anything else only from 1.5 times as long. A larger number cuts less |
 | `gaming_pace` | `"auto"` | EK-030: how tightly a gaming video is cut. `"tight"`: every gap from 1.5 s on where nothing is said and nothing happens goes; `"calm"`: only the long empty stretches; `"auto"`: tight in a video made from a whole stream, else calm |
 | `gaming_face_moves` | `"auto"` | EK-030: how your face gets large: `"auto"`: the picture glides, jumps or creeps to your webcam, whichever fits; `"large"`: always big in the middle over a blurred game (as before) |
+| `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |

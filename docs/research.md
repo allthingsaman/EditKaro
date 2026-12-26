@@ -2075,7 +2075,7 @@ of the length) then runs only on the chosen parts.
 **Writing down the words faster?** (26 Dec 2026) They take the longest: 1 h 44 min for 2 h 34 min of stream. The speech model hears each short piece on its own;
 faster-whisper can also hear several at once. Tried on ten minutes of his stream, same model, same settings: 144 s instead of 340 s with four at once,
 slower again with eight (the 4 GB card is full). But 348 words instead of 440, and what was missing were real sentences the slow way was sure of. Not
-taken: "never lose what he said" comes before speed.
+taken: "never lose what he said" comes before speed. Later the same day another way was found: the next part.
 
 **The moving picture.** DaVinci Resolve's scripts still can't set a moving zoom on the Edit page (its manual, version 21.2.1), so the moved stretch is drawn into a
 clip of its own: about 1.5 s of work for a second of it. In the recording's own colours (YUV): through RGB the shade can change by a step where the clip begins.
@@ -2097,6 +2097,34 @@ graphics is not needed for them, so the fun also works when Node.js is not insta
 
 **The shelf is a file with links, not a download pack.** Each meme is fetched from where it was found, looked at and listened to once, and its source is
 written down. Left out on purpose: religion, caste, politics, tragedies, anything sexual, anybody under 18, clips with another channel's sign on them.
+
+## The words of a long stream: two listens (2026-12-26, EK-034)
+**The idea.** Of 2 h 34 min of stream about 20 minutes reach the video. Only those need every word. For choosing them, words that are good enough will do.
+
+**Measured** on ten minutes with much talk and ten loud minutes with game voices, on a 4 GB laptop card with other work beside it. "Lost": a sentence today's way is
+sure of, of which less than half was heard. Today's way isn't the truth either: in noise it makes up sentences, and they count as lost here.
+
+| Ten minutes of | today's careful way | quick, one hearing | quick, what was jumped over heard once more (taken) | quick, several at once |
+|---|---|---|---|---|
+| much talk (138 sure sentences) | 489 s, 1,151 words | 86 s, 1,072 words, 29 lost | 182 s, 1,130 words, 23 lost | 22 to 25 s, 62 to 111 lost |
+| loud, with game voices (102) | 603 s, 856 words | 83 s, 592 words, 39 lost | 145 s, 640 words, 35 lost | not tried |
+- **The model:** a turbo-size Hinglish model from the maker of today's large one ([the converted copy](https://huggingface.co/abhayhadez/anchor-hinglish-apex-ct2),
+  Apache 2.0, 0.8 GB; [the original](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex)).
+- **Full windows.** A Whisper model always hears 30 seconds, full or empty. Pieces of speech joined to windows of up to 28 s (over pauses of up to 3 s) are what
+  makes it fast, more than the smaller model.
+- **Several at once** is faster still, but loses twice as many sentences: that way writes each window down once and never looks back.
+- **What was jumped over is heard once more, alone.** In a long window the model skips a sentence now and then, mostly an English one between Hindi ones.
+
+**The whole stream:** 2 h 34 min, of which 2 h 12 min are no break screen: 31 minutes for the words and 2 for the look before, on a computer that was busy with other
+work all the time (the careful way: 1 h 44 min). Then four readers read the first 1 h 36 min from the quick words, without knowing the earlier result. All 13 scenes of the finished
+video were found again, 11 of them to 95 % or more, one to 80 %, one to 66 %; none of the ten strongest was missing. Of ten other scenes eight were told as the same event;
+two small jokes were missed.
+
+**Look before you listen.** On 12 streams (22 h 28 min) 2 h 25 min have no sound or show a break screen. Found from the sound and YouTube's own preview pictures (one every
+10 seconds) in 5 min 16 s for all of them together, with no video fetched. Muted parts are pure silence; a quiet game never is. A screen that stands still with him talking is a menu,
+and stays.
+
+**Cleaning the voice first?** 33 pieces from 11 streams: the cleaned sound gave fewer words (1,376 against 1,521) and was better once. So the stream is heard as it is.
 
 ## Two recordings of the same moment (2026-12-26, EK-029)
 
