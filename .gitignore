@@ -29,6 +29,8 @@ output/*
 
 # EK-026: the sample's own recording (made for EditKaro: sample/LICENCES.md)
 !sample/raw.mp4
+# ... and the README's demo video (docs/media/make_demo_video.py; whose is what: docs/media/demo/LICENCES.md)
+!docs/media/demo.mp4
 
 # DaVinci Resolve timelines made from your videos (they hold your file paths)
 *.otio

@@ -307,8 +307,8 @@ Video work is heavy. These habits avoid a full disk and crashes:
 ## Things to know
 - **Your original files must stay where they are.** EditKaro and Resolve point at them. Moved a file? Put it back,
   or tell Claude the new path.
-- **Nothing leaves your computer.** Everything runs locally; the only downloads are the speech models (the first
-  time) and the B-roll it finds.
+- **Your recordings stay on your computer.** Claude reads the words and looks at small pictures from them; the cutting, the
+  models and the edit run on your computer. What it downloads: the speech models (the first time) and the B-roll it finds.
 - **Captions** come as a file (`resolve/captions.srt`): in Resolve File → Import → Subtitle; on YouTube Subtitles →
   Upload file.
 - **Your preferences:** "add to my preferences: ..." and Claude follows it every time (`CLAUDE.local.md`: yours,

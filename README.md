@@ -17,6 +17,17 @@ and sounds, and hands you the edit in DaVinci Resolve.</p>
 </p>
 
 <p align="center">
+  <a href="#-what-it-can-edit">What it can edit</a> · <a href="#see-it-work">See it work</a> · <a href="#-every-feature-in-one-list">Every feature</a> ·
+  <a href="#get-started">Get started</a> · <a href="#-how-big-it-is-and-what-computer-it-needs">What computer it needs</a>
+</p>
+
+<p align="center">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" width="800" alt="Moments of the demo video, without sound. The mascot, a living clapperboard, says hello. A line said three times: the first two takes turn red and CUT, the last one green and KEPT. The storyboard with purple and green cards and a 'Go ahead' button. An old print of Hanuman carrying the mountain. The library's shelves. The owner in his finished video with a 'Like karo' button, then with a heart growing out of his hands. His room before and after the blur. A game with a small webcam, then the webcam large. A podcast. The critic's score going from 8.7 to 9.6. The timeline in DaVinci Resolve."></a>
+</p>
+<p align="center"><b>▶️ <a href="docs/media/demo.mp4">EditKaro explains itself: the demo video, 1 min 37 s, with sound</a></b> (10 MB, in Hinglish)<br>
+<sub>It was edited with EditKaro too: its raw recording has mistakes on purpose, and you see where they were cut.</sub></p>
+
+<p align="center">
   <img src="docs/media/hero.gif" width="800" alt="Before and after, six moments one after another. Left: the owner's raw recording, a man in a red Spider-Man t-shirt talking in a busy room. Right: the finished video at the same moments: Kate Bishop drawing her bow on a bridge, big green words behind his head, hearts when he makes a heart with his hands, a pile of photos around him, the room behind him blurred, and a like button.">
 </p>
 <p align="center"><sub>Real output, not mock-ups: the owner's raw recording on the left, his finished video on the right, at the same moments.</sub></p>
@@ -42,12 +53,29 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 > 🖱️ **No terminal, no code editor?** EditKaro works in the Claude app for Windows, Mac and Linux too, in its **Code** tab:
 > [the one-page guide](docs/code-tab.md).
 
-> 🆕 **New in 2.2:** a faster edit (the graphics card does more, and the checks run side by side); a B-roll search that
-> keeps going when YouTube refuses; an opening that looks like a teaser, in black and white; your video in story order,
-> when you ask; and a thought said twice in other words is found too. [What's new](CHANGELOG.md).
+> 🆕 **New in 2.3:** gaming videos, and a whole live stream turned into a 10-minute video; tutorials and podcasts from two recordings;
+> proof cards from the real page; "make it 10 minutes"; the room blurred only after your yes, with a better model; a B-roll library
+> with shelves that looks for newer and clearer clips; a sample to try. [What's new](CHANGELOG.md).
 
 > 💡 **Use it smartly:** [BE-SMART-USER.md](BE-SMART-USER.md) shows how to record so the edit is easy, which request
 > fits which video (the clean cut or the full edit), what to type, and how to save your Claude plan, disk and memory.
+
+## 🎥 What it can edit
+
+| Your video | What EditKaro does with it | Say |
+|---|---|---|
+| **Film, show or product review, commentary** | the mistakes out, the scene you describe on screen at that line, everyone you name gets a picture, titles and badges | `edit the whole video: <path>` |
+| **Explainer** | numbers and names on screen, the real page as proof for the facts you state | the same |
+| **Vlog** | the mistakes and dead time out; a moment where you do something without talking stays | the same, or `edit this video: <path>` for the clean cut alone |
+| **Gaming, with your webcam** | quiet parts go only when nothing happens in the game; your face gets large when you laugh or scream | `edit the whole video: <path>` |
+| **A whole live stream** | all of it is read, the best scenes become one story, you tick the ones you like | `edit this stream, 10 minutes: <link>` |
+| **Tutorial, with your screen** | your screen and you, together in time; private things on the screen blurred | `these two belong together: <camera>, <screen>` |
+| **Podcast, a camera for each person** | whoever talks is on screen, both when both laugh | `these two belong together: <camera 1>, <camera 2>` |
+| **Vertical video** (Shorts, Reels) | stays vertical: words clear of the apps' buttons, B-roll as a band | record it vertical, then the same words |
+| **Documentary** | you tell it to the camera: yes, like an explainer. Only your voice, with pictures from start to end: not yet, it is planned | |
+
+In **Hindi, Hinglish or English**. Reviews and gaming were tried on real videos and a real stream; tutorials and podcasts are the newest, so far
+tried on recordings made for the test.
 
 ## See it work
 
@@ -56,8 +84,9 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 </p>
 <p align="center"><b>▶️ The whole video, as his viewers see it</b> (a film review: spoilers!)</p>
 
-Every picture below is **real EditKaro output** from the owner's own videos (the proof cards: a made-up review): his raw
-recording on the left, his finished video on the right, playing in step. The GIFs are silent: the labels say what happens.
+The pictures below are **real EditKaro output** from the owner's own videos: his raw recording on the left, his finished video on the right,
+playing in step. (The proof cards are from a made-up review; the game, the tutorial and the podcast are drawn, from the demo video.) The GIFs
+are silent: the labels say what happens.
 
 ### ✂️ The clean cut: the last take stays
 
@@ -142,6 +171,10 @@ clicked, a number badge for each pick in your list, name tags, title cards, a to
 
 ### 🎮 A game with your webcam
 
+<p align="center">
+  <img src="docs/media/gaming.gif" width="800" alt="A stream of 2 hours 30 minutes as a long bar with its best scenes in yellow; they move together into a 10-minute video. Then a drawn game with the mascot in a small webcam picture at the bottom left; at a laugh the picture moves to the webcam and it gets large, with the game still visible around it.">
+</p>
+
 **From a whole live stream to a video:** "edit this stream, 10 minutes: https://...". EditKaro reads all of it and shows you a list of its best
 scenes as one story, each with a picture, why it is good and a tick box. After your yes they become the video. (Or name a piece: "from 1:02:00 to
 1:07:00".) It sees that it is a game and where your webcam sits, and edits it as a gaming video:
@@ -153,6 +186,11 @@ scenes as one story, each with a picture, why it is good and a tick box. After y
 - **In DaVinci Resolve every large face is a clip of its own:** move it, make it smaller, or delete it.
 
 ### 🖥️ Two recordings at once: a tutorial or a podcast
+
+<p align="center">
+  <img src="docs/media/tutorial.gif" width="49%" alt="A tutorial: a website's form fills the picture, the mascot small in a corner. The picture moves closer to the field where a title is typed. Then a contact page: the phone number and the e-mail address get blurred.">
+  <img src="docs/media/podcast.gif" width="49%" alt="A podcast with two mascots, each in a room of their own: camera 1 while the first one talks, camera 2 while the second one talks, then both side by side.">
+</p>
 
 "These two belong together: `<camera>`, `<screen>`" (or two cameras). EditKaro lines them up by their sound, cuts both at the same moments,
 and chooses what the viewer sees:
@@ -258,6 +296,61 @@ After your export, `final` makes the upload video and `post` writes the YouTube 
 posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagram teaser made by
 [ClipKaro](https://github.com/allthingsaman/ClipKaro).
 
+## 📋 Every feature, in one list
+
+**✂️ The cut**
+- Retakes, restarts, stumbles, half sentences and talking to yourself out; the last good take stays; long pauses shorter
+- The same thought in other words, and a question asked twice: found and offered
+- A part you recorded again later moves to its right place
+- Edit wishes you say while recording ("yahan zoom karo", "ye part hata dena"): done, and the words themselves cut out
+- Several files in order, a link, or a piece of a long video ("from 1:02:00 to 1:07:00")
+- Your story in order, or shorter ("make it 10 minutes"): a list first, only when you ask
+- Any cut back with "keep #12"
+
+**🟪 The plan, with you**
+- A helper looks at you line by line: jokes, scenes you describe, facts, your hands and your face
+- A short plan, then the storyboard before anything is searched: a box under every beat for your words, your link or your file
+- Openings to choose from: as recorded, a stronger line, or a cold open with a TV beep and a "COMING UP" teaser
+
+**🎬 The pictures**
+- B-roll at the right line, full screen: your links first, then official videos, fan edits, scene packs, GIFs and pictures
+- The right person in the right film, as long as your words about it, starting and ending on its subject
+- Proof cards: the real page, the line marked, the site and the date always seen
+- A library that remembers every clip and every search, sorted by type, franchise, title and character; it looks for newer and clearer copies by itself
+- Your own files: put them in the video's `mine` folder, and they are used first
+
+**✨ The finishing touches**
+- Zooms on the words that matter, a light jump zoom at the cuts, your face kept in the middle
+- Words behind your head, twelve kinds of moving graphics, a pile of photos, effects that come out of your hands
+- Sound effects before the word, music that goes down when you talk, a song that is really heard at the end
+- A noisy voice cleaned, the same loudness from start to end
+- The room behind you blurred, after your yes; your hair, hands and watch stay sharp
+- Your logo, colours, fonts and outro, one set for each of your channels
+- Your favourite channels' style measured and followed, or one moment of a video copied ("copy its motion graphics")
+
+**🎮 Gaming, tutorials, podcasts**
+- A whole live stream to a video of the length you name; silence judged with the game; your face large when you react; attempts counted
+- Two recordings lined up by their sound and cut together; the right one on screen; private things on your screen blurred
+
+**🧐 The checks**
+- A critic that never saw the plan scores six things; the edit is fixed until it reaches 9.5
+- No cut inside a word, picture and sound together, the loudness, clicks, how long pictures last: measured every time
+- Captions checked for misheard words; a word you correct is right everywhere
+- Every beat on the final storyboard, for your yes
+
+**🎞️ After the edit**
+- DaVinci Resolve opens with everything on its own track, a marker at each cut and the export set up; or a finished video file
+- The upload video, the YouTube and Facebook texts with chapters, an Instagram teaser, shorts (with PostKaro and ClipKaro)
+- It learns from what you change in the review page or in Resolve; a new rule only after your yes
+- A clean-up that lists what goes and what stays, and asks first
+
+**💻 On your computer**
+- Your recordings are never uploaded. Claude reads the words and looks at small pictures; the rest is done by your computer
+- Your graphics card is found and used by itself; `python run.py timing <project>` shows where the time went
+- Windows, macOS and Linux; in the Claude app, a code editor or a terminal; a sample to try
+
+Every command and setting: [docs/usage.md](docs/usage.md).
+
 ## How it works
 
 <p align="center">
@@ -351,6 +444,8 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
+- **2.3.0** (almost ready): gaming videos and whole live streams, tutorials and podcasts, proof cards, "make it 10 minutes", the better blur after
+  your yes, the library's shelves with newer and clearer clips, the sample.
 - **2.2.0** (24 Dec 2026): a faster edit (the graphics card, steps side by side, `timing`); a B-roll search with a steady pace and
   fewer downloads; story order on request; the owner's review as defaults (full-screen B-roll, the teaser opening, a thought
   said twice, times in your own recording); clips that start and end on their subject.

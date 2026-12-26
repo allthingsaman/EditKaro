@@ -254,7 +254,7 @@ def backdrop():
     return np.asarray(im)[:, :, ::-1].copy()
 
 
-def the_video(sound, said, dst):
+def the_video(sound, said, dst, crf=27):
     """The mascot says it: its mouth follows the loudness, it blinks, sways a little, and waits in the pauses."""
     import cv2
     import numpy as np
@@ -292,7 +292,7 @@ def the_video(sound, said, dst):
     x0, y0 = 440, 82
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS),
                           '-i', '-', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', str(dst.with_suffix('.f32')),
-                          '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709',
+                          '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-tune', 'animation', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709',
                           '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
                           '-map_metadata', '-1', str(dst)], stdin=subprocess.PIPE)
     try:

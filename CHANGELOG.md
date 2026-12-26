@@ -2,6 +2,9 @@
 
 ## 2.3.0 (being built)
 
+- **A demo video, and a README with every feature.** The mascot explains EditKaro in 1 min 37 s ([docs/media/demo.mp4](docs/media/demo.mp4)), each
+  feature shown while it is named. EditKaro edited it itself, from a recording with mistakes on purpose; `docs/media/make_demo_video.py` makes it again. The
+  README now says which kinds of video it can edit, and lists every feature in one place.
 - **A live stream becomes a YouTube video** (EK-030): "edit this stream, 10 minutes: (link or file)".
   - **You no longer pick the piece.** The whole stream is fetched once, written down and looked through. Helpers read all of it with a picture about every
     12 seconds and write down its scenes. One helper then chooses **one story** from them, in the order it happened: a setup stays with its payoff, the
