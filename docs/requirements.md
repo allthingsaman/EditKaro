@@ -59,7 +59,7 @@ Everything runs without a graphics card too, only slower. "The card" is found an
 |---|---|
 | **NVIDIA, 4 GB or more** | ✅ Fast. `install.py` finds it and sets it up by itself. The speech model uses about 2.3 GB of the card's memory. |
 | **NVIDIA, 2-3 GB** | May work: if the card runs out of memory, EditKaro falls back to the processor (slow). |
-| **AMD or Intel, a card of its own or the small chip inside the processor** | Each step tries itself on it once on your computer (a minute or two together) and stays there only when it is faster with the same result. The processor does the rest, your words too. DaVinci Resolve runs on them on Windows and Mac. |
+| **AMD or Intel, a card of its own or the small chip inside the processor** | Each step tries itself on it once on your computer (a few minutes together) and stays there only when it is faster with the same result. The processor does the rest, your words too. DaVinci Resolve runs on them on Windows and Mac. |
 | **Two chips** (many laptops) | The NVIDIA one is used. Another one: `"card"` in `settings.json` (`amd`, `intel`, `off`; [usage.md](usage.md)). |
 | **Mac (any)** | EditKaro uses the processor (slow, but fine for short videos). DaVinci Resolve runs well on Apple Silicon. |
 
@@ -72,8 +72,8 @@ Everything runs without a graphics card too, only slower. "The card" is found an
 | **Intel, Windows** | - | the same as AMD: it is asked the way ffmpeg's and Microsoft's own pages say | the same as AMD |
 | **AMD or Intel, Linux** | - | reading 4K video (VAAPI); writing it, where your ffmpeg and driver have the chip's encoder | the picture and sound models, your words |
 
-"Should work" means: it tries itself first, and when the chip refuses, is slower, or its picture isn't as good, the processor does that step. It
-can't spoil a video, only take longer. **Do you have such a computer?** `python run.py gpu --try` tries every step now, and
+"Should work" means: it tries itself first, and when the chip refuses, is slower, or its picture isn't as good, the processor does that step. So
+the worst that should happen is that it takes longer. **Do you have such a computer?** `python run.py gpu --try` tries every step now, and
 `python run.py gpu --report` prints what came out as one text to send us (your chip, the times; no names, no folders). With it this table grows.
 
 DaVinci Resolve 21 on Linux wants NVIDIA driver 580.119.02 or newer. On a laptop where the screen runs on the built-in
