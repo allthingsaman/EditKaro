@@ -1441,6 +1441,34 @@ class BrollPlaceProject(unittest.TestCase):
             v = broll.verdict({'id': 'P1', 'dur': 3.0}, finds['P1'], {'picks': [], 'quick_check': {'ok': [], 'reject': []}})
             self.assertEqual((v['state'], v['why']), ('pick', 'your file'))
 
+    def test_a_newer_version_of_your_file_plays_in_its_own_length(self):
+        """The plan names a file ("mine"); after the search it is saved again, longer, under the same name: the place gets
+        the new length, not the one the search saw."""
+        from editkaro import broll
+        from editkaro.common import ffmpeg
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d) / 'lib'
+            lib.mkdir()
+            pdir = self.project(d)
+            mine = pdir / 'mine'
+            mine.mkdir()
+            film = mine / '01-scene.mp4'
+            make = lambda s: ffmpeg('-y', '-f', 'lavfi', '-i', f'testsrc=size=160x90:rate=30:duration={s}', str(film))
+            make(1.2)
+            plan = json.loads((pdir / 'plan.json').read_text())
+            it = next(x for x in plan['items'] if x['id'] == 'P1')
+            it['mine'] = film.name
+            (pdir / 'plan.json').write_text(json.dumps(plan))
+            finds = json.loads((pdir / 'broll' / 'finds.json').read_text())
+            finds['P1'] = {'status': 'strong', 'candidates': [broll.your_candidate(film, float(it['dur']))], 'what': it.get('what'), 'mine': film.name}
+            (pdir / 'broll' / 'finds.json').write_text(json.dumps(finds))
+            long = lambda: next(x for x in self.run_place(pdir, lib)['tracks']['V2'] if x['plan'] == 'P1')['len_f']
+            short = long()
+            make(6)
+            self.assertGreater(long(), short)
+            film.unlink()                                   # taken away again: what the search saw is used, nothing breaks
+            self.assertIsNone(broll.own_file(pdir, it, {}))
+
     def test_generation_prompt_only_for_things_and_places(self):
         from editkaro.broll import generation_prompt
         place = {'type': 'broll', 'what': 'a crowded Mumbai local train at dawn.', 'subject': {'type': 'place'}}

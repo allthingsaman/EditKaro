@@ -247,6 +247,13 @@ def your_files(pdir):
     return out
 
 
+def own_file(pdir, it, by_id):
+    """The file of yours this place plays: the one named after its marker, or the one the plan names ("mine"). None
+    when there is none."""
+    f = by_id.get(it['id']) or (Path(pdir) / YOURS / str(it['mine']) if it.get('mine') else None)
+    return f if f and f.exists() else None
+
+
 def mine_source(path):
     """EK-020: where a hand-made file in mine/ came from (a crop of a known video, a drawing), written next to it:
     P68.mp4 -> P68.source.txt, a link and / or a few words. -> {'asset', 'title', 'url', 'author', 'official',
@@ -1663,8 +1670,7 @@ def search_all(pdir, quiet=False, again=None, thorough=True):
             downloads.start(assets.link_jobs(research.first_links(subs[key], answers[key])), 'next')
 
     def yours(it):
-        mine = by_id.get(it['id']) or (pdir / YOURS / str(it['mine']) if it.get('mine') else None)
-        return mine if mine and mine.exists() else None
+        return own_file(pdir, it, by_id)
 
     def search_place(it):
         """One place searched, its find saved. EK-017: 'refused': what YouTube refused for it (its pool's too): the search
@@ -2834,8 +2840,9 @@ def place(pdir, quiet=False, draft=False):
     for iid, it in items.items():
         if it['type'] in ('keep_face',):
             continue
-        if iid in yours:                                # mine/P8.mp4: your file for this marker, over anything found
-            c = your_candidate(yours[iid], float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
+        own = own_file(pdir, it, yours)                 # looked at now, not as the search saw it: a newer version of the
+        if own:                                         # file, saved under the same name, plays in its own length
+            c = your_candidate(own, float(it.get('dur', 3.0)), float(it.get('mine_from') or 0))
             v = {'state': 'pick', 'cand': c, 'in': c.get('in', 0.0), 'out': c.get('out', it.get('dur', 3.0)), 'why': 'your file'}
         elif it['type'] == 'proof':                     # EK-025: the page that proves a fact; without one his face stays
             c = proofpages.candidate(pdir, it)
