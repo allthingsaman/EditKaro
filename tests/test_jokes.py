@@ -119,6 +119,11 @@ class TheDesigns(With):
             css = re.search(re.escape(rule) + r' \{([^}]*)\}', page[page.index(rule + ' { font'):]).group(1)
             self.assertGreaterEqual(float(re.search(r'([\d.]+)rem', css).group(1)), 3.2, rule)
 
+    def test_the_last_seconds_of_a_clock(self):
+        """28 Dec 2026: 4.79 seconds stood there as "04:79", like a broken clock."""
+        page = (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8')
+        self.assertIn('return sec < 60 ? `${Math.floor(r)}.${', page)
+
     def test_who_rings_whom(self):
         """A call he makes has only the red button; "in": somebody rings him, so he can also answer."""
         page = (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8')

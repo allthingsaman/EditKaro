@@ -337,7 +337,7 @@ window.EKJ = (function () {
       tl.to(".p", { keyframes: [{ scale: 1.25 }, { scale: 1 }], duration: 0.25 }, hit);
     },
     clock() {
-      const [s, b] = sentence(J.text), sec = D.seconds === undefined ? 300 : Number(D.seconds), show = (x) => { const v = Math.max(0, x), m = Math.floor(v / 60), r = v - 60 * m; return sec < 60 ? `${String(Math.floor(r)).padStart(2, "0")}:${String(Math.floor((r % 1) * 100)).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(Math.floor(r)).padStart(2, "0")}`; };
+      const [s, b] = sentence(J.text), sec = D.seconds === undefined ? 300 : Number(D.seconds), show = (x) => { const v = Math.max(0, x), m = Math.floor(v / 60), r = v - 60 * m; return sec < 60 ? `${Math.floor(r)}.${String(Math.floor((r % 1) * 100)).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(Math.floor(r)).padStart(2, "0")}`; };
       put(`<div class="clock card"><div class="l">${esc(D.label || (s ? s + " " + b : b))}</div><div class="d">${show(sec)}</div></div>`);
       fit(nowrap(one(".l")), Math.min(J.max_w, 0.4), 22);
       pop(".clock", 0);
