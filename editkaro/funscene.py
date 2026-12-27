@@ -312,8 +312,8 @@ def labels_of(job):
 
 def on_top(pics, label, W, H):
     """Pictures of a clip over the game with the label above them. -> (pictures, how many pixels were added on top)"""
-    from .fundraw import words_picture
-    lab = words_picture(label, W, H, 0.062, '#FFFFFF', 0.4)
+    from .fundraw import name_tag
+    lab = name_tag(label, W, H, 0.062, 0.4)
     lh, lw = lab.shape[:2]
     out = []
     for p in pics:

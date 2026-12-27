@@ -15,7 +15,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import captions, fun, fundraw as fd, preview, timeline as tlm  # noqa: E402
+from editkaro import captions, fun, fundraw as fd, jokes, preview, timeline as tlm  # noqa: E402
 from tests.test_hook_lines import two_lines_in_front  # noqa: E402
 
 W, H = 320, 180
@@ -43,7 +43,7 @@ class Work(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         for p in (mock.patch.object(fun, 'home', lambda: self.dir / 'fun'), mock.patch.object(fun, 'own_sounds', lambda: []),
-                  mock.patch.object(fun, 'settings', lambda: {})):
+                  mock.patch.object(fun, 'settings', lambda: {}), mock.patch.dict(jokes._ANSWER, {'ready': False})):       # (drawn jokes: test_jokes.py)
             p.start()
             self.addCleanup(p.stop)
 
@@ -287,7 +287,7 @@ class OnTheTimeline(Work):
         self.assertEqual(lit(card, 0), 0.0)                   # nothing yet, then the word, whole and still
         self.assertGreater(lit(card, 15), 0.002)
         self.assertAlmostEqual(lit(card, 14), lit(card, 18), delta=0.002)
-        self.build([{**x, 'motion': None, 'style': None} for x in items[1:2]])
+        self.build([{**x, 'motion': None, 'style': None, 'design': 'plain'} for x in items[1:2]])
         still = next(iter((self.dir / 'polish' / 'fun').glob('U2-*.mp4')))
         self.assertGreater(lit(still, 0), 0.002)              # without a movement: there from its first picture, as before
 

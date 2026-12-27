@@ -112,11 +112,58 @@ def emoji_picture(text, h):
     return np.array(im.resize((max(1, round(im.width * h / im.height)), int(h)), Image.LANCZOS))
 
 
-def words_picture(text, W, H, size=0.10, colour='#FFFFFF', most_w=0.86, edge=0.13):
-    """Bold words with a thick black edge, on one line or two. -> RGBA, as small as the words are."""
+def letters_font(text, px, width=112, weight=850):
+    """The letters of the drawn jokes (jokes.py) for words Pillow draws; his brand font or Hindi letters: as everywhere (polish.font_for)."""
+    from PIL import ImageFont
+    from .common import ROOT
+    from .polish import brand_font, font_for, has_devanagari
+    if has_devanagari(text) or brand_font():
+        return font_for(text, px)
+    try:
+        f = ImageFont.truetype(str(ROOT / 'assets' / 'fonts' / 'Archivo.ttf'), px)
+        f.set_variation_by_axes([{b'Weight': weight, b'Width': width}.get(a.get('name'), a['default']) for a in f.get_variation_axes()])
+        return f
+    except (OSError, NotImplementedError):
+        return font_for(text, px)
+
+
+def spoken_picture(text, W, H, size=0.10, colour='#FFFFFF', most_w=0.86):
+    """Words with a soft shadow, no black edge (his review of 27 Dec 2026); settings.json "text_animations": "simple" = with the edge, as before."""
+    from .textmotion import simple
+    return words_picture(text, W, H, size, colour, most_w, soft=not simple())
+
+
+def name_tag(text, W, H, size=0.06, most_w=0.4):
+    """Who a meme stands for: dark letters on a slanted yellow tag. -> RGBA. ("simple": white words with a black edge, as before.)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    from . import textdraw
+    from .textmotion import simple
+    if simple():
+        return words_picture(text, W, H, size, '#FFFFFF', most_w)
+    px, probe = max(16, int(size * 0.86 * H)), ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    font = letters_font(text, px)
+    while textdraw.length(probe, text, font) > most_w * W and px > 14:
+        px = int(px * 0.93)
+        font = letters_font(text, px)
+    asc, desc = font.getmetrics()
+    tw, th, air = int(textdraw.length(probe, text, font)), asc + desc, max(6, px // 3)
+    w, h, lean = tw + int(px * 1.1), int(th * 1.12), int(th * 0.14)
+    big = Image.new('L', ((w + 2 * lean + 2 * air) * 2, (h + 2 * air) * 2), 0)           # (drawn twice as large: a slanted edge without steps)
+    ImageDraw.Draw(big).polygon([(2 * (air + 2 * lean), 2 * air), (2 * (air + w + 2 * lean), 2 * air), (2 * (air + w), 2 * (air + h)), (2 * air, 2 * (air + h))], fill=255)
+    slab = big.resize((big.width // 2, big.height // 2), Image.LANCZOS)
+    out = Image.new('RGBA', slab.size, (0, 0, 0, 0))
+    out.putalpha(slab.transform(slab.size, Image.AFFINE, (1, 0, 0, 0, 1, -max(2, px // 12))).filter(ImageFilter.GaussianBlur(air / 3)).point(lambda v: int(v * 0.55)))
+    out.alpha_composite(Image.merge('RGBA', (*(slab.point(lambda v, c=c: c) for c in (255, 214, 10)), slab)))
+    textdraw.text(out, (air + lean + (w - tw) / 2, air + (h - th) / 2), text, font, (16, 17, 22, 255))
+    return np.array(out)
+
+
+def words_picture(text, W, H, size=0.10, colour='#FFFFFF', most_w=0.86, edge=0.13, soft=False):
+    """Bold words with a thick black edge, on one line or two. -> RGBA, as small as the words are. soft: a shadow instead of the edge."""
     from PIL import Image, ImageDraw, ImageFilter
     from . import textdraw
     from .polish import font_for
+    font_for = letters_font if soft else font_for
     px = max(20, int(size * H))
     probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
 
@@ -146,6 +193,9 @@ def words_picture(text, W, H, size=0.10, colour='#FFFFFF', most_w=0.86, edge=0.1
     import cv2
     ring = cv2.dilate(np.array(a), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
     ring = np.array(Image.fromarray(ring).filter(ImageFilter.GaussianBlur(0.8)))
+    if soft:
+        near, far = (np.array(x.filter(ImageFilter.GaussianBlur(r)), np.float32) for x, r in ((a, px * 0.03), (Image.fromarray(ring), px * 0.075)))
+        ring = np.maximum(np.array(a, np.float32), np.clip(0.55 * near + 0.5 * far, 0, 215)).astype(np.uint8)
     rgb = tuple(int(colour[k:k + 2], 16) for k in (1, 3, 5))
     out = np.zeros((h, w, 4), np.uint8)
     out[..., 3] = ring
@@ -219,6 +269,10 @@ def frames(job, W, H, fps):
     """The see-through frames of one thing of the fun layer. job: {'kind', 'dur', 'cx', 'cy' (shares), 'h' (share), 'motion', ...}"""
     n = max(1, int(round(job['dur'] * float(fps))))
     kind = job['kind']
+    if kind == 'design':                                    # EK-043: a written joke as a moving graphic, drawn before
+        from .jokes import pages
+        yield from pages(job['drawn'], W, H)
+        return
     if job.get('tm'):                                       # EK-043: a text with one of the new movements or styles, a title, the bars
         from .textmotion import frames as moving
         yield from moving(job, W, H, fps)
@@ -268,7 +322,7 @@ def frames(job, W, H, fps):
                 yield blank
                 continue
             if now[2] not in made:
-                made[now[2]] = premultiplied(words_picture(now[2], W, H, job['h'], job.get('colour') or '#FFFFFF', 0.86))
+                made[now[2]] = premultiplied(spoken_picture(now[2], W, H, job['h'], job.get('colour') or '#FFFFFF', 0.86))
             key = (now[0], motion('pop', t - now[0] + 1 / float(fps), 9.0))
             if key != last:
                 page = on_frame(made[now[2]], job['cx'] * W, job['cy'] * H, key[1], W, H)
@@ -287,7 +341,7 @@ def frames(job, W, H, fps):
         if pics[0] is None:
             raise RuntimeError('no colour emoji font on this computer')
     else:                                                   # words
-        pics = [words_picture(job['text'], W, H, job['h'], job.get('colour') or '#FFFFFF', job.get('most_w', 0.86))]
+        pics = [spoken_picture(job['text'], W, H, job['h'], job.get('colour') or '#FFFFFF', job.get('most_w', 0.86))]
     last, page, pre, up = None, None, {}, 0
     if job.get('label') and kind in ('clip', 'sticker'):    # EK-041: who it stands for, above it
         from .funscene import on_top
@@ -311,6 +365,9 @@ def signature(job, W, H, fps):
     if job.get('kicker'):                                   # (the line above a title moved, 27 Dec 2026: those titles are drawn again, nothing else)
         from .textmotion import KICKER_GAP
         own = [KICKER_GAP]
+    if job.get('label') or (job.get('text') and not job.get('tm') and job.get('kind') not in ('emoji', 'comment', 'design')) or job.get('kind') == 'words':
+        from .textmotion import simple
+        own += [] if simple() else ['soft']                 # (the name tag, the words with a shadow: 27 Dec 2026)
     return hashlib.md5(json.dumps([V, job, stamp, W, H, str(fps), *own], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 

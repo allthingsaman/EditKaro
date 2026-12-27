@@ -2358,4 +2358,11 @@ played by EditKaro and don't belong into the repo; positions, times and curves w
 
 **Readable first.** In the presets a text moves for up to 80 % of its time. Here coming and going together get 40 % at most, a single word of an exchange 45 % for coming.
 
-**Fonts.** The presets only name theirs, and some cost money. Bangers (SIL Open Font Licence) and Luckiest Guy (Apache 2.0) look alike and may be given on with a program.
+**Jokes as drawn things: why a browser after all** (the owner's review the same evening: moving words with a border still "look very low level of editing"). A report, a bill or a garland needs layout, shadows, clean small
+letters and Hindi joined right: that is what a web page does best, and the browser is here since 2.0.0 (moving graphics). But one page a graphic was too slow: the engine of the moving graphics needed 147 seconds for one text of
+2.6 seconds at 60 pictures a second (on a busy computer). So `assets/jokes/draw.mjs` opens one browser for all jokes of a video, four pages at once, photographs only the piece of the picture the joke is ever seen in, and every
+second picture while it only creeps: all 28 designs of that evening in 69 seconds on the same busy computer. GSAP moves them (already here with the graphics engine).
+**Eight more fonts,** all under the SIL Open Font Licence (`assets/fonts/README.md`): one family with every weight and width for most things, a tall one for shouts, and one each for bills, handwriting, chalk, shop signs, awards and
+Hindi. Two letters in one graphic at most.
+
+**Fonts of the first styles.** The presets only name theirs, and some cost money. Bangers (SIL Open Font Licence) and Luckiest Guy (Apache 2.0) look alike and may be given on with a program.

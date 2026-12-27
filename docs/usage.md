@@ -45,6 +45,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "it's a walkthrough" / "make it entertaining, like the streams" | EK-041: a stream's video is made to laugh at by itself (no number of memes, music at its moments, labels, looks); a walkthrough gets few |
 | "sad music at 3:12" / "no music there" / "show that comment on screen" | EK-041: a piece of music for one moment, or none; a viewer's comment you read out, drawn without the name |
 | "are there new memes?" / "show me the memes you have" | EK-041: the weekly look at what is new now (`fun --fresh`), and the library's page with every meme, sound and piece of music (`library --memes --open`) |
+| "make that joke a bill" / "show it as breaking news" / "a wanted poster for him" | EK-043: a written joke drawn as the thing it talks about (`"design"`, `"data"`); `python run.py fun --designs` lists them |
 | "let that text swing in" / "comic letters for the jokes" / "a big title there" / "calmer texts" | EK-043: how a written text moves and looks (`"motion"`, `"style"`), a title in the middle of the picture, the bars of a cinema film |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
@@ -161,6 +162,11 @@ Every video made from a stream is one, unless you say "walkthrough". 24 more hig
   picture is there.
 - **A viewer's comment** as a card, the name a grey bar. Only one that was really written (the stream's saved chat) or that you read out; EditKaro never makes one up. Many streams
   have no saved chat (in YouTube's stream settings, live chat replay must be on).
+- **Jokes drawn as the thing they talk about (EK-043).** "Blood group: Chai positive" is a lab report that gets its stamp, "3 maut" the total of a bill, a biker who did nothing gets his framed picture with a garland. 29
+  designs: papers (report, bill, note, wanted poster, shop sign, school board, stamp), things from a screen (news, phone messages, a call, a search box, a driver's rating, a trophy, "mission passed", a wrong choice, a bar that
+  fills, a clock, a score, an error window, the map's sign, a speech bubble), framed pictures, and good letters for the rest. The joke's sound falls with the stamp, not before it. A face or a figure in the frame comes from the
+  game's own picture. See them all: `python run.py fun --designs sheet.jpg`. The names on memes are small yellow tags that slide in, and your own words have a soft shadow instead of a black border.
+  They need the browser of the moving graphics (`python run.py graphics --setup`, `install.py` does it); without it, or for one text with `"design": "plain"`, the words come as below.
 - **Texts that move (EK-043).** A written joke, single words, the words on a frozen picture or a black card can move the way creators' texts do, with real motion blur. Twelve movements, learned from twelve
   presets of a phone editing app: `spring`, `open`, `slide`, `float`, `zoom`, `wave`, `corners`, `cross`, `sides`, `swing`, `letters`, `cinema`. Six looks: `bold` (as always), `comic`, `poster`, `glow`, `gradient`,
   `cinema`. The movement says the feeling: a fail swings in like a loose sign and falls, a dry line opens quietly. Each text stands still for most of its time, so it can be read.
@@ -1663,7 +1669,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `burn_captions` | `"vertical"` | 0.8.0: captions burned into preview.mp4: `"vertical"` (vertical videos only), `true` or `false`. The `.srt` files are always written |
 | `captions_script` | `"as_heard"` | 0.8.0: `"roman"` writes Devanagari words of the captions in Roman letters (roughly) |
 | `text_motion` | `true` | 0.8.0: the pop-ups fade in with a small slide up, and fade out, in preview.mp4 (in Resolve they stand still) |
-| `text_animations` | `"full"` | EK-043: the written jokes, single words, titles and cards of a gaming video move the way creators' texts do (spring, swing, letter by letter ...); `"simple"`: they only pop, as before. Not the same as `text_motion`, which is about the pop-ups of the other videos |
+| `text_animations` | `"full"` | EK-043: the written jokes, single words, titles and cards of a gaming video are drawn as moving graphics (a report, a bill, breaking news, good letters), names on memes are yellow tags; `"simple"`: words with a black border that only pop, as before. Not the same as `text_motion`, which is about the pop-ups of the other videos |
 | `builtin_sounds` | `true` | 0.9.0: simple sound effects made by code (a ding, a boom, a whoosh ...) when none of the sounds folders has files; your own always win |
 | `resolve_placeholders` | `true` | 0.9.3: a purple card clip on V2 of the Resolve timeline wherever a picture is still needed (as long as the slot, covering what your clip should cover); `false`: the purple markers only |
 | `background_blur` | `"ask"` | EK-022: `"ask"`: nothing is blurred before your yes; you are asked once, when the edit is approved (`blur --offer`). `"auto"`: the room behind you is blurred by itself when it isn't plain (`blur --check`), as from 1.2.0 to 2.2.0; `"always"`: a plain wall too; `"off"`: never, and never asked |

@@ -192,7 +192,12 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   6. Then watch it as a stranger: 20 seconds in which nothing happens get something or go (`cut.json`). Six memes in a minute that are right: fine. A minute without: fine.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
   - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
-  - **Texts that move (EK-043):** give a written joke, `words`, a freeze, a black card, a `title` or the `endcard` a `"motion"` and a `"style"`; the input lists all of them with their feeling, and the table of
+  - **A written joke is drawn as the thing it talks about (EK-043, his review of 27 Dec 2026: plain words with a border "look very low level of editing"):** `"design": "report"` and `"data": {...}` on a `joke`, `freeze`,
+    `black` or `endcard`; the input lists all designs with their data. Ask first: what is this joke about? A bill, a rating, a news line, a missed call? Then the text gets shorter. Somebody's picture from the game goes into
+    `tribute`, `wanted` and `award` (`"picture": {"box": [x, y, w, h], "at": -0.4}`: look at the frame first, take the figure close). Not the same design twice in a row; a running joke keeps its own. Nothing fits: leave
+    `design` out (a small line and a big one; on a frozen picture quiet wide letters, his favourite). `tribute` only for somebody in the game, never a real person.
+  - **Look at what happens to others** (the biker who did nothing, a guard, an animal) and for every best picture worth freezing with a dry line. No rule about how close memes may come: the moment decides, the story stays clear.
+  - **Texts that move (EK-043; for a text with `"design": "plain"`, for `words`, and on a computer without the browser):** give a written joke, `words`, a freeze, a black card, a `title` or the `endcard` a `"motion"` and a `"style"`; the input lists all of them with their feeling, and the table of
     moments names one for each kind (`text: swing poster`). The movement says the feeling, so choose it last, when the words stand. Calm ones (`open`, `slide`, `letters`, `float`, `spring`) are the normal case, a big one
     (`swing`, `sides`, `cross`, `corners`, `wave`) is one text in three at most; never the same twice in a row; one style for the jokes of a video and one for its titles, not six.
     `title` = big in the middle (the name after the beep, a place, a jump in time; `"kicker"`, `"bars": true`); `"look": "bars"` = film bars for a hero moment.

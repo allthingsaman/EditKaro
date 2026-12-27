@@ -6,6 +6,14 @@
 Eleven tasks (EK-032 to EK-038 and EK-040 to EK-043): what could still be better after 2.3.0, and what the owner missed in the first videos made from his streams. To update: `git pull`, then `python install.py` once.
 Finished videos stay as they are; everything new has its way back below.
 
+- **Written jokes are real moving graphics** (EK-043). Not words with a black border that pop up: the joke is drawn as the thing it talks about.
+  - **29 designs:** a lab report that gets its stamp, a bill whose total comes last, breaking news, a driver's rating, a wanted poster, a framed picture with a garland for the biker who did nothing, phone messages, a missed
+    call, a search box, "mission passed", an error window ... and good letters when nothing fits. `python run.py fun --designs sheet.jpg` shows them all.
+  - **With a piece of the game in it:** the face or figure in a frame or on a poster is cut from the game's own picture.
+  - **The sound falls with the stamp,** the last star or the sign that stops, not before it.
+  - **Names on memes are small yellow tags** that slide in; your own words have a soft shadow instead of a black border.
+  - A joke may stand up to 20 seconds after the word or event it hangs on (it was 8).
+  - The way back: `"design": "plain"` for one text, settings `"text_animations": "simple"` for all.
 - **Texts that move like creators' texts** (EK-043). Written jokes, single words, the words on a frozen picture, titles and the last card.
   - **Twelve movements,** learned from twelve presets of a phone editing app: they spring in, open from a line, slide, tilt and fall away, fly in like a flag, turn in from both sides, swing like a sign, come letter by letter ...
     With real motion blur, and a spring that comes to rest.
@@ -158,7 +166,7 @@ Finished videos stay as they are; everything new has its way back below.
   - A written joke has its words as its name on the storyboard and in Resolve, not the name of its sound.
   - The answer of the viewer who doesn't know you stays when the critic starts again, so the same video isn't watched twice for nothing.
   - The sheet with every meme and joke comes in pages that can be read. In one long picture the helpers saw each joke as small as a stamp.
-  - The check of a plan names the places where memes stop the video too often. Strangers who watched the first videos called that chopped. It only tells, the moment decides. It also names a frozen picture that stands on in silence after its sound.
+  - No rule about how close memes may come: the moment decides. The check of a plan names a frozen picture that stands on in silence after its sound.
   - Black or white bars that somebody's phone baked into a meme clip are cut off, and the sides are filled with the clip itself, blurred. Every fourth clip in the library had them. A green-screen clip between such bars is known as one now, and cut out.
   - The small line above a big title no longer touches it; one of the new fonts is higher than it says.
   - The critic's open points keep their right time when something is cut out after its last look, on the storyboard and in autopilot's message. What was cut out is no longer listed.

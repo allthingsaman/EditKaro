@@ -4,6 +4,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun                          the shelf: every meme and sound EditKaro has, by feeling
     python run.py fun --find "thief"           ... with these words, or this feeling
     python run.py fun --add <link or file> --name "duck, quack" --feeling fail [--from 0:02 --to 0:05]
+    python run.py fun --designs [sheet.jpg]    how a written joke can look: a lab report, a bill, breaking news ... (EK-043, jokes.py)
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
     python run.py fun <project>                what lies in this video, and why
@@ -33,7 +34,7 @@ import numpy as np
 from . import funlib
 from . import fundraw as fd
 from . import funscene as fs
-from . import fit, lookfirst
+from . import fit, jokes, lookfirst
 from . import textmotion as tm
 from .common import CACHE, ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
@@ -43,14 +44,13 @@ MEDIA = ('.mp4', '.mov', '.webm', '.mkv', '.gif', '.png', '.jpg', '.jpeg', '.web
 SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
 KINDS = ('meme', 'emoji', 'joke', 'words', 'flash', 'freeze', 'black', 'sound', 'music', 'look', 'comment', 'endcard', 'title')        # EK-041: funscene.py; the title: EK-043, textmotion.py
 STOPS = ('freeze', 'black', 'endcard')    # (and a meme that fills the picture)
-STOPS_NEAR_S, STOPS_THREE_S = 6.0, 20.0
 HUSH_S = 1.2            # a still picture that goes on this long after its sound feels like a fault
 SHEET_W, SHEET_ROWS, SHEET_LONG = 384, 6, 1568     # the sheet of the fun: a picture's width, rows a page, a page's longest side (a longer one is shown smaller)
 WRITTEN = ('joke', 'title', 'freeze', 'black', 'endcard', 'comment', 'look')
 SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves one of these without a sound by accident
 LENGTH = {'meme': 3.0, 'emoji': 1.3, 'joke': 2.4, 'flash': 0.2, 'freeze': 1.6, 'black': 1.2, 'music': 8.0, 'look': 3.5, 'comment': 3.4, 'endcard': 3.0, 'title': 2.8}      # when an entry names no "s"
 LONGEST = {'meme': 5.0, 'emoji': 3.0, 'joke': 5.0, 'flash': 0.4, 'freeze': 4.0, 'black': 3.0, 'music': 60.0, 'look': 10.0, 'comment': 6.0, 'endcard': 6.0, 'title': 6.0}
-AFTER = (-1.0, 8.0)
+AFTER = (-1.0, 20.0)
 APART_S = 4.0                  # two things of the fun layer (words and quiet sounds aside) are this far apart
 MAY_MOVE_S = 1.6               # a stop waits at most this long for the end of what is being said
 PER_MIN = {'meme': 0.8, 'emoji': 0.6, 'joke': 0.6, 'words': 2.0, 'flash': 0.3, 'freeze': 0.5, 'black': 0.4, 'sound': 1.5, 'title': 0.3}        # at most (gaming.md)
@@ -360,6 +360,9 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         if kind in ('emoji', 'joke', 'comment', 'title') and not str(it.get('text') or '').strip():
             problems.append(f'{name}: "text" is missing')
             continue
+        if wrong := jokes.problems_of(it):
+            problems += [f'{name}: {x}' for x in wrong]
+            continue
         if kind == 'comment' and len(it['text']) > 160:
             problems.append(f'{name}: the comment is longer than 160 letters: its best sentence only')
         if kind == 'joke' and len(it['text']) > 60:
@@ -389,6 +392,8 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             continue
         t = max(0.0, t + float(after))
         s = float(it.get('s') or look.get(f'{kind}_s', LENGTH.get(kind, 1.0)))
+        if it.get('design') in jokes.DESIGNS and kind != 'endcard':          # EK-043: a report or a bill takes longer to read than three words
+            s = max(s, jokes.DESIGNS[it['design']]['s']) if not it.get('s') else s
         if row and row.get('s') and kind in ('meme', 'sound') and row['kind'] != 'sticker':     # (a freeze goes on after its boom)
             s = min(s if it.get('s') else LONGEST['meme'], float(row['s']))
         s = min(s, LONGEST.get(kind, 8.0))
@@ -469,21 +474,6 @@ def _until(j, jobs, timeline, speech, anchor, ev):
     return end if end > t + 0.8 else f'it would play {max(0.0, end - t):.1f} s only: "until" comes too soon after its start'
 
 
-def close_stops(jobs):
-    """Where the video stops twice within STOPS_NEAR_S of the game, or three times within STOPS_THREE_S, in words. Only a word to think about: the
-    moment decides (three strangers watched the first videos, 27 Dec 2026: these were the places they wanted to leave)."""
-    stops, out, last = [j for j in jobs if j['stop'] and j['kind'] != 'endcard'], [], -1
-    for i in range(len(stops) - 1):
-        n = i + 1
-        while n + 1 < len(stops) and stops[n + 1]['t'] - stops[n - 1]['t'] < STOPS_THREE_S:
-            n += 1
-        if n <= last or (n == i + 1 and stops[n]['t'] - stops[i]['t'] >= STOPS_NEAR_S):
-            continue
-        last = n
-        out.append(f"{', '.join(j['id'] for j in stops[i:n + 1])} ({fmt_ts(stops[i]['t'])}, {n + 1 - i} stops in {stops[n]['t'] - stops[i]['t']:.0f} s of the game)")
-    return out
-
-
 def _free_check(pdir, jobs):
     """What still holds when no number does (EK-041): one thing on the picture at a time, a sound with every freeze, black cut and written joke,
     a plain effect not over and over, and nothing his last videos had when there is something else."""
@@ -514,8 +504,6 @@ def _free_check(pdir, jobs):
              if j['stop'] and j['kind'] in ('freeze', 'black') and j.get('row') and j['s'] - float(j['row'].get('s') or 9) > HUSH_S]
     if short:
         notes.append(f"silent at its end: {', '.join(short)}: a shorter \"s\", a longer sound, or is the silence the joke?")
-    if chopped := close_stops(jobs):
-        notes.append(f"the video stops too often here: {'; '.join(chopped)}. A stranger calls that chopped: let one of them play over the game as a text or a sound, or take the weaker one out")
     strict = [f"{j['id']} ({j['item']})" for j in jobs if (j.get('row') or {}).get('strict')]
     if strict:
         notes.append(f"from an owner known to be strict: {', '.join(strict)}: a claim on the video is likelier (he said: use it when the moment needs it)")
@@ -689,9 +677,14 @@ def stop_clip(job, timeline, out_dir, story=()):
     n = max(2, int(round(job['s'] * float(fps))))
     row, kind = job.get('row'), job['kind']
     look = {k: job.get(k) for k in ('kind', 's', 'text', 'grey', 'to', 'push', 'colour', 'where', 'sound')} | {k: job[k] for k in ('label', 'look', 'weather') if job.get(k)}
-    moving = bool(job.get('text')) and kind in STOPS and tm.moves(job)      # EK-043: its words come and go
+    graphic = job.get('drawn')                              # EK-043: its words as a moving graphic (jokes.py), drawn before by lay
+    if graphic:
+        look |= {'drawn': Path(graphic['folder']).name}
+    moving = bool(job.get('text')) and kind in STOPS and not graphic and tm.moves(job)      # EK-043: its words come and go
     if moving:
         look |= {'tm': tm.V, 'motion': job.get('motion'), 'style': job.get('style')}
+    if (job.get('label') or (job.get('text') and not graphic and not moving)) and not tm.simple():
+        look |= {'letters': 'soft'}                         # (the name tag, the words with a shadow)
     src = Path(row['path']) if row else None
     over = kind == 'meme' and row['kind'] in ('sticker', 'clip')
     box = None
@@ -710,8 +703,8 @@ def stop_clip(job, timeline, out_dir, story=()):
     sound = bool(row and row.get('sound') and job.get('sound', True))
     a = float((row or {}).get('in') or 0.0)
     ins, vf, words = [], '', None
-    if job.get('text') and not over and not moving:
-        words = fd.words_picture(job['text'], W, H, 0.10, job.get('colour') if str(job.get('colour')).startswith('#') else '#FFFFFF')
+    if job.get('text') and not over and not moving and not graphic:
+        words = fd.spoken_picture(job['text'], W, H, 0.10, job.get('colour') if str(job.get('colour')).startswith('#') else '#FFFFFF')
     if kind == 'meme' and row['kind'] != 'sound' and not over:
         ins = ['-ss', f'{a:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
         wide = box[2] / box[3] if box else (row.get('w') or 16) / max(1, row.get('h') or 9)
@@ -752,23 +745,31 @@ def stop_clip(job, timeline, out_dir, story=()):
         if moving:
             at = (0.5, 0.5) if kind in ('black', 'endcard') and not job.get('where') else PLACES.get(job.get('where') if isinstance(job.get('where'), str) else 'bottom', PLACES['bottom'])
             pipe = tm.on(pipe, {**text_job(job), 'dur': d, 'cx': at[0], 'cy': at[1], 'h': 0.10, 'text': job['text']}, W, H, fps)
+        if graphic:
+            pipe = jokes.over(pipe, graphic, W, H)
     pages = []                                              # words on it: [(RGBA, (cx, cy))]
     if words is not None:
         at = PLACES.get(job.get('where') if isinstance(job.get('where'), str) else 'bottom', PLACES['bottom'])
         pages.append((words, (0.5, 0.5) if kind in ('black', 'endcard') and not job.get('where') else at))
+    still_pages = len(pages)
     if not over:                                            # EK-041: who the meme stands for
-        pages += [(fd.words_picture(text, W, H, 0.085, '#FFFFFF', 0.6), at) for text, at in fs.labels_of(job)]
+        pages += [(fd.name_tag(text, W, H, 0.085, 0.6), at) for text, at in fs.labels_of(job)]
     from PIL import Image
     for k, (pic, (cx, cy)) in enumerate(pages, 1):
         png = Path(out_dir) / f"{job['id']}-{sig}{'' if k == 1 else f'-{k}'}.png"
         Image.fromarray(pic).save(png)
         ins += ['-i', str(png)]
         x, y = min(max(0, int(cx * W - pic.shape[1] / 2)), max(0, W - pic.shape[1])), min(max(0, int(cy * H - pic.shape[0] / 2)), max(0, H - pic.shape[0]))
-        vf += f'[p{k}];[p{k}][{k}:v]overlay={x}:{y}'
+        if k > still_pages and not tm.simple():             # (a name slides in, one after the other)
+            x = f"'{x}-{int(0.12 * W)}*pow(1-min(max(t-{0.08 * (k - still_pages):.2f},0)/0.22,1),4)':{y}:enable='gte(t,{0.08 * (k - still_pages):.2f})'"
+            vf += f'[p{k}];[p{k}][{k}:v]overlay={x}'
+        else:
+            vf += f'[p{k}];[p{k}][{k}:v]overlay={x}:{y}'
     k_in = 1 + len(pages)
     if sound:
+        late = max(0.0, float((graphic or {}).get('hit') or 0.0) - float(row.get('from_s') or 0.0) - 0.04)        # (the sound falls with the stamp, not before it)
         ins += ['-ss', f'{a:.3f}', '-t', f'{d:.3f}', '-i', str(src)]
-        af = (f'[{k_in}:a]volume={loudness(row, True):.2f}dB,alimiter=limit=0.9:level=disabled,aresample=48000,apad,atrim=end={d:.4f},'
+        af = (f'[{k_in}:a]' + (f'adelay={int(1000 * late)}:all=1,' if late > 0.02 else '') + f'volume={loudness(row, True):.2f}dB,alimiter=limit=0.9:level=disabled,aresample=48000,apad,atrim=end={d:.4f},'
               f'afade=t=out:st={max(0.0, d - 0.08):.3f}:d=0.08[s]')
     else:
         ins += ['-f', 'lavfi', '-t', f'{d:.4f}', '-i', 'anullsrc=r=48000:cl=stereo']
@@ -814,15 +815,18 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     stops, sounds, kept, made = [], [], set(), []
 
     def look_clip(j):
-        pic = fd.words_picture(j['text'], W, H, 0.085) if j.get('text') else None
+        pic = fd.spoken_picture(j['text'], W, H, 0.085) if j.get('text') else None
         return fs.make_look({**{k: j[k] for k in ('look', 's', 'colour', 'weather', 'text') if j.get(k)}, 'words': pic}, timeline, frame(j['t']), root, re.sub(r'[^A-Za-z0-9_-]', '', j['id']))
     looks = [j for j in jobs if j['kind'] == 'look' and j['look'] != 'bars']
     if len(looks) > 1:                                      # (three at once; the loop below takes them from the folder, and tells what went wrong)
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(3) as ex:
             [f.exception() for f in [ex.submit(look_clip, j) for j in looks]]
+    made_texts = draw_texts(jobs, timeline, root / 'texts', story, report)
     for j in jobs:
         uid, row = re.sub(r'[^A-Za-z0-9_-]', '', j['id']), j['row']
+        if j['id'] in made_texts:
+            j['drawn'] = made_texts[j['id']]
         what = (j.get('text') or j.get('look') or j.get('item') if j['kind'] in WRITTEN else j.get('item') or j.get('text')) or j['kind']      # (a written joke is named by its words, not by its sound)
         try:
             if j['stop']:
@@ -845,7 +849,8 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
                 continue
             if row and row.get('sound') and j.get('sound', True):
                 lead = min(float(row.get('peak_s') or 0.0), 0.12) if j['kind'] == 'sound' else 0.0
-                at = max(0.0, j['t'] - float(row.get('from_s') or 0.0) - lead)
+                hit = float((j.get('drawn') or {}).get('hit') or 0.0)        # (EK-043: with the stamp, the last star, the sign that stops)
+                at = max(0.0, j['t'] + max(0.0, hit - 0.04) - float(row.get('from_s') or 0.0) - lead)
                 sounds.append({'t': j['t'], 'start': round(at, 3), 'mood': 'fun', 'path': row['path'], 'offset': float(row.get('in') or 0.0),
                                'length': round(min(j['s'] + 0.4, float(row.get('s') or j['s'])) if j['kind'] != 'sound' else min(float(row.get('s') or 3.0), float(j.get('s') or 8.0)), 3),
                                'gain_db': loudness(row, False), 'id': uid, 'why': j.get('why', '')})
@@ -865,7 +870,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
                            'hook': False, 'label': f"{j['id']} look: {j['look']}"[:60]})
                 made.append(f"{j['id']} the {j['look']} look at {fmt_ts(j['t'])}")
                 continue
-            job = drawing(j, timeline, story)
+            job = {'kind': 'design', 'dur': j['s'], 'drawn': j['drawn'], 'text': j['text']} if j.get('drawn') else drawing(j, timeline, story)
             got = fd.make(job, root / uid, W, H, fps)
         except Exception as e:                              # (a file that can't be read: the edit goes on without it)
             report.append(f"! {j['id']} ({what}): {type(e).__name__}: {str(e)[:160]}: left out")
@@ -885,7 +890,11 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     v6.sort(key=lambda x: x['rec_f'])
     timeline['tracks']['A2'].sort(key=lambda x: x['rec_f'])
     for p in root.iterdir() if root.is_dir() else ():
-        if not p.name.startswith('sheet') and (p.name if p.is_dir() else p.stem) not in kept:
+        if p.name == 'texts':                               # (what a joke of this build doesn't use any more goes)
+            for old in p.iterdir():
+                if old.name not in {Path(x['folder']).name for x in made_texts.values()}:
+                    shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+        elif not p.name.startswith('sheet') and (p.name if p.is_dir() else p.stem) not in kept:
             shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
     if stops:
         timeline['stops'] = stops
@@ -912,6 +921,58 @@ def around(bed, timeline):
             a = bed['src_in'] + float(Fraction(at - bed['rec_f']) / fps)
             out.append({**bed, 'rec_f': at, 'len_f': to - at, 'src_in': round(a, 6), 'src_out': round(a + float(Fraction(to - at) / fps), 6)})
         at = max(at, it['rec_f'] + it['len_f']) if it else at
+    return out
+
+
+def draw_texts(jobs, timeline, folder, story, report):
+    """EK-043: every written joke of the video as a moving graphic (jokes.py), all in one go. -> {id: drawn}; one that can't be drawn is told, and its
+    words come the old way."""
+    W, H, fps = timeline['width'], timeline['height'], rate(timeline['fps'])
+    todo = []
+    for j in jobs:
+        d = jokes.design_of(j)
+        if not d:
+            continue
+        where, usual = j.get('where'), jokes.DESIGNS[d].get('at')
+        w, h = jokes.size(j, W, H)
+        if isinstance(where, (list, tuple)) and len(where) == 2:
+            at = tuple(float(x) for x in where)
+        elif where in PLACES:
+            at = PLACES[where]
+        elif j['kind'] in ('black', 'endcard'):
+            at = (0.5, 0.5)
+        else:
+            free = [PLACES[x] for x in dict.fromkeys((*(usual or ()), 'top', 'left', 'top-left', 'bottom-west', 'bottom', 'center', 'right'))]
+            at = spot(w, h, avoid_at(timeline, j['t'], 0.1 if j['stop'] else j['s'], story), free)
+        pic = None
+        if p := (j.get('data') or {}).get('picture'):
+            try:
+                pic = piece_of(timeline, j['t'] + float(p.get('at') or 0.0), p['box'], Path(folder) / f"{re.sub(r'[^A-Za-z0-9_-]', '', j['id'])}-picture.png")
+            except Exception as e:                          # (a frame that can't be read: the design without its picture)
+                report.append(f"! {j['id']}: its picture from the game: {type(e).__name__}: {str(e)[:100]}")
+        todo.append(jokes.job_of({**j, 'id': re.sub(r'[^A-Za-z0-9_-]', '', j['id'])}, at, pic))
+    if not todo:
+        return {}
+    got, out = jokes.draw(todo, folder, W, H, fps), {}
+    for j in jobs:
+        g = got.get(re.sub(r'[^A-Za-z0-9_-]', '', j['id'])) if jokes.design_of(j) else None
+        if g and g.get('problem'):
+            report.append(f"! {j['id']} ({j.get('design') or 'letters'}): {g['problem']}: its words come the simple way")
+        elif g:
+            out[j['id']] = g
+    return out
+
+
+def piece_of(timeline, t, box, out):
+    """A piece of the game's picture at the clean second t (box: x, y, width, height in shares), for a frame or a poster. -> its file"""
+    from PIL import Image
+    img = picture_at(timeline, max(0.0, t))
+    h, w = img.shape[:2]
+    x, y, bw, bh = (float(v) for v in box)
+    piece = Image.fromarray(img[int(y * h):max(int(y * h) + 2, int((y + bh) * h)), int(x * w):max(int(x * w) + 2, int((x + bw) * w))])
+    k = max(1.0, 640 / max(piece.size))                     # (a small figure far away: drawn larger with soft edges, not in blocks)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    piece.resize((int(piece.width * k), int(piece.height * k)), Image.LANCZOS).save(out)
     return out
 
 
@@ -1071,7 +1132,7 @@ def _lines_free(pdir, timeline, want):
          'in a montage; under his words by itself) · "look" ("look": sad = grey with rain, tint + "colour" red/green/blue/yellow/purple/pink, bend = the whole picture swings as in a funny mirror, old = old film, shake, bars = the black bars of a cinema film, "text" between them; "s", "text", "weather": '
          '"snow"/"none") · "comment" ("text": what a viewer wrote, copied from the chat or as he read it out; the name is never shown) · "freeze" ("text", "look": "sad" = it rains) · "black" ("text") · "joke" (what somebody THINKS, at '
          'most 6 words) · "words" · "title" (big, in the middle: the name after the beep, a place, "Thodi der baad"; "kicker" = a small line above, "bars": true = the picture closes behind it; "item") · "emoji" · "flash" · "endcard" (the last picture: "text", "item"; its place is the end).',
-         *tm.lines(),
+         *(jokes.lines() if jokes.on() else tm.lines()),
          '{"id": "U1", "kind": "meme", "item": "<shelf id>", "label": "Chat", "anchor": {"line": "L12", "say": "his word"} or {"event": "F03"}, "after": 0.4, "why": "..."}; more: "s", "size", "where" '
          'left/right/top/... or "fill", "sound": false, "running": true (the same joke again on purpose).',
          f'MUSIC belongs to a moment, never under the whole video: these {m:.0f} minutes usually have 5 to 12 pieces of 3 to 40 s (a chase, a wait, a sad fail, sneaking, a win), and it stops with the moment. Silence after music is a joke too. '
@@ -1202,8 +1263,15 @@ def main():
     ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
     ap.add_argument('--again', action='store_true', help='--fresh: also when it was done today')
+    ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     x = ap.parse_args()
+    if x.designs is not None:
+        print('\n'.join(jokes.lines()))
+        if x.designs:
+            out, wrong = jokes.sheet(x.designs)
+            print(f'-> {out}' + ''.join(f'\n! {w}' for w in wrong))
+        return
     if x.fresh:
         from . import funfresh
         print('-> ' + funfresh.fresh(x.again, say=lambda s: print('   ' + s, flush=True)))

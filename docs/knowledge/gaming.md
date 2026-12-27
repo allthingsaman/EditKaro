@@ -125,12 +125,18 @@ gaming community, not a copy of one channel.
 
 **What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
 - **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.
-- **Too many stops feel chopped:** two within 6 seconds of the game, or three within 20. One of them plays over the game as a text or a sound, or goes (`polish
-  --check` names the places; it never forbids them).
+- **Many stops one after the other can feel chopped.** No rule about it any more (the owner, 27 December 2026, below): the situation decides, and the viewer keeps the story.
 - **His own line is often the funnier one.** A joke that repeats what he just said, or comes again three seconds later in other words, goes.
 - **A new boss, person or place gets its name at once,** not after 20 seconds.
 - **A running list ("Feature 1, 2, 3") needs its pay-off** near the end.
 - **A look or a sticker never covers a real reaction** or the thing he talks about, and it ends with its scene.
+
+**What the owner said after the first two new ones** (27 December 2026)
+- **Look at what happens to others.** A biker who did nothing dies because of us while he talks about never getting caught: "How poor thing happened to bike wala". Bystanders, guards, animals, a shopkeeper: they are
+  the joke nobody in the video notices.
+- **A frozen best picture with a dry line** ("Kanoon se upar" over the jump) is "something very good ... only a real editor could do". Look for every such picture.
+- **A joke that is a thing is drawn as that thing.** "Blood group: Chai positive" as plain words with a black border "look very low level of editing"; as a lab report with a stamp it is a joke twice.
+- **Don't hold back, and no rule about how close memes may come.** "If the situation requires, use the meme template and funny things", with "a decent amount of balance ... so viewers also have focus on the story".
 
 **What to put where.** Three choices for each kind of moment, the most used first. One of them, never all three.
 
@@ -179,3 +185,5 @@ a sound with every joke, the same meme once unless it is a running joke, a plain
 really written or read out, never a name. The library offers first what his last three videos didn't have (`python run.py library --memes`).
 **Texts move with the feeling (EK-043):** the table in the editor's input also names a movement and a style for a written text (a fail swings in like a loose sign, a thought comes letter by letter, a hero moment gets wide film
 letters). Calm ones are the normal case; a text stands still for most of its time.
+**A written joke is a thing (EK-043, since his review of 27 December):** first ask what it talks about, and draw that: a lab report, a bill, breaking news, a driver's rating, a wanted poster, a framed picture with a
+garland, a phone message, an error window (`python run.py fun --designs` lists all). Letters alone when nothing fits. The text gets shorter then: the thing tells the rest. A running joke keeps its thing.
