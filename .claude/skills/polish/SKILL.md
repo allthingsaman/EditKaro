@@ -178,7 +178,24 @@ these numbers, code keeps them; "without the card in this video" = project.json 
 - **THE STORY JUMPS** (EK-030, a video made from a stream): scenes that lay minutes apart now follow each other. Where a viewer would ask "where
   are we now?", one place card on the first words there: a `topic` graphic, `"words": {"kicker": "Thodi der baad", "text": "Hospital"}`, 3 s.
 - **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
-- **fun: memes, jokes, freezes, black cuts (EK-040).** The input's `THE FUN` part says how, how many at most, and lists the shelf. Read
+- **A video made to entertain (EK-041): every video from a stream, unless he said "walkthrough".** The input's `THE FUN` part then says "There is NO number", and
+  has the table "what kind of moment -> three choices" and the best of the shelf. Read `docs/knowledge/gaming.md`, "Entertainment videos". How to work:
+  1. Go through the whole transcript once and name the moments: fail, shock, fake sad, chase, waiting, roast, plan, a viewer answered, politics ... Write them down
+     with their line before you choose anything.
+  2. For each: funny by itself? His large face, at most one short sound. Needs help? **One** of the three choices. Look for the clip whose words answer **his** words:
+     `python run.py fun --find "<two or three of his words, a feeling, or a kind of moment>"`; the lists in the input are only the first of each feeling.
+  3. Then the music: every chase, wait, sneaking part, sad fail and win gets its piece (`"kind": "music", "mood": "chase", "until": ...`), stopped with the moment, dead
+     right before a joke (`"until": "U7"`). None under the whole video. He misses it when it isn't there: "lack of soundtrack when the moment come".
+  4. The labels: who does the meme speak for? `"label": "Chat"`, `"Me"`, the friend, the character.
+  5. Looks: `sad` for a loss played large (with sad music), `tint` red for rage, pink for pride, `bend` or `shake` for shock; a look and a "faces" entry on
+     the same reaction work together (the look is drawn over his large face).
+  6. Then watch it as a stranger: 20 seconds in which nothing happens get something or go (`cut.json`). Six memes in a minute that are right: fine. A minute without: fine.
+  - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
+  - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
+  - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
+  - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
+  - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).
+- **fun: memes, jokes, freezes, black cuts (EK-040; the numbers count for a walkthrough and other gaming videos).** The input's `THE FUN` part says how, how many at most, and lists the shelf. Read
   `docs/knowledge/gaming.md`, "The fun", then go through the video scene by scene and ask three questions: What happened? What did he say about
   it? Is it funny already? Then choose where one thing makes it funnier:
   ```json
@@ -198,7 +215,7 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - After `--build` look at `polish/fun/sheet.jpg` yourself (a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
     <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
     repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
-  - Nothing on religion, caste, politics, a real tragedy, nothing sexual. `polish/fun-credits.md` says where each clip is from: tell him it is there.
+  - Nothing against a religion or a caste, nothing sexual, nobody under 18, no real tragedy; politics only as a reaction to what he said himself. `polish/fun-credits.md` says where each clip is from: tell him it is there.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 
 `--build` lays a moved picture as one clip on V2 ("F01 your face large (glide)"): deleting it in Resolve brings the normal picture back. A `"large"`

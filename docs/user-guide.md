@@ -87,6 +87,8 @@ screen, and how much is left to choose from. Giveaways are left out.
 a written joke (what you think, never what you say), your words popping up one by one, an emoji, the picture frozen in grey, a cut to black, a funny sound. Never
 while you or the game's story talks, and never more than edited gaming videos have. For a meme, a freeze and a black cut the video waits a second or
 two. Each has its row on the storyboard, with a button that takes it out; in Resolve each is one clip. "No memes in this one" switches all of it off.
+**A video from your stream is made to laugh at (EK-041):** there the moment decides, not a number. Memes with a word on them ("Chat", "Me"), music that comes and goes with a chase,
+a wait or a sad fail, grey rain for a loss played large, a viewer's comment you answered (never the name), and a last card. Say "it's a walkthrough" when people should learn the mission from it.
 Have memes you love? Put them in a folder, one folder inside per feeling (`fail`, `shock`, `win` ...), and tell Claude where it is: yours come first.
 
 **Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong

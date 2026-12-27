@@ -76,6 +76,7 @@ Pass on the line with the waiting time at once (about 40 to 60 minutes for a str
 break screens (EK-034) and leaves them out; `!! only 8:20 ... can be used. Leave this stream out?`: ask him that.
 **Several streams or "my channel":** `stream "<channel link>" --list` first: what each has, giveaways left out. Then one stream at a time.
 Then it says what comes next, one step at a time:
+0. **Entertainment or walkthrough (EK-041)?** By itself every stream becomes a video to laugh at. Only when he says "walkthrough": add `--walkthrough` (`--fun` = back). Don't ask.
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
 3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`

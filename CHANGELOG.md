@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- **Videos from your streams are made to laugh at** (EK-041). Not a walkthrough with a few jokes: entertainment, unless you say "walkthrough".
+  - **Learned first.** 24 more highlight videos were watched with their sound, 1,074 added things written down: what editors put at a fail, a fake-sad loss, a chase, a long wait, a rude viewer ...
+    ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "Entertainment videos": 36 kinds of moment, three choices each).
+  - **No number any more.** The moment decides, more or none. Nothing over your words or before your own reaction; every written joke, black card and frozen picture has a sound.
+  - **Music when the moment comes:** sad, funny, a chase, waiting, sneaking, a win, love, suspense, a cold walk. It starts and stops with the moment, dead right before a joke, quieter under your words.
+  - **New tools:** a word on a meme ("Chat", "Me"), grey with rain, colours, old film, a funny mirror, a shake, a viewer's comment without the name (never a made-up one), a last card.
+  - **A library of memes, sounds and music** inside the B-roll library (`python run.py library --memes`, `--open` = a page to look and listen), each with its source and the videos that used it. Two videos in a row don't
+    get the same ones.
+  - **It stays fresh:** once a week it looks at what is new and what is played now (`python run.py fun --fresh`); what goes out of fashion is offered last, never deleted.
+  - **The stream's chat** is read with the stream (without names), where the site kept it.
+  - The way back: "it's a walkthrough", or settings `"gaming_entertainment": false`.
 - **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.
   - **Learned first.** Eight popular Hindi gaming videos were watched second by second, together with the seconds viewers replay most
     ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "The fun"). Few things on the right second; a meme says again what you just said; silence is the

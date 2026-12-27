@@ -220,8 +220,14 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `gamecut.py` | (EK-028) the cut of a gaming video: the quiet stretches (Q list), what is held, their pictures, cut.json `"game"`, the soft fades | new |
 | `gaming.py` | (EK-028) his reactions (a laugh, a shock, a start with the head, after a fail, both hands up), what the game shows in the edit's times | new |
 | `streamscan.py` | (EK-030) the quick look at a whole stream: 4 small grey pictures a second, one larger picture every 4 s, his webcam 2 times a second, loudness -> `stream/scan.npz`, `pics/`, `looks.json`, `face.json`; break screens, marks | `eagleeye.py`, `kind.py` (the ideas, made smaller) |
-| `fun.py` | (EK-040) the fun of a gaming video: the shelf (`CACHE/fun/shelf.json`, his own folder, the sounds folder), polish.json `"fun"` checked (`resolve`, `check`), laid on V6 and A3 or as stops (`lay`), `fun` | new |
+| `fun.py` | (EK-040) the fun of a gaming video: the shelf (since EK-041 in the library: `funlib.py`; his own folder, the sounds folder), polish.json `"fun"` checked (`resolve`, `check`), laid on V6 and A3 or as stops (`lay`), `fun` | new |
 | `fundraw.py` | (EK-040) draws it: clips cut out of their green, stickers, emojis, words with a black edge, flashes; PNG runs and ProRes 4444 | new |
+| `funlib.py` | (EK-041) the memes, sounds and music in `library.db` (`fun_things`, `fun_uses`): which video used what, the order things are offered in, `library --memes` and its page | new |
+| `funscene.py` | (EK-041) music at a moment with its level against the voice, the looks (clips of the finished picture), a comment's card, labels; is a comment real? | new |
+| `chat.py` | (EK-041) a stream's saved chat, words and times only, `output/<stream>/stream/chat.json`; the messages he answers, for the readers | new |
+| `funfetch.py` | (EK-041) new files: fetched one every few seconds, ten at a time looked at by Gemini, the good ones onto the shelf (`fun/new/`) | new |
+| `funfresh.py` | (EK-041) `fun --fresh`: the weekly look, out of fashion after 120 days; where to look is in `fun/sources.json`, on this computer only | new |
+| `funlearn.py` | (EK-041) a tool for learning: Gemini watches a public video and writes down every added thing by kind of moment | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
 | `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
 | `gamestyle.py` | (EK-037) measures one edited gaming video: the player, every large face (how it came, how large, how long, what was before it), the game closer, black, grey, stopped; the helper's packet | new |

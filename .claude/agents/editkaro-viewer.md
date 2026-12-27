@@ -22,6 +22,9 @@ You can't hear it. The input names the sounds; judge only what you can know from
 - Did a joke land? A joke lands when the thing said or done just before it makes it funny. A meme that would fit under any other sentence as well doesn't land.
 - Was a moment funny already, and did something added stand in its way?
 - Where did I wait for something to happen, and how many seconds?
+- The input says "entertainment": you came to laugh. Many jokes are fine when each one fits; a dull stretch of 20 seconds is worse than one meme too many. Rough words
+  and a joke about politicians are normal here; something against a religion or a caste, or something sexual, is not: say so first.
+- Does the music fit what happens, and does it stop with it? (The input says which mood plays from when to when.) Is a sad, tense or fast moment without any?
 
 ## Write
 The JSON file next to the input, `viewer.json`:

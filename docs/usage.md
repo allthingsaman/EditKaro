@@ -40,6 +40,9 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "without scene 4" / "take 9 too" / "make it 15 minutes" / "make the other one too" | your changes to that list; a stream often holds a second story |
 | "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "no memes in this one" / "without U3" / "more jokes" / "put my memes in: <folder>" | EK-040: the fun of a gaming video (`fun`): memes, written jokes, frozen pictures and sounds where they fit |
+| "it's a walkthrough" / "make it entertaining, like the streams" | EK-041: a stream's video is made to laugh at by itself (no number of memes, music at its moments, labels, looks); a walkthrough gets few |
+| "sad music at 3:12" / "no music there" / "show that comment on screen" | EK-041: a piece of music for one moment, or none; a viewer's comment you read out, drawn without the name |
+| "are there new memes?" / "show me the memes you have" | EK-041: the weekly look at what is new now (`fun --fresh`), and the library's page with every meme, sound and piece of music (`library --memes --open`) |
 | "put it in story order" / "arrange it by topic" / "use the recorded order" | EK-021: Claude shows you the new order as a short list; after your yes, a later thought plays with its topic. "Recorded order" puts it back |
 | "make it 10 minutes" / "keep 2 and 5" / "the full length after all" | EK-027: a list of what could go, the least important first; only what you say yes to leaves, and the full version stays (`shorten`) |
 | "the last file is the Hanuman part again, it replaces the old one" | 1.1.0: Claude moves the new lines next to the old ones (`move`) and keeps the best lines of both |
@@ -141,6 +144,31 @@ What code never allows: two things within 4 seconds, the same thing twice (unles
 webcam or over what the game's characters say, or more a minute than edited videos have. The storyboard shows each one with a button to take it out; in Resolve
 each is one clip to delete or move. The shelf is private, on this computer only. Many memes are pieces of films and shows: everybody uses them, but a
 claim on YouTube is possible, so `polish/fun-credits.md` in the project says where each is from.
+
+#### A video made to entertain (EK-041)
+Every video made from a stream is one, unless you say "walkthrough". 24 more highlight videos were watched for it ([knowledge/gaming.md](knowledge/gaming.md),
+"Entertainment videos", with a table: this kind of moment, those three choices).
+
+- **No number.** The moment decides: six memes in one minute, none in the next. Still checked by code: nothing over your words or before your own reaction, one thing on the
+  picture at a time, the same meme once (unless it is a running joke), a sound with every written joke, black card and frozen picture.
+- **Music at the moment.** A chase, a wait, sneaking, a sad fail, a win: a piece starts with it and stops with it, or dead right before the joke. Under your words it is
+  quiet enough to hear every one, in your pauses it comes up. On its own clip on A2 in Resolve.
+- **A word on the meme says who it stands for:** "Chat", "Me", your friend.
+- **Looks:** grey with rain for a loss played large, red for rage, pink for pride, old film, a picture that swings like a funny mirror, a shake. Each is one clip on V6: delete it, and the plain
+  picture is there.
+- **A viewer's comment** as a card, the name a grey bar. Only one that was really written (the stream's saved chat) or that you read out; EditKaro never makes one up. Many streams
+  have no saved chat (in YouTube's stream settings, live chat replay must be on).
+- **An ending card** with a sound. Rough words and politics stay as you said them; the title and the thumbnail's text stay clean.
+
+```
+python run.py library --memes                    what the library has, by feeling (--find "police", --used <project>, --open = a page to look and listen)
+python run.py fun --fresh                        what is new and what is played now; by itself every week when a stream is edited
+python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
+python run.py stream <stream> --chat             the stream's chat again (kept without names)
+```
+Memes, sounds and music live in the B-roll library now, each with its words, its source and the videos that used it. What your last three videos had is offered later, and so is what goes
+out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
+Gemini (never your own videos), and left out when they are sexual, against a religion or a caste, show somebody under 18, or carry another site's sign.
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```
@@ -1624,6 +1652,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
+| `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
+| `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
+| `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |
 | `learn_views` | `true` | EK-035: `learn` also compares who is on screen (your large face in a gaming video; which of two recordings is seen, and where your small picture sits), and the rules about it you said yes to are followed. `false`: not compared, and no such rule is followed |
 | `cold_open_break` | `"tv"` | 1.1.1: what plays between a cold open and the video's real start: `"tv"` (1 s of colour bars with a beep, made by EditKaro), the path of a video of yours with its sound (best in `settings.local.json`), or `false` (a straight cut) |

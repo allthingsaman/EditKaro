@@ -117,6 +117,9 @@ stays the same path, with these differences:
 - **The fun (EK-040),** polish.json `"fun"` (the polish skill, "2b", its part about the fun): memes, written jokes, words, freezes in grey, black cuts and sounds, from the shelf (`python run.py fun`); after the build
   look at `polish/fun/sheet.jpg`. Before the critic, one `editkaro-viewer` helper watches the edit as somebody who doesn't know him; repair what it finds boring or not
   funny, at most two rounds. "No memes in this one": project.json `"gaming_fun": false`.
+- **Made to entertain (EK-041):** a video from a stream has no number of memes: the moment decides, and it has music at its moments, labels, looks, viewers' comments and
+  an ending card (the polish skill, 2b, "A video made to entertain"). He says "walkthrough": project.json `"gaming_kind": "walkthrough"` (`stream <stream> --walkthrough`
+  before the helpers read it), edited with the numbers of before. "More fun, like the streams" for another gaming video: `"gaming_kind": "entertainment"`.
 - **Nothing is blurred:** his room is only in the small webcam, so the question about the blur is not asked.
 - **A whole stream (EK-030),** "edit this stream, 10 minutes": first the edit-video skill's "A whole stream": the list of scenes and his yes
   (that list **is** the first half of the plan: don't ask for the story again). Then everything here on the project it makes

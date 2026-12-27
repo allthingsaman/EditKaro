@@ -136,6 +136,10 @@ EK-036 (27 Dec 2026, on `develop`): two recordings at once when one comes in par
 <screen 2>"): `pair ... --with ...`, every file lined up by itself (`lineup.py`, `inparts.py`, project.json `together.map`), a pause inside a file found,
 where only the second one ran and he talks it is a part of the video, a file without a place is asked about (`--same`, `--leave-out`, `--by-itself`,
 `--keep`), a wrong order said and nothing made.
+EK-041 (27 Dec 2026, on `develop`): a stream's video is made to entertain unless he says "walkthrough" (`fun.entertaining`, project.json `"gaming_kind"`, `"gaming_entertainment"`): no numbers, the moment
+decides (`data/fun_moments.json` = the table in `docs/knowledge/gaming.md`, "Entertainment videos"; a test keeps them the same); music at a moment (`"mood"`, `"until"`; A2, `funscene.py`), looks (V6 clips of the whole
+picture, `bend` never his face alone), labels, a comment only when really written or read out and never a name (`chat.py`), `endcard`; every joke has a sound. The memes, sounds and music are in library.db (`funlib.py`,
+`library --memes`), new ones slowly and looked at by Gemini (`funfetch.py`), once a week (`funfresh.py`, `fun --fresh`, `"fun_fresh"`); web addresses only in `fun/sources.json`, never here. A walkthrough and other gaming videos: as EK-040.
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

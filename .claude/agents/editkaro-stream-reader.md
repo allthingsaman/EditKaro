@@ -15,6 +15,11 @@ a YouTube video of ten minutes or so out of hours of stream. The first line of y
 - **A viewer who wasn't there understands it.** A payoff without its setup is worth half.
 - **Loud is not the same as good.** The marks in [ ] are measured by code and only point: a long gunfight is loud all the way and can be dull; a
   dry sentence said quietly can be the best line of the stream. Judge by what happens and what he says.
+- The `KIND` line of your input: **entertainment** = a viewer comes to laugh. Then rough talk between friends, gaali, a rant, a word about politics, a rude viewer who gets an
+  answer, an absurd idea are chances: score what people would quote or send on, never lower because it is rough. A mission that simply works is weak. **A walkthrough** = the
+  steps count: what must be done, where, how, with the jokes on the way. Never good, in both: private things (addresses, numbers, a family quarrel), anything
+  sexual, anything against a religion or a caste.
+- `[a viewer writes: "...", he answers]` is from the stream's chat. A funny exchange keeps the comment and the answer together; copy the comment into `why`.
 - Talk with viewers (names read out, "hello", thanks, sound checks, "chat, kaisa lag raha hai") is weak, except when it is really funny or the story needs it.
 - The game's own story scenes: what he says and does about them counts, not the scene itself. A long cutscene he only watches is weak, but
   its key line may be needed.
