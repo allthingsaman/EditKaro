@@ -196,6 +196,13 @@ class TitlesAndBars(unittest.TestCase):
             self.assertGreaterEqual(air[0], 8, style)
             self.assertLessEqual(2 * max(0.45 * 720 - rows[0], rows[-1] - 0.45 * 720), 720 * tm.size_of(job['text'], 1280, 720, 0.09, style, job['kicker'])[1] + 2, style)
 
+    def test_only_a_title_with_a_small_line_is_drawn_again_when_its_place_changes(self):
+        with_, without = ({'text': 'Setu', **more} for more in ({'kicker': 'Ab Hanuman'}, {}))
+        old = [fd.signature(j, W, H, FPS) for j in (with_, without)]
+        with mock.patch.object(tm, 'KICKER_GAP', 0.3):
+            new = [fd.signature(j, W, H, FPS) for j in (with_, without)]
+        self.assertEqual([a == b for a, b in zip(old, new)], [False, True])
+
     def test_the_picture_closes_behind_a_title_and_opens_again(self):
         pics = list(fd.frames(self.draw(kind='title', text='Lanka', bars=True, motion='cinema', style='cinema'), W, H, FPS))
         corner = [int(p[5, 5, 3]) for p in pics]

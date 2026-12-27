@@ -307,7 +307,11 @@ def signature(job, W, H, fps):
     item = job.get('item') or {}
     files = [str(p) for p in (item.get('path'), job.get('picture')) if p]
     stamp = [[f, Path(f).stat().st_size if Path(f).exists() else 0] for f in files]
-    return hashlib.md5(json.dumps([V, job, stamp, W, H, str(fps)], sort_keys=True, default=str).encode()).hexdigest()[:16]
+    own = []
+    if job.get('kicker'):                                   # (the line above a title moved, 27 Dec 2026: those titles are drawn again, nothing else)
+        from .textmotion import KICKER_GAP
+        own = [KICKER_GAP]
+    return hashlib.md5(json.dumps([V, job, stamp, W, H, str(fps), *own], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def make(job, out_dir, W, H, fps, cache=True):
