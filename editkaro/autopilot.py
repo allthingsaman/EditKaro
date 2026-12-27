@@ -80,7 +80,7 @@ def missing(pdir, timeline=None):
     if full and settings().get('critic', True) is not False and (load_json(pdir / 'project.json', {}) or {}).get('critic') is not False:
         if not (load_json(pdir / 'critic' / 'fixes.json', {}) or {}).get('final'):
             out.append(f'the critic has not finished: python run.py critic {name}')
-        if fun.entertaining(pdir) and timeline.get('gaming') and not list((pdir / 'critic').glob('r*/viewer.json')):
+        if fun.entertaining(pdir) and timeline.get('gaming') and not any(list((pdir / 'critic').glob(g)) for g in ('r*/viewer.json', 'viewer-*.json')):
             out.append('nobody watched it as a stranger: one editkaro-viewer helper (the polish skill, 2b)')
     qa = load_json(pdir / 'qa.json', {}) or {}
     if qa.get('sig') != storyboard.sig(timeline):

@@ -154,6 +154,9 @@ Finished videos stay as they are; everything new has its way back below.
     It now says so and names the way out (`--sound first`).
 - **A setup guide to send to someone** ([docs/setup-guide.pdf](docs/setup-guide.pdf)): 2 pages to read or print, from installing DaVinci Resolve and
   the Claude app to the first edit. The demo video now plays right on the README page.
+- **Repaired while the first videos were made with all of this:**
+  - A written joke has its words as its name on the storyboard and in Resolve, not the name of its sound.
+  - The answer of the viewer who doesn't know you stays when the critic starts again, so the same video isn't watched twice for nothing.
 
 ## 2.3.0 (2026-12-26): the first big stable release, for every kind of video
 Built from the owner's wishes and his three reviews of 25 and 26 December (EK-022 to EK-031). To update: `git pull`, then `python install.py`

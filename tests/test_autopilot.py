@@ -10,7 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import autopilot, bgblur, brief, firstboard, questions, render, storyboard, stream  # noqa: E402
+from editkaro import autopilot, bgblur, brief, critic, firstboard, questions, render, storyboard, stream  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests.test_stream import TheVideo  # noqa: E402
 
@@ -163,6 +163,21 @@ class NoCheckIsLeftOut(Work):
             self.assertIn('stranger', ' '.join(autopilot.missing(self.p, tl)))
             save_json(self.p / 'critic' / 'r1' / 'viewer.json', {})
             self.assertEqual(autopilot.missing(self.p, tl), [])
+
+    def test_the_viewers_answer_stays_when_the_critic_starts_again(self):
+        """Found on 27 Dec 2026: the fresh pictures cleared the folder with the answer in it, and autopilot asked for a second viewer."""
+        save_json(self.p / 'timeline.json', self.tl)
+        save_json(self.p / 'critic' / 'r1' / 'viewer.json', {'score': 6})
+        save_json(self.p / 'critic' / 'r2' / 'viewer.json', {'score': 7})
+        nothing = {'make_tiles': lambda *a: [], 'draw_tiles': lambda *a: None, 'measure': lambda *a: [], 'write_packet': lambda *a, **k: None}
+        with mock.patch.multiple(critic, **nothing):
+            for _ in range(2):                                                          # (again: still two, not four)
+                critic.make(self.p, quiet=True)
+                self.assertEqual([load_json(p)['score'] for p in sorted((self.p / 'critic').glob('viewer-*.json'))], [6, 7])
+                self.assertFalse((self.p / 'critic' / 'r1' / 'viewer.json').exists())
+        with mock.patch.object(storyboard, 'status', lambda *a: 'approved'):
+            self.project(autopilot=True, stream={'from': 'lanka'})
+            self.assertNotIn('stranger', ' '.join(autopilot.missing(self.p, {**self.tl, 'gaming': {'webcam': None}})))
 
     def test_the_video_is_not_saved_before(self):
         with mock.patch.object(storyboard, 'gate', lambda *a: None), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as err:

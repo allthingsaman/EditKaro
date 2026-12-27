@@ -952,6 +952,16 @@ def write_packet(pdir, timeline, rnd, tiles, show, facts, out_txt, write_to, she
     return names
 
 
+def viewers(pdir, rnd=1):
+    """What the strangers who watched it said (EK-040), oldest first: kept as critic/viewer-<n>.json when round `rnd` is made (again) and
+    its folder goes. One viewer a video is the rule: a check made again must not ask for a second one."""
+    d = Path(pdir) / 'critic'
+    num = lambda p, text: int(text) if text.isdigit() else 0
+    old = sorted(d.glob('viewer-*.json'), key=lambda p: num(p, p.stem[7:]))
+    now = sorted((p for p in d.glob('r*/viewer.json') if num(p, p.parent.name[1:]) >= rnd), key=lambda p: num(p, p.parent.name[1:]))
+    return [x for x in (load_json(p) for p in old + now) if x is not None]
+
+
 def make(pdir, rnd=1, quiet=False):
     """Round 1 (all pictures) or a later round (only those that changed): sheets, facts and the critic's input(s)."""
     timeline = load_json(Path(pdir) / 'timeline.json')
@@ -960,6 +970,7 @@ def make(pdir, rnd=1, quiet=False):
     from .firstboard import refuse_sketch
     refuse_sketch(timeline, pdir, 'critic')             # 2.1.0: the critic looks at the real clips only
     name = Path(pdir).name
+    watched = viewers(pdir, rnd)
     if rnd == 1:
         shutil.rmtree(Path(pdir) / 'critic', ignore_errors=True)
     for later in (Path(pdir) / 'critic').glob('r*'):     # a round made again: the rounds after it are gone
@@ -969,6 +980,8 @@ def make(pdir, rnd=1, quiet=False):
     for old in list(d.glob('*.json')) + list(d.glob('*.txt')) + list(d.glob('*.jpg')):
         old.unlink()
     shutil.rmtree(d / 'parts', ignore_errors=True)
+    for n, seen in enumerate(watched, 1):
+        save_json(d.parent / f'viewer-{n}.json', seen)
     if rnd > 1:                                           # 2.0.0: the list as the round before left it (with the
         save_json(d / 'before.json', load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {})   # skips), for merge
     tiles = make_tiles(pdir, timeline)
