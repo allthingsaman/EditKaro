@@ -6,7 +6,7 @@ the editor added (memes, sounds, music, looks), each with its time and the momen
 
 A builder's tool, and what `fun --fresh` uses once a month. Only a public link and a general question leave this computer, never one of
 the owner's recordings. The free day of a key holds 7.5 hours of YouTube (gemini.py counts them). Google is often busy with its newest
-models: several are asked in turn (MODELS). What it lists is a hint: 18 of 18 pictures were right in one video (27 Dec 2026), but a name
+models: several are asked in turn (MODELS). What it lists is a hint: 35 of 39 pictures were right in three videos (27 Dec 2026), and a name
 it gives a clip or a tune can be wrong, so nothing goes onto the shelf by its word alone.
 """
 import argparse

@@ -2,6 +2,8 @@
 
     python -m editkaro.funfetch --get <list.json>        fetch what a list names, one file every few seconds: [{"url", "title", "page"}]
     python -m editkaro.funfetch --look [clip|sound]      Gemini looks at and hears what was fetched, ten at a time (never one of his recordings)
+    python -m editkaro.funfetch --sheets                 ... or, when Gemini has no time: packets for Claude helpers (pictures, title, the words EditKaro's
+                                                         own speech model heard); --read takes their answers in
     python -m editkaro.funfetch --take                   what is good goes on the shelf, the rest is written down with the reason
 
 Everything waits in fun/new/ until it was looked at. Where to look (web addresses) is no part of EditKaro: it is in fun/sources.json on this
@@ -260,6 +262,105 @@ def look(which=None, say=print, turns=10, together=5):
     return len(done)
 
 
+# ---------------------------------------------------------------- the second way: helpers look at sheets
+
+IN_A_PACKET = 24
+ASK = """You look at {n} short {what} from meme collections for an editor of funny gaming videos, who must know what each one is. For each NUMBER you get the
+title the collection gave it, how long it is, the words a speech model heard in it (often wrong, in Hinglish; the title helps){pictures}. You can't hear it:
+say what you see, and never name a film, a show or a person you only guess; no name from a face alone, only from the title or the words.
+Write {to} : {{"items": [one item for every number]}}, plain JSON, nothing else. Each item:
+"""
+
+
+def said(files, gap=1.5, most=20.0):
+    """The words spoken in each file, by EditKaro's own quick speech model: all of them in one go. -> [text]"""
+    import numpy as np
+
+    from .quickwords import listen
+    parts, at, t = [], [], 0.0
+    for f in files:
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-t', f'{most}', '-i', str(f), '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
+        x = np.frombuffer(raw, dtype=np.float32)
+        parts += [x, np.zeros(int(gap * 16000), dtype=np.float32)]
+        at.append((t, t + len(x) / 16000 + gap / 2))
+        t += len(x) / 16000 + gap
+    words = listen(np.concatenate(parts))[0] if parts else []
+    return [' '.join(str(w.get('w') or w.get('word') or '').strip() for w in words if a <= float(w.get('s', w.get('start', 0))) < b).strip() for a, b in at]
+
+
+def sheet(rows, out, w=236, h=133):
+    """rows: [(number, title, file)]: four pictures of each clip in a row, its number before them, two clips side by side."""
+    from PIL import Image, ImageDraw, ImageFont
+    try:
+        big, small = ImageFont.truetype('arialbd.ttf', 22), ImageFont.truetype('arial.ttf', 15)
+    except OSError:
+        big, small = ImageFont.load_default(22), ImageFont.load_default(15)
+    W, H = 4 * w + 14, h + 30
+    im = Image.new('RGB', (2 * W, H * ((len(rows) + 1) // 2)), (22, 24, 30))
+    d = ImageDraw.Draw(im)
+    for k, (n, title, f) in enumerate(rows):
+        x0, y0 = (k % 2) * W, (k // 2) * H
+        d.text((x0 + 4, y0 + 2), str(n), fill=(255, 214, 60), font=big)
+        d.text((x0 + 44, y0 + 6), str(title)[:100], fill=(235, 235, 235), font=small)
+        dur = min(20.0, fun._probe(f)['dur'] or 1.0)
+        for j in range(4):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{dur * (j + 0.4) / 4:.2f}', '-i', str(f), '-frames:v', '1', '-vf',
+                                f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
+            if len(r.stdout) == w * h * 3:
+                im.paste(Image.frombytes('RGB', (w, h), r.stdout), (x0 + j * (w + 2), y0 + 28))
+    im.save(out, quality=86)
+    return out
+
+
+def sheets(say=print, per=IN_A_PACKET):
+    """What nobody looked at yet, in packets for helpers. -> [packet files]"""
+    from concurrent.futures import ThreadPoolExecutor
+    folder = home() / 'sheets'
+    folder.mkdir(parents=True, exist_ok=True)
+    todo = [(kind_of(x['file']), kid, x) for kid, x in state().items() if x.get('file') and not x.get('mood') and not x.get('look') and not x.get('taken') and (home() / x['file']).exists()]
+    todo.sort(key=lambda t: t[0])
+    if not todo:
+        say('nothing waits')
+        return []
+    heard = said([home() / x['file'] for _, _, x in todo])
+    packs = []
+    for kind in ('clip', 'sound'):
+        mine = [(kid, x, w) for (k, kid, x), w in zip(todo, heard) if k == kind]
+        packs += [(kind, mine[i:i + per]) for i in range(0, len(mine), per)]
+    start = 1 + max([int(m.group(1)) for f in folder.glob('packet-*.txt') if (m := re.search(r'(\d+)', f.stem))] or [0])
+    fields = PROMPT[PROMPT.index('- "n"'):PROMPT.index('The titles the collection')]
+
+    def one(job):
+        k, (kind, rows) = job
+        f = folder / f'packet-{start + k:02d}.txt'
+        if kind == 'clip':
+            sheet([(n, x.get('title') or kid, home() / x['file']) for n, (kid, x, _) in enumerate(rows, 1)], f.with_suffix('.jpg'))
+        text = ASK.format(n=len(rows), what=f'{kind}s', to=f.with_suffix('.json'), pictures=f', and four pictures of it in {f.with_suffix(".jpg")}' if kind == 'clip' else '') + fields
+        text += f'"feeling" is one of: {", ".join(fun.FEELINGS)}\n"moments" are from: {", ".join(m for m in MOMENTS if m != "other")}\n\n'
+        text += '\n'.join(f"{n}. {x.get('title') or kid} | {fun._probe(home() / x['file'])['dur']:.1f} s | words: {w or '(none heard)'}" for n, (kid, x, w) in enumerate(rows, 1)) + '\n'
+        f.write_text(text, encoding='utf-8')
+        save_json(f.with_suffix('.ids'), [kid for kid, _, _ in rows])
+        return f
+    with ThreadPoolExecutor(3) as ex:
+        out = list(ex.map(one, enumerate(packs)))
+    say(f'-> {len(out)} packet(s) in {folder}: one helper each (Read, Write), then --read')
+    return out
+
+
+def read_answers(say=print):
+    """The helpers' answers into new.json. -> how many"""
+    n = 0
+    for f in sorted((home() / 'sheets').glob('packet-*.json')):
+        ids, got = load_json(f.with_suffix('.ids'), []) or [], load_json(f, {}) or {}
+        answers = {int(i['n']): i for i in (got.get('items') if isinstance(got, dict) else got) or [] if isinstance(i, dict) and str(i.get('n')).isdigit()}
+        good = {i: {'look': {**a, 'by': 'a helper'}} for j, i in enumerate(ids, 1) if (a := answers.get(j)) and a.get('feeling') in fun.FEELINGS and not state().get(i, {}).get('look')}
+        if good:
+            keep(**good)
+            n += len(good)
+    say(f'-> {n} answers read')
+    return n
+
+
 # ---------------------------------------------------------------- onto the shelf
 
 def words_key(text):
@@ -392,6 +493,8 @@ def main():
     ap = argparse.ArgumentParser(prog='funfetch', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--get', metavar='LIST')
     ap.add_argument('--look', nargs='?', const='all', choices=('all', 'clip', 'sound'))
+    ap.add_argument('--sheets', action='store_true')
+    ap.add_argument('--read', action='store_true')
     ap.add_argument('--take', action='store_true')
     a = ap.parse_args()
 
@@ -401,6 +504,10 @@ def main():
         get(json.loads(Path(a.get).read_text(encoding='utf-8')), say=say)
     if a.look:
         look(None if a.look == 'all' else a.look, say=say)
+    if a.sheets:
+        sheets(say)
+    if a.read:
+        read_answers(say)
     if a.take:
         take(say)
 

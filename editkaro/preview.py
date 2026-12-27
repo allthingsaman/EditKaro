@@ -236,7 +236,7 @@ def add_outro(video, timeline, enc_args, work, key='outro'):
            '-map', '0:a?' if _has_audio(m['path']) else '1:a', '-t', f"{o['src_out']:.3f}", *enc_args,
            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-video_track_timescale', '90000', part)
     out = work / f'with-{key}.mp4'
-    ffmpeg('-i', video, '-i', part, '-filter_complex', '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]',
+    ffmpeg('-i', video, '-i', part, '-filter_complex', '[0:v]setsar=1[p];[1:v]setsar=1[q];[p][0:a][q][1:a]concat=n=2:v=1:a=1[v][a]',
            '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k', '-pix_fmt', 'yuv420p', out)
     return out
 
@@ -339,7 +339,8 @@ def add_cold_open(video, timeline, enc_args, work, rest=None, own=None):
     parts.append(Path(rest or video))
     out = work / 'with-cold-open.mp4'
     ins = [x for q in parts for x in ('-i', q)]
-    graph = ''.join(f'[{k}:v][{k}:a]' for k in range(len(parts))) + f'concat=n={len(parts)}:v=1:a=1[v][a]'
+    # (EK-041: setsar: 854x480 is not exactly 16:9, and pieces whose pixels differ by a hair are refused by the join)
+    graph = ''.join(f'[{k}:v]setsar=1[s{k}];' for k in range(len(parts))) + ''.join(f'[s{k}][{k}:a]' for k in range(len(parts))) + f'concat=n={len(parts)}:v=1:a=1[v][a]'
     ffmpeg(*ins, '-filter_complex', graph, '-map', '[v]', '-map', '[a]', *enc_args, '-c:a', 'aac', '-b:a', '192k',
            '-pix_fmt', 'yuv420p', out)
     return out
@@ -398,11 +399,23 @@ def stretches(ovs, total, fps, target=SEGMENT_S, most=MOST_PER_STRETCH):
     return list(zip(cuts, cuts[1:]))
 
 
-def _stretch(src, ovs, fa, fb, fps, enc_args, out):
-    """The picture of src from frame fa to fb with the overlays that show there, as a file of its own (no sound)."""
+def _smaller(src, timeline):
+    """((the edit's width, height), (this file's)) for a smaller preview (render --size), else None: the overlays are made for the
+    edit's own size, so they are laid at that size and the result is made small (EK-041: only their top left corner showed)."""
+    from .common import probe
+    info = probe(str(src))
+    full, now = (int(timeline['width']), int(timeline['height'])), (int(info['width']), int(info['height']))
+    return None if full == now else (full, now)
+
+
+def _stretch(src, ovs, fa, fb, fps, enc_args, out, small=None):
+    """The picture of src from frame fa to fb with the overlays that show there, as a file of its own (no sound). small: _smaller."""
     a, b = float(Fraction(fa) / fps), float(Fraction(fb) / fps)
     mine = [o for o in ovs if o[2] < b and o[3] > a]
     ins, graph, last = ['-ss', f'{a:.6f}', '-i', str(src)], [], '0:v'
+    if small and mine:
+        (W, H), (w, h) = small
+        graph, last = [f'[0:v]scale={W}:{H}:flags=fast_bilinear,setsar=1[v0]'], 'v0'
     for k, (kind, args, t0, t1, f, x, y) in enumerate(mine, 1):
         ins += args
         graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
@@ -411,6 +424,9 @@ def _stretch(src, ovs, fa, fb, fps, enc_args, out):
         #                                                   start, a pop-up after the first half minute slid in from far below)
         graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action={eof}:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
         last = f'v{k}'
+    if small and mine:
+        graph.append(f'[{last}]scale={w}:{h},setsar=1[small]')
+        last = 'small'
     cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins]
     cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]'] if graph else ['-map', '0:v:0']
     r = subprocess.run(cmd + ['-an', '-frames:v', str(fb - fa), *enc_args, '-pix_fmt', 'yuv420p', str(out)],
@@ -441,13 +457,13 @@ def opening_pieces(clean_mp4, timeline, enc_args, work, captions=None):
     if not ks:
         return {}
     fps, out = rate(timeline['fps']), {}
-    ovs = overlays(plain, work)
+    ovs, small = overlays(plain, work), _smaller(clean_mp4, timeline)
     sound = mix(plain, clean_mp4, work / 'mix-opening.m4a') if plain['tracks'].get('A2') or plain['tracks'].get('A3') else clean_mp4
     for k, p in enumerate(cold_open_parts(timeline['cold_open'])):
         if k not in ks:
             continue
         fa, fb = int(p['f0']), int(p['f1'])
-        picture = _stretch(clean_mp4, ovs, fa, fb, fps, enc_args, work / f'opening-picture-{k}.mp4')
+        picture = _stretch(clean_mp4, ovs, fa, fb, fps, enc_args, work / f'opening-picture-{k}.mp4', small)
         if captions:
             picture = burn_captions(picture, timeline, captions, enc_args, work, float(Fraction(fa) / fps))
         out[k] = work / f'opening-{k}.mp4'
@@ -462,10 +478,10 @@ def _overlaid(src, timeline, ovs, enc_args, work, quiet):
     from .common import ffmpeg
     fps = rate(timeline['fps'])
     total = float(Fraction(timeline['frames']) / fps)
-    parts = []
+    parts, small = [], _smaller(src, timeline)
     spans = stretches(ovs, total, fps)
     for n, (fa, fb) in enumerate(spans):
-        parts.append(_stretch(src, ovs, fa, fb, fps, enc_args, work / f'part{n:03d}.mp4'))
+        parts.append(_stretch(src, ovs, fa, fb, fps, enc_args, work / f'part{n:03d}.mp4', small))
         if not quiet and (n + 1) % 3 == 0:
             print(f'   {fmt_ts(float(Fraction(fb) / fps))} / {fmt_ts(total)}', flush=True)
     lst = work / 'parts.txt'
