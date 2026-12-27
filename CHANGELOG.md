@@ -13,6 +13,8 @@
   - **Limits by code:** never while you or the game's story talks, 4 seconds between two, the same one once in a video (a running joke at most four times), and a most per minute.
   - **You decide.** Each one is on the storyboard with a button that takes it out. In Resolve each is one clip. A meme you take out there is learned as a meme, not as the TV break.
   - **A viewer who doesn't know you** (a new helper) watches the finished edit: where would they leave, which joke doesn't land? That is repaired first, at most twice.
+  - **The opening stays clean.** A label, a meme or its sound that belongs to the video itself no longer shows or is heard in the saved video's opening
+    (in Resolve it was left out already).
   - **A video from a stream gets 10 to 15 minutes** when you name no length: the good scenes decide, never more than 15.
   - The way back: "no memes in this one", settings `"gaming_fun": false`; `"light"`: sounds and jokes, no clips.
 - **A whole stream is ready much sooner** (EK-034). For a stream of 2 h 34 min the words took 1 h 44 min; now it is 33 minutes, on a busy computer.

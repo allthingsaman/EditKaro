@@ -274,11 +274,12 @@ def add_stops(video, timeline, enc_args, work):
     return out
 
 
-def add_cold_open(video, timeline, enc_args, work, rest=None):
+def add_cold_open(video, timeline, enc_args, work, rest=None, own=None):
     """The cold open (0.7.0) in front: that stretch of the finished preview (with its B-roll, text and sound; several
     hook lines: one after another, straight cuts between them), its tail
     (1.1.4: a bit of the recording played there only), a short dip to black at its end, the TV break (1.1.1), then the
-    whole video (rest: the video with its stops, EK-040; the opening itself is taken from the one without)."""
+    whole video (rest: the video with its stops, EK-040; the opening itself is taken from the one without). own: hook lines
+    made on their own (opening_pieces: without the labels and memes of the video itself)."""
     from .common import ffmpeg, probe
     from .teaser import FILTER, black_and_white, look_of
     from .timeline import cold_open_parts, cold_open_tails
@@ -312,7 +313,8 @@ def add_cold_open(video, timeline, enc_args, work, rest=None):
             vf, af = [], f'afade=t=out:st={d - 0.03:.3f}:d=0.03'
         elif tails[k]:
             vf, af = [], ''
-        ffmpeg('-ss', f'{t0:.3f}', '-i', video, '-t', f'{d:.3f}', *vf,
+        whence = ['-i', own[k]] if (own or {}).get(k) else ['-ss', f'{t0:.3f}', '-i', video]
+        ffmpeg(*whence, '-t', f'{d:.3f}', *vf,
                '-af', 'afade=t=in:st=0:d=0.03' + (',' + af if af else ''), *enc_args,
                '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-pix_fmt', 'yuv420p', part)
         parts.append(part)
@@ -349,8 +351,9 @@ def _has_audio(path):
     return bool(r.stdout.strip())
 
 
-def burn_captions(video, timeline, pdir, enc_args, work):
-    """The captions burned into the picture (0.8.0): one more pass with ffmpeg's ASS renderer."""
+def burn_captions(video, timeline, pdir, enc_args, work, at=None):
+    """The captions burned into the picture (0.8.0): one more pass with ffmpeg's ASS renderer. at: where in the clean video this
+    piece starts (a hook line made on its own)."""
     from .captions import ass, cues, spelling
     from .common import ROOT, ffmpeg
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
@@ -359,8 +362,9 @@ def burn_captions(video, timeline, pdir, enc_args, work):
     f.write_text(ass(cues(timeline, words, max_chars=84 if W >= H else 24, table=spelling(pdir)), W, H, vertical=H > W),
                  encoding='utf-8')
     fonts = str(ROOT / 'assets' / 'fonts').replace('\\', '/').replace(':', '\\:')
-    out = work / 'captioned.mp4'
-    ffmpeg('-i', video, '-vf', f"ass=filename=captions.ass:fontsdir='{fonts}'", '-c:a', 'copy', *enc_args,
+    out = work / ('captioned.mp4' if at is None else f'captioned-{at:.3f}.mp4')
+    there, back = ('', '') if at is None else (f'setpts=PTS+{at:.6f}/TB,', ',setpts=PTS-STARTPTS')
+    ffmpeg('-i', video, '-vf', f"{there}ass=filename=captions.ass:fontsdir='{fonts}'{back}", '-c:a', 'copy', *enc_args,
            '-pix_fmt', 'yuv420p', out, cwd=work)
     return out
 
@@ -394,6 +398,64 @@ def stretches(ovs, total, fps, target=SEGMENT_S, most=MOST_PER_STRETCH):
     return list(zip(cuts, cuts[1:]))
 
 
+def _stretch(src, ovs, fa, fb, fps, enc_args, out):
+    """The picture of src from frame fa to fb with the overlays that show there, as a file of its own (no sound)."""
+    a, b = float(Fraction(fa) / fps), float(Fraction(fb) / fps)
+    mine = [o for o in ovs if o[2] < b and o[3] > a]
+    ins, graph, last = ['-ss', f'{a:.6f}', '-i', str(src)], [], '0:v'
+    for k, (kind, args, t0, t1, f, x, y) in enumerate(mine, 1):
+        ins += args
+        graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
+        eof = 'repeat' if kind == 'card' else 'pass'      # a card is one picture, held
+        y = str(y).replace('T0', f'{t0 - a:.4f}')         # EK-028: counted from this stretch's start (counted from the video's
+        #                                                   start, a pop-up after the first half minute slid in from far below)
+        graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action={eof}:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
+        last = f'v{k}'
+    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins]
+    cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]'] if graph else ['-map', '0:v:0']
+    r = subprocess.run(cmd + ['-an', '-frames:v', str(fb - fa), *enc_args, '-pix_fmt', 'yuv420p', str(out)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        die('preview render failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))
+    return out
+
+
+def for_the_opening(timeline):
+    """(the timeline without what stays out of the opening ("hook": false: a label, a meme, its sound), the hook lines where one of
+    them would show or be heard: [k]). The Resolve files leave these out already (timeline.with_cold_open)."""
+    from .timeline import cold_open_parts
+    out_of_it = [it for its in timeline['tracks'].values() for it in its if it.get('hook') is False]
+    ks = [k for k, p in enumerate(cold_open_parts(timeline.get('cold_open')) if timeline.get('cold_open') else [])
+          if any(it['rec_f'] < p['f1'] and it['rec_f'] + it['len_f'] > p['f0'] for it in out_of_it)]
+    if not ks:
+        return timeline, []
+    return {**timeline, 'tracks': {t: [it for it in its if it.get('hook') is not False] for t, its in timeline['tracks'].items()}}, ks
+
+
+def opening_pieces(clean_mp4, timeline, enc_args, work, captions=None):
+    """{k: file}: the hook lines made again without what stays out of the opening; the others come from the finished video.
+    captions: the project's folder when they are burned in."""
+    from .common import ffmpeg
+    from .timeline import cold_open_parts
+    plain, ks = for_the_opening(timeline)
+    if not ks:
+        return {}
+    fps, out = rate(timeline['fps']), {}
+    ovs = overlays(plain, work)
+    sound = mix(plain, clean_mp4, work / 'mix-opening.m4a') if plain['tracks'].get('A2') or plain['tracks'].get('A3') else clean_mp4
+    for k, p in enumerate(cold_open_parts(timeline['cold_open'])):
+        if k not in ks:
+            continue
+        fa, fb = int(p['f0']), int(p['f1'])
+        picture = _stretch(clean_mp4, ovs, fa, fb, fps, enc_args, work / f'opening-picture-{k}.mp4')
+        if captions:
+            picture = burn_captions(picture, timeline, captions, enc_args, work, float(Fraction(fa) / fps))
+        out[k] = work / f'opening-{k}.mp4'
+        ffmpeg('-i', picture, '-ss', f'{float(Fraction(fa) / fps):.6f}', '-t', f'{float(Fraction(fb - fa) / fps):.6f}', '-i', sound,
+               '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', out[k])
+    return out
+
+
 def _overlaid(src, timeline, ovs, enc_args, work, quiet):
     """clean.mp4's picture with every overlay, made in stretches of about half a minute, each with only its own
     overlays (0.10.1: in one go, a 4K edit with dozens of overlays ran the laptop out of memory), then joined."""
@@ -403,27 +465,9 @@ def _overlaid(src, timeline, ovs, enc_args, work, quiet):
     parts = []
     spans = stretches(ovs, total, fps)
     for n, (fa, fb) in enumerate(spans):
-        a, b = float(Fraction(fa) / fps), float(Fraction(fb) / fps)
-        mine = [o for o in ovs if o[2] < b and o[3] > a]
-        ins, graph, last = ['-ss', f'{a:.6f}', '-i', str(src)], [], '0:v'
-        for k, (kind, args, t0, t1, f, x, y) in enumerate(mine, 1):
-            ins += args
-            graph.append(f'[{k}:v]{f},setpts=PTS-STARTPTS+{t0 - a:.4f}/TB[o{k}]')
-            eof = 'repeat' if kind == 'card' else 'pass'  # a card is one picture, held
-            y = str(y).replace('T0', f'{t0 - a:.4f}')     # EK-028: counted from this stretch's start (counted from the video's
-            #                                               start, a pop-up after the first half minute slid in from far below)
-            graph.append(f"[{last}][o{k}]overlay={x}:{y}:eof_action={eof}:enable='between(t,{t0 - a:.4f},{t1 - a:.4f})'[v{k}]")
-            last = f'v{k}'
-        out = work / f'part{n:03d}.mp4'
-        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins]
-        cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]'] if graph else ['-map', '0:v:0']
-        r = subprocess.run(cmd + ['-an', '-frames:v', str(fb - fa), *enc_args, '-pix_fmt', 'yuv420p', str(out)],
-                           capture_output=True, text=True, encoding='utf-8', errors='replace')
-        if r.returncode != 0:
-            die('preview render failed:\n' + '\n'.join(r.stderr.strip().splitlines()[-10:]))
-        parts.append(out)
+        parts.append(_stretch(src, ovs, fa, fb, fps, enc_args, work / f'part{n:03d}.mp4'))
         if not quiet and (n + 1) % 3 == 0:
-            print(f'   {fmt_ts(b)} / {fmt_ts(total)}', flush=True)
+            print(f'   {fmt_ts(float(Fraction(fb) / fps))} / {fmt_ts(total)}', flush=True)
     lst = work / 'parts.txt'
     lst.write_text(''.join(f"file '{p.name}'\n" for p in parts), encoding='utf-8')
     joined = work / 'overlaid.mp4'
@@ -475,7 +519,8 @@ def make(pdir, timeline, clean_mp4, enc_args, quiet=False, captions=False):
             from .timeline import cold_open_parts
             print('   the cold open in front (' + ', '.join(f"{fmt_ts(p['t0'])}-{fmt_ts(p['t1'])}"
                                                             for p in cold_open_parts(timeline['cold_open'])) + ') ...', flush=True)
-        src = add_cold_open(src, timeline, enc_args, work, whole)
+        own = opening_pieces(clean_mp4, timeline, enc_args, work, pdir if captions else None)
+        src = add_cold_open(src, timeline, enc_args, work, whole, own)
     else:
         src = whole
     if timeline.get('outro'):

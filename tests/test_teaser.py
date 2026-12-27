@@ -326,5 +326,71 @@ class FaceInTheMiddle(unittest.TestCase):
         self.assertEqual(tlm.with_cold_open(t)['zooms'][1]['f0'], 100)
 
 
+class WhatStaysOutOfTheTeaser(unittest.TestCase):
+    """EK-040 (27 Dec 2026): a label, a meme or its sound that belongs to the video itself ("hook": false) was left out of the
+    opening in Resolve, but showed and was heard in the saved video's opening ("COMING UP" with two old labels under it)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def timeline(self):
+        still = {'src_in': 0.0, 'src_out': 1.0, 'rec_f': 50, 'len_f': 25}
+        return {'fps': '25/1', 'width': 320, 'height': 180, 'frames': 100, 'duration': 4.0, 'markers': [], 'zooms': [],
+                'media': {'label': {'path': str(self.d / 'label.png'), 'kind': 'still'},
+                          'text': {'path': str(self.d / 'text.png'), 'kind': 'still'},
+                          'beep': {'path': str(self.d / 'beep.wav')}},
+                'tracks': {'V1': [], 'V2': [], 'V3': [{'media': 'text', **still}],
+                           'V6': [{'media': 'label', 'kind': 'graphic', 'hook': False, **still}], 'A1': [],
+                           'A3': [{'media': 'beep', 'hook': False, **still}]},
+                'cold_open': tlm.cold_open_of([{'f0': 0, 'f1': 25, 'len_f': 25, 't0': 0.0, 't1': 1.0, 'lines': ['L1', 'L1'], 'say': 'one'},
+                                               {'f0': 50, 'f1': 75, 'len_f': 25, 't0': 2.0, 't1': 3.0, 'lines': ['L3', 'L3'], 'say': 'two'}])}
+
+    def test_which_lines_need_it(self):
+        from editkaro import preview
+        t = self.timeline()
+        plain, ks = preview.for_the_opening(t)
+        self.assertEqual(ks, [1])
+        self.assertEqual([len(plain['tracks'][k]) for k in ('V3', 'V6', 'A3')], [1, 0, 0])
+        self.assertEqual(len(t['tracks']['V6']), 1)     # the video itself keeps its label
+        del t['tracks']['V6'][0]['hook'], t['tracks']['A3'][0]['hook']
+        self.assertEqual(preview.for_the_opening(t), (t, []))
+        t.pop('cold_open')
+        self.assertEqual(preview.for_the_opening(t), (t, []))
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'no ffmpeg')
+    def test_in_a_real_saved_video(self):
+        import numpy as np
+        from PIL import Image
+        from editkaro import preview
+        for name, box in (('label', (0, 0, 80, 60)), ('text', (240, 120, 320, 180))):
+            img = Image.new('RGBA', (320, 180), (0, 0, 0, 0))
+            img.paste((255, 255, 255, 255), box)
+            img.save(self.d / f'{name}.png')
+        run = ['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i']
+        subprocess.run([*run, 'sine=f=440:d=1:r=48000', str(self.d / 'beep.wav')], check=True)
+        subprocess.run([*run, 'color=c=gray:s=320x180:r=25:d=4', '-f', 'lavfi', '-i', 'sine=f=100:r=48000:d=4', '-c:v', 'libx264',
+                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(self.d / 'clean.mp4')], check=True)
+        out = preview.make(self.d, self.timeline(), self.d / 'clean.mp4', ['-c:v', 'libx264', '-preset', 'ultrafast'], quiet=True)
+
+        def seen(t):                                    # (the label's corner, the text's corner) are white
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(t), '-i', str(out), '-frames:v', '1', '-f', 'rawvideo',
+                                '-pix_fmt', 'gray', '-'], capture_output=True)
+            px = np.frombuffer(r.stdout, np.uint8).reshape(180, 320)
+            return bool(px[20:40, 20:60].mean() > 200), bool(px[140:160, 260:300].mean() > 200)
+
+        def beep(a):                                    # how loud 440 Hz is, beside the voice's 100 Hz
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a), '-t', '0.5', '-i', str(out), '-ac', '1', '-ar', '48000',
+                                '-f', 'f32le', '-'], capture_output=True)
+            x = np.abs(np.fft.rfft(np.frombuffer(r.stdout, np.float32)))
+            hz = np.fft.rfftfreq(2 * len(x) - 2, 1 / 48000)
+            return x[np.abs(hz - 440).argmin()] / x[np.abs(hz - 100).argmin()]
+        self.assertEqual(seen(1.5), (False, True))      # the opening's second line: its own text, no label
+        self.assertEqual(seen(4.5), (True, True))       # the same line in the video itself: both
+        self.assertEqual(seen(0.5), (False, False))
+        self.assertLess(beep(1.2), 0.05)
+        self.assertGreater(beep(4.2), 0.3)
+
+
 if __name__ == '__main__':
     unittest.main()
