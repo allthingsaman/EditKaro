@@ -40,8 +40,8 @@ DESIGNS = {
     'title': {'s': 2.8, 'size': (1.0, 1.0), 'at': ('center',), 'data': '("kicker" on the entry: the small line)', 'what': 'a new chapter: colour crosses the picture, the name stands on it for a moment: a jump in place or time', 'full': True},
     'place': {'s': 2.6, 'size': (0.7, 0.36), 'at': ('center',), 'data': 'dim 0-1 ("kicker" on the entry: the small line)', 'what': 'the name of a place, a mission or a chapter on the game, which goes on behind it (a title without "design")', 'full': True},
     # paper
-    'report': {'s': 3.4, 'size': (0.40, 0.44), 'data': 'rows [["NAAM", "Aap"], ...], stamp, lab, emoji (instead of the cup of tea)', 'what': 'a lab report with a stamp: something about him as if a doctor had measured it'},
-    'bill': {'s': 3.6, 'size': (0.28, 0.56), 'data': 'rows* [["Bike", "80,000"], ...], sum ["TOTAL", "3 maut"], head, sub', 'what': 'a bill is printed: what it all cost, the damage, a list that ends in the joke'},
+    'report': {'s': 3.4, 'size': (0.50, 0.46), 'data': 'rows [["NAAM", "Aap"], ...], stamp, lab, emoji (instead of the cup of tea)', 'what': 'a lab report with a stamp: something about him as if a doctor had measured it'},
+    'bill': {'s': 3.6, 'size': (0.37, 0.58), 'data': 'rows* [["Bike", "80,000"], ...], sum ["TOTAL", "3 maut"], head, sub', 'what': 'a bill is printed: what it all cost, the damage, a list that ends in the joke'},
     'note': {'s': 2.6, 'size': (0.34, 0.24), 'data': '', 'what': 'a yellow note stuck on the picture: "Maali ji chhutti par"'},
     'wanted': {'s': 3.0, 'size': (0.28, 0.66), 'data': 'picture*, sub, head', 'what': 'a wanted poster with a face from the game'},
     'sign': {'s': 2.8, 'size': (0.42, 0.24), 'at': ('top', 'center'), 'data': 'sub, colour2', 'what': 'a painted shop sign drops in on chains: a place, a made-up firm ("Jason Constructions Pvt Ltd")'},
@@ -49,7 +49,7 @@ DESIGNS = {
     'stamp': {'s': 1.9, 'size': (0.40, 0.22), 'data': 'failed false = green', 'what': 'a rubber stamp hits the picture: "REJECTED", "ABSENT"'},
     # framed
     'tribute': {'s': 3.8, 'size': (0.42, 0.72), 'at': ('center',), 'data': 'picture*, sub, head', 'what': 'a framed picture with a garland and two lamps: somebody in the GAME who did nothing and died (never a real person)', 'full': True},
-    'award': {'s': 3.2, 'size': (0.36, 0.66), 'data': 'picture*, sub, head', 'what': 'a golden frame, "Employee of the month": praise that is an insult'},
+    'award': {'s': 3.2, 'size': (0.40, 0.70), 'data': 'picture*, sub, head', 'what': 'a golden frame, "Employee of the month": praise that is an insult'},
     # from a screen
     'rating': {'s': 3.2, 'size': (0.36, 0.34), 'data': 'stars* 0-5, name, sub, say (a customer\'s line), emoji or picture', 'what': "a driver's card, the stars fill: how he drives, fights, cooks"},
     'news': {'s': 3.4, 'size': (1.0, 0.22), 'at': ('bottom-low',), 'data': 'tag, ticker', 'what': 'breaking news across the bottom: a chaos everybody would report'},

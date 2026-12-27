@@ -39,8 +39,11 @@ window.EKJ = (function () {
     return out;
   }
   function fit(e, share, least) {                           // smaller until it is at most this wide (a share of the picture)
-    let s = parseFloat(getComputedStyle(e).fontSize);
+    const css = getComputedStyle(e), was = e.style.width;
+    if (css.whiteSpace === "nowrap" && css.display !== "inline") e.style.width = "max-content";   // the letters' width, not the card's: else every line on a card shrank to its least size
+    let s = parseFloat(css.fontSize);
     for (let k = 0; k < 60 && e.scrollWidth > share * W + 1 && s > least * REM / 10; k++) { s *= 0.96; e.style.fontSize = s + "px"; }
+    e.style.width = was;
   }
   const nowrap = (e) => { e.style.whiteSpace = "nowrap"; return e; };
 
@@ -142,7 +145,7 @@ window.EKJ = (function () {
     report() {
       const [s, b] = sentence(J.text), rows = D.rows || [["NAAM", "Aap"], ["UMAR", "Jitni lagti hai"]];
       const p = put(`<div class="paper report card"><div class="row lab"><span class="plus"></span><span>${esc(D.lab || "JANTA PATH LAB")}</span><span class="no">No. 0420</span></div>${rows.slice(0, 3).map((r) => `<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}<div class="label up">${esc(s || "RESULT")}</div><div class="value">${esc(b)}</div><div class="pic">${D.emoji ? esc(D.emoji) : KULHAD}</div><div class="stamp" style="position:absolute;right:3rem;bottom:2.4rem;--c:#1c7a3f;font-size:5rem">${esc(D.stamp || "Confirmed")}</div></div>`);
-      fit(one(".value"), Math.min(J.max_w, 0.33), 44);
+      fit(one(".value"), Math.min(J.max_w, 0.255), 44);
       tl.fromTo(p, { y: 70 * REM, rotation: 9 }, { y: 0, rotation: -2, duration: 0.6, ease: "back.out(1.15)" }, 0);
       tl.fromTo(all(".r, .label"), { opacity: 0, x: -2 * REM }, { opacity: 1, x: 0, duration: 0.22, stagger: 0.07 }, 0.34);
       tl.fromTo(".value", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 -5% 0 0)", duration: 0.36, ease: "power2.inOut" }, 0.6);
@@ -276,7 +279,7 @@ window.EKJ = (function () {
     award() {
       const e = put(`<div class="award"><h1>${esc(D.head || "Employee of the month")}</h1>${D.picture ? `<img src="${D.picture}">` : ""}<div class="n">${esc(J.text)}</div>${D.sub ? `<div class="s">${esc(D.sub)}</div>` : ""}<svg class="shine" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><polygon class="ray" points="-40,0 -18,0 -38,100 -60,100" fill="rgba(255,255,255,.28)"/></svg></div>`);
       e.style.position = "relative"; e.style.overflow = "hidden"; e.style.transformOrigin = "50% -10%";
-      fit(nowrap(one("h1")), 0.27, 30); fit(nowrap(one(".n")), 0.26, 24);
+      fit(nowrap(one("h1")), 0.32, 30); fit(nowrap(one(".n")), 0.28, 24);
       tl.fromTo(e, { y: -110 * REM, rotation: 7 }, { y: 0, rotation: 0, duration: 0.55, ease: "power3.out" }, 0);
       tl.fromTo(e, { rotation: 7 }, { rotation: 0, duration: 1.3, ease: "elastic.out(1,.35)", immediateRender: false }, 0.3);
       tl.fromTo(".ray", { attr: { points: "-40,0 -18,0 -38,100 -60,100" } }, { attr: { points: "150,0 172,0 152,100 130,100" }, duration: 0.8, ease: "power2.inOut" }, 0.75);
