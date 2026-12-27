@@ -231,6 +231,10 @@ DEFAULT_SETTINGS = {
     # EK-034 (the words of a whole stream)
     'gaming_fun': True,           # EK-040: a gaming video gets memes, captions, freezes and sounds where they fit; "light" = no
     #                               clips; false = none (also per video: project.json "gaming_fun")
+    'gaming_entertainment': True, # EK-041: a video from a stream is made to be fun: no number of memes, the moment decides; false = the numbers of
+    #                               before (per video: project.json "gaming_kind": "entertainment" or "walkthrough")
+    'fun_fresh': True,            # EK-041: the memes and sounds are looked at for new ones by themselves before a stream edit; false = only by hand
+    'fun_fresh_days': 7,          # ... when the last look is this many days old
     'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)
     'stream_words': 'auto',      # auto = "two-pass" on an NVIDIA card: a quick listen to the whole stream to choose the best parts,
                                  # then a careful one to what goes into the video; "careful" = every minute the slow way, as before

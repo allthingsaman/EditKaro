@@ -389,6 +389,9 @@ def finish(pdir, file=None, quiet=False):
         from .sorttitles import reminder
         if line := reminder():                                # EK-031: the clips this video brought get their shelf
             print(line)
+        from .funfresh import quiet_note
+        if line := quiet_note():                              # EK-041: no new memes for a month
+            print(line)
         print(f'next: clean up (python run.py cleanup {pdir.name}: Claude shows what goes and asks first)')
     return upload
 

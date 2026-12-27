@@ -1,0 +1,409 @@
+"""EK-041 New memes, sounds and music for the library: fetched slowly, looked at and listened to, and only then put on the shelf.
+
+    python -m editkaro.funfetch --get <list.json>        fetch what a list names, one file every few seconds: [{"url", "title", "page"}]
+    python -m editkaro.funfetch --look [clip|sound]      Gemini looks at and hears what was fetched, ten at a time (never one of his recordings)
+    python -m editkaro.funfetch --take                   what is good goes on the shelf, the rest is written down with the reason
+
+Everything waits in fun/new/ until it was looked at. Where to look (web addresses) is no part of EditKaro: it is in fun/sources.json on this
+computer. Out, whatever a list says: anything sexual, against a religion or a caste, anyone under 18, gore, a watermark. Rough words stay.
+A file is asked for once; a site that refuses is left alone for the rest of the day. Nothing behind a link shortener, a password or an
+installer is ever opened: only plain picture, video and sound files.
+"""
+import argparse
+import datetime
+import json
+import random
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from . import fun, funlib
+from .common import load_json, save_json
+from .funlearn import MOMENTS
+
+PACE_S = 5.0                  # a file every ... from one site
+WAIT_S = 130.0                # ... and this long for one answer
+AT_ONCE = 10                  # clips in one look
+AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+MOST_MB = 60
+FILES = fun.MEDIA + fun.SOUNDS
+WORTH = ('full', 'clip', 'sticker', 'sound', 'music')
+OUT = ('', 'under_18', 'sexual', 'religion_or_caste', 'gore', 'watermark', 'bad_quality', 'not_a_meme', 'same_as_another')
+
+
+def home():
+    return fun.home() / 'new'
+
+
+def sources():
+    """fun/sources.json: {"popular": [pages of a sound list], "catalogues": [lists of clips], "channels": [...], "strict": [...]}; {} without it."""
+    return load_json(fun.home() / 'sources.json', {}) or {}
+
+
+def state():
+    return load_json(home() / 'new.json', {}) or {}
+
+
+def keep(**changes):
+    """Entries of new.json: {id: {'url', 'title', 'page', 'file', 'why', 'look', 'taken', 'left'}}. Fetching and looking run at the same time, so
+    each waits for the other's writing."""
+    home().mkdir(parents=True, exist_ok=True)
+    lock, start = home() / 'new.lock', time.monotonic()
+    while True:
+        try:
+            lock.touch(exist_ok=False)
+            break
+        except (FileExistsError, PermissionError):
+            if time.monotonic() - start > 15:                # (left behind by a window that was closed)
+                break
+            time.sleep(0.05)
+    try:
+        doc = state()
+        for k, v in changes.items():
+            doc[k] = {**doc.get(k, {}), **v}
+        save_json(home() / 'new.json', doc)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def key_of(url):
+    p = urllib.parse.urlparse(url)
+    return fun.slug(Path(urllib.parse.unquote(p.path)).stem)[:60] if p.path else fun.slug(url)
+
+
+def read(url, timeout=40, most=MOST_MB):
+    """The bytes of a web address, asked as a browser does."""
+    req = urllib.request.Request(urllib.parse.quote(url, safe=":/?&=%+,;@#~!$'()*"), headers={'User-Agent': AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = r.read(most * 1_000_000 + 1)
+    if len(data) > most * 1_000_000:
+        raise OSError(f'larger than {most} MB')
+    return data
+
+
+def is_media(data, ext):
+    """The first bytes are those of a picture, a video or a sound (a page that says "not found" is neither)."""
+    return (data[4:8] == b'ftyp' or data[:4] in (b'\x1aE\xdf\xa3', b'RIFF', b'OggS', b'fLaC', b'GIF8', b'\x89PNG') or data[:3] == b'ID3' or data[:2] in (b'\xff\xd8', b'\xff\xfb', b'\xff\xf3', b'\xff\xf2', b'\xff\xfa', b'\xff\xe3')
+            ) and ext in FILES
+
+
+def get(items, pace=PACE_S, say=print):
+    """Fetches what isn't here yet, slowly: one file at a time from a site, several sites side by side. A refusal (403, 429) ends it for that
+    site. -> how many came"""
+    from concurrent.futures import ThreadPoolExecutor
+    have, sites = state(), {}
+    for x in items:
+        kid = x.get('id') or key_of(x['url'])
+        if not have.get(kid, {}).get('file') and not have.get(kid, {}).get('why'):
+            sites.setdefault(urllib.parse.urlparse(x['url']).netloc, []).append((kid, x))
+
+    def one(site):
+        came = 0
+        for k, (kid, x) in enumerate(sites[site], 1):
+            ext = Path(urllib.parse.urlparse(x['url']).path).suffix.lower()
+            try:
+                data = read(x['url'])
+                if not is_media(data, ext):
+                    raise ValueError('no picture, video or sound file')
+                f = home() / f'{kid}{ext}'
+                f.write_bytes(data)
+                keep(**{kid: {**x, 'file': f.name, 'got': datetime.date.today().isoformat()}})
+                came += 1
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403, 429, 503):
+                    say(f'! {site} refuses ({e.code}): left alone for today, {k - 1} of {len(sites[site])} asked')
+                    return came
+                keep(**{kid: {**x, 'why': f'error {e.code}'}})
+            except Exception as e:
+                keep(**{kid: {**x, 'why': f'{type(e).__name__}: {str(e)[:80]}'}})
+            if k % 20 == 0:
+                say(f'{site}: {came} fetched, {k} of {len(sites[site])} asked')
+            time.sleep(pace + random.random() * pace * 0.4)
+        return came
+    home().mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max(1, min(4, len(sites)))) as ex:
+        came = sum(ex.map(one, sites))
+    say(f'-> {came} new files in {home()}')
+    return came
+
+
+# ---------------------------------------------------------------- looking and listening
+
+PROMPT = """These are {n} short {what} from meme collections, one after the other. Before each one a dark card shows its NUMBER.
+You know Indian (Hindi, Hinglish) and worldwide memes well. An editor of funny gaming videos will put them where they fit, so he must know what each one
+is. Watch and LISTEN to each and write one item for every number:
+- "n": the number on the card before it;
+- "words": every word spoken or sung in it, in Hinglish (Latin letters), exactly; empty when nobody speaks;
+- "what": what is seen and heard, in one short sentence: who does what, his face, the feeling;
+- "name": three to five words to call it by, the famous words of it first;
+- "from": the film, show, person or video it is from, ONLY when you know it, else empty;
+- "feeling": the one it fits best;  "moments": up to four kinds of moment it fits, the best first;
+- "use": in one short sentence: when an editor plays it;
+- "start", "end": the seconds inside the clip (0 = its first picture after the card) of the best piece: the whole joke and nothing else, at most 6 seconds,
+  never cutting a word;
+- "talks": true when somebody speaks words in it;
+- "rough": true when it has a swear word;  "politician": true when a politician is in it;  "song": true when a film song or a known song plays;
+- "out": the reason not to use it, empty when it is fine: under_18 (a child or a teenager is in it), sexual, religion_or_caste (makes fun of one), gore,
+  watermark (a website's or channel's name lies over it), bad_quality (you can hardly see or hear it), not_a_meme (nobody would laugh). Swearing is no reason;
+- "sure": 0 to 1.
+The titles the collection gives them (for a sound without words nearly always right: name it after its title, never after a film or show you only
+guess; a line of speech is what you HEAR, not what the title says):
+"""
+
+
+def schema():
+    t, b, n = {'type': 'string'}, {'type': 'boolean'}, {'type': 'number'}
+    return {'type': 'object', 'required': ['items'], 'properties': {'items': {'type': 'array', 'items': {
+        'type': 'object', 'required': ['n', 'words', 'what', 'name', 'feeling', 'moments', 'talks', 'out', 'sure'], 'properties': {
+            'n': {'type': 'integer'}, 'words': t, 'what': t, 'name': t, 'from': t, 'feeling': {'type': 'string', 'enum': list(fun.FEELINGS)},
+            'moments': {'type': 'array', 'items': {'type': 'string', 'enum': list(MOMENTS)}}, 'use': t, 'start': n, 'end': n, 'talks': b, 'rough': b, 'politician': b,
+            'song': b, 'out': t, 'sure': n}}}}}
+
+
+def card(n, w, h):
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('RGB', (w, h), (22, 24, 30))
+    try:
+        font = ImageFont.truetype('arialbd.ttf', h // 2)
+    except OSError:
+        font = ImageFont.load_default(h // 2)
+    ImageDraw.Draw(im).text((w / 2, h / 2), str(n), fill=(255, 214, 60), font=font, anchor='mm')
+    return im
+
+
+def reel(files, out, w=480, h=270, card_s=1.0, most=20.0):
+    """One video of several clips, a card with its number before each. -> [seconds each starts at]"""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    ins, parts, starts, t = [], [], [], 0.0
+    for k, f in enumerate(files):
+        png = out.with_name(f'{out.stem}-{k + 1}.png')
+        card(k + 1, w, h).save(png)
+        p = fun._probe(f)
+        s = min(most, p['dur'] or 1.0)
+        i = len(ins)
+        ins.append(['-loop', '1', '-t', f'{card_s}', '-i', str(png)])
+        ins.append(['-t', f'{s:.3f}', '-i', str(f)])
+        look = (f'[{i + 1}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps=15,setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration={s:.3f},trim=end={s:.3f},setpts=PTS-STARTPTS[v{i + 1}]'
+                if p['w'] else f'color=0x101216:s={w}x{h}:r=15:d={s:.3f},setsar=1,format=yuv420p[v{i + 1}]')
+        hear = f'[{i + 1}:a]aresample=24000,aformat=channel_layouts=mono,apad,atrim=end={s:.3f},asetpts=PTS-STARTPTS[a{i + 1}]' if p['sound'] else f'anullsrc=r=24000:cl=mono:d={s:.3f}[a{i + 1}]'
+        parts += [f'[{i}:v]fps=15,setsar=1,format=yuv420p,trim=end={card_s},setpts=PTS-STARTPTS[v{i}]', f'anullsrc=r=24000:cl=mono:d={card_s}[a{i}]', look, hear]
+        starts.append(round(t + card_s, 3))
+        t += card_s + s
+    n = 2 * len(files)
+    graph = ';'.join(parts) + ';' + ''.join(f'[v{i}][a{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=1[v][a]'
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', *[x for i in ins for x in i], '-filter_complex', graph, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset',
+                        'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '64k', str(out)], capture_output=True)
+    for k in range(len(files)):
+        out.with_name(f'{out.stem}-{k + 1}.png').unlink(missing_ok=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode('utf-8', 'replace').strip()[-300:])
+    return starts
+
+
+def kind_of(f):
+    return 'sound' if Path(f).suffix.lower() in fun.SOUNDS else 'clip'
+
+
+def look(which=None, say=print, turns=10, together=5):
+    """What was fetched and not looked at yet, ten at a time, to Gemini: its answers go into new.json. -> how many were answered"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from . import assets, gemini
+    from .funlearn import MODELS
+    todo = {}
+    for kid, x in state().items():
+        if x.get('file') and not x.get('mood') and not x.get('look') and not x.get('taken') and (home() / x['file']).exists() and which in (None, kind_of(x['file'])):
+            todo.setdefault(kind_of(x['file']), []).append(kid)
+    packs = [(kind, ids[i:i + AT_ONCE]) for kind, ids in todo.items() for i in range(0, len(ids), AT_ONCE)]
+    keys = assets.keys_now('gemini')
+    if not keys:
+        say('no Gemini key: a helper looks at the sheets instead (--sheets)')
+        return 0
+    import threading
+    lock, done = threading.Lock(), []
+
+    def one(job):
+        k, (kind, ids) = job
+        names, video = state(), home() / 'reels' / f'{kind}-{ids[0]}.mp4'
+        last = ''
+        try:
+            reel([home() / names[i]['file'] for i in ids], video)
+        except Exception as e:
+            say(f'! reel {k + 1}: {str(e)[:160]}')
+            return
+        for n in range(turns):
+            key, m = keys[(k + n) % len(keys)], MODELS[n % len(MODELS)] or gemini.model()
+            gemini._LIMIT.end = time.monotonic() + WAIT_S     # (a busy model can hang for ten minutes: the next key instead)
+            try:
+                up = gemini.upload(video, k=key)
+                got = gemini.ask(up, PROMPT.format(n=len(ids), what='clips' if kind == 'clip' else 'sounds (the picture stays dark)') + '\n'.join(f"{j}: {names[i].get('title') or '?'}" for j, i in enumerate(ids, 1)), schema(), k=key, m=m, fps=2)
+            except Exception as e:
+                last = str(e)[:140]
+                time.sleep(5)
+                continue
+            finally:
+                gemini._LIMIT.end = None
+            answers = {int(i['n']): i for i in got.get('items') or [] if isinstance(i, dict) and str(i.get('n')).isdigit()}
+            with lock:
+                keep(**{i: {'look': {**answers[j], 'by': m}} for j, i in enumerate(ids, 1) if j in answers})
+                done.extend(i for j, i in enumerate(ids, 1) if j in answers)
+                say(f'{kind}s {k + 1} of {len(packs)}: {len(answers)} of {len(ids)} looked at')
+            video.unlink(missing_ok=True)
+            return
+        say(f'! {kind}s {k + 1} of {len(packs)}: no answer ({last})')
+    with ThreadPoolExecutor(together) as ex:
+        list(ex.map(one, enumerate(packs)))
+    return len(done)
+
+
+# ---------------------------------------------------------------- onto the shelf
+
+def words_key(text):
+    return ' '.join(re.sub(r'[^a-z0-9 ]+', ' ', str(text).lower()).split())
+
+
+def same_words(a, b):
+    """Two clips with nearly the same line: the same meme."""
+    from difflib import SequenceMatcher
+    a, b = words_key(a), words_key(b)
+    return min(len(a), len(b)) >= 6 and SequenceMatcher(None, a, b).ratio() > 0.86
+
+
+def quiet_near(path, t, reach=0.35):
+    """The quietest moment near t: a clip is cut between two words, not in one."""
+    import numpy as np
+
+    from .polish import SR, _decode
+    x = _decode(path)
+    a, b = int(max(0, t - reach) * SR), int((t + reach) * SR)
+    x, step = np.abs(x[a:b]), int(0.02 * SR)
+    if len(x) < 3 * step:
+        return t
+    loud = np.array([x[i:i + 2 * step].mean() for i in range(0, len(x) - 2 * step, step)])
+    return round(a / SR + (int(np.argmin(loud)) + 1) * 0.02, 2)
+
+
+def is_strict(text):
+    """An owner known to be strict (data/strict_owners.txt): a mark on the storyboard, never a block."""
+    from .common import ROOT
+    f = ROOT / 'data' / 'strict_owners.txt'
+    names = [x.split('#')[0].strip().lower() for x in (f.read_text(encoding='utf-8').splitlines() if f.exists() else [])] + [str(x).lower() for x in sources().get('strict') or []]
+    t = str(text).lower()
+    return next((n for n in names if n and n in t), None)
+
+
+def known(x):
+    """0 to 100: how well known a clip is, from how often its page was opened (150,000 times = 54)."""
+    import math
+    v = float(x.get('views') or 0)
+    return round(min(100, 25 * math.log10(1 + v / 1000))) if v else x.get('popular')
+
+
+def take_music(say=print):
+    """The pieces of music that were fetched (their list says mood, licence and the line their maker asks for). -> how many"""
+    from .funscene import music_start
+    ids, n = {r['id'] for r in fun.shelf(everything=True)}, 0
+    for kid, x in state().items():
+        if not x.get('mood') or not x.get('file') or x.get('taken') or x.get('left') or not (home() / x['file']).exists():
+            continue
+        f, tid = home() / x['file'], fun.slug(x.get('title') or kid)
+        if tid in ids:
+            tid = f'music-{tid}'[:40]
+        try:
+            m = fun.measure(f)
+            start = music_start(f, x['mood'])
+            to = funlib.folder_for('music', x['mood']) / f'{tid}{f.suffix.lower()}'
+            f.replace(to)
+            fun.save({**{k: m[k] for k in ('max_m', 'norm_db', 'sound') if k in m}, 'path': str(to), 'id': tid, 'kind': 'music', 'name': x['title'], 'feeling': x['mood'], 'what': x.get('what') or x['title'], 'in': start,
+                      's': round(float(m['s']) - start, 2), 'credit': x.get('credit') or '', 'licence': x.get('licence') or '', 'source': x.get('page') or x['url'], 'tags': [],
+                      'added': datetime.date.today().isoformat(), 'checked': True})
+            keep(**{kid: {'taken': tid}})
+            ids.add(tid)
+            n += 1
+        except Exception as ex:
+            keep(**{kid: {'left': f'{type(ex).__name__}: {str(ex)[:80]}'}})
+    if n:
+        say(f'-> {n} pieces of music on the shelf')
+    return n
+
+
+def take(say=print, least=0.5):
+    """The good ones onto the shelf. -> (how many, {why not: how many})"""
+    import collections
+    why, n, have = collections.Counter(), 0, [r for r in fun.shelf(everything=True)]
+    ids = {r['id'] for r in have}
+    take_music(say)
+    for kid, x in state().items():
+        a = x.get('look')
+        if not a or x.get('taken') or x.get('left'):
+            continue
+        f, kind = home() / x['file'], kind_of(x['file'])
+        out = a.get('out') or ''
+        if out and (out in OUT or out not in ('none', 'no', 'fine')):
+            pass
+        elif float(a.get('sure') or 0) < least:
+            out = 'not sure what it is'
+        elif a.get('words') and (old := next((r for r in have if (r['kind'] == 'sound') == (kind == 'sound') and same_words(r.get('words') or '', a['words'])), None)):
+            out = f"same as {old['id']}"
+        else:
+            out = ''
+        if out:
+            why[out.split(' as ')[0]] += 1
+            keep(**{kid: {'left': out}})
+            continue
+        try:
+            dur = fun._probe(f)['dur']
+            s, e = float(a.get('start') or 0.0), float(a.get('end') or 0.0)
+            if not 0 <= s < e <= dur + 0.6 or dur <= 4.5:
+                s, e = 0.0, dur
+            e = min(e, dur, s + 7.0)
+            cut = (0.0 if s < 0.25 else quiet_near(f, s), None if e > dur - 0.25 else quiet_near(f, e))
+            name = a.get('name') or x.get('title') or kid
+            tid = fun.slug(name)
+            while tid in ids:
+                tid = tid[:36] + f'-{len(ids) % 97}' if f'{tid}-2' in ids else f'{tid}-2'
+            to = funlib.folder_for('sound' if kind == 'sound' else 'full', a['feeling']) / f'{tid}{f.suffix.lower()}'
+            m = fun.measure(f, *cut)
+            if kind == 'clip' and not m.get('sound') and not m.get('key'):
+                a['talks'] = False
+            f.replace(to)
+            row = {**m, 'path': str(to), 'id': tid, 'name': name, 'feeling': a['feeling'], 'what': a.get('what') or name, 'words': a.get('words') or '', 'moments': [q for q in dict.fromkeys(a.get('moments') or []) if q != 'other'][:4],
+                   'use': a.get('use') or '', 'from': a.get('from') or '', 'talks': bool(a.get('talks')) and bool(m.get('sound')), 'tags': [t for t in ('rough', 'politician', 'song') if a.get(t)],
+                   'source': x.get('page') or x['url'], 'added': datetime.date.today().isoformat(), 'checked': True, 'by': a.get('by'), **({'popular': known(x)} if known(x) is not None else {})}
+            if s_ := is_strict(' '.join([row['from'], row['name'], row['what'], x.get('title') or ''])):
+                row['strict'] = s_
+            fun.save(row)
+            have.append(row)
+            ids.add(tid)
+            keep(**{kid: {'taken': tid}})
+            n += 1
+        except Exception as ex:
+            why['could not be read'] += 1
+            keep(**{kid: {'left': f'{type(ex).__name__}: {str(ex)[:80]}'}})
+    say(f'-> {n} new on the shelf' + (f"; left out: {', '.join(f'{v} {k}' for k, v in why.most_common())}" if why else ''))
+    return n, dict(why)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='funfetch', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--get', metavar='LIST')
+    ap.add_argument('--look', nargs='?', const='all', choices=('all', 'clip', 'sound'))
+    ap.add_argument('--take', action='store_true')
+    a = ap.parse_args()
+
+    def say(s):
+        print(s, flush=True)
+    if a.get:
+        get(json.loads(Path(a.get).read_text(encoding='utf-8')), say=say)
+    if a.look:
+        look(None if a.look == 'all' else a.look, say=say)
+    if a.take:
+        take(say)
+
+
+if __name__ == '__main__':
+    main()

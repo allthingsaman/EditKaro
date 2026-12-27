@@ -25,6 +25,7 @@ from .common import CACHE, OUTPUT, fmt_ts, load_json, save_json
 
 LAST_VIDEOS = 3               # what these used is offered later
 TAKEN_OUT = 2                 # he took it out this often: later as well
+KNOWN = 40                     # how well known a thing is when nothing says so (0 to 100: funfetch.known)
 KINDS = {'full': 'fills the picture', 'clip': 'over the game', 'sticker': 'sticker', 'sound': 'sound', 'music': 'music'}
 MOODS = ('sad', 'funny', 'chase', 'waiting', 'sneaking', 'win', 'love', 'suspense', 'cold')       # the feelings of a piece of music
 TABLES = ('''CREATE TABLE IF NOT EXISTS fun_things (
@@ -265,7 +266,7 @@ def in_order(rows_, project=None):
             out[u['thing']] = out.get(u['thing'], 0) + 1
 
     def key(r):
-        return (r.get('state') == 'fading', r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r.get('popular') or 0), r['id'])
+        return (r.get('state') == 'fading', r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
     return sorted(rows_, key=key)
 
 
