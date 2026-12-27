@@ -258,7 +258,9 @@ def bars_around(path, a, b, folder):
         if not size or not (bars_cut(box, *size) or upright(box, *size)):
             continue
         (x, y, w, h), (iw, ih) = box, size
-        even = abs(x - (iw - x - w)) <= max(4, EVEN * iw) and abs(y - (ih - y - h)) <= max(4, EVEN * ih)
+        r, low = iw - x - w, ih - y - h
+        even = abs(x - r) <= max(4, EVEN * iw) and abs(y - low) <= max(4, EVEN * ih)
+        even = even or min(y, low) >= 0.03 * ih and w >= BAR_SHARE * iw or min(x, r) >= 0.10 * iw and h >= BAR_SHARE * ih     # (wide on both sides, only not as wide)
         if even and (not white or w >= BAR_SHARE * iw or h >= BAR_SHARE * ih):
             return box
     return None

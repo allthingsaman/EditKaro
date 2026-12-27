@@ -200,9 +200,9 @@ class OnTheTimeline(Work):
             return out
         found = {name: fit.bars_around(clip(name, vf), 0.0, 1.0, self.dir) for name, vf in {
             'black': 'crop=180:180,pad=320:180:70:0:black', 'white': 'crop=320:136,pad=320:180:0:22:white', 'none': 'null',
-            'phone': 'crop=102:180,pad=320:180:109:0:black', 'a lamp in the dark': 'crop=60:180,pad=320:180:130:0:black',
+            'not as wide': 'crop=320:140,pad=320:180:0:28:black', 'phone': 'crop=102:180,pad=320:180:109:0:black', 'a lamp in the dark': 'crop=60:180,pad=320:180:130:0:black',
             'a face in a dark room': 'crop=200:180,pad=320:180:20:0:black', 'a drawing on paper': 'crop=60:60,pad=320:180:130:60:white'}.items()}
-        self.assertEqual({k for k, v in found.items() if v}, {'black', 'white', 'phone'})
+        self.assertEqual({k for k, v in found.items() if v}, {'black', 'white', 'phone', 'not as wide'})
         self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(found['black'], (70, 0, 180, 180))), found['black'])
         self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(found['white'], (0, 22, 320, 136))), found['white'])
         fun.add(self.dir / 'black.mp4', 'upright', 'fail', quiet=True)
