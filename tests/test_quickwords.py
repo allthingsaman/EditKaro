@@ -189,6 +189,19 @@ class QuickwordsProject(unittest.TestCase):
         self.assertEqual(note['unheard'], [[706.0, 709.5]])
         self.assertEqual(len(self.words_now()), len(self.words))
 
+    def test_a_game_that_talks_english_does_not_make_him_english(self):
+        with mock.patch('editkaro.common.settings', return_value={'language': 'auto'}):
+            for probs, want in (([('en', 0.60), ('hi', 0.23)], 'hinglish'), ([('en', 0.8), ('ur', 0.05), ('hi', 0.05)], 'hinglish'),
+                                ([('hi', 0.9), ('en', 0.1)], 'hinglish'), ([('en', 0.97), ('hi', 0.02)], None)):
+                with mock.patch.object(tr, 'detect_language', return_value=probs) as heard:
+                    self.assertEqual(quiet(qw.spoken, self.p)[0], want, probs)
+                self.assertEqual(heard.call_args.kwargs, {'places': 8})
+            with mock.patch.object(tr, 'detect_language', side_effect=RuntimeError('no model')):
+                self.assertIsNone(quiet(qw.spoken, self.p)[0])
+        with mock.patch('editkaro.common.settings', return_value={'language': 'en'}), mock.patch.object(tr, 'detect_language') as heard:
+            self.assertIsNone(quiet(qw.spoken, self.p)[0])                    # his own setting is stronger
+            heard.assert_not_called()
+
     def test_a_failure_or_another_language_means_the_careful_way(self):
         with mock.patch.object(tr, 'language_for', return_value=('en', [])):
             self.assertFalse(quiet(qw.run, self.p)[0])

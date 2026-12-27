@@ -24,6 +24,8 @@
     captions are as good as before. The quick words can't slip into an edit.
   - **Checked:** four helpers read the same stream again from the quick words. All 13 scenes of the finished video were found again, and the ten strongest too; two
     small jokes were missed.
+  - **A game that talks English doesn't make you English.** One of the owner's streams was guessed "English" because of the game's characters, and his Hindi was written
+    down as an English translation. A little Hindi in the sound is enough now, listened for at eight places (settings `"language"` or `--lang` is stronger).
   - **Words you have already** from another copy of the same stream can be used (`--words`): their times are fitted, and another recording is refused.
   - **A scene can be shorter than it was read.** The chooser may end a scene before a private phone call or leave out a dull middle; the video never goes past
     such an edge, not even for a breath of air.

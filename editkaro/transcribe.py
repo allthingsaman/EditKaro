@@ -118,8 +118,8 @@ def mic_track(path, duration):
 
 # ---------------- language ----------------
 
-def detect_language(audio):
-    """Whisper's language guess averaged over up to 4 windows spread through the speech
+def detect_language(audio, places=4):
+    """Whisper's language guess averaged over up to 4 windows (places) spread through the speech
     (a single window can't tell Hinglish from English). Returns [(lang, prob), ...] best first."""
     import numpy as np
     from faster_whisper import WhisperModel
@@ -127,16 +127,16 @@ def detect_language(audio):
     from faster_whisper.vad import collect_chunks, get_speech_timestamps
     hw.used('language', False)
     model = WhisperModel(model_path('base'), device='cpu', compute_type='int8')
-    if len(audio) > LONG_S * SR:        # long audio: listen to 4 stretches of 2.5 min, not to all of it
-        step, n = len(audio) // 4, 150 * SR
-        audio = np.concatenate([audio[i * step + (step - n) // 2:][:n] for i in range(4)])
+    if len(audio) > max(LONG_S, 150 * places) * SR:     # long audio: listen to 4 stretches of 2.5 min, not to all of it
+        step, n = len(audio) // places, 150 * SR
+        audio = np.concatenate([audio[i * step + (step - n) // 2:][:n] for i in range(places)])
     try:
         chunks, _ = collect_chunks(audio, get_speech_timestamps(audio))
         speech = np.concatenate(chunks) if chunks else audio
     except Exception:
         speech = audio
     n = 16000 * 30
-    starts = [0] if len(speech) <= n * 1.5 else [int(i * (len(speech) - n) / 3) for i in range(4)]
+    starts = [0] if len(speech) <= n * 1.5 else [int(i * (len(speech) - n) / (places - 1)) for i in range(places)]
     probs = {}
     for s in starts:
         enc = model.encode(pad_or_trim(model.feature_extractor(speech[s:s + n])))

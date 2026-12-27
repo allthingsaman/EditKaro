@@ -61,6 +61,7 @@ def decode(model, audio, clips, beam=5, batch=1, progress=None):
 
 WAY = 'windows'               # how the quick model hears: chosen by measuring (docs/research.md, "The words of a long stream")
 BEAM, BATCH = 5, 1
+HINDI_IN_A_GAME = 0.08        # this much Hindi in what is spoken, and a stream is heard as Hinglish (a game that talks English: 23 % measured)
 AGAIN_S = 1.6                 # speech at least this long without a word: that piece is heard once more, on its own
 UNHEARD_S = 1.0               # speech at least this long without a word is told to the helpers: "(speech, unclear)"
 PAD_S, HEAR_S = 8.0, 10.0     # the careful listen takes a scene and 8 s around it, and hears 10 (its edge is never a cut word)
@@ -76,6 +77,32 @@ def heard(pdir):
 def _note(pdir):
     from pathlib import Path
     return Path(pdir) / 'transcript' / 'heard.json'
+
+
+def spoken(pdir):
+    """The language of a stream, when the guess would be misled: a game that talks English for an hour made a Hindi stream "English", and
+    everything he said came out translated. So a little Hindi in the sound is enough here, listened for at eight places. -> 'hinglish', or
+    None: the guess decides as always (settings "language" is stronger)."""
+    from pathlib import Path
+    from .common import load_json, settings
+    from . import transcribe as tr
+    if str(settings().get('language') or 'auto').lower() != 'auto':
+        return None
+    try:
+        audio = tr.sound_to_hear(Path(pdir), load_json(Path(pdir) / 'project.json', {}) or {})
+        if not isinstance(audio, np.ndarray):
+            import soundfile as sf
+            audio = sf.read(str(audio), dtype='float32')[0]
+        probs = dict(tr.detect_language(audio, places=8))
+    except Exception as e:
+        print(f'   (the language is guessed as always: {type(e).__name__}: {e})', flush=True)
+        return None
+    hindi = sum(probs.get(k, 0.0) for k in tr.HINDI_LIKE)
+    if hindi < HINDI_IN_A_GAME:
+        return None
+    if hindi < 0.5:
+        print(f'   Hindi in {hindi:.0%} of what is spoken, the rest is the game\'s English: heard as Hinglish (you speak only English? --lang en)', flush=True)
+    return tr.HINGLISH
 
 
 def wanted(lang=None):

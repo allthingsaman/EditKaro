@@ -197,6 +197,8 @@ def start(what, to=None, name=None, lang=None, words=None):
     save_json(pdir / 'project.json', p)
     if words and not (pdir / 'transcript' / 'words.json').exists():
         words_from(pdir, words)
+    if not lang and not (pdir / 'transcript' / 'words.json').exists():
+        lang = quickwords.spoken(pdir)                  # (the game's own English must not make him "English")
     if not (quickwords.wanted() and quickwords.run(pdir, lang)):
         transcribe.run(pdir, lang=lang)
     else:                                               # (the sounds, laughs and shots: transcribe does them for the careful way)
