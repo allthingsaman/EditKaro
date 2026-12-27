@@ -726,6 +726,11 @@ def still(pdir, timeline, t, cache=None, base_only=False, front=False):
                     cache[m['path']] = None
             if cache[m['path']] is not None:
                 img.alpha_composite(cache[m['path']])
+        elif covers(it) and it.get('fun') == 'look':        # (EK-041: the whole picture with the look on it)
+            from .graphics import _frames
+            pic = next(_frames(m['path'], (f - it['rec_f']) / fps, 1, W, H), None)
+            if pic is not None:
+                img = Image.fromarray(pic).convert('RGBA')
         elif covers(it) and m.get('frames_pattern'):
             k = min(int(m['frames_last']), int(m['frames_first']) + f - it['rec_f'])
             try:

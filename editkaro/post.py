@@ -109,6 +109,8 @@ def texts(pdir, timeline, total):
     if cm.exists():
         m = re.search(r'## For the video description\s*\n(.+?)(\n## |\Z)', cm.read_text(encoding='utf-8'), re.S)
         credit = m.group(1).strip() if m else ''
+    from .fun import description_credits                # EK-041: the makers of the music ask for one line each
+    credit = '\n'.join(x for x in (credit, description_credits(pdir)) if x)
     parts = [str(yt.get('description') or '').strip()]
     if chs:
         parts.append('\n'.join(f'{chapter_ts(a, total)} {ti}' for a, ti in chs))

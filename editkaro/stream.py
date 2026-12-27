@@ -9,6 +9,7 @@
     python run.py stream <stream> --keep 3,8           his change: 3 and 8 are left out of the video (--take 5: that one is in)
     python run.py stream <stream> --approve            his yes: the ticked scenes become a project of their own
     python run.py stream <stream> --other              the second story of the stream, as its own list
+    python run.py stream <stream> --chat               its chat, fetched again (kept without names; `stream` does it once by itself)
     python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
 
 How: `streamscan.py` marks what is loud, what moves, his smiles and the game's own words; helpers (editkaro-stream-reader) read
@@ -166,7 +167,7 @@ def start(what, to=None, name=None, lang=None, words=None):
     """The whole stream as a project: fetched, looked at, its words, its webcam. -> its folder. Safe to run again."""
     from .ingest import ingest, is_url
     from .gamecam import after_ingest
-    from . import quicklook, quickwords, transcribe
+    from . import chat, quicklook, quickwords, transcribe
     if is_url(what):
         old = next((p for p in OUTPUT.glob('*/project.json') if (load_json(p, {}) or {}).get('stream_whole', {}).get('link') == what), None)
         if old:
@@ -205,6 +206,10 @@ def start(what, to=None, name=None, lang=None, words=None):
         from . import sound
         sound.ensure(pdir)
     after_ingest(pdir)
+    chat.ensure(pdir)
+    if entertains(p):                                       # EK-041: the memes are fresh before the edit needs them
+        from . import funfresh
+        funfresh.beside()
     return pdir
 
 
@@ -229,6 +234,8 @@ class Whole:
         from .quickwords import heard
         self.unheard = [tuple(u) for u in heard(self.pdir).get('unheard') or []]
         self.marks = ss.marks(self.pdir, self.arrays, self.look, load_json(self.pdir / 'sounds.json', {}), self.breaks, self.total)
+        from . import chat                                  # EK-041: what viewers wrote and he answered, next to his lines
+        self.marks = sorted([*self.marks, *chat.marks((load_json(chat.file_of(self.pdir), {}) or {}).get('messages') or [], self.words, 0.0, self.total)], key=lambda m: m[0])
 
     def plays(self, a, b, skip=()):
         from .gamecut import TIGHT_S
@@ -365,7 +372,18 @@ def _head(w, job):
     if p.get('wishes'):
         L.append('THE OWNER SAID (with his request; it comes first): ' + ' | '.join(f'"{x}"' for x in p['wishes']))
     L.append(f"HE WANTS: a YouTube video of {asked({'span': span_of((p.get('stream_whole') or {}).get('to')) or span_of(LENGTH), 'target': 0}).replace(':00', '')} minutes from this stream (project {name})")
+    if entertains(p):
+        L.append('KIND: entertainment. A viewer comes to laugh, not to learn the game. Rough words, gaali between friends, rants, politics, a fight with a viewer: these are chances, score them '
+                 'for how much people would talk about them, never lower because they are rough. A good fail beats a finished mission. (Out: private things, sexual things, against a religion or a caste.)')
+    else:
+        L.append('KIND: a walkthrough. A viewer wants to see how it is done: every step of the mission that he needs, jokes on the way.')
     return L + preferences_block()
+
+
+def entertains(p):
+    """EK-041: a stream's video is made to entertain, unless he says walkthrough ("stream --walkthrough") or settings "gaming_entertainment": false."""
+    kind = (p.get('stream_whole') or {}).get('kind') or p.get('gaming_kind')
+    return kind == 'entertainment' if kind else settings().get('gaming_entertainment', True) is not False
 
 
 def read_inputs(w):
@@ -889,6 +907,7 @@ def build(pdir, doc, name=None):
                                  'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
+                   **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
                    stream={'from': pdir.name, 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
@@ -1032,6 +1051,9 @@ def after_cut(project, timeline):
 def step(pdir, quiet=False):
     """What comes next for this stream: the helpers' reading, the choice, or the list. -> (Whole, the list) when there is one."""
     pdir = Path(pdir)
+    from . import funfresh
+    if line := funfresh.tell():                             # EK-041: what the weekly look brought, said once
+        print(f'-> {line}')
     w = Whole(pdir)
     d, name = folder(pdir), pdir.name
     span = span_of((w.project.get('stream_whole') or {}).get('to')) or span_of(LENGTH)
@@ -1106,6 +1128,9 @@ def main():
     ap.add_argument('--note', default='', help='his words with the yes (kept)')
     ap.add_argument('--other', action='store_true', help='the second story of the stream')
     ap.add_argument('--undo', action='store_true', help='back to the list')
+    ap.add_argument('--walkthrough', action='store_true', help='EK-041: he calls it a walkthrough: every step of the mission, few memes')
+    ap.add_argument('--fun', action='store_true', help='... and back: made to entertain (what a stream\'s video is by itself)')
+    ap.add_argument('--chat', action='store_true', help='fetch the chat of the stream again (EK-041; without names)')
     a = ap.parse_args()
     if a.to and not span_of(a.to):
         die(f'{a.to!r} is not a length: 10 (minutes), 10:30, or 10-15 (between the two)')
@@ -1124,8 +1149,16 @@ def main():
             for s in p['sources']:
                 s.setdefault('stream_s', round(float(s.get('file_duration') or s['duration']), 1))
             save_json(pdir / 'project.json', p)
+    if a.walkthrough or a.fun:
+        p = _project(pdir)
+        p.setdefault('stream_whole', {})['kind'] = 'walkthrough' if a.walkthrough else 'entertainment'
+        save_json(pdir / 'project.json', p)
     if a.undo:
         return undo(pdir)
+    if a.chat:
+        from . import chat
+        chat.ensure(pdir, again=True)
+        return
     doc = load_json(path_of(pdir)) or {}
     if a.other and doc:
         save_json(path_of(pdir), {'second': not doc.get('second')})

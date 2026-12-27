@@ -397,7 +397,7 @@ def polish_checks(pdir, timeline, fail, look, ok):
     if missing:
         fail.append(f"polish file(s) missing: {', '.join(missing[:5])} (python run.py polish {pdir.name} --build)")
     fps = rate(timeline['fps'])
-    bed = timeline['tracks'].get('A2') or []
+    bed = [it for it in timeline['tracks'].get('A2') or [] if it.get('kind') != 'fun_music']        # (EK-041: a moment's music is at its level already)
     if bed:                                                # measured by polish --build: dry music vs ducked, under the voice
         duck = bed[0].get('duck_db')
         if duck is None:

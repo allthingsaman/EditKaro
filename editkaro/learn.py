@@ -494,7 +494,7 @@ def category(track, it, media):
         return 'view'
     if m.get('kind') == 'raw':
         return 'talk'
-    if it.get('kind') == 'music_bed':
+    if it.get('kind') in ('music_bed', 'fun_music'):
         return 'music'
     if it.get('graphic'):
         return 'graphic'

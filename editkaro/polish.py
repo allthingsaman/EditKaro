@@ -1795,9 +1795,10 @@ def build(pdir, quiet=False):
                 report.append(f"drop then hit {cid}: the music stops {b - a:.2f} s before it, at {fmt_ts(a)}" if had.get(cid)
                               else f"drop then hit {cid}: no music plays there, so only the hit (and your own pause)")
             add_media('bed', bed, 'audio', duration=total)
-            timeline['tracks']['A2'].append({'media': 'bed', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
-                                             'len_f': timeline['frames'], 'kind': 'music_bed', 'label': 'music (ducked)',
-                                             'tracks': [Path(p).name for _, p, _ in pieces], 'duck_db': duck})
+            whole = {'media': 'bed', 'src_in': 0.0, 'src_out': round(total, 3), 'rec_f': 0,
+                     'len_f': timeline['frames'], 'kind': 'music_bed', 'label': 'music (ducked)',
+                     'tracks': [Path(p).name for _, p, _ in pieces], 'duck_db': duck}
+            timeline['tracks']['A2'] = sorted(timeline['tracks']['A2'] + fun.around(whole, timeline), key=lambda x: x['rec_f'])      # (EK-041: a moment's music in its place)
             report.append(f"music: {len(pieces)} track(s) at {bed_lufs(c):.0f} LUFS, "
                           + (f'{duck:.0f} dB lower under your voice' if duck is not None else 'ducked under your voice')
                           + ': ' + ', '.join(Path(p).name for _, p, _ in pieces))

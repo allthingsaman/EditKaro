@@ -290,8 +290,9 @@ def on_screen(pdir, timeline, t, index):
             out.append(f"sound {it.get('id')} {it.get('mood') or ''} (from {fmt_ts(_sec(it['rec_f'], fps))})".replace('  ', ' '))
             ids.append(it.get('id'))
             sig.append(('A3', it.get('id'), it.get('source'), it['rec_f']))
-    if any(_covers(it, f) for it in tr.get('A2') or []):
-        out.append('music under him')
+    playing = next((it for it in tr.get('A2') or [] if _covers(it, f)), None)
+    if playing:
+        out.append(f"{playing['mood']} music (a moment's own)" if playing.get('kind') == 'fun_music' else 'music under him')
     for d in timeline.get('transitions') or []:
         if abs(float(d['t']) - t) < 0.6:
             out.append('a dip to black')

@@ -275,20 +275,26 @@ def frames(job, W, H, fps):
         pics = clip_frames(job['item'], fps, h, job['dur'])
     elif kind == 'sticker':
         pics = moving_picture(job['item']['path'], fps, h, job['dur'])
+    elif kind == 'comment':                                 # EK-041: a viewer's comment, his name a grey bar
+        from .funscene import comment_picture
+        pics = [comment_picture(job['text'], W, H)]
     elif kind == 'emoji':
         pics = [emoji_picture(job['text'], int(h))]
         if pics[0] is None:
             raise RuntimeError('no colour emoji font on this computer')
     else:                                                   # words
         pics = [words_picture(job['text'], W, H, job['h'], job.get('colour') or '#FFFFFF', job.get('most_w', 0.86))]
-    last, page, pre = None, None, {}
+    last, page, pre, up = None, None, {}, 0
+    if job.get('label') and kind in ('clip', 'sticker'):    # EK-041: who it stands for, above it
+        from .funscene import on_top
+        pics, up = on_top(pics, job['label'], W, H)
     for k in range(n):
         i = min(k, len(pics) - 1) if len(pics) > 1 else 0
         if i not in pre:
             pre = {i: premultiplied(pics[i])}
         now = (i, motion(job.get('motion') or 'pop', k / float(fps), job['dur']))
         if now != last:                                     # (it stands still: the same picture again)
-            page = on_frame(pre[i], job['cx'] * W, job['cy'] * H, now[1], W, H)
+            page = on_frame(pre[i], job['cx'] * W, job['cy'] * H - up / 2, now[1], W, H)
         last = now
         yield page
 
