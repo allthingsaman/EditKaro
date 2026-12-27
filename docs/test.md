@@ -951,7 +951,7 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 
 ## A video made to entertain (EK-041)
 - [x] ✅ **The rules,** on made-up videos: a joke without a sound is refused, two things at once too, music ends with its moment, a comment nobody wrote is refused, a walkthrough is edited as before.
-- [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 5 to 6 dB under your voice in your pauses and about 12 dB under your words.
+- [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 11 to 15 dB under your voice on average and comes up in your pauses.
 - [ ] 👀 **The library's page:** `python run.py library --memes --open`. Which ones would you never use? "Never use this meme again", with its name.
 - [ ] 👀 **The music:** loud enough, too loud, the wrong mood? Say it with the time.
 - [ ] 👀 **One video in the new way** beside its old version: is it funnier, or only louder?

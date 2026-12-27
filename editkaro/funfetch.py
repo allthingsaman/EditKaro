@@ -210,12 +210,17 @@ def kind_of(f):
     return 'sound' if Path(f).suffix.lower() in fun.SOUNDS else 'clip'
 
 
+def waiting():
+    """What was fetched and nobody looked at yet: [id]."""
+    return [k for k, x in state().items() if x.get('file') and not x.get('mood') and not x.get('look') and not x.get('taken') and not x.get('left') and (home() / x['file']).exists()]
+
+
 def look(which=None, say=print, turns=10, together=5):
     """What was fetched and not looked at yet, ten at a time, to Gemini: its answers go into new.json. -> how many were answered"""
     from concurrent.futures import ThreadPoolExecutor
 
     from . import assets, gemini
-    from .funlearn import MODELS
+    from .funlearn import refused, ways
     todo = {}
     for kid, x in state().items():
         if x.get('file') and not x.get('mood') and not x.get('look') and not x.get('taken') and (home() / x['file']).exists() and which in (None, kind_of(x['file'])):
@@ -224,6 +229,9 @@ def look(which=None, say=print, turns=10, together=5):
     keys = assets.keys_now('gemini')
     if not keys:
         say('no Gemini key: a helper looks at the sheets instead (--sheets)')
+        return 0
+    if not ways(keys, 1):
+        say(f'Gemini has no free questions left today: {sum(map(len, todo.values()))} files wait (tomorrow, or --sheets)' if todo else 'nothing waits')
         return 0
     import threading
     lock, done = threading.Lock(), []
@@ -237,15 +245,15 @@ def look(which=None, say=print, turns=10, together=5):
         except Exception as e:
             say(f'! reel {k + 1}: {str(e)[:160]}')
             return
-        for n in range(turns):
-            key, m = keys[(k + n) % len(keys)], MODELS[n % len(MODELS)] or gemini.model()
+        for key, m in ways(keys, turns, k):
             gemini._LIMIT.end = time.monotonic() + WAIT_S     # (a busy model can hang for ten minutes: the next key instead)
             try:
                 up = gemini.upload(video, k=key)
                 got = gemini.ask(up, PROMPT.format(n=len(ids), what='clips' if kind == 'clip' else 'sounds (the picture stays dark)') + '\n'.join(f"{j}: {names[i].get('title') or '?'}" for j, i in enumerate(ids, 1)), schema(), k=key, m=m, fps=2)
             except Exception as e:
                 last = str(e)[:140]
-                time.sleep(5)
+                if not refused(keys, key, m, e):
+                    time.sleep(5)
                 continue
             finally:
                 gemini._LIMIT.end = None
@@ -266,14 +274,16 @@ def look(which=None, say=print, turns=10, together=5):
 
 IN_A_PACKET = 24
 ASK = """You look at {n} short {what} from meme collections for an editor of funny gaming videos, who must know what each one is. For each NUMBER you get the
-title the collection gave it, how long it is, the words a speech model heard in it (often wrong, in Hinglish; the title helps){pictures}. You can't hear it:
+title the collection gave it, how long it is, the words a speech model heard in it (often wrong, in Hinglish; the title helps; in a long clip [3.2] = the
+second the next word starts){pictures}. You can't hear it:
 say what you see, and never name a film, a show or a person you only guess; no name from a face alone, only from the title or the words.
 Write {to} : {{"items": [one item for every number]}}, plain JSON, nothing else. Each item:
 """
 
 
 def said(files, gap=1.5, most=20.0):
-    """The words spoken in each file, by EditKaro's own quick speech model: all of them in one go. -> [text]"""
+    """The words spoken in each file, by EditKaro's own quick speech model: all of them in one go. A clip of more than 6 seconds has its
+    seconds between the words, [3.2], so that the best piece can be cut out of it. -> [text]"""
     import numpy as np
 
     from .quickwords import listen
@@ -285,7 +295,16 @@ def said(files, gap=1.5, most=20.0):
         at.append((t, t + len(x) / 16000 + gap / 2))
         t += len(x) / 16000 + gap
     words = listen(np.concatenate(parts))[0] if parts else []
-    return [' '.join(str(w.get('w') or w.get('word') or '').strip() for w in words if a <= float(w.get('s', w.get('start', 0))) < b).strip() for a, b in at]
+    out = []
+    for a, b in at:
+        text, last = '', -9.0
+        for w in (w for w in words if a <= w['s'] < b):
+            t = w['s'] - a
+            if b - a > 6 + gap / 2 and (t - last >= 2.0 or text.endswith(('.', '?', '!', ','))):
+                text, last = f'{text} [{t:.1f}]', t
+            text = f"{text} {w['w'].strip()}"
+        out.append(text.strip())
+    return out
 
 
 def sheet(rows, out, w=236, h=133):

@@ -2340,7 +2340,7 @@ metal pipe became a boxing bell), so a sound without words keeps the title its p
 **No creator gives his own pack away,** and what is sold as a "meme pack" sits behind link shorteners or installers. So single files from open lists, one every few seconds, each looked at before it is used.
 
 **Music.** The free video libraries forbid automatic downloads or want an account. One composer's catalogue is open, sorted by mood, and free to use when his line is in the description (CC BY 4.0): 59 pieces in 9 moods.
-Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked for the opposite: 12 dB under his words, 5 dB in his pauses, measured on the stretch that plays (a piece that grows starts 15 dB softer than its loudest part).
+Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked for the opposite. The first try (the loudest part 12 dB under his words) was measured in a finished video: 15 to 16 dB under on average, still quiet. Now the loudest part lies 9 dB under his words and 3 dB in his pauses: 11 to 15 dB under on average. The loudness is taken from the stretch that plays (a piece that grows starts 15 dB softer than its loudest part).
 
 **A saved chat** comes with yt-dlp as a subtitle file (`live_chat`). His old streams have none or one message: the replay was off. So a comment on screen can also be one he read out, and nothing else.
 

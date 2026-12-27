@@ -56,7 +56,7 @@ class Fresh(Work):
                     ff('-f', 'lavfi', '-i', 'testsrc=s=160x90:r=25:d=1', '-f', 'lavfi', '-i', 'sine=440:d=1', '-c:a', 'aac', f)
                 funfetch.keep(**{x['id']: {**x, 'file': f.name}})
 
-        def look(say=None):
+        def look(say=None, **_):
             funfetch.keep(**{k: {'look': {'name': v['title'], 'feeling': 'funny', 'moments': ['fail', 'other'], 'sure': 0.9, 'start': 0, 'end': 9, 'words': v['title'], 'out': ''}}
                              for k, v in funfetch.state().items() if v.get('file') and not v.get('look')})
         with mock.patch.object(funfetch, 'get', get), mock.patch.object(funfetch, 'look', look):
@@ -81,6 +81,31 @@ class Fresh(Work):
         self.assertEqual({r['seen'] for r in funlib.rows() if r['kind'] == 'sound'}, {day(0)})
         self.assertEqual(funfresh.tell(), 'no new memes or sounds this week')
         self.assertIsNone(funfresh.tell())
+
+    def test_gemini_without_free_time(self):
+        """A key whose free questions of the day are used up is not asked again today; with none left the look ends at once and says what waits."""
+        from editkaro import assets, funlearn, gemini
+        asked = []
+
+        def ask(up, prompt, schema, k=None, m=None, **_):
+            asked.append((k, m))
+            raise gemini.GeminiError('429 limit: 20 requests per day. Please retry in 23h13m', kind='day')
+        with mock.patch.object(assets, 'keys_now', lambda name: ['k1', 'k2']), mock.patch.object(gemini, 'ask', ask), mock.patch.object(gemini, 'upload', lambda *a, **k: {}), \
+                mock.patch.object(funfetch, 'read', side_effect=lambda url, **_: b'ID3' + bytes(60) if url.endswith('.mp3') else self.read(url)), \
+                mock.patch.object(funfetch, 'is_media', lambda *a: True), mock.patch.object(funfetch, 'reel', lambda files, video: video.parent.mkdir(exist_ok=True) or video.write_bytes(b'x')), \
+                mock.patch.object(funfetch, 'PACE_S', 0), mock.patch.object(funfetch.time, 'sleep', lambda s: None):
+            line = funfresh.fresh(say=lambda s: None, read=self.read)
+            self.assertIn('wait until Gemini has time', line)
+            funfetch.look(say=lambda s: None)                            # (the other keys and models are asked too)
+            ways = len(asked)
+            self.assertEqual(len(set(asked)), ways)                      # (none of them twice)
+            self.assertEqual(funlearn.ways(['k1', 'k2'], 10), [])
+            self.assertEqual(funfetch.look(say=lambda s: None), 0)
+            self.assertEqual(len(asked), ways)                           # (nobody is asked now)
+            self.assertIsNone(funfresh.wanted_now({'watch': ['https://x.example/@narad']}, print))
+            later = funlearn.time.time() + 24 * 3600
+            with mock.patch.object(funlearn.time, 'time', lambda: later):
+                self.assertEqual(len(funlearn.ways(['k1', 'k2'], 10)), ways)     # (tomorrow again)
 
     def test_a_site_that_is_down_stops_nothing(self):
         with mock.patch.object(funfresh.funfetch, 'read', side_effect=OSError('no internet')):

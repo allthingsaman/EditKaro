@@ -99,15 +99,20 @@ def by_source():
 
 
 def wanted_now(src, say):
-    """Once a month: what the newest videos of the channels he likes used, twice or more, or with a line of its own: [words]."""
-    from . import funlearn, youtube
-    out = []
+    """Once a month: what the newest videos of the channels he likes used, twice or more, or with a line of its own: [words]; None when Gemini had
+    no time (tried again next week)."""
+    from . import assets, funlearn, youtube
+    out, keys = [], assets.keys_now('gemini')
+    if not keys or not funlearn.ways(keys, 1):
+        return None
     for link in src.get('watch') or []:
         r = youtube.run('--flat-playlist', '--playlist-end', '3', '--print', '%(id)s', link, timeout=120, tell=False)
         for vid in [x.strip() for x in (r.stdout or '').splitlines() if re.fullmatch(r'[\w-]{11}', x.strip())]:
             if (funlearn.folder() / f'{vid}.json').exists():
                 continue
-            doc = funlearn.watch(vid, funlearn.folder(), say=say) or {}
+            doc = funlearn.watch(vid, funlearn.folder(), turns=3, say=say)
+            if doc is None:                                  # (busy or used up: no time is lost on the others)
+                return out or None
             out += [i.get('words') or i.get('name') for i in doc.get('items') or [] if i['kind'] in ('meme_full', 'meme_over', 'meme_sound') and len(str(i.get('words') or i.get('name') or '')) > 6]
     return out
 
@@ -163,20 +168,24 @@ def fresh(again=False, say=print, read=None):
     if src.get('watch') and days_since(watched) >= WATCH_DAYS:
         try:
             left = [x for x in clips if x['url'] not in had]
-            new = [x for w in wanted_now(src, say) if not fun.find(w) and (x := like(w, left))] + new
-            watched = day
+            wanted = wanted_now(src, say)
+            new = [x for w in wanted or [] if not fun.find(w) and (x := like(w, left))] + new
+            watched = watched if wanted is None else day
         except Exception as e:
             troubles.append(f'{type(e).__name__}: {str(e)[:80]}')
     new = list({x['url']: x for x in new}.values())[:NEW_MOST]
     before = len(funlib.rows())
     if new:
         funfetch.get([{**x, 'id': 'n-' + funfetch.key_of(x['url'])[:48]} for x in new], say=say)
-        funfetch.look(say=say)
+    if new or funfetch.waiting():                            # (what Gemini had no time for the last time, too)
+        funfetch.look(say=say, turns=4)
         funfetch.take(say=say)
     got = [r for r in funlib.rows() if r.get('added') == day][-(len(funlib.rows()) - before):] if len(funlib.rows()) > before else []
     out, _ = fade()
     n = sum(r['kind'] == 'sound' for r in got)
     line = (f"{len(got) - n} new memes, {n} new sounds in the library" if got else 'no new memes or sounds this week') + (f'; {out} went out of fashion (offered last)' if out else '')
+    if waits := len(funfetch.waiting()):
+        line += f'; {waits} more wait until Gemini has time to look at them'
     if troubles and not got:
         line = f'the lists of new memes could not be read now ({troubles[0]}): tried again next time'
     kept = {**s, 'watched': watched, 'line': line, 'told': False}

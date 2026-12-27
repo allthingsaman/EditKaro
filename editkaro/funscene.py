@@ -20,7 +20,8 @@ import numpy as np
 from .common import rate
 
 LOOKS = ('sad', 'tint', 'bend', 'old', 'shake')
-UNDER_DB, PAUSE_DB, FULL_DB, FULL_TALK_DB = -12.0, -5.0, -2.0, -9.0      # music's loudest part next to his voice: under it, in his pauses, "full", "full" under it
+# music's loudest part next to his voice: under it, in his pauses, "full", "full" under it (27 Dec 2026: 3 dB more than at first: a tune's average lies 4 dB
+UNDER_DB, PAUSE_DB, FULL_DB, FULL_TALK_DB = -9.0, -3.0, -1.0, -7.0      # under its loudest part, so it was 16 dB under him, the quiet track he doesn't want)
 TO_709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'       # drawn pictures back to a recording's own colours
 TAGS_709 = ('-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv')
 JOIN_S = 0.6                   # a pause shorter than this doesn't bring the music up

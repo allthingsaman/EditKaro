@@ -12,7 +12,9 @@ it gives a clip or a tune can be wrong, so nothing goes onto the shelf by its wo
 import argparse
 import collections
 import json
+import math
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,6 +23,8 @@ from . import gemini, youtube
 from .common import OUTPUT, load_json, save_json
 
 MODELS = ('gemini-3-flash-preview', 'gemini-4-helium', None)     # None = the model in use (gemini.model()). 27 Dec 2026: the newest were busy all day, the first
+WATCH_S = 240.0               # ... and this long for one answer
+_LOCK = threading.Lock()
 AT_ONCE = 5                   # answered in 40 to 90 seconds and saw the same meme clips as a list checked by hand; the "lite" ones guess
 KINDS = ('meme_full', 'meme_over', 'sticker', 'meme_sound', 'sound_effect', 'music', 'look', 'joke_text', 'viewer_comment', 'freeze', 'silence', 'card')
 MOMENTS = ('fail', 'death', 'betrayal', 'shock', 'fear', 'win', 'money', 'being_poor', 'fake_sad', 'real_sad', 'angry', 'roast', 'chat_attacks', 'awkward_silence',
@@ -93,6 +97,37 @@ def length_of(vid):
     return float(d) if re.fullmatch(r'[\d.]+', d) else 0.0, ch, title
 
 
+def _spent_file():
+    from . import fun
+    return fun.home() / 'gemini-spent.json'
+
+
+def ways(keys, turns, first=0):
+    """[(key, model)] to ask in turn, at most `turns`: every key with every model, without those whose free questions of the day are used up
+    (20 a day for a key and a model on 27 Dec 2026). [] = Gemini has no time left today."""
+    n, spent, now = len(keys), load_json(_spent_file(), {}) or {}, time.time()
+    out = []
+    for i in range(n * len(MODELS)):
+        j, m = (first + i + i // (n * len(MODELS) // math.gcd(n, len(MODELS)))) % n, MODELS[i % len(MODELS)] or gemini.model()
+        if spent.get(f'{j + 1} {m}', 0) < now and (keys[j], m) not in out:
+            out.append((keys[j], m))
+    return out[:turns]
+
+
+def refused(keys, k, m, error):
+    """A key's free questions of the day are used up for this model: not asked again before Google gives new ones."""
+    if getattr(error, 'kind', None) != 'day':
+        return False
+    left = re.search(r'retry in (?:(\d+)h)?(?:(\d+)m)?', str(error))
+    s = (int(left[1] or 0) * 3600 + int(left[2] or 0) * 60 if left else 0) or 12 * 3600
+    with _LOCK:
+        doc = {a: b for a, b in (load_json(_spent_file(), {}) or {}).items() if b > time.time()}
+        doc[f'{keys.index(k) + 1} {m}'] = round(time.time() + s)
+        _spent_file().parent.mkdir(parents=True, exist_ok=True)
+        save_json(_spent_file(), doc)
+    return True
+
+
 def watch(vid, out, turns=6, say=print):
     """One video -> its list, written to <out>/<id>.json; watched once, ever."""
     from . import assets
@@ -105,18 +140,23 @@ def watch(vid, out, turns=6, say=print):
         return None
     keys, last, start = assets.keys_now('gemini'), 'no Gemini key', time.monotonic()
     first = sum(map(ord, vid))                               # each video starts with another key
-    for n in range(turns if keys else 0):
-        k, m = keys[(first + n) % len(keys)], MODELS[n % len(MODELS)] or gemini.model()
+    if keys and not ways(keys, 1):
+        last = 'Gemini has no free questions left today'
+    for k, m in ways(keys, turns, first) if keys else ():
         if dur > gemini.youtube_left(k):
             last = "today's free hours of this key are used up"
             continue
+        gemini._LIMIT.end = time.monotonic() + WATCH_S       # (a busy model can hang for ten minutes)
         try:
             got = gemini.ask({'uri': f'https://www.youtube.com/watch?v={vid}'}, PROMPT, schema(), k=k, m=m)
             gemini._count_youtube(dur, k)
         except Exception as e:                               # busy, a limit, a broken answer: the next key and model
             last = str(e)[:120]
-            time.sleep(8)
+            if not refused(keys, k, m, e):
+                time.sleep(8)
             continue
+        finally:
+            gemini._LIMIT.end = None
         doc = {'video': vid, 'channel': channel, 'title': title, 'seconds': dur, 'model': m, **got, 'items': tidy(got, dur)}
         Path(out).mkdir(parents=True, exist_ok=True)
         save_json(f, doc)
