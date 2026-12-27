@@ -23,6 +23,7 @@ from .common import load_json, rate, save_json, settings
 SAME_SHAPE = 1.03          # a picture within 3 % of the frame's shape fills it as it is
 BAR_SHARE = 0.97           # black bars: the real picture is less than 97 % of the width or the height
 MIN_PICTURE = 0.40         # a "picture" smaller than 40 % of the frame is a dark scene, not bars
+EVEN = 0.02                # a meme clip's bars: as wide on one side as on the other, within 2 % of the picture
 BLACK = 24                 # a pixel up to this bright is black
 BOX_VERSION = 1            # of the way the bars are measured (boxes.json: another one = measured again)
 BLUR = 'boxblur=20:2'      # the same blur as the saved preview's
@@ -52,15 +53,15 @@ def _between_bars(lit):
     return lo, hi
 
 
-def _boxes(path, a=None, b=None):
+def _boxes(path, a=None, b=None, white=False):
     """(the box from the first bright spot to the last, the box between the bars, the picture's (width, height)): the
-    two boxes are the same unless something lit sits in a bar. (None, None, None) if unknown."""
+    two boxes are the same unless something lit sits in a bar. (None, None, None) if unknown. white: the bars are white."""
     cmd = ['ffmpeg', '-v', 'info', '-hide_banner', '-nostats']
     if a is not None:
         cmd += ['-ss', f'{max(0.0, a):.3f}']
     if a is not None and b is not None:
         cmd += ['-t', f'{max(0.2, b - a):.3f}']
-    cmd += ['-i', str(path), '-an', '-vf', f'fps=4,cropdetect=limit={BLACK}:round=2:reset=0,format=yuv420p,extractplanes=y',
+    cmd += ['-i', str(path), '-an', '-vf', f'fps=4,{"negate," if white else ""}cropdetect=limit={BLACK}:round=2:reset=0,format=yuv420p,extractplanes=y',
             '-c:v', 'pgm', '-f', 'image2pipe', '-']
     peak = None                                         # each pixel at its brightest in these seconds
     with tempfile.TemporaryFile() as said:              # (a file: what ffmpeg says must not fill a pipe nobody reads)
@@ -100,18 +101,18 @@ def picture_box(path, a=None, b=None):
 _LOCK = threading.Lock()
 
 
-def boxes(path, a, b, folder):
+def boxes(path, a, b, folder, white=False):
     """EK-020: _boxes, measured once for a clip's seconds and remembered (folder/boxes.json): the critic, the storyboard
     and export ask for the same clips (about a second each)."""
     if Path(path).parent.name == 'moving':              # EK-032: a still made to move fills the frame: a dark edge is the picture's
         return None, None, size_of(path)
     st = Path(path).stat()
-    key = f'{BOX_VERSION}|{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}|{a:.3f}|{b:.3f}'
+    key = f'{BOX_VERSION}|{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}|{a:.3f}|{b:.3f}' + ('|white' if white else '')
     f = Path(folder) / 'boxes.json'
     with _LOCK:
         got = (load_json(f, {}) or {}).get(key)
     if got is None:
-        got = _boxes(path, a, b)
+        got = _boxes(path, a, b, **({'white': True} if white else {}))
         with _LOCK:
             known = load_json(f, {}) or {}
             known[key] = got
@@ -240,6 +241,20 @@ def fit_still(src, W, H, folder, how='blur'):
     bg.paste(fg, ((ow - fg.width) // 2, (oh - fg.height) // 2))
     bg.save(out, quality=92)
     return out
+
+
+def bars_around(path, a, b, folder):
+    """EK-043: the box to cut a meme clip down to: black or white bars that somebody's phone or editing app baked in, or None. Stricter than for
+    B-roll: the same on both sides (a face in a dark room and a drawing on white paper have no bars)."""
+    for white in (False, True):
+        _, box, size = boxes(path, a, b, folder, white)
+        if not size or not bars_cut(box, *size):
+            continue
+        (x, y, w, h), (iw, ih) = box, size
+        even = abs(x - (iw - x - w)) <= max(4, EVEN * iw) and abs(y - (ih - y - h)) <= max(4, EVEN * ih)
+        if even and (not white or w >= BAR_SHARE * iw or h >= BAR_SHARE * ih):
+            return box
+    return None
 
 
 def crop_bars(src, a, b, folder, fps=None):

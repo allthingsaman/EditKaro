@@ -33,7 +33,7 @@ import numpy as np
 from . import funlib
 from . import fundraw as fd
 from . import funscene as fs
-from . import lookfirst
+from . import fit, lookfirst
 from . import textmotion as tm
 from .common import CACHE, ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
@@ -679,6 +679,14 @@ def stop_clip(job, timeline, out_dir, story=()):
         look |= {'tm': tm.V, 'motion': job.get('motion'), 'style': job.get('style')}
     src = Path(row['path']) if row else None
     over = kind == 'meme' and row['kind'] in ('sticker', 'clip')
+    box = None
+    if kind == 'meme' and row['kind'] == 'full':            # (bars baked into the clip go: its sides are the blurred picture, not black)
+        try:
+            box = fit.bars_around(src, float(row.get('in') or 0.0), float(row.get('out') or (row.get('in') or 0.0) + job['s']), home())
+        except Exception:                                   # (a clip that can't be measured is shown as it is)
+            box = None
+    if box:
+        look |= {'box': box}
     still = None if kind != 'freeze' and not over else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([4, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
                                   W, H, str(fps), hashlib.md5(still.tobytes()).hexdigest() if still is not None else ''], sort_keys=True, default=str).encode()).hexdigest()[:8]
@@ -694,11 +702,12 @@ def stop_clip(job, timeline, out_dir, story=()):
         words = fd.words_picture(job['text'], W, H, 0.10, job.get('colour') if str(job.get('colour')).startswith('#') else '#FFFFFF')
     if kind == 'meme' and row['kind'] != 'sound' and not over:
         ins = ['-ss', f'{a:.3f}', '-t', f'{d + 0.2:.3f}', '-i', str(src)]
-        wide = (row.get('w') or 16) / max(1, row.get('h') or 9)
+        wide = box[2] / box[3] if box else (row.get('w') or 16) / max(1, row.get('h') or 9)
+        cut = f'crop={box[2]}:{box[3]}:{box[0]}:{box[1]},' if box else ''
         if abs(wide - W / H) < 0.12 * W / H:
-            vf = f'[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}'
+            vf = f'[0:v]{cut}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}'
         else:
-            vf = (f'[0:v]split[x][y];[x]scale={W // 8}:{H // 8}:force_original_aspect_ratio=increase,crop={W // 8}:{H // 8},boxblur=6,scale={W}:{H},eq=brightness=-0.12[b];'
+            vf = (f'[0:v]{cut}split[x][y];[x]scale={W // 8}:{H // 8}:force_original_aspect_ratio=increase,crop={W // 8}:{H // 8},boxblur={min(6, min(W, H) // 36)},scale={W}:{H},eq=brightness=-0.12[b];'
                   f'[y]scale={W}:{H}:force_original_aspect_ratio=decrease[f];[b][f]overlay=(W-w)/2:(H-h)/2')
         vf += f',fps={fr},setsar=1,tpad=stop_mode=clone:stop_duration=2'
         pipe = None

@@ -191,6 +191,27 @@ class OnTheTimeline(Work):
                              lambda t: int(round(t * 25)), report, [])
         return tl, sounds, report
 
+    def test_bars_baked_into_a_clip_go(self):
+        """Found on 27 Dec 2026: every fourth clip on the shelf has black or white bars that somebody's phone put there."""
+        from editkaro import fit
+        def clip(name, vf):
+            out = self.dir / f'{name}.mp4'
+            ff('-f', 'lavfi', '-i', 'color=0xC03020:s=320x180:r=25:d=1', '-vf', vf, '-pix_fmt', 'yuv420p', out)
+            return out
+        found = {name: fit.bars_around(clip(name, vf), 0.0, 1.0, self.dir) for name, vf in {
+            'black': 'crop=180:180,pad=320:180:70:0:black', 'white': 'crop=320:136,pad=320:180:0:22:white', 'none': 'null',
+            'a face in a dark room': 'crop=200:180,pad=320:180:20:0:black', 'a drawing on paper': 'crop=60:60,pad=320:180:130:60:white'}.items()}
+        self.assertEqual({k for k, v in found.items() if v}, {'black', 'white'})
+        self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(found['black'], (70, 0, 180, 180))), found['black'])
+        self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(found['white'], (0, 22, 320, 136))), found['white'])
+        fun.add(self.dir / 'black.mp4', 'upright', 'fail', quiet=True)
+        tl, _, report = self.build([{'id': 'U1', 'kind': 'meme', 'item': 'upright', 'anchor': {'event': 'X1'}}])
+        self.assertIn('stops', tl, report)
+        out = tl['stops'][0]['path']
+        shot = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(out), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        side = np.frombuffer(shot, np.uint8).reshape(H, W, 3)[H // 2, 3]
+        self.assertGreater(int(side[0]), 80, f'the side is still black: {side} {report}')
+
     def test_the_sheet_comes_in_pages_that_can_be_read(self):
         """Found on 27 Dec 2026: 52 things in one picture 15,808 pixels high; a helper saw it 235 pixels wide."""
         import cv2
