@@ -174,16 +174,16 @@ def fresh(again=False, say=print, read=None):
         except Exception as e:
             troubles.append(f'{type(e).__name__}: {str(e)[:80]}')
     new = list({x['url']: x for x in new}.values())[:NEW_MOST]
-    before = len(funlib.rows())
+    before = {r['id'] for r in funlib.rows()}
     if new:
         funfetch.get([{**x, 'id': 'n-' + funfetch.key_of(x['url'])[:48]} for x in new], say=say)
     if new or funfetch.waiting():                            # (what Gemini had no time for the last time, too)
         funfetch.look(say=say, turns=4)
         funfetch.take(say=say)
-    got = [r for r in funlib.rows() if r.get('added') == day][-(len(funlib.rows()) - before):] if len(funlib.rows()) > before else []
+    got = [r for r in funlib.rows() if r['id'] not in before]
     out, _ = fade()
     n = sum(r['kind'] == 'sound' for r in got)
-    line = (f"{len(got) - n} new memes, {n} new sounds in the library" if got else 'no new memes or sounds this week') + (f'; {out} went out of fashion (offered last)' if out else '')
+    line = (f"{len(got) - n} new meme{'s' * (len(got) - n != 1)}, {n} new sound{'s' * (n != 1)} in the library" if got else 'no new memes or sounds this week') + (f'; {out} went out of fashion (offered last)' if out else '')
     if waits := len(funfetch.waiting()):
         line += f'; {waits} more wait until Gemini has time to look at them'
     if troubles and not got:

@@ -65,8 +65,11 @@ class Fresh(Work):
     def test_new_things_come_in_once(self):
         save_json(self.dir / 'fun' / 'fresh.json', {'last': '2026-12-19'})
         self.assertTrue(funfresh.due())
+        for name in ('anjali', 'yagya', 'zanjeer'):              # (put in by hand the same day: not counted as new)
+            (self.dir / f'{name}.mp4').write_bytes(b'x')
+            fun.save({'path': str(self.dir / f'{name}.mp4'), 'id': name, 'kind': 'full', 'name': name, 'feeling': 'sad', 'what': name, 'added': day(0), 'checked': True})
         line, asked = self.go()
-        self.assertEqual(line, '1 new memes, 2 new sounds in the library')
+        self.assertEqual(line, '1 new meme, 2 new sounds in the library')
         self.assertEqual(asked, ['https://sounds.example/media/setu.mp3', 'https://sounds.example/media/dhol.mp3', 'https://memes.example/0.mp4'])
         got = {r['name']: r for r in funlib.rows()}
         self.assertEqual(got['Setu banao']['source'], 'https://sounds.example/in/')
