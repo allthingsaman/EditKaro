@@ -165,6 +165,33 @@ class PreviewInStretches(unittest.TestCase):
 
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_a_joke_stays_over_a_large_face_that_starts_later(self):
+        """28 Dec 2026: the saved video laid the pictures in the order of their starts, so his large face (V2) hid a joke (V6) that was
+        there already. The higher track lies on top, as in Resolve."""
+        from editkaro import preview
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            img = Image.new('RGBA', (320, 180), (0, 0, 0, 0))
+            img.paste((255, 255, 255, 255), (20, 20, 120, 60))
+            img.save(d / 'joke.png')
+            for name, colour, s in (('c.mp4', 'black', 6), ('face.mp4', '0x404040', 3)):
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'color={colour}:s=320x180:r=10:d={s}', '-c:v', 'libx264',
+                                '-preset', 'ultrafast', str(d / name)], check=True)
+            tl = {'width': 320, 'height': 180, 'fps': '10/1', 'frames': 60, 'markers': [],
+                  'media': {'j': {'path': str(d / 'joke.png'), 'kind': 'still'}, 'f': {'path': str(d / 'face.mp4'), 'kind': 'video'}},
+                  'tracks': {'V2': [{'media': 'f', 'rec_f': 30, 'len_f': 20, 'src_in': 0.0, 'src_out': 2.0}],
+                             'V6': [{'media': 'j', 'rec_f': 20, 'len_f': 20, 'src_in': 0}]}}
+            ov = preview.overlays(tl, d)
+            self.assertEqual([o[2] for o in ov], [3.0, 2.0])                     # (the face first, the joke over it)
+            out = preview._overlaid(d / 'c.mp4', tl, ov, ['-c:v', 'libx264', '-preset', 'ultrafast'], d, True)
+            px = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '3.5', '-i', str(out), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
+                                capture_output=True).stdout
+            px = np.frombuffer(px, np.uint8).reshape(180, 320)
+            self.assertGreater(px[25:55, 30:110].mean(), 200)                    # the joke is seen ...
+            self.assertTrue(30 < px[100:170, 150:300].mean() < 100)              # ... over his face
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
     def test_a_pop_up_in_a_later_stretch_is_seen(self):
         """EK-028: its slide was counted from the video's start, so after the first half minute it stayed below the picture."""
         from editkaro import preview

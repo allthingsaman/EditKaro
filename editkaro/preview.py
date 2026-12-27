@@ -113,11 +113,16 @@ def _cropped(path, work):
 
 
 def overlays(timeline, work):
-    """[(kind, input args, t0, t1, filter for the input, x, y)] for every V2 item and placeholder card."""
+    """[(kind, input args, t0, t1, filter for the input, x, y)] for every V2 item and placeholder card, the lowest track first: what
+    comes later in the list lies on top, as in Resolve (28 Dec 2026: in the order of their starts, a large face or a clip on V2 that
+    began while a joke on V6 stood hid the joke in the saved video)."""
     W, H = timeline['width'], timeline['height']
     tl_fps = rate(timeline['fps'])
     out = []
-    for it in timeline['tracks'].get('V2') or []:
+
+    def items(track):
+        return sorted(timeline['tracks'].get(track) or [], key=lambda it: it['rec_f'])
+    for it in items('V2'):
         m = timeline['media'][it['media']]
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
@@ -151,7 +156,7 @@ def overlays(timeline, work):
     from .common import settings
     motion = settings().get('text_motion', True)
     for tr in ('V3', 'V4'):                             # Phase 4: text pop-ups and the logo (frame-sized pictures)
-        for it in timeline['tracks'].get(tr) or []:
+        for it in items(tr):
             m = timeline['media'][it['media']]
             t0 = float(Fraction(it['rec_f']) / tl_fps)
             t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
@@ -161,12 +166,12 @@ def overlays(timeline, work):
                 f += f',fade=t=in:st=0:d={TEXT_IN_S}:alpha=1,fade=t=out:st={t1 - t0 - TEXT_OUT_S:.3f}:d={TEXT_OUT_S}:alpha=1'
                 y = f"'{y}+max(0,(T0+{TEXT_IN_S}-t)/{TEXT_IN_S})*{max(4, H // 50)}'"   # (T0: see _overlaid)
             out.append(('png', ['-loop', '1', '-t', f'{t1 - t0 + 0.2:.3f}', '-i', str(path)], t0, t1, f, x, y))
-    for it in timeline['tracks'].get('V5') or []:       # 1.1.3: effects (a see-through animation the size of the frame)
+    for it in items('V5'):                              # 1.1.3: effects (a see-through animation the size of the frame)
         m = timeline['media'][it['media']]
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
         out.append(('effect', ['-i', m['path']], t0, t1, f'fps={tl_fps.numerator}/{tl_fps.denominator},format=yuva420p', 0, 0))
-    for it in timeline['tracks'].get('V6') or []:       # 2.0.0: moving graphics (and a long one's held picture)
+    for it in items('V6'):                              # 2.0.0: moving graphics (and a long one's held picture)
         m = timeline['media'][it['media']]
         t0 = float(Fraction(it['rec_f']) / tl_fps)
         t1 = float(Fraction(it['rec_f'] + it['len_f']) / tl_fps)
@@ -192,7 +197,7 @@ def overlays(timeline, work):
         w, h = card(png, card_text(mk), W, H, BLUE if small else PURPLE, small)
         x, y = (W - w - W // 30, H // 20) if small else (0, 0)
         out.append(('card', ['-i', str(png)], t0, t1, 'format=yuva420p', x, y))   # one picture, held (0.10.1)
-    return sorted(out, key=lambda o: o[2])
+    return out
 
 
 def mix(timeline, clean_mp4, out_m4a, quiet=False):
