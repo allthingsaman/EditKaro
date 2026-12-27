@@ -184,6 +184,8 @@ upload it. EditKaro names those places instead: on top of the storyboard and aga
 private data goes out: a phone number, an address, a password, a bank or account page. A call with a friend stays when it is funny or about the game.
 
 ### autopilot: no questions, the finished video (EK-042)
+*New: whole videos from live streams were made with it. For a talking-head recording it is built and tested in its parts, but not tried on a real one from start to end yet.*
+
 ```
 python run.py autopilot <project>              on or off, and what was decided for you so far
 python run.py autopilot <project> --on         "autopilot" for this video (--off: "ask me")

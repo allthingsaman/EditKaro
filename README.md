@@ -91,6 +91,8 @@ You come back to the finished video and one message:
 It skips the questions, never the checks: the critic and every test still run, and the video can't be saved while one is missing. It never deletes, posts, pays or logs in without you.
 A live stream goes on autopilot by itself. *"Ask me"* brings the questions back.
 
+*New, and honest about it: autopilot has made whole videos from live streams. For a talking-head recording it is built and tested in its parts, but it hasn't been tried on a real one from start to end yet.*
+
 ## See it work
 
 <p align="center">
@@ -198,6 +200,13 @@ scenes together as one story and gives you the finished video. Want to choose yo
   it coming. One to three seconds, at most three times a minute. What the game's characters say meanwhile stays readable. Calm moments stay as they are.
 - **The game comes closer** on the thing you point at with your words, and "Attempt 2" shows when you try again after a fail.
 - **In DaVinci Resolve every large face is a clip of its own:** move it, make it smaller, or delete it.
+
+**A video from your stream is made to laugh at.** Not a walkthrough with a few jokes (say *"it's a walkthrough"* when it should be one). EditKaro learned from 32 edited gaming videos what editors put at a fail, a chase,
+a long wait or a loss played far too sad, and does it where the moment asks for it:
+- **Memes, sounds and music from a library of its own,** each with its source: a clip that answers your words, with *"Chat"* or *"Me"* written on it. Two videos in a row don't get the same ones, and once a week it looks for what is new.
+- **Music that belongs to the moment:** it comes with the chase, stops with it, and goes dead right before the joke.
+- **Texts that move like creators' texts:** they spring in, swing like a loose sign, come letter by letter; comic letters, a glow, film bars. The movement says the feeling, and every text stands still long enough to read it.
+- **Never over your words,** never before your own reaction. A funny moment that needs nothing gets nothing.
 
 ### 🖥️ Two recordings at once: a tutorial or a podcast
 
@@ -346,6 +355,8 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 
 **🎮 Gaming, tutorials, podcasts**
 - A whole live stream to a video of the length you name; silence judged with the game; your face large when you react; attempts counted
+- Memes, sounds, written jokes and music where the moment asks for them, from a library that stays fresh; your own memes first
+- Texts that move: twelve movements, six looks, titles, film bars
 - Two recordings lined up by their sound and cut together; the right one on screen; private things on your screen blurred
 
 **📜 Documentaries**
