@@ -43,6 +43,7 @@ MEDIA = ('.mp4', '.mov', '.webm', '.mkv', '.gif', '.png', '.jpg', '.jpeg', '.web
 SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
 KINDS = ('meme', 'emoji', 'joke', 'words', 'flash', 'freeze', 'black', 'sound', 'music', 'look', 'comment', 'endcard', 'title')        # EK-041: funscene.py; the title: EK-043, textmotion.py
 STOPS = ('freeze', 'black', 'endcard')    # (and a meme that fills the picture)
+STOPS_NEAR_S, STOPS_THREE_S = 6.0, 20.0
 SHEET_W, SHEET_ROWS, SHEET_LONG = 384, 6, 1568     # the sheet of the fun: a picture's width, rows a page, a page's longest side (a longer one is shown smaller)
 WRITTEN = ('joke', 'title', 'freeze', 'black', 'endcard', 'comment', 'look')
 SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves one of these without a sound by accident
@@ -452,6 +453,21 @@ def _until(j, jobs, timeline, speech, anchor, ev):
     return end if end > t + 0.8 else f'it would play {max(0.0, end - t):.1f} s only: "until" comes too soon after its start'
 
 
+def close_stops(jobs):
+    """Where the video stops twice within STOPS_NEAR_S of the game, or three times within STOPS_THREE_S, in words. Only a word to think about: the
+    moment decides (three strangers watched the first videos, 27 Dec 2026: these were the places they wanted to leave)."""
+    stops, out, last = [j for j in jobs if j['stop'] and j['kind'] != 'endcard'], [], -1
+    for i in range(len(stops) - 1):
+        n = i + 1
+        while n + 1 < len(stops) and stops[n + 1]['t'] - stops[n - 1]['t'] < STOPS_THREE_S:
+            n += 1
+        if n <= last or (n == i + 1 and stops[n]['t'] - stops[i]['t'] >= STOPS_NEAR_S):
+            continue
+        last = n
+        out.append(f"{', '.join(j['id'] for j in stops[i:n + 1])} ({fmt_ts(stops[i]['t'])}, {n + 1 - i} stops in {stops[n]['t'] - stops[i]['t']:.0f} s of the game)")
+    return out
+
+
 def _free_check(pdir, jobs):
     """What still holds when no number does (EK-041): one thing on the picture at a time, a sound with every freeze, black cut and written joke,
     a plain effect not over and over, and nothing his last videos had when there is something else."""
@@ -478,6 +494,8 @@ def _free_check(pdir, jobs):
             if j['t'] - plain.get(j['item'], -99.0) < PLAIN_APART_S:
                 problems.append(f"{j['id']}: the sound {j['item']} played {j['t'] - plain[j['item']]:.0f} s before: another one, or none")
             plain[j['item']] = j['t']
+    if chopped := close_stops(jobs):
+        notes.append(f"the video stops too often here: {'; '.join(chopped)}. A stranger calls that chopped: let one of them play over the game as a text or a sound, or take the weaker one out")
     strict = [f"{j['id']} ({j['item']})" for j in jobs if (j.get('row') or {}).get('strict')]
     if strict:
         notes.append(f"from an owner known to be strict: {', '.join(strict)}: a claim on the video is likelier (he said: use it when the moment needs it)")

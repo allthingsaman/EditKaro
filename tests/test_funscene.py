@@ -67,6 +67,19 @@ class Free(TheRules):
         self.assertIn('8 s before', self.check(*two)[1][0])
         self.assertEqual(self.check(two[0], {**two[1], 'anchor': X})[1], [])
 
+    def test_too_many_stops_are_told_never_forbidden(self):
+        def at(*times):
+            return [{'id': f'U{k}', 't': t, 's': 2.0, 'stop': True, 'kind': 'meme'} for k, t in enumerate(times, 1)]
+        self.assertEqual((fun.close_stops([]), fun.close_stops(at(0, 7, 27, 60))), ([], []))
+        self.assertEqual(fun.close_stops(at(0, 5, 60)), ['U1, U2 (0:00.0, 2 stops in 5 s of the game)'])
+        self.assertEqual(fun.close_stops(at(0, 9, 18, 27, 60, 90, 93)),
+                         ['U1, U2, U3, U4 (0:00.0, 4 stops in 27 s of the game)', 'U6, U7 (1:30.0, 2 stops in 3 s of the game)'])
+        self.assertEqual(fun.close_stops([*at(50), {**at(52)[0], 'kind': 'endcard'}, {**at(53)[0], 'stop': False}]), [])
+        self.row(kind='full', s=2.0)
+        got = self.check({'id': 'U1', 'kind': 'black', 'sound': False, 's': 1.0, 'anchor': F}, {'id': 'U2', 'kind': 'meme', 'item': 'duck', 'anchor': F, 'after': 4.0})
+        self.assertEqual(got[1], [])
+        self.assertIn('stops too often here: U1, U2', ' '.join(got[2]))
+
     def test_what_the_last_videos_had_is_told(self):
         self.row(feeling='fail', kind='full', s=2.0)
         self.row('goose', feeling='fail', kind='full', s=2.0)

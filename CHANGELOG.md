@@ -158,6 +158,7 @@ Finished videos stay as they are; everything new has its way back below.
   - A written joke has its words as its name on the storyboard and in Resolve, not the name of its sound.
   - The answer of the viewer who doesn't know you stays when the critic starts again, so the same video isn't watched twice for nothing.
   - The sheet with every meme and joke comes in pages that can be read. In one long picture the helpers saw each joke as small as a stamp.
+  - The check of a plan names the places where memes stop the video too often. Strangers who watched the first videos called that chopped. It only tells, the moment decides.
 
 ## 2.3.0 (2026-12-26): the first big stable release, for every kind of video
 Built from the owner's wishes and his three reviews of 25 and 26 December (EK-022 to EK-031). To update: `git pull`, then `python install.py`

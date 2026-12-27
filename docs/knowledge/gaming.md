@@ -123,6 +123,15 @@ gaming community, not a copy of one channel.
 10. **Within 20 seconds something happens,** or the stretch goes. A dull minute isn't saved by memes.
 11. **The first 10 seconds have a joke that works by itself,** the last ones too: a card, a last word, a tune cut off.
 
+**What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
+- **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.
+- **Too many stops feel chopped:** two within 6 seconds of the game, or three within 20. One of them plays over the game as a text or a sound, or goes (`polish
+  --check` names the places; it never forbids them).
+- **His own line is often the funnier one.** A joke that repeats what he just said, or comes again three seconds later in other words, goes.
+- **A new boss, person or place gets its name at once,** not after 20 seconds.
+- **A running list ("Feature 1, 2, 3") needs its pay-off** near the end.
+- **A look or a sticker never covers a real reaction** or the thing he talks about, and it ends with its scene.
+
 **What to put where.** Three choices for each kind of moment, the most used first. One of them, never all three.
 
 | the moment | what happens | the first choice | the second | the third |
