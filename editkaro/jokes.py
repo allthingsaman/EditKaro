@@ -129,9 +129,10 @@ def job_of(j, place, picture=None):
     data = {k: v for k, v in (j.get('data') or {}).items() if k != 'picture'}
     if picture:
         data['picture'] = Path(picture).resolve().as_uri()
-    large = {'small': 0.8, 'large': 1.25}.get(j.get('size'), 1.0)
+    alone = d in ('line', 'block') and j.get('kind') in ('black', 'endcard')      # (nothing else is on that picture: larger)
+    large = {'small': 0.8, 'large': 1.25}.get(j.get('size'), 1.0) * (1.4 if alone else 1.0)
     return {'id': j['id'], 'design': d, 'text': str(j['text']), 'kicker': j.get('kicker') or '', 'motion': j.get('motion') or '', 'data': data, 'dur': round(float(j['s']), 3),
-            'cx': round(float(place[0]), 4), 'cy': round(float(place[1]), 4), 'large': large, 'max_w': round(min(0.9, (0.62 if d in ('line', 'block') else 0.78) * large), 3),
+            'cx': round(float(place[0]), 4), 'cy': round(float(place[1]), 4), 'large': large, 'max_w': 0.86 if alone else round(min(0.9, (0.62 if d in ('line', 'block') else 0.78) * large), 3),
             'colour': j['colour'] if str(j.get('colour') or '').startswith('#') else YELLOW}
 
 

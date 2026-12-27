@@ -85,6 +85,12 @@ class TheDesigns(With):
         self.assertLess(high[1], wide[1])
         self.assertTrue(all(jokes.size({**j, 'design': d}, 1080, 1920)[0] <= 0.96 for d in jokes.DESIGNS))
 
+    def test_alone_on_a_black_card_the_letters_are_larger(self):
+        self.use()
+        a, b = (jokes.job_of({'id': 'U1', 'kind': k, 'text': 'Baat hi nahi ki.', 's': 2.0}, (0.5, 0.5)) for k in ('joke', 'black'))
+        self.assertGreater(b['large'], a['large'])
+        self.assertGreater(b['max_w'], a['max_w'])
+
     def test_drawn_again_only_when_something_changed(self):
         self.use()
         def sig(**more):
