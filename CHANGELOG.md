@@ -169,7 +169,7 @@ Finished videos stay as they are; everything new has its way back below.
   - No rule about how close memes may come: the moment decides. The check of a plan names a frozen picture that stands on in silence after its sound.
   - Black or white bars that somebody's phone baked into a meme clip are cut off, and the sides are filled with the clip itself, blurred. Every fourth clip in the library had them. A green-screen clip between such bars is known as one now, and cut out.
   - Two jokes on screen at the same moment are named in the check of the plan; before, the second one was left out while building.
-  - Drawn jokes read well on a phone: larger small lines on the bill, the lab report and the award, and the worn ink of a stamp no longer eats its letters.
+  - Drawn jokes read well on a phone: larger small lines on every card, and the worn ink of a stamp no longer eats its letters. Each card's true size is known now, so its free place beside your webcam is found right.
   - A choice on a frozen picture has its drum roll while it is read; it ends as the option is taken. Before, the reading was silent.
   - A word you corrected no longer changes the text of a joke EditKaro wrote itself ("Light him up?" became "Are him up?").
   - In a saved video a joke stays on top when your large face or a clip begins while the joke stands. Before, it disappeared behind it. DaVinci Resolve always had it right.
