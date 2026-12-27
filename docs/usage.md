@@ -168,7 +168,7 @@ python run.py stream <stream> --chat             the stream's chat again (kept w
 ```
 Memes, sounds and music live in the B-roll library now, each with its words, its source and the videos that used it. What your last three videos had is offered later, and so is what goes
 out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
-Gemini (never your own videos), and left out when they are sexual, against a religion or a caste, show somebody under 18, or carry another site's sign.
+Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers), and left out when they are sexual, against a religion or a caste, show somebody under 18, or carry another site's sign.
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```

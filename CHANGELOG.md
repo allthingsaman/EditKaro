@@ -12,6 +12,7 @@
   - **It stays fresh:** once a week it looks at what is new and what is played now (`python run.py fun --fresh`); what goes out of fashion is offered last, never deleted.
   - **The stream's chat** is read with the stream (without names), where the site kept it.
   - The way back: "it's a walkthrough", or settings `"gaming_entertainment": false`.
+  - Fixed on the way: a small preview (`render --size 480`) of a video with an opening stopped with an error, and showed only the top left corner of every picture laid over it.
 - **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.
   - **Learned first.** Eight popular Hindi gaming videos were watched second by second, together with the seconds viewers replay most
     ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "The fun"). Few things on the right second; a meme says again what you just said; silence is the

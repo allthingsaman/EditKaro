@@ -225,7 +225,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `funlib.py` | (EK-041) the memes, sounds and music in `library.db` (`fun_things`, `fun_uses`): which video used what, the order things are offered in, `library --memes` and its page | new |
 | `funscene.py` | (EK-041) music at a moment with its level against the voice, the looks (clips of the finished picture), a comment's card, labels; is a comment real? | new |
 | `chat.py` | (EK-041) a stream's saved chat, words and times only, `output/<stream>/stream/chat.json`; the messages he answers, for the readers | new |
-| `funfetch.py` | (EK-041) new files: fetched one every few seconds, ten at a time looked at by Gemini, the good ones onto the shelf (`fun/new/`) | new |
+| `funfetch.py` | (EK-041) new files: fetched one every few seconds, ten at a time looked at by Gemini (no time left there: `--sheets`, Claude helpers with pictures, the title and the words heard), the good ones onto the shelf (`fun/new/`) | new |
 | `funfresh.py` | (EK-041) `fun --fresh`: the weekly look, out of fashion after 120 days; where to look is in `fun/sources.json`, on this computer only | new |
 | `funlearn.py` | (EK-041) a tool for learning: Gemini watches a public video and writes down every added thing by kind of moment | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
