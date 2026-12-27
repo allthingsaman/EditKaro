@@ -964,8 +964,12 @@ OFFERED = {'clip': 11, 'sound': 7, 'music': 5}      # of each feeling (mood), in
 
 
 def _short(r):
-    words = f' "{r["words"][:60]}"' if r.get('words') and r['words'].lower()[:20] not in r['what'].lower() else ''
-    return f"{r['id']} ({'%.1f s' % r['s'] if r.get('s') else 'sticker'}{', talks' if r.get('talks') else ''}{', over the game' if r['kind'] in ('clip', 'sticker') else ''}): {r['what'][:80]}{words}"
+    """A thing on the shelf in one short line: what is said in it, or else what it is (the shelf is long, and this is read for every video)."""
+    words = ' '.join(str(r.get('words') or '').split())
+    most = 45 if r['kind'] == 'music' else 40 if words else 62
+    said = f'"{words[:62]}"' if words else ''
+    what = '' if words and r['kind'] == 'sound' else str(r['what'])[:most].rsplit(' ', 1)[0] if len(str(r['what'])) > most else str(r['what'])
+    return f"{r['id']} ({'%.1f s' % r['s'] if r.get('s') else 'sticker'}{', talks' if r.get('talks') else ''}{', over the game' if r['kind'] in ('clip', 'sticker') else ''}): {' '.join(x for x in (said, what) if x)}"
 
 
 def _lines_free(pdir, timeline, want):
