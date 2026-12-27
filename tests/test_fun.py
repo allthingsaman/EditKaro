@@ -195,7 +195,7 @@ class OnTheTimeline(Work):
         beep = self.dir / 'beep.wav'
         ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', beep)
         fun.add(beep, 'beep', 'fail', quiet=True)
-        items = [{'id': 'U1', 'kind': 'joke', 'text': 'bas ek phal', 'anchor': {'event': 'F01'}}, {'id': 'U2', 'kind': 'black', 'anchor': {'event': 'X1'}, 's': 1.0},
+        items = [{'id': 'U1', 'kind': 'joke', 'text': 'bas ek phal', 'item': 'beep', 'sound': False, 'anchor': {'event': 'F01'}}, {'id': 'U2', 'kind': 'black', 'anchor': {'event': 'X1'}, 's': 1.0},
                  {'id': 'U3', 'kind': 'freeze', 'item': 'beep', 'anchor': {'event': 'X1'}, 'after': 5.0}, {'id': 'U4', 'kind': 'sound', 'item': 'beep', 'anchor': {'event': 'F01'}}]
         tl, sounds, report = self.build(items)
         self.assertEqual([(x['id'], x['rec_f'], x['len_f'], x['hook']) for x in tl['tracks']['V6']], [('U1', 125, 60, False)])
@@ -203,6 +203,7 @@ class OnTheTimeline(Work):
         self.assertEqual([frames_of(s['path']) for s in tl['stops']], [25, 40])
         self.assertLess(max(colour_at(tl['stops'][0]['path'], 12)), 25)
         self.assertEqual([q['id'] for q in sounds], ['U4'])
+        self.assertEqual((tl['tracks']['V6'][0]['label'], tl['stops'][1]['label']), ('U1 joke: bas ek phal', 'U3 freeze: beep'))
         self.assertIn('beep', (self.dir / 'polish' / 'fun-credits.md').read_text(encoding='utf-8'))
         first = {p: p.stat().st_mtime_ns for p in (self.dir / 'polish' / 'fun').rglob('*') if p.is_file()}
         self.build(items[:2])                              # (what stayed the same is not drawn again, what left is gone)

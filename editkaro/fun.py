@@ -43,6 +43,7 @@ MEDIA = ('.mp4', '.mov', '.webm', '.mkv', '.gif', '.png', '.jpg', '.jpeg', '.web
 SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
 KINDS = ('meme', 'emoji', 'joke', 'words', 'flash', 'freeze', 'black', 'sound', 'music', 'look', 'comment', 'endcard', 'title')        # EK-041: funscene.py; the title: EK-043, textmotion.py
 STOPS = ('freeze', 'black', 'endcard')    # (and a meme that fills the picture)
+WRITTEN = ('joke', 'title', 'freeze', 'black', 'endcard', 'comment', 'look')
 SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves one of these without a sound by accident
 LENGTH = {'meme': 3.0, 'emoji': 1.3, 'joke': 2.4, 'flash': 0.2, 'freeze': 1.6, 'black': 1.2, 'music': 8.0, 'look': 3.5, 'comment': 3.4, 'endcard': 3.0, 'title': 2.8}      # when an entry names no "s"
 LONGEST = {'meme': 5.0, 'emoji': 3.0, 'joke': 5.0, 'flash': 0.4, 'freeze': 4.0, 'black': 3.0, 'music': 60.0, 'look': 10.0, 'comment': 6.0, 'endcard': 6.0, 'title': 6.0}
@@ -777,7 +778,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
             [f.exception() for f in [ex.submit(look_clip, j) for j in looks]]
     for j in jobs:
         uid, row = re.sub(r'[^A-Za-z0-9_-]', '', j['id']), j['row']
-        what = j.get('item') or j.get('text') or j['kind']
+        what = (j.get('text') or j.get('look') or j.get('item') if j['kind'] in WRITTEN else j.get('item') or j.get('text')) or j['kind']      # (a written joke is named by its words, not by its sound)
         try:
             if j['stop']:
                 path, n = stop_clip(j, timeline, root, story)
