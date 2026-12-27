@@ -158,7 +158,7 @@ window.EKJ = (function () {
       all(".stars svg").forEach((x, k) => tl.fromTo(x, { scale: 0, rotation: -70 }, { scale: 1, rotation: 0, duration: 0.36, ease: "back.out(2.4)" }, 0.36 + k * 0.1));
       count(one(".num"), 0, n, 0.4, 0.55, (v) => v.toFixed(1));
       hit = 0.4 + 0.1 * Math.max(0, Math.ceil(n) - 1);
-      if (D.say) pop(".say", 0.98);
+      if (D.say) pop(".say", 0.72);
     },
     news() {
       const tick = String(D.ticker || J.text).trim();
@@ -316,10 +316,11 @@ window.EKJ = (function () {
       tl.fromTo(".q", { opacity: 0, y: 2 * REM }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 0);
       tl.fromTo(all(".o"), { x: 14 * REM, opacity: 0 }, { x: 0, opacity: 1, duration: 0.36, ease: "expo.out", stagger: 0.09 }, 0.14);
       const row = all(".o"), look = 0.14 + 0.09 * row.length + 0.3;
-      row.forEach((x, k) => { if (k !== pick && k < 2) { tl.to(x, { borderLeftColor: "#fff", duration: 0.05 }, look + k * 0.16); tl.to(x, { borderLeftColor: "rgba(255,255,255,.25)", duration: 0.05 }, look + k * 0.16 + 0.15); } });
-      hit = look + 0.36;
+      hit = Math.max(look + 0.36, Math.min(J.dur - 1.2, 0.6 + 0.5 * row.length));       // (first they are read, then one is taken)
+      const seen = row.filter((x, k) => k !== pick), step = Math.max(0.15, (hit - look) / Math.max(1, seen.length));
+      seen.forEach((x, k) => { tl.to(x, { borderLeftColor: "#fff", duration: 0.05 }, look + k * step); tl.to(x, { borderLeftColor: "rgba(255,255,255,.25)", duration: 0.05 }, Math.min(hit, look + (k + 1) * step) - 0.02); });
       const p = row[pick];
-      if (p) { tl.fromTo(p.querySelector("em"), { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: "expo.out" }, hit); tl.to(p, { color: "#101116", borderLeftColor: J.colour, duration: 0.08 }, hit + 0.03); tl.to(p.querySelector("b"), { borderColor: "#101116", duration: 0.08 }, hit + 0.03); tl.to(p, { keyframes: [{ scale: 1.05 }, { scale: 1 }], duration: 0.24 }, hit); tl.to(row.filter((x) => x !== p), { opacity: 0.35, duration: 0.2 }, hit + 0.05); }
+      if (p) { tl.fromTo(p.querySelector("em"), { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: "expo.out" }, hit); tl.to(p, { color: "#101116", borderLeftColor: J.colour, duration: 0.08 }, hit + 0.03); tl.to(p.querySelector("b"), { borderColor: "#101116", duration: 0.08 }, hit + 0.03); tl.to(p, { keyframes: [{ scale: 1.05 }, { scale: 1 }], duration: 0.24 }, hit); tl.to(row.filter((x) => x !== p), { opacity: 0.55, duration: 0.2 }, hit + 0.05); }
     },
     meter() {
       const [s, b] = sentence(J.text), n = String(b).match(/-?\d+([.,]\d+)?/), v = D.value === undefined ? (n ? Number(n[0].replace(",", ".")) : 50) : Number(D.value), most = D.of || 100, from = D.from === undefined ? 0 : D.from, unit = D.unit === undefined ? "%" : D.unit;
