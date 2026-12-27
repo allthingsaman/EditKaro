@@ -667,6 +667,38 @@ def picture_at(timeline, t):
     return screen_frame(timeline, f, W, H)
 
 
+def held_webcam(timeline, job):
+    """His webcam's box when a frozen picture goes closer to something in the game: the game moves, he stays where he sits (before, half of his
+    face left the picture). None when it goes to him, or when the picture is not simply the recording (his large face, a clip)."""
+    cam = (timeline.get('gaming') or {}).get('webcam')
+    if not cam or job.get('kind') != 'freeze' or not job.get('to') or float(job.get('push', 0.10)) <= 0:
+        return None
+    W, H, f = timeline['width'], timeline['height'], int(round(max(0.0, job['t'] - 1.5 / float(rate(timeline['fps']))) * float(rate(timeline['fps']))))
+    x, y = (float(v) for v in job['to'])
+    if cam['x'] <= x * W <= cam['x'] + cam['w'] and cam['y'] <= y * H <= cam['y'] + cam['h']:
+        return None
+    return None if any(it['rec_f'] <= f < it['rec_f'] + it['len_f'] and it.get('layout', 'full') == 'full' for it in timeline['tracks'].get('V2') or []) else cam
+
+
+def without_webcam(still, cam):
+    """(the game's picture with the place of the webcam filled from around it, how much of the webcam is seen at each pixel 0-1)."""
+    import cv2
+    H, W = still.shape[:2]
+    x, y, w, h = (int(cam[k]) for k in ('x', 'y', 'w', 'h'))
+    him = np.zeros((H, W), np.uint8)
+    if cam.get('shape') == 'circle':
+        cv2.circle(him, (x + w // 2, y + h // 2), int(max(w, h) / 2 * 1.05), 255, -1)       # (with its glowing ring)
+    else:
+        cv2.rectangle(him, (x, y), (x + w, y + h), 255, -1)
+    r = max(1, H // 170)
+    hole = cv2.dilate(him, np.ones((2 * r + 1, 2 * r + 1), np.uint8))
+    size = (max(8, W // 8), max(8, H // 8))
+    fill = cv2.inpaint(cv2.resize(still, size, interpolation=cv2.INTER_AREA), (cv2.resize(hole, size) > 0).astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA)
+    fill = cv2.GaussianBlur(cv2.resize(fill, (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), H / 180)
+    a = cv2.GaussianBlur(hole, (0, 0), H / 216).astype(np.float32)[..., None] / 255
+    return (still * (1 - a) + fill * a).astype(np.uint8), cv2.GaussianBlur(him, (0, 0), H / 900).astype(np.float32)[..., None] / 255
+
+
 def stop_clip(job, timeline, out_dir, story=()):
     """The mp4 a stop plays: a meme that fills the picture (its sides blurred when it is narrower), a frozen picture that creeps closer (in
     black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. A sticker or a clip without its
@@ -692,6 +724,9 @@ def stop_clip(job, timeline, out_dir, story=()):
         box = _bars(src, float(row.get('in') or 0.0), float(row.get('out') or (row.get('in') or 0.0) + job['s']))
     if box:
         look |= {'box': box}
+    cam = held_webcam(timeline, job)
+    if cam:
+        look |= {'held': cam}
     still = None if kind != 'freeze' and not over else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))
     sig = hashlib.md5(json.dumps([4, look, row and [row['id'], row.get('in'), row.get('out'), src.stat().st_size, loudness(row, True) if row.get('sound') else 0],
                                   W, H, str(fps), hashlib.md5(still.tobytes()).hexdigest() if still is not None else ''], sort_keys=True, default=str).encode()).hexdigest()[:8]
@@ -737,10 +772,18 @@ def stop_clip(job, timeline, out_dir, story=()):
                 return
             g = cv2.cvtColor(cv2.cvtColor(still, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) if job.get('grey', True) else still
             fx, fy = job.get('to') or face_point(timeline)
+            game, him = without_webcam(g, cam) if cam else (g, None)
+            if cam:                                         # (only the piece of the picture with him in it is mixed)
+                ys, xs = (np.flatnonzero(him[..., 0].any(axis=a)) for a in (1, 0))
+                part = slice(ys[0], ys[-1] + 1), slice(xs[0], xs[-1] + 1)
+                him, his = him[part], g[part] * him[part]
             for k in range(n):
                 z = 1 + float(job.get('push', 0.10)) * k / n
-                yield cv2.warpAffine(g, np.array([[z, 0, fx * W * (1 - z)], [0, z, fy * H * (1 - z)]], np.float32), (W, H), flags=cv2.INTER_LINEAR,
-                                     borderMode=cv2.BORDER_REPLICATE)
+                page = cv2.warpAffine(game, np.array([[z, 0, fx * W * (1 - z)], [0, z, fy * H * (1 - z)]], np.float32), (W, H), flags=cv2.INTER_LINEAR,
+                                      borderMode=cv2.BORDER_REPLICATE)
+                if cam:
+                    page[part] = (page[part] * (1 - him) + his).astype(np.uint8)
+                yield page
         pipe = drawn()
         if moving:
             at = (0.5, 0.5) if kind in ('black', 'endcard') and not job.get('where') else PLACES.get(job.get('where') if isinstance(job.get('where'), str) else 'bottom', PLACES['bottom'])

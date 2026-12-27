@@ -239,6 +239,29 @@ class OnTheTimeline(Work):
         self.assertIn('polish/fun/sheet-01.jpg to sheet-03.jpg', ' '.join(fun.critic_lines(self.dir, tl)))
         self.assertEqual((fun.sheet(self.dir, {**tl, 'stops': []}), fun.sheet_names(self.dir)), ([], []))
 
+    def test_his_webcam_stays_when_a_frozen_picture_goes_closer(self):
+        """Found on 27 Dec 2026 in three videos: the picture went closer to the game and half of his face left it."""
+        cam = {'x': int(0.78 * W), 'y': int(0.34 * H), 'w': int(0.2 * W), 'h': int(0.2 * W), 'shape': 'circle'}
+        tl = {'fps': '25/1', 'width': W, 'height': H, 'gaming': {'webcam': cam}, 'tracks': {'V1': [], 'V2': []}}
+        job = {'id': 'U1', 'kind': 'freeze', 't': 4.0, 's': 1.0, 'to': (0.1, 0.5), 'push': 0.5, 'grey': False}
+        self.assertEqual(fun.held_webcam(tl, job), cam)
+        self.assertIsNone(fun.held_webcam(tl, {**job, 'to': (0.88, 0.5)}))            # it goes to him
+        self.assertIsNone(fun.held_webcam(tl, {**job, 'to': None}))
+        self.assertIsNone(fun.held_webcam({**tl, 'tracks': {'V2': [{'rec_f': 80, 'len_f': 40}]}}, job))      # his large face, a clip
+        self.assertIsNone(fun.held_webcam({**tl, 'gaming': {}}, job))
+        still = np.full((H, W, 3), (40, 90, 40), np.uint8)
+        yy, xx = np.mgrid[:H, :W]
+        still[(xx - cam['x'] - cam['w'] / 2) ** 2 + (yy - cam['y'] - cam['h'] / 2) ** 2 <= (cam['w'] / 2) ** 2] = (220, 30, 30)
+        game, him = fun.without_webcam(still, cam)
+        self.assertLess(int(np.abs(game.astype(int) - (40, 90, 40)).max()), 25)       # nothing of him is left in the game's picture
+        with mock.patch.object(fun, 'picture_at', lambda *a: still):
+            out, n = fun.stop_clip({**job, 'sound': False}, tl, self.dir / 'stops')
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(out), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        last = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)[-1].astype(int)
+        red = (last[..., 0] > 150) & (last[..., 1] < 90)
+        self.assertAlmostEqual(np.argwhere(red)[:, 1].mean(), cam['x'] + cam['w'] / 2, delta=3)
+        self.assertAlmostEqual(int(red.sum()) / (np.pi * (cam['w'] / 2) ** 2), 1.0, delta=0.12)              # one of him, whole, his size
+
     def test_a_joke_a_black_cut_a_freeze_and_a_sound(self):
         beep = self.dir / 'beep.wav'
         ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', beep)

@@ -168,6 +168,7 @@ Finished videos stay as they are; everything new has its way back below.
   - The sheet with every meme and joke comes in pages that can be read. In one long picture the helpers saw each joke as small as a stamp.
   - No rule about how close memes may come: the moment decides. The check of a plan names a frozen picture that stands on in silence after its sound.
   - Black or white bars that somebody's phone baked into a meme clip are cut off, and the sides are filled with the clip itself, blurred. Every fourth clip in the library had them. A green-screen clip between such bars is known as one now, and cut out.
+  - When a frozen picture goes closer to something in the game, only the game moves: your webcam stays whole and where it is. Before, half your face slid out of the picture.
   - The small line above a big title no longer touches it; one of the new fonts is higher than it says.
   - The critic's open points keep their right time when something is cut out after its last look, on the storyboard and in autopilot's message. What was cut out is no longer listed.
 

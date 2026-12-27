@@ -217,7 +217,7 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   ```
   - A **meme** is there because it says what he just said. Match the shelf's words to his words; nothing fits: no meme. One that fills the
     picture, or in which somebody talks, stops the video while it plays (`"stop": true` does that with any: behind a sticker the game stands still).
-  - **freeze**: the picture stops in black and white and creeps to his face, `"text"`: what he thinks. Without an `"item"` it is silent, and that is often
+  - **freeze**: the picture stops in black and white and creeps to his face (with `"to": [x, y]` to that point of the game: his webcam stays whole in its place, so a strong `"push"` up to 0.6 is fine), `"text"`: what he thinks. Without an `"item"` it is silent, and that is often
     the funnier one. **black**: the scene ends on its best second. **joke**: a caption of a thought, Hinglish, at most 6 words. **words**: one exchange word by word.
   - The order: it happens, his face large (`faces`), then the one thing. `"after"` counts from the end of the word (or from the event). Two things for one moment is one too many.
   - One running joke for the video (the same freeze or sound at the same kind of fail, `"running": true`, 3 or 4 times) beats ten different ones.
