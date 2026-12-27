@@ -147,6 +147,14 @@ def _pictures(path, a, dur, w, h, fps=6):
     return np.frombuffer(r.stdout, np.uint8, count=n * w * h * 3).reshape(n, h, w, 3)
 
 
+def _bars(path, a, b):
+    """The box between the bars baked into a clip, or None (also when it can't be measured: the clip is shown as it is)."""
+    try:
+        return fit.bars_around(path, a, b, home())
+    except Exception:
+        return None
+
+
 def measure(path, a=0.0, b=None):
     """What a file is: a clip with a colour behind it (cut out when it is drawn), a full picture, a sticker or a sound; where in the
     picture its subject is; its sound, how loud, and when it hits."""
@@ -167,17 +175,24 @@ def measure(path, a=0.0, b=None):
         w, h = 160, max(2, round(160 * p['h'] / max(1, p['w'])) // 2 * 2)
         pics = _pictures(path, a, dur, w, h)
         key = fd.screen_of(pics[::3]) if len(pics) else None
+        left, top, right, low = 0, 0, w, h                      # (the picture between its bars, in the small copy)
+        if not key and len(pics) and (bars := _bars(path, a, a + dur)):         # a green clip with black bars at its sides: the green is between them
+            k = w / p['w']
+            left, top = (int(np.ceil(v * k)) + (1 if v else 0) for v in bars[:2])
+            right, low = (int((v + n) * k) - (1 if v + n < full else 0) for v, n, full in zip(bars[:2], bars[2:], (p['w'], p['h'])))
+            key = fd.screen_of(pics[::3, top:low, left:right])
         out.update(kind='clip' if key else 'full', w=p['w'], h=p['h'], **({'key': key} if key else {}))
         if key:                                                 # where its subject is, and from when to when
             c = np.array([int(key[k:k + 2], 16) for k in (5, 3, 1)], np.int16)
-            solid = (np.abs(pics.astype(np.int16) - c).sum(3) > 110)
+            solid = np.zeros(pics.shape[:3], bool)
+            solid[:, top:low, left:right] = np.abs(pics[:, top:low, left:right].astype(np.int16) - c).sum(3) > 110
             some = solid.reshape(len(pics), -1).mean(1) > 0.01
             box = solid[some].mean(0) > 0.02 if some.any() else np.ones((h, w), bool)
             ys, xs = np.nonzero(box)
             if len(ys):
                 f = p['w'] / w
-                x0, y0 = max(0, int((xs.min() - 2) * f)), max(0, int((ys.min() - 2) * f))
-                x1, y1 = min(p['w'], int((xs.max() + 3) * f)), min(p['h'], int((ys.max() + 3) * f))
+                x0, y0 = max(int(left * f), int((xs.min() - 2) * f)), max(int(top * f), int((ys.min() - 2) * f))
+                x1, y1 = min(p['w'], int(right * f), int((xs.max() + 3) * f)), min(p['h'], int(low * f) if low < h else p['h'], int((ys.max() + 3) * f))
                 out['crop'] = [x0, y0, (x1 - x0) // 2 * 2, (y1 - y0) // 2 * 2]
             if some.any():
                 first, last = int(np.argmax(some)), len(some) - int(np.argmax(some[::-1]))
@@ -681,10 +696,7 @@ def stop_clip(job, timeline, out_dir, story=()):
     over = kind == 'meme' and row['kind'] in ('sticker', 'clip')
     box = None
     if kind == 'meme' and row['kind'] == 'full':            # (bars baked into the clip go: its sides are the blurred picture, not black)
-        try:
-            box = fit.bars_around(src, float(row.get('in') or 0.0), float(row.get('out') or (row.get('in') or 0.0) + job['s']), home())
-        except Exception:                                   # (a clip that can't be measured is shown as it is)
-            box = None
+        box = _bars(src, float(row.get('in') or 0.0), float(row.get('out') or (row.get('in') or 0.0) + job['s']))
     if box:
         look |= {'box': box}
     still = None if kind != 'freeze' and not over else picture_at(timeline, max(0.0, job['t'] - 1.5 / float(fps)))

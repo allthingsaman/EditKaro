@@ -212,6 +212,17 @@ class OnTheTimeline(Work):
         side = np.frombuffer(shot, np.uint8).reshape(H, W, 3)[H // 2, 3]
         self.assertGreater(int(side[0]), 80, f'the side is still black: {side} {report}')
 
+    def test_a_green_clip_between_black_bars_is_still_a_green_clip(self):
+        """Found on 27 Dec 2026: the bars hid the green, and the whole green picture would have filled the screen."""
+        got = {}
+        for name, vf in {'bars': 'pad=320:180:44:0:black', 'plain': 'scale=320:180'}.items():
+            out = self.dir / f'green-{name}.mp4'
+            ff('-f', 'lavfi', '-i', 'color=0x20F010:s=232x180:r=25:d=1', '-vf', f'drawbox=80:60:70:120:0xC03020:fill,{vf}', '-pix_fmt', 'yuv420p', out)
+            got[name] = fun.measure(out)
+        self.assertEqual([got[k]['kind'] for k in ('bars', 'plain')], ['clip', 'clip'], got)
+        x, y, w, h = got['bars']['crop']
+        self.assertTrue(110 <= x <= 126 and x + w <= 206 and 48 <= y <= 62, got['bars'])       # his piece of the picture, never a bar
+
     def test_the_sheet_comes_in_pages_that_can_be_read(self):
         """Found on 27 Dec 2026: 52 things in one picture 15,808 pixels high; a helper saw it 235 pixels wide."""
         import cv2
