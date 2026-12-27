@@ -1571,7 +1571,9 @@ def main():
             finalize(pdir, why='you said stop')
             return
         if doc.get('pending'):
-            die(f'a second look waits first: python run.py critic {pdir.name} --second')
+            # 28 Dec 2026: the second look shows the pictures of the round; when the edit was built again since, it would judge what is gone
+            die(f'a second look waits first: python run.py critic {pdir.name} --second\n   (the edit was built again since then? A whole new round sees it as it is now: '
+                f'python run.py critic {pdir.name}; copy its critic folder first if you want to keep the old round)')
         _, most = rounds_cfg(pdir)
         rnd = int(doc.get('round') or 1) + 1              # (a round started but not merged is made again)
         if rnd > 1 + most:
