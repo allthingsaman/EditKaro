@@ -222,6 +222,27 @@ class OnTheTimeline(Work):
         pics[0].save(f, save_all=True, append_images=pics[1:], duration=100, loop=0, lossless=True)
         return self.row(name, kind='sticker', path=str(f), w=w, h=h, sound=False, s=None)
 
+    def test_the_words_of_a_stop_move_and_a_title_and_bars_are_clips(self):
+        """EK-043, through the whole way: a black card, a frozen picture and the last card with a moving text, a title, the film bars."""
+        items = [{'id': 'U1', 'kind': 'title', 'text': 'Lanka', 'kicker': 'Subah', 'motion': 'spring', 'style': 'poster', 'anchor': {'event': 'F01'}, 's': 1.6},
+                 {'id': 'U2', 'kind': 'black', 'text': 'JAI', 'motion': 'zoom', 'style': 'comic', 'sound': False, 'anchor': {'event': 'X1'}, 's': 1.2},
+                 {'id': 'U3', 'kind': 'freeze', 'text': 'ram ram', 'motion': 'letters', 'sound': False, 'anchor': {'event': 'X1'}, 'after': 5.0},
+                 {'id': 'U4', 'kind': 'endcard', 'text': 'Phir milenge', 'motion': 'open', 'style': 'comic', 'sound': False}]
+        tl, _, report = self.build(items)
+        self.assertEqual([(x['id'], x['fun'], x['len_f']) for x in tl['tracks']['V6']], [('U1', 'title', 40)], report)
+        self.assertEqual([(s['id'], frames_of(s['path'])) for s in tl['stops']], [('U2', 30), ('U3', 40), ('U4', 75)], report)
+
+        def lit(path, k):
+            r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vf', f'select=eq(n\\,{k})', '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], capture_output=True)
+            return float((np.frombuffer(r.stdout, np.uint8) > 120).mean())
+        card = tl['stops'][0]['path']
+        self.assertEqual(lit(card, 0), 0.0)                   # nothing yet, then the word, whole and still
+        self.assertGreater(lit(card, 15), 0.002)
+        self.assertAlmostEqual(lit(card, 14), lit(card, 18), delta=0.002)
+        self.build([{**x, 'motion': None, 'style': None} for x in items[1:2]])
+        still = next(iter((self.dir / 'polish' / 'fun').glob('U2-*.mp4')))
+        self.assertGreater(lit(still, 0), 0.002)              # without a movement: there from its first picture, as before
+
     def test_a_sticker_may_stop_the_video_too(self):
         """The first videos of his streams: a monkey with "stop" gave an empty file. The game's picture stands still behind it."""
         self.sticker('hanuman')
