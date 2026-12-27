@@ -170,6 +170,7 @@ Finished videos stay as they are; everything new has its way back below.
   - Black or white bars that somebody's phone baked into a meme clip are cut off, and the sides are filled with the clip itself, blurred. Every fourth clip in the library had them. A green-screen clip between such bars is known as one now, and cut out.
   - Two jokes on screen at the same moment are named in the check of the plan; before, the second one was left out while building.
   - Drawn jokes read well on a phone: larger small lines on every card, and the worn ink of a stamp no longer eats its letters. Each card's true size is known now, so its free place beside your webcam is found right.
+  - The second line of a drawn joke, which is often the punchline, is larger on the bill, the phone message, the garland, the shop sign, the poster and the award, and a long one splits evenly.
   - The drawn phone call shows who rings whom: a call you make has only the red button, somebody ringing you (`"in": true`) has both, a missed call is red. A small card alone on the last picture is drawn larger.
   - A choice on a frozen picture has its drum roll while it is read; it ends as the option is taken. Before, the reading was silent.
   - A word you corrected no longer changes the text of a joke EditKaro wrote itself ("Light him up?" became "Are him up?").

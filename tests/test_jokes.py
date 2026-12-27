@@ -112,6 +112,13 @@ class TheDesigns(With):
         self.assertTrue(made('endcard', 'call')['alone'])                                                # (the page keeps it normal in a vertical video)
         self.assertNotIn('alone', made('joke', 'call'))
 
+    def test_the_second_line_can_be_read_on_a_phone(self):
+        """28 Dec 2026: the small line under a name is often the joke itself ("Galti: Vanar ke neeche tha")."""
+        page = (jokes.PAGE / 'jokes.html').read_text(encoding='utf-8')
+        for rule in ('.bill h2.own', '.phone .x', '.tribute .s', '.sign .s', '.poster .s', '.award .s', '.rating .s', '.call .s'):
+            css = re.search(re.escape(rule) + r' \{([^}]*)\}', page[page.index(rule + ' { font'):]).group(1)
+            self.assertGreaterEqual(float(re.search(r'([\d.]+)rem', css).group(1)), 3.2, rule)
+
     def test_who_rings_whom(self):
         """A call he makes has only the red button; "in": somebody rings him, so he can also answer."""
         page = (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8')

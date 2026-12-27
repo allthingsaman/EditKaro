@@ -249,7 +249,7 @@ window.EKJ = (function () {
     bill() {
       const rows = D.rows || [], teeth = [];
       for (let k = 0; k <= 26; k++) teeth.push(`${(100 - k * 100 / 26).toFixed(2)}% calc(100% - ${k % 2 ? "1.600rem" : "0rem"})`);
-      const e = put(`<div><div class="roll" style="overflow:hidden;clip-path:polygon(0% 0%, 100% 0%, ${teeth.join(", ")})"><div class="paper bill"><h1>${esc(D.head || "BILL")}</h1><h2>${esc(D.sub || "Table No. 5 · Cash only")}</h2>${rows.slice(0, 6).map((r) => `<div class="r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}<div class="r sum"><span>${esc((D.sum || ["TOTAL", ""])[0])}</span><span>${esc((D.sum || ["", J.text])[1])}</span></div></div></div></div>`);
+      const e = put(`<div><div class="roll" style="overflow:hidden;clip-path:polygon(0% 0%, 100% 0%, ${teeth.join(", ")})"><div class="paper bill"><h1>${esc(D.head || "BILL")}</h1><h2${D.sub ? ' class="own"' : ""}>${esc(D.sub || "Table No. 5 · Cash only")}</h2>${rows.slice(0, 6).map((r) => `<div class="r"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}<div class="r sum"><span>${esc((D.sum || ["TOTAL", ""])[0])}</span><span>${esc((D.sum || ["", J.text])[1])}</span></div></div></div></div>`);
       e.style.filter = "drop-shadow(0 1rem 2rem rgba(0,0,0,.45))";
       // it is printed from its head to its last line, line by line: the total comes at the end
       const roll = one(".roll"), box = one(".bill").getBoundingClientRect(), h = box.height, lines = [...one(".bill").querySelectorAll(".r:not(.sum)")].map((r) => r.getBoundingClientRect().bottom - box.top + 1.6 * REM);
