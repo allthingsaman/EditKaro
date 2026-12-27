@@ -1362,6 +1362,9 @@ def merge(pdir, quiet=False):
         out['seen'] = (old.get('seen') or []) + out['seen']
         out['good'] = (old.get('good') or []) + out['good']
     settle(out, float(timeline.get('duration') or 0.0), rnd, last, least)
+    for it in out['fix'] + out['pending'] + out['for_you']:                  # (where it is in his recording: a later cut moves it)
+        if 'rec' not in it and (rec := _recorded_at(timeline, it['t'])) is not None:
+            it['rec'] = rec
     save_json(fixes, out)
     from . import findings                                # 2.1.0: the round's findings kept (vision 011)
     findings.collect_safe(pdir)
@@ -1485,15 +1488,36 @@ def report(pdir, doc):
         print(f'next: the storyboard (python run.py storyboard {name}): it shows the score and his list')
 
 
+CHANGED = "changed after the critic's last look: "
+
+
+def _recorded_at(timeline, t):
+    """A second of the edit -> the same moment in his recording, or None."""
+    for it in ((timeline or {}).get('tracks') or {}).get('V1') or []:
+        if it.get('rec_range') and it['rec_in'] - 1e-3 <= t <= it['rec_in'] + it['rec_range'][1] - it['rec_range'][0] + 1e-3:
+            return round(it['rec_range'][0] + t - it['rec_in'], 3)
+    return None
+
+
 def owner_list(pdir):
-    """What the storyboard shows him: [(seconds, text)] of the critic's last round, or []."""
-    doc = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}
-    out = []
-    for f in (doc.get('for_you') or []) + (doc.get('fix') or []) + (doc.get('pending') or []):
-        out.append((float(f.get('t') or 0.0), f"{f['what']}" + (f" (suggested: {f['fix']})" if f.get('fix') else '')
-                    + (f" [{f['note']}]" if f.get('note') else '')))
-    out += [(float(f.get('t') or 0.0), f"changed after the critic's last look: {f['changed']}") for f in doc.get('after') or []]
-    return sorted(out)
+    """What the storyboard shows him: [(seconds, text)] of the critic's last round, or []. The seconds are those of the edit as it is now:
+    a cut after the critic's last look moves them (27 Dec 2026), and what was cut out is no problem any more."""
+    from .broll import clean_at
+    doc, timeline = load_json(Path(pdir) / 'critic' / 'fixes.json', {}) or {}, load_json(Path(pdir) / 'timeline.json', {}) or {}
+    v1 = (timeline.get('tracks') or {}).get('V1') or []
+
+    def now(f, gone=False):
+        t = float(f.get('t') or 0.0)
+        if f.get('rec') is None or not v1 or not all(it.get('rec_range') for it in v1):
+            return t
+        there = clean_at(timeline, float(f['rec']))
+        if there is None and gone:                          # (cut out: where the edit goes on)
+            there = min((it['rec_in'] for it in v1 if it['rec_range'][0] >= float(f['rec'])), default=float(timeline.get('duration') or t))
+        return None if there is None else round(there, 2)
+    out = [(now(f), f"{f['what']}" + (f" (suggested: {f['fix']})" if f.get('fix') else '') + (f" [{f['note']}]" if f.get('note') else ''))
+           for f in (doc.get('for_you') or []) + (doc.get('fix') or []) + (doc.get('pending') or [])]
+    out += [(now(f, True), CHANGED + f['changed']) for f in doc.get('after') or []]
+    return sorted(x for x in out if x[0] is not None)
 
 
 def main():

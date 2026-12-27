@@ -185,6 +185,17 @@ class TitlesAndBars(unittest.TestCase):
         self.assertLess(with_[1], without[1] - 8)
         self.assertEqual(len(pics), 90)
 
+    def test_the_small_line_never_touches_the_title(self):
+        """Found on 27 Dec 2026: one of the fonts is higher than it says, and the small line stood on its letters."""
+        for style in tm.STYLES:
+            job = {'dur': 2.0, 'cx': 0.5, 'cy': 0.45, 'h': 0.09, 'style': style, 'text': 'Setu ban gaya', 'kicker': 'Ab Hanuman'}
+            page = list(tm.pages(job, 1280, 720, 10))[10][0]
+            rows = np.where((page[..., 3] > 160).any(1))[0]
+            air = [int(b - a - 1) for a, b in zip(rows, rows[1:]) if b - a > 1]
+            self.assertEqual(len(air), 1, style)
+            self.assertGreaterEqual(air[0], 8, style)
+            self.assertLessEqual(2 * max(0.45 * 720 - rows[0], rows[-1] - 0.45 * 720), 720 * tm.size_of(job['text'], 1280, 720, 0.09, style, job['kicker'])[1] + 2, style)
+
     def test_the_picture_closes_behind_a_title_and_opens_again(self):
         pics = list(fd.frames(self.draw(kind='title', text='Lanka', bars=True, motion='cinema', style='cinema'), W, H, FPS))
         corner = [int(p[5, 5, 3]) for p in pics]

@@ -183,6 +183,22 @@ class PutRightAfterTheLastRound(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 cr.fixed(d, 'X1', 'again')
 
+    def test_a_cut_after_the_last_look_moves_the_times(self):
+        """Found on 27 Dec 2026: the final message named places by the times of the longer cut before."""
+        cut = lambda *pieces: {'duration': sum(b - a for a, b in pieces), 'tracks': {'V1': [      # noqa: E731
+            {'rec_range': [a, b], 'rec_in': sum(y - x for x, y in pieces[:k])} for k, (a, b) in enumerate(pieces)]}}
+        with tempfile.TemporaryDirectory() as d:
+            before = cut((0.0, 100.0), (120.0, 200.0))
+            at = lambda t, **more: {'what': f'at {t:g}', 't': t, 'rec': cr._recorded_at(before, t), **more}     # noqa: E731
+            self.assertEqual([at(t)['rec'] for t in (40.0, 110.0)], [40.0, 130.0])
+            doc = {'final': True, 'for_you': [at(40.0), at(110.0), at(70.0), {'what': 'an old one', 't': 5.0}], 'after': [at(72.0, changed='the talk is cut')]}
+            (Path(d) / 'critic').mkdir()
+            (Path(d) / 'critic' / 'fixes.json').write_text(json.dumps(doc), encoding='utf-8')
+            for tl, want in ((before, [(5.0, 'an old one'), (40.0, 'at 40'), (70.0, 'at 70'), (72.0, cr.CHANGED + 'the talk is cut'), (110.0, 'at 110')]),
+                             (cut((0.0, 60.0), (120.0, 200.0)), [(5.0, 'an old one'), (40.0, 'at 40'), (60.0, cr.CHANGED + 'the talk is cut'), (70.0, 'at 110')])):
+                (Path(d) / 'timeline.json').write_text(json.dumps(tl), encoding='utf-8')
+                self.assertEqual(cr.owner_list(d), want)
+
 
 class TheMerge(unittest.TestCase):
     @mock.patch.object(cr, 'rounds_cfg', return_value=(9.5, 3))

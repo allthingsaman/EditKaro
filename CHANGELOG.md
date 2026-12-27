@@ -159,6 +159,8 @@ Finished videos stay as they are; everything new has its way back below.
   - The answer of the viewer who doesn't know you stays when the critic starts again, so the same video isn't watched twice for nothing.
   - The sheet with every meme and joke comes in pages that can be read. In one long picture the helpers saw each joke as small as a stamp.
   - The check of a plan names the places where memes stop the video too often. Strangers who watched the first videos called that chopped. It only tells, the moment decides.
+  - The small line above a big title no longer touches it; one of the new fonts is higher than it says.
+  - The critic's open points keep their right time when something is cut out after its last look, on the storyboard and in autopilot's message. What was cut out is no longer listed.
 
 ## 2.3.0 (2026-12-26): the first big stable release, for every kind of video
 Built from the owner's wishes and his three reviews of 25 and 26 December (EK-022 to EK-031). To update: `git pull`, then `python install.py`

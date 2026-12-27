@@ -127,6 +127,9 @@ def _wide(text, font, space):
     return textdraw.length(d, text, font) + space * max(0, len(text) - 1)
 
 
+KICKER_GAP = 0.18      # the air between a title and the small line above it, in the title's letter heights
+
+
 def rows_of(text, W, H, size, style, most_w=0.86):
     """(font, pixels, [row]): on one line, or on two when it is too long; smaller when two are too long as well."""
     st = STYLES[style]
@@ -148,7 +151,7 @@ def size_of(text, W, H, size, style=None, kicker=None):
     font, px, rows = rows_of(text, W, H, size, style)
     asc, desc = font.getmetrics()
     more = 2 * (st['edge'] + max(st.get('shadow', 0), st.get('long', 0))) * px
-    return (max(_wide(r, font, st.get('space', 0) * px) for r in rows) + more) / W, ((asc + desc) * 0.98 * len(rows) + (1.3 * size * H if kicker else 0)) / H
+    return (max(_wide(r, font, st.get('space', 0) * px) for r in rows) + more) / W, ((asc + desc) * 0.98 * len(rows) + (1.4 * size * H if kicker else 0)) / H
 
 
 def _parts(row, by, font, space, hindi):
@@ -359,6 +362,15 @@ class Text:
         self.box = (self.at[0] - w / 2, self.at[1] - h / 2, self.at[0] + w / 2, self.at[1] + h / 2)       # where it rests
         self.size = (w, h)
 
+    def ink(self):
+        """(first, last) row of the picture that has something of it where it rests: its letters with their edge, not the font's empty room."""
+        rows = []
+        for p in self.parts:
+            seen = np.where((np.maximum(p['face'][..., 3], p['under'][..., 3]) > 160).any(1))[0]
+            if len(seen):
+                rows += [self.at[1] + p['y'] - p['face'].shape[0] / 2 + r for r in (seen[0], seen[-1])]
+        return (min(rows), max(rows)) if rows else (self.box[1], self.box[3])
+
     def places(self, t):
         """[(piece, matrix, seen)] at second t."""
         out, one = [], any(p.get('one') for p in self.parts)
@@ -466,9 +478,13 @@ def pages(job, W, H, fps):
             if len(made) > 6:
                 made.clear()
             big = made.get((todo[0][0], todo[0][2], False)) if small and todo else None
-            place = at if not big else (big.at[0] / W, (big.box[1] - 0.30 * job['h'] * H) / H)
-            made[key] = Text(x, W, H, job['h'] * (0.42 if small else 1.0), 'slide' if small else job.get('motion'), 'bold' if small else job.get('style'), None if small else job.get('colour'),
-                             place, b - a, word, job.get('most_w', 0.86))
+            def draw(place):
+                return Text(x, W, H, job['h'] * (0.42 if small else 1.0), 'slide' if small else job.get('motion'), 'bold' if small else job.get('style'), None if small else job.get('colour'),
+                            place, b - a, word, job.get('most_w', 0.86))
+            made[key] = draw(at)
+            if big:                                          # (over the title's letters, never on them: a font can be higher than it says)
+                own = made[key]
+                made[key] = draw((big.at[0] / W, (big.ink()[0] - KICKER_GAP * job['h'] * H - own.ink()[1] + own.at[1]) / H))
         return made[key]
     empty = np.zeros((H, W, 4), np.uint8)
     for k in range(n):

@@ -135,7 +135,10 @@ def report(pdir, timeline=None):
     if s := critic.owner_score(pdir):
         more.append(f"The critic gives it {s['total']:.1f} of 10" + (f", under the {s['min']:g} I aim for" if s['under'] else ''))
     if storyboard.full_edit(timeline):
-        more += [f'At {fmt_ts(later(timeline, t))}: {x}' for t, x in critic.owner_list(pdir)[:OPEN_SHOWN]]
+        listed = critic.owner_list(pdir)
+        more += [f'At {fmt_ts(later(timeline, t))}: {x}' for t, x in listed if not x.startswith(critic.CHANGED)][:OPEN_SHOWN]
+        if after := [f'{x[len(critic.CHANGED):]} ({fmt_ts(later(timeline, t))})' for t, x in listed if x.startswith(critic.CHANGED)][:OPEN_SHOWN]:
+            more.append('Put right after the critic had looked for the last time, so no critic saw it again: ' + '; '.join(after))
     hard = [r for r in (load_json(unclear.path_of(pdir), {}) or {}).get('rows') or [] if not r.get('answer')]
     if hard:
         more.append(f'{len(hard)} word(s) were hard to hear and stay as I heard them: say "ask me the unclear words"')
