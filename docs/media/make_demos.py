@@ -16,6 +16,7 @@ edit's start) is measured by matching their sound.
     storyboard, critic, how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window. storyboard goes
     online (the real page of its proof card).
     documentary: (27 Dec 2026, for 2.4.0) only a voice on the left, the finished documentary on the right (project atharah-din; pictures in the public domain).
+    fun: (27 Dec 2026, for 2.4.0) three drawn jokes of a stream video beside the stream itself; never a meme clip with other people in it.
     moving-texts: (27 Dec 2026, for 2.4.0) the twelve text movements, drawn by textmotion.py over stills of one of the owner's stream videos.
     proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
@@ -621,6 +622,41 @@ def moving_texts(project='stream-gta5-ep4-10-15min', fps=15, dur=2.6):
     print(f'{out.name}: {out.stat().st_size / 1e6:.1f} MB, {w}x{h}')
 
 
+FUN = [('U2', 'He says "badhiya hai" and flies over the car', 'The picture freezes in grey, with a sound'), ('U22', 'A cat nobody would have noticed', 'The picture stops and moves in on it: it comes back later'),
+       ('U33', 'On a bike, over a police car', 'He hangs in the air as long as the joke needs')]
+
+
+def fun(project='stream-gta5-ep4-10-15min-2'):
+    """The stream on the left, the finished video of it on the right, at three drawn jokes (EK-041, EK-043; no meme clips of other people here)."""
+    folder = Path(os.environ.get('EDITKARO_OUTPUT') or ROOT / 'output') / project
+    t = json.loads((folder / 'timeline.json').read_text(encoding='utf-8'))
+    fps = 60
+    long = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(folder / 'preview.mp4')], capture_output=True, text=True).stdout)
+    before = long - (t['frames'] + sum(s['len_f'] for s in t['stops'])) / fps                                  # (the teaser and the beep)
+    things = {x['id']: x for x in t['stops'] + [{**c, 'f': c['rec_f']} for c in t['tracks']['V6']]}
+    shots = []
+    for name, title, caption in FUN:
+        x = things[name]
+        piece = next(p for p in t['tracks']['V1'] if p['rec_f'] <= x['f'] <= p['rec_f'] + p['len_f'])
+        lead, length = 1.2, x['len_f'] / fps + 1.5
+        shots.append((t['media'][piece['media']]['path'], piece['src_in'] + (x['f'] - piece['rec_f']) / fps - lead,
+                      before + (x['f'] + sum(s['len_f'] for s in t['stops'] if s['f'] < x['f'])) / fps - lead, length, title, caption))
+    g = Gif(sum(s[3] for s in shots))
+    g.panel([(path, a, n) for path, a, _, n, _, _ in shots], 'L')
+    g.panel([(folder / 'preview.mp4', b, n) for _, _, b, n, _, _ in shots], 'R')
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text('the live stream', LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text('the finished video, on autopilot', RX + 70, 54, 16, MUTED, 'p')
+    at = 0.0
+    for *_, n, title, caption in shots:
+        g.text(title, LX, 14, 24, 'white', 'm', (at, at + n))
+        g.text(caption, LX, PY + PH + 14, 16, 'white', 'p', (at, at + n))
+        at += n
+    g.text("Real output: the owner's stream and the video EditKaro made of it", LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('fun', colors=112)
+
+
 def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
@@ -629,6 +665,8 @@ def main():
         return proof()
     if names == ['moving-texts']:
         return moving_texts()
+    if names == ['fun']:
+        return fun()
     if names == ['documentary']:
         return documentary()
     if names == ['library-map']:                         # (nor does this one)

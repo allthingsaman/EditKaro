@@ -201,6 +201,10 @@ scenes together as one story and gives you the finished video. Want to choose yo
 - **The game comes closer** on the thing you point at with your words, and "Attempt 2" shows when you try again after a fail.
 - **In DaVinci Resolve every large face is a clip of its own:** move it, make it smaller, or delete it.
 
+<p align="center">
+  <img src="docs/media/fun.gif" width="800" alt="Three moments, the owner's live stream on the left, the finished video on the right. He says 'badhiya hai' and flies over a car: the picture freezes in grey with 'Aakhri shabd: badhiya hai' in yellow comic letters. A cat crosses the street: the picture stops and moves in on it, 'Billi' with an arrow, 'Isko yaad rakhna' above. A jump on a bike over a police car: he hangs in the air with 'Kanoon se upar' in wide film letters.">
+</p>
+
 **A video from your stream is made to laugh at.** Not a walkthrough with a few jokes (say *"it's a walkthrough"* when it should be one). EditKaro learned from 32 edited gaming videos what editors put at a fail, a chase,
 a long wait or a loss played far too sad, and does it where the moment asks for it:
 - **Memes, sounds and music from a library of its own,** each with its source: a clip that answers your words, with *"Chat"* or *"Me"* written on it. Two videos in a row don't get the same ones, and once a week it looks for what is new.
