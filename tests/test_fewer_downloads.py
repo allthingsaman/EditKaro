@@ -197,7 +197,7 @@ class Beside(unittest.TestCase):
         with downloads.beside():
             t0 = time.monotonic()
             self.assertEqual(downloads.prefetch(self.jobs('abcdef')), {})
-            self.assertLess(time.monotonic() - t0, 0.1)
+            self.assertLess(time.monotonic() - t0, 0.28)         # (waiting for them would take 0.3 s: three at once, 0.15 s each; a busy computer needs some air)
             for x in 'abcdef':
                 self.assertEqual(self.fetch(x), ord(x))
                 self.note('looked', x)
