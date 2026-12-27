@@ -54,7 +54,7 @@ DESIGNS = {
     'rating': {'s': 3.2, 'size': (0.46, 0.54), 'data': 'stars* 0-5, name, sub, say (a customer\'s line), emoji or picture', 'what': "a driver's card, the stars fill: how he drives, fights, cooks"},
     'news': {'s': 3.4, 'size': (1.0, 0.22), 'at': ('bottom-low',), 'data': 'tag, ticker', 'what': 'breaking news across the bottom: a chaos everybody would report'},
     'phone': {'s': 3.0, 'size': (0.53, 0.33), 'at': ('top', 'top-left'), 'data': 'messages [{"name", "text", "emoji", "time"}] (up to 3) or name', 'what': 'messages drop in: "Mummy: kahan hai tu?"'},
-    'call': {'s': 3.2, 'size': (0.54, 0.21), 'at': ('top',), 'data': 'name, sub, missed true, emoji or picture', 'what': 'somebody rings, or 1 missed call'},
+    'call': {'s': 3.2, 'size': (0.54, 0.21), 'at': ('top',), 'data': 'name, sub, in true (somebody rings HIM: a green button too), missed true, emoji or picture', 'what': 'he calls somebody, somebody rings, or 1 missed call'},
     'search': {'s': 3.4, 'size': (0.56, 0.36), 'at': ('top', 'center'), 'data': 'list ["...", "..."], pick', 'what': 'he types it into a search box: what he would never admit'},
     'trophy': {'s': 3.0, 'size': (0.46, 0.17), 'at': ('top', 'bottom'), 'data': 'emoji, small', 'what': "a trophy pops up: an achievement nobody wants"},
     'mission': {'s': 3.0, 'size': (0.80, 0.24), 'at': ('center',), 'data': 'sub, failed true', 'what': 'big golden letters as at the end of a mission: it worked, or it did not', 'full': True},
@@ -129,11 +129,12 @@ def job_of(j, place, picture=None):
     data = {k: v for k, v in (j.get('data') or {}).items() if k != 'picture'}
     if picture:
         data['picture'] = Path(picture).resolve().as_uri()
-    alone = d in ('line', 'block') and j.get('kind') in ('black', 'endcard')      # (nothing else is on that picture: larger)
+    w, h = DESIGNS[d]['size']
+    alone = j.get('kind') in ('black', 'endcard') and (d in ('line', 'block') or (w <= 0.62 and h <= 0.3))      # (nothing else is on that picture: a small card is drawn larger)
     large = {'small': 0.8, 'large': 1.25}.get(j.get('size'), 1.0) * (1.4 if alone else 1.0)
     return {'id': j['id'], 'design': d, 'text': str(j['text']), 'kicker': j.get('kicker') or '', 'motion': j.get('motion') or '', 'data': data, 'dur': round(float(j['s']), 3),
-            'cx': round(float(place[0]), 4), 'cy': round(float(place[1]), 4), 'large': large, 'max_w': 0.86 if alone else round(min(0.9, (0.62 if d in ('line', 'block') else 0.78) * large), 3),
-            'colour': j['colour'] if str(j.get('colour') or '').startswith('#') else YELLOW}
+            'cx': round(float(place[0]), 4), 'cy': round(float(place[1]), 4), 'large': large, 'max_w': 0.86 if alone and d in ('line', 'block') else round(min(0.9, (0.62 if d in ('line', 'block') else 0.78) * large), 3),
+            'colour': j['colour'] if str(j.get('colour') or '').startswith('#') else YELLOW, **({'alone': True} if alone and d not in ('line', 'block') else {})}      # (alone: not larger in a vertical video, it is as wide as the picture already)
 
 
 def signature(job, W, H, fps):

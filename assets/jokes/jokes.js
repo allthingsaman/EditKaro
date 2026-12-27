@@ -347,7 +347,7 @@ window.EKJ = (function () {
     },
     call() {
       const [s, b] = sentence(J.text), missed = !!D.missed;
-      const e = put(`<div class="app call card row"><div class="av">${picture(D.emoji || "👤")}</div><div><div class="n">${esc(D.name || b)}</div><div class="s">${esc(D.sub || (missed ? "1 missed call" : s || "Calling"))}${missed || D.sub ? "" : '<span class="dots">...</span>'}</div></div>${missed ? "" : `<div style="margin-left:auto" class="row"><div class="bt" style="background:#e5383b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-3 0-6 .600-8.500 2-.8.5-1 1.500-.8 2.500l.4 1.800c.2.8 1 1.200 1.800 1l3-.8c.7-.2 1.100-.8 1.100-1.500v-1.600c2-.6 4-.6 6 0V14c0 .7.400 1.300 1.100 1.500l3 .8c.8.2 1.600-.2 1.800-1l.4-1.800c.2-1 0-2-.8-2.500C18 9.600 15 9 12 9z"/></svg></div><div class="bt" style="background:#25b35b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.600 3.500l2.300 4.300c.3.600.2 1.300-.3 1.800L7.300 10.900c1.300 2.600 3.200 4.500 5.800 5.800l1.300-1.300c.5-.5 1.200-.6 1.800-.3l4.300 2.300c.7.400 1 1.200.7 1.900-.7 1.700-2.300 2.500-4 2.200C9.800 20.400 3.600 14.200 2.500 6.800c-.3-1.700.5-3.300 2.200-4 .7-.3 1.500 0 1.900.7z"/></svg></div></div>`}</div>`);
+      const e = put(`<div class="app call card row"><div class="av">${picture(D.emoji || "👤")}</div><div><div class="n">${esc(D.name || b)}</div><div class="s${missed ? " miss" : ""}">${esc(D.sub || (missed ? "1 missed call" : D.in ? "Incoming call" : s || "Calling"))}${missed || D.sub ? "" : '<span class="dots">...</span>'}</div></div>${missed ? "" : `<div style="margin-left:auto" class="row"><div class="bt" style="background:#e5383b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-3 0-6 .600-8.500 2-.8.5-1 1.500-.8 2.500l.4 1.800c.2.8 1 1.200 1.800 1l3-.8c.7-.2 1.100-.8 1.100-1.500v-1.600c2-.6 4-.6 6 0V14c0 .7.400 1.300 1.100 1.500l3 .8c.8.2 1.600-.2 1.800-1l.4-1.800c.2-1 0-2-.8-2.500C18 9.600 15 9 12 9z"/></svg></div>${D.in ? `<div class="bt" style="background:#25b35b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.600 3.500l2.300 4.300c.3.600.2 1.300-.3 1.800L7.300 10.900c1.300 2.600 3.200 4.500 5.800 5.800l1.300-1.300c.5-.5 1.200-.6 1.800-.3l4.300 2.300c.7.400 1 1.200.7 1.900-.7 1.700-2.300 2.500-4 2.200C9.800 20.400 3.600 14.200 2.500 6.800c-.3-1.700.5-3.300 2.200-4 .7-.3 1.500 0 1.900.7z"/></svg></div>` : ""}</div>`}</div>`);
       tl.fromTo(e, { y: -40 * REM }, { y: 0, duration: 0.5, ease: "back.out(1.300)" }, 0);
       if (!missed) { for (let t = 0.55; t < J.dur - 0.7; t += 1.1) tl.to(e, { keyframes: [{ rotation: 1.6 }, { rotation: -1.6 }, { rotation: 1.4 }, { rotation: -1.4 }, { rotation: 1 }, { rotation: 0 }], duration: 0.5, ease: "none" }, t); }
       hit = 0.2;
@@ -402,7 +402,7 @@ window.EKJ = (function () {
 
   async function build(joke) {
     J = { max_w: 0.8, motion: "", colour: "#FFD60A", ...joke }; D = J.data || {}; W = J.W; H = J.H;
-    REM = Math.min(W, H) / 108 * (LARGER[J.design] || 1.3) * (J.large || 1); hit = 0; small = null;
+    REM = Math.min(W, H) / 108 * (LARGER[J.design] || 1.3) * (J.large || 1) / (J.alone && W < H ? 1.4 : 1); hit = 0; small = null;
     if (tl) tl.kill();
     document.documentElement.style.fontSize = REM + "px";
     document.documentElement.style.setProperty("--c", J.colour);

@@ -102,6 +102,24 @@ class TheDesigns(With):
         self.assertGreater(b['large'], a['large'])
         self.assertGreater(b['max_w'], a['max_w'])
 
+    def test_a_small_card_alone_on_the_last_picture_is_larger(self):
+        """28 Dec 2026: "1 missed call" as the end of a video had the smallest letters in it."""
+        self.use()
+        made = lambda kind, design: jokes.job_of({'id': 'U1', 'kind': kind, 'text': 'Ram Ram', 'design': design, 's': 2.0}, (0.5, 0.5))
+        for d in ('call', 'trophy', 'score', 'dry'):
+            self.assertGreater(made('endcard', d)['large'], made('joke', d)['large'], d)
+        self.assertEqual(made('endcard', 'bill')['large'], made('joke', 'bill')['large'])                # (a bill fills the picture already)
+        self.assertTrue(made('endcard', 'call')['alone'])                                                # (the page keeps it normal in a vertical video)
+        self.assertNotIn('alone', made('joke', 'call'))
+
+    def test_who_rings_whom(self):
+        """A call he makes has only the red button; "in": somebody rings him, so he can also answer."""
+        page = (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8')
+        call = page[page.index('    call() {'):]
+        call = call[:call.index('\n    },')]
+        self.assertIn('${D.in ? `<div class="bt" style="background:#25b35b">', call)
+        self.assertIn('in true', jokes.DESIGNS['call']['data'])
+
     def test_drawn_again_only_when_something_changed(self):
         self.use()
         def sig(**more):
