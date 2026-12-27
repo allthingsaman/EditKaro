@@ -224,6 +224,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `fundraw.py` | (EK-040) draws it: clips cut out of their green, stickers, emojis, words with a black edge, flashes; PNG runs and ProRes 4444 | new |
 | `funlib.py` | (EK-041) the memes, sounds and music in `library.db` (`fun_things`, `fun_uses`): which video used what, the order things are offered in, `library --memes` and its page | new |
 | `funscene.py` | (EK-041) music at a moment with its level against the voice, the looks (clips of the finished picture), a comment's card, labels; is a comment real? | new |
+| `jokes.py` | (EK-043) a written joke drawn as the thing it talks about: the list of designs, what the editor reads, drawing (`assets/jokes`: a web page, GSAP, one hidden browser through `draw.mjs`), its pictures for V6 and for a stop; called by `fun.py` |
 | `textmotion.py` | (EK-043) the texts that move: curves, twelve movements as tables of numbers, six styles, motion blur, the bars; called by `fundraw.py` (a see-through clip) and `fun.stop_clip` (on a picture that stands still) | new |
 | `chat.py` | (EK-041) a stream's saved chat, words and times only, `output/<stream>/stream/chat.json`; the messages he answers, for the readers | new |
 | `funfetch.py` | (EK-041) new files: fetched one every few seconds, ten at a time looked at by Gemini (no time left there: `--sheets`, Claude helpers with pictures, the title and the words heard), the good ones onto the shelf (`fun/new/`) | new |

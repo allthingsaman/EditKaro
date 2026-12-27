@@ -209,11 +209,12 @@ scenes together as one story and gives you the finished video. Want to choose yo
 a long wait or a loss played far too sad, and does it where the moment asks for it:
 - **Memes, sounds and music from a library of its own,** each with its source: a clip that answers your words, with *"Chat"* or *"Me"* written on it. Two videos in a row don't get the same ones, and once a week it looks for what is new.
 - **Music that belongs to the moment:** it comes with the chase, stops with it, and goes dead right before the joke.
-- **Texts that move like creators' texts:** they spring in, swing like a loose sign, come letter by letter; comic letters, a glow, film bars. The movement says the feeling, and every text stands still long enough to read it.
+- **A written joke is drawn as the thing it talks about:** *"Blood group: Chai positive"* is a lab report that gets its stamp, the damage is a bill whose total comes last, the biker who did nothing gets his picture with a
+  garland. 29 designs, with a face from the game itself where one belongs, and the sound falls with the stamp.
 - **Never over your words,** never before your own reaction. A funny moment that needs nothing gets nothing.
 
 <p align="center">
-  <img src="docs/media/moving-texts.gif" width="800" alt="Twelve small pictures of the owner's game with his webcam, a written joke moving in each: BHAI KYA HUA springs in, WASTED swings in like a sign, THE BIG PLAN comes word by word from the corners, LOS SANTOS letter by letter in wide film letters. Under each its name: spring, open, float, zoom, swing, wave, letters, sides, corners, cross, slide, cinema.">
+  <img src="docs/media/drawn-jokes.gif" width="800" alt="Written jokes over the owner's game, his webcam beside them, each drawn as the thing it talks about: a lab report with 'Blood group: Chai positive' and a stamp, breaking news about a biker who did nothing, a driver's card with three stars, a choice that ends in 'Bhaag jao', two messages from Mummy, a bill whose total is '3 maut', 'Mission passed, izzat -100', a search box, an error window 'License: nahi hai', a trophy, and quiet film letters 'Kanoon se upar'.">
 </p>
 
 ### 🖥️ Two recordings at once: a tutorial or a podcast
@@ -376,7 +377,7 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 **🎮 Gaming, tutorials, podcasts**
 - A whole live stream to a video of the length you name; silence judged with the game; your face large when you react; attempts counted
 - Memes, sounds, written jokes and music where the moment asks for them, from a library that stays fresh; your own memes first
-- Texts that move: twelve movements, six looks, titles, film bars
+- Written jokes drawn as real things (29 designs), words that move, titles, film bars
 - Two recordings lined up by their sound and cut together; the right one on screen; private things on your screen blurred
 
 **📜 Documentaries**
@@ -498,7 +499,7 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
-- **2.4.0** (28 Dec 2026): autopilot; stream videos made to laugh at, with a library of memes, sounds and music; texts that move like creators' texts; documentaries from a voice alone, with
+- **2.4.0** (28 Dec 2026): autopilot; stream videos made to laugh at, with a library of memes, sounds and music; written jokes drawn as real things (a bill, a lab report, breaking news); documentaries from a voice alone, with
   maps; streams read in a third of the time; words that were hard to hear asked once; every make of graphics card; recordings in several parts; it learns who you want on screen.
 - **2.3.0** (26 Dec 2026), the first big stable release: gaming videos and whole live streams, tutorials and podcasts, proof cards, "make it 10 minutes", the better blur after
   your yes, the library's shelves with newer and clearer clips, the sample.
