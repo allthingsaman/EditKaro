@@ -53,7 +53,10 @@ the payoff. He ticks the list; nothing is cut before his yes.
 - In a video made from a stream the short gaps go too, from 1.5 s on, where nothing is said **and** nothing happens (settings `"gaming_pace"`).
   Never in a fight, in the game's own dialogue, or in the second after a fail.
 
-## The fun (measured, 26 December 2026)
+## The fun: walkthroughs and calm videos (measured, 26 December 2026)
+For a video he calls a walkthrough, and for every gaming video that isn't made from a stream. A video from a stream is made to entertain: the next part
+("Entertainment videos") counts for it, together with rules 2, 3, 4, 7 and 9 here.
+
 Eight more videos of popular Hindi gaming channels (0.9 to 13 million views; plane, deer and sound games, story games, a stream cut down), watched
 second by second: every added thing written down, and the seconds viewers replay most.
 
@@ -95,3 +98,72 @@ Not found in any of them: arrows and circles, shaking pictures, several effects 
 *EditKaro:* `fun.py` (polish.json `"fun"`): memes, written jokes, words one by one, emojis, freezes in grey, black cuts, sounds. The owner wants his
 videos as funny as they can be, so there may be more memes than in these eight (0.8 a minute at most), but rules 1 to 5 are checked by code where
 code can: never while he or the game's story talks, 4 seconds apart, the same one once, never more than the numbers in `PER_MIN`.
+
+## Entertainment videos (EK-041, watched on 27 December 2026)
+For every video made from a stream, unless he says "walkthrough". 24 highlight videos of ten Indian gaming channels (7 to 21 minutes) were
+watched from start to end with their sound by Google's Gemini; 1,074 added things were written down. No names here: it is inspiration from the whole
+gaming community, not a copy of one channel.
+
+**What they have in common**
+1. **No fixed number.** The same editor puts 17 full-screen memes into one video and 3 into the next. Half of the videos have 3 to 7 added
+   things a minute (the fewest 0.5, the most 8); in their busiest minute half have 12 or more, in a tense or honest one there is none. The moment decides, never a counter.
+2. **A meme speaks for somebody.** Words on it say who: "Chat", "Me", "Editor", the friend, the game's maker. The viewers as a cheeky person who
+   makes fun of him is the strongest running joke of all.
+3. **Music belongs to a moment.** It comes in with it and stops with it: 3 to 5 s for a joke, 20 to 60 s for a chase or a mission; many videos have
+   none for minutes. Loud when nobody talks, clearly under the voice when he does. Cut dead right before a joke, it is a joke itself.
+4. **Fake sad is the best known look:** grey, rain, a sad tune, 3 to 5 s, for something not sad at all. Really sad things get nothing.
+5. **A look says a feeling:** red = rage, green = absurd, pink = proud or in love, grey = beaten, old film = long ago or fear, a bent picture = shock or
+   disbelief. 1 to 4 s, with a sound.
+6. **A joke has a sound** (EditKaro's own rule; in the watched videos a sound was noted at one in five written jokes and cards): a written joke, a black
+   card or a frozen picture without one felt like a mistake in the first stream videos, unless the silence is the joke.
+7. **Viewers' comments are part of the show** in a third of the videos: 3 to 11 of them, shown just before he answers.
+8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video.
+9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean.
+10. **Within 20 seconds something happens,** or the stretch goes. A dull minute isn't saved by memes.
+11. **The first 10 seconds have a joke that works by itself,** the last ones too: a card, a last word, a tune cut off.
+
+**What to put where.** Three choices for each kind of moment, the most used first. One of them, never all three.
+
+| the moment | what happens | the first choice | the second | the third |
+|---|---|---|---|---|
+| fail | a jump, a drive, a trick goes wrong | a meme that fills the picture with one rough or mocking line, 1 to 2 s, label "Chat" | the picture freezes in grey for 1 s with one hard sound, his half-said word hangs | a loud dance tune for 3 s, cut dead |
+| death | he dies in the game | the fake-sad look (grey, rain) with a sad flute, 3 to 5 s | a black or red card with one word and the sound of a door shutting | a meme of heaven, a goodbye or "we'll be right back" |
+| same again | the same thing goes wrong a third time | exactly the joke of the first time again ("running") | only its sound, shorter each time | a card that counts: "Attempt 4" |
+| betrayal | a friend or a character of the game turns on him | a film clip of a broken heart or "tune dhoka diya" | his large face, red, with one drum hit | a slow sad violin that stops when he swears |
+| shock | something he didn't expect at all | one short "what?!" sound on his large face | an animal or a man that screams, full picture, 1 s | his large face, and the whole picture bends as in a funny mirror, with a boom |
+| fear | something is behind him, a dark room, a chase begins | slow strings from the first step, gone at the fright | a film clip of somebody who screams "mummy" | the old-film look for 2 s with a heartbeat |
+| win | he makes it at last | fast proud music, loud, until he speaks again | a pink or golden colour on his smug face with a shining sound, 1 to 2 s | a dancing meme, 2 to 3 s |
+| unearned win | he wins by pure luck | a meme that praises far too much | "it was all planned" as a written joke with a wise bell | confetti all over the picture, once a video |
+| money | he gets, counts or loses money | a cash sound, and money falls over the picture | two people who dance, "paisa first" | the number large in the picture with a ding |
+| being poor | no money, begging, the cheapest car | the fake-sad look with rain and a sad flute | a written joke about his bank account, a coin falls | a crying meme, label "My wallet" |
+| fake sad | he complains of nothing, a small loss played large | grey with rain and a sad film tune, 3 to 5 s, the sound cut dead when he goes on | "bura lagta hai" and memes like it, full picture | a slow zoom to his face in grey with one violin |
+| real sad | the game's story is really sad, or he is | nothing at all: leave it alone | one quiet piano piece under it, no meme for a minute | after it is over: one soft joke in his own words |
+| angry | he shouts, blames the game, swears | his large face red and shaking while he shouts, 2 to 4 s | a film clip of an old man who shouts "ye kya tamasha hai" | the whole picture bends with a deep sound; his words stay whole |
+| roast | somebody is made fun of (a friend, the game, he himself) | a meme that agrees with the insult, full picture, 1 to 2 s | a slap or a short rough line as a sound only | grey for 1 to 2 s on the face of the one who was hit |
+| chat attacks | a viewer writes something rude or funny and he answers | the comment drawn on the picture before his answer | a meme labelled "Chat" after it | his large face, and a second of silence |
+| awkward silence | nobody knows what to say; a joke that falls flat | all sound gone for 2 to 3 s, his large face | crickets, and a slow move to his face | the TV test picture with its beep, 1 s |
+| confused | he doesn't understand the game, a word, a person | one short "huh?" or "aayein?" sound | a film clip: "samjha? ... nahi samjha" | a green colour and his face very near, 1 to 2 s |
+| wrong theory | he explains what is going on, and it is wrong | black card with a pop: "He was wrong" | a wise bell under the theory, then a buzzer | his own sentence played again after the truth |
+| suspicious | somebody lies, a strange place, "something is wrong here" | a deep string that rises and stops | a slow move to the face of the one who lies, in grey | a meme that looks sideways, label "Me" |
+| plan begins | a mission, a robbery, "chalo" | the meme "chalo bhai" | music with a beat that stops when the plan breaks | a short list of the plan as words, one sound each |
+| plan goes wrong | the plan breaks in the first second | the music stops dead in the middle of a note, silence for 1 s | a record scratch and a frozen picture | the site's own error page or the TV test picture |
+| chase | police behind him, a race, a fight on the run | fast music from the first siren until he is caught or free | the music goes on, loud, when he says nothing | a silly tune instead when his car is very slow |
+| waiting | a long walk, a queue, a friend who doesn't come | lift music, quiet, until something happens | a skeleton or a clock, label "Me" | a time card with its voice, and a cut |
+| time skip | minutes or hours are left out | the card "a few moments later" with its voice | a black card with the time and a click | the last word before the cut, contradicted by the first picture after it |
+| sneaking | he hides, steals, tiptoes | plucked strings on tiptoe until he is seen | somebody seen through leaves or a door, label "Me" | a whisper's silence, then one loud sound at the discovery |
+| flirt | a romance in the game, or he says something sweet | a romantic film tune under 5 s, stopped by the answer | pink with hearts or petals, 2 s | a whistle, or a meme that is far too shy |
+| cringe | something so embarrassing that one looks away | "bruh" or a small cough as a sound only | a judging cat over the game, label "Everybody" | an awkward second of silence, then a cut to black |
+| boast | he praises himself | a proud entrance tune for 2 to 4 s, and the fail right after it without a pause | a film hero's line, full picture | golden light on his face, then the picture falls out |
+| praise | somebody says something true or nice | "wah, kya scene hai" and lines like it, 1 to 2 s | applause, short | a proud father from a film, label "Chat" |
+| cute | an animal, a child of the game, a sweet moment | hearts and a soft light, 2 to 3 s | a small meow or a sparkle | a melting meme, label "Me" |
+| cold moment | he does something cool without a word | the beat everybody knows for such moments, 2 to 3 s, his large face | slowly nearer in grey with one deep hit | a hero who walks without looking back, full picture |
+| politics | he or a friend talks of politicians, the news, the country | his words whole, his large face, nothing over it | after the sentence: a politician's famous line, one, full picture | a news jingle or a card like "breaking news" |
+| glitch | the game breaks: a person in a wall, a flying car | the picture stands still with "?" and one odd sound | a meme labelled with the game studio's name | the error sound of a computer, twice |
+| montage | many short tries or a tour, told fast | one piece of music, loud ("level": "full"), the cuts on its beat | a number for each try, one pop each | one sentence of his over all of it |
+| opening | the first 40 seconds | the funniest exchange whole, with its meme, in the first 10 s | the teaser in grey with a beat, stopped before the answer | a serious line of the game, broken at once by his first fail |
+| ending | the last seconds | his last funny word, a freeze, "to be continued" with its tune | a card ("Thanks for watching", or a joke about it) with a short loud sound | a meme that has had enough: "bas karo bhai" |
+
+*EditKaro:* the table is `data/fun_moments.json` (the editor gets it in `polish-input.txt`), the tools are in `fun.py` and `funscene.py`: labels, music
+at a moment (`"mood"`, `"until"`), looks, comments, an ending card. What stays checked by code: never over his words, one thing on the picture at a time,
+a sound with every joke, the same meme once unless it is a running joke, a plain sound not again within 20 seconds, a comment only when it was
+really written or read out, never a name. The library offers first what his last three videos didn't have (`python run.py library --memes`).

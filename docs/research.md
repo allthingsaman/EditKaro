@@ -2331,3 +2331,18 @@ stretch is then checked to the sample at its start, middle and end, and over its
   window before to the end of the first one after.
 - Where music or noise lies over the pause neither line fits. Then no place is taken, a moment just before or after it is asked for.
 - When the camera was the one paused, the screen's stretch runs over the whole unsure bit: a word said there is heard once, and never lost.
+
+## Stream videos made for entertainment (2026-12-27, EK-041)
+**Watching with a free model.** Google's Gemini watches a public YouTube video by its link, with sound, and writes down what the editor added. 24 videos (4.5 hours) took 6 minutes. The newest models
+answered "busy" all day; an older small one (`gemini-3-flash-preview`) answers in 30 to 90 seconds. Checked against pictures on two videos: 18 of 18 things were there. It names sounds without words badly (a
+metal pipe became a boxing bell), so a sound without words keeps the title its page gives it. For a video that doesn't exist it invents a list: the length is asked from YouTube first.
+
+**No creator gives his own pack away,** and what is sold as a "meme pack" sits behind link shorteners or installers. So single files from open lists, one every few seconds, each looked at before it is used.
+
+**Music.** The free video libraries forbid automatic downloads or want an account. One composer's catalogue is open, sorted by mood, and free to use when his line is in the description (CC BY 4.0): 59 pieces in 9 moods.
+Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked for the opposite: 12 dB under his words, 5 dB in his pauses, measured on the stretch that plays (a piece that grows starts 15 dB softer than its loudest part).
+
+**A saved chat** comes with yt-dlp as a subtitle file (`live_chat`). His old streams have none or one message: the replay was off. So a comment on screen can also be one he read out, and nothing else.
+
+**The looks** are drawn over the finished picture, 60 frames a second in full HD: 8 seconds for a look of 4 seconds with OpenCV's 8-bit operations (40 seconds with plain number arrays).
+

@@ -20,8 +20,8 @@ from pathlib import Path
 from . import gemini, youtube
 from .common import OUTPUT, load_json, save_json
 
-MODELS = ('gemini-4-helium', None, 'gemini-3.8-flash')     # None = the model in use (gemini.model()); 27 Dec 2026: only the first one answered
-AT_ONCE = 3
+MODELS = ('gemini-3-flash-preview', 'gemini-4-helium', None)     # None = the model in use (gemini.model()). 27 Dec 2026: the newest were busy all day, the first
+AT_ONCE = 5                   # answered in 40 to 90 seconds and saw the same meme clips as a list checked by hand; the "lite" ones guess
 KINDS = ('meme_full', 'meme_over', 'sticker', 'meme_sound', 'sound_effect', 'music', 'look', 'joke_text', 'viewer_comment', 'freeze', 'silence', 'card')
 MOMENTS = ('fail', 'death', 'betrayal', 'shock', 'fear', 'win', 'money', 'being_poor', 'fake_sad', 'real_sad', 'angry', 'roast', 'chat_attacks', 'awkward_silence',
            'confused', 'wrong_theory', 'suspicious', 'plan_begins', 'plan_goes_wrong', 'chase', 'waiting', 'time_skip', 'flirt', 'cringe', 'boast', 'praise',
