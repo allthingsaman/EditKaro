@@ -191,6 +191,21 @@ class OnTheTimeline(Work):
                              lambda t: int(round(t * 25)), report, [])
         return tl, sounds, report
 
+    def test_the_sheet_comes_in_pages_that_can_be_read(self):
+        """Found on 27 Dec 2026: 52 things in one picture 15,808 pixels high; a helper saw it 235 pixels wide."""
+        import cv2
+        tl, _, _ = self.build([{'id': 'U1', 'kind': 'black', 'anchor': {'event': 'X1'}, 's': 1.0}])
+        self.assertEqual([p.name for p in fun.sheet(self.dir, tl)], ['sheet.jpg'])
+        one = tl['stops'][0]
+        tl['stops'] = [{**one, 'id': f'U{k}', 'f': 20 * k} for k in range(1, 15)]
+        pages = fun.sheet(self.dir, tl)
+        self.assertEqual([p.name for p in pages], ['sheet-01.jpg', 'sheet-02.jpg', 'sheet-03.jpg'])
+        self.assertEqual(fun.sheet_names(self.dir), [p.name for p in pages])                 # (the old one is gone)
+        for p in pages:
+            self.assertLessEqual(max(cv2.imdecode(np.fromfile(p, np.uint8), 1).shape), fun.SHEET_LONG)
+        self.assertIn('polish/fun/sheet-01.jpg to sheet-03.jpg', ' '.join(fun.critic_lines(self.dir, tl)))
+        self.assertEqual((fun.sheet(self.dir, {**tl, 'stops': []}), fun.sheet_names(self.dir)), ([], []))
+
     def test_a_joke_a_black_cut_a_freeze_and_a_sound(self):
         beep = self.dir / 'beep.wav'
         ff('-f', 'lavfi', '-i', 'sine=440:d=0.5', beep)

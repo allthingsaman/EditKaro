@@ -11,7 +11,7 @@ creator. The video was suggested to you. Nobody asks you to be polite. You click
 ## Read
 1. The input file you were given: every picture's line (what is on screen, what is said there), then the lines he says.
 2. **Every sheet the `SHEETS` line names,** in order. That is how you watch it.
-3. `polish/fun/sheet.jpg` in the project's folder, when it is there: a row for each thing somebody added to be funny (U1 ...), its start, its middle and
+3. `polish/fun/sheet.jpg` in the project's folder, when it is there (many things: `sheet-01.jpg`, `sheet-02.jpg` ...: every page): a row for each thing somebody added to be funny (U1 ...), its start, its middle and
    its end, with the words said just before it. A row marked STOP: the video waits while it plays.
 
 You can't hear it. The input names the sounds; judge only what you can know from pictures and words.

@@ -43,6 +43,7 @@ MEDIA = ('.mp4', '.mov', '.webm', '.mkv', '.gif', '.png', '.jpg', '.jpeg', '.web
 SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
 KINDS = ('meme', 'emoji', 'joke', 'words', 'flash', 'freeze', 'black', 'sound', 'music', 'look', 'comment', 'endcard', 'title')        # EK-041: funscene.py; the title: EK-043, textmotion.py
 STOPS = ('freeze', 'black', 'endcard')    # (and a meme that fills the picture)
+SHEET_W, SHEET_ROWS, SHEET_LONG = 384, 6, 1568     # the sheet of the fun: a picture's width, rows a page, a page's longest side (a longer one is shown smaller)
 WRITTEN = ('joke', 'title', 'freeze', 'black', 'endcard', 'comment', 'look')
 SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves one of these without a sound by accident
 LENGTH = {'meme': 3.0, 'emoji': 1.3, 'joke': 2.4, 'flash': 0.2, 'freeze': 1.6, 'black': 1.2, 'music': 8.0, 'look': 3.5, 'comment': 3.4, 'endcard': 3.0, 'title': 2.8}      # when an entry names no "s"
@@ -840,7 +841,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     v6.sort(key=lambda x: x['rec_f'])
     timeline['tracks']['A2'].sort(key=lambda x: x['rec_f'])
     for p in root.iterdir() if root.is_dir() else ():
-        if p.name != 'sheet.jpg' and (p.name if p.is_dir() else p.stem) not in kept:
+        if not p.name.startswith('sheet') and (p.name if p.is_dir() else p.stem) not in kept:
             shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
     if stops:
         timeline['stops'] = stops
@@ -853,7 +854,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         if made:
             sheet(pdir, timeline)
     except Exception as e:                                  # (only a picture to look at)
-        report.append(f'! polish/fun/sheet.jpg: {type(e).__name__}: {str(e)[:120]}')
+        report.append(f'! the sheet of the fun (polish/fun/sheet.jpg): {type(e).__name__}: {str(e)[:120]}')
     return sounds
 
 
@@ -1062,19 +1063,27 @@ def story_rows(timeline):
     return sorted(out)
 
 
+def sheet_names(pdir):
+    """The pages of the sheet as they are there now: ["sheet.jpg"], or "sheet-01.jpg", "sheet-02.jpg" ..."""
+    return sorted(p.name for p in (Path(pdir) / 'polish' / 'fun').glob('sheet*.jpg'))
+
+
 def sheet(pdir, timeline):
     """polish/fun/sheet.jpg: a row for each thing of the fun layer, its start, its middle and its end as they look in the video, with the words
-    said just before. For Claude's own look, the critic and the viewer. -> its path, or None without any."""
+    said just before. For Claude's own look, the critic and the viewer. More than SHEET_ROWS things: sheet-01.jpg, sheet-02.jpg ... (one long
+    picture reached the helpers so small that nobody could see a joke on it, 27 Dec 2026). -> the pages' paths, [] without any."""
     import cv2
     from .graphics import _frames
     f, W, H = float(rate(timeline['fps'])), timeline['width'], timeline['height']
-    w, h = 480, int(round(480 * H / W))
+    w, h = SHEET_W, int(round(SHEET_W * H / W))
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     from .polish import word_span
     things = [('stop', s['f'], s['len_f'], s) for s in timeline.get('stops') or []] + \
              [('over', it['rec_f'], it['len_f'], it) for it in timeline['tracks'].get('V6') or [] if it.get('graphic') == 'fun']
+    for old in sheet_names(pdir):
+        (Path(pdir) / 'polish' / 'fun' / old).unlink(missing_ok=True)
     if not things:
-        return None
+        return []
     said, rows = [(a, b, x['w']) for x in words for a, b in [word_span(timeline, x)] if a is not None], []
     def tile(how, f0, it, k):
         if how == 'stop':
@@ -1095,15 +1104,17 @@ def sheet(pdir, timeline):
         pics = [[x.result() for x in three] for three in got]
     for (how, f0, n, it), tiles in zip(things, pics):
         tiles = [np.zeros((h, w, 3), np.uint8) if x is None else x for x in tiles]
-        row = np.concatenate([np.full((34, 3 * w, 3), 30, np.uint8), np.concatenate(tiles, 1)], 0)
+        row = np.concatenate([np.full((30, 3 * w, 3), 30, np.uint8), np.concatenate(tiles, 1)], 0)
         before = ' '.join(x for a, b, x in said if f0 / f - 4 < b <= f0 / f + 0.3)[-90:]
         text = f"{it['label']}  {fmt_ts(f0 / f)}  {n / f:.1f} s" + ('  STOP' if how == 'stop' else '') + f'   he said: "{before}"'
-        cv2.putText(row, text.encode('ascii', 'replace').decode()[:150], (8, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(row, text.encode('ascii', 'replace').decode()[:150], (6, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
         rows.append(row)
-    out = Path(pdir) / 'polish' / 'fun' / 'sheet.jpg'
-    page = np.concatenate(rows, 0)
-    ok, data = cv2.imencode('.jpg', cv2.cvtColor(page, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82])
-    data.tofile(out)
+    each = max(1, min(SHEET_ROWS, SHEET_LONG // rows[0].shape[0]))                      # (a vertical video's rows are higher)
+    pages, out = [rows[k:k + each] for k in range(0, len(rows), each)], []
+    for n, page in enumerate(pages, 1):
+        out.append(Path(pdir) / 'polish' / 'fun' / ('sheet.jpg' if len(pages) == 1 else f'sheet-{n:02d}.jpg'))
+        ok, data = cv2.imencode('.jpg', cv2.cvtColor(np.concatenate(page, 0), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 82])
+        data.tofile(out[-1])
     return out
 
 
@@ -1114,7 +1125,9 @@ def critic_lines(pdir, timeline):
         return []
     kind = ['This video is made for entertainment: its number of memes, sounds and looks is no fault; judge each one by whether it fits what was just said or happened. Rough words '
             'and gaali stay on purpose.'] if entertaining(pdir) else []
-    return kind + ['THE FUN (added on purpose; a row each in polish/fun/sheet.jpg of the project: look at it): ' + '; '.join(f'{ids[0][4:]} {fmt_ts(t)} {what}' for t, what, ids in rows),
+    pages = sheet_names(pdir) or ['sheet.jpg']
+    where = 'polish/fun/' + pages[0] + (f' to {pages[-1]}' if len(pages) > 1 else '') + ' of the project: look at ' + ('each of them' if len(pages) > 1 else 'it')
+    return kind + [f'THE FUN (added on purpose; a row each in {where}): ' + '; '.join(f'{ids[0][4:]} {fmt_ts(t)} {what}' for t, what, ids in rows),
             'A thing that hides a real laugh, comes before his own reaction, or has nothing to do with what was just said or happened: "other", with its id.']
 
 

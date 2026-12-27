@@ -217,7 +217,7 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - The order: it happens, his face large (`faces`), then the one thing. `"after"` counts from the end of the word (or from the event). Two things for one moment is one too many.
   - One running joke for the video (the same freeze or sound at the same kind of fail, `"running": true`, 3 or 4 times) beats ten different ones.
   - Never in a scene where somebody is really sad, never on a line the story needs.
-  - After `--build` look at `polish/fun/sheet.jpg` yourself (a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
+  - After `--build` look at `polish/fun/sheet.jpg` yourself (more than six things: `sheet-01.jpg`, `sheet-02.jpg` ...; a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
     <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
     repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
   - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
