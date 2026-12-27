@@ -15,6 +15,7 @@ edit's start) is measured by matching their sound.
 
     storyboard, critic, how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window. storyboard goes
     online (the real page of its proof card).
+    documentary: (27 Dec 2026, for 2.4.0) only a voice on the left, the finished documentary on the right (project atharah-din; pictures in the public domain).
     proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
@@ -26,6 +27,7 @@ resolve-face.jpg and resolve-broll.jpg: the owner's own screenshots of his edit 
 """
 import glob
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -556,12 +558,41 @@ def library_map():
     print(f'library-map.png: {im.width}x{im.height}')
 
 
+def documentary(project='atharah-din', shots=((79.6, 82.6), (87.9, 92.7), (96.2, 99.6))):
+    """A voice alone becomes a documentary: its sound as a line on the left, the edit on the right."""
+    d = Path(os.environ.get('EDITKARO_OUTPUT') or ROOT / 'output') / project
+    video, length = d / 'preview.mp4', sum(b - a for a, b in shots)
+    g = Gif(length)
+    g.panel([(video, a, b - a) for a, b in shots], 'R')
+    x = np.concatenate([audio(video, a, b - a) for a, b in shots])
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (PW, PH), (22, 27, 34))            # the voice as bars, and a line that runs through it
+    loud = np.array([np.sqrt(np.mean(c ** 2)) for c in np.array_split(x, PW // 6)])
+    for k, v in enumerate(loud / (loud.max() + 1e-6)):
+        h = max(3, int(v * PH * 0.40))
+        ImageDraw.Draw(im).rounded_rectangle((6 * k + 1, PH // 2 - h, 6 * k + 4, PH // 2 + h), 2, fill=(255, 214, 10))
+    im.save(g.tmp / 'voice.png')
+    i = g.input(g.tmp / 'voice.png', length=length, image=True)
+    g.chains += [f'[{i}:v]fps={FPS},setsar=1,format=yuv420p[wave]', f'color=c=white:s=3x{PH}:r={FPS}:d={length:.3f}[line]',
+                 f"[wave][line]overlay=x='t/{length:.3f}*{PW}':y=0:shortest=1[L]"]
+    g.text('A documentary from a voice alone', LX, 14, 26)
+    g.chip('BEFORE', LX, 52, GREY, 'white', 68)
+    g.text('only a voice', LX + 78, 54, 16, MUTED, 'p')
+    g.chip('AFTER', RX, 52, ACCENT, 'black', 60)
+    g.text("EditKaro's edit", RX + 70, 54, 16, MUTED, 'p')
+    g.text('Old paintings from museums, and a map that shows the place as it is named', LX, PY + PH + 14, 16, 'white', 'p')
+    g.text('Pictures: Razmnama, 1598; Bhagavad Gita, 19th century (public domain). Map: Natural Earth', LX, PY + PH + 40, 13, MUTED, 'p')
+    g.make('documentary')
+
+
 def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
         project, names = names[1], names[2:]
     if names == ['proof']:                               # (needs no project)
         return proof()
+    if names == ['documentary']:
+        return documentary()
     if names == ['library-map']:                         # (nor does this one)
         return library_map()
     if names == ['storyboard']:                          # (only its pages, not the finished video)

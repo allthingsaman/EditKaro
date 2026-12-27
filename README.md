@@ -228,6 +228,18 @@ and chooses what the viewer sees:
 - **It never guesses.** Two recordings that don't belong together: EditKaro says so and asks for one moment that is in both.
 - **In DaVinci Resolve** both recordings lie one above the other for the whole video: press D on a clip to show the other view.
 
+### 📜 A documentary from your voice
+
+<p align="center">
+  <img src="docs/media/documentary.gif" width="800" alt="Left: only a voice, drawn as yellow bars with a line running through them. Right: the finished documentary at the same moments: a palace scene from a book of 1598, a map on which Kurukshetra and Hastinapur appear as they are named, a chariot from an old painted Bhagavad Gita.">
+</p>
+
+`edit the whole video: <voice.wav>`. No camera needed: every thought gets its picture, each moving slowly, and no second stays empty.
+- **Old pictures first,** from museums and Wikimedia Commons, with their year, their museum and a credit line you can paste under the video.
+- **Maps** that show a place as you name it, a route, or how something grew from year to year. Nothing is on a map without a source, and where it isn't exact it says "about".
+- **Cards for a date or a place,** and a line of years that comes back further along. Only what you say, nothing made up.
+- **A picture it couldn't find** is a red card on the storyboard, never a wrong picture.
+
 ### 📺 A cold open, then a TV beep
 
 <p align="center">
