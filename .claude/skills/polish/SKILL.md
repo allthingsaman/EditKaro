@@ -192,6 +192,11 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   6. Then watch it as a stranger: 20 seconds in which nothing happens get something or go (`cut.json`). Six memes in a minute that are right: fine. A minute without: fine.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
   - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
+  - **Texts that move (EK-043):** give a written joke, `words`, a freeze, a black card, a `title` or the `endcard` a `"motion"` and a `"style"`; the input lists all of them with their feeling, and the table of
+    moments names one for each kind (`text: swing poster`). The movement says the feeling, so choose it last, when the words stand. Calm ones (`open`, `slide`, `letters`, `float`, `spring`) are the normal case, a big one
+    (`swing`, `sides`, `cross`, `corners`, `wave`) is one text in three at most; never the same twice in a row; one style for the jokes of a video and one for its titles, not six.
+    `title` = big in the middle (the name after the beep, a place, a jump in time; `"kicker"`, `"bars": true`); `"look": "bars"` = film bars for a hero moment.
+    "Calmer texts": `open` and `slide` only. "Only plain text": no `"motion"` and no `"style"`; always so: settings `"text_animations": "simple"`.
   - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
   - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
   - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).

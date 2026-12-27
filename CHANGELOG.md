@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Texts that move like creators' texts** (EK-043). Written jokes, single words, the words on a frozen picture, titles and the last card.
+  - **Twelve movements,** learned from twelve presets of a phone editing app: they spring in, open from a line, slide, tilt and fall away, fly in like a flag, turn in from both sides, swing like a sign, come letter by letter ...
+    With real motion blur, and a spring that comes to rest.
+  - **Six looks:** as before, yellow comic letters, fat letters with a long shadow, a glow, a gradient, wide film letters. Two free fonts came in; Hindi letters keep theirs.
+  - **Two new things:** a big title in the middle of the picture (a small line above it, and the picture can close behind it), and the black bars of a cinema film.
+  - **Chosen by the moment,** the calm ones are the normal case. A text stands still for most of its time.
+  - Finished videos stay exactly as they are. The way back: settings `"text_animations": "simple"`.
 - **Autopilot** (EK-042): one word, no questions. "Edit this video on autopilot: (path)" makes the full edit from start to end and gives you the finished video.
   - **A live stream does it by itself:** "edit this stream: (link)" is all it needs. "Show me the list first" or "ask me" brings the questions back.
   - **One message at the end:** the video, what was decided for you and why (with the words that change it), what to look at before you upload, what EditKaro is not sure about.

@@ -19,7 +19,7 @@ import numpy as np
 
 from .common import rate
 
-LOOKS = ('sad', 'tint', 'bend', 'old', 'shake')
+LOOKS = ('sad', 'tint', 'bend', 'old', 'shake', 'bars')      # (the bars, EK-043: textmotion.py draws them over the video)
 # music's loudest part next to his voice: under it, in his pauses, "full", "full" under it (27 Dec 2026: 3 dB more than at first: a tune's average lies 4 dB
 UNDER_DB, PAUSE_DB, FULL_DB, FULL_TALK_DB = -9.0, -3.0, -1.0, -7.0      # under its loudest part, so it was 16 dB under him, the quiet track he doesn't want)
 TO_709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'       # drawn pictures back to a recording's own colours

@@ -960,6 +960,8 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 11 to 15 dB under your voice on average and comes up in your pauses.
 - [ ] 👀 **The library's page:** `python run.py library --memes --open`. Which ones would you never use? "Never use this meme again", with its name.
 - [ ] 👀 **The music:** loud enough, too loud, the wrong mood? Say it with the time.
+- [x] ✅ **Texts that move (EK-043):** each of the twelve comes in, rests in its place and leaves; none leaves the picture; a text without a movement is drawn exactly as before.
+- [ ] 👀 **The sample film of the moving texts:** which ones do you like, which would you never use? Say it with the name on the picture ("never swing").
 - [ ] 👀 **"Look at this before you upload"** on top of the storyboard of your next stream video: does it name the places you would want to look at, and not too many?
 - [ ] 👀 **One video in the new way** beside its old version: is it funnier, or only louder?
 - [ ] 🧪 **Your chat:** the saved chat of your old streams is nearly empty. Switch "live chat replay" on in YouTube's stream settings, then comments can be shown from the next stream on.

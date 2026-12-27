@@ -2346,3 +2346,16 @@ Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked 
 
 **The looks** are drawn over the finished picture, 60 frames a second in full HD: 8 seconds for a look of 4 seconds with OpenCV's 8-bit operations (40 seconds with plain number arrays).
 
+## The text animations creators use (2026-12-27, EK-043)
+**Twelve presets of a phone editing app, read as text.** XML, 1920 x 1080, 30 or 60 pictures a second, 1 to 2.5 seconds each. Every text is two copies on top of each other (a coloured one, one with a thick edge), moved by 2 to 5
+key moments with curves (`cubicBezier`, `elastic`), with motion blur, a glow and a long shadow. No official description of the format was found; an open project that plays such files explains the curves. The files can't be
+played by EditKaro and don't belong into the repo; positions, times and curves were measured and written as tables of its own (`textmotion.MOVES`).
+
+**What makes them look professional** is not the way but three small things: the text overshoots and comes to rest (a spring), it is blurred while it is fast, and it leaves faster than it comes.
+
+**Motion blur** is the average of the pictures in between, 60 % of a frame long, one picture every 9 pixels of way (4 to 22). A fixed number (6) showed separate copies of a fast word. Drawn with OpenCV only where the text is:
+0.4 to 5 seconds for a text of 2.4 seconds in full HD; a browser or a second program wasn't needed.
+
+**Readable first.** In the presets a text moves for up to 80 % of its time. Here coming and going together get 40 % at most, a single word of an exchange 45 % for coming.
+
+**Fonts.** The presets only name theirs, and some cost money. Bangers (SIL Open Font Licence) and Luckiest Guy (Apache 2.0) look alike and may be given on with a program.

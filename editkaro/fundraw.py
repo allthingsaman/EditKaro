@@ -219,6 +219,10 @@ def frames(job, W, H, fps):
     """The see-through frames of one thing of the fun layer. job: {'kind', 'dur', 'cx', 'cy' (shares), 'h' (share), 'motion', ...}"""
     n = max(1, int(round(job['dur'] * float(fps))))
     kind = job['kind']
+    if job.get('tm'):                                       # EK-043: a text with one of the new movements or styles, a title, the bars
+        from .textmotion import frames as moving
+        yield from moving(job, W, H, fps)
+        return
     if kind == 'flash':
         for k in range(n):
             page = np.zeros((H, W, 4), np.uint8)

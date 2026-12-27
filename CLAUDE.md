@@ -146,6 +146,9 @@ Never bring up a site's rules: he knows them (27 Dec 2026). The memes, sounds an
 EK-042 (27 Dec 2026, on `develop`): **"autopilot"** (his word for "decide everything for me"): no questions, every check, the saved video and one message (`autopilot.py`; the edit-video skill, 0b;
 project.json `"autopilot"`, `ingest --autopilot`); a stream does it by itself (`"autopilot": "streams"`; `stream --ask` = "show me the list first"); a yes without `--note` is stored as EditKaro's own
 (`"by": "autopilot"`), `render` refuses while a check is missing. Never decided alone: deleting, posting, money, licences, logins, rules, the blur.
+EK-043 (27 Dec 2026, on `develop`): texts that move as creators' do (`textmotion.py`: twelve movements as tables of numbers, six styles, motion blur; polish.json `"motion"`, `"style"` on a joke, words, freeze, black, title,
+endcard), a new kind `title` (`"kicker"`, `"bars": true`) and the look `bars`; a text without them is drawn exactly as before; the moments table names one for each moment (`"text"`); `"text_animations": "simple"` = as before
+(not `text_motion`, the pop-ups' own switch).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the

@@ -178,6 +178,7 @@ DEFAULT_SETTINGS = {
                                   # the .srt files are always written
     'captions_script': 'as_heard',  # "roman": Devanagari words in the captions written in Roman letters (roughly)
     'text_motion': True,         # the pop-ups slide up and fade in the preview (Resolve: no motion)
+    'text_animations': 'full',   # EK-043: a gaming video's jokes and titles move as creators' texts do; "simple" = they only pop, as before
     # 0.9.0
     'builtin_sounds': True,      # simple sound effects made by code when no sounds folder has files (yours win)
     'vertical_broll': 'band',    # a vertical video: a landscape B-roll clip as a band away from the face | "full"

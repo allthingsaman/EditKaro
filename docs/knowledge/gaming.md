@@ -168,3 +168,5 @@ gaming community, not a copy of one channel.
 at a moment (`"mood"`, `"until"`), looks, comments, an ending card. What stays checked by code: never over his words, one thing on the picture at a time,
 a sound with every joke, the same meme once unless it is a running joke, a plain sound not again within 20 seconds, a comment only when it was
 really written or read out, never a name. The library offers first what his last three videos didn't have (`python run.py library --memes`).
+**Texts move with the feeling (EK-043):** the table in the editor's input also names a movement and a style for a written text (a fail swings in like a loose sign, a thought comes letter by letter, a hero moment gets wide film
+letters). Calm ones are the normal case; a text stands still for most of its time.
