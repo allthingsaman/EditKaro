@@ -44,6 +44,7 @@ SOUNDS = ('.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.opus')
 KINDS = ('meme', 'emoji', 'joke', 'words', 'flash', 'freeze', 'black', 'sound', 'music', 'look', 'comment', 'endcard', 'title')        # EK-041: funscene.py; the title: EK-043, textmotion.py
 STOPS = ('freeze', 'black', 'endcard')    # (and a meme that fills the picture)
 STOPS_NEAR_S, STOPS_THREE_S = 6.0, 20.0
+HUSH_S = 1.2            # a still picture that goes on this long after its sound feels like a fault
 SHEET_W, SHEET_ROWS, SHEET_LONG = 384, 6, 1568     # the sheet of the fun: a picture's width, rows a page, a page's longest side (a longer one is shown smaller)
 WRITTEN = ('joke', 'title', 'freeze', 'black', 'endcard', 'comment', 'look')
 SILENT = ('freeze', 'black', 'joke')       # an entertainment video never leaves one of these without a sound by accident
@@ -494,6 +495,10 @@ def _free_check(pdir, jobs):
             if j['t'] - plain.get(j['item'], -99.0) < PLAIN_APART_S:
                 problems.append(f"{j['id']}: the sound {j['item']} played {j['t'] - plain[j['item']]:.0f} s before: another one, or none")
             plain[j['item']] = j['t']
+    short = [f"{j['id']} ({fmt_ts(j['t'])}: stands {j['s']:.1f} s, its sound is over after {float(j['row']['s']):.1f} s)" for j in jobs
+             if j['stop'] and j['kind'] in ('freeze', 'black') and j.get('row') and j['s'] - float(j['row'].get('s') or 9) > HUSH_S]
+    if short:
+        notes.append(f"silent at its end: {', '.join(short)}: a shorter \"s\", a longer sound, or is the silence the joke?")
     if chopped := close_stops(jobs):
         notes.append(f"the video stops too often here: {'; '.join(chopped)}. A stranger calls that chopped: let one of them play over the game as a text or a sound, or take the weaker one out")
     strict = [f"{j['id']} ({j['item']})" for j in jobs if (j.get('row') or {}).get('strict')]

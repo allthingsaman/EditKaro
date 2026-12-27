@@ -67,6 +67,12 @@ class Free(TheRules):
         self.assertIn('8 s before', self.check(*two)[1][0])
         self.assertEqual(self.check(two[0], {**two[1], 'anchor': X})[1], [])
 
+    def test_a_still_picture_longer_than_its_sound_is_told(self):
+        self.sound()                                            # (1 s)
+        frozen = {'id': 'U1', 'kind': 'freeze', 'item': 'dhol', 'text': 'bas ek phal', 'anchor': X}
+        self.assertIn('silent at its end: U1', ' '.join(self.check({**frozen, 's': 3.0})[2]))
+        self.assertNotIn('silent at its end', ' '.join(self.check({**frozen, 's': 2.0})[2]))
+
     def test_too_many_stops_are_told_never_forbidden(self):
         def at(*times):
             return [{'id': f'U{k}', 't': t, 's': 2.0, 'stop': True, 'kind': 'meme'} for k, t in enumerate(times, 1)]
