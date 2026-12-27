@@ -11,7 +11,7 @@ Finished videos stay as they are; everything new has its way back below.
     call, a search box, "mission passed", an error window ... and good letters when nothing fits. `python run.py fun --designs sheet.jpg` shows them all.
   - **With a piece of the game in it:** the face or figure in a frame or on a poster is cut from the game's own picture.
   - **The sound falls with the stamp,** the last star or the sign that stops, not before it.
-  - **Names on memes are small yellow tags** that slide in; your own words have a soft shadow instead of a black border.
+  - **Names on memes are small yellow tags** that slide in; your own words have a soft shadow instead of a black border, also when they move.
   - A joke may stand up to 20 seconds after the word or event it hangs on (it was 8).
   - The way back: `"design": "plain"` for one text, settings `"text_animations": "simple"` for all.
 - **Texts that move like creators' texts** (EK-043). Written jokes, single words, the words on a frozen picture, titles and the last card.

@@ -11,11 +11,12 @@ import math
 
 import numpy as np
 
-V = 1                          # a change of the drawing: every moving text is drawn again
+V = 2                          # a change of the drawing: every moving text is drawn again
 FONTS = {'comic': 'Bangers-Regular.ttf', 'poster': 'LuckiestGuy-Regular.ttf'}
 # size = next to today's letters; edge = the black line round them; shadow = a hard one, long = one that runs down to the right; space = air between the letters
+# shade = no line but a soft shadow, as fundraw.spoken_picture draws it (the owner's review of 27 Dec 2026: "some black border ... very low level of editing")
 STYLES = {
-    'bold': {'colour': '#FFFFFF', 'edge': 0.13},
+    'bold': {'colour': '#FFFFFF', 'edge': 0.0, 'shade': 0.13},
     'comic': {'colour': '#FFE14D', 'edge': 0.12, 'shadow': 0.07, 'size': 1.22},
     'poster': {'colour': '#FFFFFF', 'edge': 0.08, 'long': 0.55, 'size': 1.10},
     'glow': {'colour': '#5CE1FF', 'edge': 0.03, 'glow': 0.34},
@@ -88,7 +89,7 @@ WHAT = {                       # the editor's input, one line each
     'float': 'soft, tilts and falls away: something silly or sad', 'zoom': 'grows and drops out: a number, a name', 'wave': 'flies in like a flag: joy, chaos',
     'corners': 'word by word from the corners: a big title', 'cross': 'two halves from above and below: a fight, a mission begins', 'sides': 'two halves spin in from both sides: absurd',
     'swing': 'swings in like a sign and falls: a fail, "wasted"', 'letters': 'letter by letter: a thought, a slow realisation', 'cinema': 'wide letters one by one: a hero moment, the time and the place'}
-STYLE_WHAT = {'bold': "as always", 'comic': 'comic letters, yellow: jokes', 'poster': 'fat letters with a long shadow: titles', 'glow': 'white with a coloured glow: night, magic, a win',
+STYLE_WHAT = {'bold': "clear letters with a soft shadow", 'comic': 'comic letters, yellow: jokes', 'poster': 'fat letters with a long shadow: titles', 'glow': 'white with a coloured glow: night, magic, a win',
               'gradient': 'a colour that runs into another: money, a win', 'cinema': 'thin air between the letters: serious on purpose'}
 
 
@@ -116,6 +117,9 @@ def font_of(style, text, px):
             return ImageFont.truetype(str(ROOT / 'assets' / 'fonts' / name), px)
         except OSError:
             pass
+    if 'shade' in STYLES.get(style, {}):
+        from .fundraw import letters_font
+        return letters_font(text, px)
     return font_for(text, px)
 
 
@@ -185,7 +189,7 @@ def _ink(text, font, px, style, colour, space):
     st = STYLES[style]
     e = int(round(px * st['edge']))
     long, hard = int(px * st.get('long', 0)), int(px * st.get('shadow', 0))
-    pad = 2 * e + 4 + max(long, hard, int(2.4 * px * st.get('glow', 0)), int(3 * px * st.get('soft', 0)))
+    pad = 2 * e + 4 + max(long, hard, int(2.4 * px * st.get('glow', 0)), int(3 * px * st.get('soft', 0)), int(2.2 * px * st.get('shade', 0)))
     asc, desc = font.getmetrics()
     w, h = int(_wide(text, font, space)) + 2 * pad + 2, asc + desc + 2 * pad
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
@@ -211,6 +215,11 @@ def _ink(text, font, px, style, colour, space):
         lay((run * 0.55).astype(np.uint8), (0, 0, 0))
     if st.get('soft'):
         lay(cv2.convertScaleAbs(cv2.GaussianBlur(a, (0, 0), px * st['soft']), alpha=0.9), (0, 0, 0))
+    if st.get('shade'):
+        r = max(1, int(round(px * st['shade'])))
+        wide = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+        near, far = (cv2.GaussianBlur(x.astype(np.float32), (0, 0), px * s) for x, s in ((a, 0.03), (wide, 0.075)))
+        lay(np.clip(0.55 * near + 0.5 * far, 0, 215).astype(np.uint8), (0, 0, 0))
     if st.get('glow'):
         for s, much in ((0.34, 1.0), (0.11, 0.95)):
             lay(cv2.convertScaleAbs(cv2.GaussianBlur(ring, (0, 0), px * s * st['glow'] / 0.34), alpha=much), rgb)

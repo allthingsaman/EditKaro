@@ -980,7 +980,8 @@ def text_job(j):
     """What textmotion needs of an entry: its movement, its style, its colour ({} for a text that is drawn as before EK-043)."""
     if not tm.moves(j):
         return {}
-    return {'tm': tm.V, 'motion': j.get('motion') or 'pop', 'style': j.get('style') if j.get('style') in tm.STYLES else 'bold',
+    style = j.get('style') if j.get('style') in (('glow', 'cinema') if j.get('kind') == 'words' else tm.STYLES) else 'bold'      # (single words never get a black edge)
+    return {'tm': tm.V, 'motion': j.get('motion') or 'pop', 'style': style,
             'colour': j['colour'] if str(j.get('colour')).startswith('#') else None}
 
 

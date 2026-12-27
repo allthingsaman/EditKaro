@@ -168,7 +168,7 @@ Every video made from a stream is one, unless you say "walkthrough". 24 more hig
   game's own picture. See them all: `python run.py fun --designs sheet.jpg`. The names on memes are small yellow tags that slide in, and your own words have a soft shadow instead of a black border.
   They need the browser of the moving graphics (`python run.py graphics --setup`, `install.py` does it); without it, or for one text with `"design": "plain"`, the words come as below.
 - **Texts that move (EK-043).** A written joke, single words, the words on a frozen picture or a black card can move the way creators' texts do, with real motion blur. Twelve movements, learned from twelve
-  presets of a phone editing app: `spring`, `open`, `slide`, `float`, `zoom`, `wave`, `corners`, `cross`, `sides`, `swing`, `letters`, `cinema`. Six looks: `bold` (as always), `comic`, `poster`, `glow`, `gradient`,
+  presets of a phone editing app: `spring`, `open`, `slide`, `float`, `zoom`, `wave`, `corners`, `cross`, `sides`, `swing`, `letters`, `cinema`. Six looks: `bold` (clear letters with a soft shadow), `comic`, `poster`, `glow`, `gradient`,
   `cinema`. The movement says the feeling: a fail swings in like a loose sign and falls, a dry line opens quietly. Each text stands still for most of its time, so it can be read.
 - **A title** (`"kind": "title"`): big, in the middle, for the name after the beep, a place, a jump in time; a small line above it (`"kicker"`); with `"bars": true` the picture closes behind it and opens again. **Film
   bars** (`"look": "bars"`): the black bars of a cinema film for a moment you play the hero.

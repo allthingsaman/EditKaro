@@ -219,6 +219,16 @@ class TitlesAndBars(unittest.TestCase):
             on_him = page[cam['y']:cam['y'] + cam['h'], cam['x']:cam['x'] + cam['w'], 3] > 60
             self.assertLess(on_him.mean(), 0.01, style)      # (the end of a long shadow may touch the corner of its box)
 
+    def test_single_words_have_a_soft_shadow_and_never_a_black_edge(self):
+        j = {'id': 'W1', 't': 1.0, 's': 1.2, 'row': None, 'kind': 'words', 'list': [(0.0, 1.2, 'LANKA')], 'who': 'you'}
+        for more in ({'motion': 'spring'}, {'motion': 'spring', 'style': 'comic'}, {'style': 'poster'}):
+            job = fun.drawing({**j, **more}, self.timeline, [])
+            self.assertEqual(job.get('style'), 'bold', more)
+        self.assertEqual(fun.drawing({**j, 'style': 'glow'}, self.timeline, [])['style'], 'glow')
+        under, face, _ = tm.pieces('LANKA', W, H, 0.12, 'bold')[0][0]['under'], tm.pieces('LANKA', W, H, 0.12, 'bold')[0][0]['face'], 0
+        self.assertLessEqual(int(under[..., 3].max()), 216)         # a shadow lets the picture through; a line round the letters does not
+        self.assertEqual(int(face[..., 3].max()), 255)
+
     def test_film_bars_as_a_look(self):
         self.assertIn('bars', fs.LOOKS)
         for text in (None, 'Main aa raha hoon'):
