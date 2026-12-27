@@ -705,6 +705,16 @@ def without_webcam(still, cam):
     return (still * (1 - a) + fill * a).astype(np.uint8), cv2.GaussianBlur(him, (0, 0), H / 900).astype(np.float32)[..., None] / 255
 
 
+def falls(job, row):
+    """(when a drawn joke's sound file starts, how far into it): it falls with the hit (EK-043: the stamp, the last star, the sign that
+    stops), not before it. While a choice is read, a longer one (a drum roll) is heard and ends as the option is taken (28 Dec 2026)."""
+    hit, first = float((job.get('drawn') or {}).get('hit') or 0.0), float(row.get('from_s') or 0.0)
+    long = float(row.get('s') or 0.0) - first
+    if job.get('design') == 'choice' and hit and long > 1.0:
+        return max(0.0, hit - long), first + max(0.0, long - hit)
+    return max(0.0, hit - 0.04) - first, 0.0
+
+
 def stop_clip(job, timeline, out_dir, story=()):
     """The mp4 a stop plays: a meme that fills the picture (its sides blurred when it is narrower), a frozen picture that creeps closer (in
     black and white unless "grey": false), or a black card; words on it when it has any; its sound at its level. A sticker or a clip without its
@@ -717,7 +727,7 @@ def stop_clip(job, timeline, out_dir, story=()):
     look = {k: job.get(k) for k in ('kind', 's', 'text', 'grey', 'to', 'push', 'colour', 'where', 'sound')} | {k: job[k] for k in ('label', 'look', 'weather') if job.get(k)}
     graphic = job.get('drawn')                              # EK-043: its words as a moving graphic (jokes.py), drawn before by lay
     if graphic:
-        look |= {'drawn': Path(graphic['folder']).name}
+        look |= {'drawn': Path(graphic['folder']).name} | ({'falls': falls(job, row)} if row and job.get('design') == 'choice' else {})
     moving = bool(job.get('text')) and kind in STOPS and not graphic and tm.moves(job)      # EK-043: its words come and go
     if moving:
         look |= {'tm': tm.V, 'motion': job.get('motion'), 'style': job.get('style')}
@@ -816,8 +826,9 @@ def stop_clip(job, timeline, out_dir, story=()):
             vf += f'[p{k}];[p{k}][{k}:v]overlay={x}:{y}'
     k_in = 1 + len(pages)
     if sound:
-        late = max(0.0, float((graphic or {}).get('hit') or 0.0) - float(row.get('from_s') or 0.0) - 0.04)        # (the sound falls with the stamp, not before it)
-        ins += ['-ss', f'{a:.3f}', '-t', f'{d:.3f}', '-i', str(src)]
+        late, skip = falls(job, row)
+        late = max(0.0, late)
+        ins += ['-ss', f'{a + skip:.3f}', '-t', f'{d:.3f}', '-i', str(src)]
         af = (f'[{k_in}:a]' + (f'adelay={int(1000 * late)}:all=1,' if late > 0.02 else '') + f'volume={loudness(row, True):.2f}dB,alimiter=limit=0.9:level=disabled,aresample=48000,apad,atrim=end={d:.4f},'
               f'afade=t=out:st={max(0.0, d - 0.08):.3f}:d=0.08[s]')
     else:
@@ -898,10 +909,10 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
                 continue
             if row and row.get('sound') and j.get('sound', True):
                 lead = min(float(row.get('peak_s') or 0.0), 0.12) if j['kind'] == 'sound' else 0.0
-                hit = float((j.get('drawn') or {}).get('hit') or 0.0)        # (EK-043: with the stamp, the last star, the sign that stops)
-                at = max(0.0, j['t'] + max(0.0, hit - 0.04) - float(row.get('from_s') or 0.0) - lead)
-                sounds.append({'t': j['t'], 'start': round(at, 3), 'mood': 'fun', 'path': row['path'], 'offset': float(row.get('in') or 0.0),
-                               'length': round(min(j['s'] + 0.4, float(row.get('s') or j['s'])) if j['kind'] != 'sound' else min(float(row.get('s') or 3.0), float(j.get('s') or 8.0)), 3),
+                late, skip = falls(j, row)
+                at = max(0.0, j['t'] + late - lead)
+                sounds.append({'t': j['t'], 'start': round(at, 3), 'mood': 'fun', 'path': row['path'], 'offset': float(row.get('in') or 0.0) + skip,
+                               'length': round(min(j['s'] + 0.4, float(row.get('s') or j['s']) - skip) if j['kind'] != 'sound' else min(float(row.get('s') or 3.0), float(j.get('s') or 8.0)), 3),
                                'gain_db': loudness(row, False), 'id': uid, 'why': j.get('why', '')})
             if j['kind'] == 'sound':
                 made.append(f"{j['id']} the sound {what} at {fmt_ts(j['t'])}")

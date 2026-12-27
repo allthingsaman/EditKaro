@@ -98,6 +98,8 @@ QUOTES = ('cut.json', 'plan.json', 'polish.json', 'timeline.json', 'brief.json',
           'storyboard/choices.json')
 SHOWN = {'polish.json': ('text', 'graphics', 'fun'), 'project.json': ('title', 'video_name'), 'final/post-texts.json': None}
 
+OUR_OWN = ('joke', 'freeze', 'black', 'title', 'endcard')       # polish.json "fun": what we wrote ("words" are his own)
+
 
 def _swap(text, old, new):
     """The words `old` in a text written as `new`, whatever their case; the punctuation around them stays, and capital letters stay
@@ -141,6 +143,8 @@ def _walk(x, changes, keys, lines=frozenset()):
     """The quotes (and, keys None, every text) in a plan put right. -> (the same thing, how many texts changed)"""
     if isinstance(x, dict):
         here, n, out = _numbers(x) or lines, 0, {}
+        if keys and 'text' in keys and x.get('kind') in OUR_OWN:   # (a joke's text is ours, not a quote: "Light him up?" is not his misheard "light")
+            changes = [c for c in changes if not c.get('everyday')]
         for k, v in x.items():
             if isinstance(v, str) and (keys is None or k in keys):
                 new = _all(v, changes, here)
@@ -171,7 +175,7 @@ def reach(pdir, changes):
     it was corrected in), 'gone' (the old word is nowhere else in the video)}]. A place is changed when its entry names one of these
     lines; any other one only when the old word is gone and is no ordinary word (a name). -> ['polish.json (2)', ...]"""
     from .unclear import is_ordinary
-    changes = [{**c, 'lines': set(c['lines']), 'gone': c['gone'] and not all(is_ordinary(w) for w in c['old'].split())} for c in changes]
+    changes = [{**c, 'lines': set(c['lines']), 'everyday': (e := all(is_ordinary(w) for w in c['old'].split())), 'gone': c['gone'] and not e} for c in changes]
     done = []
     for name in dict.fromkeys((*QUOTES, *SHOWN)):
         f = Path(pdir) / name

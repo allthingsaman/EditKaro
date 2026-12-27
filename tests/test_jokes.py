@@ -56,6 +56,17 @@ class TheDesigns(With):
         self.use(False)
         self.assertIsNone(jokes.design_of({'kind': 'joke', 'text': 'Ram Ram', 'design': 'bill'}))       # no browser: simple words
 
+    def test_a_choice_is_read_with_its_drum_roll(self):
+        """28 Dec 2026: on a frozen picture the sound waited for the option that is taken; the two seconds of reading were silent."""
+        from editkaro import fun
+        drawn = {'hit': 2.1}
+        late, skip = fun.falls({'design': 'choice', 'drawn': drawn}, {'s': 3.0, 'from_s': 0.1})        # longer than the reading: its end falls on the pick
+        self.assertEqual((late, round(skip, 3)), (0.0, 0.9))
+        self.assertEqual([round(x, 3) for x in fun.falls({'design': 'choice', 'drawn': drawn}, {'s': 1.6, 'from_s': 0.1})], [0.6, 0.1])
+        self.assertEqual([round(x, 3) for x in fun.falls({'design': 'choice', 'drawn': drawn}, {'s': 0.4, 'from_s': 0.1})], [1.96, 0.0])   # a click: with the pick
+        self.assertEqual([round(x, 3) for x in fun.falls({'design': 'report', 'drawn': {'hit': 1.12}}, {'s': 3.0, 'from_s': 0.1})], [0.98, 0.0])
+        self.assertEqual(fun.falls({'kind': 'joke'}, {'s': 3.0}), (0.0, 0.0))
+
     def test_what_is_wrong_is_said_in_words(self):
         def say(**j):
             return ' '.join(jokes.problems_of({'kind': 'joke', 'text': 'x', **j}))

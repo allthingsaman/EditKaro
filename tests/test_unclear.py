@@ -291,6 +291,18 @@ class HisAnswer(Base):
         self.find(p, self.hear())
         return p
 
+    def test_our_own_joke_is_no_quote(self):
+        """28 Dec 2026: his misheard "light" is "are" in line 3; our joke there, "Light him up?", became "Are him up?". A name is put right in both."""
+        p = self.video()
+        put(p / 'polish.json', {'fun': [{'id': 'U1', 'kind': 'joke', 'text': 'Light him up?', 'anchor': {'line': 'L3', 'say': 'light Chatayo'}},
+                                        {'id': 'U2', 'kind': 'words', 'text': 'light', 'anchor': {'line': 'L3', 'say': 'light'}},
+                                        {'id': 'U3', 'kind': 'freeze', 'text': 'Chatayo: chhutti par', 'anchor': {'line': 'L3', 'say': 'Chatayo'}}]})
+        from editkaro import fixword
+        fixword.reach(p, [{'old': 'light', 'new': 'are', 'lines': {3}, 'gone': True}, {'old': 'Chatayo', 'new': 'Jatayu', 'lines': {3}, 'gone': True}])
+        a, b, c = read(p / 'polish.json')['fun']
+        self.assertEqual((a['text'], a['anchor']['say']), ('Light him up?', 'are Jatayu'))        # (the quote of his words is put right)
+        self.assertEqual((b['text'], c['text']), ('are', 'Jatayu: chhutti par'))
+
     def test_one_answer_is_right_everywhere(self):
         p = self.full()
         n = next(r['n'] for r in unclear.load(p)['rows'] if r['heard'] == 'Chatayo')
