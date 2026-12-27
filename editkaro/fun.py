@@ -24,12 +24,12 @@ import datetime
 import re
 import shutil
 import subprocess
-import time
 from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
 
+from . import funlib
 from . import fundraw as fd
 from .common import CACHE, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
@@ -59,14 +59,10 @@ def home():
     return CACHE / 'fun'
 
 
-def shelf_file():
-    return home() / 'shelf.json'
-
-
 def shelf(everything=False):
-    """[row] of the shelf: his own folder first, then what was collected. A row taken off ('gone') stays in the file, so it never comes back.
-    ('in' and 'out' are the seconds a clip starts and ends.)"""
-    rows = [r for r in (load_json(shelf_file(), {}) or {}).get('rows') or [] if everything or not (r.get('gone') or r.get('out') is True)]
+    """[row] of the shelf: his own folder first, then what was collected (funlib.py: the library's tables). A row taken off ('gone') stays
+    there, so it never comes back. ('in' and 'out' are the seconds a clip starts and ends.)"""
+    rows = [r for r in funlib.rows() if everything or not (r.get('gone') or r.get('out') is True)]
     return mine() + [r for r in rows if everything or Path(r['path']).exists()] + own_sounds()
 
 
@@ -75,24 +71,8 @@ def by_id(name):
 
 
 def save(row):
-    """Writes one row; two windows adding at the same time wait for each other."""
-    home().mkdir(parents=True, exist_ok=True)
-    lock, start = home() / 'shelf.lock', time.monotonic()
-    while True:
-        try:
-            lock.touch(exist_ok=False)
-            break
-        except (FileExistsError, PermissionError):
-            if time.monotonic() - start > 10:               # (left behind by a window that was closed)
-                break
-            time.sleep(0.05)
-    try:
-        doc = load_json(shelf_file(), {}) or {}
-        rows = [r for r in doc.get('rows') or [] if r['id'] != row['id']] + [row]
-        save_json(shelf_file(), {'v': 1, 'rows': sorted(rows, key=lambda r: (r['feeling'], r['id']))})
-    finally:
-        lock.unlink(missing_ok=True)
-    return row
+    """Writes one row; two windows adding at the same time wait for each other (the database does that)."""
+    return funlib.put(row)
 
 
 def slug(text):
@@ -207,7 +187,7 @@ def fetch(link):
     from . import youtube
     d = home() / 'files'
     d.mkdir(parents=True, exist_ok=True)
-    vid = youtube.key_of([link]) or slug(link)
+    vid = youtube.key_of([link])[0] or slug(link)
     name = re.sub(r'[^A-Za-z0-9_-]', '-', str(vid))
     old = next((p for p in d.glob(f'{name}.*') if p.suffix.lower() in MEDIA + SOUNDS), None)
     if old:
@@ -240,8 +220,8 @@ def add(src, name, feeling, what='', a=None, b=None, tags=(), kind=None, checked
 
 
 def line_of(r):
-    size = 'sound' if r['kind'] == 'sound' else {'clip': 'over the game', 'full': 'fills the picture', 'sticker': 'sticker'}[r['kind']] + (', all over the picture' if r.get('fill') else '')
-    return (f"{r['id']:<28} {r['feeling']:<9} {size}{', with its sound' if r.get('sound') and r['kind'] != 'sound' else ''}"
+    size = r['kind'] if r['kind'] in ('sound', 'music') else {'clip': 'over the game', 'full': 'fills the picture', 'sticker': 'sticker'}[r['kind']] + (', all over the picture' if r.get('fill') else '')
+    return (f"{r['id']:<28} {r['feeling']:<9} {size}{', with its sound' if r.get('sound') and r['kind'] not in ('sound', 'music') else ''}"
             f"{', %.1f s' % r['s'] if r.get('s') else ''}: {r['what']}" + (' (yours)' if r.get('mine') else ''))
 
 
@@ -251,10 +231,11 @@ def find(words, rows=None):
     ws = [w for w in re.split(r'\W+', str(words).lower()) if w]
 
     def score(r):
-        text = ' '.join([r['id'], r['name'], r['what'], *r.get('tags', [])]).lower()
-        return sum(3 if w == r['feeling'] else 1 if w in text else 0 for w in ws) + (0.5 if r.get('mine') else 0)
+        text = ' '.join([r['id'], r['name'], r['what'], r.get('words') or '', *r.get('tags', [])]).lower()
+        return sum(3 if w == r['feeling'] or w in (r.get('moments') or []) else 1 if w in text else 0 for w in ws) + (0.5 if r.get('mine') else 0)
     got = [(score(r), r) for r in rows]
-    return [r for s, r in sorted(got, key=lambda x: -x[0]) if s >= 1]
+    order = {r['id']: k for k, r in enumerate(funlib.in_order([r for s, r in got if s >= 1]))}
+    return [r for s, r in sorted(got, key=lambda x: (-x[0], order.get(x[1]['id'], 0))) if s >= 1]
 
 
 # ---------------------------------------------------------------- the plan
@@ -687,6 +668,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         timeline['stops'] = stops
     report.append(f"the fun: {len(made)} thing(s)" + (': ' + '; '.join(made) if made else ''))
     credits(pdir, jobs)
+    funlib.used(Path(pdir).name, plan['fun'], {j['id']: j['t'] for j in jobs})
     try:
         if made:
             sheet(pdir, timeline)
@@ -855,7 +837,13 @@ def main():
     ap.add_argument('--talks', action='store_true', help='somebody speaks in it: the video stops for it')
     ap.add_argument('--sound-only', action='store_true')
     ap.add_argument('--out', nargs='+')
+    ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
+    ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     x = ap.parse_args()
+    if x.undo_move or x.move:
+        n = funlib.undo_move() if x.undo_move else funlib.redo_move()
+        print('nothing to do: it is there already' if n is None else f"-> {n} memes and sounds are {'in fun/shelf.json again (back: python run.py fun --move)' if x.undo_move else 'in the library again'}")
+        return
     if x.add:
         row = add(x.add, x.name or die('--name "what it is"'), (x.feeling or 'funny').lower(), x.what, x.a and secs(x.a), x.b and secs(x.b),
                   [t.strip() for t in x.tags.split(',') if t.strip()], 'sound' if x.sound_only else None, quiet=True)
@@ -870,6 +858,7 @@ def main():
             gone = [i for i in x.out if any(str(f.get('id')) == i for f in plan.get('fun') or [])]
             if not gone:
                 die(f"no {', '.join(x.out)} in this video's fun")
+            funlib.taken_out(pdir.name, [f for f in plan['fun'] if str(f.get('id')) in gone])
             plan['fun'] = [f for f in plan['fun'] if str(f.get('id')) not in gone]
             save_json(pdir / 'polish.json', plan)
             print(f"-> out of the video: {', '.join(gone)}. next: python run.py polish {pdir.name} --build")

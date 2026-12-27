@@ -1079,8 +1079,22 @@ def main():
                     help='EK-031: the clips code could not sort, in packets for the helpers that read their titles')
     ap.add_argument('--take', action='store_true', help='with --sort-titles: check the helpers\' answers and use them')
     ap.add_argument('--from', dest='from_', metavar='FOLDER', help='with --sort-titles --take: the answers in another folder')
+    ap.add_argument('--memes', nargs='?', const='', metavar='FEELING', help='EK-041: the memes, sounds and music, by feeling')
+    ap.add_argument('--find', metavar='WORDS', help='with --memes: the ones with these words')
+    ap.add_argument('--used', metavar='PROJECT', help='with --memes: what this video used')
+    ap.add_argument('--open', action='store_true', help='with --memes: a page to look at them and hear them')
     ap.add_argument('--not-low', dest='not_low', metavar='SOURCE', help='never call this source low quality')
     a = ap.parse_args()
+    if a.memes is not None or a.used or a.find:
+        from . import funlib
+        if a.open:
+            import webbrowser
+            f = funlib.page()
+            webbrowser.open(f.as_uri())
+            print(f'-> {f}')
+            return
+        print('\n'.join(funlib.report(a.memes or None, a.find, a.used)))
+        return
     if a.fresh is not None:
         from . import fresh
         fresh.report(a.fresh or None, dry=a.dry)
@@ -1111,6 +1125,8 @@ def main():
             librarytree.undo()
         else:
             librarytree.sort(dry=a.dry, again=a.again)
+            from . import funlib
+            print('\n'.join(funlib.tree_lines()))
         return
     if a.low is not None or a.not_low:
         from . import lowquality
