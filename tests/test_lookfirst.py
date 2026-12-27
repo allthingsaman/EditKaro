@@ -44,6 +44,11 @@ class TheList(unittest.TestCase):
         self.tl['stops'] = [{'f': 100, 'len_f': 50, 'path': str(self.stop)}]          # (two seconds of a meme before it)
         self.assertEqual(line_of(lookfirst.rows(self.p, self.tl)), [(17.0, 'a double meaning')])
 
+    def test_a_meme_that_stops_the_video_is_named_at_its_first_picture(self):
+        self.tl['look_first'] = [{'t': 4.0, 'what': 'the meme Jatayu falls (U2)', 'why': 'a child is in this clip'}, {'t': 8.0, 'what': 'the meme Kumbhakaran (U3)', 'why': 'blood'}]
+        self.tl['stops'] = [{'id': 'U2', 'f': 100, 'len_f': 50, 'path': str(self.stop)}, {'id': 'U9', 'f': 100, 'len_f': 25, 'path': str(self.stop)}]
+        self.assertEqual(line_of(lookfirst.rows(self.p, self.tl)), [(4.0, 'a child is in this clip'), (11.0, 'blood')])
+
     def test_what_was_cut_out_is_not_told(self):
         self.scenes([15.0, 'gone'], [11.5, 'the start of it is still there'], [None, 'nowhere'])
         self.assertEqual(line_of(lookfirst.rows(self.p, self.tl)), [(9.75, 'the start of it is still there')])

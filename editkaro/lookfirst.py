@@ -74,14 +74,23 @@ def of_scenes(project, timeline):
     return out
 
 
+def begins(timeline, r):
+    """Where a row plays in the finished video. A meme that stops the video begins where the video stops, not where it goes on."""
+    from .timeline import later, rate, stops_of
+    at, stops = later(timeline, r['t']), stops_of(timeline)
+    own = next((k for k, s in enumerate(stops) if r['what'].endswith(f"({s.get('id')})")), None)
+    if own is None:
+        return at
+    return round(at - sum(int(s['len_f']) for s in stops[own:] if s['f'] == stops[own]['f']) / float(rate(timeline['fps'])), 6)
+
+
 def rows(pdir, timeline):
     """[{'t' (clean second), 'at' (the second in the finished video), 'what', 'why'}] in time order."""
-    from .timeline import later
     got = sorted(of_scenes(load_json(Path(pdir) / 'project.json', {}), timeline) + list(timeline.get('look_first') or []), key=lambda r: r['t'])
     out = []
     for r in got:
         if not any(x['why'].lower() == r['why'].lower() and r['t'] - x['t'] <= SAME_S for x in out):
-            out.append({**r, 'at': later(timeline, r['t'])})
+            out.append({**r, 'at': begins(timeline, r)})
     return out
 
 
