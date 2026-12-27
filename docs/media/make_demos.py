@@ -16,6 +16,7 @@ edit's start) is measured by matching their sound.
     storyboard, critic, how-it-works, library-map: pictures of pages, taken by Chrome or Edge with no window. storyboard goes
     online (the real page of its proof card).
     documentary: (27 Dec 2026, for 2.4.0) only a voice on the left, the finished documentary on the right (project atharah-din; pictures in the public domain).
+    moving-texts: (27 Dec 2026, for 2.4.0) the twelve text movements, drawn by textmotion.py over stills of one of the owner's stream videos.
     proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
@@ -585,12 +586,49 @@ def documentary(project='atharah-din', shots=((79.6, 82.6), (87.9, 92.7), (96.2,
     g.make('documentary')
 
 
+TEXTS = (('spring', 'comic', 'BHAI KYA HUA?'), ('open', 'bold', 'galat baat hai'), ('float', 'comic', 'mera paisa gaya'), ('zoom', 'gradient', '+ 50 LAKH'),
+         ('swing', 'poster', 'WASTED'), ('wave', 'comic', 'CHALO CHALO'), ('letters', 'bold', 'kal test hai...'), ('sides', 'glow', 'YE KYA THA'),
+         ('corners', 'poster', 'THE BIG PLAN'), ('cross', 'gradient', 'MISSION ONE'), ('slide', 'bold', 'abhi ruk ja'), ('cinema', 'cinema', 'LOS SANTOS'))
+
+
+def moving_texts(project='stream-gta5-ep4-10-15min', fps=15, dur=2.6):
+    """All twelve movements at once, each over a still of a game, with its name."""
+    import cv2
+    from PIL import Image, ImageDraw, ImageFont
+
+    from editkaro import textmotion as tm
+    video = Path(os.environ.get('EDITKARO_OUTPUT') or ROOT / 'output') / project / 'clean.mp4'
+    tw, th, gap, foot, n = 262, 147, 7, 24, int((dur + 0.4) * fps)
+    w, h = 3 * tw + 2 * gap, 4 * (th + foot) + 3 * gap
+    pages = np.full((n, h, w, 3), (13, 17, 23), np.uint8)
+    cap = cv2.VideoCapture(str(video))
+    for k, (name, style, text) in enumerate(TEXTS):
+        cap.set(cv2.CAP_PROP_POS_MSEC, 1000 * (70 + 31 * k))
+        still = cv2.cvtColor(cv2.resize(cap.read()[1], (960, 540), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+        still = (still * 0.72).astype(np.uint8)
+        job = {'dur': dur, 'cx': 0.42, 'cy': 0.5, 'h': 0.17, 'text': text, 'motion': name, 'style': style, 'most_w': 0.72}
+        x, y = (k % 3) * (tw + gap), (k // 3) * (th + foot + gap)
+        moving = list(tm.on((still for _ in range(int(dur * fps))), job, 960, 540, fps))
+        strip = Image.new('RGB', (tw, foot), (13, 17, 23))
+        ImageDraw.Draw(strip).text((2, 4), name, font=ImageFont.truetype(str(FONTS / 'Poppins-ExtraBold.ttf'), 14), fill=(255, 214, 10))
+        pages[:, y + th:y + th + foot, x:x + tw] = np.array(strip)
+        for f in range(n):
+            pages[f, y:y + th, x:x + tw] = cv2.resize(moving[f] if f < len(moving) else still, (tw, th), interpolation=cv2.INTER_AREA)
+    out = OUT / 'moving-texts.gif'
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-filter_complex',
+                          'split[a][b];[a]palettegen=max_colors=160:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle', '-loop', '0', str(out)], stdin=subprocess.PIPE)
+    p.communicate(pages.tobytes())
+    print(f'{out.name}: {out.stat().st_size / 1e6:.1f} MB, {w}x{h}')
+
+
 def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
         project, names = names[1], names[2:]
     if names == ['proof']:                               # (needs no project)
         return proof()
+    if names == ['moving-texts']:
+        return moving_texts()
     if names == ['documentary']:
         return documentary()
     if names == ['library-map']:                         # (nor does this one)

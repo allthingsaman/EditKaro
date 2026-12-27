@@ -208,6 +208,10 @@ a long wait or a loss played far too sad, and does it where the moment asks for 
 - **Texts that move like creators' texts:** they spring in, swing like a loose sign, come letter by letter; comic letters, a glow, film bars. The movement says the feeling, and every text stands still long enough to read it.
 - **Never over your words,** never before your own reaction. A funny moment that needs nothing gets nothing.
 
+<p align="center">
+  <img src="docs/media/moving-texts.gif" width="800" alt="Twelve small pictures of the owner's game with his webcam, a written joke moving in each: BHAI KYA HUA springs in, WASTED swings in like a sign, THE BIG PLAN comes word by word from the corners, LOS SANTOS letter by letter in wide film letters. Under each its name: spring, open, float, zoom, swing, wave, letters, sides, corners, cross, slide, cinema.">
+</p>
+
 ### 🖥️ Two recordings at once: a tutorial or a podcast
 
 <p align="center">
