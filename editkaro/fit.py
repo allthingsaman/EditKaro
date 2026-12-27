@@ -24,6 +24,7 @@ SAME_SHAPE = 1.03          # a picture within 3 % of the frame's shape fills it 
 BAR_SHARE = 0.97           # black bars: the real picture is less than 97 % of the width or the height
 MIN_PICTURE = 0.40         # a "picture" smaller than 40 % of the frame is a dark scene, not bars
 EVEN = 0.02                # a meme clip's bars: as wide on one side as on the other, within 2 % of the picture
+PHONE = 0.06               # ... an upright phone video: its width is 9/16 of its height, within this
 BLACK = 24                 # a pixel up to this bright is black
 BOX_VERSION = 1            # of the way the bars are measured (boxes.json: another one = measured again)
 BLUR = 'boxblur=20:2'      # the same blur as the saved preview's
@@ -243,12 +244,18 @@ def fit_still(src, W, H, folder, how='blur'):
     return out
 
 
+def upright(box, iw, ih):
+    """EK-043: a phone's upright video (9:16, a little wider or narrower) that stands in a wide picture from top to bottom: about a third of it,
+    which bars_cut takes for a dark scene."""
+    return bool(box) and box[3] >= BAR_SHARE * ih and abs(box[2] / box[3] - 9 / 16) <= PHONE and box[2] < BAR_SHARE * iw
+
+
 def bars_around(path, a, b, folder):
     """EK-043: the box to cut a meme clip down to: black or white bars that somebody's phone or editing app baked in, or None. Stricter than for
     B-roll: the same on both sides (a face in a dark room and a drawing on white paper have no bars)."""
     for white in (False, True):
         _, box, size = boxes(path, a, b, folder, white)
-        if not size or not bars_cut(box, *size):
+        if not size or not (bars_cut(box, *size) or upright(box, *size)):
             continue
         (x, y, w, h), (iw, ih) = box, size
         even = abs(x - (iw - x - w)) <= max(4, EVEN * iw) and abs(y - (ih - y - h)) <= max(4, EVEN * ih)
