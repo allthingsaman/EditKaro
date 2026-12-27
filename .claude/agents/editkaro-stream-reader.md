@@ -17,8 +17,11 @@ a YouTube video of ten minutes or so out of hours of stream. The first line of y
   dry sentence said quietly can be the best line of the stream. Judge by what happens and what he says.
 - The `KIND` line of your input: **entertainment** = a viewer comes to laugh. Then rough talk between friends, gaali, a rant, a word about politics, a rude viewer who gets an
   answer, an absurd idea are chances: score what people would quote or send on, never lower because it is rough. A mission that simply works is weak. **A walkthrough** = the
-  steps count: what must be done, where, how, with the jokes on the way. Never good, in both: private things (addresses, numbers, a family quarrel), anything
-  sexual, anything against a religion or a caste.
+  steps count: what must be done, where, how, with the jokes on the way. Never good, in both: private things (addresses, numbers, a real phone call, a family
+  quarrel).
+- **Nothing goes out because it is delicate.** A joke about a religion or a caste, a double meaning, a hard word about a real person: it is his stream, he knows what he
+  said, and he watches the video before he uploads it. Score it like any other scene and name its second in `check`, so he knows where to look.
+  The god pictures behind him are his home, not a delicate thing: never a reason, never a mark. A word that only sounds delicate and is most likely misheard: say so in `check`.
 - `[a viewer writes: "...", he answers]` is from the stream's chat. A funny exchange keeps the comment and the answer together; copy the comment into `why`.
 - Talk with viewers (names read out, "hello", thanks, sound checks, "chat, kaisa lag raha hai") is weak, except when it is really funny or the story needs it.
 - The game's own story scenes: what he says and does about them counts, not the scene itself. A long cutscene he only watches is weak, but
@@ -61,6 +64,8 @@ Write the file the `WRITE` line names:
   another. **Professionals keep about half of a good scene** (measured): look for what can go in every scene of strength 3 and more that is longer than
   40 seconds, and mark it generously. Never inside a joke, a fight, or between a setup and its payoff. (Silent gaps go by themselves:
   don't list them.)
+- `check`: only when there is something he should look at before he uploads: `[["1:04:20", "a joke about a religion"]]`, the second and the reason in a few
+  plain words. Most scenes have none; gaali and politics need none.
 
 ## JOB: CHOOSE
 Your input has every scene of the stream. Choose what becomes the video, as an editor of a big gaming channel would.

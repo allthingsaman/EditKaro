@@ -293,9 +293,11 @@ class FromVoiceToExport(unittest.TestCase):
                            ('broll.backup_library', lambda *_: None)):                # (his library is never opened)
             self.enterContext(mock.patch('editkaro.' + name, what))
         broll.place(pdir, quiet=True)
+        save_json(pdir / 'polish.json', {**load_json(pdir / 'polish.json'), 'look_first': [{'anchor': {'line': 'L2', 'say': 'chaar bete'}, 'why': 'a joke about a religion'}]})
         polish.build(pdir, quiet=True)
         tl = load_json(pdir / 'timeline.json')
         self.assertEqual(vo.open_frames(tl), [])
+        self.assertEqual([r['why'] for r in tl['look_first']], ['a joke about a religion'])       # EK-041
         self.assertEqual({v.get('fill') for v in tl['tracks']['V2']}, {None, 'detail', 'hole'} if tl['holes'] else {None, 'detail'})
         self.assertEqual(tl['zooms'], [])
         import numpy as np
@@ -308,6 +310,7 @@ class FromVoiceToExport(unittest.TestCase):
         ok, img = cv2.VideoCapture(held).read()
         self.assertGreater(np.percentile(img, 99), 60)                               # the freeze at the end: the last picture
         storyboard.build(pdir, quiet=True)
+        self.assertIn('LOOK AT THIS BEFORE YOU UPLOAD', (pdir / 'storyboard' / 'storyboard.txt').read_text(encoding='utf-8'))
         self.assertEqual(storyboard.status(pdir, tl), 'waiting')
         critic.make(pdir, quiet=True)                                                # none of these looks for a face
         said = (pdir / 'critic' / 'r1' / 'critic-input.txt').read_text(encoding='utf-8')

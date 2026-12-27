@@ -82,7 +82,8 @@ class PolishJson(unittest.TestCase):
                           {'id': 'V02', 'anchor': {'line': 'L2', 'say': 'dikh'}, 'db': -50,
                            'until': {'say': 'raha hai'}}],
                 'sfx': [{'id': 'S01', 'anchor': {'line': 'L1', 'say': 'mainne'}, 'mood': 'love', 'start': 'E01'},
-                        {'id': 'S02', 'anchor': {'line': 'L1', 'say': 'mainne'}, 'mood': 'love', 'start': 'E09'}]}
+                        {'id': 'S02', 'anchor': {'line': 'L1', 'say': 'mainne'}, 'mood': 'love', 'start': 'E09'}],
+                'look_first': [{'anchor': {'line': 'L1', 'say': 'mainne'}, 'why': 'a double meaning'}, {'anchor': {'line': 'L9'}, 'why': 'x'}]}
         with tempfile.TemporaryDirectory() as d:
             pdir = Path(d)
             (pdir / 'transcript').mkdir()
@@ -93,7 +94,7 @@ class PolishJson(unittest.TestCase):
             with mock.patch.object(polish, 'sound_catalog', return_value=[{'mood': 'love'}]), \
                     mock.patch.object(polish, 'music_tracks', return_value={}):
                 got, problems, notes = polish.check(pdir, quiet=True)
-        self.assertEqual(sorted(p.split(':')[0] for p in problems), ['E02', 'E02', 'S02', 'V02'])
+        self.assertEqual(sorted(p.split(':')[0] for p in problems), ['E02', 'E02', 'S02', 'V02', 'look_first 2'])
         self.assertAlmostEqual(got['effects'][0]['at']['t'], 1.5)               # anchored on its words
         self.assertAlmostEqual(got['voice'][1]['until_t'], 1.0 + 9 * 0.5 + 0.4)   # "until": the end of those words
 

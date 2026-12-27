@@ -118,7 +118,8 @@ gaming community, not a copy of one channel.
    card or a frozen picture without one felt like a mistake in the first stream videos, unless the silence is the joke.
 7. **Viewers' comments are part of the show** in a third of the videos: 3 to 11 of them, shown just before he answers.
 8. **Nothing covers the first reaction.** It happens, he reacts, then the joke. A clip in which somebody speaks stops the video.
-9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean.
+9. **The rough words stay.** They are how people talk; the title and the thumbnail stay clean. A joke about a religion or a caste, or with a double meaning, stays too: he
+   watches the video before he uploads it, and the storyboard names the place ("Look at this before you upload").
 10. **Within 20 seconds something happens,** or the stretch goes. A dull minute isn't saved by memes.
 11. **The first 10 seconds have a joke that works by itself,** the last ones too: a card, a last word, a tune cut off.
 

@@ -21,6 +21,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+from . import lookfirst
 from .common import CACHE, OUTPUT, fmt_ts, load_json, save_json
 
 LAST_VIDEOS = 3               # what these used is offered later
@@ -259,14 +260,15 @@ def lately(project=None, n=LAST_VIDEOS):
 
 
 def in_order(rows_, project=None):
-    """The rows as they are offered: his own first, new to his last videos before used ones, the ones going out of fashion last."""
+    """The rows as they are offered: his own first, new to his last videos before used ones; the ones with another site's sign on
+    them and the ones going out of fashion last."""
     late, out = lately(project), {}
     for u in uses():
         if u['state'] == 'out':
             out[u['thing']] = out.get(u['thing'], 0) + 1
 
     def key(r):
-        return (r.get('state') == 'fading', r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
+        return (r.get('state') == 'fading', 'sign' in (r.get('tags') or []), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
     return sorted(rows_, key=key)
 
 
@@ -306,7 +308,7 @@ def report(feeling=None, find=None, project=None):
         L.append('one feeling: python run.py library --memes sad; words: --memes --find "bhaag"; to look and listen: --memes --open')
         return L
     for r in in_order(got):
-        more = [f"used in {late[r['id']]}" if r['id'] in late else '', 'going out of fashion' if r.get('state') == 'fading' else '', 'strict owner' if r.get('strict') else '',
+        more = [f"used in {late[r['id']]}" if r['id'] in late else '', 'going out of fashion' if r.get('state') == 'fading' else '', *lookfirst.marks_of(r),
                 f"fits: {', '.join(r['moments'])}" if r.get('moments') else '', f"from: {r.get('source')}"]
         L.append('   ' + fun.line_of(r) + (f" \"{r['words']}\"" if r.get('words') else ''))
         L.append('        ' + '; '.join(x for x in more if x))
@@ -343,7 +345,7 @@ def page(out=None):
         else:
             show = f'<video controls preload="none" src="{e(url)}{at}"></video>'
         bits = [KINDS[r['kind']], f"{r['s']:g} s" if r.get('s') else '', f"used in {late[r['id']]}" if r['id'] in late else '', 'going out of fashion' if r.get('state') == 'fading' else '',
-                'strict owner' if r.get('strict') else '']
+                *lookfirst.marks_of(r)]
         return (f'<article data-k="{r["kind"]}" data-t="{e(" ".join([r["id"], r["name"], r["what"], r.get("words") or "", *(r.get("moments") or [])]).lower())}">{show}'
                 f'<b>{e(r["name"])}</b><p>{e(r.get("words") or r["what"])}</p><small>{e(", ".join(b for b in bits if b))}</small><small>{e(r["id"])}</small></article>')
     body = ''.join(f'<section><h2>{e(f)} <i>{len(these)}</i></h2><div>{"".join(card(r) for r in in_order(these))}</div></section>'

@@ -374,7 +374,8 @@ def _head(w, job):
     L.append(f"HE WANTS: a YouTube video of {asked({'span': span_of((p.get('stream_whole') or {}).get('to')) or span_of(LENGTH), 'target': 0}).replace(':00', '')} minutes from this stream (project {name})")
     if entertains(p):
         L.append('KIND: entertainment. A viewer comes to laugh, not to learn the game. Rough words, gaali between friends, rants, politics, a fight with a viewer: these are chances, score them '
-                 'for how much people would talk about them, never lower because they are rough. A good fail beats a finished mission. (Out: private things, sexual things, against a religion or a caste.)')
+                 'for how much people would talk about them, never lower because they are rough. A good fail beats a finished mission. (Out: private things. A joke about a religion or a caste, or one with a double meaning, stays in and is scored like any other: '
+                 'name its second in "check", he looks at it before he uploads.)')
     else:
         L.append('KIND: a walkthrough. A viewer wants to see how it is done: every step of the mission that he needs, jokes on the way.')
     return L + preferences_block()
@@ -464,10 +465,17 @@ def check_scenes(doc, a, b):
                 problems.append(f'{name}: "skip" {r} is not [from, to, "what happens there"] inside the scene')
             else:
                 skip.append([max(s, q[0]), min(e, q[1]), str(r[2]) if len(r) > 2 else ''])
+        check = []                                          # EK-041: what he should look at before he uploads (never a reason to leave it out)
+        for r in x.get('check') or []:
+            q = seconds_of(r[0]) if isinstance(r, list) and len(r) == 2 and str(r[1]).strip() else None
+            if q is None or not s - 1 <= q <= e + 1:
+                problems.append(f'{name}: "check" {r} is not ["1:04:51", "why he should look at it"] inside the scene')
+            else:
+                check.append([min(max(s, q), e), str(r[1]).strip().rstrip('.')])
         line = x.get('line') if isinstance(x.get('line'), dict) else {}
         at = seconds_of(line.get('at')) if line else None
         out.append({'k': k, 'a': max(a, s), 'b': min(b, e), 'what': str(x.get('what') or '').strip().rstrip('.'), 'kind': x.get('kind'),
-                    'strength': x.get('strength'), 'needs': needs, 'skip': skip, 'say': str(line.get('say') or '').strip(),
+                    'strength': x.get('strength'), 'needs': needs, 'skip': skip, 'check': check, 'say': str(line.get('say') or '').strip(),
                     'at': at if at is not None and s - 2 <= at <= e + 2 else (s + e) / 2, 'why': str(x.get('why') or '').strip().rstrip('.')})
     return out, problems
 
@@ -499,7 +507,7 @@ def scenes(w):
             a, b = snapped(max(lo, x['a']), max(lo, x['b']), w.lines, lo, hi)
             row = {'n': len(out) + 1, **{k: x[k] for k in ('what', 'kind', 'strength', 'say', 'at', 'why')}, 'a': round(a, 2), 'b': round(b, 2),
                    'needs': [number[n] for n in x['needs'] if isinstance(n, int) and n in number], 'know': [n for n in x['needs'] if isinstance(n, str)],
-                   'skip': [r for r in x['skip'] if a <= r[0] < r[1] <= b]}
+                   'skip': [r for r in x['skip'] if a <= r[0] < r[1] <= b], **({'check': c} if (c := [r for r in x['check'] if a <= r[0] <= b]) else {})}
             row['secs'] = w.plays(a, b, row['skip'])
             out.append(row)
     return out, missing, problems
@@ -571,7 +579,7 @@ def shorter(w, choice, rows):
                 problems.append(f'S{r["n"]}: "skip" {q} is not [from, to, "what happens there"]')
             elif min(b, hi) > max(a, lo):
                 skip.append([max(a, lo), min(b, hi), str(q[2]) if len(q) > 2 else ''])
-        row = {**r, 'a': round(a, 2), 'b': round(b, 2), 'skip': sorted(skip), 'at': min(max(r['at'], a), b), 'hard': [bool(x.get('from')), bool(x.get('to'))]}
+        row = {**r, 'a': round(a, 2), 'b': round(b, 2), 'skip': sorted(skip), **({'check': [c for c in r['check'] if a <= c[0] <= b]} if r.get('check') else {}), 'at': min(max(r['at'], a), b), 'hard': [bool(x.get('from')), bool(x.get('to'))]}
         row['secs'] = w.plays(row['a'], row['b'], row['skip'])
         out.append(row)
     return out, problems
@@ -721,6 +729,8 @@ def owner_lines(doc, total):
     for r in rows:
         out.append(f"| {r['n']} | {r['what']} | {own_clock(r['a'])} to {own_clock(r['b'])} | {r['why'] or KINDS[r['kind']]} | {own_clock(r['secs'])} |")
     out.append('')
+    if marked := [f"{r['n']}: {why} ({own_clock(t)})" for r in rows for t, why in r.get('check') or []]:
+        out.append('**Look at these before you upload** (they stay in unless you say so): ' + '; '.join(marked) + '.')
     if doc['opening']:
         out.append('It opens with: ' + ', then '.join(f"\"{x['say']}\" ({x['at']})" for x in doc['opening']) + '.')
     if doc['good'] >= (doc.get('span') or [0, target])[1] * MANY:
@@ -760,6 +770,7 @@ def write_page(pdir, doc, total):
             pic = f'<img src="pics/B{r["n"]:03d}.jpg" alt="">'
         stars = '●' * r['strength'] + '○' * (5 - r['strength'])
         say = f'<div class="why">"{e(r["say"])}"</div>' if r['say'] else ''
+        say += ''.join(f'<div class="why"><b>Look at it before you upload</b> ({own_clock(t)}): {e(why)}</div>' for t, why in r.get('check') or [])
         return (f'<article><input type="checkbox" id="r{r["n"]}" data-n="{r["n"]}" data-s="{-r["secs"]}"{" checked" if r["take"] else ""}>{pic}'
                 f'<div class="body"><label for="r{r["n"]}"><b>{r["n"]}. {e(r["what"])}</b></label>'
                 f'<div class="why">{own_clock(r["a"])} to {own_clock(r["b"])} in your stream · {e(r["why"] or KINDS[r["kind"]])} · {stars}</div>{say}</div>'
@@ -912,7 +923,8 @@ def build(pdir, doc, name=None):
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
-                                       'needs': r['needs'], 'range': [there(r['a']), there(r['b'])], 'plays': r['secs']} for r in rows]})
+                                       'needs': r['needs'], 'range': [there(r['a']), there(r['b'])], 'plays': r['secs'],
+                                       **({'check': [[there(t), why] for t, why in r['check']]} if r.get('check') else {})} for r in rows]})
     save_json(dst / 'project.json', project)
     write_transcript(dst, out, project)
     return dst

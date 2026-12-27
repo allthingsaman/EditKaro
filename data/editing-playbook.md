@@ -345,7 +345,7 @@ doesn't keep.
 - **Made to entertain (EK-041; every video from a stream, unless he says "walkthrough"):** no number of memes, more or none, the moment decides. Name the kind of
   moment first (fail, fake sad, chase, waiting, roast ...), then one of its three usual choices (docs/knowledge/gaming.md, "Entertainment videos"). A meme speaks for
   somebody (label "Chat", "Me"). Music comes and goes with its moment, never under the whole video. A joke has a sound, unless the silence is the joke. Nothing over his
-  words or before his own reaction. Gaali and politics stay as he said them. 20 seconds with nothing get something, or go.
+  words or before his own reaction. Gaali, politics and delicate jokes stay as he said them; a delicate one is named on the storyboard (polish.json "look_first"). 20 seconds with nothing get something, or go.
 - **A video from a whole stream (EK-030):** one game, one story, in the order it happened (only the opening peeks ahead); a setup stays with its
   payoff; the strongest scene is in; it ends right after the payoff, no goodbye. Loud is a hint, not a reason. Inside a scene about half
   stays: driving, looting, a second explanation go when both sides still make sense. Short gaps with nothing said and nothing happening go too.

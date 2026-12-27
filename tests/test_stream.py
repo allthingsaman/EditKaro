@@ -137,6 +137,9 @@ class TheReading(unittest.TestCase):
         for bad, says in (({'from': '30:00'}, 'not inside'), ({'kind': 'loud'}, 'kind is one of'), ({'strength': 9}, 'strength'), ({'what': ''}, 'what'),
                           ({'needs': [1]}, 'needs'), ({'skip': [['9:00', '9:30', 'x']]}, 'skip')):
             self.assertIn(says, ' '.join(stream.check_scenes({'scenes': [{**ok, **bad}]}, 600, 1200)[1]))
+        got, wrong = stream.check_scenes({'scenes': [{**ok, 'check': [['11:00', 'a joke about a religion.']]}]}, 600, 1200)      # EK-041: told, never left out
+        self.assertEqual((wrong, got[0]['check']), ([], [[660.0, 'a joke about a religion']]))
+        self.assertIn('check', ' '.join(stream.check_scenes({'scenes': [{**ok, 'check': [['15:00', 'x']]}]}, 600, 1200)[1]))
         self.assertIn('before the scene before it', stream.check_scenes({'scenes': [ok, {**ok, 'from': '11:00', 'to': '13:00'}]}, 600, 1200)[1][0])
 
     def test_an_edge_inside_a_sentence_moves_out_of_it(self):
@@ -325,6 +328,17 @@ class TheVideo(unittest.TestCase):
         # the opening with its line's number, ready for cut.json
         op = json.loads(re.search(r'"opening": (\{.*\})', said).group(1))
         self.assertEqual((op['kind'], op['parts'][0]['say'].split()[:3]), ('cold_open', ['ab', 'hum', 'dekhte']))
+
+    def test_what_he_should_look_at_goes_along(self):
+        next(r for r in self.doc['rows'] if r['n'] == 4)['check'] = [[4050.0, 'a joke about a religion']]
+        save_json(stream.path_of(self.p), self.doc)
+        self.assertIn('4: a joke about a religion (1:07:30)', '\n'.join(stream.owner_lines(self.doc, TOTAL)))
+        self.assertIn('a joke about a religion', stream.write_page(self.p, self.doc, TOTAL).read_text(encoding='utf-8'))
+        pj = load_json(quiet(stream.approve, self.p)[0] / 'project.json')
+        from editkaro.common import own_time
+        checks = [r.get('check') for r in pj['stream']['scenes']]
+        self.assertEqual([c for c in checks if c], [checks[-1]])
+        self.assertAlmostEqual(own_time(pj['sources'], checks[-1][0][0])[1], 4050.0, 1)
 
     def test_no_word_of_the_next_scene_comes_in(self):
         a, b = stream.around(100.0, 200.0, [{'s': 98.0, 'e': 99.5}, {'s': 100.0, 'e': 101.0}, {'s': 201.0, 'e': 202.0}])

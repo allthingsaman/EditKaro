@@ -215,7 +215,11 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - After `--build` look at `polish/fun/sheet.jpg` yourself (a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
     <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
     repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
-  - Nothing against a religion or a caste, nothing sexual, nobody under 18, no real tragedy; politics only as a reaction to what he said himself. `polish/fun-credits.md` says where each clip is from: tell him it is there.
+  - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
+    meaning. Name such a place in polish.json: `"look_first": [{"anchor": {"line": "L48", "say": "..."}, "why": "a joke about a religion"}]`. A clip with a child, blood, a religious person or
+    another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is never sexual, never mocks a
+    religion or a caste, never shows a child who suffers or a real death. Private things (an address, a number, a real call) stay out as before. Politics only as a reaction to what he said himself.
+    `polish/fun-credits.md` says where each clip is from: tell him it is there.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 
 `--build` lays a moved picture as one clip on V2 ("F01 your face large (glide)"): deleting it in Resolve brings the normal picture back. A `"large"`

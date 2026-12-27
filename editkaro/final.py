@@ -371,6 +371,9 @@ def finish(pdir, file=None, quiet=False):
         print(f'-> the video to upload: {upload}')
         print(f'   {fmt_ts(length or 0)}, {fmt_size(upload.stat().st_size)}, {lufs if lufs is None else round(lufs, 1)} LUFS, '
               f'peaks {tp if tp is None else round(tp, 1)} dBTP')
+        from .lookfirst import lines as look_first
+        for x in look_first(pdir, head='look at this before you upload: '):       # EK-041
+            print(f'   {x}')
         for a, b in odd[:5]:
             print(f'   ! black picture {fmt_ts(a)}-{fmt_ts(b)}: on purpose? (a clip missing in Resolve shows black)')
         if lufs is not None and abs(lufs - LUFS) > LUFS_OK:

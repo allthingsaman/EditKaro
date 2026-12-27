@@ -168,7 +168,12 @@ python run.py stream <stream> --chat             the stream's chat again (kept w
 ```
 Memes, sounds and music live in the B-roll library now, each with its words, its source and the videos that used it. What your last three videos had is offered later, and so is what goes
 out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
-Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers), and left out when they are sexual, against a religion or a caste, show somebody under 18, or carry another site's sign.
+Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last). Left out: sexual clips, a child who
+suffers or is made fun of, real injury or death, and clips that mock people for their religion or caste.
+
+**Look at this before you upload.** Nothing you or a friend said is left out because it is rough or delicate (a religion, a caste, a double meaning): it is your stream, and you watch the video before you
+upload it. EditKaro names those places instead: on top of the storyboard and again after `final`, each with its time in the finished video and the reason. The list of scenes says it too. Only
+private things (an address, a number, a real phone call) stay out.
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```

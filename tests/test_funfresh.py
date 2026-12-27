@@ -158,16 +158,18 @@ class OntoTheShelf(Work):
     def test_only_what_is_allowed(self):
         self.put('a', words='setu kab banega', rough=True)
         self.put('b', words='Setu kab banega!')
-        self.put('c', out='religion_or_caste')
-        self.put('d', out='under_18')
+        self.put('c', out='attacks_faith')
+        self.put('d', out='child_harmed')
+        self.put('g', child=True, sign=True)            # (27 Dec 2026: kept with a mark, he looks at the video himself)
         self.put('e', sure=0.2)
         self.put('f', **{'from': 'Mayasur Films'})
         save_json(self.dir / 'fun' / 'sources.json', SRC)
         n, why = funfetch.take(say=lambda s: None)
         rows = {r['id']: r for r in funlib.rows()}
-        self.assertEqual((n, set(rows)), (2, {'a', 'f'}))
+        self.assertEqual((n, set(rows)), (3, {'a', 'f', 'g'}))
         self.assertEqual((rows['a']['tags'], rows['f']['strict']), (['rough'], 'mayasur films'))
-        self.assertEqual(why, {'same': 1, 'religion_or_caste': 1, 'under_18': 1, 'not sure what it is': 1})
+        self.assertEqual(rows['g']['tags'], ['child', 'sign'])
+        self.assertEqual(why, {'same': 1, 'attacks_faith': 1, 'child_harmed': 1, 'not sure what it is': 1})
         self.assertEqual(funfetch.take(say=lambda s: None), (0, {}))      # (each is decided once)
 
     def test_music_with_its_credit(self):

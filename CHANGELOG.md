@@ -11,6 +11,9 @@
     get the same ones.
   - **It stays fresh:** once a week it looks at what is new and what is played now (`python run.py fun --fresh`); what goes out of fashion is offered last, never deleted.
   - **The stream's chat** is read with the stream (without names), where the site kept it.
+  - **Look at this before you upload.** Nothing you or a friend said goes out because it is delicate (a religion, a caste, a double meaning): the storyboard names the place, with its time in the
+    finished video, and `final` says it again. Memes with a child in them, film blood, a religious person or another site's sign are kept and marked too; the ones with a sign are offered last.
+    Still left out: sexual clips, a child who suffers or is made fun of, real injury or death, clips that mock people for their religion or caste, and private things.
   - The way back: "it's a walkthrough", or settings `"gaming_entertainment": false`.
   - Fixed on the way: a small preview (`render --size 480`) of a video with an opening stopped with an error, and showed only the top left corner of every picture laid over it.
 - **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.
@@ -20,8 +23,8 @@
   - **The video waits.** A meme that fills the picture, a freeze and a black cut stop the video for a second or two, as the TV beep does. Nothing of what you say is covered,
     and the captions, the chapters and the Resolve file stay on time. A sticker can stop it too (the game stands still behind it), and money or confetti falls over
     the whole picture.
-  - **A shelf of memes and sounds** (`python run.py fun`), sorted by feeling, each with its source. Your own folder comes first (settings `"fun_folder"`). Nothing about
-    religion, caste, politics or a tragedy, nothing sexual, nobody under 18.
+  - **A shelf of memes and sounds** (`python run.py fun`), sorted by feeling, each with its source. Your own folder comes first (settings `"fun_folder"`). What stays off
+    it: "Look at this before you upload", above.
   - **Limits by code:** never while you or the game's story talks, 4 seconds between two, the same one once in a video (a running joke at most four times), and a most per minute.
   - **You decide.** Each one is on the storyboard with a button that takes it out. In Resolve each is one clip. A meme you take out there is learned as a meme, not as the TV break.
   - **A viewer who doesn't know you** (a new helper) watches the finished edit: where would they leave, which joke doesn't land? That is repaired first, at most twice.

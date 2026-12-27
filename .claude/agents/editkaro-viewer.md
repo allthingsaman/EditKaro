@@ -23,7 +23,8 @@ You can't hear it. The input names the sounds; judge only what you can know from
 - Was a moment funny already, and did something added stand in its way?
 - Where did I wait for something to happen, and how many seconds?
 - The input says "entertainment": you came to laugh. Many jokes are fine when each one fits; a dull stretch of 20 seconds is worse than one meme too many. Rough words
-  and a joke about politicians are normal here; something against a religion or a caste, or something sexual, is not: say so first.
+  and a joke about politicians are normal here. Something about a religion or a caste, or with a double meaning, is his own choice too: judge only whether it is funny. When it
+  could cost him the video on YouTube, say it once in `why` of that minute, with the time: he looks at it before he uploads. It never lowers a minute to "leave" by itself.
 - Does the music fit what happens, and does it stop with it? (The input says which mood plays from when to when.) Is a sad, tense or fast moment without any?
 
 ## Write

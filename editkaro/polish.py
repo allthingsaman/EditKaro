@@ -637,6 +637,9 @@ def check(pdir, quiet=False):
         more = fun.check(pdir, plan, timeline, lambda a: _anchor(a, words, lines, timeline), words)
         problems += more[0]
         notes += more[1]
+    if plan.get('look_first'):                           # EK-041
+        from .lookfirst import of_plan
+        problems += of_plan(plan['look_first'], lambda a: _anchor(a, words, lines, timeline))[1]
     total = float(Fraction(timeline['frames']) / rate(timeline['fps'])) if timeline.get('frames') else 0.0
     more = sound_lines(plan, moods, total, gameviews.sounds_per_min(timeline, cfg, SOUNDS_PER_MIN))
     problems += more[0]
@@ -1698,6 +1701,9 @@ def build(pdir, quiet=False):
     from . import fun                                   # EK-040: memes, stickers, jokes, stops: V6, timeline['stops'], A3
     by_line = {f"L{ln['n']}": ln for ln in load_json(pdir / 'transcript' / 'sentences.json') or []}
     fun_sounds = fun.lay(pdir, plan, timeline, lambda a: _anchor(a, words, by_line, timeline), add_media, frame, report, words)
+    from . import lookfirst                             # EK-041: what he should look at before he uploads (never left out)
+    if told := lookfirst.of_plan(plan.get('look_first'), lambda a: _anchor(a, words, by_line, timeline))[0]:
+        timeline['look_first'] = (timeline.get('look_first') or []) + told
     levels = []
     for it in (x for x in plan.get('voice') or [] if x.get('at')):
         t0, t1 = it['at']['t'], min(total, float(it.get('until_t') or total))

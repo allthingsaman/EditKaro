@@ -33,6 +33,7 @@ import numpy as np
 from . import funlib
 from . import fundraw as fd
 from . import funscene as fs
+from . import lookfirst
 from .common import CACHE, ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
 FEELINGS = ('fail', 'shock', 'fear', 'win', 'funny', 'confused', 'angry', 'sad', 'awkward', 'sarcasm', 'hype', 'wait')
@@ -737,6 +738,7 @@ def face_point(timeline):
 def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     """`polish --build`'s call: the things over the game on V6, the stops in timeline['stops'], the sounds returned as polish.write_sfx takes them."""
     timeline.pop('stops', None)
+    timeline.pop('look_first', None)
     root = Path(pdir) / 'polish' / 'fun'
     want = on(pdir, timeline)
     if not plan.get('fun') or not want:
@@ -829,6 +831,8 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
         timeline['stops'] = stops
     report.append(f"the fun: {len(made)} thing(s)" + (': ' + '; '.join(made) if made else ''))
     credits(pdir, jobs)
+    if marked := lookfirst.of_fun(jobs):
+        timeline['look_first'] = marked
     funlib.used(Path(pdir).name, plan['fun'], {j['id']: j['t'] for j in jobs})
     try:
         if made:
@@ -898,11 +902,12 @@ def credits(pdir, jobs):
         return
     L = ['# Where the memes and sounds of this video are from', '',
          'Many are short pieces of films and shows. Everybody uses them, but a claim on YouTube is possible: then take that one out in Resolve.', '']
-    L += [f"- {fmt_ts(j['t'])} {r}: {j['row']['what']} ({j['row'].get('source')})" + (' (an owner known to be strict)' if j['row'].get('strict') else '')
+    L += [f"- {fmt_ts(j['t'])} {r}: {j['row']['what']} ({j['row'].get('source')})" + ''.join(f' (! {x})' for x in lookfirst.marks_of(j['row']))
           for r, j in sorted(rows.items(), key=lambda x: x[1]['t'])]
     lines_ = list(dict.fromkeys(' '.join(j['row']['credit'].split()) for j in rows.values() if j['row'].get('credit')))
     if lines_:
         L += ['', CREDIT_HEAD, *lines_]
+    f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -982,8 +987,10 @@ def _lines_free(pdir, timeline, want):
          'nothing more, or one short sound. Does it need help? One of the three choices, never all three. Is nothing happening for 20 seconds? Then something belongs there, or the '
          'stretch goes (cut.json). Good highlight videos have 3 to 7 added things a minute, the busiest minute 12, a tense or honest one none.',
          'Never over a word he says (a clip that talks stops the video), never before his own reaction, one thing on the picture at a time. Every freeze, black card and written joke has a '
-         'sound ("item"), unless the silence is the joke ("sound": false). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Never: sexual, against '
-         'a religion or a caste, somebody under 18, a private thing.',
+         'sound ("item"), unless the silence is the joke ("sound": false). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Nothing he or a '
+         'friend said goes out because it is rough, about a religion or a caste, or has a double meaning: he watches the video before he uploads it. Name such a place for him in polish.json '
+         '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). What YOU add is never sexual and never '
+         'mocks a religion or a caste. A private thing (an address, a number, a real call) stays out.',
          'KINDS: "meme" ("item"; a full one stops the video; "label": "Chat" or up to three [{"text": "Me", "at": [0.3, 0.2]}] = who it stands for) · "sound" · '
          f'"music" ("mood": {"/".join(funlib.MOODS)} or "item"; "until": "U7" = dead 0.3 s before that joke, "next" = he speaks again, "scene", {{"line", "say"}}, {{"event"}} or seconds; "level": "full" '
          'in a montage; under his words by itself) · "look" ("look": sad = grey with rain, tint + "colour" red/green/blue/yellow/purple/pink, bend = the whole picture swings as in a funny mirror, old = old film, shake; "s", "text", "weather": '

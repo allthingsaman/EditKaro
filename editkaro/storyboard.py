@@ -1050,6 +1050,10 @@ def write_page(pdir, timeline, bs, d, first=False):
         sc = critic_score(pdir)
         if sc:                                          # 2.0.0: the critic's score
             head.append(f'<b>The critic\'s score:</b> {html.escape(sc)}')
+        from .lookfirst import line, rows
+        if marked := rows(pdir, timeline):              # EK-041: nothing left out, he is told where to look
+            head.append('<div class="how"><b>Look at this before you upload</b> (it stays in unless you say so; the time is the '
+                        'finished video\'s):<ul>' + ''.join(f'<li>{html.escape(line(r))}</li>' for r in marked) + '</ul></div>')
         unsure = critic_list(pdir, bs)
         if unsure:                                      # 1.4.0: what the critic left for you
             head.append('<div class="how"><b>I\'m not sure about these</b> (the critic looked before you; tell me what '
@@ -1188,6 +1192,8 @@ def build(pdir, quiet=False, first=False):
                   for n, x in differences(pdir, timeline)]
         from .proofpages import not_shown                # EK-025
         lines += not_shown(pdir, timeline)
+        from .lookfirst import lines as look_first       # EK-041
+        lines += look_first(pdir, timeline)
         sc = critic_score(pdir)
         lines += [f'SCORE (the critic): {sc}'] if sc else []
         lines += [f"NOT SURE (the critic): Beat {n} {fmt_ts(t)} {x}" for n, t, x in critic_list(pdir, bs)]
