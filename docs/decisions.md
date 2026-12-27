@@ -198,6 +198,13 @@ section, never rewritten, so the history stays readable.
   light humour, because it goes on LinkedIn. "The demo video, it is magnificent."
 - **The release:** "let's push the tag ... and merge it on main also". The eight tasks after it (EK-032 to EK-039) are started by you.
 
+## 2026-12-28: 2.4.0
+- **Eleven tasks, decided on the way by Claude and told at the end** ("you will take it on my behalf").
+- **A stream's video is entertainment,** never a walkthrough unless you say so; no fixed number of memes; music when the moment comes; "go fully rough if required".
+- **Nothing you said goes out because it is delicate.** EditKaro names the place, you watch the video before you upload it. Only private data goes out; calls with friends stay.
+- **Autopilot** is your one word for "decide everything for me", and the fixed rule for streams. For a raw video of yours it is new and not tried yet: you test it when you have time.
+- **The moving texts** are EditKaro's own drawing, learned from twelve presets you chose; none of those files is in the repo.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

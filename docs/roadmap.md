@@ -73,9 +73,13 @@ ask (EK-021).
 **2.3.0 (26 Dec 2026), the sixth stable version and the first big release: every kind of video.** Ten tasks: the blur only after your yes, with a
 better model (EK-022); the library sorted like shelves, with newer and clearer clips (EK-023, EK-024); proof cards (EK-025); the sample and the
 one-page guide without a terminal (EK-026); "make it 10 minutes" (EK-027); gaming (EK-028) and whole live streams (EK-030); tutorials and podcasts
-from two recordings (EK-029); the fixes from your review (EK-031). And the demo video. Next: documentaries are built (EK-032, on `develop`). Written: words
-that are hard to hear, faster long streams, learning from the views you change, recordings in parts, the style of gaming and podcast channels, every
-make of graphics card, a desktop app (EK-033 to EK-039).
+from two recordings (EK-029); the fixes from your review (EK-031). And the demo video.
+
+**2.4.0 (28 Dec 2026), the seventh stable version: autopilot, videos made to laugh at, documentaries.** Eleven tasks: a documentary from a voice alone, with maps (EK-032); words that
+were hard to hear, asked once (EK-033); a whole stream read in a third of the time (EK-034); learning who you want on screen (EK-035); two recordings in several
+parts (EK-036); a style card for gaming (EK-037); every make of graphics card (EK-038); the fun in a gaming video (EK-040), stream videos made to entertain, with a library of memes, sounds
+and music (EK-041); autopilot (EK-042); the text animations creators use (EK-043). Next: more of the owner's streams, the first raw video on autopilot, his changes in Resolve as rules. On hold: a desktop
+app (EK-039).
 
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),

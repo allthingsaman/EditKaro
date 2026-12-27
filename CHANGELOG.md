@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## 2.4.0 (2026-12-28): autopilot, videos made to laugh at, documentaries
+Eleven tasks (EK-032 to EK-038 and EK-040 to EK-043): what could still be better after 2.3.0, and what the owner missed in the first videos made from his streams. To update: `git pull`, then `python install.py` once.
+Finished videos stay as they are; everything new has its way back below.
+
 - **Texts that move like creators' texts** (EK-043). Written jokes, single words, the words on a frozen picture, titles and the last card.
   - **Twelve movements,** learned from twelve presets of a phone editing app: they spring in, open from a line, slide, tilt and fall away, fly in like a flag, turn in from both sides, swing like a sign, come letter by letter ...
     With real motion blur, and a spring that comes to rest.

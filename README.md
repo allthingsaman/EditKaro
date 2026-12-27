@@ -9,7 +9,7 @@ Record one long take, mistakes and all. EditKaro cuts the retakes, finds the B-r
 and sounds, and hands you the edit in DaVinci Resolve.</p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.3.0-orange.svg" alt="Version 2.3.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.4.0-orange.svg" alt="Version 2.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/python-3.10--3.13-blue.svg" alt="Python 3.10 to 3.13"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="Windows, macOS and Linux"></a>
@@ -494,6 +494,8 @@ PostKaro (the optional posting app, https://github.com/allthingsaman/PostKaro) a
 installing either. Then tell the user to start Claude Code inside this folder. Details per system: [docs/installation.md](docs/installation.md).
 
 ## Versions
+- **2.4.0** (28 Dec 2026): autopilot; stream videos made to laugh at, with a library of memes, sounds and music; texts that move like creators' texts; documentaries from a voice alone, with
+  maps; streams read in a third of the time; words that were hard to hear asked once; every make of graphics card; recordings in several parts; it learns who you want on screen.
 - **2.3.0** (26 Dec 2026), the first big stable release: gaming videos and whole live streams, tutorials and podcasts, proof cards, "make it 10 minutes", the better blur after
   your yes, the library's shelves with newer and clearer clips, the sample.
 - **2.2.0** (24 Dec 2026): a faster edit (the graphics card, steps side by side, `timing`); a B-roll search with a steady pace and
