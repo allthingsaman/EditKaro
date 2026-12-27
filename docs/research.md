@@ -2333,8 +2333,8 @@ stretch is then checked to the sample at its start, middle and end, and over its
 - When the camera was the one paused, the screen's stretch runs over the whole unsure bit: a word said there is heard once, and never lost.
 
 ## Stream videos made for entertainment (2026-12-27, EK-041)
-**Watching with a free model.** Google's Gemini watches a public YouTube video by its link, with sound, and writes down what the editor added. 24 videos (4.5 hours) took 6 minutes. The newest models
-answered "busy" all day; an older small one (`gemini-3-flash-preview`) answers in 30 to 90 seconds. Checked against pictures on two videos: 18 of 18 things were there. It names sounds without words badly (a
+**Watching with a free model.** Google's Gemini watches a public YouTube video by its link, with sound, and writes down what the editor added. 24 videos (4.3 hours) took a few minutes, five at a time. The newest models
+answered "busy" all day; an older small one (`gemini-3-flash-preview`) answers in 30 to 90 seconds. Checked against pictures in three videos: 35 of 39 things were there as written (18 of 18, 9 of 10, 8 of 11), up to a second and a half late. The four wrong ones: two that were not there, two described wrongly. Good enough to count kinds of moments, never to copy one detail. It names sounds without words badly (a
 metal pipe became a boxing bell), so a sound without words keeps the title its page gives it. For a video that doesn't exist it invents a list: the length is asked from YouTube first.
 
 **No creator gives his own pack away,** and what is sold as a "meme pack" sits behind link shorteners or installers. So single files from open lists, one every few seconds, each looked at before it is used.
