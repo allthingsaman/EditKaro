@@ -152,6 +152,28 @@ class OntoTheShelf(Work):
         self.assertAlmostEqual(r['in'], 0.95, delta=0.12)
         self.assertIn('1 pieces of music', funlib.count(funlib.rows()))
 
+    def test_helpers_look_when_gemini_has_no_time(self):
+        """--sheets and --read: pictures, title and the words heard for a helper; only its good answers come in, each to its own file."""
+        funfetch.home().mkdir(parents=True, exist_ok=True)
+        ff('-f', 'lavfi', '-i', 'color=red:s=320x180:r=10:d=2', funfetch.home() / 'a.mp4')
+        ff('-f', 'lavfi', '-i', 'sine=f=300:d=1', funfetch.home() / 'b.mp3')
+        funfetch.keep(a={'url': 'https://x.example/a', 'title': 'Lanka jal gayi', 'file': 'a.mp4'}, b={'url': 'https://x.example/b', 'title': 'Dhol', 'file': 'b.mp3'},
+                      done={'url': 'https://x.example/c', 'title': 'Purana', 'file': 'a.mp4', 'look': {'name': 'Purana'}})
+        with mock.patch.object(funfetch, 'said', lambda files: ['are lanka to jal gayi' if f.suffix == '.mp4' else '' for f in files]):
+            packs = funfetch.sheets(say=lambda s: None)
+        self.assertEqual([p.name for p in packs], ['packet-01.txt', 'packet-02.txt'])       # (clips and sounds never in one packet)
+        first = packs[0].read_text(encoding='utf-8')
+        self.assertIn('1. Lanka jal gayi | 2.0 s | words: are lanka to jal gayi', first)
+        self.assertNotIn('Purana', first)
+        self.assertTrue(packs[0].with_suffix('.jpg').exists())
+        self.assertFalse(packs[1].with_suffix('.jpg').exists())
+        save_json(packs[0].with_suffix('.json'), {'items': [{'n': 1, 'name': 'Lanka jal gayi', 'feeling': 'shock', 'moments': ['fail'], 'sure': 0.9}, {'n': 7, 'name': 'x', 'feeling': 'shock'}]})
+        save_json(packs[1].with_suffix('.json'), {'items': [{'n': 1, 'name': 'Dhol', 'feeling': 'no such feeling'}]})
+        self.assertEqual(funfetch.read_answers(say=lambda s: None), 1)
+        self.assertEqual(funfetch.state()['a']['look']['by'], 'a helper')
+        self.assertNotIn('look', funfetch.state()['b'])
+        self.assertEqual(funfetch.read_answers(say=lambda s: None), 0)                      # (each answer is read once)
+
     def test_a_page_is_no_file(self):
         self.assertTrue(funfetch.is_media(b'ID3\x04....', '.mp3'))
         self.assertFalse(funfetch.is_media(b'<!DOCTYPE html>', '.mp4'))
