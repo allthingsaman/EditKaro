@@ -544,6 +544,12 @@ def check(pdir, plan, timeline, anchor, words=None):
         end = a['t'] + (0 if a['stop'] else a['s'])
         if b['t'] - end < (APART_S if not b.get('with') else 0) and not (a['kind'] == 'flash' or b['kind'] == 'flash'):
             problems.append(f"{b['id']} comes {max(0.0, b['t'] - end):.1f} s after {a['id']} ({fmt_ts(b['t'])}): keep {APART_S:g} s, take the weaker one out")
+    shown = []                                              # (one thing at a time lies over the game: the build leaves the second one out)
+    for j in (x for x in jobs if not x['stop'] and x['kind'] not in ('sound', 'music')):
+        if (other := next((x for x in shown if x['t'] < j['t'] + j['s'] - 0.04 and j['t'] < x['t'] + x['s'] - 0.04), None)):
+            problems.append(f"{j['id']} and {other['id']} are on screen at the same time ({fmt_ts(j['t'])}): {j['id']} would be left out; move it, or make {other['id']} shorter")
+        else:
+            shown.append(j)
     uses = {}
     for j in jobs:
         key = (j.get('item') or (j['kind'], str(j.get('text') or '').lower())) if j['kind'] not in ('words', 'flash', 'freeze', 'black', 'look', 'endcard', 'title') else None

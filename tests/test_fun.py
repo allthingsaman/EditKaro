@@ -161,6 +161,13 @@ class TheRules(Work):
         self.assertEqual(jobs, [])                         # (a caption has nothing to stand on there)
         self.assertIn('after the end', notes[0])
 
+    def test_two_things_at_the_same_time_are_named_before_the_build(self):
+        """Found on 27 Dec 2026: the second of two overlapping jokes was left out, and only a line of the build's report said so."""
+        a, b = ({'id': i, 'kind': 'joke', 'text': i, 's': 2.0, 'anchor': {'event': 'F01'}, 'after': t} for i, t in (('U1', 0.2), ('U2', 1.4)))
+        self.assertTrue(any('U2 and U1 are on screen at the same time' in x for x in self.check(a, b)[1]))
+        self.assertFalse(any('at the same time' in x for x in self.check(a, {**b, 'after': 2.4})[1]))
+        self.assertFalse(any('at the same time' in x for x in self.check(a, {**b, 'kind': 'black'})[1]))
+
     def test_a_talking_clip_never_talks_over_him(self):
         self.row('line', talks=True)
         it = {'id': 'U1', 'kind': 'meme', 'item': 'line', 'anchor': {'line': 'L1', 'say': 'jump'}}
