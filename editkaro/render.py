@@ -295,7 +295,8 @@ def render(pdir, jump_zoom=None, encoder=None, size=None, quiet=False, anyway=Fa
     standins.refuse(timeline, pdir, 'render')           # EK-017: nor are the small copies that stand in for a clip
     if not anyway:                                     # 0.7.0: a full edit renders after you approve its storyboard
         from .storyboard import gate
-        why = gate(pdir, timeline)
+        from . import autopilot
+        why = gate(pdir, timeline) or autopilot.gate(pdir, timeline)      # EK-042: on autopilot no check may be missing
         if why:
             die(why)
     items = timeline['tracks']['V1']

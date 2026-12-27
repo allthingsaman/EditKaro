@@ -68,7 +68,7 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 | **Explainer** | numbers and names on screen, the real page as proof for the facts you state | the same |
 | **Vlog** | the mistakes and dead time out; a moment where you do something without talking stays | the same, or `edit this video: <path>` for the clean cut alone |
 | **Gaming, with your webcam** | quiet parts go only when nothing happens in the game; your face gets large when you laugh or scream | `edit the whole video: <path>` |
-| **A whole live stream** | all of it is read, the best scenes become one story, you tick the ones you like | `edit this stream, 10 minutes: <link>` |
+| **A whole live stream** | all of it is read, the best scenes become one story and a finished video of 10 to 15 minutes, without a question | `edit this stream: <link>` |
 | **Tutorial, with your screen** | your screen and you, together in time; private things on the screen blurred | `these two belong together: <camera>, <screen>` |
 | **Podcast, a camera for each person** | whoever talks is on screen, both when both laugh | `these two belong together: <camera 1>, <camera 2>` |
 | **Vertical video** (Shorts, Reels) | stays vertical: words clear of the apps' buttons, B-roll as a band | record it vertical, then the same words |
@@ -76,6 +76,20 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
 In **Hindi, Hinglish or English**. Reviews and gaming were tried on real videos and a real stream; tutorials and podcasts are the newest, so far
 tried on recordings made for the test.
+
+## ✈️ Autopilot: one word, no questions
+
+> `edit this video on autopilot: <path>`
+
+Normally EditKaro asks before it does something big: the plan, the storyboard, the last look. Say **autopilot** and it decides all of that itself, by your preferences and what it learned from you.
+You come back to the finished video and one message:
+- **where the video is,** and the same edit ready for DaVinci Resolve;
+- **what was decided for you,** each with its reason and the words that change it;
+- **what to look at before you upload,** with the time in the video;
+- **what it is not sure about.** Nothing is hidden.
+
+It skips the questions, never the checks: the critic and every test still run, and the video can't be saved while one is missing. It never deletes, posts, pays or logs in without you.
+A live stream goes on autopilot by itself. *"Ask me"* brings the questions back.
 
 ## See it work
 
@@ -175,8 +189,8 @@ clicked, a number badge for each pick in your list, name tags, title cards, a to
   <img src="docs/media/gaming.gif" width="800" alt="A stream of 2 hours 30 minutes as a long bar with its best scenes in yellow; they move together into a 10-minute video. Then the owner's own game with his webcam in a small round picture; at the game over the picture moves to the webcam and his face gets large.">
 </p>
 
-**From a whole live stream to a video:** "edit this stream, 10 minutes: https://...". EditKaro reads all of it and shows you a list of its best
-scenes as one story, each with a picture, why it is good and a tick box. After your yes they become the video. (Or name a piece: "from 1:02:00 to
+**From a whole live stream to a video:** "edit this stream, 10 minutes: https://...". EditKaro reads all of it, puts its best
+scenes together as one story and gives you the finished video. Want to choose yourself? "Show me the list first": each scene with a picture, why it is good and a tick box. (Or name a piece: "from 1:02:00 to
 1:07:00".) It sees that it is a game and where your webcam sits, and edits it as a gaming video:
 - **Your silence is judged with the game.** A fight, a fail or a cutscene stays even when you say nothing. Loading, menus left open, break
   screens and the middle of long empty rides go, with a soft fade in the sound.

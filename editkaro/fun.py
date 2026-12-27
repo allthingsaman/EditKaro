@@ -989,8 +989,9 @@ def _lines_free(pdir, timeline, want):
          'Never over a word he says (a clip that talks stops the video), never before his own reaction, one thing on the picture at a time. Every freeze, black card and written joke has a '
          'sound ("item"), unless the silence is the joke ("sound": false). Rough words, gaali and politics stay as he said them and may get a meme that swears too. Nothing he or a '
          'friend said goes out because it is rough, about a religion or a caste, or has a double meaning: he watches the video before he uploads it. Name such a place for him in polish.json '
-         '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). What YOU add is never sexual and never '
-         'mocks a religion or a caste. A private thing (an address, a number, a real call) stays out.',
+         '"look_first": [{"anchor": {"line": "L12", "say": "his word"}, "why": "a joke about a religion"}] (it stands on top of the storyboard). What YOU add is no sexual picture or '
+         'sound, no hate against people for their religion or caste, and laughs at no real child. Out of the video: only private data (a phone number, an address, a password, a bank or account '
+         'page). A call with a friend stays when it is funny or about the game.',
          'KINDS: "meme" ("item"; a full one stops the video; "label": "Chat" or up to three [{"text": "Me", "at": [0.3, 0.2]}] = who it stands for) · "sound" · '
          f'"music" ("mood": {"/".join(funlib.MOODS)} or "item"; "until": "U7" = dead 0.3 s before that joke, "next" = he speaks again, "scene", {{"line", "say"}}, {{"event"}} or seconds; "level": "full" '
          'in a montage; under his words by itself) · "look" ("look": sad = grey with rain, tint + "colour" red/green/blue/yellow/purple/pink, bend = the whole picture swings as in a funny mirror, old = old film, shake; "s", "text", "weather": '

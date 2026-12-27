@@ -33,7 +33,7 @@ import numpy as np
 from fractions import Fraction
 
 from . import gamecut
-from .common import die, fmt_ts, load_json, part_zero, project_dir, rate
+from .common import die, fmt_ts, load_json, part_zero, project_dir, rate, save_json
 from .timeline import INSIDE, word_range
 
 LUFS_TARGET, LUFS_CHECK, LUFS_FAIL, MAX_TP = -14.0, 1.5, 3.0, -1.0
@@ -450,6 +450,9 @@ def main():
     head = f'# Quality check of {pdir.name}: {state} ({len(fail)} to fix, {len(look)} to look at)'
     rows = [head, ''] + [f'FAIL   {x}' for x in fail] + [f'check  {x}' for x in look] + [f'ok     {x}' for x in ok]
     (pdir / 'qa.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+    from .storyboard import sig                          # EK-042: which edit was checked (autopilot asks for this one)
+    if edit := load_json(pdir / 'timeline.json'):
+        save_json(pdir / 'qa.json', {'sig': sig(edit), 'fail': len(fail), 'look': len(look)})
     for r in rows:
         print(r if r.startswith('#') else '   ' + r)
     print(f"-> {pdir / 'qa.txt'}")

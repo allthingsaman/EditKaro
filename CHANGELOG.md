@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **Autopilot** (EK-042): one word, no questions. "Edit this video on autopilot: (path)" makes the full edit from start to end and gives you the finished video.
+  - **A live stream does it by itself:** "edit this stream: (link)" is all it needs. "Show me the list first" or "ask me" brings the questions back.
+  - **One message at the end:** the video, what was decided for you and why (with the words that change it), what to look at before you upload, what EditKaro is not sure about.
+  - **No check is left out:** the video can't be saved while the critic, the viewer, a test or the storyboard is missing, or was made for an older edit.
+  - **What it decided never counts as your taste** when EditKaro learns. It never deletes, posts, pays, logs in or blurs your room without you.
+  - "Edit this: (link)" finds out by itself whether the link is a live stream or a normal video.
+  - The way back: settings `"autopilot": false`.
+- **Calls stay in** (EK-041): a call with a friend in a stream is a scene like any other when it is funny or about the game. Only private data goes out: a phone number, an address, a password, a bank or account page.
 - **Videos from your streams are made to laugh at** (EK-041). Not a walkthrough with a few jokes: entertainment, unless you say "walkthrough".
   - **Learned first.** 24 more highlight videos were watched with their sound, 1,074 added things written down: what editors put at a fail, a fake-sad loss, a chase, a long wait, a rude viewer ...
     ([docs/knowledge/gaming.md](docs/knowledge/gaming.md), "Entertainment videos": 36 kinds of moment, three choices each).
@@ -13,7 +21,7 @@
   - **The stream's chat** is read with the stream (without names), where the site kept it.
   - **Look at this before you upload.** Nothing you or a friend said goes out because it is delicate (a religion, a caste, a double meaning): the storyboard names the place, with its time in the
     finished video, and `final` says it again. Memes with a child in them, film blood, a religious person or another site's sign are kept and marked too; the ones with a sign are offered last.
-    Still left out: sexual clips, a child who suffers or is made fun of, real injury or death, clips that mock people for their religion or caste, and private things.
+    EditKaro itself never adds sexual pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death, or hate against people for their religion or caste.
   - The way back: "it's a walkthrough", or settings `"gaming_entertainment": false`.
   - Fixed on the way: a small preview (`render --size 480`) of a video with an opening stopped with an error, and showed only the top left corner of every picture laid over it.
 - **The fun in a gaming video** (EK-040). Memes, written jokes, single words popping up, emojis, the picture frozen in grey, a cut to black, funny sounds.

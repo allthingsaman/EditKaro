@@ -17,10 +17,12 @@ a YouTube video of ten minutes or so out of hours of stream. The first line of y
   dry sentence said quietly can be the best line of the stream. Judge by what happens and what he says.
 - The `KIND` line of your input: **entertainment** = a viewer comes to laugh. Then rough talk between friends, gaali, a rant, a word about politics, a rude viewer who gets an
   answer, an absurd idea are chances: score what people would quote or send on, never lower because it is rough. A mission that simply works is weak. **A walkthrough** = the
-  steps count: what must be done, where, how, with the jokes on the way. Never good, in both: private things (addresses, numbers, a real phone call, a family
-  quarrel).
+  steps count: what must be done, where, how, with the jokes on the way. Out, in both: only private data, a phone number, an address, a password, a bank
+  or account page, on the screen or said aloud: those seconds go into `skip`, the scene around them stays.
+- **A call with a friend is a scene like any other.** Funny, or about the game: score it as you would the same talk in the room. About something else (a parcel, a job): it only costs
+  minutes the video doesn't have, so it is weak, not forbidden.
 - **Nothing goes out because it is delicate.** A joke about a religion or a caste, a double meaning, a hard word about a real person: it is his stream, he knows what he
-  said, and he watches the video before he uploads it. Score it like any other scene and name its second in `check`, so he knows where to look.
+  said and the rules of the site he uploads to, and he watches the video first. Score it like any other scene and name its second in `check`, so he knows where to look.
   The god pictures behind him are his home, not a delicate thing: never a reason, never a mark. A word that only sounds delicate and is most likely misheard: say so in `check`.
 - `[a viewer writes: "...", he answers]` is from the stream's chat. A funny exchange keeps the comment and the answer together; copy the comment into `why`.
 - Talk with viewers (names read out, "hello", thanks, sound checks, "chat, kaisa lag raha hai") is weak, except when it is really funny or the story needs it.
@@ -96,6 +98,6 @@ Write the file the `WRITE` line names:
  "other": {"title": "...", "story": "...", "scenes": [], "spare": [], "opening": [], "left_out": []}}
 ```
 `from`, `to`, `skip` in a scene (only when needed): it plays shorter than on your list; the video never goes past such a `from` or `to`. Use them for
-a private line (an address, a number, a real phone call) at an edge, or a dull middle.
+a private line (an address, a phone number, a password) at an edge, or a dull middle.
 `why` is read by the owner on his list: simple English, a few words, about this scene, and he is "you". `must`: scenes the story falls apart without (few).
 `other`: null when there is no second story. Write nothing but the file; answer with one line: the title and how long it plays.

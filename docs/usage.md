@@ -36,7 +36,9 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit these, in this order: part1.mp4, part2.mp4" / "part 2 comes after part 1" | the files become one continuous recording, in that order |
 | "edit this stream: (link or path), from 1:02:00 to 1:07:00" | EK-028: only that piece is fetched and edited; every time you are told is the stream's own ("1:03:20 in your 2:31:00 stream") |
 | "my face large at 3:24" / "my face stays small at 0:41" / "no attempt counter" | EK-028, a gaming video: one large face added or taken out; the "Attempt 2" text off |
-| "edit this stream, 10 minutes: (link or path)" | EK-030: the whole stream is fetched and read; you get a list of its best scenes as one story, with tick boxes; after your yes they become a video of about that length (`stream`) |
+| **"autopilot"**: "edit this video on autopilot: (path)" / "decide everything for me" | EK-042: the full edit without one question: you get the finished video, and a list of what was decided for you and why (`autopilot`, below) |
+| "ask me" / "show me the list first" | this video step by step, with its questions |
+| "edit this stream: (link)" / "edit this stream, 10 minutes: (link or path)" | EK-030: the whole stream is fetched and read, its best scenes become one story and a finished video, 10 to 15 minutes when you name no length. EK-042: a stream is on autopilot by itself. "Show me the list first": the scenes with tick boxes, nothing is cut before your yes (`stream`) |
 | "without scene 4" / "take 9 too" / "make it 15 minutes" / "make the other one too" | your changes to that list; a stream often holds a second story |
 | "it's a gaming video" / "treat it as a normal video" / "my webcam is at the top left" | EK-028: EditKaro sees a game with your webcam by itself; this corrects it (`gamecam`) |
 | "no memes in this one" / "without U3" / "more jokes" / "put my memes in: <folder>" | EK-040: the fun of a gaming video (`fun`): memes, written jokes, frozen pictures and sounds where they fit |
@@ -168,12 +170,34 @@ python run.py stream <stream> --chat             the stream's chat again (kept w
 ```
 Memes, sounds and music live in the B-roll library now, each with its words, its source and the videos that used it. What your last three videos had is offered later, and so is what goes
 out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
-Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last). Left out: sexual clips, a child who
-suffers or is made fun of, real injury or death, and clips that mock people for their religion or caste.
+Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last), a joke with a double meaning or a hard fall too. EditKaro itself never adds: sexual
+pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death, hate against people for their religion or caste.
 
 **Look at this before you upload.** Nothing you or a friend said is left out because it is rough or delicate (a religion, a caste, a double meaning): it is your stream, and you watch the video before you
 upload it. EditKaro names those places instead: on top of the storyboard and again after `final`, each with its time in the finished video and the reason. The list of scenes says it too. Only
-private things (an address, a number, a real phone call) stay out.
+private data goes out: a phone number, an address, a password, a bank or account page. A call with a friend stays when it is funny or about the game.
+
+### autopilot: no questions, the finished video (EK-042)
+```
+python run.py autopilot <project>              on or off, and what was decided for you so far
+python run.py autopilot <project> --on         "autopilot" for this video (--off: "ask me")
+python run.py autopilot <project> --check      is every check made on this very edit?
+python run.py autopilot <project> --report     the message you get at the end
+```
+Say one word, **autopilot**, and nothing is asked on the way: "edit this video on autopilot: (path)". A video from a live stream does it by itself; "show me the list first" brings the questions back.
+
+| | You are asked | On autopilot |
+|---|---|---|
+| Just the mistakes out, or the full edit? | yes | the full edit |
+| The plan, the storyboard before B-roll, the last storyboard | your yes to each | made all the same, looked at and approved by EditKaro |
+| A question in between ("sarcasm or praise?") | once | decided by your preferences, your rules, then the playbook; when unsure, what you said stays in |
+| The critic, the viewer, the checks | always | always: the video can't be saved while one is missing |
+| The result | DaVinci Resolve opens | the saved video, the files for DaVinci Resolve, and one message |
+
+**The message** says where the video is, what to look at before you upload, what was decided for you with the reason and the words that change it, and what EditKaro is not sure about. It is kept as
+`output/<project>/autopilot.md`. Its own decisions never count as your taste when EditKaro learns.
+**Never decided without you:** deleting something, posting, anything that costs money, a licence, a login, a rule for your next videos, and the blur of your room (it stays as recorded).
+Settings `"autopilot"`: `"streams"`, `true` (every video) or `false` (only with the word).
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```
@@ -1657,6 +1681,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `stream_words` | `"auto"` | EK-034: how the words of a whole stream are written down. `"auto"`: on an NVIDIA card a quick listen to all of it for choosing, then a careful one to the chosen scenes; without a card carefully from the start. `"two-pass"`: the same; `"careful"`: everything carefully, as before (about 40 seconds for a minute of stream) |
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
+| `autopilot` | `"streams"` | EK-042: which videos are made without a question. `"streams"`: a video from a whole stream; `true`: every video; `false`: only when you say "autopilot" (one video: project.json `"autopilot"`) |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |

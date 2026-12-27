@@ -217,8 +217,10 @@ these numbers, code keeps them; "without the card in this video" = project.json 
     repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
   - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
     meaning. Name such a place in polish.json: `"look_first": [{"anchor": {"line": "L48", "say": "..."}, "why": "a joke about a religion"}]`. A clip with a child, blood, a religious person or
-    another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is never sexual, never mocks a
-    religion or a caste, never shows a child who suffers or a real death. Private things (an address, a number, a real call) stay out as before. Politics only as a reaction to what he said himself.
+    another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is no sexual picture or
+    sound, no hate against people for their religion or caste, no real death, and laughs at no real child (a child who acts, plays or is cheeky is fine). A call with a friend stays when it is funny or
+    about the game; only private data goes out (a phone number, an address, a password, a bank or account page). Never judge a moment by a site's rules: he knows them. Politics only as a reaction
+    to what he said himself.
     `polish/fun-credits.md` says where each clip is from: tell him it is there.
 - No music, no words behind him, no hearts, no card for a subscribe button in the middle of a fight, unless he asked.
 

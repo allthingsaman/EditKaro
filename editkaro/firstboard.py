@@ -27,6 +27,7 @@ import datetime
 from fractions import Fraction
 from pathlib import Path
 
+from . import autopilot
 from .common import die, fmt_ts, load_json, rate, save_json, settings
 
 PURPLE = (76, 29, 149)
@@ -217,7 +218,7 @@ def approve(pdir, note=''):
         die(f'make the first storyboard for this plan first: python run.py storyboard {pdir.name} --first')
     made = load_json(pdir / 'storyboard' / 'first.json', {}) or {}
     save_json(pdir / 'storyboard' / 'first-approved.json',
-              {'sig': made.get('sig'), 'at': datetime.datetime.now().isoformat(timespec='seconds'), 'note': note,
+              {'sig': made.get('sig'), 'at': datetime.datetime.now().isoformat(timespec='seconds'), 'note': note, **autopilot.sign(pdir, note),
                'beats': [{k: b.get(k) for k in ('n', 't', 'line', 'ids', 'what')} for b in made.get('beats') or []]})
     print(f'-> the first storyboard is approved. next: the researchers and the search (python run.py broll {pdir.name} '
           '--research, then broll)')

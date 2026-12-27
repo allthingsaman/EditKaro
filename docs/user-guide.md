@@ -75,10 +75,9 @@ three only when you really laugh, get a shock or cheer; calm moments stay as the
 at the top left", "my face large at 3:24", "my face stays small at 0:41".
 
 **The whole stream, and you don't know which piece (EK-030)?** "edit this stream: https://...". EditKaro fetches all of it, reads it from
-start to end and shows you a list: the best scenes as one story, in the order they happened, each with a picture, where it is in your stream, why it is
-good and how long it plays. The list is there after about 40 to 60 minutes for a stream of 2.5 hours. Tick what you want ("without scene 4", "take 9 too"). Nothing is
-cut before your yes. Then it goes on as with every
-gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
+start to end, puts its best scenes together as one story, in the order they happened, and gives you the finished video, without a question on the way. Rather choose yourself? "Show me
+the list first": every scene with a picture, where it is in your stream, why it is good and how long it plays, after about 40 to 60 minutes for a stream of 2.5 hours. Tick what you want
+("without scene 4", "take 9 too"); nothing is cut before your yes. It is edited as every gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
 
 **All your streams at once (EK-034)?** "list my streams: `<your channel's link>`". For each one: how long it is, which parts have no sound or show a break
 screen, and how much is left to choose from. Giveaways are left out.
@@ -288,7 +287,9 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit the whole video: <path>" / "full edit: <path>" | the clean cut, a short plan for your yes, B-roll, polish, the storyboard, then Resolve |
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
-| "edit this stream, 10 minutes: (link or file)" | the whole stream is read; you tick its best scenes, then they become the video |
+| "edit this stream: (link)" · "edit this stream, 10 minutes: (link or file)" | the whole stream is read and its best scenes become the finished video, without a question |
+| "show me the list first" · "ask me" | you tick the scenes; the video waits for your yes |
+| "autopilot" · "edit this video on autopilot: (path)" | any video without a question: the finished video, and a list of what was decided for you |
 | "edit the whole video: (a voice recording)" | EK-032: a documentary from your voice alone: every second gets a picture, old ones first; maps and dates where they help |
 | "no maps" · "that place is wrong on the map" | a documentary without maps · the map is made again from another source |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |

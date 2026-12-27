@@ -949,6 +949,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   Shift+Delete, and the gap closes. Jokes, words and emojis are clips on V6.
 - [ ] 👀 **YouTube's claims:** many memes are short pieces of films. `polish/fun-credits.md` says where each one is from.
 
+## Autopilot (EK-042)
+- [x] ✅ **The rules,** on made-up videos: a question becomes a written decision, a yes it gave itself is never stored as yours, the video is refused while a check is missing or older than the edit.
+- [ ] 🧪 **A stream from the link to the finished video,** without one question: the proof video is the first. Was there a question after all?
+- [ ] 🧪 **One of your raw videos with the word "autopilot".** Which of its decisions would you have made another way? Say it: that is how it gets better.
+- [ ] 👀 **The message at the end:** does it say what you want to know, and is it short enough?
+
 ## A video made to entertain (EK-041)
 - [x] ✅ **The rules,** on made-up videos: a joke without a sound is refused, two things at once too, music ends with its moment, a comment nobody wrote is refused, a walkthrough is edited as before.
 - [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 11 to 15 dB under your voice on average and comes up in your pauses.

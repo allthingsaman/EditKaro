@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 
 from .common import die, load_json, own_clock, own_files, own_time, own_video, own_where, project_dir, save_json
-from . import questions
+from . import autopilot, questions
 from .teaser import plan_line
 
 MOODS = ('funny', 'playful', 'serious', 'emotional', 'informative', 'inspiring', 'angry', 'calm', 'hype')
@@ -39,7 +39,7 @@ MAX_MESSAGE = 2500                # 2200 before EK-019: "in your 18:11 video" at
 # words an editor uses that a creator shouldn't have to learn (the plan is in plain words)
 JARGON = ('density', 'visual language', 'narrative', 'hierarchy', 'cadence', 'a-roll', 'j-cut', 'l-cut', 'montage',
           'b-roll ratio', 'cutaway', 'insert shot', 'coverage')
-APPROVAL_KEYS = ('approved', 'approved_sig', 'answers')
+APPROVAL_KEYS = ('approved', 'approved_sig', 'answers', 'by')
 
 
 def path_of(pdir):
@@ -338,6 +338,8 @@ def apply(pdir, brief, words, info, note=''):
     set_opening(pdir, brief['opening'], words, info)
     brief['approved'] = now
     brief['approved_sig'] = sig(brief)
+    brief.pop('by', None)
+    brief.update(autopilot.sign(pdir, note))             # EK-042: his yes, or EditKaro's own on autopilot
     if note:
         brief.setdefault('answers', []).append({'at': now, 'said': note})
     save_json(path_of(pdir), brief)
@@ -355,7 +357,7 @@ def plan_lines(pdir):
     if not b:
         return []
     d = b.get('direction') or {}
-    out = [f"THE PLAN (the owner approved it {b['approved'][:10]}; it comes before the style card's amounts and the "
+    out = [f"THE PLAN ({'decided on autopilot' if b.get('by') == 'autopilot' else 'the owner approved it'} {b['approved'][:10]}; it comes before the style card's amounts and the "
            f"playbook's defaults): {b['understood'].strip()} Mood: {b.get('mood')}."
            + (f" His face on screen about {round(b['face_share'] * 100):.0f} % of the time." if b.get('face_share') else '')]
     out += [f'  - {h}' for h in b.get('how') or []]
@@ -411,7 +413,7 @@ def main():
         raise SystemExit(1)
     if a.approve:
         apply(pdir, brief, words, info, a.note)
-        for text, t in _questions(brief, words, info):   # also when the plan was shown without --check before it
+        for text, t in [] if autopilot.on(pdir) and not a.note else _questions(brief, words, info):   # also when the plan was shown without --check before it
             questions.note(pdir, text, t, 'plan')
         done = questions.reply(pdir, a.note)
         if done:
@@ -426,6 +428,11 @@ def main():
     (pdir / 'read').mkdir(exist_ok=True)
     (pdir / 'read' / 'plan.md').write_text(text + '\n', encoding='utf-8')
     print(text)
+    if autopilot.on(pdir):                              # EK-042: nobody is asked
+        print('\n-> AUTOPILOT: don\'t show it and don\'t ask. ' + (f"Answer its {len(_questions(brief, words, info))} question(s) yourself and take them out of the plan, each written "
+              f'down: python run.py autopilot {pdir.name} --decided "<what>" --why "<why>" --step plan. ' if _questions(brief, words, info) else '')
+              + f'Then: python run.py brief {pdir.name} --approve')
+        return
     for q, t in _questions(brief, words, info):          # EK-019: written down, so none is asked a second time
         questions.note(pdir, q, t, 'plan')
     print('\n-> the plan is fine. Show it to the owner as it is, then ask "Does this plan look right?" '

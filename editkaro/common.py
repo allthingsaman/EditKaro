@@ -233,6 +233,8 @@ DEFAULT_SETTINGS = {
     #                               clips; false = none (also per video: project.json "gaming_fun")
     'gaming_entertainment': True, # EK-041: a video from a stream is made to be fun: no number of memes, the moment decides; false = the numbers of
     #                               before (per video: project.json "gaming_kind": "entertainment" or "walkthrough")
+    'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
+    #                               false = only when you say "autopilot" (per video: project.json "autopilot")
     'fun_fresh': True,            # EK-041: the memes and sounds are looked at for new ones by themselves before a stream edit; false = only by hand
     'fun_fresh_days': 7,          # ... when the last look is this many days old
     'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)

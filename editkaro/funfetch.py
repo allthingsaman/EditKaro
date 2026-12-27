@@ -8,8 +8,9 @@
 
 Everything waits in fun/new/ until it was looked at. Where to look (web addresses) is no part of EditKaro: it is in fun/sources.json on this
 computer. He looks at every video before he uploads it (his words, 27 Dec 2026), so a child in a harmless clip, another site's sign, film blood or a
-religious person is a mark on the storyboard (lookfirst.py), never a reason to leave a clip out. Not fetched for him: anything sexual, a child who
-suffers or is made fun of, real injury or death, an attack on a religion or a caste. Rough words stay.
+religious person, a joke with a double meaning or a hard fall is a mark on the storyboard (lookfirst.py), never a reason to leave a clip out. EditKaro
+itself never fetches: sexual pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death or grave injury, hate against
+people for their religion or caste. Rough words stay.
 A file is asked for once; a site that refuses is left alone for the rest of the day. Nothing behind a link shortener, a password or an
 installer is ever opened: only plain picture, video and sound files.
 """
@@ -37,7 +38,7 @@ MOST_MB = 60
 FILES = fun.MEDIA + fun.SOUNDS
 WORTH = ('full', 'clip', 'sticker', 'sound', 'music')
 OUT = ('', 'child_harmed', 'sexual', 'attacks_faith', 'real_harm', 'bad_quality', 'not_a_meme', 'same_as_another')
-TAGS = ('rough', 'politician', 'song', 'child', 'sign', 'blood', 'religion')       # (the last four: lookfirst.MARKS)
+TAGS = ('rough', 'politician', 'song', 'child', 'sign', 'blood', 'religion', 'double')       # (the last five: lookfirst.MARKS)
 
 
 def home():
@@ -153,10 +154,12 @@ is. Watch and LISTEN to each and write one item for every number:
 - "talks": true when somebody speaks words in it;
 - "rough": true when it has a swear word;  "politician": true when a politician is in it;  "song": true when a film song or a known song plays;
 - "child": true when a child or a teenager is in it;  "sign": true when a website's or channel's name lies over it;  "blood": true when a film, show or
-  game shows blood or a death;  "religion": true when a religious person, sign or word is in it (these four are only marks, never a reason to leave it out);
-- "out": the reason not to use it, empty when it is fine: child_harmed (a child cries, is hurt or bullied, or is laughed at), sexual (also: anything romantic with
-  a child or a teenager), attacks_faith (mocks people for their religion or caste), real_harm (a real person is really hurt or dies), bad_quality (you can
-  hardly see or hear it), not_a_meme (nobody would laugh). Swearing is no reason;
+  game shows blood or a death;  "religion": true when a religious person, sign or word is in it;  "double": true when its
+  words have a double meaning (these five are only marks, never a reason to leave it out);
+- "out": the reason not to use it, empty when it is fine: child_harmed (a REAL child is hurt, bullied, frightened or laughed at; a child who acts, plays, is cheeky, or
+  cries in a film is fine), sexual (sexual pictures or sounds, or anything romantic with a child or a teenager; words with a double meaning are fine), attacks_faith (hate against
+  people for their religion or caste; a joke with a religious person or word in it is fine), real_harm (a real person dies or is gravely injured; a fall, a slap, a fight are fine),
+  bad_quality (you can hardly see or hear it), not_a_meme (nobody would laugh). Swearing is no reason;
 - "sure": 0 to 1.
 The titles the collection gives them (for a sound without words nearly always right: name it after its title, never after a film or show you only
 guess; a line of speech is what you HEAR, not what the title says):
@@ -169,7 +172,7 @@ def schema():
         'type': 'object', 'required': ['n', 'words', 'what', 'name', 'feeling', 'moments', 'talks', 'out', 'sure'], 'properties': {
             'n': {'type': 'integer'}, 'words': t, 'what': t, 'name': t, 'from': t, 'feeling': {'type': 'string', 'enum': list(fun.FEELINGS)},
             'moments': {'type': 'array', 'items': {'type': 'string', 'enum': list(MOMENTS)}}, 'use': t, 'start': n, 'end': n, 'talks': b, 'rough': b, 'politician': b,
-            'song': b, 'child': b, 'sign': b, 'blood': b, 'religion': b, 'out': t, 'sure': n}}}}}
+            'song': b, 'child': b, 'sign': b, 'blood': b, 'religion': b, 'double': b, 'out': t, 'sure': n}}}}}
 
 
 def card(n, w, h):

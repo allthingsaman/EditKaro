@@ -37,6 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
+from . import autopilot
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -114,6 +115,21 @@ def link_size(url):
     got = [number(x) for x in ((r.stdout or '').strip().splitlines() or [''])[-1].split()]
     size, length, tbr = (got + [None] * 3)[:3]
     return size or (tbr * 125 * length if tbr and length else None), length
+
+
+def what_is(url):
+    """EK-042, "edit this: <link>": a line that says which command the link is for (a past live stream, or a video like any other)."""
+    from .youtube import run
+    r = run('--no-playlist', '--skip-download', '--print', '%(live_status)s %(duration)s', url, timeout=120, tell=False)
+    got = ((r.stdout or '').strip().splitlines() or [''])[-1].split()
+    live, length = (got + ['', ''])[:2]
+    if live in ('is_live', 'is_upcoming'):
+        return '-> this stream is still running (or has not begun): it can be edited when it is over'
+    if live == 'was_live' or 'twitch.tv/videos/' in str(url):
+        return f"-> a live stream{f' of {own_clock(float(length))}' if re.fullmatch(r'[0-9.]+', length) else ''}: python run.py stream \"{url}\" --to 10-15"
+    if live or length:
+        return f"-> a normal video{f' of {own_clock(float(length))}' if re.fullmatch(r'[0-9.]+', length) else ''}, no live stream: python run.py ingest \"{url}\""
+    return '-> the site did not say: more than an hour of a game with his webcam is most likely a stream'
 
 
 def enough_room(size, free, path):
@@ -374,8 +390,9 @@ def _head(w, job):
     L.append(f"HE WANTS: a YouTube video of {asked({'span': span_of((p.get('stream_whole') or {}).get('to')) or span_of(LENGTH), 'target': 0}).replace(':00', '')} minutes from this stream (project {name})")
     if entertains(p):
         L.append('KIND: entertainment. A viewer comes to laugh, not to learn the game. Rough words, gaali between friends, rants, politics, a fight with a viewer: these are chances, score them '
-                 'for how much people would talk about them, never lower because they are rough. A good fail beats a finished mission. (Out: private things. A joke about a religion or a caste, or one with a double meaning, stays in and is scored like any other: '
-                 'name its second in "check", he looks at it before he uploads.)')
+                 'for how much people would talk about them, never lower because they are rough. A good fail beats a finished mission. (Out: only private data: a phone number, an address, a password, a bank or account page; put those seconds into "skip". A call with '
+                 'a friend that is funny or about the game is a scene like any other; one about something else only costs minutes. A joke about a religion or a caste, or one with a double '
+                 'meaning, stays in and is scored like any other: name its second in "check", he looks at it before he uploads.)')
     else:
         L.append('KIND: a walkthrough. A viewer wants to see how it is done: every step of the mission that he needs, jokes on the way.')
     return L + preferences_block()
@@ -915,7 +932,7 @@ def build(pdir, doc, name=None):
     skips = [(max(row['a'], a), min(row['b'], b), r[2]) for row in rows for r in row['skip'] for a, b in [whole_lines(r[0], r[1], lines)]]
     middles = [[x, y, what] for a, b, what in skips if (x := there(a)) is not None and (y := there(b)) is not None and y > x]
     project = {k: p[k] for k in ('title', 'fps', 'width', 'height', 'vfr', 'language', 'asr_model', 'asr_device', 'verbatim', 'genre', 'webcam',
-                                 'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series') if k in p}
+                                 'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series', 'autopilot') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
@@ -988,8 +1005,11 @@ def approve(pdir, note=''):
     doc, _ = listen(pdir, doc)
     rows = [r for r in doc['rows'] if r['take']]
     dst = build(pdir, doc)
+    signed = autopilot.sign(pdir, note)
+    if signed:                                          # EK-042: his rule for streams: no question, written down instead
+        autopilot.decided(pdir, f"The scenes: {len(rows)} of {len([r for r in doc['rows'] if r['kind'] != 'nothing'])}, as \"{doc['title']}\"", doc['story'], 'show me the scenes you left out', 'scenes', alone=True, video=dst.name)
     now = datetime.now().isoformat(timespec='seconds')
-    save_json(path_of(pdir), {**doc, 'approved': now, 'video': dst.name, **({'said': note} if note else {})})
+    save_json(path_of(pdir), {**{k: v for k, v in doc.items() if k != 'by'}, 'approved': now, 'video': dst.name, **signed, **({'said': note} if note else {})})
     p = _project(dst)
     print(f"-> {dst.name}: {len(rows)} scene(s), {own_clock(p['duration'])} of your {own_clock(_project(pdir)['duration'])} stream; cut tightly it "
           f"plays about {own_clock(length_of(doc))}")
@@ -1035,7 +1055,7 @@ def undo(pdir):
         aside = was.with_name(f"{was.name}-before-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
         was.rename(aside)
         print(f'-> the project made from it is kept aside: {aside.name}')
-    for k in ('approved', 'video', 'said'):
+    for k in ('approved', 'video', 'said', 'by'):
         doc.pop(k, None)
     save_json(path_of(pdir), doc)
     print('-> back to the list')
@@ -1119,6 +1139,10 @@ def report(pdir, w, doc):
         lost = [m for m in r['needs'] if r['take'] and m not in ticked and m not in r.get('alone', ())]
         if lost:
             print(f"NOTE {r['n']} needs {', '.join(map(str, lost))} before it, and that is left out: does it still make sense?")
+    if autopilot.on(pdir):
+        print(f'AUTOPILOT: don\'t show it, don\'t ask. Read it as a viewer: one story, a strong opening, as long as he wanted? Change it (--keep, --take) or go on: '
+              f'python run.py stream {name} --approve   ("show me the list first": python run.py stream {name} --ask)')
+        return
     print(f'next: show him the list as it is (or the page: python run.py stream {name} --open, in the background). His yes: python run.py '
           f'stream {name} --approve --note "<his words>"; "without 4, take 9 too": --keep 4 --take 9; "make it 15": --to 15')
 
@@ -1140,12 +1164,18 @@ def main():
     ap.add_argument('--note', default='', help='his words with the yes (kept)')
     ap.add_argument('--other', action='store_true', help='the second story of the stream')
     ap.add_argument('--undo', action='store_true', help='back to the list')
+    ap.add_argument('--autopilot', action='store_true', help='EK-042: no questions on the way (a stream does that by itself)')
+    ap.add_argument('--ask', action='store_true', help='... "show me the list first": the list and the storyboard wait for his yes')
+    ap.add_argument('--what', action='store_true', help='is this link a live stream or a normal video?')
     ap.add_argument('--walkthrough', action='store_true', help='EK-041: he calls it a walkthrough: every step of the mission, few memes')
     ap.add_argument('--fun', action='store_true', help='... and back: made to entertain (what a stream\'s video is by itself)')
     ap.add_argument('--chat', action='store_true', help='fetch the chat of the stream again (EK-041; without names)')
     a = ap.parse_args()
     if a.to and not span_of(a.to):
         die(f'{a.to!r} is not a length: 10 (minutes), 10:30, or 10-15 (between the two)')
+    if a.what:
+        print(what_is(a.stream))
+        return
     from . import quicklook
     if a.list or quicklook.is_list(a.stream):
         quicklook.report(a.stream)
@@ -1164,6 +1194,10 @@ def main():
     if a.walkthrough or a.fun:
         p = _project(pdir)
         p.setdefault('stream_whole', {})['kind'] = 'walkthrough' if a.walkthrough else 'entertainment'
+        save_json(pdir / 'project.json', p)
+    if a.autopilot or a.ask:
+        p = _project(pdir)
+        p['autopilot'] = bool(a.autopilot)
         save_json(pdir / 'project.json', p)
     if a.undo:
         return undo(pdir)

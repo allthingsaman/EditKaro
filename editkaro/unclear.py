@@ -693,7 +693,9 @@ def listing(pdir, doc):
     if not doc['rows']:
         out.append('Nothing to ask him.')
         return out
-    out.append(f"ASK HIM ({len(doc['rows'])} of {len(doc['all'])}; what is plainly right in its sentence first goes off: --fine W3,W5):")
+    from . import autopilot
+    who = 'AUTOPILOT, ask nobody: they stay as heard, a caption that could be wrong is left out ("not me"), the last message names how many' if autopilot.on(pdir) else 'ASK HIM'
+    out.append(f"{who} ({len(doc['rows'])} of {len(doc['all'])}; what is plainly right in its sentence first goes off: --fine W3,W5):")
     for r in doc['rows']:
         got = heard_there(pdir, r, words, lines)
         text = sentence(words, *got) if got else r['heard']

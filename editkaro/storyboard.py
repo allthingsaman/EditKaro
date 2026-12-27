@@ -36,6 +36,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import die, film_of, fmt_ts, load_json, project_dir, rate, save_json, settings
+from . import autopilot
 from .timeline import cold_open_parts
 
 FIELDS = {'pace': ('tight', 'normal', 'loose'), 'zooms': ('none', 'few', 'card', 'more'),
@@ -1257,7 +1258,7 @@ def approve(pdir, note=''):
     if st in ('none', 'changed'):
         die(f'make the storyboard for this edit first: python run.py storyboard {pdir.name}')
     save_json(sb_dir(pdir) / 'approved.json', {'sig': sig(timeline), 'at': datetime.datetime.now().isoformat(timespec='seconds'),
-                                               'note': note})
+                                               'note': note, **autopilot.sign(pdir, note)})      # EK-042: whose yes it was
     from .bgblur import question_due                    # EK-022: the blur is asked about once, when the edit is approved
     if question_due(pdir, timeline):
         print(f'   first: python run.py blur {pdir.name} --offer  (the room behind him: one moment before and after, and the '

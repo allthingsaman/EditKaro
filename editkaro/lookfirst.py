@@ -5,7 +5,7 @@ want to look. He watches every video before he uploads it; this list says where 
 
 Three sources, one list:
   the scenes of a stream     the reader's "check": [["1:04:51", "why"]] (project.json "stream", "scenes")
-  the memes used             the marks of the shelf's row ("tags": child, sign, blood, religion; an owner known to be strict)
+  the memes used             the marks of the shelf's row ("tags": child, sign, blood, religion, double; an owner known to be strict)
   the editor                 polish.json "look_first": [{"anchor": {"line": "L12", "say": "..."}, "why": "..."}]
 It is shown at the top of the storyboard, in storyboard.txt, and after `final`. It never stops anything.
 """
@@ -16,7 +16,8 @@ from .common import fmt_ts, load_json
 MARKS = {'child': 'a child is in this clip',
          'sign': "another site's or channel's name lies over this clip",
          'blood': 'blood or a death in this clip (a film, a show or a game)',
-         'religion': 'a religious person, sign or word is in this clip'}
+         'religion': 'a religious person, sign or word is in this clip',
+         'double': 'a double meaning in this clip'}
 NEAR_S = 3.0                   # a marked second that was cut out: the kept one this near is told instead
 SAME_S = 2.0                   # the same reason twice within ...: one line
 

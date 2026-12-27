@@ -1452,7 +1452,13 @@ def changed_since(pdir, edit):
 
 
 def question_due(pdir, timeline):
-    """EK-022: is the question about the blur still to be asked for this video? (the room not known to be plain)"""
+    """EK-022: is he asked about the blur now? On autopilot nobody is: the room stays as it is, and the last message says so (EK-042)."""
+    from . import autopilot
+    return open_question(pdir, timeline) and not autopilot.on(pdir)
+
+
+def open_question(pdir, timeline):
+    """Has he never said yes or no to the blur in this video? (the room not known to be plain)"""
     room = (load_json(state_file(pdir), {}) or {}).get('room')
     return not voice_only(pdir) and mode() == 'ask' and answer(pdir) is None and not (room and not room.get('busy')) and bool(talking_spans(timeline))
 

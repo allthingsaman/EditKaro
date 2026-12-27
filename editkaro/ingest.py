@@ -348,10 +348,14 @@ def main():
     ap.add_argument('--vertical', action='store_true', help='only a voice (a sound file): a vertical video, 1080 x 1920')
     ap.add_argument('--no-transcribe', action='store_true', help="don't transcribe now")
     ap.add_argument('--force', action='store_true', help='start the project again with these files')
+    ap.add_argument('--autopilot', action='store_true', help='he said "autopilot": no questions on the way (EK-042)')
     a = ap.parse_args()
     from .edits import parse_time
     pdir = ingest(a.files, a.name, a.force, *(parse_time(t) if t else None for t in (a.start, a.end)), vertical=a.vertical)
     clock(project=str(pdir.resolve()))
+    if a.autopilot:
+        from .common import update_project
+        update_project(pdir, {'autopilot': True})
     if not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)

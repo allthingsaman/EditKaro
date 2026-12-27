@@ -145,6 +145,11 @@ def main():
         if old:
             print(f'ALREADY ASKED: {asked_line(old)}.')
             return
+        from . import autopilot
+        if autopilot.on(pdir):                          # EK-042: his word "autopilot": decide, and tell him at the end
+            print(f'AUTOPILOT: don\'t ask. Decide it yourself, then write it down: python run.py autopilot {pdir.name} --decided "<what>" '
+                  f'--why "<why>" --step "{a.stage or "edit"}"' + (f' (it is about {quote})' if quote else ''))
+            return
         q = note(pdir, a.ask, t, a.stage, quote)
         print(f"-> {q['id']}, ask him:  {ask_text(q)}\n   then: python run.py questions {pdir.name} --reply \"<his words>\"")
         return

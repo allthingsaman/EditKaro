@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for "try the sample" (a recording that comes with EditKaro), and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for a live stream or a link ("edit this stream", "edit this: https://..."), for the word "autopilot" (no questions, the finished video), "try the sample", and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -40,7 +40,27 @@ the way, no login, no internet search:
    pictures in the README show those). Last line: **now yours:** `edit this video: "<path>"`.
 "the sample is not in this copy": say so in one line, offer to update EditKaro, or to use a short video of his own.
 
+## 0b. "Autopilot": no questions (EK-042)
+One word, and he gets the finished video without being asked anything: **"autopilot"** ("edit this video on autopilot: <path>"; the same: "decide everything for me", "don't ask
+me anything", "sab khud kar lo"). **A stream goes on autopilot by itself** (his rule, 27 Dec 2026), unless he says "show me the list first" / "ask me" (`stream <stream> --ask`).
+A raw video only with the word: `ingest ... --autopilot` (a project that is there: `python3 run.py autopilot <project> --on`; "ask me": `--off`). With the word, "edit this video" means the
+**full edit**: don't ask which. Then, in every skill:
+1. **Tell him once at the start:** that nothing will be asked, how long it takes, and that he may leave. Then short progress lines, no questions.
+2. **Where a step says "ask him", "show him" or "his yes": decide as he would.** In this order: his words in this message, `CLAUDE.local.md`, `rules.md`, the playbook, the choice the step itself
+   recommends. Unsure whether something should go: it stays. Every yes is given without `--note` (`brief --approve`, `storyboard --first --approve`, `storyboard --approve`, `stream --approve`): it is
+   stored as EditKaro's own, never as his.
+3. **Write down what he would have wanted to know,** when you decide it: `python3 run.py autopilot <project> --decided "<what>" --why "<why, a few plain words>" [--change "<what he says to
+   change it>"] --step <plan|scenes|storyboard|...>`. The opening, scenes or lines left out, the direction, the music, a meme that could have gone the other way: about 5 to 12 for a video, not every zoom.
+4. **No check is left out.** The plan, both storyboards, the critic with its rounds, the viewer of a gaming video, `together`: all as always; he only doesn't have to answer. You look at the storyboard's pictures
+   yourself before you approve it. `python3 run.py autopilot <project> --check` says what is missing, and `render` refuses until nothing is.
+5. **What you never decide alone,** also now: deleting something, posting or uploading, anything that costs money, a licence, a login (ask for that as CLAUDE.md says, and go on meanwhile), a rule for the next
+   videos, the blur of his room (it stays as it is), the shape of the job (which file belongs to which when two recordings don't fit). Something that can't go on without him: go on with everything else, then one message.
+6. **The end:** `render <project>` (autopilot is his wish for the saved video), the files for DaVinci Resolve with `export` (don't open Resolve by yourself), then `python3 run.py autopilot <project> --report`: send
+   that message as it is. His changes after it are normal requests: only what he points at changes, kept with `learn --asked`.
+
 ## 1. Start the project
+**"Edit this: <link>" (EK-042).** A link he gives without saying what it is: `python3 run.py stream "<link>" --what` (a second) says whether it is one of his live streams (then "A whole stream" below, 10 to
+15 minutes when he names no length) or a normal video (`ingest`). A path on his computer is a raw recording.
 **Which edit (1.3.0)?** "just remove the mistakes: <path>", "clean cut: <path>" → this skill. "edit the whole video:
 <path>", "full edit: <path>" → the **`full-edit` skill** (it uses this one's steps 1-3 for the clean cut). Only "edit
 this video: <path>" ("edit karo", "ye video edit kar do"), without saying which, and no preference in
@@ -79,7 +99,8 @@ Then it says what comes next, one step at a time:
 0. **Entertainment or walkthrough (EK-041)?** By itself every stream becomes a video to laugh at. Only when he says "walkthrough": add `--walkthrough` (`--fun` = back). Don't ask.
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
-3. `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
+3. **On autopilot (what a stream does by itself):** `python run.py stream <stream>`, read the list as a viewer, change it if it is no story, then `--approve` without `--note`; go on with 5. Under ten usable
+   minutes: the good ones decide, tell him; under five: no video from this stream, say so and why. **"Show me the list first"** (`--ask`): `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
    (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
 4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
    Nothing is cut before it. EK-034: the list is made from **quick** words; `--approve` first hears the ticked scenes carefully (it says how long, a

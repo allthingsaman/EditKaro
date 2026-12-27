@@ -1,6 +1,6 @@
 ---
 name: full-edit
-description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes (his colours and a reference clip he points at included); 2.1.0: the storyboard before B-roll (the whole plan beat by beat: purple cards where pictures go, the zooms, words, effects, graphics, the cold open and the TV beep, every line he says, a box to answer at each beat and one Submit) for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes (naming what came out different from the first), and DaVinci Resolve; his change requests kept for learning. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ...") or the storyboard before B-roll ("go ahead", "Beat 4: keep my face", answers sent from the page), or says "no plan, just edit".
+description: EditKaro's full edit, start to end (2.0.0). The clean cut; then Claude looks at the owner line by line (the reader; code sees his gestures and laughs) and shows a short plan for his yes (his colours and a reference clip he points at included); 2.1.0: the storyboard before B-roll (the whole plan beat by beat: purple cards where pictures go, the zooms, words, effects, graphics, the cold open and the TV beep, every line he says, a box to answer at each beat and one Submit) for his yes before any clip is searched; then researchers find where each person's and film's footage is, B-roll, polish with moving graphics, a fresh critic that checks pictures of the finished edit and fixes it until it scores 9.5, the storyboard for his yes (naming what came out different from the first), and DaVinci Resolve; his change requests kept for learning. Use when the owner says "edit the whole video: <path>", "full edit: <path>", picks "the full edit" when asked, answers the plan ("yes, start", "theek hai, start karo", "change: ...") or the storyboard before B-roll ("go ahead", "Beat 4: keep my face", answers sent from the page), says "no plan, just edit", or "autopilot" (all of it without a question).
 ---
 
 # The full edit (2.0.0)
@@ -47,6 +47,10 @@ when all is well). It names a folder where a helper would stop at a permission q
 once, before he leaves: "May I allow EditKaro's own folders, so no helper has to stop?", and on his yes `access --allow`.
 Never add any other folder with it.
 
+**Autopilot (EK-042):** he said "autopilot" (or "decide everything for me"), or the video is made from a stream: `python run.py autopilot <project>` says "on". Then the edit-video skill's section 0b counts for every
+step here: the same steps, the same checks, both storyboards made and looked at by you, and no question. Approve without `--note`, write your decisions down (`autopilot <project> --decided`), save the video, send
+`autopilot <project> --report`.
+
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
 `output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:
@@ -71,6 +75,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no blur" / "blur the room behind me" (EK-022: then he is not asked at the end) | `python run.py blur <project> --off` / `--yes` |
 | "blur it, but not the scene where I show my room" | `python run.py blur <project> --keep-sharp "L12-L18"` (after `cut`; its lines, or its time in his recording), with `--yes` in the same command when he wants the blur |
 | "and save the video" | `render` at the end (edit-video, step 4) |
+| "autopilot" / "decide everything for me" / "ask me nothing" (EK-042) | `python run.py autopilot <project> --on`; "ask me again": `--off` |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
 | "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
