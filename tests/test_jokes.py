@@ -110,6 +110,18 @@ class TheDesigns(With):
             self.assertTrue((home / licence).exists(), licence)
 
 
+class InGit(unittest.TestCase):
+    def test_what_the_program_draws_with_is_known_to_git(self):
+        """27 Dec 2026: .gitignore's "assets/*" kept assets/jokes out of a commit; every test was green on the computer that had the files."""
+        import shutil
+        import subprocess
+        if not shutil.which('git') or not (jokes.ROOT / '.git').exists():
+            self.skipTest('not a git folder')
+        need = [p for d in ('jokes', 'fonts', 'graphics', 'capture') for p in (jokes.ROOT / 'assets' / d).rglob('*') if p.is_file() and p.suffix in ('.js', '.mjs', '.html', '.css', '.ttf', '.txt', '.json', '.md')]
+        left = subprocess.run(['git', 'check-ignore', '--no-index', *(str(p.relative_to(jokes.ROOT)) for p in need if 'node_modules' not in p.parts)], cwd=jokes.ROOT, capture_output=True, text=True).stdout.split()
+        self.assertEqual(left, [], 'ignored by .gitignore')
+
+
 class Names(With):
     def test_a_name_is_a_yellow_tag_and_spoken_words_have_no_black_edge(self):
         self.use()
