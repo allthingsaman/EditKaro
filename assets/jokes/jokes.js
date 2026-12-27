@@ -144,7 +144,7 @@ window.EKJ = (function () {
     },
     report() {
       const [s, b] = sentence(J.text), rows = D.rows || [["NAAM", "Aap"], ["UMAR", "Jitni lagti hai"]];
-      const p = put(`<div class="paper report card"><div class="row lab"><span class="plus"></span><span>${esc(D.lab || "JANTA PATH LAB")}</span><span class="no">No. 0420</span></div>${rows.slice(0, 3).map((r) => `<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}<div class="label up">${esc(s || "RESULT")}</div><div class="value">${esc(b)}</div><div class="pic">${D.emoji ? esc(D.emoji) : KULHAD}</div><div class="stamp" style="position:absolute;right:3rem;bottom:2.4rem;--c:#1c7a3f;font-size:5rem">${esc(D.stamp || "Confirmed")}</div></div>`);
+      const p = put(`<div class="paper report card"><div class="row lab">${/lab|path|hosp|clinic|klinik|doct|medic|dawa/i.test(D.lab || "lab") ? `<span class="plus"></span>` : ""}<span>${esc(D.lab || "JANTA PATH LAB")}</span><span class="no">No. 0420</span></div>${rows.slice(0, 3).map((r) => `<div class="r"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}<div class="label up">${esc(s || "RESULT")}</div><div class="value">${esc(b)}</div><div class="pic">${D.emoji ? esc(D.emoji) : KULHAD}</div><div class="stamp" style="position:absolute;right:3rem;bottom:2.4rem;--c:${D.failed ? "#c81e1e" : "#1c7a3f"};font-size:5rem">${esc(D.stamp || "Confirmed")}</div></div>`);
       fit(one(".value"), Math.min(J.max_w, 0.255), 44);
       tl.fromTo(p, { y: 70 * REM, rotation: 9 }, { y: 0, rotation: -2, duration: 0.6, ease: "back.out(1.15)" }, 0);
       tl.fromTo(all(".r, .label"), { opacity: 0, x: -2 * REM }, { opacity: 1, x: 0, duration: 0.22, stagger: 0.07 }, 0.34);

@@ -119,6 +119,18 @@ class TheDesigns(With):
             css = re.search(re.escape(rule) + r' \{([^}]*)\}', page[page.index(rule + ' { font'):]).group(1)
             self.assertGreaterEqual(float(re.search(r'([\d.]+)rem', css).group(1)), 3.2, rule)
 
+    def test_a_stamp_that_says_no_is_red(self):
+        """28 Dec 2026: a school report with a green "FAIL"."""
+        self.use()
+        made = lambda **data: jokes.job_of({'id': 'U1', 'kind': 'joke', 'text': 'Pul banana: 2 mein se 0', 'design': 'report', 'data': data, 's': 3.0}, (0.5, 0.5))['data'].get('failed')
+        for no in ('FAIL', 'Phir fail', 'Rejected', 'Nahi mila', 'ABSENT'):
+            self.assertTrue(made(stamp=no), no)
+        for yes in ('Confirmed', 'PASS', 'Pakka', 'Ameer hai', 'Nahusha'):
+            self.assertIsNone(made(stamp=yes), yes)
+        self.assertIsNone(made())
+        self.assertFalse(made(stamp='Fail nahi hua', failed=False))
+        self.assertIn('--c:${D.failed ? "#c81e1e" : "#1c7a3f"}', (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8'))
+
     def test_the_last_seconds_of_a_clock(self):
         """28 Dec 2026: 4.79 seconds stood there as "04:79", like a broken clock."""
         page = (jokes.PAGE / 'jokes.js').read_text(encoding='utf-8')

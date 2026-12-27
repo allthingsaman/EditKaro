@@ -14,6 +14,7 @@ second or two each. Without that browser, or with settings.json "text_animations
 """
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -40,7 +41,7 @@ DESIGNS = {
     'title': {'s': 2.8, 'size': (1.0, 1.0), 'at': ('center',), 'data': '("kicker" on the entry: the small line)', 'what': 'a new chapter: colour crosses the picture, the name stands on it for a moment: a jump in place or time', 'full': True},
     'place': {'s': 2.6, 'size': (0.7, 0.36), 'at': ('center',), 'data': 'dim 0-1 ("kicker" on the entry: the small line)', 'what': 'the name of a place, a mission or a chapter on the game, which goes on behind it (a title without "design")', 'full': True},
     # paper
-    'report': {'s': 3.4, 'size': (0.52, 0.48), 'data': 'rows [["NAAM", "Aap"], ...], stamp, lab, emoji (instead of the cup of tea)', 'what': 'a lab report with a stamp: something about him as if a doctor had measured it'},
+    'report': {'s': 3.4, 'size': (0.52, 0.48), 'data': 'rows [["NAAM", "Aap"], ...], stamp (red by itself for FAIL, REJECTED, NAHI ...; or failed true/false), lab, emoji (instead of the cup of tea)', 'what': 'a lab report with a stamp: something about him as if a doctor had measured it'},
     'bill': {'s': 3.6, 'size': (0.38, 0.58), 'data': 'rows* [["Bike", "80,000"], ...], sum ["TOTAL", "3 maut"], head, sub', 'what': 'a bill is printed: what it all cost, the damage, a list that ends in the joke'},
     'note': {'s': 2.6, 'size': (0.42, 0.24), 'data': '', 'what': 'a yellow note stuck on the picture: "Maali ji chhutti par"'},
     'wanted': {'s': 3.0, 'size': (0.33, 0.76), 'data': 'picture*, sub, head', 'what': 'a wanted poster with a face from the game'},
@@ -123,12 +124,17 @@ def size(j, W, H):
     return min(0.96, w * k), min(0.96, h * (min(W, H) / H))
 
 
+REFUSED = re.compile(r'\b(fail\w*|reject\w*|refused?|denied|absent|cancel\w*|expired|banned?|galat|gayab|khatam|nahi|nahin|no|zero|illegal|nakli|fake)\b|नहीं|फेल|ग़?लत', re.I)      # a stamp that says no is red
+
+
 def job_of(j, place, picture=None):
     """What the page is told of one entry. place: (cx, cy); picture: a file with the piece of the game it shows."""
     d = design_of(j)
     data = {k: v for k, v in (j.get('data') or {}).items() if k != 'picture'}
     if picture:
         data['picture'] = Path(picture).resolve().as_uri()
+    if d == 'report' and REFUSED.search(str(data.get('stamp') or '')):
+        data.setdefault('failed', True)
     w, h = DESIGNS[d]['size']
     alone = j.get('kind') in ('black', 'endcard') and (d in ('line', 'block') or (w <= 0.62 and h <= 0.3))      # (nothing else is on that picture: a small card is drawn larger)
     large = {'small': 0.8, 'large': 1.25}.get(j.get('size'), 1.0) * (1.4 if alone else 1.0)
