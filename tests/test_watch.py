@@ -290,6 +290,9 @@ class TheProgramBehindTheLink(Videos):
         self.assertEqual(self.ask('/setu/preview.mp4', key=False)[0], 403)
         self.assertEqual(self.ask('/', Host='evil.example')[0], 403)
         self.assertIn(b'content="geheim-key"', self.ask('/')[1])
+        code, body, head = self.ask('/?k=geheim-key', key=False)                                   # the whole link: the page at once, the key stays in the address he copies
+        self.assertEqual((code, b'<section' in body, head['Set-Cookie'].split(';')[0]), (200, True, f'{wp.COOKIE}=geheim-key'))
+        self.assertIn(b'missing its key', self.ask('/', key=False)[1])
         self.assertEqual(self.ask('/setu/storyboard/stills/B001.jpg')[:2], (200, b'picture'))
         for path in ('/setu/project.json', '/setu/timeline.json', '/setu/storyboard/stills/../../project.json', '/setu/storyboard/stills/%2e%2e/%2e%2e/project.json', '/setu/storyboard/beats.json',
                      '/lanka-10min/preview.mp4', '/../run.py', '/setu/watch/watch.json'):          # (lanka is not on the page)
@@ -365,6 +368,8 @@ const W=ms=>new Promise(r=>setTimeout(r,ms)); const errors=[], out={};
 const open=async u=>{const p=await b.newPage(); await p.bringToFront(); p.on('pageerror',e=>errors.push(e.message)); await p.goto(u,{waitUntil:'load'});
   await p.evaluate(()=>{for(const k in OPEN.links)OPEN.links[k][1]='#'+k+'?';}); return p};
 let p=await open(url); const S='#setu ';
+const q=await (await b.createBrowserContext()).newPage(); await q.goto(p.url()); await q.evaluate(()=>act.querySelector('.cards').scrollIntoView());
+const seen=()=>[...act.querySelectorAll('.pic img')].filter(i=>i.naturalWidth).length; await q.waitForFunction('('+seen+')()==2',{timeout:5000}).catch(()=>{}); out.copied=await q.evaluate(seen); await q.close(); await p.bringToFront();
 const v=()=>p.evaluate(()=>{const v=act.querySelector('video');return [Math.round(v.currentTime),v.paused]});
 const far=(s,t)=>p.waitForFunction((t)=>{const v=act.querySelector('video');return Math.abs(v.currentTime-t)<1.5&&!v.seeking},{timeout:8000},t).then(v);
 await p.click(S+'.side .t'); await far(0,60); out.place=await v(); await p.keyboard.press('Space'); await W(200); out.space=await v(); await p.keyboard.press('Space'); await W(200); out.again=(await v())[1];
@@ -390,6 +395,8 @@ out.errors=errors; console.log(JSON.stringify(out)); await b.close();"""
         for p in (self.setu, self.lanka):                                                          # a film that really plays
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=orange:s=320x180:r=25:d=200', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '25', '-pix_fmt', 'yuv420p',
                             '-movflags', '+faststart', str(p / 'preview.mp4')], check=True)
+            for n in (1, 2):
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=teal:s=320x180', '-frames:v', '1', str(p / 'storyboard' / 'stills' / f'B{n:03d}.jpg')], check=True)
         autopilot.decided(self.setu, 'No music', 'calm', 'add music', step='plan')
         wp.put_on([self.setu, self.lanka])
         file = wp.write_file()
@@ -399,6 +406,7 @@ out.errors=errors; console.log(JSON.stringify(out)); await b.close();"""
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         got = json.loads(r.stdout)
         self.assertEqual(got['errors'], [])
+        self.assertEqual(got['copied'], 2)                                                         # the address copied into another browser opens the page, with its pictures
         self.assertFalse(got['place'][1])                                                          # it plays, from 3 s before the place
         self.assertTrue(got['space'][1])                                                           # the space bar pauses, also right after a click
         self.assertFalse(got['again'])

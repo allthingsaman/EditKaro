@@ -576,15 +576,16 @@ def handler(site):
                     return self._send(403, b'wrong key: open the link EditKaro printed')
                 if u.path == '/alive':                       # (EditKaro itself asks)
                     return self._json({'code': CODE})
-                return self._send(303, extra={'Location': '/', 'Set-Cookie': f'{COOKIE}={site.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'})
-            if not self._key_ok():
+            if not k and not self._key_ok():
                 return self._send(403, '<!doctype html><meta charset="utf-8"><title>EditKaro</title><p style="font:16px system-ui;margin:15vh auto;max-width:520px">'
-                                       'Open this page with the link EditKaro printed.</p>'.encode(), 'text/html; charset=utf-8')
+                                       'This address is missing its key, so the page stays closed. Click the whole link in Claude (it has <b>?k=</b> in it), '
+                                       'or double-click <b>watch.html</b> in the folder <b>output</b> of EditKaro.</p>'.encode(), 'text/html; charset=utf-8')
             site.seen = time.time()
             if u.path == '/':
-                return self._send(200, page(listed(), site.key).encode('utf-8'), 'text/html; charset=utf-8',
+                cookie = {'Set-Cookie': f'{COOKIE}={site.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'} if k else {}
+                return self._send(200, page(listed(), site.key).encode('utf-8'), 'text/html; charset=utf-8',      # (the key stays in the address: he copies it into another browser)
                                   {'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
-                                   'X-Frame-Options': 'DENY'})
+                                   'X-Frame-Options': 'DENY', **cookie})
             if u.path == '/state':
                 return self._json({'stamp': state(listed())})
             f = site.file(u.path)
