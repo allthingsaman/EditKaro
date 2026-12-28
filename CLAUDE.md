@@ -89,7 +89,7 @@ tried is told, and a pasted one is recognised, `--again`), a proof page in a ver
 `library --sort-titles`, the `editkaro-library-sorter` helper reads the titles code can't sort, `--take` checks and shelves them
 (`sorttitles.py`, `--undo`; fan dubs and reactions are the last choice; `final` says when 30 new clips wait), and a watch the outline model
 leaves out at the wrist stays sharp in the blur, never the room (`wrist.py`, `"blur_keep_wrist"`).
-Next: his next new video on 2.4.0 (measured from start to end with `timing`); his gaming card (EK-037: `style gaming --add` for the videos of EK-030, then his yes to its lines); his changes
+Next: his next new video on 2.5.0 (measured from start to end with `timing`); his gaming card (EK-037: `style gaming --add` for the videos of EK-030, then his yes to its lines); his changes
 in Resolve on an edit become rules (small ones left alone); the owner's first videos on Windows (`docs/test.md`, the open boxes)** (2026-11-24: the owner asked to build every phase in turn, each tested by Claude on public videos; `docs/test.md`
 lists what he tests). The style card: **use the `style-card` skill**.
 EK-025 (25 Dec 2026, on `develop`): proof cards. The reader marks the facts he states (`fact`), `proof` keeps about one a minute and the
@@ -152,6 +152,12 @@ endcard), a new kind `title` (`"kicker"`, `"bars": true`) and the look `bars`; a
 (not `text_motion`, the pop-ups' own switch).
 **2.4.0 the seventh stable version** (28 Dec 2026: EK-032 to EK-038, EK-040 to EK-043; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again). Autopilot on a raw video is
 new and not tried on a real one: the README says so until he did.
+EK-044 (28 Dec 2026, on `develop`): **the watch page** (`watchpage.py`, `web/watch/`, `python run.py watch`): a video made on autopilot ends there (`autopilot --report` puts it on): a player with an
+editor's keys, a button for every place to look at, what was decided, the storyboard with a box under every card (`beats` = each card's second in the finished video), one button for all notes. Claude waits with
+`watch <project> --open` in the background, changes only what he points at, then `--done "<time>" "<what>"` and `--open` again (the edit-video skill, 0b, 7). The program behind the link lives on its own (port 8700 to
+8709, a fixed key in the cache); after a restart `final --look` starts it again, and `output/watch.html` opens by a double click; nobody waits = Claude opens with his words in the box (`"claude_app"`);
+`"watch_page": false`. He likes things to check as links he can click.
+**2.5.0 the eighth stable version** (28 Dec 2026, his ask: EK-044; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
 shorts): **use the `studio` skill**. The storyboard before Resolve ("approved", "Beat 7: no zoom", "just open it"), and the
@@ -210,7 +216,7 @@ video, project.json `"genre"`), after the owner's `rules.md`; the research behin
   ("save the video", "render it", "mp4 de do"), or when Resolve isn't installed. Way back: settings.json
   `"save_video": "always"`.
 - **Exports waiting (0.12.0):** at the start of every session, and when the owner says "done" / "exported", run
-  `python run.py final --look` (quiet when nothing waits). When it reports an export ready, ask him in one line
+  `python run.py final --look` (quiet when nothing waits; it also names feedback he wrote on the watch page, EK-044: ask him in one line whether to start). When it reports an export ready, ask him in one line
   whether to make the upload video (`final <project>`), then post it, then clean up. **The clean-up is always asked first**
   (`cleanup <project>` lists it; `--keep-edit` / `--all` with `--yes` only after his yes; settings `"cleanup"` is the
   choice you suggest). The edit-video skill, step 7.

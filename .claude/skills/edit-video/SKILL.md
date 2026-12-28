@@ -56,7 +56,18 @@ A raw video only with the word: `ingest ... --autopilot` (a project that is ther
 5. **What you never decide alone,** also now: deleting something, posting or uploading, anything that costs money, a licence, a login (ask for that as CLAUDE.md says, and go on meanwhile), a rule for the next
    videos, the blur of his room (it stays as it is), the shape of the job (which file belongs to which when two recordings don't fit). Something that can't go on without him: go on with everything else, then one message.
 6. **The end:** `render <project>` (autopilot is his wish for the saved video), the files for DaVinci Resolve with `export` (don't open Resolve by yourself), then `python3 run.py autopilot <project> --report`: send
-   that message as it is. His changes after it are normal requests: only what he points at changes, kept with `learn --asked`.
+   that message as it is, with the two lines it prints last: the link of the **watch page** (EK-044) and the file for a double click. What it says about him says "you", never "he" (also the reasons you write in
+   `"look_first"`, a scene's `"check"` and `--decided`: he reads them on the page).
+7. **Then wait for his feedback:** `python3 run.py watch <project> --open` **in the background** (several videos: all their names in one command, in the order to watch them). It opens the page: the video with a
+   player, a button for every place to look at, what you decided, the storyboard with a box under every card, one button that sends all of it. The command ends when he sends something, and prints it with the
+   moment each line means ("[beat 13, L24 (U13): ...]"). Then:
+   - Change **only** what he points at; everything he didn't name stays as it was. Keep his words: `learn <project> --asked "<his words>" --at "Beat 13" --stage storyboard`. A line you don't understand: do the others, then ask him that one, with its time.
+   - Build, check (`together`, the critic only for what changed), save the video again. For each point: `python3 run.py watch <project> --done "<time in the new video>" "<what was changed, a few words>"`. Then `watch
+     <project> --open` in the background again: the page offers him the new video, with what was done from his feedback in green.
+   - "LOOKS GOOD": offer the posting texts (step 8), nothing else.
+   - "FEEDBACK ... (about an older version of the video)": find the moment by its words, not only by its time.
+   - His message in the chat counts the same as a note on the page. "My feedback on ... is ready. Read it with ..." comes from the page's button: run the command it names.
+   "Show me the finished video" for any saved video: the same command, without autopilot. Settings `"watch_page": false`: only the message.
 
 ## 1. Start the project
 **"Edit this: <link>" (EK-042).** A link he gives without saying what it is: `python3 run.py stream "<link>" --what` (a second) says whether it is one of his live streams (then "A whole stream" below, 10 to
@@ -375,6 +386,7 @@ The owner finishes and exports in Resolve, maybe days later. EditKaro can't see 
   (CLAUDE.md): `python3 run.py final --look` (a second or two; prints nothing when no export waits;
   `final <project> --look` for one project). It says per project: an export is ready, is still being written, or
   was found outside the final folder (then ask him if it is his export, and use `--file "<path>"`).
+  It also says when he wrote feedback on the watch page and nobody has worked on it yet (EK-044; section 0b, 7: ask him in one line whether to start), and makes the page's link work again after a restart.
 - **An export is ready:** ask in one line: "I see your export (4:44, 13 GB). Shall I make the video to upload and then
   clean up?" On yes: `python3 run.py final <project>` (a heavy job on a big export: background, alone). It makes
   `final/<project>-upload.mp4` (H.264 at YouTube's rates, sound at -14 LUFS), or uses an MP4 export that is already

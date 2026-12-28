@@ -291,6 +291,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "edit this stream: (link)" · "edit this stream, 10 minutes: (link or file)" | the whole stream is read and its best scenes become the finished video, without a question |
 | "show me the list first" · "ask me" | you tick the scenes; the video waits for your yes |
 | "autopilot" · "edit this video on autopilot: (path)" | any video without a question: the finished video, and a list of what was decided for you |
+| "show me the finished video" | the watch page: the video, its storyboard, a box under every picture, one button that sends your notes to Claude |
 | "edit the whole video: (a voice recording)" | EK-032: a documentary from your voice alone: every second gets a picture, old ones first; maps and dates where they help |
 | "no maps" · "that place is wrong on the map" | a documentary without maps · the map is made again from another source |
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |

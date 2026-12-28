@@ -49,7 +49,7 @@ Never add any other folder with it.
 
 **Autopilot (EK-042):** he said "autopilot" (or "decide everything for me"), or the video is made from a stream: `python run.py autopilot <project>` says "on". Then the edit-video skill's section 0b counts for every
 step here: the same steps, the same checks, both storyboards made and looked at by you, and no question. Approve without `--note`, write your decisions down (`autopilot <project> --decided`), save the video, send
-`autopilot <project> --report`.
+`autopilot <project> --report` with the link it prints, then wait for his feedback on that page: `watch <project> --open` in the background (EK-044; section 0b, points 6 and 7).
 
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
@@ -75,6 +75,7 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "no blur" / "blur the room behind me" (EK-022: then he is not asked at the end) | `python run.py blur <project> --off` / `--yes` |
 | "blur it, but not the scene where I show my room" | `python run.py blur <project> --keep-sharp "L12-L18"` (after `cut`; its lines, or its time in his recording), with `--yes` in the same command when he wants the blur |
 | "and save the video" | `render` at the end (edit-video, step 4) |
+| "show me the finished video" / "open the watch page" (EK-044) | `python run.py watch <project> --open` in the background: what he sends comes back as lines with their moments (edit-video, 0b, point 7) |
 | "autopilot" / "decide everything for me" / "ask me nothing" (EK-042) | `python run.py autopilot <project> --on`; "ask me again": `--off` |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |

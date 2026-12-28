@@ -22,7 +22,7 @@ How it lives:
     presses Enter. Those links only fill in the box; they never send.
 
 Safety, as the storyboard's page does it: 127.0.0.1 only, the Host is checked, a key in the link and then a cookie other websites can't send, sending
-needs the key in a header and this page's own Origin. It serves the page, the videos on it, their picture and their storyboard's pictures, nothing else.
+needs the key in a header and this page's own Origin. It serves the page, the videos on it, their picture and the cards' pictures, nothing else.
 The way back: settings.json "watch_page": false.
 """
 import argparse
@@ -40,6 +40,7 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -119,6 +120,7 @@ def put_on(pdirs):
             doc.update(film=stamp(pdir), good=None)
         save_json(path_of(pdir), doc)
         poster(pdir)
+        card_pictures(pdir)
 
 
 def listed():
@@ -176,7 +178,8 @@ SAME_THING = re.compile(r'(?:Moving graphic|Sound) \w+: fun$')        # (the jok
 
 
 def beats(pdir, pictures=True):
-    """The storyboard's cards: [{'n', 't' (the second in the finished video), 'line', 'ids', 'img', 'what', 'script'}]; pictures: only those with their still."""
+    """The storyboard's cards: [{'n', 't' (the second in the finished video), 'pic' (the second its picture shows), 'line', 'ids', 'img', 'what', 'script'}];
+    pictures: only those with a picture (out of the finished video, else the storyboard's own still)."""
     from .timeline import cold_open_parts, cold_open_tails, front_frames, rate, stops_of, tail_frames
     pdir, out = Path(pdir), []
     timeline = load_json(pdir / 'timeline.json', {}) or {}
@@ -184,7 +187,7 @@ def beats(pdir, pictures=True):
     if not rows or not timeline.get('fps'):
         return []
     fps, co, stops = float(rate(timeline['fps'])), timeline.get('cold_open') or {}, stops_of(timeline)
-    hooks, f = [], 0
+    hooks, f, ours = [], 0, cards_mark(pdir) == stamp(pdir)
     if co:
         for part, tail in zip(cold_open_parts(co), cold_open_tails(co)):      # the opening's lines, one after the other
             hooks.append(f)
@@ -199,11 +202,41 @@ def beats(pdir, pictures=True):
             at = int(co.get('len_f') or 0) + tail_frames(co)
         else:                                                                 # (a clip that stops the video begins where the video stops)
             at = front_frames(timeline) + clean + sum(int(s['len_f']) for s in stops if s['f'] < clean - 1)
-        img = f'storyboard/stills/B{b["n"]:03d}.jpg'
+        img = f'watch/cards/C{b["n"]:03d}.jpg' if ours else f'storyboard/stills/B{b["n"]:03d}.jpg'
         if not pictures or (pdir / img).is_file():
             out.append({'n': b['n'], 't': at / fps, 'line': b.get('line'), 'ids': [i for i in dict.fromkeys(ids) if not i.startswith('fun-')], 'img': img,
                         'what': [w for w in b.get('what') or [] if not SAME_THING.match(w)], 'script': ' '.join(text for _, text in b.get('script') or [])})
-    return sorted(out, key=lambda x: x['t'])
+    out.sort(key=lambda x: x['t'])
+    waits, more = [], front_frames(timeline)                                  # (where the video stops, in the finished video: a meme, a freeze, a black card)
+    for s in stops:
+        waits.append(((s['f'] + more) / fps, int(s['len_f']) / fps))
+        more += int(s['len_f'])
+    for b, after in zip(out, [x['t'] for x in out[1:]] + [duration(pdir)]):
+        stop = next(((a, n) for a, n in waits if b['t'] - 0.05 <= a < after - 0.05), None) if not any(i.startswith('hook_') for i in b['ids']) else None
+        b['pic'] = stop[0] + 0.6 * stop[1] if stop else b['t'] + min(2.0, 0.85 * max(0.0, after - b['t']))      # (late enough: a drawn joke is complete)
+    return out
+
+
+def cards_mark(pdir):
+    f = Path(pdir) / 'watch' / 'cards' / 'film.txt'
+    return f.read_text(encoding='utf-8') if f.exists() else ''
+
+
+def card_pictures(pdir):
+    """The cards' pictures out of the finished video itself (once for each version): a meme or a frozen picture shows as it is, the storyboard's still shows the game under it."""
+    pdir, f, folder = Path(pdir), film(pdir), Path(pdir) / 'watch' / 'cards'
+    if cards_mark(pdir) == stamp(pdir):
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def one(b):
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{b["pic"]:.3f}', '-i', str(f), '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', str(folder / f'C{b["n"]:03d}.jpg')],
+                           capture_output=True)
+        return r.returncode == 0
+    with ThreadPoolExecutor(4) as ex:
+        got = list(ex.map(one, beats(pdir, pictures=False)))
+    if got and all(got):
+        (folder / 'film.txt').write_text(stamp(pdir), encoding='utf-8')
 
 
 def draft_of(pdir):
@@ -251,6 +284,16 @@ def e(x):
     return html.escape(str(x), quote=True)
 
 
+SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>'
+ICONS = {'play': '<path d="M6 3.5v17l15-8.5z"/>', 'pause': '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
+         'sound': SPEAKER + '<path class="ln" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/>', 'silent': SPEAKER + '<path class="ln" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>',
+         'wide': '<path class="ln" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}
+
+
+def icon(name):
+    return f'<svg class="{name}-i" viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg>'
+
+
 def stopped(text):
     """A sentence with its full stop ("... says 'Billi sahi thi.'" has one)."""
     text = text.strip()
@@ -296,9 +339,9 @@ def section(f):
 <header><h2>{title}{' <small class="ok">looks good to you</small>' if f['good'] else ''}</h2><p>{e(' · '.join(x for x in (said, f['project']) if x))}</p></header>
 <div class="row"><div><div class="stage"><div class="player"><video controls preload="none" playsinline{f' poster="{q}/watch/poster.jpg"' if f['poster'] else ''} src="{q}/{quote(f['film'].name)}"></video>
 <div class="controls" hidden><div class="line"><i></i><i class="buf"></i><i class="at"></i><i class="knob"></i>{''.join(mark(r, 's') for r in f['look'])}{''.join(mark(r, 'd') for r in f['done'])}<span class="tip" hidden></span></div>
-<div class="keys"><button type="button" data-step="-10" aria-label="10 seconds back">-10 s</button><button type="button" class="play">Play</button><button type="button" data-step="10" aria-label="10 seconds forward">+10 s</button>
+<div class="keys"><button type="button" class="play" aria-label="Play" title="Play or pause: space bar">{icon('play')}{icon('pause')}</button>
 <span class="clock"><b>0:00</b> <small>/ {said}</small></span><span class="gap"></span><select aria-label="Speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
-<button type="button" class="mute">Sound</button><input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button type="button" class="wide">Full screen</button></div></div>
+<button type="button" class="mute" aria-label="Sound off" title="Sound on or off: M">{icon('sound')}{icon('silent')}</button><input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button type="button" class="wide" aria-label="Full screen" title="Full screen: F">{icon('wide')}</button></div></div>
 <button type="button" class="small">Close</button></div></div>
 <p class="hint"><kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> 10 seconds · <kbd>,</kbd> <kbd>.</kbd> one picture · <kbd>N</kbd> write the time into your feedback · <kbd>F</kbd> full screen · <kbd>M</kbd> sound off</p>
 <div class="say"><label for="say-{name}">Your feedback on this video</label>
@@ -459,7 +502,7 @@ class Site:
             return f
         if rest == 'watch/poster.jpg':
             return pdir / 'watch' / 'poster.jpg'
-        return pdir / rest if re.fullmatch(r'storyboard/stills/B\d+\.jpg', rest) else None
+        return pdir / rest if re.fullmatch(r'storyboard/stills/B\d+\.jpg|watch/cards/C\d+\.jpg', rest) else None
 
 
 KINDS = {'.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}

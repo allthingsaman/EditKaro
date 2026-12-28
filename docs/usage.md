@@ -210,8 +210,34 @@ Say one word, **autopilot**, and nothing is asked on the way: "edit this video o
 
 **The message** says where the video is, what to look at before you upload, what was decided for you with the reason and the words that change it, and what EditKaro is not sure about. It is kept as
 `output/<project>/autopilot.md`. Its own decisions never count as your taste when EditKaro learns.
+At the end the **watch page** opens (next section): you look at the video there and write what should change.
 **Never decided without you:** deleting something, posting, anything that costs money, a licence, a login, a rule for your next videos, and the blur of your room (it stays as recorded).
 Settings `"autopilot"`: `"streams"`, `true` (every video) or `false` (only with the word).
+
+### watch: the finished video on a page, and your feedback (EK-044)
+![The storyboard of a finished video with a box under every picture, the video beside it, one button to send everything](media/watch-page.jpg)
+
+```
+python run.py watch <project>                        put a finished video on the page (several names: several videos); prints the link and the file
+python run.py watch <project> --open                 the same, opens it, and waits for what you send (Claude does this)
+python run.py watch --feedback                       what you wrote that nobody has worked on yet
+python run.py watch <project> --done "3:12" "..."    one point is done: the page shows it in green, with its time
+python run.py watch --stop                           end the small program behind the link
+```
+A video made on autopilot ends here by itself. For any other saved video say "show me the finished video". On the page:
+- **The player** works with an editor's keys: the space bar plays and pauses, the left and right arrows (or J and L) jump 10 seconds, `,` and `.` go one picture, `F` is full
+  screen, `M` the sound, `N` writes the time into your feedback. The small marks on the line are the places to look at; the green ones are what was done from your feedback.
+- **Look at this before you upload:** a button for each place, the video starts a few seconds before it. "Change" begins the line for you.
+- **What I decided for you,** and what EditKaro is not sure about.
+- **The storyboard:** a picture of every moment where something changes, with your words and what happens there. A click plays the video from it: the cards scroll on the left, the video stays on the right. Another text, another
+  style, something to take out: write it in the box under the picture.
+- **Send all my feedback:** the big box and every card go together, with one button. A Claude that is waiting starts at once. If none is, your words are kept and Claude opens with them in its box: press Enter there.
+  "Looks good" says that nothing has to change.
+
+What you type is kept as you type it. After the change the page offers you the new video. Several videos stand there as tabs; one you called good leaves after a week.
+**After a restart of the computer** the link sleeps until Claude is open in this folder. The page is also a file that always opens: double-click `output/watch.html`.
+It is a page on your own computer: nothing is uploaded, and no other website can read it or send to it.
+Settings: `"watch_page": false` = only the message, as before; `"claude_app"` = where the button opens Claude.
 
 ### stream: a whole live stream becomes a video (EK-030)
 ```
@@ -1697,6 +1723,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
 | `autopilot` | `"streams"` | EK-042: which videos are made without a question. `"streams"`: a video from a whole stream; `true`: every video; `false`: only when you say "autopilot" (one video: project.json `"autopilot"`) |
+| `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
+| `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |

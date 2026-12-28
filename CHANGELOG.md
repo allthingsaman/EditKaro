@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 2.5.0 (2026-12-28): the watch page
+One task (EK-044), from the owner's first look at eight finished stream videos. To update: `git pull`. Nothing new to install.
+
+- **A video made on autopilot ends on a page,** where you watch it and say what should change (`python run.py watch <project>`; any other saved video: "show me the finished video").
+  - **A player with an editor's keys:** the space bar plays and pauses, the left and right arrow keys jump 10 seconds, one picture at a time, speed, full screen. Marks on its line show the places to look at.
+  - **A button for every place worth a look** before you upload, what was decided for you and why, what EditKaro is not sure about.
+  - **The whole storyboard below:** a picture of every moment, which plays the video from there, with a box under each. The video stays beside the cards while you read.
+  - **One button sends everything,** the big box and the cards' boxes. A waiting Claude starts at once, and knows which moment each line means; if none waits, Claude opens with your words in its box.
+  - **After the change** the page offers you the new video, with what was done from your feedback in green.
+  - **It lives on its own:** it stays when the Claude window closes. After a restart of the computer its link works again as soon as Claude is open in this folder, and `output/watch.html` opens with a double click at any time.
+  - On your computer only: nothing is uploaded, no other website can read it or send to it.
+  - The way back: settings `"watch_page": false`. New setting `"claude_app"`: where the button opens Claude.
+- Fixed: one of EditKaro's own tests failed on Windows computers that give their temp folder a short name.
+
 ## 2.4.0 (2026-12-28): autopilot, videos made to laugh at, documentaries
 Eleven tasks (EK-032 to EK-038 and EK-040 to EK-043): what could still be better after 2.3.0, and what the owner missed in the first videos made from his streams. To update: `git pull`, then `python install.py` once.
 Finished videos stay as they are; everything new has its way back below.

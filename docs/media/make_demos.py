@@ -18,6 +18,7 @@ edit's start) is measured by matching their sound.
     documentary: (27 Dec 2026, for 2.4.0) only a voice on the left, the finished documentary on the right (project atharah-din; pictures in the public domain).
     fun: (27 Dec 2026, for 2.4.0) three drawn jokes of a stream video beside the stream itself; never a meme clip with other people in it.
     drawn-jokes: (27 Dec 2026, for 2.4.0) twelve written jokes drawn as things (jokes.py) over stills of one of the owner's stream videos.
+    watch-page: (28 Dec 2026, for 2.5.0) the page an autopilot video ends on (EK-044), among its storyboard cards, with one made-up note.
     proof: a fact's green card and the real page as it plays (a made-up review; needs the internet, no project).
 
 Made by hand (17 Dec 2026), not by this script: library.png and library-tables.png, the library in DB Browser for
@@ -657,6 +658,30 @@ def fun(project='stream-gta5-ep4-10-15min-2'):
     g.make('fun', colors=112)
 
 
+SHOT = '''import {pathToFileURL} from 'url'; const [,,pup,exe,url,out,project,card,note]=process.argv; const P=(await import(pathToFileURL(pup))).default;
+const b=await P.launch({executablePath:exe,headless:true,args:['--mute-audio','--autoplay-policy=no-user-gesture-required'],defaultViewport:{width:1400,height:772}});
+const p=await b.newPage(); const W=ms=>new Promise(r=>setTimeout(r,ms)); await p.goto(url+'#'+project,{waitUntil:'load'});
+await p.evaluate(()=>{document.querySelector('nav')?.remove(); dispatchEvent(new Event('resize'))});
+await p.evaluate(n=>act.querySelector('.card[data-n="'+n+'"]').scrollIntoView({block:'start',behavior:'instant'}),card); await W(600);
+await p.click('.card[data-n="'+card+'"] .pic'); await p.waitForFunction(()=>{const v=act.querySelector('video'); return v.currentTime>+act.querySelector('.card.on')?.dataset.t+1.2},{polling:50}); await p.evaluate(()=>act.querySelector('video').pause());
+await p.click('.card[data-n="'+card+'"] textarea'); await p.keyboard.type(note); await p.evaluate(()=>document.activeElement.blur()); await W(400);
+await p.screenshot({path:out,type:'jpeg',quality:84}); await b.close();'''
+
+
+def watch_page(project='stream-gta5-ep4-10-15min-2', card='26', note='Hold the report one second longer'):
+    """The page an autopilot video ends on (EK-044): the storyboard's cards, the video beside them, a note, one button. The file is opened, nothing is saved."""
+    sys.path.insert(0, str(ROOT))
+    from editkaro import capture, watchpage
+    eng, why = capture.engine()
+    if not eng:
+        raise SystemExit(why)
+    out = OUT / 'watch-page.jpg'
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / 'shot.mjs').write_text(SHOT, encoding='utf-8')
+        subprocess.run([eng['node'], str(Path(tmp) / 'shot.mjs'), eng['puppeteer'], eng['browser'], watchpage.write_file().resolve().as_uri(), str(out), project, card, note], check=True)
+    print(f'{out.name}: {out.stat().st_size / 1e3:.0f} KB')
+
+
 def main():
     names, project = sys.argv[1:], PROJECT
     if names[:1] == ['--project']:
@@ -667,6 +692,8 @@ def main():
         return drawn_jokes()
     if names == ['fun']:
         return fun()
+    if names == ['watch-page']:
+        return watch_page()
     if names == ['documentary']:
         return documentary()
     if names == ['library-map']:                         # (nor does this one)

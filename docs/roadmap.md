@@ -81,6 +81,9 @@ parts (EK-036); a style card for gaming (EK-037); every make of graphics card (E
 and music (EK-041); autopilot (EK-042); the text animations creators use (EK-043). Next: more of the owner's streams, the first raw video on autopilot, his changes in Resolve as rules. On hold: a desktop
 app (EK-039).
 
+**2.5.0 (28 Dec 2026), the eighth stable version: the watch page** (EK-044). A video made on autopilot ends on a page: the video with an editor's keys, a button for every place to look at, the storyboard with a box under
+every picture, and one button that sends all of it to Claude. The same day as 2.4.0, from your first look at eight finished videos.
+
 ## Next versions
 From the AI-editing guide's good ideas, built EditKaro's way ([ideas-from-ai-editor-guide.md](ideas-from-ai-editor-guide.md)),
 most valuable first, each as its own version with tests and docs:

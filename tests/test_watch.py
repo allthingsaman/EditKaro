@@ -46,6 +46,8 @@ class Videos(unittest.TestCase):
                                (wp, 'project_dir', lambda n: self.out / n), (autopilot, 'project_dir', lambda n: self.out / n), (wp, 'settings', lambda: self.settings)):
             self.enterContext(mock.patch.object(m, name, value))
         self.enterContext(mock.patch.object(wp, 'poster', lambda p: None))
+        self.pictures = wp.card_pictures
+        self.enterContext(mock.patch.object(wp, 'card_pictures', lambda p: None))
         self.settings = {}
         self.setu, self.lanka = self.video('setu', 'Ram Setu <in> one day'), self.video('lanka-10min', 'Lanka & the tail')
 
@@ -94,6 +96,21 @@ class ThePage(Videos):
         self.assertNotIn('Sound N22', got)                                                         # (its joke has the line already)
         shutil.rmtree(self.setu / 'storyboard' / 'stills')
         self.assertNotIn('The storyboard</h2>', wp.page(wp.listed()))                              # no pictures: the page without it
+
+    def test_the_cards_show_the_finished_video(self):
+        red, blue = 'color=c=red:s=320x180:r=25:d=61', 'color=c=blue:s=320x180:r=25:d=20'                     # (the meme that stops the video at 60 s is blue)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', red, '-f', 'lavfi', '-i', blue, '-filter_complex', '[0]trim=0:60[a];[1]trim=0:4[b];[a][b]concat=n=2:v=1',
+                        '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', str(self.setu / 'preview.mp4')], check=True)
+        with mock.patch('editkaro.timeline.stops_of', lambda t: [{'f': 1500, 'len_f': 100, 'id': 'U13'}]):
+            self.pictures(self.setu)
+            got = wp.beats(self.setu)
+        self.assertEqual([b['img'] for b in got], ['watch/cards/C001.jpg', 'watch/cards/C002.jpg'])
+        self.assertAlmostEqual(got[1]['pic'], 62.4, places=1)                                      # the middle of the stop
+        import cv2
+        a, b = (cv2.imread(str(self.setu / x['img']))[90, 320] for x in got)
+        self.assertTrue(a[2] > 200 and b[0] > 200, (a, b))                                         # red, then the blue meme
+        (self.setu / 'preview.mp4').write_bytes(b'new' * 500)
+        self.assertEqual(wp.beats(self.setu)[0]['img'], 'storyboard/stills/B001.jpg')              # an older video's pictures are never shown
 
     def test_a_card_plays_from_its_place_in_the_finished_video(self):
         tl = load_json(self.setu / 'timeline.json')
@@ -351,7 +368,7 @@ let p=await open(url); const S='#setu ';
 const v=()=>p.evaluate(()=>{const v=act.querySelector('video');return [Math.round(v.currentTime),v.paused]});
 const far=(s,t)=>p.waitForFunction((t)=>{const v=act.querySelector('video');return Math.abs(v.currentTime-t)<1.5&&!v.seeking},{timeout:8000},t).then(v);
 await p.click(S+'.side .t'); await far(0,60); out.place=await v(); await p.keyboard.press('Space'); await W(200); out.space=await v(); await p.keyboard.press('Space'); await W(200); out.again=(await v())[1];
-await p.keyboard.press('Space'); await p.click(S+'[data-step="10"]'); await far(0,71); out.on=await v(); await p.keyboard.press('ArrowLeft'); await far(0,61); out.back=await v();
+await p.keyboard.press('Space'); await p.keyboard.press('ArrowRight'); await far(0,71); out.on=await v(); await p.keyboard.press('ArrowLeft'); await far(0,61); out.back=await v();
 await p.click(S+'.side .edit'); await p.evaluate(()=>{document.querySelector('details').open=true; document.querySelector('ol .edit').click()}); await p.keyboard.type(', f m n'); out.typed=await v();
 await p.click(S+'.card[data-n="2"] .pic'); await far(0,60); await p.type(S+'.card[data-n="2"] textarea','no meme here'); await W(900);
 out.box=await p.$eval(S+'.say textarea',t=>t.value); out.n=await p.$eval(S+'.n',t=>t.textContent);

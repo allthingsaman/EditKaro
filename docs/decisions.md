@@ -205,6 +205,12 @@ section, never rewritten, so the history stays readable.
 - **Autopilot** is your one word for "decide everything for me", and the fixed rule for streams. For a raw video of yours it is new and not tried yet: you test it when you have time.
 - **The moving texts** are EditKaro's own drawing, learned from twelve presets you chose; none of those files is in the repo.
 
+## 2026-12-28: 2.5.0, the watch page (EK-044)
+- **A video made on autopilot ends on a page,** never only on a message: your wish after the page for the eight stream videos.
+- **One button for everything:** the big box and the boxes under the storyboard's pictures go together. Claude changes only what you point at.
+- **No program starts with Windows.** After a restart the link sleeps until Claude is open here; the page is also a file for a double click. (Starting it with Windows would change your computer's settings: only if you ask.)
+- **When no Claude waits,** the button opens Claude with your feedback in its box, and you press Enter. Claude's own links can fill the box in, never send it.
+
 ## Open questions
 | Question | When | Status |
 |---|---|---|

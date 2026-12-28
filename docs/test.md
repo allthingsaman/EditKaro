@@ -955,6 +955,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **One of your raw videos with the word "autopilot".** Which of its decisions would you have made another way? Say it: that is how it gets better.
 - [ ] 👀 **The message at the end:** does it say what you want to know, and is it short enough?
 
+## The watch page (EK-044)
+- [x] ✅ **The page in a real browser** (with no window): the player's keys, the places, the storyboard's cards, one button for all notes, what you typed is still there after a reload, the file without the program.
+- [x] ✅ **Your eight stream videos** stand on it, every card plays from its place in the finished video.
+- [ ] 👀 **Send one real note** while Claude waits: does it start by itself, and does the new video come back with your point in green?
+- [ ] 👀 **Send one with no Claude waiting:** does Claude open where you use it (VS Code), with your words in the box? If it opens in the wrong place: settings `"claude_app"`.
+
 ## A video made to entertain (EK-041)
 - [x] ✅ **The rules,** on made-up videos: a joke without a sound is refused, two things at once too, music ends with its moment, a comment nobody wrote is refused, a walkthrough is edited as before.
 - [x] ✅ **The looks and the music** on a copy of one of your stream videos: your colours stay, the music lies 11 to 15 dB under your voice on average and comes up in your pauses.

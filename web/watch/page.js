@@ -43,16 +43,17 @@ function corner(s, on) {
   p.classList.toggle('mini', on);
   if (!on) stage.style.height = '';
 }
-function sound(v) { const s = sec(v), off = v.muted || !v.volume; $('.mute', s).textContent = off ? 'Sound off' : 'Sound'; $('.keys input', s).value = off ? 0 : v.volume; }
+function sound(v) { const s = sec(v), off = v.muted || !v.volume; $('.mute', s).classList.toggle('off', off); $('.mute', s).setAttribute('aria-label', off ? 'Sound on' : 'Sound off'); $('.keys input', s).value = off ? 0 : v.volume; }
+function plays(s, on) { $('.play', s).classList.toggle('on', on); $('.play', s).setAttribute('aria-label', on ? 'Pause' : 'Play'); }
 
 sections.forEach(s => {
   const v = $('video', s), line = $('.line', s), tip = $('.tip', s), cards = $$('.card', s), stage = $('.stage', s);
   v.controls = false; $('.controls', s).hidden = false;
-  v.addEventListener('pause', () => { $('.play', s).textContent = 'Play'; });
+  v.addEventListener('pause', () => plays(s, false));
   for (const n of ['timeupdate', 'seeked', 'progress', 'loadedmetadata']) v.addEventListener(n, () => draw(v));
   let raf = 0;
   const run = () => { draw(v); if (!v.paused) raf = requestAnimationFrame(run); };
-  v.addEventListener('play', () => { $('.play', s).textContent = 'Pause'; cancelAnimationFrame(raf); run(); });
+  v.addEventListener('play', () => { plays(s, true); cancelAnimationFrame(raf); run(); });
   v.addEventListener('timeupdate', () => {                          // the card of the moment that plays
     let on = null;
     for (const c of cards) if (+c.dataset.t <= v.currentTime + .05) on = c;
@@ -64,6 +65,7 @@ sections.forEach(s => {
   v.addEventListener('volumechange', () => sound(v));
   $('select', s).onchange = e => { v.playbackRate = +e.target.value; e.target.blur(); };
   $('.keys input', s).oninput = e => { v.volume = +e.target.value; v.muted = false; };
+  $('.keys input', s).onchange = e => e.target.blur();               // (the arrow keys belong to the video again)
   const at = e => { const b = line.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); };
   let hold = false;
   line.addEventListener('pointerdown', e => { if (e.target.dataset.t) return; hold = true; line.setPointerCapture(e.pointerId); to(v, at(e) * total(v)); });
@@ -173,7 +175,6 @@ document.addEventListener('click', e => {
     else if (s.away && !b.closest('.player')) $('.stage', s).scrollIntoView({block: 'center'});
   }
   else if (b.dataset.add) add(s, b.dataset.add);
-  else if (b.dataset.step) step(v, +b.dataset.step);
   else if (c.contains('play')) toggle(v);
   else if (c.contains('mute')) v.muted = !v.muted;
   else if (c.contains('wide')) wide(s);
