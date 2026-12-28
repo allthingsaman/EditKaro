@@ -107,9 +107,32 @@ def video_file(pdir):
     return next((p for p in (Path(pdir) / 'preview.mp4', Path(pdir) / 'clean.mp4') if p.is_file()), None)
 
 
+def unsure(pdir, timeline=None):
+    """What EditKaro is not sure about, a line each (the message and the watch page say the same)."""
+    from . import bgblur, critic, storyboard, unclear
+    from .timeline import later
+    pdir = Path(pdir)
+    timeline, more = timeline or load_json(pdir / 'timeline.json') or {}, []
+    if not timeline:
+        return more
+    if s := critic.owner_score(pdir):
+        more.append(f"The critic gives it {s['total']:.1f} of 10" + (f", under the {s['min']:g} I aim for" if s['under'] else ''))
+    if storyboard.full_edit(timeline):
+        listed = critic.owner_list(pdir)
+        more += [f'At {fmt_ts(later(timeline, t))}: {x}' for t, x in listed if not x.startswith(critic.CHANGED)][:OPEN_SHOWN]
+        if after := [f'{x[len(critic.CHANGED):]} ({fmt_ts(later(timeline, t))})' for t, x in listed if x.startswith(critic.CHANGED)][:OPEN_SHOWN]:
+            more.append('Put right after the critic had looked for the last time, so no critic saw it again: ' + '; '.join(after))
+    hard = [r for r in (load_json(unclear.path_of(pdir), {}) or {}).get('rows') or [] if not r.get('answer')]
+    if hard:
+        more.append(f'{len(hard)} word(s) were hard to hear and stay as I heard them: say "ask me the unclear words"')
+    if bgblur.open_question(pdir, timeline):
+        more.append('The room behind you is as you recorded it: "blur the room" changes that')
+    return more
+
+
 def report(pdir, timeline=None):
     """The lines he gets with the finished video."""
-    from . import bgblur, critic, lookfirst, storyboard, unclear
+    from . import lookfirst, storyboard
     from .timeline import later
     pdir = Path(pdir)
     p, timeline = load_json(pdir / 'project.json', {}) or {}, timeline or load_json(pdir / 'timeline.json') or {}
@@ -131,20 +154,7 @@ def report(pdir, timeline=None):
         out += ['', '**What I decided for you:**']
         out += [f"{k}. {r['what']}" + (f" ({r['why']})" if r['why'] else '') + (f". To change it: \"{r['change']}\"" if r['change'] else '')
                 for k, r in enumerate(done, 1)]
-    more = []
-    if s := critic.owner_score(pdir):
-        more.append(f"The critic gives it {s['total']:.1f} of 10" + (f", under the {s['min']:g} I aim for" if s['under'] else ''))
-    if storyboard.full_edit(timeline):
-        listed = critic.owner_list(pdir)
-        more += [f'At {fmt_ts(later(timeline, t))}: {x}' for t, x in listed if not x.startswith(critic.CHANGED)][:OPEN_SHOWN]
-        if after := [f'{x[len(critic.CHANGED):]} ({fmt_ts(later(timeline, t))})' for t, x in listed if x.startswith(critic.CHANGED)][:OPEN_SHOWN]:
-            more.append('Put right after the critic had looked for the last time, so no critic saw it again: ' + '; '.join(after))
-    hard = [r for r in (load_json(unclear.path_of(pdir), {}) or {}).get('rows') or [] if not r.get('answer')]
-    if hard:
-        more.append(f'{len(hard)} word(s) were hard to hear and stay as I heard them: say "ask me the unclear words"')
-    if bgblur.open_question(pdir, timeline):
-        more.append('The room behind you is as you recorded it: "blur the room" changes that')
-    if more:
+    if more := unsure(pdir, timeline):
         out += ['', '**What I am not sure about:**', *(f'- {x}' for x in more)]
     board = storyboard.page_paths(pdir, False)[0]
     out += ['', *([f'Every moment as a picture: {board.resolve()}'] if board.exists() else []),
@@ -184,6 +194,10 @@ def main():
         raise SystemExit(1 if left else 0)
     if a.report:
         print('\n'.join(report(pdir)))
+        from . import watchpage
+        if watchpage.wanted() and video_file(pdir):          # EK-044: the finished video with a button for every place, and his feedback box
+            print('\n' + '\n'.join(watchpage.show([pdir])[0]))
+            print(f'(Claude: send the message with both, then in the background: python run.py watch {pdir.name} --open)')
         return
     print(f"{pdir.name}: autopilot is {'on' if on(pdir) else 'off'}")
     for k, r in enumerate(rows(pdir), 1):

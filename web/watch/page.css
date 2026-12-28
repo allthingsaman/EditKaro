@@ -1,0 +1,102 @@
+:root{--bg:#15171a;--card:#1e2125;--line:#31363c;--ink:#eceef0;--soft:#a3abb3;--go:#ffd21f;--ok:#4cc38a;--spot:#ff8f5a;--dark:#15171a;--nav:0px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav) + 16px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:6px;padding:10px 24px;font-size:14px;background:var(--bg);border-bottom:1px solid var(--line)}
+nav a{color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px;background:var(--card)}
+nav a:hover{background:var(--line)}
+nav a[aria-current]{background:var(--ink);color:var(--dark)}
+nav small{color:var(--soft);margin-left:8px}
+nav a[aria-current] small{color:#4a5159}
+main{max-width:1560px;margin:0 auto;padding:14px 24px 0}
+h2{margin:0;font-size:23px;line-height:1.25;text-wrap:balance}
+h3{margin:0 0 8px;font-size:15px}
+header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:10px}
+header p{margin:0;color:var(--soft);font-size:14px}
+a{color:var(--go)}
+.ok{color:var(--ok);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.tall .row{grid-template-columns:minmax(0,430px) minmax(0,1fr)}
+
+button{font:600 14px/1 "Segoe UI",system-ui,sans-serif;border:0;border-radius:5px;background:var(--line);color:var(--ink);cursor:pointer;padding:9px 12px}
+button:hover,:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+.t{flex:none;width:64px;padding:9px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.his .t{background:var(--ok);color:#10261a}
+.edit{flex:none;padding:7px 9px;background:none;border:1px solid var(--line);color:var(--soft);font-weight:400;font-size:13px}
+
+/* the player */
+.player{position:relative;background:#000;border-radius:6px;overflow:hidden}
+video{width:100%;max-height:max(300px,calc(100vh - var(--nav) - 208px));background:#000;display:block;cursor:pointer}
+.line{position:relative;height:28px;cursor:pointer;touch-action:none;background:var(--card)}
+.line i{position:absolute;left:0;top:11px;height:6px;width:100%;background:var(--line);pointer-events:none}
+.line .buf{background:#4a5159;width:0}
+.line .at{background:var(--go);width:0}
+.line .knob{width:14px;height:14px;top:7px;margin-left:-7px;border-radius:50%;background:var(--ink);z-index:1}
+.line button{position:absolute;top:4px;width:8px;height:20px;margin-left:-4px;padding:0;border-radius:3px;background:var(--spot);border:1px solid var(--card)}
+.line .d{background:var(--ok)}
+.tip{position:absolute;bottom:32px;transform:translateX(-50%);max-width:320px;padding:5px 9px;border-radius:5px;background:var(--bg);border:1px solid var(--line);font-size:13px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 10px 10px;background:var(--card)}
+.keys button{min-width:44px;height:36px;padding:0 10px}
+.keys .play{min-width:84px;background:var(--ink);color:var(--dark)}
+.keys select{height:36px;border:0;border-radius:5px;background:var(--line);color:var(--ink);font:600 14px "Segoe UI",system-ui,sans-serif;padding:0 6px}
+.keys input{width:84px;accent-color:var(--ink)}
+.clock{font-variant-numeric:tabular-nums;margin:0 8px;white-space:nowrap}
+.clock small{color:var(--soft)}
+.gap{flex:1}
+.small{display:none;position:absolute;right:6px;top:6px;z-index:2}
+.player:fullscreen{display:flex;flex-direction:column;justify-content:center;border-radius:0}
+.player:fullscreen video{flex:1;min-height:0;max-height:none}
+/* he reads the cards below: the video follows in the corner */
+.player.mini{position:fixed;right:20px;bottom:76px;width:min(400px,44vw);z-index:3;box-shadow:0 8px 30px #000a}
+.tall .player.mini{width:min(220px,34vw)}
+.mini .keys>:not(.play):not([data-step]):not(.clock){display:none}
+.mini .small{display:block}
+.hint{color:var(--soft);font-size:13px;margin:8px 0 0}
+kbd{font:600 12px "Segoe UI",system-ui,sans-serif;padding:1px 6px;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+
+.side{min-width:0}
+.side ul{list-style:none;margin:0 0 18px;padding:0}
+.side li{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.side li span{flex:1;min-width:0;padding-top:4px;overflow-wrap:anywhere}
+
+textarea{display:block;width:100%;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+textarea::placeholder{color:#8a929a}
+.say{margin-top:16px;padding:16px;background:var(--card);border-radius:8px}
+.say label{display:block;font-weight:600;margin-bottom:8px}
+.say textarea{min-height:120px;margin-bottom:10px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--soft)}
+ol,.un{max-width:110ch;padding-left:26px}
+ol li,.un li{margin:8px 0}
+ol .edit{margin-left:8px;padding:4px 8px}
+
+/* the storyboard */
+.board{margin-top:34px}
+.board h2{font-size:22px}
+.board>p{margin:4px 0 16px;color:var(--soft);max-width:90ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;align-items:stretch}
+.card{display:flex;flex-direction:column;background:var(--card);border-radius:8px;overflow:hidden;min-width:0}
+.card.on{outline:2px solid var(--go)}
+.card.noted{outline:2px solid var(--ok)}
+.pic{position:relative;display:block;width:100%;padding:0;border-radius:0;background:#000}
+.pic img{display:block;width:100%;height:auto}
+.pic b{position:absolute;left:8px;bottom:8px;padding:6px 8px;border-radius:4px;background:#000c;font-variant-numeric:tabular-nums}
+.in{display:flex;flex-direction:column;gap:8px;flex:1;padding:12px}
+.in ul{margin:0;padding-left:18px;font-size:14px}
+.in li{overflow-wrap:anywhere}
+.in p{margin:0;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.in textarea{margin-top:auto;min-height:62px;font-size:15px}
+
+/* everything goes with one button, always in reach */
+.bar{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px -24px 0;padding:9px 24px;background:var(--bg);border-top:1px solid var(--line)}
+.bar .n{color:var(--soft);margin-right:6px}
+.send{background:var(--go);color:var(--dark);padding:12px 18px;font-size:15px}
+.good{background:none;border:1px solid var(--ok);color:var(--ok);padding:11px 16px}
+.msg{flex:1 1 300px;margin:0;overflow-wrap:anywhere}
+.msg button{margin:6px 8px 0 0}
+.new{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--go);color:var(--dark);padding:12px 18px;z-index:5}
+/* a wide window: the video has its own place beside the cards, nothing lies over them */
+@media(min-width:1160px){.board{margin-right:464px}.tall .board{margin-right:284px}
+.player.mini{width:440px;right:max(24px,calc((100vw - 1560px)/2 + 24px));top:calc(var(--nav) + 16px);bottom:auto;box-shadow:none}.tall .player.mini{width:260px}.mini .small{display:none}}
+@media(max-width:1000px){.row,.tall .row{grid-template-columns:1fr}nav,main{padding-left:14px;padding-right:14px}.bar{margin-left:-14px;margin-right:-14px;padding-left:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

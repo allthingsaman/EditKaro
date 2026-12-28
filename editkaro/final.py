@@ -410,6 +410,11 @@ def main():
             else waiting()
         for ln in look(pdirs, quiet_when_none=not a.project):
             print(ln)
+        if not a.project:                                    # EK-044: feedback he wrote while no Claude window was open; the page's link works again
+            from . import watchpage
+            for ln in watchpage.reminder():
+                print(ln)
+            watchpage.awake()
         return 0
     if not a.project:
         ap.error('which project?')
