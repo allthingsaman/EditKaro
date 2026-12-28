@@ -143,5 +143,5 @@ Measured on a laptop with an RTX 3050 (4 GB), 14 GB of memory, Fedora 43, Novemb
 | The clean cut and the preview with everything (B-roll, zooms, text, sounds), 4 min 52 s at 1080p | about 3½ min |
 | The quality check (`qa`) | under a minute |
 
-Claude's reading and writing (your plan's usage) per phase is in [roadmap.md](roadmap.md#claude-usage-per-phase-rough-per-hour-of-footage):
-B-roll is the most (the judges look at contact sheets of every candidate).
+What whole edits really used of a Claude plan, measured, is in
+[BE-SMART-USER.md](../BE-SMART-USER.md#what-an-edit-really-uses-measured-on-real-videos-december-2026).

@@ -104,6 +104,9 @@ Ideas for after that (avatar videos and voice cloning, made B-roll and music, vo
 3. **The checks only you can do**, listed in [test.md](test.md).
 
 ## Claude usage per phase (rough, per hour of footage)
+These are early guesses of the content alone. What whole edits really used, measured in December 2026, is much more:
+[BE-SMART-USER.md](../BE-SMART-USER.md#what-an-edit-really-uses-measured-on-real-videos-december-2026).
+
 | Phase | Tokens | How it stays low |
 |---|---|---|
 | 1 Clean cut | about 20-35k (to be measured on your footage) | Claude reads only `takes.txt` (the likely mistakes with one line of context), not the transcript; long footage is split into parts for helper agents |

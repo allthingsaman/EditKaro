@@ -59,6 +59,8 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 
 > 💡 **Use it smartly:** [BE-SMART-USER.md](BE-SMART-USER.md) shows how to record so the edit is easy, which request
 > fits which video (the clean cut or the full edit), what to type, and how to save your Claude plan, disk and memory.
+> **Honest about the cost:** a full edit used 6 to 13 million tokens of a Claude plan and several hours in our own videos, removing the mistakes about 0.8 million:
+> [the measured numbers](BE-SMART-USER.md#what-an-edit-really-uses-measured-on-real-videos-december-2026).
 
 ## 🎥 What it can edit
 

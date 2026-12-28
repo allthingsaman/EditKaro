@@ -40,9 +40,24 @@ A clean recording needs less fixing, less deciding, less usage.
 | Your gaming style, learned once | "learn how these gaming videos are edited: (2 or more links)" | A table: what EditKaro does, what they do. You say yes line by line; every gaming video you begin after that follows it. | once: one short helper per video |
 | To review in the browser | "let me review it" | Every decision on one page: approve, swap, remove; your corrections become rules. | low, and the rules save usage later |
 
-**Rough usage per hour of footage** (content only; your plan counts a few times more, as ClipKaro measured):
-clean cut 20-35k tokens · polish about 40k per 20 minutes · **B-roll about 6k per picture placed** (a 20-minute review
-with 60-80 B-roll items: 400-500k). Details: [docs/roadmap.md](docs/roadmap.md#claude-usage-per-phase-rough-per-hour-of-footage).
+### What an edit really uses (measured on real videos, December 2026)
+
+Be ready for this before you start: a full edit is a lot of work for Claude, much more than cutting clips from a video.
+
+| The edit | Claude usage (tokens written and read new) | Time |
+|---|---|---|
+| **The mistakes out** of a 24-minute recording | about 0.8 million (some parts were moved around too) | under an hour |
+| **The full edit** of the same recording: a 16-minute film review with 131 places for B-roll | about **13 million**: two thirds of it for the B-roll, about 65,000 for each place | 4 to 5 hours, most of it the B-roll search |
+| **A live stream of about an hour** to a funny video of 10 to 15 minutes | about **6 to 9 million**; reading the stream is only about 0.5 million of it, the jokes and the polish are half | 3½ to 9 hours, 5¾ on average (several were made side by side) |
+| A stream of 2.6 hours to a video of the same length | about 11 million | the same, and a longer first step |
+
+- **What is counted:** what Claude writes and what it reads for the first time. On top it looks again and again at what it already knows (50 to 140 million tokens in one edit); that costs much less, but it
+  isn't free. The window that leads several edits at once is not in the stream numbers.
+- **What it means for your plan:** nobody outside can see that. Type `/usage` before and after your first edit, then you know your own number. On a small plan start with "just remove the mistakes", because a
+  full edit can reach your usage limit in the middle. Nothing is lost then: every step is saved, say "go on" when the limit is back.
+- **What makes it cheaper:** fewer pictures ("B-roll only for the films I name"), your own files in `mine/`, a second video about the same films (the library knows the clips already), all your wishes in the first
+  message. **What makes it dearer:** doing a finished video again costs nearly the whole edit once more.
+- The review was measured before the B-roll search got leaner (24 Dec 2026), so the next one should need less. The time is from a laptop with a 4 GB graphics card.
 
 ### Which request for which video
 
