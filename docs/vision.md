@@ -58,8 +58,9 @@ your to-do list say "I couldn't find Batman in the rain: please add it at 4:31".
 ## What EditKaro doesn't do
 - It doesn't post anything (that's PostKaro) or make shorts (that's ClipKaro; Phase 5 hands the
   finished video to it).
-- It doesn't change what you said, reorder it, or make up lines.
-- It doesn't pick memes and GIFs from the internet: you add those (there is no free GIF service left
-  to build on). It marks where they would fit, and can place ones from your own folder.
+- It doesn't change what you said or make up lines. It reorders or shortens only when you ask ("story order", "make it 10 minutes"),
+  and a live stream becomes one story of its best scenes.
+- In a review it doesn't put memes in by itself: it marks where one would fit, and can place ones from your own folder. A gaming video
+  is different: there it picks memes, sounds and music from its own library, each with its source.
 - It doesn't download or reuse your reference channels' videos: in Phase 2 it only measures them.
 - It doesn't decide copyright questions for you: it warns, you decide.

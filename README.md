@@ -53,9 +53,9 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 > [the one-page guide](docs/code-tab.md).
 > Want it on paper, or to send to a friend? [The setup guide as a PDF](docs/setup-guide.pdf): 2 pages, from installing to your first edit.
 
-> 🆕 **New in 2.3:** gaming videos, and a whole live stream turned into a 10-minute video; tutorials and podcasts from two recordings;
-> proof cards from the real page; "make it 10 minutes"; the room blurred only after your yes, with a better model; a B-roll library
-> with shelves that looks for newer and clearer clips; a sample to try. [What's new](CHANGELOG.md).
+> 🆕 **New in 2.4 and 2.5:** **autopilot**, one word and no questions; videos from your live stream made to laugh at, with memes,
+> sounds and music from a library of its own; written jokes drawn as real things; documentaries from your voice alone, with maps; and a page
+> where the finished video, its storyboard and boxes for your notes wait for you. [What's new](CHANGELOG.md).
 
 > 💡 **Use it smartly:** [BE-SMART-USER.md](BE-SMART-USER.md) shows how to record so the edit is easy, which request
 > fits which video (the clean cut or the full edit), what to type, and how to save your Claude plan, disk and memory.
@@ -74,8 +74,8 @@ Only the mistakes out? Say `edit this video: <path>` and choose the clean cut.
 | **Vertical video** (Shorts, Reels) | stays vertical: words clear of the apps' buttons, B-roll as a band | record it vertical, then the same words |
 | **Documentary** | only your voice, or you in front of the camera: old paintings and photos from museums, maps, dates and places tell the story, every second has a picture | `edit the whole video: <voice.wav>` |
 
-In **Hindi, Hinglish or English**. Reviews and gaming were tried on real videos and a real stream; tutorials and podcasts are the newest, so far
-tried on recordings made for the test.
+In **Hindi, Hinglish or English**. Reviews were tried on real videos, and live streams most of all: eight finished videos from real streams.
+Tutorials, podcasts and documentaries were so far tried on recordings made for the test.
 
 ## ✈️ Autopilot: one word, no questions
 
