@@ -125,7 +125,8 @@ class TheDesigns(With):
         made = lambda **data: jokes.job_of({'id': 'U1', 'kind': 'joke', 'text': 'Pul banana: 2 mein se 0', 'design': 'report', 'data': data, 's': 3.0}, (0.5, 0.5))['data'].get('failed')
         for no in ('FAIL', 'Phir fail', 'Rejected', 'Nahi mila', 'ABSENT'):
             self.assertTrue(made(stamp=no), no)
-        for yes in ('Confirmed', 'PASS', 'Pakka', 'Ameer hai', 'Nahusha'):
+        self.assertIs(made(stamp='PASS'), False)                                      # (a "Pass" in the red of a "Fail")
+        for yes in ('Confirmed', 'Pakka', 'Ameer hai', 'Nahusha'):
             self.assertIsNone(made(stamp=yes), yes)
         self.assertIsNone(made())
         self.assertFalse(made(stamp='Fail nahi hua', failed=False))

@@ -125,6 +125,7 @@ def size(j, W, H):
 
 
 REFUSED = re.compile(r'\b(fail\w*|reject\w*|refused?|denied|absent|cancel\w*|expired|banned?|galat|gayab|khatam|nahi|nahin|no|zero|illegal|nakli|fake)\b|नहीं|फेल|ग़?लत', re.I)      # a stamp that says no is red
+PASSED = re.compile(r'\b(pass|passed|paas)\b|पास', re.I)
 
 
 def job_of(j, place, picture=None):
@@ -133,8 +134,12 @@ def job_of(j, place, picture=None):
     data = {k: v for k, v in (j.get('data') or {}).items() if k != 'picture'}
     if picture:
         data['picture'] = Path(picture).resolve().as_uri()
-    if d == 'report' and REFUSED.search(str(data.get('stamp') or '')):
-        data.setdefault('failed', True)
+    if d == 'report':
+        said = str(data.get('stamp') or '')
+        if REFUSED.search(said):
+            data.setdefault('failed', True)
+        elif PASSED.search(said) or PASSED.search(str(j['text'])):
+            data.setdefault('failed', False)                                  # (the result is green too)
     w, h = DESIGNS[d]['size']
     alone = j.get('kind') in ('black', 'endcard') and (d in ('line', 'block') or (w <= 0.62 and h <= 0.3))      # (nothing else is on that picture: a small card is drawn larger)
     large = {'small': 0.8, 'large': 1.25}.get(j.get('size'), 1.0) * (1.4 if alone else 1.0)
