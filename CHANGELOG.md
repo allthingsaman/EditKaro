@@ -15,6 +15,7 @@ One task (EK-044), from the owner's first look at eight finished stream videos. 
   - On your computer only: nothing is uploaded, no other website can read it or send to it.
   - The way back: settings `"watch_page": false`. New setting `"claude_app"`: where the button opens Claude.
 - Fixed: one of EditKaro's own tests failed on Windows computers that give their temp folder a short name.
+- Fixed: the subtitles left out a word here and there ("Looks a hard drive"), where the speech model had given it no length: 139 words in eight videos.
 - Fixed: the music credits in a YouTube description say each maker's licence once, not once for every piece (one video had 4,266 of YouTube's 5,000 characters in credits).
 
 ## 2.4.0 (2026-12-28): autopilot, videos made to laugh at, documentaries

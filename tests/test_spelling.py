@@ -36,6 +36,16 @@ class Respell(unittest.TestCase):
             with mock.patch.object(captions, 'settings', return_value={}):
                 self.assertEqual(captions.spelling(pdir), {})                    # English letters = English words
 
+    def test_a_word_the_model_gave_no_length_stays_in_the_captions(self):
+        tl = {'fps': '25', 'width': 1280, 'height': 720, 'frames': 250,
+              'tracks': {'V1': [{'id': 1, 'rec_f': 0, 'len_f': 250, 'range': [0.0, 10.0], 'src': 'S1', 'src_in': 0.0}]}}
+        def none(w, s):
+            return {'w': w, 's': s, 'e': s, 'p': 0.9}
+        words = [W('Sita', 1.0), none('ki', 1.4), W('khoj', 1.5), W('Lanka.', 5.0), *[none(x, 6.0) for x in 'Lanka jal gayi. Lanka jal'.split()], W('gayi.', 6.5)]
+        with mock.patch('editkaro.broll.clean_at', lambda t, s: s):
+            self.assertEqual([c[2] for c in captions.cues(tl, words, script='as_heard', table={})], ['Sita ki khoj', 'Lanka.', 'gayi.'])
+            self.assertEqual([w['w'] for _, _, w in captions.kept_words(tl, words)], ['Sita', 'khoj', 'Lanka.', 'gayi.'])      # (the listening check: as before)
+
     def test_the_caption_check_lists_each_line_with_its_recording_second(self):
         tl = {'fps': '25', 'width': 1280, 'height': 720, 'frames': 250,
               'tracks': {'V1': [{'media': 'm1', 'src_in': 10.0, 'src_out': 20.0, 'rec_f': 0, 'len_f': 250}]}}

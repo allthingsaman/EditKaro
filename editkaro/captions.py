@@ -34,6 +34,7 @@ MAX_S = 6.0               # a cue is at most 6 s on screen ...
 MIN_S = 1.0               # ... and at least 1 s (it stays longer, up to the next one)
 GAP_S = 0.6               # a pause this long starts a new cue
 END_PUNCT = '.?!।'
+NO_LENGTH = 4             # so many words without a length in a row are real words; more are the speech model's doubles
 COMMA_SHARE = 0.45        # a cue this full may end at a comma (a natural place to break)
 
 
@@ -105,14 +106,25 @@ def _word(w, script, table=None):
     return roman(t) if script == 'roman' and has_devanagari(t) else respelled(t, table)
 
 
-def kept_words(timeline, words):
-    """[(clean start, clean end, word dict)] of every word the cut keeps, in order."""
-    from .broll import word_span
-    out = []
+def kept_words(timeline, words, no_length=False):
+    """[(clean start, clean end, word dict)] of every word the cut keeps, in order. no_length (2.5.0, the captions): also the words the
+    speech model gave no length ("Looks [like] a hard drive"; 139 were missing in the captions of eight videos); a row of more than
+    NO_LENGTH of them at one instant is the model saying a sentence twice, and stays out."""
+    from .broll import word_kept, word_span
+    out, row = [], []
+
+    def close():
+        if len(row) <= NO_LENGTH:
+            out.extend(row)
+        row.clear()
     for w in words:
         a, b = word_span(timeline, w)
-        if a is not None and b > a:
-            out.append((a, b, w))
+        if a is None or b < a or b == a and not (no_length and word_kept(timeline, w)):
+            continue
+        if b > a or row and a - row[-1][0] > 0.05:
+            close()
+        (out if b > a else row).append((a, b, w))
+    close()
     return out
 
 
@@ -128,7 +140,7 @@ def cues(timeline, words, max_chars=MAX_LINE * MAX_LINES, script=None, table=Non
     def flush():
         if cur:
             out.append([cur[0][0], cur[-1][1], ' '.join(_text(w, script) for _, _, w in cur), cur[0][2].get('s')])
-    for a, b, w in kept_words(timeline, words):
+    for a, b, w in kept_words(timeline, words, no_length=True):
         if w.get('caption') is False:                   # EK-033: "not me": the game is talking there, no caption
             continue
         if cur:
