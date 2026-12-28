@@ -325,9 +325,9 @@ already knows needs no new search. Deleting downloads frees space but never forg
 **It gets better with every video you make.** Your first video about a film is the slowest: every clip has to be found, looked at and judged. All of that stays on your shelves, so the next video about the same
 films, heroes or actors searches less, waits less and uses less of your Claude plan. Measured on our own 16-minute film review, planned a second time with the library it left behind:
 
-| | The first time | With the library |
+| | Without the library | With it |
 |---|---|---|
-| Pictures and clips already there | none counted | **53 of 142** |
+| Places in the video that already have a clip | 0 of 142 | **53 of 142** |
 | Internet searches | up to 1,149 | up to **679** (41 % fewer) |
 | Helpers that research on the web | 17 | **11** |
 
