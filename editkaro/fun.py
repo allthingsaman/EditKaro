@@ -1127,7 +1127,19 @@ def description_credits(pdir):
     f = Path(pdir) / 'polish' / 'fun-credits.md'
     text = f.read_text(encoding='utf-8') if f.exists() else ''
     got = text.split(CREDIT_HEAD, 1)[1].strip() if CREDIT_HEAD in text else ''
-    return f'Music:\n{got}' if got else ''
+    return f'Music:\n{by_maker(got)}' if got else ''
+
+
+def by_maker(text):
+    """2.5.0: the pieces of one maker under one licence stand together, its line said once: 28 pieces of one maker were 4,266 of the
+    5,000 characters YouTube gives a description. Every piece keeps its name; a line of another form stays as it is."""
+    out = {}
+    for ln in filter(None, (x.strip() for x in text.splitlines())):
+        m = re.match(r'("[^"]+")\s+(\S.*)$', ln)
+        names = out.setdefault(m.group(2) if m else ln, [])
+        if m and m.group(1) not in names:
+            names.append(m.group(1))
+    return '\n'.join(f"{', '.join(names)} {rest}" if names else rest for rest, names in out.items())
 
 
 # ---------------------------------------------------------------- what Claude reads

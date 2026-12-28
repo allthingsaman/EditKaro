@@ -168,6 +168,10 @@ class TheMoments(unittest.TestCase):
 class Laid(OnTheTimeline):
     test_a_joke_a_black_cut_a_freeze_and_a_sound = test_a_sticker_may_stop_the_video_too = test_what_falls_over_the_whole_picture_fills_it = test_off_leaves_nothing = None
 
+    def test_the_licence_of_one_maker_is_said_once(self):
+        got = fun.by_maker('"Veena" by Narad, CC BY 4.0\n"Mridang" by Narad, CC BY 4.0\n"Shankh" by Tumburu, his own licence\n"Veena" by Narad, CC BY 4.0\nThanks to Narad')
+        self.assertEqual(got, '"Veena", "Mridang" by Narad, CC BY 4.0\n"Shankh" by Tumburu, his own licence\nThanks to Narad')
+
     def test_music_a_look_a_comment_and_a_label(self):
         f = self.dir / 'veena.wav'
         ff('-f', 'lavfi', '-i', 'sine=330:d=12', f)

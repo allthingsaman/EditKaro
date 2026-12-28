@@ -15,6 +15,7 @@ One task (EK-044), from the owner's first look at eight finished stream videos. 
   - On your computer only: nothing is uploaded, no other website can read it or send to it.
   - The way back: settings `"watch_page": false`. New setting `"claude_app"`: where the button opens Claude.
 - Fixed: one of EditKaro's own tests failed on Windows computers that give their temp folder a short name.
+- Fixed: the music credits in a YouTube description say each maker's licence once, not once for every piece (one video had 4,266 of YouTube's 5,000 characters in credits).
 
 ## 2.4.0 (2026-12-28): autopilot, videos made to laugh at, documentaries
 Eleven tasks (EK-032 to EK-038 and EK-040 to EK-043): what could still be better after 2.3.0, and what the owner missed in the first videos made from his streams. To update: `git pull`, then `python install.py` once.
