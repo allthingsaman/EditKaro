@@ -29,7 +29,7 @@ FULL = os.environ.get('EDITKARO_FULL')                  # (a video is saved and 
 
 class Folder(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix='editkaro-parts-'))
+        self.tmp = Path(tempfile.mkdtemp(prefix='editkaro-parts-')).resolve()     # (Windows may give the short name: RUNNER~1)
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.out = self.tmp / 'out'
 
