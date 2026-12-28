@@ -247,6 +247,26 @@ class OnTheTimeline(Work):
         self.assertIn('polish/fun/sheet-01.jpg to sheet-03.jpg', ' '.join(fun.critic_lines(self.dir, tl)))
         self.assertEqual((fun.sheet(self.dir, {**tl, 'stops': []}), fun.sheet_names(self.dir)), ([], []))
 
+    def test_a_silent_clip_gets_a_sound_of_the_shelf(self):
+        """28 Dec 2026: a clip without sound stopped the video: 3.4 seconds of nothing."""
+        f, s = self.dir / 'silent.mp4', self.dir / 'late.wav'
+        ff('-f', 'lavfi', '-i', f'testsrc=s={W}x{H}:r=25:d=2', f)
+        ff('-f', 'lavfi', '-i', 'aevalsrc=if(gt(t\\,0.5)\\,0.4*sin(2*PI*440*t)\\,0):s=48000:d=1.5', s)
+        clip, sound = fun.add(f, 'Jatayu looks', 'fail', quiet=True), fun.add(s, 'conch', 'fail', quiet=True)
+        self.assertFalse(clip.get('sound'))
+        tl = {'fps': '25/1', 'width': W, 'height': H, 'gaming': {}, 'tracks': {'V1': [], 'V2': []}}
+        job = {'id': 'U1', 'kind': 'meme', 't': 4.0, 's': 1.6, 'stop': True, 'item': clip['id'], 'row': clip}
+        quiet, _ = fun.stop_clip(job, tl, self.dir / 'stops')
+        heard, n = fun.stop_clip({**job, 'heard': sound}, tl, self.dir / 'stops')
+        self.assertNotEqual(quiet.name, heard.name)
+        self.assertEqual(n, 40)
+
+        def loud(path):
+            raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], capture_output=True).stdout
+            return np.abs(np.frombuffer(raw, np.int16)).reshape(-1, 800).max(1)
+        self.assertEqual(int(loud(quiet).max()), 0)
+        self.assertGreater(int(loud(heard)[:3].min()), 300)              # from the first moment: the file's own quiet start is skipped
+
     def test_his_webcam_stays_when_a_frozen_picture_goes_closer(self):
         """Found on 27 Dec 2026 in three videos: the picture went closer to the game and half of his face left it."""
         cam = {'x': int(0.78 * W), 'y': int(0.34 * H), 'w': int(0.2 * W), 'h': int(0.2 * W), 'shape': 'circle'}

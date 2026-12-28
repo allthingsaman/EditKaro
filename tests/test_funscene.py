@@ -52,6 +52,14 @@ class Free(TheRules):
         many = [{'id': f'U{k}', 'kind': 'joke', 'text': f'joke {k}', 's': 1.0, 'item': f'dhol{k}', 'anchor': F, 'after': k * 1.2} for k in range(6)]
         self.assertEqual(self.check(*many, dur=180.0)[1], [])
         self.assertIn('without a sound', self.check({'id': 'U1', 'kind': 'joke', 'text': 'a', 'anchor': F})[1][0])
+        self.row('mute', kind='full', sound=False, s=2.6)
+        self.row('conch', kind='sound', s=1.0)
+        clip = {'id': 'U1', 'kind': 'meme', 'item': 'mute', 'anchor': F}
+        self.assertIn('a clip without sound', self.check(clip)[1][0])
+        self.assertIn('is not a sound', self.check({**clip, 'with': 'mute'})[1][0])
+        jobs, problems, _ = self.check({**clip, 'with': 'conch'})
+        self.assertEqual((problems, jobs[0]['heard']['id']), ([], 'conch'))
+        self.assertEqual(self.check({**clip, 'sound': False})[1], [])
         self.assertEqual(self.check({'id': 'U1', 'kind': 'black', 'sound': False, 'anchor': F})[1], [])
         save_json(self.dir / 'project.json', {'stream': {'from': 'lanka'}, 'gaming_kind': 'walkthrough'})
         self.assertIn('at most 2', ' '.join(self.check(*many, dur=180.0)[1]))

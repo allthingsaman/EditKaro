@@ -354,6 +354,10 @@ def resolve(pdir, plan, timeline, anchor, words=None):
         if kind in ('meme', 'sound') and not row:
             problems.append(f'{name}: "item": which one from the shelf (python run.py fun)')
             continue
+        other = rows.get(it['with']) if kind == 'meme' and it.get('with') else None
+        if kind == 'meme' and it.get('with') and (other or {}).get('kind') not in ('sound', 'music'):
+            problems.append(f"{name}: \"with\": \"{it['with']}\" is not a sound on the shelf (python run.py fun --find ...)")
+            continue
         if kind == 'look' and it.get('look') not in fs.LOOKS:
             problems.append(f"{name}: \"look\" must be one of {', '.join(fs.LOOKS)}")
             continue
@@ -398,7 +402,7 @@ def resolve(pdir, plan, timeline, anchor, words=None):
             s = min(s if it.get('s') else LONGEST['meme'], float(row['s']))
         s = min(s, LONGEST.get(kind, 8.0))
         stop = is_stop(it, row)
-        job = {**it, 'id': name, 'stop': stop, 'row': row, 's': round(s, 3), **({'item': row['id']} if row else {})}
+        job = {**it, 'id': name, 'stop': stop, 'row': row, 's': round(s, 3), **({'item': row['id']} if row else {}), **({'heard': other} if other else {})}
         if kind == 'comment':
             i0 = w[0] if w else next((i for i, x in enumerate(words) if (word_span(timeline, x)[0] or 0.0) >= t), 0)
             from . import chat
@@ -490,6 +494,9 @@ def _free_check(pdir, jobs):
         if j['kind'] in SILENT and not j.get('row') and j.get('sound') is not False:
             problems.append(f"{j['id']}: a {'written joke' if j['kind'] == 'joke' else 'frozen picture' if j['kind'] == 'freeze' else 'black cut'} without a sound: \"item\" (python run.py fun "
                             '--find "<feeling>"), or "sound": false when the silence is the joke')
+        if j['kind'] == 'meme' and j['stop'] and j['s'] > HUSH_S and not (j.get('row') or {}).get('sound') and not j.get('heard') and j.get('sound') is not False:
+            problems.append(f"{j['id']}: {j['item']} is a clip without sound, and the video stops for it: \"with\": a sound from the shelf (python run.py fun --find \"<feeling>\"), or \"sound\": false "
+                            'when the silence is the joke')
         if j.get('item') in late and not j.get('running') and j.get('row') and not (j['kind'] != 'meme' and float(j['row'].get('s') or 9) <= PLAIN_S) and not j['row'].get('mine'):
             like = [r['id'] for r in funlib.in_order([r for r in shelf() if r['kind'] == j['row']['kind'] and r['feeling'] == j['row']['feeling'] and r.get('state') != 'fading'], Path(pdir).name)
                     if r['id'] not in late and all(r['id'] != x.get('item') for x in jobs)][:3]
@@ -740,6 +747,8 @@ def stop_clip(job, timeline, out_dir, story=()):
         box = _bars(src, float(row.get('in') or 0.0), float(row.get('out') or (row.get('in') or 0.0) + job['s']))
     if box:
         look |= {'box': box}
+    if job.get('heard'):                                    # a silent clip with a sound of the shelf ("with")
+        look |= {'with': job['heard']['id']}
     cam = held_webcam(timeline, job)
     if cam:
         look |= {'held': cam}
@@ -751,7 +760,8 @@ def stop_clip(job, timeline, out_dir, story=()):
         return out, n
     out_dir.mkdir(parents=True, exist_ok=True)
     fr, d = f'{fps.numerator}/{fps.denominator}', float(Fraction(n) / fps)
-    sound = bool(row and row.get('sound') and job.get('sound', True))
+    heard = job.get('heard') or row
+    sound = bool(heard and heard.get('sound') and job.get('sound', True))
     a = float((row or {}).get('in') or 0.0)
     ins, vf, words = [], '', None
     if job.get('text') and not over and not moving and not graphic:
@@ -826,10 +836,12 @@ def stop_clip(job, timeline, out_dir, story=()):
             vf += f'[p{k}];[p{k}][{k}:v]overlay={x}:{y}'
     k_in = 1 + len(pages)
     if sound:
-        late, skip = falls(job, row)
+        late, skip = falls(job, heard)
         late = max(0.0, late)
-        ins += ['-ss', f'{a + skip:.3f}', '-t', f'{d:.3f}', '-i', str(src)]
-        af = (f'[{k_in}:a]' + (f'adelay={int(1000 * late)}:all=1,' if late > 0.02 else '') + f'volume={loudness(row, True):.2f}dB,alimiter=limit=0.9:level=disabled,aresample=48000,apad,atrim=end={d:.4f},'
+        if heard is not row:
+            late, skip = 0.0, float(heard.get('in') or 0.0) - a + float(heard.get('from_s') or 0.0)
+        ins += ['-ss', f'{a + skip:.3f}', '-t', f'{d:.3f}', '-i', str(heard['path'])]
+        af = (f'[{k_in}:a]' + (f'adelay={int(1000 * late)}:all=1,' if late > 0.02 else '') + f'volume={loudness(heard, True):.2f}dB,alimiter=limit=0.9:level=disabled,aresample=48000,apad,atrim=end={d:.4f},'
               f'afade=t=out:st={max(0.0, d - 0.08):.3f}:d=0.08[s]')
     else:
         ins += ['-f', 'lavfi', '-t', f'{d:.4f}', '-i', 'anullsrc=r=48000:cl=stereo']
@@ -1091,7 +1103,7 @@ def drawing(j, timeline, story):
 
 def credits(pdir, jobs):
     """polish/fun-credits.md: where each clip and sound is from (his file, his to read before he uploads)."""
-    rows = {j['row']['id']: j for j in jobs if j.get('row')}
+    rows = {r['id']: {**j, 'row': r} for j in jobs for r in (j.get('row'), j.get('heard')) if r}
     f = Path(pdir) / 'polish' / 'fun-credits.md'
     if not rows:
         f.unlink(missing_ok=True)
