@@ -183,6 +183,7 @@ python run.py library --memes                    what the library has, by feelin
 python run.py fun --fresh                        what is new and what is played now; by itself every week when a stream is edited
 python run.py fun --now                          what people in India laugh about now, how it is used, and what is old by now; looked up again before a stream is edited
 python run.py fun --fill                         the first set now (by itself with your first gaming video); --fill --status: how far it is, what waits for one look
+python run.py fun --music                        how many pieces of music there are of each mood, and how many no video had yet; --music chase: each one of a mood
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
 python run.py stream <stream> --chat             the stream's chat again (kept without names)
@@ -191,6 +192,14 @@ Memes, sounds and music live in the B-roll library now, each with its words, its
 out of fashion; nothing is deleted. The music is free to use when its maker is named: `post` puts those lines under the description. New ones are fetched slowly, looked at and listened to by
 Gemini (never your own videos; when Gemini has no free time left that day, by Claude helpers). A clip with a child in it, film blood, a religious person or another site's sign is kept and marked (the ones with a sign are offered last), a joke with a double meaning or a hard fall too. EditKaro itself never adds: sexual
 pictures or sounds, a real child who is hurt, bullied or laughed at, a real person's death, hate against people for their religion or caste.
+
+**The music doesn't repeat itself (EK-045).** One video plays 16 to 29 pieces, so the same ones wore out fast. Now the pieces **no video of yours had yet** are offered first, then those that were in the fewest, and
+what your last three videos played comes last; two versions of one video count as one. Every video begins with other pieces, and two of the same maker don't stand side by side.
+- **A new piece is checked before it goes on the shelf:** does it play, is it there already (known by its notes, not by its name), does somebody sing or speak in it (music lies under your voice)? What doesn't look like its mood only gets
+  a question mark in `fun --music <mood>`: code can measure a tempo, not whether a tune is good.
+- **To hear them:** "show me the music" (`library --memes --open`, then the button "Music"). The last line of each card is its name.
+- **You don't like one:** "never use <its name> again" (`fun --out <its name>`). It is never offered again, also not under another name; the file stays.
+- As before: settings `"music_new_first": false`.
 
 **The first set (EK-049).** A new computer has no memes, and somebody who never edits a game never gets any: installing downloads none, and a film review, a tutorial or a podcast downloads none. Your **first gaming
 video** starts it, once, beside the edit:
@@ -1805,6 +1814,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
 | `joke_versions` | `3` | EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |
 | `fun_replays` | `true` | EK-045: what viewers of other gaming videos watch again is measured, four more videos a week; the edit sees only what is clear. `false`: nothing is fetched, the edit is planned as before |
+| `music_new_first` | `true` | EK-045: the music your videos had least often is offered first, and a new piece is checked (it plays, it isn't there already, nobody sings in it) before it goes on the shelf. `false`: the order of before, no check |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |

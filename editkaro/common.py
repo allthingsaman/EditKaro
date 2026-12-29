@@ -245,6 +245,7 @@ DEFAULT_SETTINGS = {
     'claude_app': 'auto',         # EK-044: where "Send my feedback" opens Claude when no window waits: auto, "vscode", "desktop" or "terminal"
     'fun_starter': True,          # EK-049: the first gaming video fetches a first set of memes, sounds and music, once, beside the edit;
     #                               false = only with `fun --fill`, or your own folder
+    'music_new_first': True,      # EK-045: the music his videos had least often is offered first, a new piece is checked first; false = the order of before, no check
     'fun_fresh': True,            # EK-041: the memes and sounds are looked at for new ones by themselves before a stream edit; false = only by hand
     'fun_fresh_days': 7,          # ... when the last look is this many days old
     'fun_now': True,              # EK-045: the list of what people in India laugh about now, looked up again before a stream is edited; false = none

@@ -34,7 +34,7 @@ HOP = 512                     # 0.046 s
 SHORT_S, QUIET_SHARE = 5.0, 0.45
 FEW = 8                       # a mood with fewer pieces is worn out after three videos (one video plays 1 to 5 of a mood)
 NOTES_HZ = 4                  # pictures of the notes a second
-SAME = 0.85                   # two pieces whose notes agree this much, for as long as both play: one piece (copies 0.91 to 0.99, strangers at most 0.78: docs/research.md)
+SAME = 0.5                    # two pieces whose notes move together this much, for as long as both play: one piece (copies 0.70 to 0.99, strangers at most 0.30: docs/research.md)
 OVER_S = 15.0                 # ... over at least so many seconds
 SINGS = (*range(0, 6), 24, 25, 26, 27, 28, 29, 30, 31, 249, 250)      # YAMNet: speech, singing, choir, chant, rapping, vocal music, a cappella
 VOICE, VOICE_SHARE = 0.25, 0.10      # heard in a second from this score; in this much of the piece: it has a voice
@@ -168,24 +168,28 @@ def unpack(text):
 
 
 def alike(a, b):
-    """How much the notes of two pieces agree at their best shift (1 = the same recording)."""
+    """How much the notes of two pieces move together at their best shift (1 = the same recording). What a piece plays all the time is taken away
+    first: two tunes over one long low note look the same otherwise."""
     a, b = (unpack(v) if isinstance(v, str) else v for v in (a, b))
     n, m = len(a), len(b)
     least = min(int(OVER_S * NOTES_HZ), n, m)
     if least < 8:
         return 0.0
+    a, b = a - a.mean(0), b - b.mean(0)
     size = 2 ** int(np.ceil(np.log2(n + m)))
     shift = np.concatenate([np.arange(0, n), np.arange(-m + 1, 0)])
-    over = np.minimum(n, shift + m) - np.maximum(0, shift)
-    ok = over >= max(least, 0.6 * min(n, m))                 # (a few notes that agree are no copy)
+    first, end = np.maximum(0, shift), np.minimum(n, shift + m)
+    ok = end - first >= max(least, 0.6 * min(n, m))          # (a few notes that agree are no copy)
     if not ok.any():
         return 0.0
-    between = np.vstack([a[:-1] + a[1:], a[-1:]])            # (a copy that begins between two pictures of the notes)
-    between /= np.maximum(np.linalg.norm(between, axis=1, keepdims=True), 1e-6)
+    shift, first, end = shift[ok], first[ok], end[ok]
+    between = np.vstack([(a[:-1] + a[1:]) / 2, a[-1:]])      # (a copy that begins between two pictures of the notes)
+    sums = [np.concatenate([[0], np.cumsum(np.square(x).sum(1), dtype=np.float64)]) for x in (a, between, b)]
     other, best = np.conj(np.fft.rfft(b, size, axis=0)), 0.0
-    for one in (a, between):
-        cross = np.fft.irfft((np.fft.rfft(one, size, axis=0) * other).sum(1), size)
-        best = max(best, float((cross[shift % size][ok] / over[ok]).max()))
+    for one, own in ((a, sums[0]), (between, sums[1])):
+        cross = np.fft.irfft((np.fft.rfft(one, size, axis=0) * other).sum(1), size)[shift % size]
+        power = np.sqrt((own[end] - own[first]) * (sums[2][end - shift] - sums[2][first - shift]))
+        best = max(best, float((cross / np.maximum(power, 1e-3)).max()))
     return round(best, 3)
 
 
