@@ -2353,7 +2353,7 @@ hardly a joke, so only its lines about games are used. A video's top 150 comment
 **What viewers write, measured:** 3,583 comments under 26 new videos of ten gaming channels. Counting words that several people wrote gives mostly requests ("next part", "please reply"). Two things help: the same count under ten older videos (2,700 phrases people
 always write, left out), and the rule that at least two channels' viewers must write it. What is left is about twenty lines, four or five of them jokes. So comments are a second place for something, seldom the first; the best-liked short ones show how people joke now.
 
-**What editors use, measured:** the picture-and-sound AI needed 30 to 150 seconds for a video of 8 to 33 minutes. Its words are mostly right, the names it gives often not.
+**What editors use, measured:** the picture-and-sound AI needed 30 seconds to 3 minutes for most videos of 6 to 40 minutes, 6 to 7 minutes for two (it was busy and was asked again). So videos over 35 minutes are left out, and the first look took about half an hour, beside other work. Its words are mostly right, the names it gives often not.
 
 **Does the page really say so?** 35 pages an earlier helper had named, for 18 things: 34 opened for a program, 32 say their own day, and every day it had written was right (one was the day of a change, not of the first print). Does the page name the thing? Seen on 35 of 41 right pairs of
 thing and page (the others are Hindi pages that call it something else), and on 6 % of the wrong ones. So one of a thing's pages has to name it, not each.
