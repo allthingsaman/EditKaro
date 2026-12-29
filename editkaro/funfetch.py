@@ -458,11 +458,12 @@ def take_music(say=print):
                 f = small
             m = fun.measure(f)
             start = music_start(f, x['mood'])
+            again = {'fetch': {'url': x['url'], 'way': 'music' if 'wikimedia.org' in urllib.parse.urlparse(x['url']).netloc else 'file', 'piece': None}}      # (how a removed one comes back)
             to = funlib.folder_for('music', x['mood']) / f'{tid}{f.suffix.lower()}'
             f.replace(to)
             fun.save({**{k: m[k] for k in ('max_m', 'norm_db', 'sound') if k in m}, 'path': str(to), 'id': tid, 'kind': 'music', 'name': x['title'], 'feeling': x['mood'], 'what': x.get('what') or x['title'], 'in': start,
                       's': round(float(m['s']) - start, 2), 'credit': x.get('credit') or '', 'licence': x.get('licence') or '', 'source': x.get('page') or x['url'], 'tags': [],
-                      'added': datetime.date.today().isoformat(), 'checked': True})
+                      'added': datetime.date.today().isoformat(), 'checked': True, **(again if funmusic.on() else {})})
             keep(**{kid: {'taken': tid}})
             ids.add(tid)
             n += 1

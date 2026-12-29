@@ -86,6 +86,7 @@ class TheCheck(Work):
         r = rows['vanar-sena']
         self.assertEqual((Path(r['path']).suffix, Path(r['path']).parent.name, r['credit'], r['source']), ('.mp3', 'chase', said['credit'], said['page']))
         self.assertTrue(Path(r['path']).exists())
+        self.assertEqual(r['fetch'], {'url': 'https://x.example/new', 'way': 'file', 'piece': None})      # (removed with the library, it comes back the same way)
         self.assertEqual(sum('left out' in x and 'the same piece as' in x for x in heard), 2)          # (of what is there, and of what came with it)
         self.assertEqual({k: v['bpm'] for k, v in funmusic.known().items()}['vanar-sena'], 120)
         self.assertEqual(funfetch.take_music(say=heard.append), 0)                                      # (each is decided once)
