@@ -229,6 +229,8 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `chat.py` | (EK-041) a stream's saved chat, words and times only, `output/<stream>/stream/chat.json`; the messages he answers, for the readers | new |
 | `funfetch.py` | (EK-041) new files: fetched one every few seconds, ten at a time looked at by Gemini (no time left there: `--sheets`, Claude helpers with pictures, the title and the words heard), the good ones onto the shelf (`fun/new/`) | new |
 | `funfresh.py` | (EK-041) `fun --fresh`: the weekly look, out of fashion after 120 days; where to look is in `fun/sources.json`, on this computer only | new |
+| `funstart.py` | (EK-049) the first set of memes, sounds and music: from a name in `data/fun_starter.json` to a file that is really the thing (which result first, are the words said in it, which seconds); what a helper found popular, checked. Knows nothing of EditKaro (ClipKaro may carry a copy) | new |
+| `funfill.py` | (EK-049) EditKaro's side of it: when the first set starts (`beside()`, called by `gamecam.py` and `stream.py`), searching, fetching, hearing, putting on the shelf, the one look, the weekly look without `fun/sources.json`, `library --memes --remove` and back again; everything in `fun/start.json` | new |
 | `funlearn.py` | (EK-041) a tool for learning: Gemini watches a public video and writes down every added thing by kind of moment | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
 | `stream.py` | (EK-030) `stream`: fetching, the readers' files, their scenes checked, the choice checked and fitted to the length, the list and its page (shorten's), the video's own project | new |
@@ -332,7 +334,8 @@ instructions said while recording: a type and words in order; an INSTRUCTION gro
 cut.json decision may carry `"instruction"`, what to do; `broll.spoken_instructions` finds the ones cut out and the
 lines around them for the B-roll and polish inputs), `output/<project>/mine/` (the owner's own files for B-roll), `tests/test_editkaro.py`,
 `tests/test_end_to_end.py`, `.claude/skills/edit-video/` (+ `references/deciding-takes.md`),
-`.claude/agents/editkaro-take-decider.md`.
+`.claude/agents/editkaro-take-decider.md`, `data/fun_starter.json` (EK-049: the names of the first memes, sounds and pieces of music, what is said in each and what
+to search for: no file and no address; `.claude/agents/editkaro-meme-scout.md` looks up what is popular now).
 
 ## 6. Design rules
 1. **Never lose what was said.** Whole words decide removals; the "said once" check; unsure = keep

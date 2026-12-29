@@ -100,6 +100,19 @@ class IsItTheThing(unittest.TestCase):
         self.assertEqual(fs.check(song, hit(fit=1.0), {**FACTS, 's': 121.0}, [])[0], 'right')
         self.assertEqual(fs.check(song, hit(fit=1.0), {**FACTS, 's': 95.0}, [])[0], 'wrong')
 
+    def test_a_long_piece_of_music_is_no_long_clip(self):
+        song = thing('vanvas', kind='music', name='Vanvas March', words='', s=140.0, search=['Vanvas March'])
+        self.assertEqual([h['url'] for h in fs.rank(song, [hit('a', 'Vanvas March.mp3', 141), hit('b', 'Vanvas March (live).ogg', 200)])], ['a'])
+
+    def test_the_searched_name_counts_too(self):
+        self.assertEqual(fs.title_fit(thing(name='The sad guitar', words='', search=['rath wheel fails sound effect']), 'RATH WHEEL FAILS - Sound Effect HD'), 1.0)
+
+    def test_words_that_belong_to_another_thing_of_the_list(self):
+        short, long = thing('short', words='lanka lag gayi'), thing('long', name='Shuru hote hi lanka lag gayi', words='shuru hote hi lanka lag gayi')
+        self.assertEqual(fs.rival(short, [said('bhai ye to shuru hote hi lanka lag gayi yaar')], [short, long]), 'Shuru hote hi lanka lag gayi')
+        self.assertIsNone(fs.rival(short, [said('arre lanka lag gayi')], [short, long]))
+        self.assertIsNone(fs.rival(long, [said('shuru hote hi lanka lag gayi')], [short, long]))
+
     def test_the_bare_clip_comes_before_talk_about_it(self):
         got = fs.rank(thing(), [hit('a', 'Lanka lag gayi meme compilation part 2', 55), hit('b', 'Making of the lanka set', 4), hit('c', 'lanka lag gayi | meme template', 3.4), hit('d', 'Lanka lag gayi full movie', 7000)])
         self.assertEqual(got[0]['url'], 'c')

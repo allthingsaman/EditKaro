@@ -100,6 +100,12 @@ line on to him. "Not a gaming video" / "treat it as a normal video": `gamecam <p
 picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `gamecam.jpg` or a picture yourself; a game without his
 webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
 in `references/deciding-takes.md`.
+- **The first gaming video on this computer (EK-049):** `ingest` (or `stream`) says `-> your first gaming video: a first set of ... memes, sounds and pieces of music is collected beside this`. Tell him in
+  one sentence (how big, how long, that nothing waits for it) and go on. It also says `WHAT IS POPULAR NOW: start one editkaro-meme-scout helper`: start that ONE helper in the background with the `Input:`
+  line it printed; when it is done, `python run.py fun --popular`. No web search here: leave it out. The same helper is asked for by the weekly look later.
+  - Before you plan the fun: `python run.py fun --fill --status`. When it says `ONE LOOK`, look at the sheets it names once and answer with `--right` and `--wrong` (when in doubt: wrong). Never wait for the rest: what is
+    not there yet is not offered.
+  - "Remove the gaming library" / "take the memes off my computer": `python run.py library --memes --remove` says how much it is; `--yes` only after his yes. His own folder stays, and the next gaming video brings it back.
 
 **A whole stream (EK-030):** "edit this stream, 10 minutes: <link or file>" (no piece named) → `python run.py stream "<link or file>" --to 10` (no length named: `--to 10-15`, the good scenes decide; EK-040)
 in the background: enough room first, the stream fetched once (5 to 10 GB for a few hours), its words, a quick look.

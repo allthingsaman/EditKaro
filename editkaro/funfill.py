@@ -35,13 +35,14 @@ LIST = ROOT / 'data' / 'fun_starter.json'
 MOST_MB = 300                 # the first set is never larger
 ABOUT = (150, 30)             # MB and minutes, as measured (docs/research.md): said before it starts
 WEEK = 7
-CARD_MB = 1500                # what the speech model needs on the card
+CARD_MB, BIG_CARD_MB = 1500, 2600     # what the quick and the careful speech model need on the card
 CARD_WAIT_S = 240             # the edit's own steps go first: so long the card is waited for, then the processor hears
 MUSIC_API = 'https://commons.wikimedia.org/w/api.php'
 FREE_LICENCE = re.compile(r'^(cc0|cc by [\d.]+\b(?! ?-)|public domain|pd\b)', re.I)       # (never "share alike" or "no commercial use")
 SOUND_API = 'https://api.openverse.org/v1/audio/'
 SITE_SIGN = re.compile(r'(www\.|\.(com|net|org|co|xyz|site|me|io)\b|\bsubscribe\b|@\w{3,}|\bdownload\b)', re.I)
 WATCH = 'https://www.youtube.com/watch?v='
+BESIDE = 'EDITKARO_FUN_BESIDE'     # set for the process that was started beside an edit
 
 
 # ---------------------------------------------------------------- what is written down
@@ -123,7 +124,9 @@ def alive(pid):
 def running(s=None):
     """The set is being collected right now, by another process."""
     s = state() if s is None else s
-    return bool(s.get('pid')) and s['pid'] != os.getpid() and alive(s['pid']) and time.time() - float(s.get('beat') or 0) < 1800
+    if not s.get('pid'):                                     # (started a moment ago and not awake yet; the one that was started is not stopped by it)
+        return time.time() - float(s.get('starting') or 0) < 90 and os.environ.get(BESIDE) != '1'
+    return s['pid'] != os.getpid() and alive(s['pid']) and time.time() - float(s.get('beat') or 0) < 1800
 
 
 def things():
@@ -185,9 +188,8 @@ def start_process(*more):
         return None
     log = open(fun.home() / 'start.log', 'a', encoding='utf-8')
     flags = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == 'win32' else {'start_new_session': True}
-    p = subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--fill', *more], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **flags)
-    note(pid=p.pid, beat=time.time())
-    return p.pid
+    note(pid=None, starting=time.time())                     # (it writes its own number down: a .venv's python on Windows is a door to another process)
+    return subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--fill', *more], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, env={**os.environ, BESIDE: '1'}, **flags)
 
 
 def beside():
@@ -323,7 +325,32 @@ def looked(f):
 
 # ---------------------------------------------------------------- the doing: listening
 
-def _card():
+def _model():
+    """The speech model that hears the clips: one that is on this computer already, never a download only for this. -> (its folder, on the card?)
+    The quick one (somebody who edited a stream has it), else the one his own words were just written down with."""
+    from . import quickwords
+    from .common import CACHE
+    from .transcribe import HINGLISH_MODEL
+    big, turbo = _here(HINGLISH_MODEL), _here('large-v3-turbo')
+    if (CACHE / 'models' / quickwords.QUICK_MODEL.split('/')[1] / 'model.bin').exists() or not (big or turbo):
+        return quickwords.model_at(), _card()
+    if big and _card(BIG_CARD_MB):
+        return big, True
+    return (turbo, not big and _card()) if turbo else (big, False)
+
+
+def _here(name):
+    """The folder of a speech model that is on this computer already, or None."""
+    import huggingface_hub
+
+    from .models import ALLOW, repo_id
+    try:
+        return huggingface_hub.snapshot_download(repo_id(name), allow_patterns=ALLOW, local_files_only=True)
+    except Exception:
+        return None
+
+
+def _card(need=CARD_MB):
     """Is there room on the card for the speech model? The edit's own steps go first: it is waited for a while, then the processor hears."""
     from . import card, chips
     if os.environ.get('EDITKARO_CARD') == 'off' or chips.make() != 'nvidia':
@@ -331,7 +358,7 @@ def _card():
     end = time.monotonic() + CARD_WAIT_S
     while True:
         now = card.state()
-        if now and card.free(now) and card.room(CARD_MB, now):
+        if now and card.free(now) and card.room(need, now):
             return True
         if not now or time.monotonic() > end:
             return False
@@ -346,12 +373,12 @@ def hear(pairs):
     import numpy as np
     from faster_whisper import WhisperModel
 
-    from . import gpu, quickwords
+    from . import gpu
     from .transcribe import HINGLISH_PROMPT
-    on = _card()
+    folder, on = _model()
     if on:
         gpu.enable_nvidia_libs()
-    m = WhisperModel(quickwords.model_at(), device='cuda' if on else 'cpu', compute_type='int8_float16' if on else 'int8', cpu_threads=4)
+    m = WhisperModel(folder, device='cuda' if on else 'cpu', compute_type='int8_float16' if on else 'int8', cpu_threads=4)
     out = []
     for thing, f in pairs:
         x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-t', '40', '-i', str(f), '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, dtype=np.float32)
@@ -396,12 +423,26 @@ def sound_ends(f):
     return max(0.0, loud[0] / SR - 0.03), min(len(x) / SR, loud[-1] / SR + 0.12)
 
 
+def picture_ends(f, dur):
+    """The seconds of a clip without the black at its ends, and without a black card with words ("link in description"): (from, to)."""
+    import numpy as np
+    pics = fun._pictures(f, 0, dur, 96, 54, fps=10)
+    if len(pics) < 5:
+        return 0.0, dur
+    dark = (np.asarray(pics).max(axis=-1) < 40).mean(axis=(1, 2))
+    if np.median(dark) > 0.85:                               # (a night scene: it is dark all the time)
+        return 0.0, dur
+    seen = np.nonzero(dark < 0.93)[0]
+    a, b = float(seen[0]) / 10, float(seen[-1] + 1) / 10
+    return (a if a > 0.15 else 0.0), (b if b < dur - 0.15 else dur)
+
+
 def made(kind, f, piece, out):
     """The file as it stays: music small, a sound only its sound, a long clip only its piece. The same steps again bring a removed one back."""
     if kind == 'music':
         ff('-i', f, '-vn', '-ac', 2, '-ar', 44100, '-c:a', 'libmp3lame', '-q:a', 5, out)
     elif kind == 'sound':
-        ff(*(['-ss', piece[0], '-to', piece[1]] if piece else []), '-i', f, '-vn', '-c:a', 'aac', '-b:a', '160k', out)
+        ff(*(['-ss', piece[0], '-to', piece[1]] if piece else []), '-i', f, '-vn', *(['-af', f'afade=t=out:st={max(0, piece[1] - piece[0] - 0.12):.2f}:d=0.12'] if piece else []), '-c:a', 'aac', '-b:a', '160k', out)
     elif piece:
         ff('-ss', piece[0], '-to', piece[1], '-i', f, '-c:v', 'libx264', '-preset', 'fast', '-crf', 20, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', out)
     else:
@@ -422,12 +463,17 @@ def put(thing, hit, f, cut, facts):
         if not ends:
             raise OSError('it is silent')
         a, b = cut or (0.0, facts['s'])
-        a, b = max(a, ends[0]), min(b, ends[1])
+        a, b = (max(a, ends[0]), min(b, ends[1])) if thing.get('words') or not cut else (ends[0], min(ends[1], ends[0] + b - a))      # (a plain sound begins where it is heard)
         piece = (round(a, 2), round(b, 2)) if b - a > 0.15 else None
     elif kind == 'meme' and cut:
         a = funfetch.quiet_near(f, cut[0]) if cut[0] > 0.3 and facts.get('sound') else cut[0]
         b = funfetch.quiet_near(f, cut[1]) if cut[1] < facts['s'] - 0.3 and facts.get('sound') else cut[1]
         piece = (round(a, 2), round(b, 2))
+    if kind == 'meme':
+        a, b = picture_ends(f, float(facts['s']))
+        a, b = max(a, piece[0] if piece else 0.0), min(b, piece[1] if piece else facts['s'])
+        if b - a > 0.6 and (a, b) != (piece or (0.0, facts['s'])):
+            piece = (round(a, 2), round(b, 2))
     new = f.with_name(f'{f.stem}-made' + {'music': '.mp3', 'sound': '.m4a'}.get(kind, '.mp4' if piece else f.suffix.lower()))
     made(kind, f, piece, new)
     f.unlink(missing_ok=True)
@@ -468,7 +514,7 @@ def fill(say=print):
     t0, s = time.time(), state()
     if s.get('removed'):
         back(say)
-    note(begun=s.get('begun') or datetime.date.today().isoformat(), pid=os.getpid(), beat=time.time(), removed=None)
+    note(begun=s.get('begun') or datetime.date.today().isoformat(), pid=os.getpid(), beat=time.time(), starting=None, removed=None)
     while True:
         doc, every = state(), things()
         doc.setdefault('things', {})
@@ -709,7 +755,7 @@ def weekly(say=print):
     before, s = {r['id'] for r in funlib.rows()}, state()
     if (funfetch.home() / 'scout' / 'found.json').exists():
         take_popular(say)
-    note(pid=os.getpid(), beat=time.time())
+    note(pid=os.getpid(), beat=time.time(), starting=None)
     doc, every = state(), things()
     if fs.wanted(every, doc) and mb() < 2 * MOST_MB:
         fs.run(every, doc, tools(doc, say), stop=lambda: mb() > 2 * MOST_MB)

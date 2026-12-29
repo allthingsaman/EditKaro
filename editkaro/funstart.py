@@ -21,7 +21,7 @@ from pathlib import Path
 ROUNDS = 3                    # so many search results of one thing are fetched, at most
 BATCH = 12                    # things fetched before they are listened to together: the first ones are there after a few minutes
 LONGEST_S = 75.0              # a longer result is no clip of a meme
-SURE, MAYBE = 0.74, 0.56      # how much of the line is heard (measured on 217 known clips: docs/research.md)
+SURE, MAYBE = 0.74, 0.56      # how much of the line is heard (measured on 220 known clips: docs/research.md)
 TITLE = 0.7                   # so much of its name stands in the result's title
 SEEN_DAYS = 60                # popular "now": seen in the last ... days
 SEEN_PLACES = 2               # ... in so many places that have nothing to do with each other
@@ -108,7 +108,7 @@ def heard_in(words, heard):
 
 
 def title_fit(thing, title):
-    """How much of its name stands in the title: 0 to 1."""
+    """How much of its name (or of what was searched for: the name others gave it) stands in the title: 0 to 1."""
     have = keys(title)
     joined = ''.join(have)
 
@@ -116,7 +116,7 @@ def title_fit(thing, title):
         ws = [key(w) for w in re.split(r'[\s\-_/|]+', text.lower()) if w and w not in NOISE]
         ws = [w for w in ws if w]
         return sum(1.0 if w in have or (len(w) > 3 and w in joined) else 0.8 if any(alike(w, h) >= 0.8 for h in have if len(h) > 2) else 0.0 for w in ws) / len(ws) if ws else 0.0
-    return max([share(t) for t in (thing.get('title'), thing.get('words'), thing['name']) if t] or [0.0])
+    return max([share(t) for t in (thing.get('title'), thing.get('words'), thing['name'], *(thing.get('search') or [])) if t] or [0.0])
 
 
 # ---------------------------------------------------------------- which result first
@@ -126,7 +126,7 @@ def rank(thing, hits):
     s, out = float(thing.get('s') or 3), []
     for k, h in enumerate(hits):
         dur = float(h.get('s') or 0)
-        if dur and (dur > LONGEST_S or dur < 0.45 * s):
+        if dur and (abs(dur - s) > 4 if thing['kind'] == 'music' else dur > LONGEST_S or dur < 0.45 * s):
             continue
         fit = title_fit(thing, h.get('title') or '')
         if fit < 0.34:
@@ -155,6 +155,17 @@ def piece(thing, facts, a, b):
     start = max(0.0, a - before)
     end = min(dur, max(b + 0.45, start + min(s, b - a + 2.0)), start + 7.0)
     return None if start < 0.25 and end > dur - 0.25 else (round(start, 2), round(end, 2))
+
+
+def rival(thing, heard, things):
+    """The other thing of the list that these words belong to: "khatam ho gaya" is said in two of them. -> its name, or None"""
+    if not thing.get('words') or not heard:
+        return None
+    mine, line = max(heard_in(thing['words'], h)[0] for h in heard), len(''.join(keys(thing['words'])))
+    for t in things:
+        if t['id'] != thing['id'] and t.get('words') and len(''.join(keys(t['words']))) > line + 3 and max(heard_in(t['words'], h)[0] for h in heard) >= max(0.85, mine - 0.05):
+            return t['name']
+    return None
 
 
 def check(thing, hit, facts, heard):
@@ -219,7 +230,8 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
         some, plan, maybe = todo[i:i + batch], {}, {}
         for t in some:
             try:
-                plan[t['id']] = results(t, tools, closed, book.get(t['id'], {}).get('not') or ())
+                used = {x['url'] for k, x in book.items() if k != t['id'] and x.get('is') in ('there', 'look')}
+                plan[t['id']] = results(t, tools, closed, used | set(book.get(t['id'], {}).get('not') or ()))
             except Exception as e:                              # (one search that fails is one thing less)
                 plan[t['id']], book[t['id']] = [], {**book.get(t['id'], {}), 'why': f'{type(e).__name__}: {str(e)[:80]}'}
         open_ = list(some)
@@ -246,6 +258,8 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
             for c in came:
                 t, h, f, facts = c
                 what, why, cut = check(t, h, facts, said.get(id(c), []))
+                if what != 'wrong' and (other := rival(t, said.get(id(c), []), things)):
+                    what, why, cut = 'wrong', f'it is "{other}"', None
                 tall = t['kind'] == 'meme' and facts.get('h', 0) > facts.get('w', 1)
                 marked = what == 'right' and t['kind'] == 'meme' and bool(tools.sign(f))
                 if what == 'right' and not ((tall or marked) and plan[t['id']]):       # (standing up, or with a sign over it: only when nothing else is there)

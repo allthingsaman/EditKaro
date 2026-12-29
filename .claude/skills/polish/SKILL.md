@@ -205,6 +205,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - An `endcard`: the last picture, words and a sound. The opening: the funniest exchange whole, with its meme, inside the first 10 seconds.
   - "was in <video> too" from `--check`: take one of those it names, unless this one says exactly what he said.
   - `--build`, then look at `polish/fun/sheet.jpg`, then the viewer, as below. `polish/fun-credits.md` also has the credit lines of the music: they go into the description (`post` does it).
+- **`(THE SHELF is being filled right now ...)` in the input (EK-049, the first gaming video on a computer):** use what is there, never wait. `(... wait for one look)`: `fun --fill --status`, look at the sheet once,
+  answer, then plan.
 - **fun: memes, jokes, freezes, black cuts (EK-040; the numbers count for a walkthrough and other gaming videos).** The input's `THE FUN` part says how, how many at most, and lists the shelf. Read
   `docs/knowledge/gaming.md`, "The fun", then go through the video scene by scene and ask three questions: What happened? What did he say about
   it? Is it funny already? Then choose where one thing makes it funnier:
