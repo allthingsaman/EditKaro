@@ -178,6 +178,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
 - **THE STORY JUMPS** (EK-030, a video made from a stream): scenes that lay minutes apart now follow each other. Where a viewer would ask "where
   are we now?", one place card on the first words there: a `topic` graphic, `"words": {"kicker": "Thodi der baad", "text": "Hospital"}`, 3 s.
 - **Few, quiet sounds:** at most one a minute, only on something seen, 5 dB quieter than usual. None is fine: the game has its own.
+- **What the input leaves out is not part of this video (EK-048: its mode, or his wish):** no block with three ideas = one idea, no judge; "written jokes are plain letters" = no drawn `design`; "NO MUSIC AND NO EFFECTS" = none, whatever
+  is said below. `--check` refuses them. One he asks for himself: `"asked": true` on that entry.
 - **A video made to entertain (EK-041): every video from a stream, unless he said "walkthrough".** The input's `THE FUN` part then says "There is NO number", and
   has the table "what kind of moment -> three choices" and the best of the shelf. Read `docs/knowledge/gaming.md`, "Entertainment videos". How to work:
   1. Go through the whole transcript once and name the moments: fail, shock, fake sad, chase, waiting, roast, plan, a viewer answered, politics ... Write them down
@@ -245,7 +247,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   - Never in a scene where somebody is really sad, never on a line the story needs.
   - After `--build` look at `polish/fun/sheet.jpg` yourself (more than six things: `sheet-01.jpg`, `sheet-02.jpg` ...; a row each: start, middle, end, his words before). Then the **viewer**: `python run.py critic
     <project>` for its pictures, one fresh `editkaro-viewer` helper ("Input: output/<project>/critic/r1/critic-input.txt"), and its `viewer.json`:
-    repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic.
+    repair what doesn't land and where it would leave, build again, a second viewer, no third. Then the usual critic. EK-048: how often is the mode's: `critic <project>` prints `one editkaro-viewer helper (look 1 of at
+    most 2 ...)` or `no editkaro-viewer helper`; in basic mode there is no critic and no viewer: look at the sheet and the whole edit yourself, as a stranger.
   - **Tell him, don't leave it out** (his words, 27 Dec 2026: "I will myself review the video"). What he or a friend said stays, also when it is about a religion or a caste or has a double
     meaning. Name such a place in polish.json: `"look_first": [{"anchor": {"line": "L48", "say": "..."}, "why": "a joke about a religion"}]`. A clip with a child, blood, a religious person or
     another site's sign names itself. All of it stands on top of the storyboard ("Look at this before you upload") and is said again by `final`. What **you** add is no sexual picture or

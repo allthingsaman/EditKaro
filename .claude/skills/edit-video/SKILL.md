@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for a live stream or a link ("edit this stream", "edit this: https://..."), for the word "autopilot" (no questions, the finished video), "try the sample", and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies".
+description: Edit a raw talking-head recording (one long take with mistakes) into a clean first cut, with EditKaro (a full edit, "edit the whole video", is the full-edit skill; plain "edit this video" asks which first). It transcribes the video, finds the retakes, restarts, stutters, "talking to myself" moments and dead air, lets you (Claude) decide which take stays, then builds the edit, checks it, writes a review report and hands it to DaVinci Resolve, where the owner checks, finishes and exports it (a video file only when he asks: "save the video"). Use whenever the user gives a raw video file (or several parts in order) and wants it edited, cleaned up, "the bad takes removed", "the retakes cut", or "a first cut", even if they only say "edit this", "clean this up" or "edit karo". Also for a live stream or a link ("edit this stream", "edit this: https://..."), for the word "autopilot" (no questions, the finished video), "try the sample", and for follow-ups on a project: "keep #12", "remove 3:12-3:15", "part 2 comes after part 1", "make the Resolve copies", "basic mode", "advanced mode".
 ---
 
 # Edit Video (Phase 1: the clean cut)
@@ -45,13 +45,13 @@ One word, and he gets the finished video without being asked anything: **"autopi
 me anything", "sab khud kar lo"). **A stream goes on autopilot by itself** (his rule, 27 Dec 2026), unless he says "show me the list first" / "ask me" (`stream <stream> --ask`).
 A raw video only with the word: `ingest ... --autopilot` (a project that is there: `python3 run.py autopilot <project> --on`; "ask me": `--off`). With the word, "edit this video" means the
 **full edit**: don't ask which. Then, in every skill:
-1. **Tell him once at the start:** that nothing will be asked, how long it takes, and that he may leave. Then short progress lines, no questions.
+1. **Tell him once at the start:** the mode (the line after `tell him:`, EK-048), that nothing will be asked, how long it takes, and that he may leave. Then short progress lines, no questions.
 2. **Where a step says "ask him", "show him" or "his yes": decide as he would.** In this order: his words in this message, `CLAUDE.local.md`, `rules.md`, the playbook, the choice the step itself
    recommends. Unsure whether something should go: it stays. Every yes is given without `--note` (`brief --approve`, `storyboard --first --approve`, `storyboard --approve`, `stream --approve`): it is
    stored as EditKaro's own, never as his.
 3. **Write down what he would have wanted to know,** when you decide it: `python3 run.py autopilot <project> --decided "<what>" --why "<why, a few plain words>" [--change "<what he says to
    change it>"] --step <plan|scenes|storyboard|...>`. The opening, scenes or lines left out, the direction, the music, a meme that could have gone the other way: about 5 to 12 for a video, not every zoom.
-4. **No check is left out.** The plan, both storyboards, the critic with its rounds, the judge of a gaming video's written jokes (EK-045, the polish skill, 2b: one helper, before the pictures are drawn), its viewer, `together`: all as always; he only doesn't have to answer. You look at the storyboard's pictures
+4. **No check is left out** (EK-048: none of this video's mode: basic has no critic, no judge and no viewer, standard one look of each; `--check` knows it). The plan, both storyboards, the critic with its rounds, the judge of a gaming video's written jokes (EK-045, the polish skill, 2b: one helper, before the pictures are drawn), its viewer, `together`: all as always; he only doesn't have to answer. You look at the storyboard's pictures
    yourself before you approve it. `python3 run.py autopilot <project> --check` says what is missing, and `render` refuses until nothing is.
 5. **What you never decide alone,** also now: deleting something, posting or uploading, anything that costs money, a licence, a login (ask for that as CLAUDE.md says, and go on meanwhile), a rule for the next
    videos, the blur of his room (it stays as it is), the shape of the job (which file belongs to which when two recordings don't fit). Something that can't go on without him: go on with everything else, then one message.
@@ -81,6 +81,10 @@ this video: <path>" ("edit karo", "ye video edit kar do"), without saying which,
 (AskUserQuestion): "Just take the mistakes out, or the full edit?" with **Just the mistakes out** (the cheapest:
 retakes, stumbles and long pauses out, Resolve opens with it) and **The full edit** (a short plan for your yes first,
 then clips, zooms, text, sounds; uses more of your Claude plan). The full edit: the `full-edit` skill from its step 2.
+
+**How much work (EK-048)?** Never ask: his word in the message ("basic mode" / "quick" / "save my limit"; "standard mode"; "advanced mode" / "deep" / "best quality") goes behind the command as `--mode basic`
+(`ingest` and `stream`; for `pair`: `python run.py mode <project> basic` right after it); no word: the setting decides. `ingest` prints `tell him: Mode: ...`: pass that line on in your first message of a full edit or a
+stream (for the clean cut alone it changes nothing: don't mention it). In the middle, or "with the critic after all": the full-edit skill, "The mode". A stream's video keeps the mode of its stream.
 
 The owner says "edit this video: <path>", or gives several files ("part 2 comes after part 1"): pass
 them **in recording order**. A link instead of a file (YouTube, a public page) works too: `ingest` downloads it

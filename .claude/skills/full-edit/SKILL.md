@@ -51,6 +51,18 @@ Never add any other folder with it.
 step here: the same steps, the same checks, both storyboards made and looked at by you, and no question. Approve without `--note`, write your decisions down (`autopilot <project> --decided`), save the video, send
 `autopilot <project> --report` with the link it prints, then wait for his feedback on that page: `watch <project> --open` in the background (EK-044; section 0b, points 6 and 7).
 
+**The mode (EK-048): one word says how much work goes in.** "basic mode", "quick", "save my limit", "low on usage" = `basic`; "standard mode" = `standard`; "advanced mode", "deep", "best quality" =
+`advanced`. He says nothing: the setting `"mode"` decides (`ingest` writes it into the project). His word: `ingest ... --mode basic`, or at any time `python run.py mode <project> basic`. "Quick B-roll" is
+no mode (only the row in the table below), and "only the mistakes out" isn't one either: that is the clean cut.
+- **Your first message names it,** in one line of his language: the line `ingest` prints after `tell him:` (which mode, what it leaves out, the word that brings it back). `python run.py mode <project>` shows it
+  again, with every switch and who decided it.
+- **The commands know the mode: do what they print and ask for,** not what you remember from a bigger edit. "No researchers in this video": start none. A block that is not in an input (three ideas for a joke,
+  music, looks): it is not part of this video. `mode <project>` says `critic no`: leave step 4.3 out.
+- **A wish is stronger than the mode:** "basic, but with the critic" = basic and project.json `"critic": true`; the same for `"proof_cards"`, `"research": "deep"`, `"broll_only": "all"`, `"joke_versions": 3`,
+  `"viewer_looks": 1`, `"joke_designs"`, `"gaming_music_looks"`. One single thing he asks for in a mode without it (a clip where nobody is named, one song): make it, with `"asked": true` on that entry.
+- **Changed in the middle:** only the steps still to come follow the new word; what is done stays, and nothing is searched or built again because of it. `mode` prints what is half done.
+- **The same in every mode:** the clean cut, the sound and its loudness, private things out, the automatic checks (`qa`, captions), the plan and the storyboards for his yes, Resolve.
+
 ## 0. What he said with his request
 Never lose a wish: once the project exists, put every wish he gave, word for word, into
 `output/<project>/project.json` `"wishes"` (a list). The reader and the plan read them first. Then:
@@ -78,9 +90,11 @@ Never lose a wish: once the project exists, put every wish he gave, word for wor
 | "show me the finished video" / "open the watch page" (EK-044) | `python run.py watch <project> --open` in the background: what he sends comes back as lines with their moments (edit-video, 0b, point 7) |
 | "autopilot" / "decide everything for me" / "ask me nothing" (EK-042) | `python run.py autopilot <project> --on`; "ask me again": `--off` |
 | "no plan, just edit" (or settings `"plan_first": false`) | skip steps 2-3: the storyboard skill's step 1 (directions and openings), as before 1.3.0 |
+| "basic mode" / "quick" / "save my limit" / "advanced mode" / "best quality" (EK-048) | `python run.py mode <project> basic` / `advanced` ("The mode", above) |
 | "no critic" (or settings `"critic": false`) | skip the critic (step 4.3): straight to the storyboard |
 | "fix it until 9" / "only one round of fixes" (or settings `"min_score"`, `"max_fix_rounds"`) | project.json `"min_score": 9` / `"max_fix_rounds": 1` (2.0.0, this video); "enough, show me" during the rounds: `critic <project> --stop` |
-| "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers) / `"deep"` (the default) |
+| "quick B-roll" / "research deeply" (or settings `"research"`) | project.json `"research": "quick"` (the plain search, no researchers, no library first) / `"deep"` (researchers, in every mode) |
+| "B-roll only for the films and people I name" (EK-048) | project.json `"broll_only": "named"` before the planner; back: `"all"` |
 | "fresh footage" / "check for new clips" | project.json `"fresh": true` (EK-024: every title is checked for new official clips at the search, whatever its date) |
 | "no Gemini" (or settings `"gemini": false`) | project.json `"gemini": false`: the judges map the sources from their sheets alone |
 | "no motion graphics" (or settings `"graphics": false`) | project.json `"graphics": false`: no moving graphics in this video (2.0.0); the plain text pop-ups stay |
@@ -354,7 +368,7 @@ written wrong). He knows nothing is searched yet: he wants to see what you plan 
    The search and the researchers wait for this yes (`broll` stops with a message; `--anyway` when he says "just find
    the clips"; settings `"first_storyboard": false` skips this step, as before 2.1.0).
 
-## 3c. The pages that prove his facts (EK-025; only with green cards; beside the researchers)
+## 3c. The pages that prove his facts (EK-025; only with green cards; beside the researchers; in basic mode only for a link he gave)
 After his yes to that storyboard. It needs no graphics card and little of anything: run it while the researchers search.
 1. `python run.py proof <project> --search` writes `proof/search-input.txt`: every fact he gave no link for. **ONE**
    `editkaro-fact-finder` helper for all of them (prompt: "Input: output/<project>/proof/search-input.txt"; type not available
@@ -394,7 +408,8 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    into one `P7.mp4`; a GIF repeats for as long as its slot), then `--place`. "Not found" / "skip it": that item's
    `"none_found": true` in plan.json, then `--place` (the judge's unsure match goes in, or his face stays). The critic
    never scores his own files or those places (his words: "I tried my best ... exclude this out of your rating").
-   **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b):
+   **The researchers (1.5.0)**, between the planner and the search, unless "quick B-roll" (the broll skill, step 1b). Run the command in
+   every mode: in basic and standard it says `no researchers in this video` and asks the library alone (EK-048), then go on with the search:
    `broll <project> --research`, one `editkaro-broll-researcher` helper per file (all at once: they search the web
    for each person's best footage), `broll <project> --research --check`; then the search gathers each subject's
    pool, maps its sources (Gemini when on), and the judges choose a subject's places together.
@@ -420,7 +435,7 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    `broll <project> --hunt`; when it writes `broll/hunt/hunt-NN.txt` (places still empty), one
    `editkaro-broll-researcher` helper per file (all at once: at most 2 web searches a place, 10 a video), `--hunt
    --check`, `--hunt` again (it fetches the pages and makes new judge sheets). Skipped on "no GIF hunt" (settings
-   `"gif_hunt": false`) and on "quick B-roll".
+   `"gif_hunt": false`), on "quick B-roll", and in a video without researchers (EK-048: the command says so).
 2. **Polish:** after 3b the finishing plan exists: only `polish <project> --build` again (it fits the real clips;
    change polish.json only where a clip changed what he sees). Without 3b: the `polish` skill (THE PLAN and the marks
    are in its input too: zooms on punchlines, the plan's
@@ -430,7 +445,7 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
    "graphics"); `--build` draws them (about 15 s each at 1080p, 45 s at 4K; kept when nothing changed). When the
    input's GRAPHICS line says NOT AVAILABLE, plan none and tell him in the report how to switch them on (Node.js
    22.19+ from nodejs.org, then "set up the graphics": `python run.py graphics --setup`, about 270 MB once).
-3. **The critic (1.4.0)**, unless he said "no critic" (settings `"critic": false`): a fresh helper looks at
+3. **The critic (1.4.0)**, unless he said "no critic" or the mode has none (`mode <project>`: `critic no`, EK-048): a fresh helper looks at
    pictures of the finished edit before he does (no render), with the words said under each, and is never told why
    anything was chosen.
    ```
@@ -457,7 +472,7 @@ After his yes to that storyboard. It needs no graphics card and little of anythi
      cut, the sound, B-roll, the picture and graphics, the story and the opening, his rules), added up by code from
      what is still open; a must left keeps it at 9.0 at most. Under 9.5 (settings `"min_score"`) it says what to fix:
      fix it, then `critic <project> --again` (only the pictures that changed, with their neighbours), one fresh
-     helper, `--check`; repeat while it says so, at most 3 rounds of fixes (settings `"max_fix_rounds"`). It stops by
+     helper, `--check`; repeat while it says so (three rounds of fixes in advanced mode, one in standard: `"max_fix_rounds"`). It stops by
      itself at 9.5 (with no must left), when nothing changed, or after the last round, with the honest score; what is
      still open goes to his list. Never tell a critic the score or what you fixed (blind, always fresh). He says
      "enough, show me": `critic <project> --stop`.

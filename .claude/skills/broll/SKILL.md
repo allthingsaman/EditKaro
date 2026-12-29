@@ -82,6 +82,8 @@ he says "just find the clips"). `broll --place` later swaps every card for the c
 ```
 python run.py broll <project> --research
 ```
+**`no researchers in this video` (EK-048, basic and standard mode, or `"research": "library"`):** the command asked the library alone; no helper, no `--research --check`, no GIF hunt: go on with
+the search (step 2), which goes the library first, then each place's own steps. Otherwise:
 It groups the plan's places by subject (a character with the actor, a film, a person) and writes
 `broll/research/research-NN.txt` (3 subjects a file). Start one **`editkaro-broll-researcher`** helper per file, all
 at once (prompt: its path). Each thinks about the subject's films and shows first, decides how much the video needs
