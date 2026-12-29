@@ -67,6 +67,8 @@ EK-028, a gaming video: `"genre": "gaming"`, `"gaming": true` (false: edited as 
 "rect"}` in pixels (or false: a game without him), `"gamecam": {"gaming", "why"}` what `gamecam.py` found. A piece of a longer file: its source has
 `"in"` (where the piece starts in the file) and `"file_duration"`; a piece of a link: `"stream_at"` and `"stream_s"` (the file on disk is only the
 piece). `common.own_where` says times in the whole stream.
+EK-048, the mode: `"mode": "basic" | "standard" | "advanced" | "off"`, or one for each kind (`{"default", "gaming"}`), written by `ingest` from the setting; none = "off" (begun before the
+modes). `"mode_was": [{"mode", "until"}]` when it was changed in the middle. A switch of the table in `modes.py` written here (`"critic": true`) is his wish for this video and the strongest.
 EK-037: `"style_by_kind"`: false = this video without his gaming card, true = with it, also when the video was begun before his yes; `{"face_times": 1.6}` =
 these numbers for this one video. `styles/gaming/style.json`: `"lines"` (each: the measured number, `"set"` = the one he said yes to, `"use"`, `"yes"` = when),
 `"measured"` (how many videos and minutes; no names and no links: those are in `sources.json`, on this computer only).
@@ -211,6 +213,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | Module | What it does | From ClipKaro |
 |---|---|---|
 | `common.py` | settings, paths, json, `norm_token`, `is_sentence_end`, `has_devanagari`, `sound_key`, `roman`, `imread`/`imwrite`/`open_video`, `ffmpeg`, `probe` (exact frame rates, codecs, sound tracks), `fmt_ts` | `common.py`, `asrbench.sound_key` |
+| `modes.py` | (EK-048) basic, standard, advanced: `TABLE` (switch by switch), `value(pdir, key)` = the one door: a wish in project.json, then `settings.local.json`, then the mode, then the default; `choose` (his word), `line` (the first message), `mode [project]`. `settings()` knows no mode, so what is not in the table (the cut, sound, `qa`, captions, private data, the score to reach) can't follow one: only the modules listed in `tests/test_modes.py` may ask | the three modes' words |
 | `ingest.py` | files in order, VFR check, timeline frame rate, `audio16k.wav`, YouTube links for tests | `fetch.local_source`, `download` ideas |
 | `transcribe.py` | language, model choice, transcription in pieces, repairs, words with parts, transcript.txt; verbatim option | `fetch.py` (most of it, copied) |
 | `sound.py` | YAMNet sound events in 60 s blocks | `sound.py`, `speakers.model_file` |

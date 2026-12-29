@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **Three modes: basic, standard and advanced** (EK-048). One word says how much work goes into a full edit or a stream's video, and so how much of your Claude limit it uses.
+  - **Say it with your request:** "basic mode" (also "quick", "save my limit"), or "advanced mode" (also "deep", "best quality"). Say nothing: standard. The first message tells you what is left out and the word that brings it back.
+  - **Basic:** clips only for the films, games and people you name, your library first; a gaming video with memes, sounds and your large face; the automatic checks. **Standard:** everything your words need, drawn jokes, music, and a critic who looks at the
+    finished edit once, with one round of repairs. **Advanced:** also helpers who look up the best footage, three ideas for each joke, and up to three rounds of repairs. That is what EditKaro did for every video until now.
+  - **The same in all three:** the clean cut, good sound, private things out, every automatic check, your yes to the plan and the storyboard, DaVinci Resolve.
+  - **Your wish is stronger:** "basic, but with the critic". Then your own settings, then the mode. In the middle of an edit only the steps still to come follow a new word.
+  - For all your videos, or for each kind: `"mode"` in `settings.local.json`. `python run.py mode` shows the table, `python run.py mode <project>` one video. `python run.py timing <project>` says the mode.
+  - New switches, each also by itself: `"broll_only"`, `"viewer_looks"`, `"joke_designs"`, `"gaming_music_looks"`, and `"research": "library"`.
+  - **What changes for you when you say nothing:** a new video is made in standard mode, with less work than before. The way back: `"mode": "advanced"`, or `"off"`. A video you began before goes on as it began.
 - **The gaming library comes with your first gaming video** (EK-049), not with the setup: whoever never edits a game never gets it.
   - **A first set of about 150 famous memes, sounds and free pieces of music,** collected beside the edit, once (about 125 MB, an hour; the edit doesn't wait). EditKaro brings only their names and the words said in them; your
     computer looks for each one, and a meme stays only when its words are really heard in it.

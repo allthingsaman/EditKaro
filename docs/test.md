@@ -1048,3 +1048,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
   (At least 6 is the aim.) Is the line long enough to know what you said?
 - [ ] 🧪 **The next video of the same game:** is a name you corrected right by itself, and were you told? Is any word changed that was right?
 - [ ] 🧪 **"Not me":** press it where a character of the game talks. Is the line gone from the captions, and are your own lines still there?
+
+## Three modes: basic, standard, advanced (EK-048)
+- [x] ✅ **Advanced is what EditKaro did before:** on copies of a finished film review and a finished stream video, the code before and the code now read the same thing, letter by letter, without a mode and
+  in advanced mode: the planner's page, the page for the jokes and music, the rounds of repairs, the checks autopilot asks for.
+- [x] ✅ **What each mode switches,** on the same two copies: `python run.py mode <project>` shows it. Nothing was edited for this test.
+- [ ] 🧪 **A video in basic mode:** "edit the whole video in basic mode: (path)". Is the first message clear about what is left out? Does the video still look good enough to upload?
+- [ ] 🧪 **A video in standard mode:** do you miss anything you had before?
+- [ ] 🧪 **"Go on in basic mode"** in the middle of an edit: is everything that was done still there, and does only the rest get smaller?
+- [ ] 👀 **How much each mode uses:** `/usage` before and after a video. (Measured numbers come with the next part of this task.)

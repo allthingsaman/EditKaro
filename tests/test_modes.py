@@ -418,6 +418,18 @@ class OnlyWhoHeNames(unittest.TestCase):
         self.put(broll_only='named')                                                  # the switch by itself, without a mode
         self.assertEqual(self.left()[0], ['P2', 'G1'])
 
+    def test_a_named_film_where_nobody_speaks_of_it_is_told(self):
+        items = [item('P1', 'L1', 'Ramayan'), item('P2', 'L5', 'verdict'), item('P3', 'L4', 'yuddh'), item('P4', 'L4', 'Ravan', subject={'type': 'person', 'who': 'Raavan'})]
+        save_json(self.pdir / 'plan.json', {'version': 1, 'items': items})
+        (self.pdir / 'read').mkdir()
+        save_json(self.pdir / 'read' / 'reader.json', {'lines': [{'line': 'L4', 'mark': 'scene'}]})
+        self.put(mode='basic')
+        gone, text = self.left()
+        self.assertEqual(gone, [])
+        self.assertIn("1 place where the name isn't said just before: P2.", text)     # (L4 is a scene he describes; "Raavan" is his "Ravan")
+        self.put(mode='standard')
+        self.assertNotIn("isn't said just before", self.left()[1])
+
     def test_what_was_searched_before_the_change_stays(self):
         self.put(mode='basic')
         save_json(self.pdir / 'broll' / 'finds.json', {'P2': {'candidates': []}})

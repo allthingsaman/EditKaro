@@ -515,6 +515,18 @@ def _names_nobody(it, finds):
     return it['type'] in ('gif_slot', 'face_cover') or subj.get('type') not in NAMED and not (subj.get('title') or subj.get('who'))
 
 
+def _said_here(it, lines, marks):
+    """Is the name of this place's film or person said in its line or the two before it (by sound: "Raavan" is Ravan), or does he describe a scene there?"""
+    from .common import sound_key
+    n = int(re.sub(r'\D', '', str((it.get('anchor') or {}).get('line'))) or 0)
+    if (marks.get(n) or ('',))[0] == 'scene' or any(it.get(k) for k in ('mine', 'sources', 'instruction', 'asked')):
+        return True
+    keys = lambda text: {sound_key(w) for w in re.findall(r'\w+', str(text or '')) if len(w) > 3}
+    subj = it.get('subject') or {}
+    names = keys(subj.get('title')) | keys(subj.get('who'))
+    return not names or bool(names & set().union(*(keys((lines.get(f'L{k}') or {}).get('text')) for k in (n - 2, n - 1, n))))
+
+
 def names_without_picture(pdir, plan, timeline=None, words=None):
     """2.1.0: [(name, [clean seconds said])] of every person or character the video names that no plan item shows:
     the reader's people and characters and the owner's references; without a reader, names said 2+ times. A name is
@@ -718,6 +730,11 @@ def check_plan(pdir, quiet=False):
     for it, gap in short_of_explanation(plan, timeline, words, lines):
         notes.append(f"{it['id']} at {fmt_ts(it['at'])}: {float(it.get('dur', 0)):.1f} s of clip for {gap:.1f} s of "
                      f"explaining (to the end of {it['anchor']['line']} or the next clip): \"until\" makes it match")
+    silent = [it['id'] for it in plan['items'] if only_named and it.get('type') in ('broll', 'insert') and not it.get('dropped')
+              and it['id'] not in looked and not _said_here(it, lines, marks)]
+    if silent:                                   # EK-048: a named film shown where he doesn't speak of it is what this video goes without
+        notes.append(f"{len(silent)} place{'s' if len(silent) != 1 else ''} where the name isn't said just before: {', '.join(silent)}. B-roll only for what he "
+                     'names: keep one only where he describes a scene of it (heard another way in the words counts too), take the others out')
     third = [it['id'] for it in plan['items'] if not it.get('dropped')
              and any(ABOUT_HIM.search(str(it.get(f) or '')) for f in ('what', 'describe'))]
     if third:                                    # EK-020: he reads the cards himself

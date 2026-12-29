@@ -167,6 +167,7 @@ EK-045 (29 Dec 2026, on `develop`): **humour that stays current**, for a video m
 lists, sounds, searches; started by `final --look` and a stream); one `editkaro-trend-scout` helper before a stream (14 pages at most; its clips feed the library too), code opens every page and takes its own date; two places apart, 60 days =
 no longer rising, 30 days unseen = old, a use that is only guessed = it waits (`"waits"`), the editor never gets it. A trend only where the moment fits, never forced, none is fine: polish.json `"now": "N3"` with its `"why"`, told on the storyboard; `"fun_now": false` = the editor's input as before.
 Phase 2: `funjokes.py`, `fun <project> --judge`, `fun --loved`, `"joke_versions"`: the polish skill, 2b, step 8. (Not explained here on purpose: the helpers read this file too.) Phase 3: `funreplay.py`, `fun --replays`, `"fun_replays"`: `docs/usage.md`.
+EK-048 (30 Dec 2026, on `develop`): `modes.py`, `"mode"`, `python run.py mode`: how much work goes into a video; `docs/usage.md`, "mode", and the full-edit skill, "The mode". A new switch of a mode goes into its table, never into a check.
 **2.5.0 the eighth stable version** (28 Dec 2026, his ask: EK-044; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
