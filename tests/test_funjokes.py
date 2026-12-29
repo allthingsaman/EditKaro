@@ -186,6 +186,22 @@ class TheInput(Jokes):
         self.assertIn('people say this a lot right now, like this: He says it calmly', text)
         self.assertNotIn('N3', text)
 
+    def test_the_judge_is_told_every_word_a_viewer_reads(self):
+        told = lambda text, design, **data: fj.shown({'kind': 'joke', 'text': text, 'design': design, 'data': data})
+        self.assertIn('big: 500 metre', told('Bhagwan ne pair diye hain', 'navi', big='500 metre', way='on'))
+        self.assertIn('small: Lanka khaali thi', told('Khandaani chor', 'trophy', small='Lanka khaali thi'))
+        self.assertIn('sum: 0', told('10 baan ka bill', 'bill', rows=[['Baan', '10']], sum='0'), '"0" is not said by "10"')
+        self.assertIn('name: Hanuman', told('Hanuman hoon, taxi nahi', 'rating', stars=1, name='Hanuman'))
+        self.assertNotIn('small:', told('Lanka: Khatam', 'line', small='Lanka', big='Khatam'), 'what the text says already is not said twice')
+
+    def test_a_bar_that_empties_and_a_clock_that_races(self):
+        told = lambda text, design, **data: fj.shown({'kind': 'joke', 'text': text, 'design': design, 'data': data})
+        self.assertIn('a bar that drains from 100% to 3%', told('Himmat: 3%', 'meter', **{'value': 3, 'from': 100}))
+        self.assertIn('a bar that fills', told('Himmat: 3%', 'meter', value=3))
+        self.assertIn('red digits that race down from 120:00 to 5:00', told('Samay', 'clock', seconds=7200, fast=6900))
+        self.assertIn('red digits that run down', told('Samay', 'clock', seconds=60))
+        self.assertIn('a bar that fills', told('Himmat', 'meter', **{'value': 'bahut', 'from': 100}), 'nonsense in the data stops nothing')
+
     def test_nothing_to_judge(self):
         self.assertIsNone(self.ask(AsBefore.ONE)[0])
 

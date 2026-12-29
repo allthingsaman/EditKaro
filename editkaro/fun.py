@@ -10,6 +10,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
     python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
     python run.py fun --loved                  the written jokes the owner praised or refused, in his words (EK-045)
+    python run.py fun --proof <folder>         old jokes beside new ones, and he doesn't know which is which (EK-045, jokeproof.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
     python run.py fun <project>                what lies in this video, and why
     python run.py fun <project> --out U7       that one out of the video (or "no meme at 3:12" on the storyboard)
@@ -1399,7 +1400,16 @@ def main():
     ap.add_argument('--refused', action='store_true', help='--loved --add: he did not like it')
     ap.add_argument('--set', nargs=2, metavar=('J4', 'liked|refused'), help='--loved: what code could not tell')
     ap.add_argument('--by', help=argparse.SUPPRESS)
+    ap.add_argument('--proof', metavar='FOLDER', help='EK-045: old jokes beside new ones on a page, unmarked: the next step (jokeproof.py says how it begins)')
+    ap.add_argument('--videos', nargs='+', metavar='PROJECT', help='--proof: draw the moments from these finished videos')
+    ap.add_argument('--many', type=int, help='--proof: how many moments (15)')
+    ap.add_argument('--seed', type=int, help=argparse.SUPPRESS)
+    ap.add_argument('--picks', metavar='TEXT', help='--proof: what he chose, as the page gives it (or a file with it)')
     x = ap.parse_args()
+    if x.proof:
+        from . import jokeproof
+        jokeproof.command(x)
+        return
     if x.loved or x.judge:
         from . import funjokes
         funjokes.command(x)

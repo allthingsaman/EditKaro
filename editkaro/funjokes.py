@@ -26,6 +26,7 @@ import json
 import random
 import re
 import subprocess
+import textwrap
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -229,12 +230,26 @@ def heard(j):
     return str(j['item']).replace('-', ' ').replace('snd ', '', 1) if j.get('item') else 'none' if j.get('sound') is False else ''
 
 
+def moves(d, data):
+    """What a bar or a clock does, when that is the joke: it empties, it loses two hours in a moment. "" = as usual"""
+    try:
+        if d == 'meter' and float(data.get('from') or 0) > float(data['value']):
+            unit = '%' if data.get('unit') is None else data['unit']
+            return f"a bar that drains from {data['from']}{unit} to {data['value']}{unit}"
+        if d == 'clock' and data.get('fast'):
+            at = [max(0, int(float(data.get('seconds') or 300) - x)) for x in (0, float(data['fast']))]
+            return 'red digits that race down from ' + ' to '.join(f'{x // 60}:{x % 60:02d}' for x in at)
+    except (KeyError, TypeError, ValueError):
+        pass
+    return ''
+
+
 def shown(j, now=None, sound=''):
     """One idea as a viewer would see it, in one line."""
     how = HOW[j['kind']] + (', grey' if j['kind'] == 'freeze' and j.get('grey', True) and not j.get('look') else '') + (', it rains on it' if j.get('look') == 'sad' else '')
     d = j.get('design')
-    how += f', {LOOKS[d]}' if LOOKS.get(d) else ''
     data = j.get('data') if isinstance(j.get('data'), dict) else {}
+    how += f', {moves(d, data) or LOOKS[d]}' if LOOKS.get(d) else ''
     if d == 'choice' and isinstance(data.get('options'), list):
         opts, pick = data['options'], int(data.get('pick') or 0)
         more = ' / '.join(map(str, opts)) + (f' -> he takes: {opts[pick]}' if 0 <= pick < len(opts) else '')
@@ -242,12 +257,12 @@ def shown(j, now=None, sound=''):
         more = ' / '.join(': '.join(t for t in (str(m.get('name') or ''), str(m.get('text') or '')) if t and norm(t) not in norm(j['text'])) for m in data['messages'] if isinstance(m, dict))
         more = f'from {more}' if more and ':' not in more else more
     else:
-        said = norm(j['text'])
-        more = ' · '.join(f'{k}: {t}' for k, v in data.items() if k not in QUIET and k not in ('pick', 'small', 'big', 'hot') and (t := flat(v)) and norm(t) not in said)
+        said = f" {norm(j['text'])} "                       # (whole words: "0" is not said by "10")
+        more = ' · '.join(f'{k}: {t}' for k, v in data.items() if k not in QUIET and k not in ('pick', 'hot') and (t := flat(v)) and (k == 'name' or f' {norm(t)} ' not in said))
     labels = [str(x.get('text') if isinstance(x, dict) else x) for x in (j['label'] if isinstance(j.get('label'), list) else [j['label']])] if j.get('label') else []
     return (f'[{how}] ' + (f'{j["kicker"]}: ' if j.get('kicker') else '') + f'"{" ".join(str(j["text"]).replace("|", " ").split())}"' + (f' ({more})' if more else '')
             + (f' (name tag: {", ".join(labels)})' if labels else '') + (f' (sound: {sound})' if sound else '')
-            + (f' (people say this a lot right now, like this: {now[:200]})' if now else ''))
+            + (f' (people say this a lot right now, like this: {textwrap.shorten(str(now), 320, placeholder=" ...")})' if now else ''))
 
 
 def around(words, timeline, t):
