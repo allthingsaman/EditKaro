@@ -367,6 +367,15 @@ def flow(w, doc, rows, again):
     here, there = stumbles('with'), stumbles('without')
     rather = key['letters'].get(str(answer.get('rather') or '').strip().upper(), 'same')
     gone, kept, L = {}, {}, []
+
+    def link(n, missing, with_it=''):                       # what stayed out just before scene n, when the look says that something is missing there
+        out = [m for m in by if max([x for x in taken if x < n], default=0) < m < n and by[m]['strength'] >= 2][-3:]
+        if missing and out:
+            L.append('   not in the video before it: ' + '; '.join(f"{m}. {by[m]['what']} ({own_clock(by[m]['secs'])})" for m in out)
+                     + f'. When one of them is that link, bring {"both" if with_it else "it"} in: python run.py stream {name} --take {out[0] if len(out) == 1 else "<its number>"}{with_it}')
+
+    def words(x, k):
+        return str(x.get(k) or '').strip().rstrip('.')
     for n in mine:
         after = next((m for m in taken if m > n and m not in mine), None)
         bridge = after in there and after not in here             # (without it the next scene comes from nowhere)
@@ -374,24 +383,25 @@ def flow(w, doc, rows, again):
         needed = [m for m in taken if m != n and n in needs_of(m, by) and n not in by[m].get('alone', ())]
         if n in here and not needed and (rather == 'without' or not bridge):
             gone[n] = why
-            missing = str(here[n].get('missing') or '').strip().rstrip('.')
-            link = [m for m in by if (max([x for x in taken if x < n], default=0)) < m < n and by[m]['strength'] >= 2]
+            missing = words(here[n], 'missing')
             L.append(f"-> {n} goes out, it breaks the story: {why}" + (f'. What was missing: {missing}' if missing else ''))
-            if missing and link:
-                L.append('   not in the video before it: ' + '; '.join(f"{m}. {by[m]['what']} ({own_clock(by[m]['secs'])})" for m in link[-3:])
-                         + f'. When one of them is that link, bring both in: python run.py stream {name} --take {link[-1]},{n}')
+            link(n, missing, f',{n}')
         else:
             kept[n] = 'without it the next scene would come from nowhere' if bridge else 'another scene needs it' if n in here else ''
             if n in here:
                 L.append(f'NOTE {n} stays although the look stumbled over it ({why}): {kept[n]}')
-    L += [f"NOTE the look also stumbled over {n}, {by[n]['what']}: {str(x['why']).strip()} (nothing is changed by itself)" for n, x in here.items() if n not in mine]
+    for n, x in here.items():
+        if n not in mine:
+            missing = words(x, 'missing')
+            L.append(f"NOTE the look also stumbled over {n}, {by[n]['what']}: {words(x, 'why')}" + (f'. What was missing: {missing}' if missing else '') + ' (nothing is changed by itself)')
+            link(n, missing)
     if gone:
         new = again(set(gone))
         opening = _opening(new, set(gone))
         if len(opening) < len(new.get('opening') or []):
             L.append('NOTE a moment of the opening was from a scene that went out and is gone too: is the opening still strong enough? (choice.json "opening")')
         doc = {**new, 'opening': opening, 'left_out': [*(new.get('left_out') or []), *({'id': f'S{n}', 'why': f'it broke the story: {why}'} for n, why in gone.items())]}
-    doc = {**doc, 'flow': {'out': {str(n): why for n, why in gone.items()}, 'kept': {str(n): why for n, why in kept.items()}, 'rather': rather, 'why': str(answer.get('why') or '').strip()}}
+    doc = {**doc, 'flow': {'out': {str(n): why for n, why in gone.items()}, 'kept': {str(n): why for n, why in kept.items()}, 'also': {str(n): words(x, 'why') for n, x in here.items() if n not in mine}, 'rather': rather, 'why': str(answer.get('why') or '').strip()}}
     if not gone:
         L.append('-> the story flows with its gameplay: ' + (doc['flow']['why'] or 'nothing breaks'))
     return doc, L, False

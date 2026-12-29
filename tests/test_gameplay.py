@@ -266,8 +266,8 @@ class GoodGameplayStream(unittest.TestCase):
         versions = {a: {'question': 'q', 'breaks': []} for a in key['letters']}
         for why, missing in breaks:
             versions[of['with']]['breaks'].append({'at': at('with', 44), 'why': why, 'missing': missing})
-        for version, n, why in also:
-            versions[of[version]]['breaks'].append({'at': at(version, n), 'why': why})
+        for version, n, why, *missing in also:
+            versions[of[version]]['breaks'].append({'at': at(version, n), 'why': why, **({'missing': missing[0]} if missing else {})})
         save_json(p / 'stream' / 'flow.json', {'versions': versions, 'rather': of.get(rather, rather), 'why': 'I always knew what you wanted'})
 
     def ticked(self, p):
@@ -383,7 +383,6 @@ class GoodGameplayStream(unittest.TestCase):
         self.assertNotIn(44, self.ticked(p))
         self.assertIn('44 goes out, it breaks the story', said)
         self.assertIn('why there are ropes again', said)
-        self.assertIn('--take 43,44', said) if 43 not in self.ticked(p) else None
         self.assertIn('it broke the story: you run over ropes', gameplay.message(doc))
         self.assertIn('stays out', '\n'.join(stream.owner_lines(doc, 6600)))
         self.assertEqual(set(self.ticked(p)) >= {43, 47, 50}, True)
@@ -408,6 +407,24 @@ class GoodGameplayStream(unittest.TestCase):
         _, said = quiet(stream.step, p)
         self.assertEqual(self.ticked(p), before)
         self.assertIn('also stumbled over 19', said)
+        self.assertNotIn('not in the video before it', said)
+
+    def test_what_is_missing_there_is_told_with_the_scenes_that_could_be_it(self):
+        p = self.stream()
+        self.choose(p)
+        quiet(stream.step, p)
+        before = self.ticked(p)
+        left = [r['n'] for r in load_json(stream.path_of(p))['rows'] if not r['take'] and r['strength'] >= 2]
+        n = next(n for n in before if n not in (44, before[0]) and any(max(x for x in before if x < n) < m < n for m in left))
+        self.flow(p, also=[('with', n, 'suddenly he is hurt', 'the moment he is hit')])
+        (_, doc), said = quiet(stream.step, p)
+        self.assertEqual(self.ticked(p), before)
+        self.assertIn('What was missing: the moment he is hit', said)
+        near = [m for m in left if max(x for x in before if x < n) < m < n]
+        self.assertIn(f"bring it in: python run.py stream lanka --take {near[0] if len(near) == 1 else '<its number>'}\n", said)
+        for m in near[-3:]:
+            self.assertIn(f'{m}. ', said[said.index('not in the video before it'):])
+        self.assertEqual(doc['flow']['also'], {str(n): 'suddenly he is hurt'})
 
     def test_an_answer_that_contradicts_itself_goes_back(self):
         p = self.stream()
