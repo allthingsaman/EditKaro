@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 from pathlib import Path
 
@@ -39,6 +40,7 @@ WEEK = 7
 LONG_RESTS = (900, 1500)      # seconds: a video site that refuses again and again is left alone so long, then the rest is asked for (it all happens beside the edit)
 CARD_MB, BIG_CARD_MB = 1500, 2600     # what the quick and the careful speech model need on the card
 CARD_WAIT_S = 240             # the edit's own steps go first: so long the card is waited for, then the processor hears
+MUSIC_GAP_S = 4
 MUSIC_API = 'https://commons.wikimedia.org/w/api.php'
 FREE_LICENCE = re.compile(r'^(cc0|cc by [\d.]+\b(?! ?-)|public domain|pd\b)', re.I)       # (never "share alike" or "no commercial use")
 SOUND_API = 'https://api.openverse.org/v1/audio/'
@@ -312,12 +314,24 @@ def fetch(thing, hit):
             raise OSError(((r.stderr or '').strip().splitlines() or ['nothing came'])[-1][:120])
         return got
     ext = Path(urllib.parse.urlparse(hit['url']).path).suffix.lower() or '.mp4'
-    data = assets.wiki_get(hit['url']) if hit['way'] == 'music' else funfetch.read(hit['url'])
+    data = _piece_of_music(hit['url']) if hit['way'] == 'music' else funfetch.read(hit['url'])
     if ext not in ('.oga', '.opus') and not funfetch.is_media(data, ext):
         raise OSError('no picture, video or sound file')
     f = d / f'{stem}{ext}'
     f.write_bytes(data)
     return f
+
+
+def _piece_of_music(url):
+    """One piece from the open archive: a few seconds apart, and when it says "too many" it is not asked again until the long rest is over."""
+    from . import assets
+    time.sleep(MUSIC_GAP_S)
+    try:
+        return assets.wiki_get(url, waits=())
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 503):
+            raise fs.Refused('music') from e
+        raise
 
 
 def looked(f):
@@ -552,7 +566,7 @@ def fill(say=print):
         before = len(every)
         fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
         look(every, doc, say)
-        if pauses and set(doc.get('closed') or ()) & {'youtube', 'search'} and fs.wanted(things(), doc):
+        if pauses and set(doc.get('closed') or ()) & {'youtube', 'search', 'music'} and fs.wanted(things(), doc):
             _pause(pauses.pop(0), say)
             continue
         if len(things()) == before:                          # (what the helper found meanwhile is taken along)
@@ -587,7 +601,7 @@ def said(s=None):
 
 def _pause(seconds, say=print):
     """A long rest, and everybody can see that this process still lives."""
-    say(f'the video site refuses for now: {seconds / 60:.0f} minutes of rest, then the others')
+    say(f'one of the sites refuses for now: {seconds / 60:.0f} minutes of rest, then the others')
     end = time.time() + seconds
     while (left := end - time.time()) > 0:
         note(beat=time.time())
@@ -598,6 +612,7 @@ def back(say=print):
     """What was removed comes back from the same addresses, made the same way. -> (how many, how many must wait: their site refuses, or there is no internet)"""
     urls = {x.get('taken'): x['url'] for x in funfetch.state().values() if x.get('taken') and x.get('url')}
     todo = [r for r in funlib.rows() if not r.get('gone') and Path(r['path']).is_relative_to(fun.home()) and not Path(r['path']).exists()]
+    todo.sort(key=lambda r: r['kind'] == 'music')            # (big files from one patient archive: last, nothing waits behind them)
     n, closed, lost, later = 0, set(), [], []
     for k, r in enumerate(todo, 1):
         got = r.get('fetch') or {}

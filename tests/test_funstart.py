@@ -13,6 +13,7 @@ import re
 import sys
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -464,6 +465,17 @@ class Shelved(Begins):
         funfill.fill(say=lambda s: None)
         self.assertTrue(all(Path(r['path']).exists() for r in funlib.rows()))
         self.assertFalse(funfill.due())
+
+    def test_the_archive_of_the_music_says_too_many(self):
+        asked = []
+
+        def busy(url, **k):
+            asked.append((url, k))
+            raise urllib.error.HTTPError(url, 429, 'too many', {}, None)
+        with mock.patch('editkaro.assets.wiki_get', busy), mock.patch.object(funfill, 'MUSIC_GAP_S', 0):
+            with self.assertRaises(fs.Refused):
+                funfill.fetch(thing('vanvas', kind='music'), hit('https://clips.example/3.mp3', way='music'))
+        self.assertEqual(asked, [('https://clips.example/3.mp3', {'waits': ()})])          # (asked once, not four times)
 
     def test_the_site_refuses_the_first_time(self):
         with mock.patch.object(funfill, 'LONG_RESTS', (0,)):
