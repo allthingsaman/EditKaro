@@ -2390,7 +2390,7 @@ wide. So: a moment, yes; which of two things in the same 10 seconds, no.
 **A fair number.**
 - Each second is divided by the curve just around it (8 points to each side), then ranked among all seconds of the same video; 4 points at both ends are left out. Any second against all others: 50. Other widths (5 or 12 points, 3 or 6 at the ends, 2 or 10 seconds) moved the numbers by 1 to 4.
 - The error is taken over whole videos (what is the number without this video?), because the things in one video hang together. It is compared with moving all things of a video round it together, and the larger one counts. In 150 made-up worlds where nothing was special, nothing was called clear.
-- **Everything editors add stands at 59 ± 1**, in the first 19 videos and again in the 15 new ones. With "clearly above 50" alone 13 kinds would get the mark, nearly everything with enough examples, and it would order nothing. So a kind also has to stand clearly above everything else that was added.
+- **Everything editors add stands at 59 ± 1**, in the first 19 videos and again in the 15 new ones. With "clearly above 50" alone 12 of the 18 kinds with enough examples would get the mark, and it would order nothing. So a kind also has to stand clearly above everything else that was added.
 
 **What held and what didn't.** The rule and the guesses were written down before the 15 new videos were fetched. A meme that fills the picture: 66, then 72. A sticker: 54, then 53. Money jokes: 50, then 51. But a fail: 72, then 59; a meme sound: 67, then 53; a meme over the game: 56, then 70. Numbers from 20 to
 50 places move by 10 or more. That is why the line is three times the error, and why so little is shown.
