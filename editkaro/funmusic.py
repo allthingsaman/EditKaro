@@ -286,7 +286,7 @@ def on():
 
 def short(r, most=44):
     """A piece in a few words for the editor: the first sentence of what it is ("sitar and tabla, an Indian groove")."""
-    first = re.split(r'(?<=\w)[.:!?](?:\s|$)', ' '.join(str(r.get('what') or r['name']).split()), maxsplit=1)[0]
+    first = re.split(r'(?<=[\w")])[.:!?](?:\s|$)', ' '.join(str(r.get('what') or r['name']).split()), maxsplit=1)[0]
     if all(' ' not in w for w in first.split(', ')):                   # ("Bouncy, Bright, Humorous": only a list of how it feels)
         first = first.lower()
     return first if len(first) <= most else first[:most].rsplit(' ', 1)[0].rstrip(' ,;')

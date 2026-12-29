@@ -115,7 +115,7 @@ needs them.
 
 | Part | How big | Comes with |
 |---|---|---|
-| **The gaming library:** memes, sounds, music (EK-049) | about 105 MB | your first gaming video. Away again: "remove the gaming library" |
+| **The gaming library:** memes, sounds, music (EK-049) | about 125 MB | your first gaming video. Away again: "remove the gaming library" |
 | The quick speech model | 0.8 GB | your first whole live stream (NVIDIA cards) |
 | The careful speech model for Hindi and Hinglish | 1.5 GB | your first video in Hindi or Hinglish (NVIDIA cards) |
 | The maps | 88 MB to fetch, 45 MB on your disk | your first map (a documentary) |

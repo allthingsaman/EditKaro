@@ -35,7 +35,7 @@ from .common import OUTPUT, ROOT, fmt_size, load_json, save_json, settings
 
 LIST = ROOT / 'data' / 'fun_starter.json'
 MOST_MB = 300                 # the first set is never larger
-ABOUT = (100, 50)             # MB and minutes, as measured (docs/research.md): said before it starts
+ABOUT = (125, 60)             # MB and minutes, as measured (docs/research.md; EK-045: nine more pieces of music): said before it starts
 WEEK = 7
 LONG_RESTS = (900, 1500)      # seconds: a video site that refuses again and again is left alone so long, then the rest is asked for (it all happens beside the edit)
 CARD_MB, BIG_CARD_MB = 1500, 2600     # what the quick and the careful speech model need on the card

@@ -203,10 +203,10 @@ what your last three videos played comes last; two versions of one video count a
 
 **The first set (EK-049).** A new computer has no memes, and somebody who never edits a game never gets any: installing downloads none, and a film review, a tutorial or a podcast downloads none. Your **first gaming
 video** starts it, once, beside the edit:
-- **The famous ones:** EditKaro comes with a list of 150 names (90 memes, 40 sounds, 20 pieces of music): what is said in each, and what to search for. No file is in it. Your computer looks for each one,
+- **The famous ones:** EditKaro comes with a list of 159 names (90 memes, 40 sounds, 29 pieces of music): what is said in each, and what to search for. No file is in it. Your computer looks for each one,
   slowly. **A meme only stays when its words are really heard in it**; one without words is looked at once. Only the seconds with the line are kept, a long video never.
 - **The ones of this month:** one of Claude's helpers looks up what people in India laugh about now (below). The clips and sounds among it are looked for too, and every one gets one look before it is offered.
-- **How much:** about 105 MB, most of it in the first 50 minutes (measured: 143 of 150 found and right in the end, and 10 of this month). The edit never waits: what isn't there yet is not offered. A site that says "too many" gets a long rest, then the others come. What isn't found is tried again with the weekly look. One of them is not what its name says? "That meme is wrong" (`fun --fill --wrong <its name>`): it is never offered again, and another one is looked for.
+- **How much:** about 125 MB, most of it in the first 50 minutes, the music last (measured with 150 names: 143 found and right in the end, and 10 of this month). The edit never waits: what isn't there yet is not offered. A site that says "too many" gets a long rest, then the others come. What isn't found is tried again with the weekly look. One of them is not what its name says? "That meme is wrong" (`fun --fill --wrong <its name>`): it is never offered again, and another one is looked for.
 - **The music** is free to use when its maker is named; the lines come with it (`post`).
 - **A library that has something in it is left alone.**
 - **Away again:** "remove the gaming library". Only the files EditKaro fetched itself go, never your own folder, and an edit you are still working on keeps what it uses. What each thing was, and in which video it played, is
@@ -1809,7 +1809,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
-| `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 105 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
+| `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 125 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
 | `joke_versions` | `3` | EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |

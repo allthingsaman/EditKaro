@@ -111,7 +111,7 @@ Be ready for this before you start: a full edit is a lot of work for Claude, muc
 | "put it in story order" | your topics in order, a short list first |
 | "fresh footage" | everything checked for newer official clips now |
 | "sort my library" | the clips whose title only a person understands are read once and get their shelf |
-| "fill the gaming library now" | the first set of memes, sounds and music (about 105 MB, 50 minutes) before your first gaming video, instead of beside it |
+| "fill the gaming library now" | the first set of memes, sounds and music (about 125 MB, an hour) before your first gaming video, instead of beside it |
 | "remove the gaming library" | you see how big it is, and only your yes deletes it; your own memes stay, and the next gaming video brings it back |
 | "save the video" | a video file (else you export in DaVinci Resolve) |
 | "this video, 0:45-1:20: copy its motion graphics" | a moment of another video as the example |

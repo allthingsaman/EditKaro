@@ -44,7 +44,7 @@ time, what failed is not tried again).
 
 ## The gaming library: memes, sounds, music
 A part of its own, for gaming videos only (`~/.cache/editkaro/fun`).
-- **It comes with your first gaming video,** beside the edit: about 150 famous ones and what is popular this month, about 105 MB. Whoever never edits a game never gets it.
+- **It comes with your first gaming video,** beside the edit: about 150 famous ones and what is popular this month, about 125 MB. Whoever never edits a game never gets it.
 - **Each one with its words, its source, and the videos that used it,** so two videos in a row don't get the same ones.
 - **"Remove the gaming library":** you see how big it is, and only your yes deletes the files. Your own folder of memes stays. The next gaming video brings them back.
 - How it is filled and checked: [usage.md](usage.md), "The first set".

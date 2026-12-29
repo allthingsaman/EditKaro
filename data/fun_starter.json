@@ -150,5 +150,14 @@
   {"id": "music-darkest-child", "kind": "music", "name": "Darkest Child", "what": "dark, eerie, unnerving", "feeling": "suspense", "s": 239, "search": ["Darkest Child"], "licence": "CC BY"},
   {"id": "music-steel-and-seething", "kind": "music", "name": "Steel and Seething", "what": "dark, epic, intense, suspenseful, unnerving", "feeling": "suspense", "s": 49, "search": ["Steel and Seething"], "licence": "CC BY"},
   {"id": "music-griphop", "kind": "music", "name": "Griphop", "what": "aggressive, dark, driving, grooving, intense", "feeling": "cold", "s": 207, "search": ["Griphop"], "licence": "CC BY"},
-  {"id": "music-movement-proposition", "kind": "music", "name": "Movement Proposition", "what": "action, aggressive, driving, epic, grooving, intense", "feeling": "cold", "s": 141, "search": ["Movement Proposition"], "licence": "CC BY"}
+  {"id": "music-movement-proposition", "kind": "music", "name": "Movement Proposition", "what": "action, aggressive, driving, epic, grooving, intense", "feeling": "cold", "s": 141, "search": ["Movement Proposition"], "licence": "CC BY"},
+  {"id": "music-vadodora", "kind": "music", "name": "Vadodora", "what": "hip Indian groove with sitar and bansuri", "feeling": "cold", "s": 223, "search": ["Vadodora"], "licence": "CC BY"},
+  {"id": "music-mistake-the-getaway", "kind": "music", "name": "Mistake the Getaway", "what": "getaway with horn blasts and strings", "feeling": "chase", "s": 123, "search": ["Mistake the Getaway"], "licence": "CC BY"},
+  {"id": "music-grave-blow", "kind": "music", "name": "Grave Blow", "what": "dark tragedy in brass and strings", "feeling": "suspense", "s": 102, "search": ["Grave Blow"], "licence": "CC BY"},
+  {"id": "music-covert-affair", "kind": "music", "name": "Covert Affair", "what": "a heist with double bass and muted trumpet", "feeling": "sneaking", "s": 194, "search": ["Covert Affair"], "licence": "CC BY"},
+  {"id": "music-meatball-parade", "kind": "music", "name": "Meatball Parade", "what": "fast and silly, ukulele and trombone", "feeling": "funny", "s": 205, "search": ["Meatball Parade"], "licence": "CC BY"},
+  {"id": "music-grammophone-taps", "kind": "music", "name": "Grammophone Taps", "what": "farewell trumpet played wrong, funny sad", "feeling": "sad", "s": 57, "search": ["Grammophone Taps"], "licence": "CC BY"},
+  {"id": "music-evening-melodrama", "kind": "music", "name": "Evening Melodrama", "what": "1980s TV drama theme, big and shiny", "feeling": "win", "s": 40, "search": ["Evening Melodrama"], "licence": "CC BY"},
+  {"id": "music-bossabossa", "kind": "music", "name": "BossaBossa", "what": "double bossa nova with piano", "feeling": "waiting", "s": 167, "search": ["BossaBossa"], "licence": "CC BY"},
+  {"id": "music-in-your-arms", "kind": "music", "name": "In Your Arms", "what": "slow dance of 1940, big band", "feeling": "love", "s": 169, "search": ["In Your Arms"], "licence": "CC BY"}
 ]}
