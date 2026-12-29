@@ -5,6 +5,7 @@ it is from), and which video used what, so two videos in a row don't get the sam
     python run.py library --memes --find "<words>"   the ones with these words, this feeling or this moment
     python run.py library --memes --used <project>   what that video used
     python run.py library --memes --open             a page to look at them and hear them
+    python run.py library --memes --remove           the fetched files away, after his yes (EK-049, funfill.py); a gaming video brings them back
     python run.py fun --undo-move                    back to the old list (shelf.json), as before EK-041
 
 Two tables of library.db: fun_things and fun_uses. They were one JSON file (fun/shelf.json); it is brought in once, and stays beside it as

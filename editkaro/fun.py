@@ -6,6 +6,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --add <link or file> --name "duck, quack" --feeling fail [--from 0:02 --to 0:05]
     python run.py fun --designs [sheet.jpg]    how a written joke can look: a lab report, a bill, breaking news ... (EK-043, jokes.py)
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
+    python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
     python run.py fun <project>                what lies in this video, and why
     python run.py fun <project> --out U7       that one out of the video (or "no meme at 3:12" on the storyboard)
@@ -1164,6 +1165,7 @@ def lines(pdir, timeline):
          f'"why": "..."}}; more: "s", "size" small/medium/large, "where" left/right/top/... or "fill" (all over the picture: money, confetti), "sound": false, "running": true (a joke that comes back, at most {RUNNING} times).',
          f'At most in these {m:.0f} minutes: ' + ', '.join(f'{v} {k}' for k, v in n.items()) + f'; at least {APART_S:g} s apart; none in a serious scene, none while the '
          'game\'s story speaks. The first minute has the most, then a new kind of thing every two or three minutes. Fewer, on the right second, beat many.']
+    L += _coming()
     if rows:
         L.append('THE SHELF:')
         for feel in FEELINGS:
@@ -1173,6 +1175,11 @@ def lines(pdir, timeline):
     else:
         L.append('THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.')
     return L
+
+
+def _coming():
+    from . import funfill
+    return funfill.input_lines()
 
 
 def moments():
@@ -1229,8 +1236,9 @@ def _lines_free(pdir, timeline, want):
                                      f"text: {r['text']}" if r.get('text') and not tm.simple() else '') if x)
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
     if not rows:
-        return [*L, 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
+        return [*L, *_coming(), 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
     late = funlib.lately(name)
+    L += _coming()
     L.append(f"THE SHELF: {len(rows) - count['sound'] - count['music']} clips and stickers, {count['sound']} sounds, {count['music']} pieces of music. The first of each feeling, those of his last videos left out; more, or for one "
              'word of his: python run.py fun --find "<word, feeling or kind of moment>"')
     for group, kinds, feels in (('CLIPS', ('clip', 'full', 'sticker'), FEELINGS), ('SOUNDS', ('sound',), FEELINGS), ('MUSIC', ('music',), funlib.MOODS)):
@@ -1348,6 +1356,11 @@ def main():
     ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
     ap.add_argument('--again', action='store_true', help='--fresh: also when it was done today')
+    ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
+    ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
+    ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
+    ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else')
+    ap.add_argument('--popular', action='store_true', help='EK-049: takes what the helper found to be popular now')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     x = ap.parse_args()
@@ -1360,6 +1373,10 @@ def main():
     if x.fresh:
         from . import funfresh
         print('-> ' + funfresh.fresh(x.again, say=lambda s: print('   ' + s, flush=True)))
+        return
+    if x.fill or x.popular:
+        from . import funfill
+        funfill.command(x)
         return
     if x.undo_move or x.move:
         n = funlib.undo_move() if x.undo_move else funlib.redo_move()

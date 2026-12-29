@@ -10,7 +10,7 @@ and tells him one line. Three things:
 Every new thing goes the same way as all the others (funfetch.py: fetched slowly, looked at, only the good ones in). What no list has shown for
 120 days and no video of his used is "going out of fashion": offered last, never deleted.
 
-Where it looks is fun/sources.json on this computer (no web address is part of EditKaro):
+Where it looks is fun/sources.json on this computer (no web address is part of EditKaro; without it, EK-049: funfill.weekly()):
 {"popular": [{"url": "https://.../?page={n}", "pages": 5, "each": "a pattern with (?P<url>...) and (?P<name>...)"}], "catalogues": [{"url": "a video sitemap"}],
  "watch": ["a channel's link"], "strict": ["an owner's name"]}
 """
@@ -53,9 +53,12 @@ def days_since(day):
 
 
 def due():
-    """Is it time for the look? Never without a list of where to look."""
+    """Is it time for the look? By the list of where to look, or for a library that began with the first set (EK-049)."""
     cfg, src = settings(), funfetch.sources()
-    return cfg.get('fun_fresh', True) is not False and bool(src.get('popular') or src.get('catalogues')) and days_since(state().get('last')) >= float(cfg.get('fun_fresh_days', 7))
+    if not (src.get('popular') or src.get('catalogues')):         # EK-049: a library that began with the first set has a look of its own
+        from . import funfill
+        return cfg.get('fun_fresh', True) is not False and funfill.weekly_due(cfg.get('fun_fresh_days', 7))
+    return cfg.get('fun_fresh', True) is not False and days_since(state().get('last')) >= float(cfg.get('fun_fresh_days', 7))
 
 
 # ---------------------------------------------------------------- what the lists say
@@ -149,7 +152,8 @@ def fresh(again=False, say=print, read=None):
     if s.get('last') == day and not again:
         return f"the memes and sounds were looked at today already: {s.get('line') or 'nothing new'}"
     if not (src.get('popular') or src.get('catalogues')):
-        return 'no place to look for new memes yet (fun/sources.json)'
+        from . import funfill
+        return funfill.weekly(say) if funfill.mine() else 'no place to look for new memes yet: the first set comes with your first gaming video, or now: python run.py fun --fill'
     had, new, troubles = by_source(), [], []
     try:
         now = popular(src, read)
@@ -203,6 +207,9 @@ def beside():
     if not due() or state().get('begun') == today().isoformat():
         return False
     save_json(file_(), {**state(), 'begun': today().isoformat()})
+    from . import funfill
+    if funfill.mine():                                       # EK-049: nobody's list here: a helper looks up what is popular
+        funfill.scout()
     log = open(fun.home() / 'fresh.log', 'w', encoding='utf-8')
     flags = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == 'win32' else {'start_new_session': True}
     subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--fresh'], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **flags)
@@ -212,6 +219,9 @@ def beside():
 
 def tell():
     """The line of the last look, once."""
+    from . import funfill
+    if first := funfill.tell():                              # EK-049
+        return first
     s = state()
     if not s.get('line') or s.get('told', True):
         return None

@@ -224,8 +224,9 @@ def start(what, to=None, name=None, lang=None, words=None):
     after_ingest(pdir)
     chat.ensure(pdir)
     if entertains(p):                                       # EK-041: the memes are fresh before the edit needs them
-        from . import funfresh
-        funfresh.beside()
+        from . import funfill, funfresh
+        if not funfill.beside():                            # EK-049: an empty library gets its first set
+            funfresh.beside()
     return pdir
 
 

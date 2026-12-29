@@ -1,0 +1,840 @@
+"""EK-049 The gaming library comes with the first gaming video, not before: who never edits one never gets it.
+
+    python run.py fun --fill                    the first set now, by hand (also: go on where it stopped)
+    python run.py fun --fill --status           how far it is, and what waits for one look
+    python run.py fun --fill --right 1,4,7 --wrong 2,3      your answers to that look (numbers of the sheet; "4=0.5-3.2": only these seconds)
+    python run.py fun --popular                 takes what the helper found to be popular now (fun/new/scout/found.json)
+    python run.py library --memes --remove      the files of the gaming part away (it shows the size and asks; --yes: after his yes)
+
+`beside()` is called when a gaming video begins (stream.py, gamecam.py). An empty library gets the first set then: the famous memes, sounds
+and pieces of music of data/fun_starter.json, looked for by name (funstart.py knows how), in a process of its own at low priority, slowly; the edit
+never waits, and what is not there yet is simply not offered. At the same moment a packet is written for one `editkaro-meme-scout` helper, who looks
+up what people here use now. A library that has something in it is never touched. settings.json "fun_starter": false = never by itself.
+
+Everything is written down in fun/start.json (what came, what waits, what was not found and why); where the popular ones were seen stays in
+fun/popular.json, on this computer only. For somebody without fun/sources.json the weekly look (funfresh.py) is `weekly()` here: the same helper,
+and what was not found before is looked for again.
+"""
+import contextlib
+import datetime
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+from pathlib import Path
+
+from . import fun, funfetch, funlib
+from . import funstart as fs
+from .common import OUTPUT, ROOT, fmt_size, load_json, save_json, settings
+
+LIST = ROOT / 'data' / 'fun_starter.json'
+MOST_MB = 300                 # the first set is never larger
+ABOUT = (150, 30)             # MB and minutes, as measured (docs/research.md): said before it starts
+WEEK = 7
+CARD_MB = 1500                # what the speech model needs on the card
+CARD_WAIT_S = 240             # the edit's own steps go first: so long the card is waited for, then the processor hears
+MUSIC_API = 'https://commons.wikimedia.org/w/api.php'
+FREE_LICENCE = re.compile(r'^(cc0|cc by [\d.]+\b(?! ?-)|public domain|pd\b)', re.I)       # (never "share alike" or "no commercial use")
+SOUND_API = 'https://api.openverse.org/v1/audio/'
+SITE_SIGN = re.compile(r'(www\.|\.(com|net|org|co|xyz|site|me|io)\b|\bsubscribe\b|@\w{3,}|\bdownload\b)', re.I)
+WATCH = 'https://www.youtube.com/watch?v='
+
+
+# ---------------------------------------------------------------- what is written down
+
+def file_():
+    return fun.home() / 'start.json'
+
+
+def state():
+    return load_json(file_(), {}) or {}
+
+
+@contextlib.contextmanager
+def _lock():
+    """The edit's own window and the process beside it write the same file: one waits for the other."""
+    fun.home().mkdir(parents=True, exist_ok=True)
+    lock, start = fun.home() / 'start.lock', time.monotonic()
+    while True:
+        try:
+            lock.touch(exist_ok=False)
+            break
+        except (FileExistsError, PermissionError):
+            if time.monotonic() - start > 15:                # (left behind by a window that was closed)
+                break
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def note(**changes):
+    """Changes the top of start.json. -> it"""
+    with _lock():
+        doc = {**state(), **changes}
+        save_json(file_(), doc)
+    return doc
+
+
+def _keeper(doc):
+    """keep() for funstart: what this process changed goes into the file, what another one wrote comes back."""
+    before = {k: json.dumps(v, sort_keys=True) for k, v in (doc.get('things') or {}).items()}
+
+    def keep(_=None):
+        with _lock():
+            now, mine = state(), doc.setdefault('things', {})
+            theirs = now.setdefault('things', {})
+            for k, v in mine.items():
+                if json.dumps(v, sort_keys=True) != before.get(k):
+                    theirs[k] = v
+            now['beat'] = time.time()
+            save_json(file_(), now)
+        mine.update(theirs)
+        before.update({k: json.dumps(v, sort_keys=True) for k, v in theirs.items()})
+    return keep
+
+
+def alive(pid):
+    """Is this process still running?"""
+    if not pid:
+        return False
+    if sys.platform != 'win32':
+        try:
+            os.kill(int(pid), 0)
+            return True
+        except (OSError, ValueError):
+            return False
+    import ctypes
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x1000, False, int(pid))               # (only asked whether it runs)
+    if not h:
+        return False
+    code = ctypes.c_ulong()
+    k.GetExitCodeProcess(h, ctypes.byref(code))
+    k.CloseHandle(h)
+    return code.value == 259
+
+
+def running(s=None):
+    """The set is being collected right now, by another process."""
+    s = state() if s is None else s
+    return bool(s.get('pid')) and s['pid'] != os.getpid() and alive(s['pid']) and time.time() - float(s.get('beat') or 0) < 1800
+
+
+def things():
+    """The list, and what the helper found to be popular."""
+    now = load_json(fun.home() / 'popular.json', {}) or {}
+    return fs.load(LIST) + (now.get('things') or [])
+
+
+def mb():
+    """The size of what this set brought, in MB."""
+    n = 0
+    for r in funlib.rows():
+        if r.get('start'):
+            with contextlib.suppress(OSError):
+                n += Path(r['path']).stat().st_size
+    return n / 1e6
+
+
+# ---------------------------------------------------------------- when
+
+def allowed():
+    cfg = settings()
+    if os.environ.get('EDITKARO_LIBRARY') == 'off' and funlib.is_main():       # (the tests never fill his own)
+        return False
+    return cfg.get('fun_starter', True) is not False and cfg.get('gaming_fun', True) is not False and not funlib.in_json()
+
+
+def due():
+    """Is there a first set to collect? Only for an empty library, one that was removed, or a set that stopped half way."""
+    s = state()
+    if not allowed() or running(s):
+        return False
+    if s.get('removed') or (s.get('begun') and not s.get('done')):
+        return True
+    return not s and not funlib.rows()
+
+
+def mine():
+    """This library was begun by the first set (somebody who has no list of places of his own)."""
+    s = state()
+    src = funfetch.sources()
+    return bool(s.get('done')) and not s.get('removed') and not (src.get('popular') or src.get('catalogues'))
+
+
+def _days(day):
+    try:
+        return (datetime.date.today() - datetime.date.fromisoformat(str(day)[:10])).days
+    except ValueError:
+        return 10 ** 6
+
+
+def weekly_due(every=WEEK):
+    return mine() and allowed() and not running() and _days(state().get('last')) >= float(every)
+
+
+def start_process(*more):
+    """The filling in a process of its own, behind everything else."""
+    if os.environ.get('EDITKARO_LIBRARY') == 'off':          # (a test never starts it)
+        return None
+    log = open(fun.home() / 'start.log', 'a', encoding='utf-8')
+    flags = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == 'win32' else {'start_new_session': True}
+    p = subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--fill', *more], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **flags)
+    note(pid=p.pid, beat=time.time())
+    return p.pid
+
+
+def beside():
+    """A gaming video begins: the first set when there is none, said in one line. -> started?"""
+    if not due():
+        return False
+    s, fun_home = state(), fun.home()
+    fun_home.mkdir(parents=True, exist_ok=True)
+    if s.get('removed'):
+        n = sum(1 for r in funlib.rows() if not r.get('gone') and not Path(r['path']).exists())
+        print(f'-> a gaming video again: the {n} memes, sounds and pieces of music you removed come back beside this (the edit does not wait)', flush=True)
+    elif s.get('begun'):
+        print('   (the first set of memes and sounds was not finished: it goes on beside this)', flush=True)
+    else:
+        n = len(fs.load(LIST))
+        print(f'-> your first gaming video: a first set of {n} memes, sounds and pieces of music is collected beside this, once (about {ABOUT[0]} MB and {ABOUT[1]} minutes; the edit '
+              'does not wait for it, and what is there is used). Not wanted: settings.json "fun_starter": false', flush=True)
+    note(begun=s.get('begun') or datetime.date.today().isoformat())
+    scout()
+    start_process()
+    return True
+
+
+# ---------------------------------------------------------------- the doing: searching and fetching
+
+def _seconds(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def videos(words, n=10):
+    """The results of a video search, of any length and from anybody (a meme has no official channel)."""
+    from . import youtube
+    r = youtube.run('--flat-playlist', '--print', '%(id)s\t%(duration)s\t%(view_count)s\t%(title)s', f'ytsearch{n}:{words}', timeout=120)
+    if getattr(r, 'refused', False):
+        raise fs.Refused('youtube')
+    if r.returncode and not (r.stdout or '').strip():
+        raise OSError(((r.stderr or '').strip().splitlines() or ['no answer'])[-1][:120])
+    out = []
+    for ln in (r.stdout or '').splitlines():
+        vid, dur, views, title = (ln.split('\t') + [''] * 4)[:4]
+        if re.fullmatch(r'[\w-]{11}', vid):
+            out.append({'url': WATCH + vid, 'title': title, 's': _seconds(dur), 'views': _seconds(views), 'way': 'youtube'})
+    return out
+
+
+def songs(thing):
+    """A piece of music by its title, with its licence, from the open archive's own list of files (its search is often too busy; the list is not)."""
+    from . import assets
+    out = []
+    for q in thing['search']:
+        got = json.loads(assets.wiki_get(MUSIC_API, {'action': 'query', 'format': 'json', 'list': 'allimages', 'aisort': 'name', 'aiprefix': q, 'ailimit': 50, 'aiprop': 'url|mime|extmetadata|dimensions'}))
+        for i in (got.get('query') or {}).get('allimages') or []:
+            meta, dur = i.get('extmetadata') or {}, _seconds(i.get('duration'))
+
+            def plain(k):
+                return ' '.join(re.sub(r'<[^>]+>', ' ', (meta.get(k) or {}).get('value') or '').split())
+            licence = plain('LicenseShortName')
+            if not (str(i.get('mime')).startswith('audio/') or i.get('mime') == 'application/ogg') or not FREE_LICENCE.match(licence) or abs(dur - float(thing['s'])) > 4:
+                continue
+            who = plain('Attribution') or f"{thing['name']}, by {plain('Artist') or 'unknown'}"
+            out.append({'url': i['url'], 'title': i['name'].replace('_', ' '), 's': dur, 'views': 0, 'way': 'music', 'page': i.get('descriptionurl'), 'licence': (meta.get('LicenseUrl') or {}).get('value') or licence,
+                        'credit': f'{who}\nLicensed under {licence}' + (f": {(meta.get('LicenseUrl') or {}).get('value')}" if (meta.get('LicenseUrl') or {}).get('value') else '')})
+    return sorted(out, key=lambda h: not h['url'].lower().endswith('.mp3'))
+
+
+def clips(words, n=8):
+    """Short clips with their sound from the GIF service the user has a free key for ("klipy" in keys.json); [] without one."""
+    from . import assets
+    got = assets._api_json('klipy', lambda k: f"https://api.klipy.com/api/v1/{urllib.parse.quote(k, safe='')}/clips/search", lambda k: {'q': words, 'per_page': n, 'customer_id': assets.KLIPY_CUSTOMER}, assets.KLIPY_REST_S)
+    rows = ((got or {}).get('data') or {}).get('data') if isinstance((got or {}).get('data'), dict) else []
+    return [{'url': u, 'title': x.get('title') or '', 's': 0.0, 'views': 0, 'way': 'klipy', 'page': f"https://klipy.com/clips/{x['slug']}" if x.get('slug') else u}
+            for x in rows or [] if isinstance(x, dict) and (u := (x.get('file') or {}).get('mp4')) and isinstance(u, str)]
+
+
+def free_sounds(words):
+    """Plain sounds nobody asks a credit for (CC0), when nothing else came: this search answers only a few times a day without an account."""
+    from . import assets
+    got = json.loads(assets._get(SOUND_API, {'q': words, 'license': 'cc0', 'page_size': 8}))
+    return [{'url': x['url'], 'title': x.get('title') or '', 's': _seconds(x.get('duration')) / 1000, 'views': 0, 'way': 'free sounds', 'page': x.get('foreign_landing_url') or x['url']} for x in got.get('results') or [] if x.get('url')]
+
+
+def search(thing, words):
+    return songs(thing) if thing['kind'] == 'music' else videos(words)
+
+
+def more(thing):
+    """The other places, when the video search has nothing good."""
+    if thing['kind'] == 'music':
+        return []
+    out = []
+    plain = re.sub(r'(?i)\b(meme|template|video|clip|green screen|sound effect)s?\b', '', thing['search'][0]).strip()
+    for ask in ([lambda: clips(plain)] if thing['kind'] == 'meme' else [lambda: free_sounds(plain)] if not thing.get('words') else []):
+        with contextlib.suppress(Exception):
+            out += ask()
+    return out
+
+
+def fetch(thing, hit):
+    """One search result as a file in fun/new/."""
+    from . import assets, youtube
+    d = funfetch.home()
+    d.mkdir(parents=True, exist_ok=True)
+    stem = f"first-{thing['id']}"
+    for old in d.glob(f'{stem}.*'):
+        old.unlink(missing_ok=True)
+    if hit['way'] == 'youtube':
+        sound = thing['kind'] == 'sound'
+        with youtube.patiently():
+            r = youtube.run('-f', 'ba[ext=m4a]/ba/b' if sound else 'bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b', '--merge-output-format', 'mp4', '--no-playlist', '--max-filesize', '60M',
+                            '-o', str(d / f'{stem}.%(ext)s'), hit['url'], timeout=300)
+        got = next((p for p in d.glob(f'{stem}.*') if p.suffix.lower() in fun.MEDIA + fun.SOUNDS), None)
+        if not got:
+            if getattr(r, 'refused', False):
+                raise fs.Refused('youtube')
+            raise OSError(((r.stderr or '').strip().splitlines() or ['nothing came'])[-1][:120])
+        return got
+    ext = Path(urllib.parse.urlparse(hit['url']).path).suffix.lower() or '.mp4'
+    data = assets.wiki_get(hit['url']) if hit['way'] == 'music' else funfetch.read(hit['url'])
+    if ext not in ('.oga', '.opus') and not funfetch.is_media(data, ext):
+        raise OSError('no picture, video or sound file')
+    f = d / f'{stem}{ext}'
+    f.write_bytes(data)
+    return f
+
+
+def looked(f):
+    p = fun._probe(f)
+    return {'s': p['dur'], 'w': p['w'], 'h': p['h'], 'sound': p['sound']}
+
+
+# ---------------------------------------------------------------- the doing: listening
+
+def _card():
+    """Is there room on the card for the speech model? The edit's own steps go first: it is waited for a while, then the processor hears."""
+    from . import card, chips
+    if os.environ.get('EDITKARO_CARD') == 'off' or chips.make() != 'nvidia':
+        return False
+    end = time.monotonic() + CARD_WAIT_S
+    while True:
+        now = card.state()
+        if now and card.free(now) and card.room(CARD_MB, now):
+            return True
+        if not now or time.monotonic() > end:
+            return False
+        time.sleep(15)
+
+
+def hear(pairs):
+    """The words said in each file, each heard on its own (heard together, 66 of 220 known clips came out empty). A line that isn't heard as
+    Hindi is heard as English too. pairs: [(thing, file)] -> [[words, words]]"""
+    if not pairs:
+        return []
+    import numpy as np
+    from faster_whisper import WhisperModel
+
+    from . import gpu, quickwords
+    from .transcribe import HINGLISH_PROMPT
+    on = _card()
+    if on:
+        gpu.enable_nvidia_libs()
+    m = WhisperModel(quickwords.model_at(), device='cuda' if on else 'cpu', compute_type='int8_float16' if on else 'int8', cpu_threads=4)
+    out = []
+    for thing, f in pairs:
+        x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-t', '40', '-i', str(f), '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, dtype=np.float32)
+        got = []
+        for lang, hot in (('hi', HINGLISH_PROMPT), ('en', None)) if len(x) > 1600 else ():
+            if got and (not thing.get('words') or fs.heard_in(thing['words'], got[0])[0] >= fs.SURE):
+                break
+            segs, _ = m.transcribe(x, language=lang, beam_size=5, temperature=0.0, word_timestamps=True, condition_on_previous_text=False, **({'hotwords': hot} if hot else {}))
+            got.append([{'w': w.word, 's': round(float(w.start), 2), 'e': round(float(w.end), 2)} for s in segs if s.no_speech_prob < 0.8 for w in s.words or []])
+        out.append(got)
+    return out
+
+
+def site_sign(f):
+    """A website's or channel's name lies over the clip (read in two of its pictures)."""
+    try:
+        from . import vision
+        dur = fun._probe(f)['dur']
+        pics = fun._pictures(f, dur * 0.35, 0.1, 640, 360, fps=10)[:1], fun._pictures(f, dur * 0.7, 0.1, 640, 360, fps=10)[:1]
+        return any(SITE_SIGN.search(text) for p in pics if len(p) for text, _ in vision.read_lines(p[0].copy()))
+    except Exception:                                        # (no text reader here: nobody looks)
+        return False
+
+
+# ---------------------------------------------------------------- the doing: into the library
+
+def ff(*a):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], capture_output=True)
+    if r.returncode:
+        raise OSError(r.stderr.decode('utf-8', 'replace').strip()[-160:])
+
+
+def sound_ends(f):
+    """The seconds between the first and the last loud moment of a sound: (from, to)."""
+    import numpy as np
+
+    from .polish import SR, _decode
+    x = np.abs(_decode(f))
+    if not len(x) or x.max() < 0.005:
+        return None
+    loud = np.nonzero(x > 0.03 * x.max())[0]
+    return max(0.0, loud[0] / SR - 0.03), min(len(x) / SR, loud[-1] / SR + 0.12)
+
+
+def made(kind, f, piece, out):
+    """The file as it stays: music small, a sound only its sound, a long clip only its piece. The same steps again bring a removed one back."""
+    if kind == 'music':
+        ff('-i', f, '-vn', '-ac', 2, '-ar', 44100, '-c:a', 'libmp3lame', '-q:a', 5, out)
+    elif kind == 'sound':
+        ff(*(['-ss', piece[0], '-to', piece[1]] if piece else []), '-i', f, '-vn', '-c:a', 'aac', '-b:a', '160k', out)
+    elif piece:
+        ff('-ss', piece[0], '-to', piece[1], '-i', f, '-c:v', 'libx264', '-preset', 'fast', '-crf', 20, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', out)
+    else:
+        Path(f).replace(out)
+    return out
+
+
+def put(thing, hit, f, cut, facts):
+    """One thing onto the shelf, as the ones chosen by hand are written. -> its id"""
+    f, kind, today = Path(f), thing['kind'], datetime.date.today().isoformat()
+    rows = {r['id']: r for r in funlib.rows()}
+    tid = thing['id']
+    while tid in rows and rows[tid].get('start') != thing['id']:             # (never over something that is there)
+        tid += '-2'
+    piece = None
+    if kind == 'sound':
+        ends = sound_ends(f)
+        if not ends:
+            raise OSError('it is silent')
+        a, b = cut or (0.0, facts['s'])
+        a, b = max(a, ends[0]), min(b, ends[1])
+        piece = (round(a, 2), round(b, 2)) if b - a > 0.15 else None
+    elif kind == 'meme' and cut:
+        a = funfetch.quiet_near(f, cut[0]) if cut[0] > 0.3 and facts.get('sound') else cut[0]
+        b = funfetch.quiet_near(f, cut[1]) if cut[1] < facts['s'] - 0.3 and facts.get('sound') else cut[1]
+        piece = (round(a, 2), round(b, 2))
+    new = f.with_name(f'{f.stem}-made' + {'music': '.mp3', 'sound': '.m4a'}.get(kind, '.mp4' if piece else f.suffix.lower()))
+    made(kind, f, piece, new)
+    f.unlink(missing_ok=True)
+    try:
+        m = fun.measure(new)
+        base = {'id': tid, 'name': thing['name'], 'feeling': thing['feeling'], 'what': thing['what'], 'source': hit.get('page') or hit['url'], 'fetch': {'url': hit['url'], 'way': hit.get('way') or 'youtube', 'piece': piece},
+                'start': thing['id'], 'added': today, 'checked': True}
+        if kind == 'music':
+            from .funscene import music_start
+            start = music_start(new, thing['feeling'])
+            row = {**{k: m[k] for k in ('max_m', 'norm_db', 'sound') if k in m}, **base, 'kind': 'music', 'in': start, 's': round(float(m['s']) - start, 2), 'credit': hit.get('credit') or '', 'licence': hit.get('licence') or '', 'tags': []}
+        else:
+            if not m.get('sound') and (kind == 'sound' or thing.get('words')):
+                raise OSError('no sound in it')
+            words = thing.get('words') or ''
+            tags = [*(thing.get('tags') or []), *(['sign'] if thing.get('marked') else [])]
+            known = funfetch.known({'views': hit.get('views')}) or funlib.KNOWN
+            row = {**m, **base, 'words': words, 'moments': thing.get('moments') or [], 'talks': bool(words) and kind == 'meme' and bool(m.get('sound')), 'tags': tags, 'popular': max(known, 60) if thing.get('now') else known,
+                   **({'seen': today} if thing.get('now') else {})}
+            if strict := funfetch.is_strict(' '.join([hit.get('title') or '', thing['name'], thing['what']])):
+                row['strict'] = strict
+        to = funlib.folder_for('sound' if kind == 'sound' else row['kind'], thing['feeling']) / f'{tid}{new.suffix}'
+        new.replace(to)
+        fun.save({**row, 'path': str(to)})
+    finally:
+        new.unlink(missing_ok=True)
+    return tid
+
+
+def tools(doc, say=print):
+    return fs.Tools(search, fetch, looked, hear, put, more=more, sign=site_sign, say=say, keep=_keeper(doc))
+
+
+# ---------------------------------------------------------------- the filling
+
+def fill(say=print):
+    """The first set: everything that isn't there yet, what was removed first. -> the line for him"""
+    t0, s = time.time(), state()
+    if s.get('removed'):
+        back(say)
+    note(begun=s.get('begun') or datetime.date.today().isoformat(), pid=os.getpid(), beat=time.time(), removed=None)
+    while True:
+        doc, every = state(), things()
+        doc.setdefault('things', {})
+        if not fs.wanted(every, doc):
+            break
+        before = len(every)
+        fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
+        look(every, doc, say)
+        if len(things()) == before:                          # (what the helper found meanwhile is taken along)
+            break
+    s, today = state(), datetime.date.today().isoformat()
+    n = fs.count(s)
+    offline = not n['there'] and not n['look']
+    line = said(s) if not offline else 'nothing could be fetched (no internet?): it is tried again with the next gaming video'
+    note(done=None if offline else today, last=today, line=line, told=False, pid=None, minutes=round((time.time() - t0) / 60, 1), mb=round(mb(), 1))
+    return line
+
+
+def said(s=None):
+    """'132 of the first 150 memes, sounds and pieces of music are there, 14 popular ones of now'"""
+    s = state() if s is None else s
+    first, book = {t['id'] for t in fs.load(LIST)}, s.get('things') or {}
+    here = [k for k, v in book.items() if v.get('is') == 'there']
+    now, waits = sum(k not in first for k in here), sum(v.get('is') == 'look' for v in book.values())
+    return (f'{sum(k in first for k in here)} of the first {len(first)} memes, sounds and pieces of music are in the library' + (f', and {now} that are popular now' if now else '')
+            + f' ({mb():.0f} MB)' + (f'; {waits} wait for one look: python run.py fun --fill --status' if waits else ''))
+
+
+def back(say=print):
+    """What was removed comes back from the same addresses, made the same way. -> how many"""
+    urls = {x.get('taken'): x['url'] for x in funfetch.state().values() if x.get('taken') and x.get('url')}
+    todo = [r for r in funlib.rows() if not r.get('gone') and Path(r['path']).is_relative_to(fun.home()) and not Path(r['path']).exists()]
+    n, closed, lost = 0, set(), []
+    for k, r in enumerate(todo, 1):
+        got = r.get('fetch') or {}
+        url = got.get('url') or urls.get(r['id']) or r.get('source') or ''
+        way = got.get('way') or ('youtube' if 'youtu' in urllib.parse.urlparse(url).netloc else 'file')
+        kind = 'music' if r['kind'] == 'music' else 'sound' if r['kind'] == 'sound' else 'meme'
+        to = Path(r['path'])
+        if way in closed or not url.startswith('http'):
+            lost.append(r['id'])
+            continue
+        try:
+            f = fetch({'id': f"back-{r['id']}"[:60], 'kind': kind if got else 'meme'}, {'url': url, 'way': way})
+            to.parent.mkdir(parents=True, exist_ok=True)
+            if got:
+                made(kind, f, got.get('piece'), to)
+            else:
+                f.replace(to)                                # (one of the ones chosen by hand: the file as it was)
+            Path(f).unlink(missing_ok=True)
+            n += 1
+        except fs.Refused:
+            closed.add(way)
+            lost.append(r['id'])
+        except Exception:
+            lost.append(r['id'])
+        if way not in ('youtube', 'music'):
+            time.sleep(1.0)
+        if k % 20 == 0:
+            say(f'{n} of {len(todo)} are back')
+            note(beat=time.time())
+    with _lock():                                            # (what is gone for good is looked for by its name again)
+        doc = state()
+        for r in funlib.rows():
+            if r['id'] in lost and r.get('start') in (doc.get('things') or {}):
+                doc['things'][r['start']] = {'is': 'missing', 'tries': 0}
+        save_json(file_(), doc)
+    if todo:
+        say(f'-> {n} of {len(todo)} are back')
+    return n
+
+
+# ---------------------------------------------------------------- the one look
+
+ASK = """{n} short clips, one after the other. Before each one a dark card shows its NUMBER. For each number an editor wrote down what he looks for. Watch and LISTEN:
+is the clip that thing? For every number one item: "n"; "right": true when it is exactly that meme or sound (the same scene, the same words), false when it is another scene, a remake,
+a compilation, somebody who talks about it, or you can hardly see or hear it; "start", "end": the seconds inside the clip (0 = its first picture after the card) of the piece to play: the whole
+joke and nothing else, no intro, no channel's sign, at most 6 seconds; "sign": true when a website's or channel's name lies over it.
+What he looks for:
+"""
+
+
+def waits(doc=None):
+    """What waits for one look: [(id, what is written down)]."""
+    return sorted((k, v) for k, v in ((state() if doc is None else doc).get('things') or {}).items() if v.get('is') == 'look' and Path(v.get('file') or '').exists())
+
+
+def look(every, doc, say=print):
+    """The unclear ones: Gemini looks when the user has a free key and time left, else they wait on a sheet for Claude. -> how many wait"""
+    from . import assets, gemini
+    from .funlearn import refused, ways
+    by, keys = {t['id']: t for t in every}, assets.keys_now('gemini')
+    todo = [(k, v) for k, v in waits(doc) if k in by]
+    for i in range(0, len(todo), funfetch.AT_ONCE):
+        some, video = todo[i:i + funfetch.AT_ONCE], funfetch.home() / 'reels' / 'first.mp4'
+        if not keys or not ways(keys, 1):
+            break
+        try:
+            funfetch.reel([Path(v['file']) for _, v in some], video)
+        except Exception as e:
+            say(f'! {str(e)[:120]}')
+            break
+        text = ASK.format(n=len(some)) + '\n'.join(f"{n}: {by[k]['name']}: {by[k]['what']}" + (f". Words: {by[k]['words']}" if by[k].get('words') else '') for n, (k, _) in enumerate(some, 1))
+        t, b, num = {'type': 'integer'}, {'type': 'boolean'}, {'type': 'number'}
+        schema = {'type': 'object', 'required': ['items'], 'properties': {'items': {'type': 'array', 'items': {'type': 'object', 'required': ['n', 'right', 'start', 'end', 'sign'], 'properties': {'n': t, 'right': b, 'start': num, 'end': num, 'sign': b}}}}}
+        for key, m in ways(keys, 6, i // funfetch.AT_ONCE):
+            gemini._LIMIT.end = time.monotonic() + funfetch.WAIT_S
+            try:
+                got = gemini.ask(gemini.upload(video, k=key), text, schema, k=key, m=m, fps=2)
+            except Exception as e:
+                refused(keys, key, m, e)
+                continue
+            finally:
+                gemini._LIMIT.end = None
+            said_ = {int(x['n']): x for x in got.get('items') or [] if isinstance(x, dict) and str(x.get('n')).isdigit()}
+            right, wrong = {}, []
+            for n, (k, v) in enumerate(some, 1):
+                x = said_.get(n)
+                if not x:
+                    continue
+                if not x['right']:
+                    wrong.append(k)
+                    continue
+                a, e, dur = float(x.get('start') or 0), float(x.get('end') or 0), float(v['facts']['s'])
+                by[k]['marked'] = bool(x.get('sign'))
+                right[k] = (round(a, 2), round(min(e, dur, a + 7), 2)) if 0 <= a < e <= dur + 0.6 and e - a > 0.5 and (a > 0.25 or e < dur - 0.25) else None
+            fs.answer(every, doc, right, wrong, tools(doc, say))
+            say(f'looked at {len(said_)}: {len(right)} right, {len(wrong)} something else')
+            break
+        video.unlink(missing_ok=True)
+    if wrong_ := fs.wanted(every, doc):                      # (a second result for what was something else)
+        if any(v.get('why', '').startswith('looked at') for t in wrong_ if (v := doc['things'].get(t['id'], {}))):
+            fs.run([t for t in wrong_ if doc['things'][t['id']].get('why', '').startswith('looked at')], doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
+    return len(sheet(doc))
+
+
+def sheet(doc=None):
+    """The sheet for Claude's one look: four pictures of each clip, what it should be, what was heard. -> [id]"""
+    todo, d, by = waits(doc), funfetch.home(), {t['id']: t for t in things()}
+    todo = [(k, v) for k, v in todo if k in by]
+    for old in [*d.glob('first-look*.jpg'), d / 'first-look.json']:
+        old.unlink(missing_ok=True)
+    if not todo:
+        return []
+    clips_ = [(n, f"{by[k]['name']} | {v.get('title') or ''}", Path(v['file'])) for n, (k, v) in enumerate(todo, 1) if by[k]['kind'] == 'meme']
+    for i in range(0, len(clips_), 24):
+        funfetch.sheet(clips_[i:i + 24], d / f'first-look-{i // 24 + 1}.jpg')
+    save_json(d / 'first-look.json', [k for k, _ in todo])
+    return [k for k, _ in todo]
+
+
+def status():
+    """The lines of `fun --fill --status`."""
+    s, by = state(), {t['id']: t for t in things()}
+    if not s:
+        return ['nothing collected yet' + (': your library was filled another way, and stays as it is' if funlib.rows() else '; it comes with your first gaming video, or now: python run.py fun --fill')]
+    if s.get('removed'):
+        return ['the gaming library was removed: it comes back with the next gaming video, or now: python run.py fun --fill']
+    L = ['-> ' + said(s) + (' (still collecting)' if running(s) else '')]
+    todo = [k for k in load_json(funfetch.home() / 'first-look.json', []) or [] if (s.get('things') or {}).get(k, {}).get('is') == 'look'] or ([] if running(s) else sheet(s))
+    if todo:
+        order = load_json(funfetch.home() / 'first-look.json', []) or todo
+        pics = ', '.join(p.name for p in sorted(funfetch.home().glob('first-look-*.jpg')))
+        L.append(f'ONE LOOK: is each of these what its name says? Pictures: {funfetch.home() / pics if "," not in pics else pics + " in " + str(funfetch.home())}' if pics else 'ONE LOOK: is each of these what its name says?')
+        for n, k in enumerate(order, 1):
+            v = s['things'].get(k, {})
+            if v.get('is') == 'look':
+                L.append(f"   {n}. {by[k]['kind']}: {by[k]['name']} ({by[k]['what']})" + (f"; words: {by[k]['words']}" if by[k].get('words') else '') + f". Found: \"{v.get('title')}\", {v['facts']['s']:.1f} s; {v.get('why')}")
+        L.append('answer: python run.py fun --fill --right 1,4,7 --wrong 2,3   ("4=0.5-3.2" plays only these seconds)')
+    lost = [by[k]['name'] for k, v in (s.get('things') or {}).items() if v.get('is') == 'missing' and k in by]
+    if lost:
+        L.append(f'not found: {", ".join(lost[:30])}' + (f' and {len(lost) - 30} more' if len(lost) > 30 else '') + ' (looked for again in the weekly look)')
+    return L
+
+
+def answers(right, wrong, say=print):
+    """`--right 1,4=0.5-3.2 --wrong 2`. -> how many came in"""
+    order, doc = load_json(funfetch.home() / 'first-look.json', []) or [], state()
+
+    def ids(text):
+        out = {}
+        for part in [p.strip() for p in str(text or '').split(',') if p.strip()]:
+            n, _, span = part.partition('=')
+            if n.isdigit() and 1 <= int(n) <= len(order):
+                a, _, b = span.partition('-')
+                out[order[int(n) - 1]] = (fun.secs(a), fun.secs(b)) if a and b else None
+        return out
+    n = fs.answer(things(), doc, ids(right), list(ids(wrong)), tools(doc, say))
+    note(line=said(), told=False, mb=round(mb(), 1))
+    return n
+
+
+# ---------------------------------------------------------------- what is popular now
+
+def scout(say=print):
+    """The packet for the helper that looks up what is popular now. -> its path"""
+    from .funlearn import MOMENTS
+    d = funfetch.home() / 'scout'
+    d.mkdir(parents=True, exist_ok=True)
+    out = d / 'found.json'
+    if out.exists():
+        out.replace(d / 'found-before.json')
+    have = sorted({r['name'] for r in funlib.rows() if not r.get('gone') and r['kind'] != 'music'} | {t['name'] for t in fs.load(LIST) if t['kind'] != 'music'})
+    today = datetime.date.today()
+    f = d / 'input.txt'
+    f.write_text(f"""WHAT DO PEOPLE IN INDIA USE NOW? Today is {today.isoformat()}. Seen on or after {(today - datetime.timedelta(days=fs.SEEN_DAYS)).isoformat()} counts.
+For an editor of funny Hindi and Hinglish gaming videos: at most {fs.POPULAR_MOST} memes (short clips) and meme sounds that are popular now.
+"feeling" is one of: {', '.join(fun.FEELINGS)}
+"moments" are from: {', '.join(m for m in MOMENTS if m != 'other')}
+THERE ALREADY (never again): {'; '.join(have)}
+WRITE {out}
+""", encoding='utf-8')
+    say(f'WHAT IS POPULAR NOW: start one editkaro-meme-scout helper beside the edit ("Input: {f}"), then python run.py fun --popular. No web search here: leave it out, the famous ones come anyway.')
+    return f
+
+
+def take_popular(say=print):
+    """The helper's answer, checked, into the list of things to look for. -> how many"""
+    f = funfetch.home() / 'scout' / 'found.json'
+    got = load_json(f, None)
+    if got is None:
+        say(f'nothing written yet: {f}')
+        return 0
+    from .funlearn import MOMENTS
+    old = load_json(fun.home() / 'popular.json', {}) or {}
+    have = [w for r in funlib.rows() for w in (r['name'], r.get('words')) if w] + [w for t in things() for w in (t['name'], t.get('words')) if w]
+    good, bad = fs.popular(got.get('items') if isinstance(got, dict) else got, datetime.date.today(), have, fun.FEELINGS, [m for m in MOMENTS if m != 'other'])
+    ids = {t['id'] for t in old.get('things') or []}
+    save_json(fun.home() / 'popular.json', {'day': datetime.date.today().isoformat(), 'things': (old.get('things') or []) + [t for t in good if t['id'] not in ids], 'left': bad})
+    f.replace(f.with_name('found-taken.json'))
+    say(f'-> {len(good)} popular now' + (f'; left out: {"; ".join(f"{n} ({w})" for n, w in bad[:12])}' if bad else ''))
+    return len(good)
+
+
+def weekly(say=print):
+    """The weekly look of somebody without a list of places of his own: what was not found before once more, and the helper's packet. -> the line"""
+    from . import funfresh
+    before, s = {r['id'] for r in funlib.rows()}, state()
+    if (funfetch.home() / 'scout' / 'found.json').exists():
+        take_popular(say)
+    note(pid=os.getpid(), beat=time.time())
+    doc, every = state(), things()
+    if fs.wanted(every, doc) and mb() < 2 * MOST_MB:
+        fs.run(every, doc, tools(doc, say), stop=lambda: mb() > 2 * MOST_MB)
+        look(every, doc, say)
+    out, _ = funfresh.fade()
+    new = [r for r in funlib.rows() if r['id'] not in before]
+    line = (f'{len(new)} new memes and sounds in the library' if new else 'no new memes or sounds this week') + (f'; {out} went out of fashion (offered last)' if out else '')
+    note(last=datetime.date.today().isoformat(), line=line, told=False, pid=None, mb=round(mb(), 1), **({'got': datetime.date.today().isoformat()} if new else {}))
+    return line
+
+
+def tell():
+    """The line of what came, once."""
+    s = state()
+    if not s.get('line') or s.get('told', True) or running(s):
+        return None
+    note(told=True)
+    return s['line']
+
+
+# ---------------------------------------------------------------- away again
+
+def in_work():
+    """{file: the edit} of the edits that still use a thing: begun, and not cleaned up."""
+    out = {}
+    for f in OUTPUT.glob('*/polish.json'):
+        p = load_json(f.parent / 'project.json', {}) or {}
+        if p.get('cleaned') or (p.get('resolve') or {}).get('finished'):
+            continue
+        if time.time() - f.stat().st_mtime > 45 * 86400:     # (nobody worked on it for weeks: it comes back when it is opened again)
+            continue
+        for x in (load_json(f, {}) or {}).get('fun') or []:
+            if isinstance(x, dict) and x.get('item'):
+                out.setdefault(x['item'], f.parent.name)
+    return out
+
+
+def removable():
+    """[(id or None, file)] of the gaming part: what EditKaro fetched itself into its own folder. Never the user's own folder, never a file of his that
+    he put on the shelf, wherever it lies. And {edit: how many of its things stay}."""
+    home, own = fun.home().resolve(), settings().get('fun_folder')
+    own = Path(own).expanduser().resolve() if own else None
+    work, out, stay, seen = in_work(), [], {}, set()
+
+    def fetched(p):
+        p = Path(p).resolve()
+        return p.is_relative_to(home) and p != home and not (own and p.is_relative_to(own)) and p.suffix.lower() in fun.MEDIA + fun.SOUNDS and p.is_file()
+    keep = {str(Path(r['path']).resolve()) for r in funlib.rows() if r.get('source') in (None, 'a file of yours')}
+    for r in funlib.rows():
+        p = str(Path(r['path']).resolve())
+        if p in keep or not fetched(p):
+            continue
+        if r['id'] in work:
+            stay[work[r['id']]] = stay.get(work[r['id']], 0) + 1
+            keep.add(p)
+        elif p not in seen:
+            seen.add(p)
+            out.append((r['id'], Path(p)))
+    for d in (home / 'files', home / 'new'):                 # (fetched and never used: tried ones, reels, sheets)
+        for p in d.rglob('*') if d.is_dir() else []:
+            if str(p.resolve()) not in keep | seen and fetched(p):
+                out.append((None, p.resolve()))
+    return out, stay
+
+
+def remove(yes=False, say=print):
+    """`library --memes --remove`: the size, and after his yes the files. The list of what they were stays. -> bytes freed"""
+    if running():
+        say('the first set is being collected right now: try it again in a few minutes')
+        return 0
+    got, stay = removable()
+    size = sum(p.stat().st_size for _, p in got)
+    if not got:
+        say('nothing to remove: no fetched memes, sounds or music here')
+        return 0
+    say(f'THE GAMING LIBRARY: {sum(1 for i, _ in got if i)} memes, sounds and pieces of music, {fmt_size(size)} on this computer.')
+    for name, n in stay.items():
+        say(f'   {n} of them stay: the edit "{name}" still uses them')
+    if not yes:
+        say('Removed are only the files EditKaro fetched itself. Your own folder of memes stays, and so does what was learned (what each thing is, and in which video it was). '
+            'The next gaming video brings them back.')
+        say('remove them: python run.py library --memes --remove --yes   (only after his yes)')
+        return 0
+    freed = 0
+    for _, p in got:
+        try:
+            n = p.stat().st_size
+            p.unlink()
+            freed += n
+        except OSError:
+            pass
+    note(removed=datetime.date.today().isoformat(), begun=state().get('begun') or datetime.date.today().isoformat(), line=None)
+    say(f'-> {fmt_size(freed)} free. The next gaming video brings them back (or: python run.py fun --fill)')
+    return freed
+
+
+def input_lines():
+    """For the editor's input (fun.py): what is still coming, and what waits for one look."""
+    s = state()
+    if not s or s.get('removed'):
+        return []
+    n = len(waits(s))
+    return ([f'(THE SHELF is being filled right now: {fs.count(s)["there"]} things are there, more come. Use what is there.)'] if running(s) else []) + (
+        [f'({n} things of the first set wait for one look before they are offered: python run.py fun --fill --status)'] if n else [])
+
+
+def command(a):
+    """`run.py fun --fill ...` and `--popular`."""
+    def say(x):
+        print('   ' + x if not x.startswith(('->', 'WHAT', '   ')) else x, flush=True)
+    if a.popular:
+        if take_popular(say) and not running():
+            start_process()
+            print('   (they are looked for beside this, a few minutes)')
+        return
+    if a.right or a.wrong:
+        print(f'-> {answers(a.right, a.wrong, say)} of them are in the library now')
+        return
+    if a.status:
+        print('\n'.join(status()))
+        return
+    if running():
+        print('it is being collected right now: python run.py fun --fill --status')
+        return
+    if not state() and funlib.rows():
+        print('your library was filled another way and stays as it is: nothing to do')
+        return
+    print('-> ' + fill(say))

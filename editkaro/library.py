@@ -1053,7 +1053,8 @@ def main():
     ap.add_argument('--deep', action='store_true', help='with --check: read every checksum again')
     ap.add_argument('--space', action='store_true', help='the space by kind and the 20 biggest sources')
     ap.add_argument('--clean', action='store_true', help='what could be deleted to free space (deletes nothing)')
-    ap.add_argument('--yes', action='store_true', help='with --clean: delete that list (the owner said yes)')
+    ap.add_argument('--yes', action='store_true', help='with --clean or --memes --remove: delete that list (the owner said yes)')
+    ap.add_argument('--remove', action='store_true', help='EK-049: with --memes: the fetched memes, sounds and music away (it shows the size and asks); the next gaming video brings them back')
     ap.add_argument('--keep', metavar='SOURCE', help='never delete this source\'s files')
     ap.add_argument('--unkeep', metavar='SOURCE', help='undo --keep')
     ap.add_argument('--searches', action='store_true', help='011 phase 5: the searches that worked and failed, by person')
@@ -1087,6 +1088,10 @@ def main():
     a = ap.parse_args()
     if a.memes is not None or a.used or a.find:
         from . import funlib
+        if a.remove:
+            from . import funfill
+            funfill.remove(a.yes)
+            return
         if a.open:
             import webbrowser
             f = funlib.page()

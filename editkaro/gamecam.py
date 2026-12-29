@@ -373,6 +373,14 @@ def after_ingest(pdir):
                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace')
     if r.returncode == 0 and r.stdout.strip():
         print(r.stdout.rstrip(), flush=True)
+    first_set(pdir)
+
+
+def first_set(pdir):
+    """EK-049: the first gaming video brings the gaming library's first set; no other kind of video ever does."""
+    if game(pdir) is not None:
+        from . import funfill
+        funfill.beside()
 
 
 def set_by_hand(pdir, box=None, round_=False, none=False, normal=False):
@@ -425,6 +433,7 @@ def main():
             except (ValueError, AssertionError):
                 die('--box needs four numbers: x,y,width,height (example: --box 1580,380,326,326 --round)')
         set_by_hand(pdir, box, a.round, a.no_webcam, a.normal)
+        first_set(pdir)
         return
     pj = load_json(pdir / 'project.json', {}) or {}
     if not on():
