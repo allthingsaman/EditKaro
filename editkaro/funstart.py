@@ -184,10 +184,10 @@ def check(thing, hit, facts, heard):
         return 'wrong', 'only its sound, with a sign on a white card', None
     if thing.get('words'):
         r, a, b = max((heard_in(thing['words'], h) for h in heard), key=lambda x: x[0], default=(0.0, None, None))
-        cut = piece(thing, facts, a, b)
-        if r >= SURE or (r >= MAYBE and fit >= TITLE):
+        cut, more = piece(thing, facts, a, b), 0.14 if len(''.join(keys(thing['words']))) < 8 else 0.0      # (a very short line is easily "nearly" said)
+        if r >= SURE + more or (r >= MAYBE + more and fit >= TITLE):
             return 'right', f'its words are said in it ({r:.0%})', cut
-        if r >= MAYBE or fit >= 0.85:
+        if r >= MAYBE + more or fit >= 0.85:
             return 'look', f'the words are not clear ({r:.0%})', cut
         return 'wrong', f'other words ({r:.0%})', None
     if fit < TITLE:

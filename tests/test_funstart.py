@@ -84,6 +84,10 @@ class IsItTheThing(unittest.TestCase):
         self.assertEqual(fs.check(thing(), hit(fit=1.0), FACTS, [said('arre lanka lag gayi')])[0], 'right')
         self.assertEqual(fs.check(thing(), hit(fit=1.0), FACTS, [[]])[0], 'look')              # (its name is right, nothing was understood: one look)
 
+    def test_a_very_short_line_must_be_clear(self):
+        self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('arre chup ho jao')])[0], 'look')
+        self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('ae chup be')])[0], 'right')
+
     def test_only_the_line_is_played_from_a_long_clip(self):
         what, _, cut = fs.check(thing(), hit(fit=1.0), {**FACTS, 's': 40.0}, [said('arre lanka lag gayi', start=20.0)])
         self.assertEqual(what, 'right')
@@ -247,7 +251,7 @@ class When(Begins):
         text = self.out.getvalue()
         self.assertIn('first set', text)
         self.assertIn(f'{funfill.ABOUT[0]} MB', text)
-        self.assertTrue((self.dir / 'fun' / 'new' / 'scout' / 'input.txt').exists())
+        self.assertTrue((self.dir / 'output' / 'meme-scout' / 'input.txt').exists())
         funfill.note(done=TODAY.isoformat(), last=datetime.date.today().isoformat())
         self.begins(self.video('second-game', True))
         self.assertEqual(len(self.started), 1)

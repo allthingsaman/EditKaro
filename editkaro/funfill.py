@@ -3,7 +3,7 @@
     python run.py fun --fill                    the first set now, by hand (also: go on where it stopped)
     python run.py fun --fill --status           how far it is, and what waits for one look
     python run.py fun --fill --right 1,4,7 --wrong 2,3      your answers to that look (numbers of the sheet; "4=0.5-3.2": only these seconds)
-    python run.py fun --popular                 takes what the helper found to be popular now (fun/new/scout/found.json)
+    python run.py fun --popular                 takes what the helper found to be popular now (output/meme-scout/found.json)
     python run.py library --memes --remove      the files of the gaming part away (it shows the size and asks; --yes: after his yes)
 
 `beside()` is called when a gaming video begins (stream.py, gamecam.py). An empty library gets the first set then: the famous memes, sounds
@@ -735,10 +735,15 @@ def answers(right, wrong, say=print):
 
 # ---------------------------------------------------------------- what is popular now
 
+def scout_dir():
+    """Where the helper reads and writes: in output/, the only place where a helper may save something without a question (access.py)."""
+    return OUTPUT / 'meme-scout'
+
+
 def scout(say=print):
     """The packet for the helper that looks up what is popular now. -> its path"""
     from .funlearn import MOMENTS
-    d = funfetch.home() / 'scout'
+    d = scout_dir()
     d.mkdir(parents=True, exist_ok=True)
     out = d / 'found.json'
     if out.exists():
@@ -759,7 +764,7 @@ WRITE {out}
 
 def take_popular(say=print):
     """The helper's answer, checked, into the list of things to look for. -> how many"""
-    f = funfetch.home() / 'scout' / 'found.json'
+    f = scout_dir() / 'found.json'
     got = load_json(f, None)
     if got is None:
         say(f'nothing written yet: {f}')
@@ -779,7 +784,7 @@ def weekly(say=print):
     """The weekly look of somebody without a list of places of his own: what was not found before once more, and the helper's packet. -> the line"""
     from . import funfresh
     before, s = {r['id'] for r in funlib.rows()}, state()
-    if (funfetch.home() / 'scout' / 'found.json').exists():
+    if (scout_dir() / 'found.json').exists():
         take_popular(say)
     note(pid=os.getpid(), beat=time.time(), starting=None)
     doc, every = state(), things()

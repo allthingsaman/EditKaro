@@ -1,6 +1,6 @@
 ---
 name: editkaro-meme-scout
-description: Looks up on the web which memes and meme sounds people in India use right now, for EditKaro's gaming library (~/.cache/editkaro/fun/new/scout/input.txt, written when a first gaming video begins or when the weekly look is due; EK-049) and writes found.json next to it - at most 25 names with the words said in each, what to search for, and the two places with their dates where it was seen. Only names seen in two independent places in the last 60 days. The edit-video skill starts ONE, beside the edit; nothing waits for it.
+description: Looks up on the web which memes and meme sounds people in India use right now, for EditKaro's gaming library (output/meme-scout/input.txt, written when a first gaming video begins or when the weekly look is due; EK-049) and writes found.json next to it - at most 25 names with the words said in each, what to search for, and the two places with their dates where it was seen. Only names seen in two independent places in the last 60 days. The edit-video skill starts ONE, beside the edit; nothing waits for it.
 tools: Read, Write, WebSearch, WebFetch
 model: inherit
 ---
