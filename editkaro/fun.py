@@ -1355,7 +1355,7 @@ def main():
     ap.add_argument('--out', nargs='+')
     ap.add_argument('--undo-move', dest='undo_move', action='store_true', help='EK-041: the shelf as a file again, as before')
     ap.add_argument('--fresh', action='store_true', help='EK-041: what is new and what India plays now (by itself every week)')
-    ap.add_argument('--again', action='store_true', help='--fresh: also when it was done today')
+    ap.add_argument('--again', action='store_true', help='--fresh: also when it was done today; --fill: also when the library has something already')
     ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')

@@ -533,6 +533,16 @@ def fill(say=print):
     return line
 
 
+def already():
+    """The things of the list that a library filled by hand has already are not looked for: marked, once. -> how many"""
+    have = {(r['kind'] == 'sound', ''.join(fs.keys(w))) for r in funlib.rows() if r['kind'] != 'music' for w in (r['name'], r.get('words')) if w}
+    music = {fs.key(r['name']) for r in funlib.rows() if r['kind'] == 'music'}
+    got = {t['id']: {'is': 'no', 'why': 'you have it already'} for t in fs.load(LIST) if t['id'] in {r['id'] for r in funlib.rows()} or (fs.key(t['name']) in music if t['kind'] == 'music'
+           else any(s == (t['kind'] == 'sound') and fs.alike(h, ''.join(fs.keys(w))) > 0.86 for s, h in have for w in (t['name'], t.get('words')) if w))}
+    note(begun=datetime.date.today().isoformat(), things=got)
+    return len(got)
+
+
 def said(s=None):
     """'132 of the first 150 memes, sounds and pieces of music are there, 14 popular ones of now'"""
     s = state() if s is None else s
@@ -881,6 +891,8 @@ def command(a):
         print('it is being collected right now: python run.py fun --fill --status')
         return
     if not state() and funlib.rows():
-        print('your library was filled another way and stays as it is: nothing to do')
-        return
+        if not a.again:
+            print(f'your library has {len(funlib.rows())} things already and stays as it is. The first set beside them, without the ones you have: python run.py fun --fill --again')
+            return
+        already()
     print('-> ' + fill(say))

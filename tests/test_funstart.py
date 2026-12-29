@@ -262,6 +262,14 @@ class When(Begins):
             self.begins(self.video('c', True))
         self.assertEqual(len(self.started), 2)
 
+    def test_the_one_that_was_started_is_not_stopped_by_its_own_mark(self):
+        funfill.note(begun=TODAY.isoformat(), pid=None, starting=time.time())
+        self.assertTrue(funfill.running())                      # (for the edit's window: it is on its way)
+        with mock.patch.dict('os.environ', {funfill.BESIDE: '1'}):
+            self.assertFalse(funfill.running())                 # (for the process itself: it is the one)
+        funfill.note(starting=time.time() - 200)
+        self.assertFalse(funfill.running())                     # (it never woke up)
+
     def test_switched_off(self):
         for self.cfg in ({'fun_starter': False}, {'gaming_fun': False}):
             self.begins(self.video(next(iter(self.cfg)), True))
@@ -272,10 +280,17 @@ class When(Begins):
         before = funlib.rows()
         self.begins(self.video('a', True))
         with contextlib.redirect_stdout(self.out):
-            funfill.command(argparse.Namespace(popular=False, right=None, wrong=None, status=False))
+            funfill.command(argparse.Namespace(popular=False, right=None, wrong=None, status=False, again=False))
         self.assertEqual((self.started, funfill.state(), funlib.rows()), ([], {}, before))
+        self.assertIn('--fill --again', self.out.getvalue())
         self.assertIsNone(funfill.tell())
         self.assertFalse(funfresh.due())
+
+    def test_the_first_set_beside_what_is_there_when_asked_for(self):
+        self.row('mine', words='arre lanka lag gayi')
+        with mock.patch.object(fs, 'load', lambda p: [thing(), thing('setu', name='Setu ban gaya', words='setu ban gaya')]):
+            self.assertEqual(funfill.already(), 1)
+            self.assertEqual([t['id'] for t in fs.wanted(funfill.things(), funfill.state())], ['setu'])
 
     def test_the_weekly_look_of_a_library_that_began_with_the_set(self):
         self.assertFalse(funfresh.due())
@@ -331,6 +346,13 @@ class Shelved(Begins):
         self.assertEqual(list(funfetch.home().glob('*.*4')), [])
         self.assertEqual((funfill.tell(), funfill.tell()), (line, None))
         self.assertTrue(funfill.mine())
+
+    def test_no_black_card_at_its_end(self):
+        f, night = self.dir / 'card.mp4', self.dir / 'night.mp4'
+        ff('-f', 'lavfi', '-i', 'testsrc=s=160x90:r=25:d=2', '-f', 'lavfi', '-i', 'color=black:s=160x90:r=25:d=1', '-filter_complex', '[0][1]concat=n=2', f)
+        ff('-f', 'lavfi', '-i', 'color=0x101010:s=160x90:r=25:d=2', night)
+        self.assertEqual(funfill.picture_ends(f, 3.0), (0.0, 2.0))
+        self.assertEqual(funfill.picture_ends(night, 2.0), (0.0, 2.0))
 
     def test_away_and_back(self):
         self.set_()
