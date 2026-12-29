@@ -58,11 +58,13 @@ There is no small ready-made model that does this for a game without a commentat
    dark and still pictures stay at 12. A stream costs 5 to 29 % more to read; the liveliest places come first, and there is an upper limit.
 2. **Every scene gets a second number:** would somebody who loves games enjoy watching it without one word? The helper first asks itself what players of *this* game admire. In one it is a fight without a hit, in another a silent kill, a clever way
    in, a jump nobody dares or a view. Walking, menus, the same blows again and again and long, loud, dull fights are 1 or 2. The better of the two numbers counts, so a joke never loses.
+   All scenes are rated for what is said first, and only then the helper goes through its part again for this: in a small trial two jokes had got a point less when both were rated together (two parts, once each: too little to be sure).
 3. **The best seconds are named.** They count as playing time and stay in the tight cut.
 4. **The story decides.** Good gameplay is a reason to look at a scene, never a ticket. It comes in only for what it does in this story: the obstacle, the escape, the turn, the price, the payoff, or the step between two
    scenes that would jump without it. If not, it stays out, and the reason is written down. When the video gets too long, it leaves before a joke does. Code never adds one by itself.
 5. **On autopilot nobody is there to notice a break.** So when a scene came in for its gameplay, a fresh helper that knows nothing reads the whole video scene by scene, with these scenes and without them, in mixed order: does each follow from the
    one before, where would I ask "why am I seeing this"? One that breaks the story goes out. One that joins two others stays.
+   Where it misses something at another scene, that is told with the left-out scenes that could be the missing piece; nothing is added by itself.
 
 ### After the first video: is there another one? (EK-046, 29 December 2026)
 What we know, and it isn't much: guides for creators say to split a stream **by story, not by length**, and that every video needs a premise and an ending of its own. How many a stream holds, nobody has measured. In the owner's eight
