@@ -13,8 +13,9 @@ What a number means (against()): each second of a video is compared with the cur
 quiet half doesn't count, and then with every other second of the SAME video: 50 = watched again as often as anywhere else, 72 = more than 72 of
 100 other seconds. The first and last 4 points are left out: everybody starts at the start, and the end falls. How exact that can be:
 - a point is 4 to 15 seconds wide (videos over 25 minutes are left out: wider), and people jump back to a little before what they want. Measured on
-  the videos of the first night with the times people name themselves: the curve is highest at the named second, half of that is left 10 to 12
-  seconds away, nothing 20 seconds away. So two things closer than about 10 seconds share one number.
+  33 videos with the times 1,527 people name themselves (another source than the curve): the curve is highest within 2 seconds of the named one, so
+  it is neither late nor early; half of that is left 7 to 9 seconds away, hardly anything 16 to 20 seconds away. So two things closer than about 10
+  seconds share one number.
 - things at the same point count once; the error (group()) is taken over whole videos, never over single things: twenty memes of one video are not
   twenty proofs. It is the larger of two: how much the videos differ, and how far the number moves when all things of a video are moved together to
   any other place in it.
@@ -49,7 +50,7 @@ TABLE = """CREATE TABLE IF NOT EXISTS replays (
 COMMENTS = 150                # the top comments of a video
 CHAPTERS = 5                  # a comment with more times in it than this is a list of the video's parts, not a favourite moment
 OLD_ENOUGH = 30               # days: a curve taken earlier is taken once more after that
-VIEWS = 50_000                # with fewer, YouTube mostly shows none (29 Dec 2026: 11 of 13 without a curve were under 110,000 views or two days old)
+VIEWS = 50_000                # with fewer, YouTube mostly shows none (29 Dec 2026: 16 of the 18 without a curve had under 110,000 views or were not three days old)
 AGAIN_SOON, AGAIN_LATE, ASKED_MOST = 14, 60, 4      # days until a video without a curve is asked again; so often in all
 EDGE, NEAR = 4, 8             # points left out at both ends; points to each side that are "just around it"
 WIDEST_S = 15.0               # a point wider than this says nothing about one thing
@@ -350,9 +351,9 @@ def lines(moments, kinds):
     """The editor's input, right above the table of moments; [] when nothing is clear."""
     if not (moments or kinds):
         return []
-    return ['WHAT VIEWERS OF OTHER GAMING VIDEOS WATCH AGAIN (measured, their own curves): ' + '; '.join(x for x in (
-        f'the moments marked "{SAY}" below' if moments else '', f"of the things themselves: {', '.join(KINDS.get(k, k) for k in kinds)}" if kinds else '') if x)
-        + '. It only says what comes first when two things fit equally well. A moment without the mark is not worse, and there is no number to reach: the moment decides.']
+    return ['WHAT VIEWERS OF OTHER GAMING VIDEOS WATCH AGAIN (measured on their replay curves): ' + '; '.join(x for x in (
+        ', '.join(KINDS.get(k, k) for k in kinds), f'the moments marked "{SAY}" below' if moments else '') if x)
+        + '. This only says what comes first when two things fit equally well. What is not named here is not worse, nothing is added because of it, and there is no number to reach: the moment decides.']
 
 
 # ---------------------------------------------------------------- python run.py fun --replays

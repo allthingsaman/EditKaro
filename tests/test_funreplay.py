@@ -301,7 +301,7 @@ class WhatTheEditorGets(Work):
         text = self.brief()
         marked = [ln.split()[0] for ln in text.splitlines() if ln.endswith(f'{fr.SAY}]')]
         self.assertEqual(marked, ['fail'])
-        self.assertIn('of the things themselves: a meme sound. It only says what comes first', text)
+        self.assertIn('a meme sound; the moments marked "viewers go back to this" below. This only says what comes first', text)
         self.assertIn('no number to reach', text)
         for n in ('90', '%', '±'):
             self.assertNotIn(n, next(ln for ln in text.splitlines() if 'WATCH AGAIN' in ln))

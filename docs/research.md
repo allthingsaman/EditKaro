@@ -2376,6 +2376,28 @@ agree with each other more than with people, and they like what stands early in 
 **The first check, with a copy of a finished video.** Nine moments had one idea of the finished video among two weak ones made up for the check, nine had only weak ones. The judge took the video's own joke nine times of nine (the two the owner had praised by name among them),
 and said "none" nine times of nine. That is less than it sounds: the weak ones were weak on purpose, and the same kind of model wrote the good ones, the weak ones and the judgement. It shows that the judge throws out what only says the obvious, not that it knows what people laugh at.
 
+## What do real viewers watch again? (2026-12-30, EK-045)
+**What the curve is.** Under a video with enough viewers YouTube shows how often each part was watched again: 100 points, 1 = the most. How it is made is not published. Someone who took the page apart says: a count for each hundredth of the video, divided by the largest; the smooth line is only
+drawn (priyavr.at/blog/reversing-most-replayed). Research uses it as it is: 31,892 videos with at least 50,000 views in one collection (papers.neurips.cc, "Mr. HiSum", 2023), 500 talking videos in another, where neither people nor models could say well from the video alone where the peaks lie: people were
+no better than guessing (arxiv.org/abs/2309.06102). Nothing was found about replays and humour. Comments that name a time are known to come late in live chats (aclanthology.org/W17-4501); here they name the second themselves.
+
+**Who has one, measured.** 39 of 57 gaming videos. The youngest was five days old, the one with the fewest views had 58,000. Of the 18 without one, 13 had fewer than 110,000 views and three were not three days old; but one was of 2023 and had 12 million. So a video without a curve is
+asked again later, and only one with a curve is watched from start to end.
+
+**How exact is it?** The curve was laid over the seconds 1,527 people name in the comments of 33 videos, a source of its own. It is highest within 2 seconds of them: neither late nor early. Half of that is left 7 to 9 seconds away, hardly anything 16 to 20 seconds away. A point is 4 to 15 seconds
+wide. So: a moment, yes; which of two things in the same 10 seconds, no.
+
+**A fair number.**
+- Each second is divided by the curve just around it (8 points to each side), then ranked among all seconds of the same video; 4 points at both ends are left out. Any second against all others: 50. Other widths (5 or 12 points, 3 or 6 at the ends, 2 or 10 seconds) moved the numbers by 1 to 4.
+- The error is taken over whole videos (what is the number without this video?), because the things in one video hang together. It is compared with moving all things of a video round it together, and the larger one counts. In 150 made-up worlds where nothing was special, nothing was called clear.
+- **Everything editors add stands at 59 ± 1**, in the first 19 videos and again in the 15 new ones. With "clearly above 50" alone 13 kinds would get the mark, nearly everything with enough examples, and it would order nothing. So a kind also has to stand clearly above everything else that was added.
+
+**What held and what didn't.** The rule and the guesses were written down before the 15 new videos were fetched. A meme that fills the picture: 66, then 72. A sticker: 54, then 53. Money jokes: 50, then 51. But a fail: 72, then 59; a meme sound: 67, then 53; a meme over the game: 56, then 70. Numbers from 20 to
+50 places move by 10 or more. That is why the line is three times the error, and why so little is shown.
+
+**What it can't say.** Whether people go back because of the meme or because of the moment it answers (inside the same kind of moment, full-picture memes still stand about 6 higher); anything about the first and last seconds; whether a joke that nobody watches twice was bad. The kinds of moments come from a model
+that watched the videos: right most of the time, not always.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.

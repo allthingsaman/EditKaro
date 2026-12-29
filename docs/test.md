@@ -992,6 +992,9 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **The list with your own eyes:** "show me the trends" (`python run.py fun --now`). Is one in it that nobody says any more? Is one missing that everybody says?
 - [ ] 🧪 **Your next stream video:** the storyboard says at each trend why it fits there. Does it fit?
 - [x] ✅ **Three ideas and a judge,** with a copy of one of your finished videos: 18 moments, 54 ideas. It kept both jokes you had praised by name and the seven others of your video, and refused all nine moments that had only weak ideas (made weak on purpose, so an easy test). Switched off, everything is as before, letter by letter.
+- [x] ✅ **What viewers watch again,** read for real: 57 gaming videos of other people asked, 39 have a curve, 34 can be read, 15 of them new that night. The rule was written down before the new ones came. Clear so far: one thing, a meme that fills the picture.
+- [x] ✅ **Switched off or nothing clear** (`"fun_replays": false`): the editor's input of nine of your stream videos is the one of before, letter by letter. With today's numbers it is one line longer.
+- [ ] 👀 **The numbers with your own eyes:** `python run.py fun --replays`. Does it fit what you feel when you watch such videos?
 - [ ] 👀 **The jokes you praised so far:** `python run.py fun --loved`. There are two, both from 27 December. Is one missing?
 - [ ] 🧪 **On the watch page:** write "very good" or "not funny" at a written joke. Does Claude tell you that it was kept, and rightly?
 

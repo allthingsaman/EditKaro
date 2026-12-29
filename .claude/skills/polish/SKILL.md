@@ -193,6 +193,8 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   7. **`WHAT PEOPLE LAUGH ABOUT NOW` (EK-045):** the jokes, phrases and sounds of these weeks, each with how people use it. Read it once before step 2 and keep it in mind; never go looking for a place for one. When a moment is
      already exactly its set-up, use it as people do ("how"), in his voice, unexplained: in a joke, a label, a title, or as its clip from the shelf. Then that entry gets `"now": "N3"` and a `"why"` that says why it fits **this**
      moment (`--check` asks for it, the storyboard shows it). None in the whole video is fine. `OLD BY NOW`: leave them, or use one knowingly as an old one. No block there: the list is switched off or not looked up; go on without.
+     `viewers go back to this` beside a kind of moment (or the line `WHAT VIEWERS OF OTHER GAMING VIDEOS WATCH AGAIN`; mostly not there yet) is measured: when two things fit equally well, that one first. A moment without it is not worse; never add
+     something because of it.
   8. **Three ideas for every written joke, then a judge (EK-045):** the input has the block `THREE IDEAS FOR A WRITTEN JOKE` (not there: switched off, one idea as before). A `joke`, `freeze`, `black`, `endcard` or a funny `title` gets
      `"happens"` (what a viewer sees there, one plain sentence, without a joke) and `"versions"`: three different **ideas**, not three wordings: somebody else in the picture, the thing the words talk about, the best picture with a dry line, what it
      cost, his words from before against now, a line of these weeks where it really fits. Write each one as if it were the only one; a weak third one to fill the list is no idea (two good ones are allowed). What he said about earlier written

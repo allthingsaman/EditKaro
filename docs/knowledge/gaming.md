@@ -168,6 +168,13 @@ gaming community, not a copy of one channel.
 - What the owner praised or refused is kept in his own words (`python run.py fun --loved`), and the writer reads it. The judge never does: it would only repeat it.
 - The judge is a filter, not a proof: what is measured about models and humour stands in `docs/research.md`.
 
+**What viewers of other gaming videos watch again** (EK-045, 30 December 2026: 34 videos of 13 channels, 993 places where their editors put something in; `python run.py fun --replays` has today's numbers). 50 = watched again as often as any other second of the same video.
+- **Everything editors add stands at 59** (± 1). They add things where it is funny already, so this says nothing about the adding. The seconds viewers name themselves in a comment ("4:12") stand at 64.
+- **Clear so far: a meme that fills the picture** (67 ± 3, 91 places in 23 videos). It is just clear, not by far; in the 15 videos that were watched after the rule had been written down it was as high (72 ± 5).
+- **Likely, not clear yet:** the moments where he is angry (70 ± 5), sad about nothing (70 ± 5) or fails (66 ± 4). In the first 19 videos a fail had 72 and a meme sound 67; in the 15 new ones alone 59 and 53. So wait for more before anybody follows them.
+- **No sign of it:** a sticker or an emoji (54 ± 3), money jokes (50 ± 2), a viewer's comment on the picture (52, too few). That does not make them wrong: they can carry a story that people watch once and like.
+- It shows what goes together, not why. It orders two equally good ideas, no more.
+
 **What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
 - **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.
 - **Many stops one after the other can feel chopped.** No rule about it any more (the owner, 27 December 2026, below): the situation decides, and the viewer keeps the story.
