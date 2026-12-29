@@ -522,22 +522,18 @@ def tone(text):
 
 def written(pdir):
     """The written jokes that are in the finished video: [{'id', 'text', 'kind', 'design', 'why', 'happens', 'a', 'b' (seconds of the finished video), 't' (clean)}]"""
-    from .timeline import front_frames
+    from .timeline import later, stops_of
     pdir = Path(pdir)
     plan, t = load_json(pdir / 'polish.json', {}) or {}, load_json(pdir / 'timeline.json', {}) or {}
     if not t.get('fps') or not isinstance(plan.get('fun'), list):
         return []
     fps, at = float(rate(t['fps'])), {}
-    stops = [s for s in t.get('stops') or [] if int(s.get('len_f') or 0) > 0]      # (by their length alone: after a clean-up their files are gone, and the finished video still has them)
-
-    def later(f):
-        return (front_frames(t) + f + sum(int(s['len_f']) for s in stops if s['f'] <= f)) / fps
-    for s in stops:
-        end = later(s['f'])
+    for s in stops_of(t, finished=True):
+        end = later(t, s['f'] / fps)
         at[s['id']] = (end - int(s['len_f']) / fps, end, s['f'] / fps)
     for it in (t.get('tracks') or {}).get('V6') or []:
         if it.get('graphic') == 'fun':
-            a = later(it['rec_f'])
+            a = later(t, it['rec_f'] / fps)
             at[it['id']] = (a, a + it['len_f'] / fps, it['rec_f'] / fps)
     says = {str(x.get('id')): x.get('happens') for x in plan['fun'] if isinstance(x, dict)}
     return [{'id': str(x['id']), 'text': x['text'], 'kind': x['kind'], 'design': x.get('design'), 'why': x.get('why'), 'happens': says.get(str(x['id'])), 'a': at[str(x['id'])][0], 'b': at[str(x['id'])][1],

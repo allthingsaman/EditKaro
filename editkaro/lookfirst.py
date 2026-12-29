@@ -77,7 +77,7 @@ def of_scenes(project, timeline):
 def begins(timeline, r):
     """Where a row plays in the finished video. A meme that stops the video begins where the video stops, not where it goes on."""
     from .timeline import later, rate, stops_of
-    at, stops = later(timeline, r['t']), stops_of(timeline)
+    at, stops = later(timeline, r['t']), stops_of(timeline, finished=True)
     own = next((k for k, s in enumerate(stops) if r['what'].endswith(f"({s.get('id')})")), None)
     if own is None:
         return at

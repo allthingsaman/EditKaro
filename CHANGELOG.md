@@ -38,6 +38,8 @@
   - "Only one video from this stream", or settings `"stream_videos": "one"`.
 - Fixed: EditKaro works on Python 3.10 and 3.11 again (five files could not be read there).
 - Fixed: a stream's list that had become a video was made again when somebody opened it later, and forgot your yes. It stays now until `--undo`.
+- **Repaired: the watch page after a clean-up** (EK-044). The clean-up deletes the small clips of the places where a video stops for a joke, and the page then counted the finished video 1 to 2 minutes too short: its buttons and
+  cards pointed to an earlier moment. Now every time is the finished video's own, also in the chapters, the captions and "look at this before you upload".
 
 ## 2.5.0 (2026-12-28): the watch page
 One task (EK-044), from the owner's first look at eight finished stream videos. To update: `git pull`. Nothing new to install.

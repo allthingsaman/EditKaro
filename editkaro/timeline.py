@@ -552,16 +552,18 @@ def tail_frames(co):
     return sum(int(p['len_f']) for t in cold_open_tails(co) for p in t)
 
 
-def stops_of(timeline):
+def stops_of(timeline, finished=False):
     """EK-040: the places where the video stops for a moment and a short clip plays (a meme that fills the picture, a frozen picture, a
     black card): [{'f' (the clean frame before which it plays), 'len_f', 'path', 'id', 'label'}]. timeline.json never holds their time:
-    the preview and the Resolve files put them in, as they do with the cold open, so every clean time stays valid."""
-    return sorted((s for s in timeline.get('stops') or [] if int(s.get('len_f') or 0) > 0 and Path(s['path']).exists()), key=lambda s: s['f'])
+    the preview and the Resolve files put them in, as they do with the cold open, so every clean time stays valid.
+    What builds a video needs each one's file. finished: what counts or points into the finished video takes them all, by their length: after a
+    clean-up the files are gone, and the finished video still has them (every time was too early by up to two minutes: 29 Dec 2026)."""
+    return sorted((s for s in timeline.get('stops') or [] if int(s.get('len_f') or 0) > 0 and (finished or Path(s['path']).exists())), key=lambda s: s['f'])
 
 
-def stop_frames(timeline, f=None):
-    """The frames the stops before the clean frame f add (all of them without f). One exactly at f plays before it."""
-    return sum(int(s['len_f']) for s in stops_of(timeline) if f is None or s['f'] <= f)
+def stop_frames(timeline, f=None, finished=False):
+    """The frames the stops before the clean frame f add (all of them without f). One exactly at f plays before it. finished: see stops_of."""
+    return sum(int(s['len_f']) for s in stops_of(timeline, finished) if f is None or s['f'] <= f)
 
 
 def later(timeline, t):
@@ -570,7 +572,7 @@ def later(timeline, t):
         return t
     fps = rate(timeline['fps'])
     f = int(round(Fraction(t).limit_denominator(100000) * fps))
-    return round(t + float(Fraction(front_frames(timeline) + stop_frames(timeline, f)) / fps), 6)
+    return round(t + float(Fraction(front_frames(timeline) + stop_frames(timeline, f, finished=True)) / fps), 6)
 
 
 def _around_stops(it, stops, fps, still=False, whole=False):

@@ -186,7 +186,7 @@ def beats(pdir, pictures=True):
     rows = (load_json(pdir / 'storyboard' / 'beats.json', {}) or {}).get('beats') or []
     if not rows or not timeline.get('fps'):
         return []
-    fps, co, stops = float(rate(timeline['fps'])), timeline.get('cold_open') or {}, stops_of(timeline)
+    fps, co, stops = float(rate(timeline['fps'])), timeline.get('cold_open') or {}, stops_of(timeline, finished=True)
     hooks, f, ours = [], 0, cards_mark(pdir) == stamp(pdir)
     if co:
         for part, tail in zip(cold_open_parts(co), cold_open_tails(co)):      # the opening's lines, one after the other

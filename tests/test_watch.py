@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -97,11 +98,24 @@ class ThePage(Videos):
         shutil.rmtree(self.setu / 'storyboard' / 'stills')
         self.assertNotIn('The storyboard</h2>', wp.page(wp.listed()))                              # no pictures: the page without it
 
+    def test_after_a_clean_up_every_time_is_still_right(self):
+        clip = self.setu / 'polish' / 'fun' / 'U13.mp4'
+        clip.parent.mkdir(parents=True)
+        clip.write_bytes(b'a meme')
+        save_json(self.setu / 'timeline.json', {**load_json(self.setu / 'timeline.json'), 'stops': [{'id': 'U13', 'f': 1500, 'len_f': 100, 'path': str(clip)}]})      # (4 seconds at 1:00)
+
+        def all_of_it():
+            return wp.duration(self.setu), [(b['t'], b['pic']) for b in wp.beats(self.setu)], wp.moment(self.setu, 66.0), re.findall(r'data-t="[\d.]+"', wp.page([self.setu]))
+        before = all_of_it()
+        self.assertEqual((before[0], before[1][1][0]), (204.0, 60.0))
+        clip.unlink()
+        self.assertEqual(all_of_it(), before)
+
     def test_the_cards_show_the_finished_video(self):
         red, blue = 'color=c=red:s=320x180:r=25:d=61', 'color=c=blue:s=320x180:r=25:d=20'                     # (the meme that stops the video at 60 s is blue)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', red, '-f', 'lavfi', '-i', blue, '-filter_complex', '[0]trim=0:60[a];[1]trim=0:4[b];[a][b]concat=n=2:v=1',
                         '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', str(self.setu / 'preview.mp4')], check=True)
-        with mock.patch('editkaro.timeline.stops_of', lambda t: [{'f': 1500, 'len_f': 100, 'id': 'U13'}]):
+        with mock.patch('editkaro.timeline.stops_of', lambda t, finished=False: [{'f': 1500, 'len_f': 100, 'id': 'U13'}]):
             self.pictures(self.setu)
             got = wp.beats(self.setu)
         self.assertEqual([b['img'] for b in got], ['watch/cards/C001.jpg', 'watch/cards/C002.jpg'])
@@ -115,7 +129,7 @@ class ThePage(Videos):
     def test_a_card_plays_from_its_place_in_the_finished_video(self):
         tl = load_json(self.setu / 'timeline.json')
         stop = lambda f, n: {'f': f, 'len_f': n, 'id': 'U1'}  # noqa: E731
-        with mock.patch('editkaro.timeline.stops_of', lambda t: [stop(500, 50), stop(1500, 100), stop(2000, 25)]):
+        with mock.patch('editkaro.timeline.stops_of', lambda t, finished=False: [stop(500, 50), stop(1500, 100), stop(2000, 25)]):
             self.assertEqual([b['t'] for b in wp.beats(self.setu)], [0, 62])                       # the stop at its own frame starts with the card, not before it
         save_json(self.setu / 'timeline.json', {**tl, 'cold_open': {'len_f': 125, 'src_f': 2500, 'parts': [{'len_f': 75}, {'len_f': 50}]}})
         doc = load_json(self.setu / 'storyboard' / 'beats.json')

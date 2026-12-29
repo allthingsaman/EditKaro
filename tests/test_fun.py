@@ -421,6 +421,19 @@ class TheVideoWaits(Work):
         self.assertEqual(t['frames'], n)                   # (the timeline itself is as it was)
         self.assertEqual(out['stops'], [])
 
+    def test_after_a_clean_up_the_finished_video_is_as_long_as_it_is(self):
+        t = two_lines_in_front()
+        front = tlm.front_frames(t)
+        t['stops'] = self.stops((30, 25), (120, 10))
+        times = [0.0, 29 / 25, 30 / 25, 5.0, t['frames'] / 25]
+        before = [tlm.later(t, x) for x in times]
+        self.assertAlmostEqual(before[-1], (front + t['frames'] + 35) / 25, places=4)
+        for s in t['stops']:
+            Path(s['path']).unlink(missing_ok=True)
+        self.assertEqual([tlm.later(t, x) for x in times], before)                        # (what points into the finished video: its stops are still in there)
+        self.assertEqual((tlm.stop_frames(t, finished=True), tlm.stop_frames(t)), (35, 0))
+        self.assertEqual(tlm.with_cold_open(t)['frames'], front + t['frames'])            # (what builds one: only what has its file)
+
     def test_the_last_picture_waits(self):
         t = two_lines_in_front()
         n = t['frames']

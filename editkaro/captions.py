@@ -193,7 +193,7 @@ def with_cold_open(cs, timeline, words=None, table=None):
     by its length. words: the recording's words, for a hook line's own tail."""
     co = timeline.get('cold_open')
     from .timeline import cold_open_parts, front_frames, later, stops_of
-    if not co and not stops_of(timeline):
+    if not co and not stops_of(timeline, finished=True):
         return cs
     from .common import rate
     parts, front, at = cold_open_parts(co), [], 0.0
@@ -207,7 +207,7 @@ def with_cold_open(cs, timeline, words=None, table=None):
         if timeline.get('fps'):
             at += sum(int(x['len_f']) for x in p.get('tail') or []) / float(rate(timeline['fps']))
     n = float(front_frames(timeline)) / float(rate(timeline['fps'])) if timeline.get('fps') else at
-    if stops_of(timeline):                              # EK-040: later by the stops before it, never over one
+    if stops_of(timeline, finished=True):                              # EK-040: later by the stops before it, never over one
         return [(round(a, 3), round(b, 3), t) for a, b, t in front] + [(round(later(timeline, a), 3), round(later(timeline, a) + b - a, 3), t) for a, b, t in cs]
     return [(round(a, 3), round(b, 3), t) for a, b, t in front] + [(round(a + n, 3), round(b + n, 3), t) for a, b, t in cs]
 

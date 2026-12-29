@@ -48,6 +48,8 @@ class TheList(unittest.TestCase):
         self.tl['look_first'] = [{'t': 4.0, 'what': 'the meme Jatayu falls (U2)', 'why': 'a child is in this clip'}, {'t': 8.0, 'what': 'the meme Kumbhakaran (U3)', 'why': 'blood'}]
         self.tl['stops'] = [{'id': 'U2', 'f': 100, 'len_f': 50, 'path': str(self.stop)}, {'id': 'U9', 'f': 100, 'len_f': 25, 'path': str(self.stop)}]
         self.assertEqual(line_of(lookfirst.rows(self.p, self.tl)), [(4.0, 'a child is in this clip'), (11.0, 'blood')])
+        self.stop.unlink()                                                             # (after a clean-up: the finished video is the same)
+        self.assertEqual(line_of(lookfirst.rows(self.p, self.tl)), [(4.0, 'a child is in this clip'), (11.0, 'blood')])
 
     def test_what_was_cut_out_is_not_told(self):
         self.scenes([15.0, 'gone'], [11.5, 'the start of it is still there'], [None, 'nowhere'])
