@@ -66,8 +66,11 @@ Write the file the `WRITE` line names:
   another. **Professionals keep about half of a good scene** (measured): look for what can go in every scene of strength 3 and more that is longer than
   40 seconds, and mark it generously. Never inside a joke, a fight, or between a setup and its payoff. (Silent gaps go by themselves:
   don't list them.)
-- `gameplay` and `show`: **only when your input has a `GAMEPLAY:` line** (else leave them out). `strength` stays exactly what it is above; `gameplay` is a second number, 1 to 5,
-  for a viewer who loves games: **would he enjoy watching this part with the game's sound and music, even if nobody said a word?**
+- `check`: only when there is something he should look at before he uploads: `[["1:04:20", "a joke about a religion"]]`, the second and the reason in a few
+  plain words. Most scenes have none; gaali and politics need none.
+- `gameplay` and `show`: **only when your input has a `GAMEPLAY:` line** (else leave them out). **Two walks:** first give ALL scenes of your part their
+  `strength`, as if there were no second number. Only when that list stands, go through your part once more for these two, and change no `strength` on the way.
+  `gameplay` is 1 to 5, for a viewer who loves games: **would he enjoy watching this part with the game's sound and music, even if nobody said a word?**
   Ask yourself first what players of *this* game admire when they watch somebody play it, and write it down once, at the top of your file: `"admire": "..."`. It is
   different in every game: a fight won without a hit, a block at the last moment, a guard who falls without a sound, a jump nobody dares, a narrow
   escape, a clever way in, a strong enemy who falls at the tenth try, a move that looks beautiful, a view that makes one stop. Then rate by that:
@@ -79,8 +82,6 @@ Write the file the `WRITE` line names:
   `show`: for a scene of gameplay 3 and more, its best seconds: `"gameplay": 4, "show": [["1:10:02", "1:10:16", "the guard falls and nobody turns round"]]`. What one
   sees there, in a few words; from the pictures and the lines, never guessed. Usually one to three of 5 to 30 seconds, not the whole scene: they stay in the video even when
   nobody talks, and `skip` stays out of them.
-- `check`: only when there is something he should look at before he uploads: `[["1:04:20", "a joke about a religion"]]`, the second and the reason in a few
-  plain words. Most scenes have none; gaali and politics need none.
 
 ## JOB: CHOOSE
 Your input has every scene of the stream. Choose what becomes the video, as an editor of a big gaming channel would.
