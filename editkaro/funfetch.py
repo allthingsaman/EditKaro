@@ -35,6 +35,7 @@ WAIT_S = 130.0                # ... and this long for one answer
 AT_ONCE = 10                  # clips in one look
 AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 MOST_MB = 60
+LARGE_MUSIC = 6_000_000       # a piece of music above this is made small (it lies under his voice)
 FILES = fun.MEDIA + fun.SOUNDS
 WORTH = ('full', 'clip', 'sticker', 'sound', 'music')
 OUT = ('', 'child_harmed', 'sexual', 'attacks_faith', 'real_harm', 'bad_quality', 'not_a_meme', 'same_as_another')
@@ -433,16 +434,28 @@ def known(x):
 
 
 def take_music(say=print):
-    """The pieces of music that were fetched (their list says mood, licence and the line their maker asks for). -> how many"""
+    """The pieces of music that were fetched (their list says mood, licence and the line their maker asks for). -> how many
+    EK-045: each one is checked first (funmusic.py: it plays, is not there already by its sound, nobody sings in it), and a large file is made small."""
+    from . import funfill, funmusic
     from .funscene import music_start
-    ids, n = {r['id'] for r in fun.shelf(everything=True)}, 0
-    for kid, x in state().items():
-        if not x.get('mood') or not x.get('file') or x.get('taken') or x.get('left') or not (home() / x['file']).exists():
-            continue
+    ids, n, left, facts = {r['id'] for r in fun.shelf(everything=True)}, 0, {}, {}
+    todo = {kid: x for kid, x in state().items() if x.get('mood') and x.get('file') and not x.get('taken') and not x.get('left') and (home() / x['file']).exists()}
+    if todo and funmusic.on():
+        left, facts = funmusic.check({kid: (home() / x['file'], {k: x.get(k) for k in ('bpm', 'mood_from', 'voice')}) for kid, x in todo.items()}, say)
+    for kid, x in todo.items():
         f, tid = home() / x['file'], fun.slug(x.get('title') or kid)
+        if kid in left:
+            keep(**{kid: {'left': left[kid]}})
+            say(f"   left out: {x.get('title') or kid} ({left[kid]})")
+            continue
         if tid in ids:
             tid = f'music-{tid}'[:40]
         try:
+            if funmusic.on() and (f.suffix.lower() != '.mp3' or f.stat().st_size > LARGE_MUSIC):
+                small = f.with_name(f'{f.stem}-made.mp3')
+                funfill.made('music', f, None, small)
+                f.unlink()
+                f = small
             m = fun.measure(f)
             start = music_start(f, x['mood'])
             to = funlib.folder_for('music', x['mood']) / f'{tid}{f.suffix.lower()}'
@@ -453,8 +466,15 @@ def take_music(say=print):
             keep(**{kid: {'taken': tid}})
             ids.add(tid)
             n += 1
+            if kid in facts:
+                facts[tid] = facts.pop(kid)
+                for d in funmusic.doubts(facts[tid], x['mood']):
+                    say(f"   ? {tid} ({x['mood']}): {d}")
         except Exception as ex:
+            facts.pop(kid, None)
             keep(**{kid: {'left': f'{type(ex).__name__}: {str(ex)[:80]}'}})
+    if facts:
+        funmusic.keep(facts)
     if n:
         say(f'-> {n} pieces of music on the shelf')
     return n

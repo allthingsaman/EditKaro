@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import funlib
+from . import funlib, funmusic
 from . import fundraw as fd
 from . import funscene as fs
 from . import fit, jokes, lookfirst
@@ -1222,6 +1222,8 @@ def _short(r):
     most = 45 if r['kind'] == 'music' else 40 if words else 62
     said = f'"{words[:62]}"' if words else ''
     what = '' if words and r['kind'] == 'sound' else str(r['what'])[:most].rsplit(' ', 1)[0] if len(str(r['what'])) > most else str(r['what'])
+    if r['kind'] == 'music' and funmusic.on():               # EK-045: three times as many pieces are there, so each one is said shorter (none plays longer than a minute)
+        return f"{r['id']}{' (%.0f s)' % r['s'] if r.get('s') and r['s'] < 45 else ''}: {funmusic.short(r)}"
     return f"{r['id']} ({'%.1f s' % r['s'] if r.get('s') else 'sticker'}{', talks' if r.get('talks') else ''}{', over the game' if r['kind'] in ('clip', 'sticker') else ''}): {' '.join(x for x in (said, what) if x)}"
 
 
@@ -1396,6 +1398,7 @@ def main():
     ap.add_argument('--look', action='store_true', help='--now: the weekly look at channels, comments and lists, now; --replays: more curves and videos now (--many 12)')
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
     ap.add_argument('--replays', action='store_true', help='EK-045: which moments and things viewers of other gaming videos watch again; with --look: fetch more now')
+    ap.add_argument('--music', nargs='?', const='', metavar='MOOD', help='EK-045: how many pieces of music there are of each mood; with a mood: each one, its tempo, how often used, what may not fit')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     ap.add_argument('--judge', action='store_true', help='EK-045: the written jokes with several ideas: the input for the judge, or (when it has answered) its choices')
@@ -1424,6 +1427,9 @@ def main():
         if x.designs:
             out, wrong = jokes.sheet(x.designs)
             print(f'-> {out}' + ''.join(f'\n! {w}' for w in wrong))
+        return
+    if x.music is not None:
+        print('\n'.join(funmusic.report(x.music or None)))
         return
     if x.replays:
         from . import funreplay

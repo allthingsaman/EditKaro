@@ -15,7 +15,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import captions, fun, fundraw as fd, jokes, preview, timeline as tlm  # noqa: E402
+from editkaro import captions, fun, funmusic, fundraw as fd, jokes, preview, timeline as tlm  # noqa: E402
 from tests.test_hook_lines import two_lines_in_front  # noqa: E402
 
 W, H = 320, 180
@@ -43,7 +43,8 @@ class Work(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         for p in (mock.patch.object(fun, 'home', lambda: self.dir / 'fun'), mock.patch.object(fun, 'own_sounds', lambda: []),
-                  mock.patch.object(fun, 'settings', lambda: {}), mock.patch.dict(jokes._ANSWER, {'ready': False})):       # (drawn jokes: test_jokes.py)
+                  mock.patch.object(fun, 'settings', lambda: {}), mock.patch.object(funmusic, 'settings', lambda: {}), mock.patch.object(funmusic, 'heard', lambda path: {}),      # (no model in a test)
+                  mock.patch.dict(jokes._ANSWER, {'ready': False})):       # (drawn jokes: test_jokes.py)
             p.start()
             self.addCleanup(p.stop)
 

@@ -22,7 +22,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from . import lookfirst
+from . import funmusic, lookfirst
 from .common import CACHE, OUTPUT, fmt_ts, load_json, save_json
 
 LAST_VIDEOS = 3               # what these used is offered later
@@ -247,30 +247,43 @@ def uses(project=None):
 
 
 def lately(project=None, n=LAST_VIDEOS):
-    """{thing: the video that used it} in his last n videos, this one aside."""
-    got, videos = {}, []
-    for u in uses():
-        if u['state'] != 'in' or u['project'] == project:
-            continue
-        if u['project'] not in videos:
-            if len(videos) == n:
-                continue
-            videos.append(u['project'])
-        got.setdefault(u['thing'], u['project'])
+    """{thing: the video that used it} in his last n videos, this one aside. EK-045: for music two versions of one video are one video (his
+    last three "videos" were three versions of the same one)."""
+    got, seen, every = {}, {}, uses()
+    music = {r['id'] for r in rows() if r['kind'] == 'music'} if every and funmusic.on() else set()
+
+    def near(name, own, which):
+        names = seen.setdefault(which, [])
+        if name == own or name not in names and len(names) == n:
+            return False
+        if name not in names:
+            names.append(name)
+        return True
+    for u in every:
+        if u['state'] == 'in':
+            as_before = near(u['project'], project, 'projects')
+            video = near(funmusic.video_of(u['project']), funmusic.video_of(project), 'videos') if music else as_before
+            if video if u['thing'] in music else as_before:
+                got.setdefault(u['thing'], u['project'])
     return got
 
 
 def in_order(rows_, project=None):
     """The rows as they are offered: his own first, new to his last videos before used ones; the ones with another site's sign on
     them and the ones going out of fashion last."""
-    late, out = lately(project), {}
-    for u in uses():
+    late, out, every = lately(project), {}, uses()
+    for u in every:
         if u['state'] == 'out':
             out[u['thing']] = out.get(u['thing'], 0) + 1
 
     def key(r):
         return (r.get('state') == 'fading', 'sign' in (r.get('tags') or []), r['id'] in late or out.get(r['id'], 0) >= TAKEN_OUT, not r.get('mine'), -int(r['popular'] if r.get('popular') is not None else KNOWN), r['id'])
-    return sorted(rows_, key=key)
+    got = sorted(rows_, key=key)
+    music = [r for r in got if r['kind'] == 'music']
+    if not music or not funmusic.on():
+        return got
+    music = iter(funmusic.order(music, every, late, {i for i, n in out.items() if n >= TAKEN_OUT}, project))      # EK-045: the least used first, not two of one maker in a row
+    return [next(music) if r['kind'] == 'music' else r for r in got]
 
 
 # ---------------------------------------------------------------- library --memes
