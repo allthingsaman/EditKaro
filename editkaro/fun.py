@@ -8,6 +8,8 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
     python run.py fun --now                    what people in India laugh about now, how it is used, and what is old by now (EK-045, funnow.py)
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
+    python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
+    python run.py fun --loved                  the written jokes the owner praised or refused, in his words (EK-045)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
     python run.py fun <project>                what lies in this video, and why
     python run.py fun <project> --out U7       that one out of the video (or "no meme at 3:12" on the storyboard)
@@ -324,6 +326,9 @@ def resolve(pdir, plan, timeline, anchor, words=None):
     problems, notes, jobs = [], [], []
     if not isinstance(items, list):
         return [], ['"fun" must be a list'], []
+    from . import funjokes
+    items, more_problems, more_notes = funjokes.settle(pdir, items)       # EK-045: of a joke with several ideas the one the judge chose
+    problems, notes = problems + more_problems, notes + more_notes
     rows = {r['id']: r for r in shelf()} if any(x.get('item') or x.get('kind') == 'music' for x in items if isinstance(x, dict)) else {}
     ev = events(pdir, timeline) if any((x.get('anchor') or {}).get('event') for x in items) else {}
     words = words if words is not None else load_json(Path(pdir) / 'transcript' / 'words.json') or []
@@ -541,6 +546,9 @@ def check(pdir, plan, timeline, anchor, words=None):
     want = on(pdir, timeline)
     if not want:
         return [], [f"the fun layer is off for this video: the {len(plan['fun'])} in polish.json are left out"]
+    from . import funjokes
+    if funjokes.open_ones(pdir, plan['fun']):               # EK-045: before the judge every idea must be one that can be built
+        return funjokes.check_all(pdir, plan, lambda p: check(pdir, p, timeline, anchor, words))
     jobs, problems, notes = resolve(pdir, plan, timeline, anchor, words)
     minutes, free = max(1.0, float(timeline['duration']) / 60), entertaining(pdir)
     big = [j for j in jobs if j['kind'] not in ('words', 'sound', 'music', 'endcard')]
@@ -549,6 +557,8 @@ def check(pdir, plan, timeline, anchor, words=None):
     from . import funnow
     more_problems, more_notes = funnow.check(jobs)          # EK-045: a trend needs its reason, an old one is named
     problems, notes = problems + more_problems, notes + more_notes
+    if free and (alone := funjokes.single(plan['fun'], jobs)):
+        notes.append(f"one idea only: {', '.join(alone)}: fine for a running joke and for what he asked for himself; every other written joke gets \"versions\", {funjokes.wanted()} ideas for the judge")
     if free:
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
@@ -983,7 +993,8 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     if any(j.get('now') for j in jobs):                     # EK-045: why this trend here: for the storyboard
         from . import funnow
         timeline['fun_now'] = funnow.for_story(jobs)
-    funlib.used(Path(pdir).name, plan['fun'], {j['id']: j['t'] for j in jobs})
+    from . import funjokes
+    funlib.used(Path(pdir).name, funjokes.settle(pdir, plan['fun'])[0], {j['id']: j['t'] for j in jobs})
     try:
         if made:
             sheet(pdir, timeline)
@@ -1245,6 +1256,8 @@ def _lines_free(pdir, timeline, want):
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
     from . import funnow
     L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
+    from . import funjokes
+    L += funjokes.lines()                                   # EK-045: three ideas for a written joke, and what he said about earlier ones (the same)
     if not rows:
         return [*L, *_coming(), 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
     late = funlib.lately(name)
@@ -1379,7 +1392,18 @@ def main():
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
+    ap.add_argument('--judge', action='store_true', help='EK-045: the written jokes with several ideas: the input for the judge, or (when it has answered) its choices')
+    ap.add_argument('--loved', action='store_true', help='EK-045: the written jokes he praised or refused; with --add "<the joke>" --why "<his words>" [--refused] [--moment ...], --set J4 liked, --out J4')
+    ap.add_argument('--why', help='--loved --add: his own words about the joke')
+    ap.add_argument('--moment', help='--loved --add: what happened there')
+    ap.add_argument('--refused', action='store_true', help='--loved --add: he did not like it')
+    ap.add_argument('--set', nargs=2, metavar=('J4', 'liked|refused'), help='--loved: what code could not tell')
+    ap.add_argument('--by', help=argparse.SUPPRESS)
     x = ap.parse_args()
+    if x.loved or x.judge:
+        from . import funjokes
+        funjokes.command(x)
+        return
     if x.designs is not None:
         print('\n'.join(jokes.lines()))
         if x.designs:
