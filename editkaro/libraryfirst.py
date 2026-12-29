@@ -258,7 +258,7 @@ def plan_subjects(pdir):
                 ids[kind] = f'{kind}:{_slug(name)}'
                 subs[ids[kind]] = (kind, name, list(dict.fromkeys(subs.get(ids[kind], (0, 0, []))[2] + ss.variants(name, need))))
         if title:
-            ids['film'] = f'film:{_slug(f"{title} {year or ""}")}'
+            ids['film'] = 'film:' + _slug(f'{title} {year or ""}')
             subs[ids['film']] = ('film', f'{title} ({year})' if year else title, [title])
         if 'character' in ids and 'person' in ids:
             links.add((ids['character'], 'played_by', ids['person']))

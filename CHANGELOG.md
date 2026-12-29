@@ -34,6 +34,7 @@
   - **No fixed rules:** a scene may be in both videos, and the second one may be short.
   - **Compared at the end:** when the finished second one is clearly weaker, the message and the watch page say "I would not upload it".
   - "Only one video from this stream", or settings `"stream_videos": "one"`.
+- Fixed: EditKaro works on Python 3.10 and 3.11 again (five files could not be read there).
 - Fixed: a stream's list that had become a video was made again when somebody opened it later, and forgot your yes. It stays now until `--undo`.
 
 ## 2.5.0 (2026-12-28): the watch page

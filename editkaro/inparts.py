@@ -575,8 +575,8 @@ def say_order(got, firsts, seconds, extra=''):
     a, b = ([files[k] for k in ks] for files, ks in zip((firsts, seconds), got['order']))
 
     def command(a, b):
-        q = ' '.join
-        return f"python run.py pair {q(f'''\"{s['path']}\"''' for s in a)} --with {q(f'''\"{s['path']}\"''' for s in b)}{extra}"
+        first, second = (' '.join('"' + str(s['path']) + '"' for s in some) for some in (a, b))
+        return f'python run.py pair {first} --with {second}{extra}'
     print('\n!! By their sound, the files were recorded in another order than you gave them: '
           + ', '.join(s['name'] for s in a) + ' with ' + ', '.join(s['name'] for s in b)
           + '.\n   Nothing was changed or made. Is this the right order? Then:\n     ' + command(a, b))

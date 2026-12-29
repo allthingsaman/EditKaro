@@ -648,7 +648,8 @@ def told(rec, name=''):
     who, when = strip_words(rec) if not rec.get('problem') else ('', '')
     if rec.get('problem'):
         said = re.sub(r'\s+', ' ', str(rec.get('over') or '')).strip()
-        out = [f"!! not captured: {rec['why']}{' (it says: "' + said[:80] + '")' if said else ''}. {name or rec['source']}"]
+        words = f' (it says: "{said[:80]}")' if said else ''
+        out = [f"!! not captured: {rec['why']}{words}. {name or rec['source']}"]
         if rec['problem'] in ('paid', 'login', 'robot', 'cookies', 'covered', 'status', 'slow', 'broke', 'moved') and rec.get('status') not in (404, 410):
             out.append(f'   {SAVE_AS}')
         return out

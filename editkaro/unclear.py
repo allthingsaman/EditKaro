@@ -879,9 +879,10 @@ def write_page(pdir, doc):
         text = sentence(words, *got, mark=('<mark>', '</mark>'), grey=('<i>', '</i>'), write=e)
         many = f" · {len(r['places'])} places" if len(r['places']) > 1 else ''
         guesses = ''.join(f'<button data-a="{e("word:" + g, quote=True)}">{e(g)}</button>' for g in r['guesses'])
+        write = 'Or write' if guesses else 'Write'
         return (f'<article tabindex="0" data-n="{r["n"]}" data-sound="W{r["n"]:02d}.m4a"><div class="top"><button class="play" type="button">Play</button>'
                 f'<div><div class="say">{text}</div><div class="why">{e(where_of(pdir, r["places"][0]["a"]))} · {Seen.WHY[r["level"]]}{many}</div></div></div>'
-                f'<div class="pick">{guesses}<input type="text" maxlength="80" placeholder="{'Or write' if guesses else 'Write'} what you said" aria-label="What you said">'
+                f'<div class="pick">{guesses}<input type="text" maxlength="80" placeholder="{write} what you said" aria-label="What you said">'
                 '<button data-a="leave">Leave it</button><button data-a="not me">Not me</button></div></article>')
     title = e(f'{video_name(pdir)}: a few words I could not hear well')
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n'

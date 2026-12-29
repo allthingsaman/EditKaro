@@ -1222,7 +1222,8 @@ def step(pdir, quiet=False, k=1):
         gone = sum(b - a for a, b in w.breaks)
         print(f'-> {own_clock(w.total - gone)} of stream to read' + (f' ({own_clock(gone)} of break screens left out)' if gone else '') + f': {len(got)} part(s) in '
               f'output/{name}/stream/: ' + ', '.join(f'{n}.txt (about {t} tokens)' for n, t in got))
-        print(f'next: one editkaro-stream-reader helper a part ("Input: {morevideos.told(pdir, 'read-01.txt')}"), then  python run.py stream {name}')
+        first = morevideos.told(pdir, 'read-01.txt')
+        print(f'next: one editkaro-stream-reader helper a part ("Input: {first}"), then  python run.py stream {name}')
         return None
     rows, missing, problems = scenes(w)
     if missing:
@@ -1240,7 +1241,8 @@ def step(pdir, quiet=False, k=1):
     if not choice:
         f, tokens = choose_input(w, rows)
         print(f'-> {len(rows)} scenes. The choice: {f} (about {tokens} tokens)')
-        print(f'next: one editkaro-stream-reader helper ("Input: {morevideos.told(pdir, 'choose-input.txt')}"), then  python run.py stream {name}')
+        where = morevideos.told(pdir, 'choose-input.txt')
+        print(f'next: one editkaro-stream-reader helper ("Input: {where}"), then  python run.py stream {name}')
         return None
     if k > 1 and old.get('to'):                             # (its own length, when he names one: "make the second one 12 minutes")
         span = span_of(old['to'])
