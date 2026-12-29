@@ -88,6 +88,12 @@ class IsItTheThing(unittest.TestCase):
         self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('arre chup ho jao')])[0], 'look')
         self.assertEqual(fs.check(thing(words='ae chup be'), hit(fit=0.67), FACTS, [said('ae chup be')])[0], 'right')
 
+    def test_half_heard_words_need_the_whole_name_in_the_title(self):
+        line, near = thing(words='bachcha hai tu ravan', name='Bachcha hai tu ravan'), [said('tu ravan ka beta hai')]
+        self.assertTrue(fs.MAYBE <= fs.heard_in(line['words'], near[0])[0] < fs.SURE)
+        self.assertEqual(fs.check(line, hit(fit=0.75), FACTS, near)[0], 'look')
+        self.assertEqual(fs.check(line, hit(fit=1.0), FACTS, near)[0], 'right')
+
     def test_only_the_line_is_played_from_a_long_clip(self):
         what, _, cut = fs.check(thing(), hit(fit=1.0), {**FACTS, 's': 40.0}, [said('arre lanka lag gayi', start=20.0)])
         self.assertEqual(what, 'right')

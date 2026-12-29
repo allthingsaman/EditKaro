@@ -22,7 +22,7 @@ ROUNDS = 3                    # so many search results of one thing are fetched,
 BATCH = 12                    # things fetched before they are listened to together: the first ones are there after a few minutes
 LONGEST_S = 75.0              # a longer result is no clip of a meme
 SURE, MAYBE = 0.74, 0.56      # how much of the line is heard (measured on 220 known clips: docs/research.md)
-TITLE = 0.7                   # so much of its name stands in the result's title
+TITLE, CLEAR_TITLE = 0.7, 0.85     # so much of its name stands in the result's title (clear: words that were half heard are believed)
 SEEN_DAYS = 60                # popular "now": seen in the last ... days
 SEEN_PLACES = 2               # ... in so many places that have nothing to do with each other
 POPULAR_MOST = 25
@@ -185,9 +185,9 @@ def check(thing, hit, facts, heard):
     if thing.get('words'):
         r, a, b = max((heard_in(thing['words'], h) for h in heard), key=lambda x: x[0], default=(0.0, None, None))
         cut, more = piece(thing, facts, a, b), 0.14 if len(''.join(keys(thing['words']))) < 8 else 0.0      # (a very short line is easily "nearly" said)
-        if r >= SURE + more or (r >= MAYBE + more and fit >= TITLE):
+        if r >= SURE + more or (r >= MAYBE + more and fit >= CLEAR_TITLE):
             return 'right', f'its words are said in it ({r:.0%})', cut
-        if r >= MAYBE + more or fit >= 0.85:
+        if r >= MAYBE + more or fit >= CLEAR_TITLE:
             return 'look', f'the words are not clear ({r:.0%})', cut
         return 'wrong', f'other words ({r:.0%})', None
     if fit < TITLE:
