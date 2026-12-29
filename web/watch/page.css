@@ -13,6 +13,7 @@ h2{margin:0;font-size:23px;line-height:1.25;text-wrap:balance}
 h3{margin:0 0 8px;font-size:15px}
 header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:10px}
 header p{margin:0;color:var(--soft);font-size:14px}
+.kin{flex-basis:100%;font-size:14px;color:var(--soft)}.kin p b{color:var(--ink,inherit)}.kin ul{margin:2px 0 0;padding:0;list-style:none}.kin .me{color:var(--ink,inherit)}
 a{color:var(--go)}
 .ok{color:var(--ok);font-size:15px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}

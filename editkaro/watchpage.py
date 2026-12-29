@@ -253,7 +253,7 @@ def facts(pdir):
     w, h = int(t.get('width') or 1920), int(t.get('height') or 1080)
     return {'project': pdir.name, 'title': p.get('video_name') or p.get('title') or pdir.name, 'seconds': duration(pdir), 'film': film(pdir), 'look': places(pdir),
             'done': done_rows(pdir), 'decided': autopilot.rows(pdir), 'unsure': autopilot.unsure(pdir), 'beats': beats(pdir), 'tall': h > w, 'shape': f'{w}/{h}',
-            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir),
+            'fps': float(rate(t['fps'])) if t.get('fps') else 30.0, 'poster': (pdir / 'watch' / 'poster.jpg').exists(), 'good': doc.get('good'), 'draft': draft_of(pdir), 'kin': kin(pdir),
             'waits': [r for r in doc.get('feedback') or [] if not r.get('good') and not r.get('handled')]}
 
 
@@ -300,6 +300,17 @@ def stopped(text):
     return text if re.search(r'''[.!?…]['"”’)]*$''', text) else text + '.'
 
 
+def kin(pdir):
+    """EK-046: the videos of the same stream and what a stranger gave each of them, side by side; '' when there is only one."""
+    from . import morevideos
+    got = morevideos.scores(pdir)
+    if not got:
+        return ''
+    low = morevideos.weaker(pdir)
+    return ('<div class="kin"><p>' + ('<b>' + e(low) + '</b> ' if low else '') + 'From the same stream, as a stranger who watched them would rate them:</p><ul>' + ''.join(
+        f'<li{" class=" + chr(34) + "me" + chr(34) if r["this"] else ""}><b>{r["score"]:g}</b> of 10 · {e(r["title"])}{" (this one)" if r["this"] else ""}</li>' for r in got) + '</ul></div>')
+
+
 def section(f):
     """One video on the page: the player, its places, the main box, what was decided, the storyboard with a box a card, one button for all."""
     q, name, title = quote(f['project']), e(f['project']), e(f['title'])
@@ -336,7 +347,7 @@ def section(f):
         at = f['waits'][-1]['sent']
         note = f'You sent feedback on {at[8:10]}.{at[5:7]}. at {at[11:16]}. It is not done yet.'
     return f'''<section id="{name}" data-title="{title}" data-s="{f['seconds']:.2f}" data-fps="{f['fps']:g}"{' class="tall"' if f['tall'] else ''}>
-<header><h2>{title}{' <small class="ok">looks good to you</small>' if f['good'] else ''}</h2><p>{e(' · '.join(x for x in (said, f['project']) if x))}</p></header>
+<header><h2>{title}{' <small class="ok">looks good to you</small>' if f['good'] else ''}</h2><p>{e(' · '.join(x for x in (said, f['project']) if x))}</p>{f['kin']}</header>
 <div class="row"><div><div class="stage"><div class="player"><video controls preload="none" playsinline{f' poster="{q}/watch/poster.jpg"' if f['poster'] else ''} src="{q}/{quote(f['film'].name)}"></video>
 <div class="controls" hidden><div class="line"><i></i><i class="buf"></i><i class="at"></i><i class="knob"></i>{''.join(mark(r, 's') for r in f['look'])}{''.join(mark(r, 'd') for r in f['done'])}<span class="tip" hidden></span></div>
 <div class="keys"><button type="button" class="play" aria-label="Play" title="Play or pause: space bar">{icon('play')}{icon('pause')}</button>

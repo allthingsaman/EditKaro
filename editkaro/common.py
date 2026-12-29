@@ -236,6 +236,8 @@ DEFAULT_SETTINGS = {
     #                               before (per video: project.json "gaming_kind": "entertainment" or "walkthrough")
     'autopilot': 'streams',       # EK-042: which videos go through without questions: "streams" = one made from a whole stream; true = every video;
     #                               false = only when you say "autopilot" (per video: project.json "autopilot")
+    'stream_videos': 'auto',      # EK-046: after a stream's first video: is there another one in it that somebody would click by itself? "one" = never look
+    #                               (one stream: "only one video from this stream", project.json "stream_whole": {"videos": "one"})
     'watch_page': True,           # EK-044: a video made on autopilot ends on a page: the video, a button for every place to look at, a box for your
     #                               feedback; false = only the message, as before
     'claude_app': 'auto',         # EK-044: where "Send my feedback" opens Claude when no window waits: auto, "vscode", "desktop" or "terminal"

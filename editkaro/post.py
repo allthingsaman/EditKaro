@@ -288,7 +288,8 @@ def main():
         print(f'PROBLEM: {pr}')
     if not out:
         return 1
-    for n in notes:
+    from . import morevideos
+    for n in [*notes, *(morevideos.message(pdir) if (morevideos.stream_of(pdir)[1] or 1) > 1 else [])]:      # EK-046: from the same stream as another one
         print(f'   ! {n}')
     k = load_json(out)
     print(f"-> {out}: the long video for YouTube and Facebook"

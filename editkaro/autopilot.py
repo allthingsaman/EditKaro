@@ -52,11 +52,13 @@ def rows(pdir):
 
 
 def decided(pdir, what, why='', change='', step='', alone=False, **more):
-    """One decision written down; the same step's same thing again replaces the older one (alone: everything of that step)."""
+    """One decision written down; the same step's same thing again replaces the older one (alone: everything of that step, for the same video:
+    a stream can hold two, EK-046)."""
     doc = load_json(path_of(pdir), {}) or {}
     row = {'step': step, 'what': str(what).strip().rstrip('.'), 'why': str(why).strip().rstrip('.'), 'change': str(change).strip(),
            'at': datetime.datetime.now().isoformat(timespec='seconds'), **more}
-    doc['decided'] = [r for r in doc.get('decided') or [] if r['step'] != row['step'] or not alone and r['what'] != row['what']] + [row]
+    other = lambda r: bool(r.get('video') and row.get('video') and r['video'] != row['video'])
+    doc['decided'] = [r for r in doc.get('decided') or [] if r['step'] != row['step'] or other(r) or not alone and r['what'] != row['what']] + [row]
     save_json(path_of(pdir), doc)
     return row
 
@@ -132,7 +134,7 @@ def unsure(pdir, timeline=None):
 
 def report(pdir, timeline=None):
     """The lines he gets with the finished video."""
-    from . import lookfirst, storyboard
+    from . import lookfirst, morevideos, storyboard
     from .timeline import later
     pdir = Path(pdir)
     p, timeline = load_json(pdir / 'project.json', {}) or {}, timeline or load_json(pdir / 'timeline.json') or {}
@@ -146,6 +148,8 @@ def report(pdir, timeline=None):
            f'The video: {f.resolve()}' if f else 'The video file is not saved yet.']
     left = missing(pdir, timeline)
     out += [f'Not checked: {x}' for x in left]
+    if more := morevideos.message(pdir):                    # EK-046: another video in this stream, or how this one compares with the first
+        out += ['', *more]
     got = lookfirst.rows(pdir, timeline)
     if got:
         out += ['', '**Look at this before you upload:**', *(f'- {lookfirst.line(r)}' for r in got)]
@@ -194,10 +198,12 @@ def main():
         raise SystemExit(1 if left else 0)
     if a.report:
         print('\n'.join(report(pdir)))
-        from . import watchpage
+        from . import morevideos, watchpage
         if watchpage.wanted() and video_file(pdir):          # EK-044: the finished video with a button for every place, and his feedback box
             print('\n' + '\n'.join(watchpage.show([pdir])[0]))
             print(f'(Claude: send the message with both, then in the background: python run.py watch {pdir.name} --open)')
+        for x in morevideos.to_do(pdir):
+            print(f'(Claude: {x})')
         return
     print(f"{pdir.name}: autopilot is {'on' if on(pdir) else 'off'}")
     for k, r in enumerate(rows(pdir), 1):

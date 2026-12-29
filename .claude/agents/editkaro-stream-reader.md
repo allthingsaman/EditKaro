@@ -72,7 +72,7 @@ Write the file the `WRITE` line names:
 ## JOB: CHOOSE
 Your input has every scene of the stream. Choose what becomes the video, as an editor of a big gaming channel would.
 1. **One story.** Look for the thread that carries a viewer through: a mission, a plan with its tries, a bet, a running joke. Not a pile of loud
-   moments. A stream often holds two or three; take the strongest one that fits the length and offer the next as `other`.
+   moments. Several threads: take the strongest one that fits the length.
 2. **In the order it happened.** Only the opening shows something early.
 3. **Setup with payoff.** A chosen scene brings the scenes it `needs`, or say in `without` why it works alone (a line in it explains enough).
    For a setup its shortest scene is enough.
@@ -94,10 +94,9 @@ Write the file the `WRITE` line names:
             {"id": "S14", "why": "the deal at the harbour", "to": "1:20:31", "skip": [["1:19:02", "1:19:20", "counts the money again"]]}],
  "spare": ["S12", "S6"],
  "opening": [{"id": "S9", "at": "1:04:51", "to": "1:04:55", "say": "arre yaar boat hi uda di"}],
- "left_out": [{"id": "S30", "why": "the best single joke, but from another game an hour later"}],
- "other": {"title": "...", "story": "...", "scenes": [], "spare": [], "opening": [], "left_out": []}}
+ "left_out": [{"id": "S30", "why": "the best single joke, but from another game an hour later"}]}
 ```
 `from`, `to`, `skip` in a scene (only when needed): it plays shorter than on your list; the video never goes past such a `from` or `to`. Use them for
 a private line (an address, a phone number, a password) at an edge, or a dull middle.
 `why` is read by the owner on his list: simple English, a few words, about this scene, and he is "you". `must`: scenes the story falls apart without (few).
-`other`: null when there is no second story. Write nothing but the file; answer with one line: the title and how long it plays.
+Write nothing but the file; answer with one line: the title and how long it plays.

@@ -8,7 +8,9 @@
     python run.py stream <stream> --open               the list as a page: a picture, why it is good and a tick box a scene
     python run.py stream <stream> --keep 3,8           his change: 3 and 8 are left out of the video (--take 5: that one is in)
     python run.py stream <stream> --approve            his yes: the ticked scenes become a project of their own
-    python run.py stream <stream> --other              the second story of the stream, as its own list
+    python run.py stream <stream> --more               is there another video in it? (EK-046; morevideos.py)
+    python run.py stream <stream> --video 2            that video's own list, with --keep, --take, --approve, --undo (--other = --video 2)
+    python run.py stream <stream> --videos one         "only one video from this stream" (auto = look for more, as settings.json "stream_videos")
     python run.py stream <stream> --chat               its chat, fetched again (kept without names; `stream` does it once by itself)
     python run.py stream <stream> --undo               back to the list; the project made from it is kept aside
 
@@ -536,15 +538,23 @@ def choose_input(w, rows):
     lo, hi = span_of((w.project.get('stream_whole') or {}).get('to')) or span_of(LENGTH)
     target = within((lo, hi), hi)
     together = f'about {own_clock(target)}' if lo == hi else f'{own_clock(lo)} to {own_clock(target)}'
-    good = sum(r['secs'] for r in rows if r['strength'] >= 3)
     L = _head(w, 'CHOOSE') + [
         (f'LENGTH: {own_clock(target)}. ' if lo == hi else
          f'LENGTH: {own_clock(lo)} to {own_clock(target)}, the scenes decide: a stream in which much happens gets the longer one, one with '
          f'little the shorter. A scene that only fills minutes stays out. ') +
         f'"plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
-        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.',
-        f'ALL SCENES: {len(rows)}; those of strength 3 and more play {own_clock(good)} together.', '',
-        'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it']
+        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *scene_lines(w, rows)]
+    L += ['', f'WRITE: output/{w.pdir.name}/stream/choice.json']
+    f = folder(w.pdir) / 'choose-input.txt'
+    f.write_text('\n'.join(L) + '\n', encoding='utf-8')
+    return f, len('\n'.join(L)) // 4
+
+
+def scene_lines(w, rows):
+    """Every scene of the stream as a helper that chooses reads it, and the story of each part."""
+    good = sum(r['secs'] for r in rows if r['strength'] >= 3)
+    L = [f'ALL SCENES: {len(rows)}; those of strength 3 and more play {own_clock(good)} together.', '',
+         'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it']
     for r in rows:
         if r['kind'] == 'nothing':
             L.append(f"S{r['n']} {own_clock(r['a'])}-{own_clock(r['b'])} nothing: {r['what'][:80]}")
@@ -559,10 +569,7 @@ def choose_input(w, rows):
         for k in ('so_far', 'open'):
             if doc.get(k):
                 L.append(f"{'THE STORY' if k == 'so_far' else 'LEFT OPEN'} {own_clock(p['a'])}-{own_clock(p['b'])}: {doc[k]}")
-    L += ['', f'WRITE: output/{w.pdir.name}/stream/choice.json']
-    f = folder(w.pdir) / 'choose-input.txt'
-    f.write_text('\n'.join(L) + '\n', encoding='utf-8')
-    return f, len('\n'.join(L)) // 4
+    return L
 
 
 # ---------------------------------------------------------------- the choice, checked
@@ -603,12 +610,12 @@ def shorter(w, choice, rows):
     return out, problems
 
 
-def check_choice(doc, rows, words=()):
-    """What is wrong with a choice (the whole, or its "other")."""
+def check_choice(doc, rows, words=(), first=True):
+    """What is wrong with a choice. first: the stream's first video, which takes the strongest scenes or says why not (a further one, EK-046, only tells its own story)."""
     from .common import norm_token
     problems, by = [], {r['n']: r for r in rows}
     if not isinstance(doc, dict) or not isinstance(doc.get('scenes'), list) or not doc['scenes']:
-        return ['choice.json needs "scenes": a list']
+        return ['"scenes" is missing: a list of the scenes it is made of']
     ns, last = [], 0
     for x in doc['scenes']:
         n = number_of(x.get('id')) if isinstance(x, dict) else None
@@ -631,7 +638,7 @@ def check_choice(doc, rows, words=()):
     spare = [number_of(x) for x in doc.get('spare') or []]
     problems += [f'"spare": {x} is no scene of the list' for x, n in zip(doc.get('spare') or [], spare) if n not in by]
     out = {number_of(x.get('id')) for x in doc.get('left_out') or [] if isinstance(x, dict) and str(x.get('why') or '').strip()}
-    for r in rows:
+    for r in rows if first else ():
         if r['strength'] == 5 and r['kind'] != 'nothing' and r['n'] not in ns and r['n'] not in spare and r['n'] not in out:
             problems.append(f"S{r['n']} is one of the strongest scenes ({r['what'][:60]}) and is not in the video: take it, or say why in \"left_out\"")
     parts, total = doc.get('opening') or [], 0.0
@@ -704,14 +711,16 @@ def fit(rows, chosen, spare, target, must=(), free=(), before=0.0, most=None):
     return take, round(length(take), 1)
 
 
-def make(w, rows, choice, target, span=None):
-    """stream.json: the list he sees."""
+def make(w, rows, choice, target, span=None, short_ok=False):
+    """stream.json: the list he sees. short_ok (EK-046, a further video of the stream): its story is complete as it is, so nothing is added to reach the length."""
     by = {r['n']: r for r in rows}
     asked = {number_of(x['id']): x for x in choice['scenes']}
     spare = [number_of(x) for x in choice.get('spare') or []]
     free = {n: {number_of(k) for k in (x.get('without') or {})} for n, x in asked.items()}
     if span and span[0] < span[1]:                          # EK-040: between two lengths the chosen scenes decide
         target = within(span, front(choice.get('opening')) + sum(by[n]['secs'] for n in asked))
+    if short_ok:
+        target = min(target, round(front(choice.get('opening')) + sum(by[n]['secs'] for n in asked), 1))
     take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free,
                        front(choice.get('opening')), span[1] if span and span[0] < span[1] else None)
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
@@ -729,8 +738,40 @@ def sig(rows, choice, target):
     return hashlib.md5(json.dumps([rows, choice, target], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def path_of(pdir):
-    return Path(pdir) / 'stream.json'
+def path_of(pdir, k=1):
+    """The list of a stream's video: stream.json the first one, stream-2.json, stream-3.json ... the further ones (EK-046)."""
+    return Path(pdir) / ('stream.json' if k == 1 else f'stream-{k}.json')
+
+
+def key_of(pdir, choice, asked):
+    """What a list was made from: the helpers' files and the length. (Not the words: the careful ones come later and move an edge a little.)"""
+    d = folder(pdir)
+    read = [(d / f"{p['name']}.json").read_text(encoding='utf-8') for p in load_json(d / 'parts.json', []) or [] if (d / f"{p['name']}.json").exists()]
+    return hashlib.md5(json.dumps([read, choice, asked], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def of_video(k):
+    return f' --video {k}' if k > 1 else ''
+
+
+def side_by_side(pdir):
+    """Before EK-046 the second story took the first one's place in stream.json ("second"): it gets its own list, the first comes back."""
+    doc = load_json(path_of(pdir)) or {}
+    if doc.get('second'):
+        if doc.get('rows') and not path_of(pdir, 2).exists():
+            save_json(path_of(pdir, 2), {**{k: v for k, v in doc.items() if k != 'second'}, 'number': 2, 'from': 'other'})
+        path_of(pdir).unlink()
+
+
+def made_before(pdir, doc):
+    """A list made again whose video is there already (side_by_side): its yes and its ticks come back from the video's project."""
+    p = _project(Path(pdir).with_name(video_name(pdir, doc)))
+    ticked = {r['n'] for r in (p.get('stream') or {}).get('scenes') or []} if (p.get('stream') or {}).get('from') == Path(pdir).name else set()
+    if not ticked:
+        return doc
+    for r in doc['rows']:
+        r['take'] = r['n'] in ticked
+    return {**doc, 'approved': p.get('created') or doc['made'], 'video': p['name']}
 
 
 # ---------------------------------------------------------------- how he reads it
@@ -741,6 +782,7 @@ def length_of(doc):
 
 def owner_lines(doc, total):
     """The list he says yes to."""
+    further = doc.get('number', 1) > 1 and not doc.get('to')
     rows, now, target = [r for r in doc['rows'] if r['take']], length_of(doc), doc['target']
     out = [f"**{doc['title']}** (about {own_clock(now)} from your {own_clock(total)} stream; you asked for {asked(doc)}). {doc['story']}",
            'Nothing is cut until you say yes.', '', '| | What happens | Where in your stream | Why it is good | Plays |', '|---|---|---|---|---|']
@@ -751,14 +793,17 @@ def owner_lines(doc, total):
         out.append('**Look at these before you upload** (they stay in unless you say so): ' + '; '.join(marked) + '.')
     if doc['opening']:
         out.append('It opens with: ' + ', then '.join(f"\"{x['say']}\" ({x['at']})" for x in doc['opening']) + '.')
-    if doc['good'] >= (doc.get('span') or [0, target])[1] * MANY:
+    if further:
+        if now < (doc.get('span') or [target])[0] * UNDER:
+            out.append(f'It is shorter than your {asked(doc)}: its story is complete, and more scenes would only fill it up.')
+    elif doc['good'] >= (doc.get('span') or [0, target])[1] * MANY:
         out.append(f"**There are {own_clock(doc['good'])} good minutes in this stream; you asked for {asked(doc)}.** A longer video is one word.")
     elif now < target * UNDER:
         out.append(f"**Only {own_clock(now)} is good enough;** you asked for {asked(doc)}. Longer would mean filler.")
     left = sorted((r for r in doc['rows'] if not r['take'] and r['strength'] >= 3), key=lambda r: (not r['spare'], -r['strength'], r['n']))
     if left:
         out.append('Left out, the best first: ' + '; '.join(f"{r['n']}. {r['what']} ({own_clock(r['a'])}, {own_clock(r['secs'])})" for r in left[:LEFT_SHOWN]))
-    if doc.get('other'):
+    if doc.get('other') and doc.get('number', 1) == 1:
         out.append('There is a second story in this stream: "make the other one too".')
     out.append('"Yes", or "without ' + str(rows[0]['n'] if rows else 1) + '", "take ' + str(left[0]['n'] if left else 1) + ' too".')
     return out
@@ -770,13 +815,17 @@ main.rows article img { width: 240px; flex: none; border-radius: 8px; align-self
 """
 
 
+def list_folder(pdir, k=1):
+    return folder(pdir) / (f'list-{k}' if k > 1 else 'list')
+
+
 def write_page(pdir, doc, total):
     """stream/list/page.html: a picture, why, the length and a tick box a scene."""
     import cv2
     from . import shorten
     from .storyboard import PAGE_CSS, _json_in_html
     from .streamscan import picture
-    e, d = html.escape, folder(pdir) / 'list'
+    e, d = html.escape, list_folder(pdir, doc.get('number', 1))
     (d / 'pics').mkdir(parents=True, exist_ok=True)
 
     def card(r):
@@ -814,36 +863,36 @@ def write_page(pdir, doc, total):
     return f
 
 
-def board_of(pdir, port=0, key=None):
+def board_of(pdir, port=0, key=None, k=1):
     """The page as the storyboard's server knows one: his ticks go into stream.json."""
     import secrets
     import threading
     from .boardserver import Board, pick_port
-    d = folder(pdir) / 'list'
+    d = list_folder(pdir, k)
 
     class List(Board):
         def __init__(self):
             self.pdir, self.first, self.stills = Path(pdir), False, 'pics'
             self.page, self.out, self.draft = d / 'page.html', d / 'answers.json', d / 'draft.json'
-            self.made = {'beats': [{'n': r['n']} for r in (load_json(path_of(pdir), {}) or {}).get('rows') or []], 'name': Path(pdir).name}
+            self.made = {'beats': [{'n': r['n']} for r in (load_json(path_of(pdir, k), {}) or {}).get('rows') or []], 'name': Path(pdir).name}
             self.port, self.key, self.sent = port or pick_port(self.pdir, 'stream'), key or secrets.token_urlsafe(24), threading.Event()
 
         def save(self, answers):
             rec = {'submitted': datetime.now().isoformat(timespec='seconds'), 'approve': answers['approve'], 'general': answers['general'],
                    'take': [r['n'] for r in answers['replies'] if r['reply'] == 'take']}
             save_json(self.out, rec)
-            doc = load_json(path_of(pdir))
+            doc = load_json(path_of(pdir, k))
             for r in doc['rows']:
                 r['take'] = r['n'] in rec['take']
-            save_json(path_of(pdir), {**doc, 'changed': True})
+            save_json(path_of(pdir, k), {**doc, 'changed': True})
             self.draft.unlink(missing_ok=True)
             return rec
     return List()
 
 
-def answers_text(pdir):
-    r = load_json(folder(pdir) / 'list' / 'answers.json', {}) or {}
-    name = Path(pdir).name
+def answers_text(pdir, k=1):
+    r = load_json(list_folder(pdir, k) / 'answers.json', {}) or {}
+    name = Path(pdir).name + of_video(k)
     return '\n'.join([f"HIS ANSWER: {'YES' if r.get('approve') else 'a note, no yes yet'}; in the video: {', '.join(map(str, r.get('take') or [])) or 'nothing'}"]
                      + ([f"HIS WORDS: {r['general']}"] if r.get('general') else [])
                      + [f'next: python run.py stream {name} --approve --note "yes (page)"' if r.get('approve') and r.get('take') else
@@ -899,7 +948,7 @@ def build(pdir, doc, name=None):
     name = name or video_name(pdir, doc)
     dst = pdir.with_name(name)
     if dst.exists():
-        die(f'{name} is there already (made from this list before): go on with it, or first python run.py stream {pdir.name} --undo')
+        die(f'{name} is there already (made from this list before): go on with it, or first python run.py stream {pdir.name}{of_video(doc.get("number", 1))} --undo')
     parts, sources, out, t = stretches(rows, words, p['sources']), [], [], 0.0
     shift = []                                          # (stream from, stream to, + this = the project's seconds)
     for k, (src, a, b, _) in enumerate(parts):
@@ -937,7 +986,7 @@ def build(pdir, doc, name=None):
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
-                   stream={'from': pdir.name, 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,
+                   stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
@@ -949,10 +998,12 @@ def build(pdir, doc, name=None):
 
 
 def video_name(pdir, doc):
+    k = doc.get('number', 1)
+    end = '' if k == 1 else '-other' if doc.get('from') == 'other' else f'-video{k}'      # (an old second story keeps its old name)
     if doc.get('span'):                                     # ("stream-20-dec-10-15min": the name stays when the length changes)
-        return f"{Path(pdir).name}-{'-'.join(f'{x / 60:g}' for x in doc['span'])}min" + ('-other' if doc.get('second') else '')
+        return f"{Path(pdir).name}-{'-'.join(f'{x / 60:g}' for x in doc['span'])}min" + end
     m, s = divmod(int(round(doc['target'])), 60)
-    return f"{Path(pdir).name}-{m}min{f'{s:02d}' if s else ''}" + ('-other' if doc.get('second') else '')
+    return f"{Path(pdir).name}-{m}min{f'{s:02d}' if s else ''}" + end
 
 
 def opening_lines(dst):
@@ -990,19 +1041,22 @@ def listen(pdir, doc, quiet=False):
         r['a'], r['b'] = r['a'] if hard[0] else round(a, 2), r['b'] if hard[1] else round(b, 2)
         r['secs'] = w.plays(a, b, r['skip'])
     now = length_of(doc)
-    save_json(path_of(pdir), doc)
+    save_json(path_of(pdir, doc.get('number', 1)), doc)
     if abs(now - was) > 0.10 * was:
         print(f'NOTE with the careful words it plays about {own_clock(now)}, not {own_clock(was)}: tell him')
     return doc, True
 
 
-def approve(pdir, note=''):
+def approve(pdir, note='', k=1):
     pdir = Path(pdir)
-    doc = load_json(path_of(pdir)) or die(f'no list yet: python run.py stream {pdir.name}')
+    doc = load_json(path_of(pdir, k)) or die(f'no list yet: python run.py stream {pdir.name}{of_video(k)}')
     if not any(r['take'] for r in doc['rows']):
         die('nothing is ticked: there is no video')
     if doc.get('approved') and (pdir.with_name(doc.get('video') or '-')).is_dir():
-        die(f"a video was made from this list already: {doc['video']} (python run.py stream {pdir.name} --undo first)")
+        die(f"a video was made from this list already: {doc['video']} (python run.py stream {pdir.name}{of_video(k)} --undo first)")
+    if k > 1:
+        from . import morevideos
+        morevideos.may_be_made(pdir, k, note)
     doc, _ = listen(pdir, doc)
     rows = [r for r in doc['rows'] if r['take']]
     dst = build(pdir, doc)
@@ -1010,7 +1064,7 @@ def approve(pdir, note=''):
     if signed:                                          # EK-042: his rule for streams: no question, written down instead
         autopilot.decided(pdir, f"The scenes: {len(rows)} of {len([r for r in doc['rows'] if r['kind'] != 'nothing'])}, as \"{doc['title']}\"", doc['story'], 'show me the scenes you left out', 'scenes', alone=True, video=dst.name)
     now = datetime.now().isoformat(timespec='seconds')
-    save_json(path_of(pdir), {**{k: v for k, v in doc.items() if k != 'by'}, 'approved': now, 'video': dst.name, **signed, **({'said': note} if note else {})})
+    save_json(path_of(pdir, k), {**{x: v for x, v in doc.items() if x != 'by'}, 'approved': now, 'video': dst.name, **signed, **({'said': note} if note else {})})
     p = _project(dst)
     print(f"-> {dst.name}: {len(rows)} scene(s), {own_clock(p['duration'])} of your {own_clock(_project(pdir)['duration'])} stream; cut tightly it "
           f"plays about {own_clock(length_of(doc))}")
@@ -1018,7 +1072,11 @@ def approve(pdir, note=''):
     if op:
         print('   the opening for cut.json: "opening": ' + json.dumps({'kind': 'cold_open', 'parts': op}, ensure_ascii=False))
     print(f'next: python run.py takes {dst.name}   (then the edit goes on as with every gaming video, on {dst.name})')
-    print(f'the way back: python run.py stream {pdir.name} --undo')
+    if k == 1:
+        from . import morevideos
+        for line in morevideos.after_the_first(pdir):
+            print(line)
+    print(f'the way back: python run.py stream {pdir.name}{of_video(k)} --undo')
     return dst
 
 
@@ -1046,9 +1104,9 @@ def jump_line(project, timeline):
         'picture, a fail or "Attempt 2" says it already.']
 
 
-def undo(pdir):
+def undo(pdir, k=1):
     pdir = Path(pdir)
-    doc = load_json(path_of(pdir)) or {}
+    doc = load_json(path_of(pdir, k)) or {}
     if not doc.get('approved'):
         die('no video was made from this list yet')
     was = pdir.with_name(doc.get('video') or '-')
@@ -1056,9 +1114,9 @@ def undo(pdir):
         aside = was.with_name(f"{was.name}-before-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
         was.rename(aside)
         print(f'-> the project made from it is kept aside: {aside.name}')
-    for k in ('approved', 'video', 'said', 'by'):
-        doc.pop(k, None)
-    save_json(path_of(pdir), doc)
+    for x in ('approved', 'video', 'said', 'by'):
+        doc.pop(x, None)
+    save_json(path_of(pdir, k), doc)
     print('-> back to the list')
 
 
@@ -1074,17 +1132,18 @@ def after_cut(project, timeline):
         weak = sorted((x for x in s['scenes'] if not any(x['n'] in y['needs'] for y in s['scenes'])), key=lambda x: x['strength'])[:3]
         return [line + ': too long. More middles out ("extra_removals"), or a whole scene: ' + '; '.join(
             f"{x['n']}. {x['what'][:50]} (recording {x['range'][0]:.0f}-{x['range'][1]:.0f} s)" for x in weak)]
-    if now < least:
+    if now < least and not s.get('short_ok'):              # (EK-046: a further video is as long as its story)
         return [line + f": short. Take a scene more: python run.py stream {s['from']} (its list, \"left out\"), or tell him it is what is good"]
     return [line]
 
 
 # ---------------------------------------------------------------- the command
 
-def step(pdir, quiet=False):
-    """What comes next for this stream: the helpers' reading, the choice, or the list. -> (Whole, the list) when there is one."""
+def step(pdir, quiet=False, k=1):
+    """What comes next for this stream: the helpers' reading, the choice, or the list (k: of which of its videos). -> (Whole, the list) when there is one."""
     pdir = Path(pdir)
-    from . import funfresh
+    side_by_side(pdir)
+    from . import funfresh, morevideos
     if line := funfresh.tell():                             # EK-041: what the weekly look brought, said once
         print(f'-> {line}')
     w = Whole(pdir)
@@ -1108,30 +1167,45 @@ def step(pdir, quiet=False):
         die('mend those files (you, or the helper that wrote them), then run this again')
     save_json(d / 'scenes.json', rows)
     choice = load_json(d / 'choice.json')
-    old = load_json(path_of(pdir)) or {}
+    if k > 1:
+        choice = morevideos.choice_of(pdir, k) or die(f'there is no video {k} in this stream: python run.py stream {name} --more')
+    old = load_json(path_of(pdir, k)) or {}
     if not choice:
         f, tokens = choose_input(w, rows)
         print(f'-> {len(rows)} scenes. The choice: {f} (about {tokens} tokens)')
         print(f'next: one editkaro-stream-reader helper ("Input: output/{name}/stream/choose-input.txt"), then  python run.py stream {name}')
         return None
-    if old.get('second') and choice.get('other'):
-        choice = {**choice['other'], 'other': None}
-    rows, problems = shorter(w, choice, rows)
-    problems += check_choice(choice, rows, w.words)
-    if problems:
-        for x in problems:
-            print(f'PROBLEM {x}')
-        die('mend stream/choice.json (you, or the helper that wrote it), then run this again')
-    doc = old if old.get('sig') == sig(rows, choice, span if span[0] < span[1] else target) else {**make(w, rows, choice, target, span), **({'second': True} if old.get('second') else {})}
-    if doc is not old:
-        save_json(path_of(pdir), doc)
+    if k > 1 and old.get('to'):                             # (its own length, when he names one: "make the second one 12 minutes")
+        span = span_of(old['to'])
+        target = span[0]
+    between = span[0] < span[1]
+    key, same_length = key_of(pdir, choice, list(span)), old.get('span') == list(span) if between else not old.get('span') and old.get('target') == target
+    # a list that became a video stays as it was until --undo: the careful words of its scenes came after it
+    doc = old if old.get('rows') and (old.get('key') == key or 'key' not in old and old.get('approved') and same_length) else None
+    if not doc:
+        rows, problems = shorter(w, choice, rows)
+        checked = old.get('opening') and old['opening'] == choice.get('opening')      # (its words were found once: the careful listen may write them another way)
+        problems += check_choice(choice, rows, () if checked else w.words, k == 1)
+        if problems:
+            for x in problems:
+                print(f'PROBLEM {x}')
+            die(f"mend stream/{'choice' if k == 1 or morevideos.source(pdir, k) == 'other' else 'more'}.json (you, or the helper that wrote it), then run this again")
+        if 'key' not in old and old.get('sig') == sig(rows, choice, span if between else target):
+            doc = old
+        else:
+            doc = {**make(w, rows, choice, target, span, k > 1 and not old.get('to')), 'key': key,
+                   **({'number': k, 'from': morevideos.source(pdir, k), **({'to': old['to']} if old.get('to') else {})} if k > 1 else {})}
+            if not old.get('rows'):
+                doc = made_before(pdir, doc)
+            save_json(path_of(pdir, k), doc)
     if not quiet:
         report(pdir, w, doc)
     return w, doc
 
 
 def report(pdir, w, doc):
-    name = Path(pdir).name
+    k = doc.get('number', 1)
+    name = Path(pdir).name + of_video(k)
     if doc.get('approved'):
         print(f"-> a video was made from this list on {doc['approved'][:16]}: {doc.get('video')} (undo: python run.py stream {name} --undo)")
     print('\n'.join(owner_lines(doc, w.total)))
@@ -1140,6 +1214,8 @@ def report(pdir, w, doc):
         lost = [m for m in r['needs'] if r['take'] and m not in ticked and m not in r.get('alone', ())]
         if lost:
             print(f"NOTE {r['n']} needs {', '.join(map(str, lost))} before it, and that is left out: does it still make sense?")
+    if doc.get('approved'):
+        return
     if autopilot.on(pdir):
         print(f'AUTOPILOT: don\'t show it, don\'t ask. Read it as a viewer: one story, a strong opening, as long as he wanted? Change it (--keep, --take) or go on: '
               f'python run.py stream {name} --approve   ("show me the list first": python run.py stream {name} --ask)')
@@ -1163,7 +1239,10 @@ def main():
     ap.add_argument('--no-browser', action='store_true', help='--open: print the link only')
     ap.add_argument('--approve', action='store_true', help='his yes: the video\'s own project is made')
     ap.add_argument('--note', default='', help='his words with the yes (kept)')
-    ap.add_argument('--other', action='store_true', help='the second story of the stream')
+    ap.add_argument('--more', action='store_true', help='EK-046: is there another video in this stream? What comes next to find out, then the answer')
+    ap.add_argument('--video', type=int, default=1, metavar='K', help='the list of its 2nd, 3rd ... video (with --keep, --take, --to, --approve, --undo, --open)')
+    ap.add_argument('--other', action='store_true', help='the same as --video 2')
+    ap.add_argument('--videos', choices=('auto', 'one'), help='"only one video from this stream" (one), or look for more (auto)')
     ap.add_argument('--undo', action='store_true', help='back to the list')
     ap.add_argument('--autopilot', action='store_true', help='EK-042: no questions on the way (a stream does that by itself)')
     ap.add_argument('--ask', action='store_true', help='... "show me the list first": the list and the storyboard wait for his yes')
@@ -1181,13 +1260,19 @@ def main():
     if a.list or quicklook.is_list(a.stream):
         quicklook.report(a.stream)
         return
+    k = 2 if a.other else a.video
+    if k < 1:
+        die('--video 1 is the first one, --video 2 the second')
     here = OUTPUT / a.stream
     if not (here / 'project.json').exists() and not Path(a.stream).is_dir():
         pdir = start(a.stream, a.to or LENGTH, a.name, a.lang, a.words)
     else:
         pdir = project_dir(a.stream)
         p = _project(pdir)
-        if a.to or not p.get('stream_whole'):
+        side_by_side(pdir)
+        if a.to and k > 1:                                  # (another length for this one: the first video keeps its own)
+            save_json(path_of(pdir, k), {**(load_json(path_of(pdir, k)) or {}), 'to': a.to})
+        elif a.to or not p.get('stream_whole'):
             p.setdefault('stream_whole', {})['to'] = a.to or (p.get('stream_whole') or {}).get('to') or LENGTH
             for s in p['sources']:
                 s.setdefault('stream_s', round(float(s.get('file_duration') or s['duration']), 1))
@@ -1200,15 +1285,25 @@ def main():
         p = _project(pdir)
         p['autopilot'] = bool(a.autopilot)
         save_json(pdir / 'project.json', p)
+    if a.videos:
+        p = _project(pdir)
+        p.setdefault('stream_whole', {})['videos'] = a.videos
+        save_json(pdir / 'project.json', p)
+        print('-> one video from this stream' if a.videos == 'one' else f'-> after the first video this stream is looked at for more: python run.py stream {pdir.name} --more')
+        if not a.more:
+            return
     if a.undo:
-        return undo(pdir)
+        return undo(pdir, k)
+    if a.more:
+        from . import morevideos
+        return morevideos.look(pdir)
     if a.chat:
         from . import chat
         chat.ensure(pdir, again=True)
         return
-    doc = load_json(path_of(pdir)) or {}
-    if a.other and doc:
-        save_json(path_of(pdir), {'second': not doc.get('second')})
+    if k > 1 and not (load_json(path_of(pdir, k)) or {}).get('rows'):
+        step(pdir, quiet=True, k=k)                         # (its list is written the first time somebody asks for it)
+    doc = load_json(path_of(pdir, k)) or {}
     if a.keep or a.take:
         known = {r['n'] for r in doc.get('rows') or []}
         out, more = numbers(a.keep), numbers(a.take)
@@ -1217,7 +1312,7 @@ def main():
             die(f"there is no number {', '.join(map(str, bad))} on the list" if doc else f'no list yet: python run.py stream {pdir.name}')
         for r in doc['rows']:
             r['take'] = r['n'] in more or r['take'] and r['n'] not in out
-        save_json(path_of(pdir), {**doc, 'changed': True})
+        save_json(path_of(pdir, k), {**doc, 'changed': True})
     if a.listen:
         if not doc.get('rows'):
             die(f'no list yet: python run.py stream {pdir.name}')
@@ -1225,17 +1320,17 @@ def main():
             print('-> the ticked scenes have their careful words already')
         return
     if a.approve:
-        return approve(pdir, a.note)
+        return approve(pdir, a.note, k)
     if a.open:
-        got = step(pdir, quiet=True)
+        got = step(pdir, quiet=True, k=k)
         if got:
             from .boardserver import serve
             w, doc = got
             write_page(pdir, doc, w.total)
-            serve(pdir, open_browser=not a.no_browser, board=board_of(pdir), what='the best parts of the stream, with a tick box a scene',
-                  answer=lambda: answers_text(pdir))
+            serve(pdir, open_browser=not a.no_browser, board=board_of(pdir, k=k), what='the best parts of the stream, with a tick box a scene',
+                  answer=lambda: answers_text(pdir, k))
         return
-    step(pdir)
+    step(pdir, k=k)
 
 
 if __name__ == '__main__':
