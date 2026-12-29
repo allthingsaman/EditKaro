@@ -320,7 +320,21 @@ def fetch(thing, hit):
 
 def looked(f):
     p = fun._probe(f)
-    return {'s': p['dur'], 'w': p['w'], 'h': p['h'], 'sound': p['sound']}
+    return {'s': p['dur'], 'w': p['w'], 'h': p['h'], 'sound': p['sound'], 'card': bool(p['w']) and only_a_card(f, p['dur'])}
+
+
+def only_a_card(f, dur):
+    """A sound put on the internet as a video: all the time the same white or grey card with a sign on it, no scene."""
+    import numpy as np
+    pics = [q[0] for k in (0.3, 0.5, 0.7) if len(q := fun._pictures(f, dur * k, 0.1, 96, 54, fps=10))]
+    if len(pics) < 3:
+        return False
+    for p in pics:
+        px = p.reshape(-1, 3).astype(int)
+        most = np.median(px, axis=0)
+        if most.max() - most.min() > 25 or most.max() < 60 or (np.abs(px - most).max(axis=1) < 12).mean() < 0.65:
+            return False
+    return True
 
 
 # ---------------------------------------------------------------- the doing: listening
@@ -464,6 +478,8 @@ def put(thing, hit, f, cut, facts):
             raise OSError('it is silent')
         a, b = cut or (0.0, facts['s'])
         a, b = (max(a, ends[0]), min(b, ends[1])) if thing.get('words') or not cut else (ends[0], min(ends[1], ends[0] + b - a))      # (a plain sound begins where it is heard)
+        if b - a < 0.35 * float(thing.get('s') or 0.3):       # (only the beginning of it: all that is heard, then)
+            a, b = ends
         piece = (round(a, 2), round(b, 2)) if b - a > 0.15 else None
     elif kind == 'meme' and cut:
         a = funfetch.quiet_near(f, cut[0]) if cut[0] > 0.3 and facts.get('sound') else cut[0]

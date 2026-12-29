@@ -31,6 +31,7 @@ KINDS = ('meme', 'sound', 'music')
 OTHERS = re.compile(r'\b(compilation|reaction|react|tutorial|how to|remix|mashup|cover|spam|\d+ ?hours?|1 ?hour|variations?|variants?|part ?\d|minecraft|roblox|animation|animated|parody|explained|'
                     r'behind the scenes|full (?:movie|episode|video|song)|status|lyrics?|karaoke|every word|in different|recreated?|unboxing|gameplay|vlog|top \d+|best of|ringtone|\d+\+? (?:\w+ )?(?:sound effects|memes))\b', re.I)
 GOOD = re.compile(r'\b(template|meme|green ?screen|sound ?effect|sfx|clip|hd|no copyright|copyright free)\b', re.I)
+ONLY_SOUND = re.compile(r'\b(sound ?effects?|sfx|audio)\b', re.I)
 SCREEN = re.compile(r'\bgreen ?screen|\bchroma', re.I)
 NOISE = {'meme', 'memes', 'template', 'templates', 'sound', 'effect', 'effects', 'video', 'clip', 'green', 'screen', 'the', 'a', 'of', 'and', 'card', 'time', 'tune', 'music'}
 
@@ -43,7 +44,7 @@ class Tools:
     """What whoever uses this hands over. Each is a function:
     search(thing, words) -> [{'url', 'title', 's', 'views', 'way'}]     the results of one search ('way': which search it was)
     fetch(thing, hit) -> a file (raises Refused, or any error)
-    look(file) -> {'s', 'w', 'h', 'sound'}                               its length and size
+    look(file) -> {'s', 'w', 'h', 'sound', 'card'}                       its length and size; 'card': nothing to see but a sign on a plain card
     hear([(thing, file)]) -> [[words, words ...]]                        what is said in each, words = [{'w', 's', 'e'}]; heard twice (as Hindi, as
                                                                          English): both
     more(thing) -> results of other places, when the search has nothing good (may be left out)
@@ -137,7 +138,7 @@ def rank(thing, hits):
         p += 0.05 * math.log10(1 + float(h.get('views') or 0))
         if thing['kind'] == 'meme':                             # (a thing that lies over the game needs its green back)
             green = bool(SCREEN.search(h.get('title') or ''))
-            p += 0.8 * green if thing.get('over') else -0.4 * green
+            p += (0.8 * green if thing.get('over') else -0.4 * green) - 0.8 * bool(ONLY_SOUND.search(h.get('title') or ''))
         out.append((p, {**h, 'fit': round(fit, 2)}))
     return [h for _, h in sorted(out, key=lambda x: -x[0])]
 
@@ -179,6 +180,8 @@ def check(thing, hit, facts, heard):
         return 'wrong', f'{dur:.1f} s long', None
     if thing['kind'] == 'sound' and not facts.get('sound'):
         return 'wrong', 'no sound in it', None
+    if thing['kind'] == 'meme' and facts.get('card'):
+        return 'wrong', 'only its sound, with a sign on a white card', None
     if thing.get('words'):
         r, a, b = max((heard_in(thing['words'], h) for h in heard), key=lambda x: x[0], default=(0.0, None, None))
         cut = piece(thing, facts, a, b)

@@ -354,6 +354,14 @@ class Shelved(Begins):
         self.assertEqual(funfill.picture_ends(f, 3.0), (0.0, 2.0))
         self.assertEqual(funfill.picture_ends(night, 2.0), (0.0, 2.0))
 
+    def test_a_sound_on_a_white_card_is_no_meme(self):
+        card, green = self.dir / 'w.mp4', self.dir / 'g.mp4'
+        for f, c in ((card, 'white'), (green, '0x00D000')):
+            ff('-f', 'lavfi', '-i', f'color={c}:s=160x90:r=25:d=2', '-vf', 'drawbox=x=60:y=30:w=40:h=30:color=black:t=fill', f)
+        self.assertTrue(funfill.looked(card)['card'])
+        self.assertFalse(funfill.looked(green)['card'])         # (a green screen is a scene without its room)
+        self.assertEqual(fs.check(thing(), hit(fit=1.0), {**FACTS, 'card': True}, [said('arre lanka lag gayi')])[0], 'wrong')
+
     def test_away_and_back(self):
         self.set_()
         own = self.dir / 'fun' / 'meine'
