@@ -36,6 +36,7 @@ LIST = ROOT / 'data' / 'fun_starter.json'
 MOST_MB = 300                 # the first set is never larger
 ABOUT = (100, 50)             # MB and minutes, as measured (docs/research.md): said before it starts
 WEEK = 7
+LONG_RESTS = (900, 1500)      # seconds: a video site that refuses again and again is left alone so long, then the rest is asked for (it all happens beside the edit)
 CARD_MB, BIG_CARD_MB = 1500, 2600     # what the quick and the careful speech model need on the card
 CARD_WAIT_S = 240             # the edit's own steps go first: so long the card is waited for, then the processor hears
 MUSIC_API = 'https://commons.wikimedia.org/w/api.php'
@@ -530,8 +531,19 @@ def fill(say=print):
     t0, s = time.time(), state()
     if s.get('removed'):
         note(pid=os.getpid(), beat=time.time(), starting=None)      # (first of all: a second gaming video never starts it twice)
-        back(say)
+        n, later = back(say)
+        for wait in LONG_RESTS:
+            if not later:
+                break
+            _pause(wait, say)
+            more, later = back(say)
+            n += more
+        if later:                                            # (their addresses are good: never looked for by name again, only later)
+            line = f'{n} of the memes, sounds and pieces of music you removed are back, {later} not yet: they come with the next gaming video, or now: python run.py fun --fill'
+            note(line=line, told=False, pid=None, mb=round(mb(), 1))
+            return line
     note(begun=s.get('begun') or datetime.date.today().isoformat(), pid=os.getpid(), beat=time.time(), starting=None, removed=None)
+    pauses = list(LONG_RESTS)
     while True:
         doc, every = state(), things()
         doc.setdefault('things', {})
@@ -540,6 +552,9 @@ def fill(say=print):
         before = len(every)
         fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
         look(every, doc, say)
+        if pauses and set(doc.get('closed') or ()) & {'youtube', 'search'} and fs.wanted(things(), doc):
+            _pause(pauses.pop(0), say)
+            continue
         if len(things()) == before:                          # (what the helper found meanwhile is taken along)
             break
     s, today = state(), datetime.date.today().isoformat()
@@ -570,11 +585,20 @@ def said(s=None):
             + f' ({mb():.0f} MB)' + (f'; {waits} wait for one look: python run.py fun --fill --status' if waits else ''))
 
 
+def _pause(seconds, say=print):
+    """A long rest, and everybody can see that this process still lives."""
+    say(f'the video site refuses for now: {seconds / 60:.0f} minutes of rest, then the others')
+    end = time.time() + seconds
+    while (left := end - time.time()) > 0:
+        note(beat=time.time())
+        time.sleep(min(60, left))
+
+
 def back(say=print):
-    """What was removed comes back from the same addresses, made the same way. -> how many"""
+    """What was removed comes back from the same addresses, made the same way. -> (how many, how many must wait: their site refuses, or there is no internet)"""
     urls = {x.get('taken'): x['url'] for x in funfetch.state().values() if x.get('taken') and x.get('url')}
     todo = [r for r in funlib.rows() if not r.get('gone') and Path(r['path']).is_relative_to(fun.home()) and not Path(r['path']).exists()]
-    n, closed, lost = 0, set(), []
+    n, closed, lost, later = 0, set(), [], []
     for k, r in enumerate(todo, 1):
         got = r.get('fetch') or {}
         url = got.get('url') or urls.get(r['id']) or r.get('source') or ''
@@ -582,7 +606,7 @@ def back(say=print):
         kind = 'music' if r['kind'] == 'music' else 'sound' if r['kind'] == 'sound' else 'meme'
         to = Path(r['path'])
         if way in closed or not url.startswith('http'):
-            lost.append(r['id'])
+            (later if way in closed else lost).append(r['id'])
             continue
         try:
             f = fetch({'id': f"back-{r['id']}"[:60], 'kind': kind if got else 'meme'}, {'url': url, 'way': way})
@@ -595,7 +619,7 @@ def back(say=print):
             n += 1
         except fs.Refused:
             closed.add(way)
-            lost.append(r['id'])
+            later.append(r['id'])
         except Exception:
             lost.append(r['id'])
         if way not in ('youtube', 'music'):
@@ -603,6 +627,8 @@ def back(say=print):
         if k % 20 == 0:
             say(f'{n} of {len(todo)} are back')
             note(beat=time.time())
+    if not n and len(lost) > 2:                              # (nothing of many came: no internet)
+        later, lost = later + lost, []
     with _lock():                                            # (what is gone for good is looked for by its name again)
         doc = state()
         for r in funlib.rows():
@@ -611,7 +637,7 @@ def back(say=print):
         save_json(file_(), doc)
     if todo:
         say(f'-> {n} of {len(todo)} are back')
-    return n
+    return n, len(later)
 
 
 # ---------------------------------------------------------------- the one look

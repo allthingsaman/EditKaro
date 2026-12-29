@@ -245,7 +245,7 @@ class Begins(Work):
         self.started, self.cfg = [], {}
         (self.dir / 'output').mkdir()
         for p in (mock.patch.object(funfill, 'start_process', lambda *a: self.started.append(a)), mock.patch.object(funfill, 'settings', lambda: self.cfg), mock.patch.object(funfresh, 'settings', lambda: self.cfg),
-                  mock.patch.object(funfill, 'OUTPUT', self.dir / 'output'), mock.patch('sys.stdout', new_callable=io.StringIO)):
+                  mock.patch.object(funfill, 'OUTPUT', self.dir / 'output'), mock.patch.object(funfill, 'LONG_RESTS', ()), mock.patch('sys.stdout', new_callable=io.StringIO)):
             self.out = p.start() or None
             self.addCleanup(p.stop)
 
@@ -438,6 +438,54 @@ class Shelved(Begins):
         self.assertTrue(all(Path(r['path']).exists() for r in funlib.rows()))
         self.assertEqual({r['id']: Path(r['path']).stat().st_size for r in rows}, {r['id']: Path(r['path']).stat().st_size for r in funlib.rows()})      # (the same files, made the same way)
         self.assertFalse(funfill.due())
+
+    def test_the_site_refuses_while_they_come_back(self):
+        self.set_()
+        funfill.remove(True, lambda s: None)
+        self.begins(self.video('next-game', True))
+        fetch, asked = funfill.fetch, []
+
+        def tired(t, h):
+            asked.append(h['url'])
+            if len(asked) > 1:
+                raise fs.Refused('clips')
+            return fetch(t, h)
+        with mock.patch.object(funfill, 'fetch', tired):
+            line = funfill.fill(say=lambda s: None)
+        self.assertEqual(len(asked), 2)                                                    # (one refusal: the others are not asked for)
+        self.assertIn('1 of the memes, sounds and pieces of music you removed are back, 2 not yet', line)
+        self.assertEqual({x['is'] for x in funfill.state()['things'].values()}, {'there'})  # (their addresses are good: never another clip by the same name)
+        self.assertTrue(funfill.due())
+        said_ = []
+        with mock.patch.object(funfill, 'LONG_RESTS', (0,)), mock.patch.object(funfill, 'fetch', tired):
+            asked[:] = ['x']                                                               # (refuses at once, rests, refuses again)
+            funfill.fill(say=said_.append)
+        self.assertEqual(sum('minutes of rest' in s for s in said_), 1)
+        funfill.fill(say=lambda s: None)
+        self.assertTrue(all(Path(r['path']).exists() for r in funlib.rows()))
+        self.assertFalse(funfill.due())
+
+    def test_the_site_refuses_the_first_time(self):
+        with mock.patch.object(funfill, 'LONG_RESTS', (0,)):
+            search, times = [], []
+
+            def tired(t, q):
+                times.append(t['id'])
+                if len(times) == 1:
+                    raise fs.Refused('youtube')
+                return search[0](t, q)
+            self.set_()
+            for k in ('lanka', 'nagada'):
+                funlib.mark([k], state='gone')
+            doc = funfill.state()
+            doc['things'] = {'vanvas': doc['things']['vanvas']}
+            save_json(funfill.file_(), doc)
+            search.append(funfill.search)
+            said_ = []
+            with mock.patch.object(funfill, 'search', tired):
+                funfill.fill(say=said_.append)
+        self.assertEqual(sum('minutes of rest' in s for s in said_), 1)
+        self.assertEqual({k: x['is'] for k, x in funfill.state()['things'].items()}, {'lanka': 'there', 'nagada': 'there', 'vanvas': 'there'})
 
     def test_what_an_open_edit_uses_stays(self):
         self.set_()
