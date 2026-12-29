@@ -48,6 +48,22 @@ limits above.
 stream with pictures and write down its scenes; one helper chooses a story from all of them, in order, no payoff without its setup, ending on
 the payoff. He ticks the list; nothing is cut before his yes.
 
+### Good gameplay counts too, even when nobody talks (EK-051, 29 December 2026)
+Why: the scenes were rated by what is said. In a finished stream video a strong scene in which he only played was left out, and nobody said so. Measured on eight streams (10 hours): in 31 to 55 % of
+the time he says nothing, and in 2 to 28 % he plays that way for twelve seconds and more at a time, without a menu or a film scene. Loudness alone finds only the loud part of it (a silent kill is silent), and movement alone did not find it at all.
+There is no small ready-made model that does this for a game without a commentator; studies on game and sports highlights lean on somebody talking, too.
+
+*EditKaro (`gameplay.py`):*
+1. **Where he plays and says little,** the helper that reads the stream gets a picture every 4 seconds instead of 12. Menus, break screens, the game's own film scenes (its characters talk without a break, or black bars above and below),
+   dark and still pictures stay at 12. A stream costs 5 to 29 % more to read; the liveliest places come first, and there is an upper limit.
+2. **Every scene gets a second number:** would somebody who loves games enjoy watching it without one word? The helper first asks itself what players of *this* game admire. In one it is a fight without a hit, in another a silent kill, a clever way
+   in, a jump nobody dares or a view. Walking, menus, the same blows again and again and long, loud, dull fights are 1 or 2. The better of the two numbers counts, so a joke never loses.
+3. **The best seconds are named.** They count as playing time and stay in the tight cut.
+4. **The story decides.** Good gameplay is a reason to look at a scene, never a ticket. It comes in only for what it does in this story: the obstacle, the escape, the turn, the price, the payoff, or the step between two
+   scenes that would jump without it. If not, it stays out, and the reason is written down. When the video gets too long, it leaves before a joke does. Code never adds one by itself.
+5. **On autopilot nobody is there to notice a break.** So when a scene came in for its gameplay, a fresh helper that knows nothing reads the whole video scene by scene, with these scenes and without them, in mixed order: does each follow from the
+   one before, where would I ask "why am I seeing this"? One that breaks the story goes out. One that joins two others stays.
+
 ### After the first video: is there another one? (EK-046, 29 December 2026)
 What we know, and it isn't much: guides for creators say to split a stream **by story, not by length**, and that every video needs a premise and an ending of its own. How many a stream holds, nobody has measured. In the owner's eight
 finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0.9 in another, none in six. So one video is the normal case.

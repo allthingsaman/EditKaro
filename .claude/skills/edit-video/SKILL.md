@@ -119,6 +119,10 @@ Then it says what comes next, one step at a time:
 0. **Entertainment or walkthrough (EK-041)?** By itself every stream becomes a video to laugh at. Only when he says "walkthrough": add `--walkthrough` (`--fun` = back). Don't ask.
 1. `stream/read-01.txt` ...: one `editkaro-stream-reader` helper each, **3 or 4 at a time** ("Input: output/<stream>/stream/read-01.txt").
 2. `python run.py stream <stream>` checks their scenes and writes `choose-input.txt`: **one** more helper with it.
+   **Good gameplay counts too (EK-051):** the readers give each scene a second number (good to watch without a word) and its best seconds; the chooser takes one only for what it does in the story (`does`), or says in `left_out` why not. On
+   autopilot, when a scene came in for its gameplay, `stream <stream>` first asks for **one fresh** `editkaro-video-judge` helper ("Input: .../stream/flow-input.txt", **not one word more**: it must not know what it is about), then again
+   `stream <stream>`: a scene that breaks the story goes out by itself. It prints a missing link when there is one: look at it, and bring both in only when the link really is that scene. `--approve` waits for this look. "Leave the gameplay out" /
+   "as before": settings `"gaming_gameplay": false`.
 3. **On autopilot (what a stream does by itself):** `python run.py stream <stream>`, read the list as a viewer, change it if it is no story, then `--approve` without `--note`; go on with 5. Under ten usable
    minutes: the good ones decide, tell him; under five: no video from this stream, say so and why. **"Show me the list first"** (`--ask`): `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
    (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".

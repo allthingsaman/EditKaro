@@ -18,6 +18,14 @@
   - **Never forced in:** only where the moment fits, and the storyboard says why. A video without one is fine. Film reviews and all other videos are planned exactly as before.
   - One helper for this and for the clips of the month in the gaming library.
   - The way back: settings `"fun_now": false`.
+- **Good gameplay counts too, even when you say nothing** (EK-051), in a video made from a stream.
+  - **It finds it by itself:** where you play and say little, the helper that reads the stream looks three times as closely. Every scene gets a second number: would somebody who loves games enjoy this without a word? What that is depends on the
+    game: a fight without a hit, a silent kill, a narrow escape, a clever way in, a view.
+  - **Your jokes don't lose:** the better of the two numbers counts, and when a video gets too long, gameplay leaves before a joke does.
+  - **The story decides.** Such a scene comes in only for what it does in the story, often only with its best seconds. One that stays out gets a reason you can read.
+  - **On autopilot** a fresh helper that knows nothing of it reads whether the story still flows, with these scenes and without them. What breaks it goes out. The message at the end says in one line what came in, what stayed out, and why.
+  - Reading a stream costs 5 to 29 % more. A walkthrough and all other videos stay as they are.
+  - The way back: settings `"gaming_gameplay": false`.
 - **A second video from the same stream, only when it is really there** (EK-046).
   - **The first video stays as it was:** the whole stream to choose from, and the helper that chooses it isn't told that somebody looks for more.
   - **Then a fresh look:** is there another video in it that somebody would click on by itself? The normal answer is no, and then you hear nothing of it.

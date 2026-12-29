@@ -158,6 +158,7 @@ editor's keys, a button for every place to look at, what was decided, the storyb
 8709, a fixed key in the cache); after a restart `final --look` starts it again, and `output/watch.html` opens by a double click; nobody waits = Claude opens with his words in the box (`"claude_app"`);
 `"watch_page": false`. He likes things to check as links he can click.
 EK-046 (29 Dec 2026, on `develop`): `morevideos.py`, `stream <stream> --more`, `"stream_videos"`: `docs/knowledge/gaming.md`, "From a stream to a video", and the edit-video skill. (Not explained here on purpose: the helpers read this file too.)
+EK-051 (29 Dec 2026, on `develop`): `gameplay.py`, `"gaming_gameplay"` (false = as before, letter by letter): the same two places. (Not explained here either: the helpers read this file. And no job text ever names a scene of his streams.)
 EK-049 (29 Dec 2026, on `develop`): **the gaming library comes with the first gaming video**, never with the setup or another kind of video (`funfill.beside`, from `gamecam.py` and `stream.py`; a library that has something in it is left alone).
 `data/fun_starter.json` has 150 names, the words said in each and what to search for (never a file, an address or anybody's site); `funstart.py` (free of EditKaro, for ClipKaro too) finds each and keeps a meme only when its words are heard in it;
 one helper looks up what is popular now (EK-045's trend scout; `fun --popular`); `fun --fill` (`--status`, `--right`, `--wrong`: the one look), `library --memes --remove` (`--yes` only after his yes; the next gaming

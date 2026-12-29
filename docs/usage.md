@@ -296,6 +296,10 @@ python run.py stream <stream> --undo               back to the list; the project
 - **Code points, Claude reads, you choose.** Code marks what is loud, where the picture jumps, your smiles, WASTED on the screen, and leaves out
   the break screens ("Be Right Back"). Helpers read the whole stream with a picture about every 12 seconds and write down its scenes. One helper then
   picks **one story**, in the order it happened: a setup stays with its payoff, the strongest scene is in, it ends on the payoff.
+- **Good gameplay counts too, even when you say nothing (EK-051).** A fight without a hit, a silent kill, a narrow escape, a clever way in: where you play and say little, the helper looks three times as closely, and rates every
+  scene a second time: would somebody who loves games enjoy this without a word? The better number counts, so your jokes don't lose. **The story decides:** such a scene comes in only when it does something in it (the escape, the turn, the
+  step between two scenes), and its best seconds stay in the cut. One that stays out gets a reason you can read on the list. On autopilot a second helper, which knows nothing of the plan, first reads whether the story still flows; a scene that
+  breaks it goes out. The message at the end says in one line what came in for its gameplay, what stayed out, and why. The way back: settings `"gaming_gameplay": false`. A walkthrough is made as before.
 - **The list** says for each scene what happens, where in your stream, why it is good and how long it plays. What was left out is below it, the best
   first. "There are 14 good minutes; you asked for 10" is said, and "only 7 are good enough" too: it doesn't fill up with weak scenes.
 - **Nothing is cut before your yes.** Then the scenes become a project of its own next to the stream's, from the same file (nothing is copied), and the normal
@@ -1768,6 +1772,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `stream_videos` | `"auto"` | EK-046: `"auto"`: after a stream's first video EditKaro looks whether there is another one in it, and makes it only when a stranger would click on it too; `"one"`: always one video from a stream. One stream: "only one video from this stream" |
 | `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
+| `gaming_gameplay` | `true` | EK-051: in a video from a stream, good gameplay counts too, also where you say nothing; the story decides what of it comes in. `false`: scenes are rated by what you say, as before |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 105 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
