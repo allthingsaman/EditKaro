@@ -40,7 +40,7 @@ import numpy as np
 from . import funlib, funmusic
 from . import fundraw as fd
 from . import funscene as fs
-from . import fit, jokes, lookfirst
+from . import fit, jokes, lookfirst, modes
 from . import textmotion as tm
 from .common import CACHE, ROOT, die, fmt_ts, load_json, project_dir, rate, save_json, settings
 
@@ -541,6 +541,26 @@ def per_minute(look):
     return {k: look.get(f'fun_{k}', v) for k, v in PER_MIN.items()}
 
 
+def _not_in_this_mode(pdir, items, jobs, timeline):
+    """EK-048: drawn jokes, music and looks this video goes without (settings "joke_designs", "gaming_music_looks", or its mode). What he asked for
+    ("asked": true on it) and what was built before the mode changed stays. -> problems"""
+    out, cfg = [], settings()
+    letters = modes.value(pdir, 'joke_designs', cfg) is False
+    quiet = modes.value(pdir, 'gaming_music_looks', cfg) is False
+    if not (letters or quiet):
+        return out
+    asked = {str(x.get('id')) for x in items if isinstance(x, dict) and x.get('asked')}
+    there = {str(x.get('id')) for x in [*(timeline.get('stops') or []), *(y for k in ('V6', 'A2') for y in (timeline.get('tracks') or {}).get(k) or [])]}
+    for j in jobs:
+        if str(j['id']) in asked | there:
+            continue
+        if quiet and j['kind'] in ('music', 'look'):
+            out.append(f"{j['id']}: no {'music' if j['kind'] == 'music' else 'effects over the picture'} in this video ({modes.why(pdir, 'gaming_music_looks')}): take it out (he asked for it himself: \"asked\": true)")
+        if letters and j.get('design') in jokes.THINGS:
+            out.append(f"{j['id']}: written jokes are plain letters in this video ({modes.why(pdir, 'joke_designs')}): no \"design\": \"{j['design']}\" (he asked for it himself: \"asked\": true)")
+    return out
+
+
 def check(pdir, plan, timeline, anchor, words=None):
     """`polish --check`'s part: (problems, notes); how the rules of gaming.md, "The fun", are kept."""
     if not plan.get('fun'):
@@ -559,8 +579,9 @@ def check(pdir, plan, timeline, anchor, words=None):
     from . import funnow
     more_problems, more_notes = funnow.check(jobs)          # EK-045: a trend needs its reason, an old one is named
     problems, notes = problems + more_problems, notes + more_notes
-    if free and (alone := funjokes.single(plan['fun'], jobs)):
-        notes.append(f"one idea only: {', '.join(alone)}: fine for a running joke and for what he asked for himself; every other written joke gets \"versions\", {funjokes.wanted()} ideas for the judge")
+    if free and (alone := funjokes.single(plan['fun'], jobs, pdir)):
+        notes.append(f"one idea only: {', '.join(alone)}: fine for a running joke and for what he asked for himself; every other written joke gets \"versions\", {funjokes.wanted(pdir)} ideas for the judge")
+    problems += _not_in_this_mode(pdir, plan['fun'], jobs, timeline)
     if free:
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
@@ -1233,6 +1254,10 @@ def _lines_free(pdir, timeline, want):
     rows = [r for r in shelf() if r.get('checked', True) and not (want == 'light' and r['kind'] in ('clip', 'full'))]
     count = {k: sum(r['kind'] == k for r in rows) for k in ('sound', 'music')}
     from . import funreplay
+    cfg = settings()
+    drawn, tunes = modes.value(pdir, 'joke_designs', cfg) is not False, modes.value(pdir, 'gaming_music_looks', cfg) is not False      # EK-048
+    if not tunes:
+        rows, count['music'] = [r for r in rows if r['kind'] != 'music'], 0
     again, things = funreplay.marks()                       # EK-045: what viewers of other videos watch again (nothing: not clear yet, or switched off)
     L = ['THE FUN (polish.json, "fun"; docs/knowledge/gaming.md, "Entertainment videos"). This video is made to entertain, it is no walkthrough. There is NO number to reach and none to '
          'stay under: the moment decides. Go through the video moment by moment: what kind of moment is it (the table below)? Is it funny by itself? Then his large face and '
@@ -1245,31 +1270,34 @@ def _lines_free(pdir, timeline, want):
          'sound, no hate against people for their religion or caste, and laughs at no real child. Out of the video: only private data (a phone number, an address, a password, a bank or account '
          'page). A call with a friend stays when it is funny or about the game.',
          'KINDS: "meme" ("item"; a full one stops the video; "label": "Chat" or up to three [{"text": "Me", "at": [0.3, 0.2]}] = who it stands for) · "sound" · '
-         f'"music" ("mood": {"/".join(funlib.MOODS)} or "item"; "until": "U7" = dead 0.3 s before that joke, "next" = he speaks again, "scene", {{"line", "say"}}, {{"event"}} or seconds; "level": "full" '
-         'in a montage; under his words by itself) · "look" ("look": sad = grey with rain, tint + "colour" red/green/blue/yellow/purple/pink, bend = the whole picture swings as in a funny mirror, old = old film, shake, bars = the black bars of a cinema film, "text" between them; "s", "text", "weather": '
-         '"snow"/"none") · "comment" ("text": what a viewer wrote, copied from the chat or as he read it out; the name is never shown) · "freeze" ("text", "look": "sad" = it rains) · "black" ("text") · "joke" (what somebody THINKS, at '
+         + (f'"music" ("mood": {"/".join(funlib.MOODS)} or "item"; "until": "U7" = dead 0.3 s before that joke, "next" = he speaks again, "scene", {{"line", "say"}}, {{"event"}} or seconds; "level": "full" '
+            'in a montage; under his words by itself) · "look" ("look": sad = grey with rain, tint + "colour" red/green/blue/yellow/purple/pink, bend = the whole picture swings as in a funny mirror, old = old film, shake, bars = the black bars of a cinema film, "text" between them; "s", "text", "weather": '
+            '"snow"/"none") · ' if tunes else '') +
+         '"comment" ("text": what a viewer wrote, copied from the chat or as he read it out; the name is never shown) · "freeze" ("text", "look": "sad" = it rains) · "black" ("text") · "joke" (what somebody THINKS, at '
          'most 6 words) · "words" · "title" (big, in the middle: the name after the beep, a place, "Thodi der baad"; "kicker" = a small line above, "bars": true = the picture closes behind it; "item") · "emoji" · "flash" · "endcard" (the last picture: "text", "item"; its place is the end).',
-         *(jokes.lines() if jokes.on() else tm.lines()),
+         *(jokes.lines() if jokes.on() and drawn else jokes.letters() if jokes.on() else tm.lines()),
          '{"id": "U1", "kind": "meme", "item": "<shelf id>", "label": "Chat", "anchor": {"line": "L12", "say": "his word"} or {"event": "F03"}, "after": 0.4, "why": "..."}; more: "s", "size", "where" '
          'left/right/top/... or "fill", "sound": false, "running": true (the same joke again on purpose).',
-         f'MUSIC belongs to a moment, never under the whole video: these {m:.0f} minutes usually have 5 to 12 pieces of 3 to 40 s (a chase, a wait, a sad fail, sneaking, a win), and it stops with the moment. Silence after music is a joke too. '
-         'A film song: under 5 s, once or twice, where nothing else says it.',
+         *([f'MUSIC belongs to a moment, never under the whole video: these {m:.0f} minutes usually have 5 to 12 pieces of 3 to 40 s (a chase, a wait, a sad fail, sneaking, a win), and it stops with the moment. Silence after music is a joke too. '
+            'A film song: under 5 s, once or twice, where nothing else says it.'] if tunes else [
+             'NO MUSIC AND NO EFFECTS OVER THE PICTURE in this video: no "music", no "look". Where a choice below names one, take one of the other two, or nothing.']),
          *funreplay.lines(again, things),
          'WHAT KIND OF MOMENT -> three choices:']
     for r in moments():
-        more = ', '.join(x for x in (f"find: {r['feeling']}" if r.get('feeling') else '', f"music: {r['music']}" if r.get('music') else '', f"look: {r['look']}" if r.get('look') else '',
+        more = ', '.join(x for x in (f"find: {r['feeling']}" if r.get('feeling') else '', f"music: {r['music']}" if r.get('music') and tunes else '', f"look: {r['look']}" if r.get('look') and tunes else '',
                                      f"label: {r['label']}" if r.get('label') else '',
                                      f"text: {r['text']}" if r.get('text') and not tm.simple() else '', funreplay.SAY if r['moment'] in again else '') if x)
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
     from . import funnow
     L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
     from . import funjokes
-    L += funjokes.lines()                                   # EK-045: three ideas for a written joke, and what he said about earlier ones (the same)
+    L += funjokes.lines(pdir)                               # EK-045: three ideas for a written joke, and what he said about earlier ones (the same)
     if not rows:
         return [*L, *_coming(), 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
     late = funlib.lately(name)
     L += _coming()
-    L.append(f"THE SHELF: {len(rows) - count['sound'] - count['music']} clips and stickers, {count['sound']} sounds, {count['music']} pieces of music. The first of each feeling, those of his last videos left out; more, or for one "
+    tuned = f", {count['music']} pieces of music" if tunes else ''
+    L.append(f"THE SHELF: {len(rows) - count['sound'] - count['music']} clips and stickers, {count['sound']} sounds{tuned}. The first of each feeling, those of his last videos left out; more, or for one "
              'word of his: python run.py fun --find "<word, feeling or kind of moment>"')
     for group, kinds, feels in (('CLIPS', ('clip', 'full', 'sticker'), FEELINGS), ('SOUNDS', ('sound',), FEELINGS), ('MUSIC', ('music',), funlib.MOODS)):
         for feel in feels:

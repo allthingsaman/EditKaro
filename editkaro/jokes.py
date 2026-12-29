@@ -69,6 +69,7 @@ DESIGNS = {
 }
 LETTERS = {'joke': 'line', 'freeze': 'dry', 'black': 'line', 'endcard': 'line', 'title': 'place'}         # an entry without "design"
 KINDS = tuple(LETTERS)
+THINGS = tuple(k for k in DESIGNS if k not in ('block', 'title', *LETTERS.values(), 'slam'))      # drawn as something real; the others are letters
 NEEDS = {'bill': ('rows',), 'wanted': ('picture',), 'tribute': ('picture',), 'award': ('picture',), 'choice': ('options',)}
 _ANSWER = {}
 
@@ -232,6 +233,12 @@ def lines():
             'about, and draw THAT; letters alone only when nothing fits. The text stays short: the thing tells the rest. Not the same design twice in a row, a running joke keeps its own:'] + [
         f"  {k}{' (the whole picture)' if d.get('full') else ''}, {d['s']:.1f} s: {d['what']}{'; data: ' + d['data'] if d['data'] else ''}" for k, d in DESIGNS.items()] + [
         '  "picture": {"box": [x, y, width, height], "at": -0.4} = that piece of the game\'s picture so many seconds from the joke (somebody\'s face or figure, close). "colour": "#..." changes the yellow. "design": "plain" = simple words.']
+
+
+def letters():
+    """EK-048: the same for a video whose written jokes are plain letters (settings "joke_designs", or basic mode)."""
+    return ['WRITTEN JOKES ARE PLAIN LETTERS in this video, never drawn as a thing. "design" may be: ' + '; '.join(f"{k}: {DESIGNS[k]['what']}" for k in DESIGNS if k not in THINGS)
+            + '. Without "design" the usual one for its kind.']
 
 
 SAMPLES = [

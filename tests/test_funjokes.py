@@ -136,7 +136,7 @@ class AsBefore(Jokes):
             return '\n'.join(fun.lines(self.p, self.tl))
         three = text()
         self.assertIn('THREE IDEAS FOR A WRITTEN JOKE', three)
-        with mock.patch.object(fj, 'lines', lambda: []):
+        with mock.patch.object(fj, 'lines', lambda *a: []):
             before = text()
         self.cfg['joke_versions'] = 1
         self.assertEqual(text(), before)

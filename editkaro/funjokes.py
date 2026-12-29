@@ -30,6 +30,7 @@ import textwrap
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from . import modes
 from .common import OUTPUT, ROOT, die, load_json, project_dir, rate, save_json, settings
 
 KINDS = ('joke', 'freeze', 'black', 'endcard', 'title')
@@ -46,9 +47,9 @@ HABIT = 0.8                     # one letter this often: more a habit than a cho
 SHOWS = 12                      # praised and refused jokes in the writer's input
 
 
-def wanted():
-    """How many ideas a written joke gets (settings "joke_versions"); 1 = as before."""
-    n = settings().get('joke_versions', 3)
+def wanted(pdir=None):
+    """How many ideas a written joke gets in this video (settings "joke_versions", or its mode, EK-048); 1 = as before. Without a video: his own setting."""
+    n = modes.value(pdir, 'joke_versions', settings())
     if n in (None, False) or not str(n).strip().isdigit():
         return 1
     return max(1, min(MOST, int(n)))
@@ -149,7 +150,7 @@ def settle(pdir, items, k=None):
     look at every idea before the judge does). -> (entries, problems, notes); the very same list when nothing in it has versions."""
     if not isinstance(items, list) or not any(has(x) for x in items):
         return items, [], []
-    rows, name, first = memory(pdir), Path(pdir).name, wanted() == 1      # (switched off again: the first idea)
+    rows, name, first = memory(pdir), Path(pdir).name, wanted(pdir) == 1      # (switched off again: the first idea)
     out, problems, notes, left, waits = [], [], [], [], []
     for n, x in enumerate(items, 1):
         if not has(x):
@@ -177,7 +178,7 @@ def settle(pdir, items, k=None):
 
 def open_ones(pdir, items):
     """The entries nobody judged yet."""
-    if not isinstance(items, list) or wanted() == 1:
+    if not isinstance(items, list) or wanted(pdir) == 1:
         return []
     rows = memory(pdir)
     return [x for x in items if has(x) and not wrong(x) and judged(rows, x) is False]
@@ -193,9 +194,9 @@ def check_all(pdir, plan, look):
     return problems + settle(pdir, items)[1], notes
 
 
-def single(items, jobs):
+def single(items, jobs, pdir=None):
     """The written jokes of an entertainment video that have one idea only."""
-    if wanted() == 1:
+    if wanted(pdir) == 1:
         return []
     alone = {str(x.get('id')) for x in items if isinstance(x, dict) and not has(x)}
     return [j['id'] for j in jobs if j['id'] in alone and j['kind'] in KINDS and j['kind'] != 'title' and j.get('text') and not j.get('running')]
@@ -612,12 +613,13 @@ def told_of(rows):
     return out
 
 
-def lines():
-    """The writer's part of polish-input.txt: three ideas for a joke, and what he said about earlier ones ([] when it is switched off)."""
-    n = wanted()
-    if n == 1:
+def lines(pdir=None):
+    """The writer's part of polish-input.txt: three ideas for a joke, and what he said about earlier ones ([] when it is switched off). A mode with
+    one idea for a joke (EK-048) still hears what he said."""
+    n = wanted(pdir)
+    if n == 1 and wanted() == 1:
         return []
-    L = [f'{["", "", "TWO", "THREE", "FOUR"][n]} IDEAS FOR A WRITTEN JOKE (EK-045): a "joke", "freeze", "black", "endcard" or "title" that wants to be funny gets {n} different IDEAS, never {n} wordings of one, each of them good enough '
+    L = [] if n == 1 else [f'{["", "", "TWO", "THREE", "FOUR"][n]} IDEAS FOR A WRITTEN JOKE (EK-045): a "joke", "freeze", "black", "endcard" or "title" that wants to be funny gets {n} different IDEAS, never {n} wordings of one, each of them good enough '
          'to stay alone. A fresh judge who doesn\'t know you picks one or says "none is funny", before anything is drawn (python run.py fun <project> --judge). Where another idea comes from: somebody else in the picture (a bystander, a guard, an '
          'animal) and what he thinks; the thing the words talk about, drawn as itself; the best picture, frozen, with the dry line everybody thinks; what it cost; his own words from before against what happens now; a line people say now '
          '("now", when it fits). Not: what he just said once more, a line that fits under any other moment too, a joke that explains itself. One idea is enough for a running joke that comes back, a plain title and what he asked for himself.',
@@ -662,9 +664,9 @@ def command(a):
         else:
             show(lambda x: print(x, flush=True))
         return
-    if wanted() == 1:
-        die('switched off (settings.json "joke_versions": 1): one idea for a joke, no judge')
     pdir = project_dir(a.project or die('which video? python run.py fun <project> --judge'))
+    if wanted(pdir) == 1:
+        die(f'one idea for a joke in this video, no judge ({modes.why(pdir, "joke_versions")})')
     if (folder(pdir) / 'judge.json').exists() and (folder(pdir) / 'asked.json').exists():
         take(pdir, lambda x: print(x, flush=True))
         return
