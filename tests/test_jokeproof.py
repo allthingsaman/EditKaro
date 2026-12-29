@@ -111,6 +111,21 @@ class TheJudge(Proof):
         self.assertEqual((self.p / 'polish.json').read_text(encoding='utf-8'), before)
 
 
+class ThePage(Proof):
+    def test_it_gives_nothing_away(self):
+        side = lambda what, text: {'what': what, 'text': text, 'kind': 'freeze', 'design': 'bill', 'long': 9.4}
+        key = {'day': '2026-12-29', 'moments': {'1': {'moment': 'P7', 'video': 'Setu </script>', 'project': 'stream-lanka6-10min', 'happens': 'Hanuman leaps', 'left': side('new', 'Toll: 40'), 'right': side('old', 'Samudra: 1')}}}
+        (self.dir / 'jokes').mkdir()
+        with mock.patch('editkaro.watchpage.surface', lambda: 'vscode'):
+            text = jp.page(self.dir / 'jokes', key, self.dir / 'page.html').read_text(encoding='utf-8')
+        data = json.loads(text.split('const D = ', 1)[1].split(';\n', 1)[0])
+        self.assertEqual(data['rows'], [{'n': 1, 'video': 'Setu </script>', 'happens': 'Hanuman leaps'}])
+        self.assertEqual(data['clips'], 'jokes')
+        self.assertEqual(text.count('</script>'), 1)
+        for x in ('Toll', 'Samudra', 'P7', 'key.json', '"new"', '"old"', 'freeze'):
+            self.assertNotIn(x, text)
+
+
 class HisPicks(Proof):
     def test_the_text_of_the_page(self):
         got = jp.picks_of('1 left\n2 right: "bhai, ye wala mast hai, 2 baar dekha"\n3 both fine\n4: both weak: dono bekaar')

@@ -324,13 +324,12 @@ def clips(folder, out, ideas, say=print):
 
 def page(out, key, to):
     """jokes-old-or-new.html: it opens with a double click and needs no program. Nothing in it says which one is new."""
-    from .watchpage import OPENS, surface
+    from .watchpage import LINK_MAX, OPENS, links, surface
     out, to = Path(out), Path(to)
     rel = os.path.relpath(out, to.parent).replace('\\', '/')
     rows = [{'n': int(n), 'video': r['video'], 'happens': r['happens']} for n, r in key['moments'].items()]
-    links = {k: [name, link.format(folder=str(ROOT).replace('\\', '/'))] for k, (name, link) in OPENS.items()}
     text = (ROOT / 'web' / 'proof' / 'page.html').read_text(encoding='utf-8')
-    data = json.dumps({'rows': rows, 'clips': rel, 'folder': out.resolve().as_posix(), 'day': key['day'], 'links': links, 'first': surface()}, ensure_ascii=False).replace('</', '<\\/')
+    data = json.dumps({'rows': rows, 'clips': rel, 'folder': out.resolve().as_posix(), 'day': key['day'], 'links': {k: [OPENS[k][0], v] for k, v in links().items()}, 'first': surface(), 'max': LINK_MAX}, ensure_ascii=False).replace('</', '<\\/')
     to.write_text(text.replace('/*DATA*/null', data).replace('<!--COUNT-->', html.escape(str(len(rows)))), encoding='utf-8')
     return to
 

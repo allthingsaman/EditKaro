@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Which joke is funnier?</title>
+<style>
+:root{--bg:#15171a;--card:#1e2125;--line:#31363c;--ink:#eceef0;--soft:#a3abb3;--go:#ffd21f;--ok:#4cc38a;--dark:#15171a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:16px 24px 40px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{margin:0;font-size:23px;line-height:1.25}
+header p{margin:0;color:var(--soft);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+button{font:600 15px/1 "Segoe UI",system-ui,sans-serif;border:0;border-radius:6px;background:var(--line);color:var(--ink);cursor:pointer;padding:11px 14px}
+button:hover,:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+nav button{min-width:38px;padding:9px 8px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--card);color:var(--soft)}
+nav button.done{color:var(--ok)}nav button[aria-current]{background:var(--ink);color:var(--dark)}
+.what{margin:0 0 12px;font-size:17px}.what small{display:block;color:var(--soft);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:8px;overflow:hidden}
+figure.on{border-color:var(--go)}figure.picked{border-color:var(--ok)}
+figcaption{display:flex;gap:10px;align-items:baseline;padding:8px 14px;font-weight:600}figcaption small{color:var(--soft);font-weight:400;font-size:13px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
+.bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--go)}
+.picks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 10px}
+.picks button{padding:15px 10px;font-size:16px}.picks button[aria-pressed=true]{background:var(--ok);color:#10261a}
+kbd{font:600 12px/1 "Segoe UI",system-ui,sans-serif;border:1px solid currentColor;border-radius:4px;padding:2px 6px;margin-left:8px;opacity:.7}
+textarea{width:100%;min-height:58px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:15px/1.45 "Segoe UI",system-ui,sans-serif;resize:vertical}
+textarea:focus{outline:2px solid var(--go)}
+.keys{color:var(--soft);font-size:13px;margin:10px 0 0}.keys kbd{margin:0 5px 0 12px}
+.end{margin-top:22px;padding:16px 18px;background:var(--card);border-radius:8px}.end h2{margin:0 0 4px;font-size:18px}.end p{margin:4px 0 12px;color:var(--soft);font-size:14px}
+.end .go{background:var(--go);color:var(--dark)}.end div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end code{color:var(--ink)}
+@media(max-width:760px){.two{grid-template-columns:1fr}.picks{grid-template-columns:1fr 1fr}main{padding:12px}}
+</style></head><body><main>
+<header><h1>Which joke is funnier?</h1><p><!--COUNT--> moments of your videos, each one twice, with two different jokes. Only the joke is different. Take the one you would keep.</p></header>
+<nav aria-label="The moments"></nav>
+<p class="what"></p>
+<div class="two">
+<figure id="left"><figcaption>Left<small></small></figcaption><video playsinline preload="auto"></video><div class="bar"><i></i></div></figure>
+<figure id="right"><figcaption>Right<small></small></figcaption><video playsinline preload="auto"></video><div class="bar"><i></i></div></figure>
+</div>
+<div class="picks">
+<button type="button" data-pick="left">Left<kbd>&larr;</kbd></button><button type="button" data-pick="both fine">Both fine<kbd>&uarr;</kbd></button>
+<button type="button" data-pick="both weak">Both weak<kbd>&darr;</kbd></button><button type="button" data-pick="right">Right<kbd>&rarr;</kbd></button></div>
+<textarea placeholder="Your words, when you want to say why (not needed)" aria-label="Your words about this moment"></textarea>
+<p class="keys"><kbd>Space</kbd>play or stop<kbd>1</kbd>the left one again<kbd>2</kbd>the right one again<kbd>Enter</kbd>next moment<kbd>Backspace</kbd>the one before<kbd>F</kbd>full screen</p>
+<section class="end"><h2></h2><p>What you chose stays here, also when you close the page. Send it when you are done; a part of it is fine too.</p>
+<div><button type="button" class="go" id="send">Send to Claude</button><button type="button" id="copy">Copy my picks</button><button type="button" id="save">Save them as a file</button><span id="told" role="status"></span></div>
+<p id="other"></p></section>
+</main><script>
+"use strict";
+const D = /*DATA*/null;
+const $ = (q, at = document) => at.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const KEY = "ek-jokes-" + D.day + "-" + D.rows.length, FIG = { left: $("#left"), right: $("#right") }, box = $("textarea"), VID = { left: $("#left video"), right: $("#right video") };
+let mine = {}, at = 0, last = "left", seen = {};
+try { mine = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mine = {}; }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) { told("This browser keeps nothing: send or copy your picks before you close the page."); } };
+const told = (t) => { $("#told").textContent = t; };
+const row = () => D.rows[at], pick = () => mine[row().n] || {};
+const lines = () => D.rows.filter((r) => mine[r.n] && mine[r.n].pick).map((r) => `${r.n} ${mine[r.n].pick}` + (mine[r.n].words ? `: "${mine[r.n].words.replace(/\s+/g, " ").trim()}"` : ""));
+const letter = () => `My picks on the page with the jokes. Tell me the result: python run.py fun --proof "${D.folder}" --picks with these lines:\n` + lines().join("\n");
+
+D.rows.forEach((r, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = r.n; b.onclick = () => show(k, true); $("nav").append(b); });
+
+function paint() {
+  const p = pick();
+  $$("nav button").forEach((b, k) => { b.classList.toggle("done", !!(mine[D.rows[k].n] || {}).pick); k === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"); });
+  $$(".picks button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === p.pick)));
+  for (const s of ["left", "right"]) FIG[s].classList.toggle("picked", p.pick === s || p.pick === "both fine");
+  const n = lines().length;
+  $(".end h2").textContent = n === D.rows.length ? "All chosen. Thank you!" : `${n} of ${D.rows.length} chosen`;
+}
+function show(k, play) {
+  at = Math.max(0, Math.min(D.rows.length - 1, k)); seen = {};
+  const r = row(), w = $(".what");
+  w.textContent = r.happens;
+  const s = document.createElement("small"); s.textContent = `${r.n} of ${D.rows.length} · ${r.video}`; w.prepend(s);
+  for (const side of ["left", "right"]) { VID[side].pause(); VID[side].src = `${D.clips}/${String(r.n).padStart(2, "0")}-${side}.mp4`; $("i", FIG[side]).style.width = 0; }
+  box.value = pick().words || "";
+  last = "left"; paint(); told("");
+  if (play) start("left");
+}
+function start(side, again = true) {
+  const other = side === "left" ? "right" : "left";
+  VID[other].pause(); last = side;
+  if (again) VID[side].currentTime = 0;
+  VID[side].play().catch(() => {});
+}
+function choose(c) { mine[row().n] = { ...pick(), pick: pick().pick === c ? "" : c }; keep(); paint(); }
+for (const side of ["left", "right"]) {
+  const v = VID[side];
+  v.onclick = () => (v.paused ? start(side, v.ended) : v.pause());
+  v.onplay = () => FIG[side].classList.add("on");
+  v.onpause = () => FIG[side].classList.remove("on");
+  v.ontimeupdate = () => { $("i", FIG[side]).style.width = (v.duration ? 100 * v.currentTime / v.duration : 0) + "%"; };
+  v.onended = () => { seen[side] = true; if (side === "left" && !seen.right) setTimeout(() => { if (VID.left.ended && last === "left") start("right"); }, 500); };
+  v.onerror = () => { if (v.getAttribute("src")) $("small", FIG[side]).textContent = "this clip does not open: is the folder still there?"; };
+  v.onloadeddata = () => { $("small", FIG[side]).textContent = ""; };
+}
+$$(".picks button").forEach((b) => { b.onclick = () => { choose(b.dataset.pick); b.blur(); }; });
+box.oninput = () => { mine[row().n] = { ...pick(), words: box.value }; keep(); };
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target === box) { if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); box.blur(); } return; }
+  const does = { " ": () => { const v = VID[last]; v.paused ? start(last, v.ended) : v.pause(); }, 1: () => start("left"), 2: () => start("right"), ArrowLeft: () => choose("left"), ArrowRight: () => choose("right"),
+    ArrowUp: () => choose("both fine"), ArrowDown: () => choose("both weak"), Enter: () => at + 1 < D.rows.length ? show(at + 1, true) : $(".end").scrollIntoView({ behavior: "smooth" }), Backspace: () => show(at - 1, true),
+    f: () => (document.fullscreenElement ? document.exitFullscreen() : VID[last].requestFullscreen()) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!does || (e.key === "Enter" && e.target.closest("button"))) return;
+  e.preventDefault(); does();
+});
+const some = () => { if (lines().length) return true; told("Nothing chosen yet."); return false; };
+const copy = async () => { try { await navigator.clipboard.writeText(letter()); return true; } catch (e) { const t = document.createElement("textarea"); t.value = letter(); document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };
+$("#copy").onclick = async () => { if (some()) told(await copy() ? "Copied: paste it into Claude." : "Copying did not work: save it as a file."); };
+$("#save").onclick = () => { if (!some()) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([letter()], { type: "text/plain" })); a.download = "my-joke-picks.txt"; a.click(); told("Saved in your downloads as my-joke-picks.txt: tell Claude \"my joke picks are in Downloads\"."); };
+async function open(k) { if (!some()) return; const ok = await copy(), url = D.links[k][1] + encodeURIComponent(letter()); if (url.length > D.max) { told(ok ? "Your words are too long for a link, so they are copied: paste them into Claude." : "Save it as a file."); return; } location.href = url; told("Claude opens with your picks in its box: press Enter there. (They are copied too.)"); }
+$("#send").onclick = () => open(D.first);
+const o = $("#other"); o.append("It opens " + D.links[D.first][0] + ". Or: ");
+Object.keys(D.links).filter((k) => k !== D.first).forEach((k, i) => { const a = document.createElement("a"); a.href = "#"; a.style.color = "var(--go)"; a.textContent = D.links[k][0]; a.onclick = (e) => { e.preventDefault(); open(k); }; o.append(i ? ", " : "", a); });
+show(Math.max(0, D.rows.findIndex((r) => !(mine[r.n] || {}).pick)), false);
+</script></body></html>
