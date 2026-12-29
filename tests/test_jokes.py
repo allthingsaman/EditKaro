@@ -296,6 +296,26 @@ class TheRealBrowser(With):
             again = jokes.draw(todo, d, 1280, 720, Fraction(30))
             self.assertEqual({k: v['folder'] for k, v in got.items()}, {k: v['folder'] for k, v in again.items()})
 
+    def test_a_long_answer_on_the_report_does_not_touch_its_label(self):
+        import cv2
+
+        from editkaro import capture
+        if not capture.engine()[0]:
+            self.skipTest(capture.engine()[1])
+        self.use()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            j = jokes.job_of({'id': 'U1', 'kind': 'joke', 'text': 'Pul: tayyar', 'design': 'report', 's': 3.0, 'data': {'rows': [['GAWAH', 'Jambavan,Angad,Sugreev,Nal']]}}, (0.5, 0.4))
+            g = jokes.draw([j], d, 1280, 720, Fraction(30))['U1']
+            self.assertFalse(g.get('problem'), g)
+            x, y, w, h = g['region']
+            page = list(jokes.pages(g, 1280, 720))[75].astype(float)
+            page = (page[..., :3].min(axis=2) * page[..., 3] / 255 + 255 - page[..., 3]).astype(np.uint8)
+            page = cv2.warpAffine(page, cv2.getRotationMatrix2D((x + w / 2, y + h / 2), -2, 1), (1280, 720), borderValue=255)      # (the paper lies a little askew)
+            paper = page[y + 25:y + h - 40, x + 40:x + int(0.62 * w)]          # (without its edges and the picture on the right)
+            lines = [r for r in np.split(np.arange(len(paper)), np.flatnonzero(np.diff((paper < 150).any(axis=1))) + 1) if (paper[r[0]] < 150).any() and len(r) > 8]
+            gap = max(np.diff(np.flatnonzero((paper[lines[1]] < 150).any(axis=0))))      # (between the label and the answer)
+            self.assertGreater(gap, 12)
+
 
 if __name__ == '__main__':
     unittest.main()
