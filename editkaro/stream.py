@@ -575,6 +575,8 @@ def scene_lines(w, rows):
 # ---------------------------------------------------------------- the choice, checked
 
 def number_of(x):
+    """4 for "S4", 4 or {"id": "S4", "why": ...} (helpers write a list of scenes either way)."""
+    x = x.get('id') if isinstance(x, dict) else x
     m = re.fullmatch(r'S?(\d+)', str(x).strip().upper())
     return int(m.group(1)) if m else None
 
@@ -636,7 +638,7 @@ def check_choice(doc, rows, words=(), first=True):
     if not str(doc.get('title') or '').strip() or not str(doc.get('story') or '').strip():
         problems.append('"title" and "story" (one sentence each) are missing')
     spare = [number_of(x) for x in doc.get('spare') or []]
-    problems += [f'"spare": {x} is no scene of the list' for x, n in zip(doc.get('spare') or [], spare) if n not in by]
+    problems += [f'"spare": {x.get("id") if isinstance(x, dict) else x} is no scene of the list' for x, n in zip(doc.get('spare') or [], spare) if n not in by]
     out = {number_of(x.get('id')) for x in doc.get('left_out') or [] if isinstance(x, dict) and str(x.get('why') or '').strip()}
     for r in rows if first else ():
         if r['strength'] == 5 and r['kind'] != 'nothing' and r['n'] not in ns and r['n'] not in spare and r['n'] not in out:
@@ -716,6 +718,7 @@ def make(w, rows, choice, target, span=None, short_ok=False):
     by = {r['n']: r for r in rows}
     asked = {number_of(x['id']): x for x in choice['scenes']}
     spare = [number_of(x) for x in choice.get('spare') or []]
+    told = {number_of(x): x for x in choice.get('spare') or [] if isinstance(x, dict)} | asked      # (why a scene is good for this video, when the helper says it)
     free = {n: {number_of(k) for k in (x.get('without') or {})} for n, x in asked.items()}
     if span and span[0] < span[1]:                          # EK-040: between two lengths the chosen scenes decide
         target = within(span, front(choice.get('opening')) + sum(by[n]['secs'] for n in asked))
@@ -724,7 +727,7 @@ def make(w, rows, choice, target, span=None, short_ok=False):
     take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free,
                        front(choice.get('opening')), span[1] if span and span[0] < span[1] else None)
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
-            'why': str((asked.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
+            'why': str((told.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
            for r in rows if r['kind'] != 'nothing']
     good = sum(r['secs'] for r in rows if r['n'] in asked or r['kind'] != 'nothing' and r['strength'] >= 4)
     return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(rows, choice, span if span and span[0] < span[1] else target), 'target': target,

@@ -46,7 +46,7 @@ Write the file the `WRITE` line names:
    "stay": "why they stay to the end",
    "scenes": [{"id": "S21", "why": "you hear that Ravan's cook knows the way in", "must": true},
               {"id": "S34", "why": "you hide in the pot and he puts the lid on", "without": {"S30": "you say in it where you are"}}],
-   "spare": [],
+   "spare": [{"id": "S29", "why": "one more hiding place"}],
    "opening": [{"id": "S34", "at": "1:41:07", "to": "1:41:12", "say": "bhai dhakkan mat lagana please"}],
    "shared": [{"id": "S21", "why": "there it is one joke on the way, here everything begins with it"}],
    "left_out": []}],

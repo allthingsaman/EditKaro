@@ -274,6 +274,20 @@ class MoreVideosLook(Room):
             quiet(morevideos.look, p)
         self.assertEqual(morevideos.verdicts(p), {})        # (and until it is mended nothing is made of it)
 
+    def test_spare_scenes_as_numbers_or_with_their_reason(self):
+        p = self.stream()
+        w = stream.Whole(p, quiet=True)
+        rows = stream.scenes(w)[0]
+        for first in (True, False):                         # (the first video's choice and a further one)
+            plain, told = ({**(DATA['choice'] if first else HERB), 'spare': s} for s in (['S26', 17], [{'id': 'S26', 'why': 'he loses an hour'}, {'id': 'S17'}]))
+            self.assertEqual(stream.check_choice(told, rows, w.words, first), [])
+            a, b = (stream.make(w, rows, c, 600.0, (600.0, 900.0), not first) for c in (plain, told))
+            of = lambda doc, k: {r['n']: r[k] for r in doc['rows']}
+            self.assertEqual((of(a, 'spare'), of(a, 'take')), (of(b, 'spare'), of(b, 'take')))
+            self.assertTrue(of(b, 'spare')[26] and of(b, 'spare')[17])
+            self.assertEqual((of(b, 'why')[26], of(b, 'why')[17]), ('he loses an hour', of(a, 'why')[17]))
+            self.assertIn('"spare": S99 is no scene of the list', stream.check_choice({**told, 'spare': [{'id': 'S99', 'why': 'x'}]}, rows, w.words, first))
+
     def test_the_first_video_changed_so_it_is_asked_again(self):
         p = self.stream()
         quiet(morevideos.look, p)
