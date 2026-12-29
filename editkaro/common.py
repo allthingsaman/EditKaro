@@ -245,6 +245,8 @@ DEFAULT_SETTINGS = {
     #                               false = only with `fun --fill`, or your own folder
     'fun_fresh': True,            # EK-041: the memes and sounds are looked at for new ones by themselves before a stream edit; false = only by hand
     'fun_fresh_days': 7,          # ... when the last look is this many days old
+    'fun_now': True,              # EK-045: the list of what people in India laugh about now, looked up again before a stream is edited; false = none
+    'fun_now_days': 7,            # ... when it is this many days old (code reads the channels and lists of fun/sources.json as often, beside your work)
     'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)
     'stream_words': 'auto',      # auto = "two-pass" on an NVIDIA card: a quick listen to the whole stream to choose the best parts,
                                  # then a careful one to what goes into the video; "careful" = every minute the slow way, as before

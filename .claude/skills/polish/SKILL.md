@@ -190,6 +190,9 @@ these numbers, code keeps them; "without the card in this video" = project.json 
   5. Looks: `sad` for a loss played large (with sad music), `tint` red for rage, pink for pride, `bend` or `shake` for shock; a look and a "faces" entry on
      the same reaction work together (the look is drawn over his large face).
   6. Then watch it as a stranger: 20 seconds in which nothing happens get something or go (`cut.json`). Six memes in a minute that are right: fine. A minute without: fine.
+  7. **`WHAT PEOPLE LAUGH ABOUT NOW` (EK-045):** the jokes, phrases and sounds of these weeks, each with how people use it. Read it once before step 2 and keep it in mind; never go looking for a place for one. When a moment is
+     already exactly its set-up, use it as people do ("how"), in his voice, unexplained: in a joke, a label, a title, or as its clip from the shelf. Then that entry gets `"now": "N3"` and a `"why"` that says why it fits **this**
+     moment (`--check` asks for it, the storyboard shows it). None in the whole video is fine. `OLD BY NOW`: leave them, or use one knowingly as an old one. No block there: the list is switched off or not looked up; go on without.
   - Rough words, gaali and politics stay as he said them (his own choice: "I just want to be real"), and may be the best moments of the video. Title and thumbnail text stay clean.
   - A `comment` shows what a viewer really wrote (the stream's chat) or what he read out, in those words; `--check` refuses any other. Never a name.
   - **A written joke is drawn as the thing it talks about (EK-043, his review of 27 Dec 2026: plain words with a border "look very low level of editing"):** `"design": "report"` and `"data": {...}` on a `joke`, `freeze`,

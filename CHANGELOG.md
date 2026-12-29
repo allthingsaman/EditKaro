@@ -4,12 +4,19 @@
 - **The gaming library comes with your first gaming video** (EK-049), not with the setup: whoever never edits a game never gets it.
   - **A first set of about 150 famous memes, sounds and free pieces of music,** collected beside the edit, once (about 105 MB, 50 minutes; the edit doesn't wait). EditKaro brings only their names and the words said in them; your
     computer looks for each one, and a meme stays only when its words are really heard in it.
-  - **And what people laugh about this month:** a new helper looks it up, only things seen in two places in the last 60 days.
+  - **And the clips people use this month:** a helper looks them up, only things seen in two places.
   - **"Remove the gaming library"** (`python run.py library --memes --remove`): you see how big it is, only your yes deletes it, your own memes stay, and the next gaming video brings it back.
   - By hand: `python run.py fun --fill`. A library that has something in it stays as it is.
   - The weekly look for new memes works on every computer now, not only with a list of places of its own.
   - What only some videos need, with sizes: [docs/requirements.md](docs/requirements.md).
   - The way back: settings `"fun_starter": false`.
+- **Humour that stays current in gaming videos** (EK-045).
+  - **What people in India laugh about now:** before a stream is edited, EditKaro looks up the jokes, phrases and sounds of these weeks and the news of your game: how each is used, where it was seen, since when, and what is old by now
+    (`python run.py fun --now`, "show me the trends"). It counts only when it was seen in two places; EditKaro opens every page and takes the page's own date.
+  - **Read once a week by itself:** the newest videos of about ten gaming channels, what several viewers write under them (never who), what their editors put in, which sounds climbed.
+  - **Never forced in:** only where the moment fits, and the storyboard says why. A video without one is fine. Film reviews and all other videos are planned exactly as before.
+  - One helper for this and for the clips of the month in the gaming library.
+  - The way back: settings `"fun_now": false`.
 - **A second video from the same stream, only when it is really there** (EK-046).
   - **The first video stays as it was:** the whole stream to choose from, and the helper that chooses it isn't told that somebody looks for more.
   - **Then a fresh look:** is there another video in it that somebody would click on by itself? The normal answer is no, and then you hear nothing of it.

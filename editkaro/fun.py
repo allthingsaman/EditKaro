@@ -6,6 +6,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --add <link or file> --name "duck, quack" --feeling fail [--from 0:02 --to 0:05]
     python run.py fun --designs [sheet.jpg]    how a written joke can look: a lab report, a bill, breaking news ... (EK-043, jokes.py)
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
+    python run.py fun --now                    what people in India laugh about now, how it is used, and what is old by now (EK-045, funnow.py)
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
     python run.py fun --out <id>               off the shelf (the file stays, it is never offered again)
     python run.py fun <project>                what lies in this video, and why
@@ -545,6 +546,9 @@ def check(pdir, plan, timeline, anchor, words=None):
     big = [j for j in jobs if j['kind'] not in ('words', 'sound', 'music', 'endcard')]
     more_problems, more_notes = tm.check(jobs)
     problems, notes = problems + more_problems, notes + more_notes
+    from . import funnow
+    more_problems, more_notes = funnow.check(jobs)          # EK-045: a trend needs its reason, an old one is named
+    problems, notes = problems + more_problems, notes + more_notes
     if free:
         more_problems, more_notes = _free_check(pdir, jobs)
         problems, notes, big = problems + more_problems, notes + more_notes, []
@@ -873,6 +877,7 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     """`polish --build`'s call: the things over the game on V6, the stops in timeline['stops'], the sounds returned as polish.write_sfx takes them."""
     timeline.pop('stops', None)
     timeline.pop('look_first', None)
+    timeline.pop('fun_now', None)
     root = Path(pdir) / 'polish' / 'fun'
     want = on(pdir, timeline)
     if not plan.get('fun') or not want:
@@ -975,6 +980,9 @@ def lay(pdir, plan, timeline, anchor, add_media, frame, report, words=None):
     credits(pdir, jobs)
     if marked := lookfirst.of_fun(jobs):
         timeline['look_first'] = marked
+    if any(j.get('now') for j in jobs):                     # EK-045: why this trend here: for the storyboard
+        from . import funnow
+        timeline['fun_now'] = funnow.for_story(jobs)
     funlib.used(Path(pdir).name, plan['fun'], {j['id']: j['t'] for j in jobs})
     try:
         if made:
@@ -1235,6 +1243,8 @@ def _lines_free(pdir, timeline, want):
                                      f"label: {r['label']}" if r.get('label') else '',
                                      f"text: {r['text']}" if r.get('text') and not tm.simple() else '') if x)
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
+    from . import funnow
+    L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
     if not rows:
         return [*L, *_coming(), 'THE SHELF is empty (python run.py fun --fill): captions, words, freezes, black cuts and emojis work without it.']
     late = funlib.lately(name)
@@ -1249,8 +1259,8 @@ def _lines_free(pdir, timeline, want):
     return L
 
 
-def story_rows(timeline):
-    """The storyboard's rows: [(clean seconds, what, [id])]."""
+def story_rows(timeline, now=True):
+    """The storyboard's rows: [(clean seconds, what, [id])]. now: with why a trend of now stands there (EK-045; the critic judges without it)."""
     f = float(rate(timeline['fps']))
     out = [(s['f'] / f, f"The video stops {s['len_f'] / f:.1f} s: {s['label'].split(' ', 1)[1]}" + (f" ({s['why']})" if s.get('why') else ''), [f"fun-{s['id']}"])
            for s in timeline.get('stops') or []]
@@ -1258,6 +1268,9 @@ def story_rows(timeline):
             for it in timeline['tracks'].get('V6') or [] if it.get('graphic') == 'fun']
     out += [(it['rec_f'] / f, f"{str(it.get('mood')).capitalize()} music, {it['len_f'] / f:.0f} s: {it['label'].split(': ', 1)[-1]}", [f"fun-{it['id']}"])
             for it in timeline['tracks'].get('A2') or [] if it.get('kind') == 'fun_music']
+    if now and (trends := timeline.get('fun_now')):
+        out = [(t, f"{what}. {trends[ids[0][4:]]['say']}" if ids[0][4:] in trends else what, ids) for t, what, ids in out]
+        out += [(x['t'], f"The sound {x['what']}. {x['say']}", [f'fun-{k}']) for k, x in trends.items() if f'fun-{k}' not in {i for _, _, ids in out for i in ids}]
     return sorted(out)
 
 
@@ -1318,7 +1331,7 @@ def sheet(pdir, timeline):
 
 def critic_lines(pdir, timeline):
     """What the critic and the viewer are told about it."""
-    rows = story_rows(timeline)
+    rows = story_rows(timeline, now=False)
     if not rows:
         return []
     kind = ['This video is made for entertainment: its number of memes, sounds and looks is no fault; judge each one by whether it fits what was just said or happened. Rough words '
@@ -1360,7 +1373,10 @@ def main():
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
     ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
-    ap.add_argument('--popular', action='store_true', help='EK-049: takes what the helper found to be popular now')
+    ap.add_argument('--popular', action='store_true', help='EK-049, EK-045: takes the answer of the helper that looked up what is popular now')
+    ap.add_argument('--now', action='store_true', help='EK-045: what people laugh about now, how it is used, where it was seen, and what is old by now')
+    ap.add_argument('--look', action='store_true', help='--now: the weekly look at channels, comments and lists, now')
+    ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     x = ap.parse_args()
@@ -1369,6 +1385,10 @@ def main():
         if x.designs:
             out, wrong = jokes.sheet(x.designs)
             print(f'-> {out}' + ''.join(f'\n! {w}' for w in wrong))
+        return
+    if x.now:
+        from . import funnow
+        funnow.command(x)
         return
     if x.fresh:
         from . import funfresh

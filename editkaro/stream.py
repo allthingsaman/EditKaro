@@ -226,8 +226,9 @@ def start(what, to=None, name=None, lang=None, words=None):
     after_ingest(pdir)
     chat.ensure(pdir)
     if entertains(p):                                       # EK-041: the memes are fresh before the edit needs them
-        from . import funfill, funfresh
-        if not funfill.beside():                            # EK-049: an empty library gets its first set
+        from . import funfill, funfresh, funlook
+        funlook.beside()                                    # EK-045: ... and so is what people laugh about now
+        if not funfill.beside(pdir):                        # EK-049: an empty library gets its first set
             funfresh.beside()
     return pdir
 
@@ -1150,10 +1151,13 @@ def step(pdir, quiet=False, k=1):
     """What comes next for this stream: the helpers' reading, the choice, or the list (k: of which of its videos). -> (Whole, the list) when there is one."""
     pdir = Path(pdir)
     side_by_side(pdir)
-    from . import funfresh, morevideos
+    from . import funfresh, funnow, morevideos
     if line := funfresh.tell():                             # EK-041: what the weekly look brought, said once
         print(f'-> {line}')
     w = Whole(pdir)
+    if entertains(w.project):                               # EK-045: one helper looks up what people laugh about now, beside the reading
+        for line in funnow.ask(pdir):
+            print(line)
     d, name = folder(pdir), pdir.name
     span = span_of((w.project.get('stream_whole') or {}).get('to')) or span_of(LENGTH)
     target = span[0]

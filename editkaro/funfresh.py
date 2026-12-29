@@ -6,7 +6,8 @@ By itself it runs beside a stream's own steps when the last look is over a week 
 and tells him one line. Three things:
 1. The lists of what is played now: what the library has gets today's date as "last seen popular", a new name comes in.
 2. The catalogues' new clips since the last look.
-3. Once a month Gemini watches the newest videos of the channels he likes; what they use and the library lacks is looked for in the catalogues.
+3. What the newest videos of the channels he likes use and the library lacks is looked for in the catalogues (EK-045: funlook.py has those videos watched,
+   once a week; with "fun_now": false once a month, here).
 Every new thing goes the same way as all the others (funfetch.py: fetched slowly, looked at, only the good ones in). What no list has shown for
 120 days and no video of his used is "going out of fashion": offered last, never deleted.
 
@@ -102,9 +103,11 @@ def by_source():
 
 
 def wanted_now(src, say):
-    """Once a month: what the newest videos of the channels he likes used, twice or more, or with a line of its own: [words]; None when Gemini had
+    """What the newest videos of the channels he likes used, twice or more, or with a line of its own: [words]; None when Gemini had
     no time (tried again next week)."""
-    from . import assets, funlearn, youtube
+    from . import assets, funlearn, funlook, funnow, youtube
+    if funnow.allowed():                                     # EK-045: the weekly look had them watched already
+        return [x['words'] for x in funlook.doc().get('used') or [] if x['kind'] in ('meme_full', 'meme_over', 'meme_sound') and len(x['words']) > 6] or None
     out, keys = [], assets.keys_now('gemini')
     if not keys or not funlearn.ways(keys, 1):
         return None
@@ -118,6 +121,12 @@ def wanted_now(src, say):
                 return out or None
             out += [i.get('words') or i.get('name') for i in doc.get('items') or [] if i['kind'] in ('meme_full', 'meme_over', 'meme_sound') and len(str(i.get('words') or i.get('name') or '')) > 6]
     return out
+
+
+def _looked_since(watched):
+    """EK-045: did the weekly look have new videos watched since then?"""
+    from . import funlook, funnow
+    return funnow.allowed() and str(funlook.doc().get('day') or '') > str(watched or '')
 
 
 def like(words, clips):
@@ -169,7 +178,7 @@ def fresh(again=False, say=print, read=None):
     except Exception as e:
         troubles.append(f'{type(e).__name__}: {str(e)[:80]}')
     watched = s.get('watched')
-    if src.get('watch') and days_since(watched) >= WATCH_DAYS:
+    if src.get('watch') and (days_since(watched) >= WATCH_DAYS or _looked_since(watched)):
         try:
             left = [x for x in clips if x['url'] not in had]
             wanted = wanted_now(src, say)
@@ -207,8 +216,8 @@ def beside():
     if not due() or state().get('begun') == today().isoformat():
         return False
     save_json(file_(), {**state(), 'begun': today().isoformat()})
-    from . import funfill
-    if funfill.mine():                                       # EK-049: nobody's list here: a helper looks up what is popular
+    from . import funfill, funnow
+    if funfill.mine() and not funnow.allowed():              # EK-049: nobody's list here: a helper looks up what is popular (EK-045: stream.step asks for it)
         funfill.scout()
     log = open(fun.home() / 'fresh.log', 'w', encoding='utf-8')
     flags = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == 'win32' else {'start_new_session': True}

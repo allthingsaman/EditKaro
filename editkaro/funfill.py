@@ -4,17 +4,17 @@
     python run.py fun --fill --status           how far it is, and what waits for one look
     python run.py fun --fill --right 1,4,7 --wrong 2,3      your answers to that look (numbers of the sheet; "4=0.5-3.2": only these seconds)
     python run.py fun --fill --wrong <its id>   one that is in the library already is something else
-    python run.py fun --popular                 takes what the helper found to be popular now (output/meme-scout/found.json)
+    python run.py fun --popular                 takes what the helper found to be popular now (EK-045: funnow.py)
     python run.py library --memes --remove      the files of the gaming part away (it shows the size and asks; --yes: after his yes)
 
 `beside()` is called when a gaming video begins (stream.py, gamecam.py). An empty library gets the first set then: the famous memes, sounds
 and pieces of music of data/fun_starter.json, looked for by name (funstart.py knows how), in a process of its own at low priority, slowly; the edit
-never waits, and what is not there yet is simply not offered. At the same moment a packet is written for one `editkaro-meme-scout` helper, who looks
-up what people here use now. A library that has something in it is never touched. settings.json "fun_starter": false = never by itself.
+never waits, and what is not there yet is simply not offered. At the same moment one `editkaro-trend-scout` helper is asked for, who looks up what
+people here laugh about now (EK-045, funnow.py); the clips and sounds in its answer are fetched too. A library that has something in it is never touched. settings.json "fun_starter": false = never by itself.
 
 Everything is written down in fun/start.json (what came, what waits, what was not found and why); where the popular ones were seen stays in
-fun/popular.json, on this computer only. For somebody without fun/sources.json the weekly look (funfresh.py) is `weekly()` here: the same helper,
-and what was not found before is looked for again.
+fun/popular.json, on this computer only. For somebody without fun/sources.json the weekly look (funfresh.py) is `weekly()` here: what was not found
+before is looked for again.
 """
 import contextlib
 import datetime
@@ -196,7 +196,7 @@ def start_process(*more):
     return subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--fill', *more], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, env={**os.environ, BESIDE: '1'}, **flags)
 
 
-def beside():
+def beside(pdir=None):
     """A gaming video begins: the first set when there is none, said in one line. -> started?"""
     if not due():
         return False
@@ -212,7 +212,7 @@ def beside():
         print(f'-> your first gaming video: a first set of {n} memes, sounds and pieces of music is collected beside this, once (about {ABOUT[0]} MB and {ABOUT[1]} minutes; the edit '
               'does not wait for it, and what is there is used). Not wanted: settings.json "fun_starter": false', flush=True)
     note(begun=s.get('begun') or datetime.date.today().isoformat())
-    scout()
+    scout(pdir)
     start_process()
     return True
 
@@ -585,7 +585,7 @@ def already():
     music = {fs.key(r['name']) for r in funlib.rows() if r['kind'] == 'music'}
     got = {t['id']: {'is': 'no', 'why': 'you have it already'} for t in fs.load(LIST) if t['id'] in {r['id'] for r in funlib.rows()} or (fs.key(t['name']) in music if t['kind'] == 'music'
            else any(s == (t['kind'] == 'sound') and fs.alike(h, ''.join(fs.keys(w))) > 0.86 for s, h in have for w in (t['name'], t.get('words')) if w))}
-    note(begun=datetime.date.today().isoformat(), things=got)
+    note(begun=datetime.date.today().isoformat(), things={**(state().get('things') or {}), **got})
     return len(got)
 
 
@@ -789,57 +789,52 @@ def answers(right, wrong, say=print):
 
 # ---------------------------------------------------------------- what is popular now
 
-def scout_dir():
-    """Where the helper reads and writes: in output/, the only place where a helper may save something without a question (access.py)."""
-    return OUTPUT / 'meme-scout'
+def scout(pdir=None, say=print):
+    """The helper that looks up what is popular now is asked for (EK-045: the same one brings the list of what people laugh about now, funnow.py)."""
+    from . import funnow
+    for line in funnow.ask(pdir, shelf_only=True):
+        say(line)
 
 
-def scout(say=print):
-    """The packet for the helper that looks up what is popular now. -> its path"""
+def take_clips(rows, say=print):
+    """The clips and sounds of the helper's answer (their two places are checked already: funnow.checked) into the list of things to look for. -> how many"""
     from .funlearn import MOMENTS
-    d = scout_dir()
-    d.mkdir(parents=True, exist_ok=True)
-    out = d / 'found.json'
-    if out.exists():
-        out.replace(d / 'found-before.json')
-    have = sorted({r['name'] for r in funlib.rows() if not r.get('gone') and r['kind'] != 'music'} | {t['name'] for t in fs.load(LIST) if t['kind'] != 'music'})
-    today = datetime.date.today()
-    f = d / 'input.txt'
-    f.write_text(f"""WHAT DO PEOPLE IN INDIA USE NOW? Today is {today.isoformat()}. Seen on or after {(today - datetime.timedelta(days=fs.SEEN_DAYS)).isoformat()} counts.
-For an editor of funny Hindi and Hinglish gaming videos: at most {fs.POPULAR_MOST} memes (short clips) and meme sounds that are popular now.
-"feeling" is one of: {', '.join(fun.FEELINGS)}
-"moments" are from: {', '.join(m for m in MOMENTS if m != 'other')}
-THERE ALREADY (never again): {'; '.join(have)}
-WRITE {out}
-""", encoding='utf-8')
-    say(f'WHAT IS POPULAR NOW: start one editkaro-meme-scout helper beside the edit ("Input: {f}"), then python run.py fun --popular. No web search here: leave it out, the famous ones come anyway.')
-    return f
-
-
-def take_popular(say=print):
-    """The helper's answer, checked, into the list of things to look for. -> how many"""
-    f = scout_dir() / 'found.json'
-    got = load_json(f, None)
-    if got is None:
-        say(f'nothing written yet: {f}')
+    if not rows:
         return 0
-    from .funlearn import MOMENTS
     old = load_json(fun.home() / 'popular.json', {}) or {}
     have = [w for r in funlib.rows() for w in (r['name'], r.get('words')) if w] + [w for t in things() for w in (t['name'], t.get('words')) if w]
-    good, bad = fs.popular(got.get('items') if isinstance(got, dict) else got, datetime.date.today(), have, fun.FEELINGS, [m for m in MOMENTS if m != 'other'])
+    good, bad = fs.popular(rows, datetime.date.today(), have, fun.FEELINGS, [m for m in MOMENTS if m != 'other'], need=0)
     ids = {t['id'] for t in old.get('things') or []}
-    save_json(fun.home() / 'popular.json', {'day': datetime.date.today().isoformat(), 'things': (old.get('things') or []) + [t for t in good if t['id'] not in ids], 'left': bad})
-    f.replace(f.with_name('found-taken.json'))
-    say(f'-> {len(good)} popular now' + (f'; left out: {"; ".join(f"{n} ({w})" for n, w in bad[:12])}' if bad else ''))
+    good = [t for t in good if t['id'] not in ids]
+    fun.home().mkdir(parents=True, exist_ok=True)
+    save_json(fun.home() / 'popular.json', {'day': datetime.date.today().isoformat(), 'things': (old.get('things') or []) + good, 'left': bad})
+    if other := [f'{n} ({w})' for n, w in bad if w != 'you have it already']:
+        say(f'not to be fetched: {"; ".join(other[:8])}')
     return len(good)
 
 
+def fill_popular(say=print):
+    """Only what is popular now, for a library that was not begun by the first set (fun_starter.json is never fetched for it by itself). -> the line"""
+    note(pid=os.getpid(), beat=time.time(), starting=None)
+    doc, every = state(), (load_json(fun.home() / 'popular.json', {}) or {}).get('things') or []
+    doc.setdefault('things', {})
+    before = {r['id'] for r in funlib.rows()}
+    if fs.wanted(every, doc):
+        fs.run(every, doc, tools(doc, say), stop=lambda: mb() > MOST_MB)
+        look(every, doc, say)
+    new, waiting = [r for r in funlib.rows() if r['id'] not in before], len(waits())
+    line = (f'{len(new)} clips and sounds people use now are in the library' if new else 'none of the clips people use now was found this time') + (f'; {waiting} wait for one look: python run.py fun --fill --status' if waiting else '')
+    note(pid=None, line=line, told=False, mb=round(mb(), 1))
+    return line
+
+
 def weekly(say=print):
-    """The weekly look of somebody without a list of places of his own: what was not found before once more, and the helper's packet. -> the line"""
+    """The weekly look of somebody without a list of places of his own: what was not found before once more. -> the line"""
     from . import funfresh
     before, s = {r['id'] for r in funlib.rows()}, state()
-    if (scout_dir() / 'found.json').exists():
-        take_popular(say)
+    from . import funnow
+    if (funnow.home() / 'found.json').exists():
+        funnow.take(say)
     note(pid=os.getpid(), beat=time.time(), starting=None)
     doc, every = state(), things()
     if fs.wanted(every, doc) and mb() < 2 * MOST_MB:
@@ -953,10 +948,14 @@ def command(a):
     """`run.py fun --fill ...` and `--popular`."""
     def say(x):
         print('   ' + x if not x.startswith(('->', 'WHAT', '   ')) else x, flush=True)
+    if a.popular and a.fill:                                 # (the process beside the edit)
+        print('-> ' + (fill_popular(say) if not running() else 'it is being collected right now'))
+        return
     if a.popular:
-        if take_popular(say) and not running():
-            start_process()
-            print('   (they are looked for beside this, a few minutes)')
+        from . import funnow
+        if funnow.take(say)[1] and allowed() and settings().get('fun_fresh', True) is not False and not running():
+            start_process(*(() if state().get('begun') else ('--popular',)))
+            print('   (the clips and sounds among them are looked for beside this, a few minutes)')
         return
     if a.right or a.wrong:
         print(f'-> {answers(a.right, a.wrong, say)} of them are in the library now')
@@ -967,7 +966,7 @@ def command(a):
     if running():
         print('it is being collected right now: python run.py fun --fill --status')
         return
-    if not state() and funlib.rows():
+    if not state().get('begun') and funlib.rows():
         if not a.again:
             print(f'your library has {len(funlib.rows())} things already and stays as it is. The first set beside them, without the ones you have: python run.py fun --fill --again')
             return

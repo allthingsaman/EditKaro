@@ -101,8 +101,11 @@ picture and give `--box x,y,w,h` (`--round`). `maybe a gaming video`: look at `g
 webcam: `--no-webcam`. Then the cut works another way: step 2's takes.txt starts with the quiet stretches (Q1 ...); follow "A gaming video"
 in `references/deciding-takes.md`.
 - **The first gaming video on this computer (EK-049):** `ingest` (or `stream`) says `-> your first gaming video: a first set of ... memes, sounds and pieces of music is collected beside this`. Tell him in
-  one sentence (how big, how long, that nothing waits for it) and go on. It also says `WHAT IS POPULAR NOW: start one editkaro-meme-scout helper`: start that ONE helper in the background with the `Input:`
-  line it printed; when it is done, `python run.py fun --popular`. No web search here: leave it out. The same helper is asked for by the weekly look later.
+  one sentence (how big, how long, that nothing waits for it) and go on. It also asks for the trend scout (the next point): one helper for both.
+- **What people laugh about now (EK-045):** when a step prints `WHAT PEOPLE LAUGH ABOUT NOW: start one editkaro-trend-scout helper`, start that ONE helper in the background, beside the edit, with the `Input:` line it printed and
+  nothing more (type not available yet: a general helper with "You are the EditKaro trend scout: read .claude/agents/editkaro-trend-scout.md and do exactly that", then the same line). When it is done: `python run.py fun --popular`
+  (it opens every page, compares the dates, keeps what was seen in two places, and has the clips among it fetched). Nothing waits for it: not there when the fun is planned = without it. No web search here: leave it out.
+  It is asked for about once a week, before a stream's edit; another game in the same week costs four pages. "What are people laughing about?" / "show me the trends": `python run.py fun --now`. "No trends": settings `"fun_now": false`.
   - Before you plan the fun: `python run.py fun --fill --status`. When it says `ONE LOOK`, look at the sheets it names once and answer with `--right` and `--wrong` (when in doubt: wrong). Never wait for the rest: what is
     not there yet is not offered.
   - "Remove the gaming library" / "take the memes off my computer": `python run.py library --memes --remove` says how much it is; `--yes` only after his yes. His own folder stays, and the next gaming video brings it back.

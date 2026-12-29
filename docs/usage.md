@@ -45,6 +45,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "it's a walkthrough" / "make it entertaining, like the streams" | EK-041: a stream's video is made to laugh at by itself (no number of memes, music at its moments, labels, looks); a walkthrough gets few |
 | "sad music at 3:12" / "no music there" / "show that comment on screen" | EK-041: a piece of music for one moment, or none; a viewer's comment you read out, drawn without the name |
 | "fill the gaming library" / "remove the gaming library" | EK-049: the first set of memes, sounds and music now (`fun --fill`), instead of with your first gaming video; or all of it away again (`library --memes --remove`: the size first, then your yes) |
+| "what are people laughing about?" / "show me the trends" | EK-045: the list of jokes, phrases and sounds of these weeks: how each is used, where it was seen, since when, and which are old by now (`fun --now`) |
 | "are there new memes?" / "show me the memes you have" | EK-041: the weekly look at what is new now (`fun --fresh`), and the library's page with every meme, sound and piece of music (`library --memes --open`) |
 | "make that joke a bill" / "show it as breaking news" / "a wanted poster for him" | EK-043: a written joke drawn as the thing it talks about (`"design"`, `"data"`); `python run.py fun --designs` lists them |
 | "let that text swing in" / "comic letters for the jokes" / "a big title there" / "calmer texts" | EK-043: how a written text moves and looks (`"motion"`, `"style"`), a title in the middle of the picture, the bars of a cinema film |
@@ -178,6 +179,7 @@ Every video made from a stream is one, unless you say "walkthrough". 24 more hig
 ```
 python run.py library --memes                    what the library has, by feeling (--find "police", --used <project>, --open = a page to look and listen)
 python run.py fun --fresh                        what is new and what is played now; by itself every week when a stream is edited
+python run.py fun --now                          what people in India laugh about now, how it is used, and what is old by now; looked up again before a stream is edited
 python run.py fun --fill                         the first set now (by itself with your first gaming video); --fill --status: how far it is, what waits for one look
 python run.py library --memes --remove           the fetched memes, sounds and music away: how big it is first, --yes after your yes
 python run.py stream <stream> --walkthrough      this one is a walkthrough (--fun: back)
@@ -192,13 +194,23 @@ pictures or sounds, a real child who is hurt, bullied or laughed at, a real pers
 video** starts it, once, beside the edit:
 - **The famous ones:** EditKaro comes with a list of 150 names (90 memes, 40 sounds, 20 pieces of music): what is said in each, and what to search for. No file is in it. Your computer looks for each one,
   slowly. **A meme only stays when its words are really heard in it**; one without words is looked at once. Only the seconds with the line are kept, a long video never.
-- **The ones of this month:** one of Claude's helpers looks up what people in India use now. Only what it sees in two places, with a date of the last 60 days, is looked for, and every one gets one look before it is offered.
+- **The ones of this month:** one of Claude's helpers looks up what people in India laugh about now (below). The clips and sounds among it are looked for too, and every one gets one look before it is offered.
 - **How much:** about 105 MB, most of it in the first 50 minutes (measured: 143 of 150 found and right in the end, and 10 of this month). The edit never waits: what isn't there yet is not offered. A site that says "too many" gets a long rest, then the others come. What isn't found is tried again with the weekly look. One of them is not what its name says? "That meme is wrong" (`fun --fill --wrong <its name>`): it is never offered again, and another one is looked for.
 - **The music** is free to use when its maker is named; the lines come with it (`post`).
 - **A library that has something in it is left alone.**
 - **Away again:** "remove the gaming library". Only the files EditKaro fetched itself go, never your own folder, and an edit you are still working on keeps what it uses. What each thing was, and in which video it played, is
   remembered, and your next gaming video brings the files back.
 - **Never by itself:** settings `"fun_starter": false`.
+
+**What people laugh about now (EK-045).** Claude's own knowledge ends somewhere, and a joke gets old in weeks. So a video that is made to entertain gets a fresh list first:
+- **EditKaro reads by itself, once a week, beside everything else:** the newest videos of about ten gaming channels (your list on this computer), what several different viewers write under them, what their editors put in, which sounds
+  climbed, and what was searched about games that day. Only the words are kept, never who wrote them.
+- **Then one helper looks up what is missing,** before a stream is edited: it opens a few pages, and writes down how each joke is used, since when, and whether it is new or already old. The game of your stream gets its news.
+- **Two places or it doesn't count.** EditKaro opens every page itself and takes the page's own date. Nothing older than 60 days is called new, and what nobody saw for 30 days is called old.
+- **Never forced in.** It is used only where the moment really fits; a video without one is fine. Where one is used, the storyboard says why it fits there.
+- **Look at it yourself:** "show me the trends" (`python run.py fun --now`).
+- A new computer without a list of channels gets it too: the helper then looks on the web alone. Film reviews, tutorials and all other videos never see any of this.
+- **Not wanted:** settings `"fun_now": false`; how often: `"fun_now_days"`.
 
 **Look at this before you upload.** Nothing you or a friend said is left out because it is rough or delicate (a religion, a caste, a double meaning): it is your stream, and you watch the video before you
 upload it. EditKaro names those places instead: on top of the storyboard and again after `final`, each with its time in the finished video and the reason. The list of scenes says it too. Only
@@ -1757,6 +1769,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 105 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
+| `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
+| `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |

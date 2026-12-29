@@ -352,9 +352,9 @@ def place_of(seen):
     return host, key(seen.get('where') or '')
 
 
-def popular(rows, today, have=(), feelings=(), moments=()):
+def popular(rows, today, have=(), feelings=(), moments=(), need=SEEN_PLACES):
     """What the helper wrote, checked. -> (the things to look for, [(name, why not)])
-    Each needs a name, what to search for, and two places with their dates: different ones, none older than 60 days."""
+    Each needs a name, what to search for, and two places with their dates: different ones, none older than 60 days (need=0: somebody checked that already)."""
     good, bad, names = [], [], [''.join(keys(x)) for x in have if x]
     for x in rows if isinstance(rows, list) else []:
         name = str((x or {}).get('name') or '').strip() if isinstance(x, dict) else ''
@@ -372,7 +372,7 @@ def popular(rows, today, have=(), feelings=(), moments=()):
                 seen.append({'where': str(s.get('where') or host), 'url': s['url'], 'day': str(s['day'])[:10]})
         search = [str(q).strip() for q in (x.get('search') or []) if str(q).strip()][:3]
         line = ''.join(keys(x.get('words') or name))
-        why = ('no search words' if not search else f'seen in {len(seen)} place(s) of the last {SEEN_DAYS} days, not in {SEEN_PLACES}' if len(seen) < SEEN_PLACES
+        why = ('no search words' if not search else f'seen in {len(seen)} place(s) of the last {SEEN_DAYS} days, not in {need}' if len(seen) < need
                else 'kind must be meme or sound' if x.get('kind') not in ('meme', 'sound') else 'you have it already' if any(alike(line, n) > 0.86 for n in names) else '')
         if why:
             bad.append((name, why))

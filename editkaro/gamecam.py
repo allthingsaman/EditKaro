@@ -380,7 +380,7 @@ def first_set(pdir):
     """EK-049: the first gaming video brings the gaming library's first set; no other kind of video ever does."""
     if game(pdir) is not None:
         from . import funfill
-        funfill.beside()
+        funfill.beside(pdir)
 
 
 def set_by_hand(pdir, box=None, round_=False, none=False, normal=False):

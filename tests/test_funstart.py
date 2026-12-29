@@ -20,7 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun, funfetch, funfill, funfresh, funlib, gamecam  # noqa: E402
+from editkaro import fun, funfetch, funfill, funfresh, funlib, funnow, gamecam  # noqa: E402
 from editkaro import funstart as fs  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests.test_fun import Work, ff  # noqa: E402
@@ -246,7 +246,8 @@ class Begins(Work):
         self.started, self.cfg = [], {}
         (self.dir / 'output').mkdir()
         for p in (mock.patch.object(funfill, 'start_process', lambda *a: self.started.append(a)), mock.patch.object(funfill, 'settings', lambda: self.cfg), mock.patch.object(funfresh, 'settings', lambda: self.cfg),
-                  mock.patch.object(funfill, 'OUTPUT', self.dir / 'output'), mock.patch.object(funfill, 'LONG_RESTS', ()), mock.patch('sys.stdout', new_callable=io.StringIO)):
+                  mock.patch.object(funfill, 'OUTPUT', self.dir / 'output'), mock.patch.object(funnow, 'OUTPUT', self.dir / 'output'), mock.patch.object(funnow, 'settings', lambda: self.cfg),
+                  mock.patch.object(funfill, 'LONG_RESTS', ()), mock.patch('sys.stdout', new_callable=io.StringIO)):
             self.out = p.start() or None
             self.addCleanup(p.stop)
 
@@ -273,7 +274,7 @@ class When(Begins):
         text = self.out.getvalue()
         self.assertIn('first set', text)
         self.assertIn(f'{funfill.ABOUT[0]} MB', text)
-        self.assertTrue((self.dir / 'output' / 'meme-scout' / 'input.txt').exists())
+        self.assertTrue((self.dir / 'output' / 'trend-scout' / 'input.txt').exists())
         funfill.note(done=TODAY.isoformat(), last=datetime.date.today().isoformat())
         self.begins(self.video('second-game', True))
         self.assertEqual(len(self.started), 1)

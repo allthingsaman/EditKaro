@@ -415,6 +415,8 @@ def main():
             for ln in watchpage.reminder():
                 print(ln)
             watchpage.awake()
+            from . import funlook                            # EK-045: once a week, beside everything: what viewers of gaming videos write and hear now
+            funlook.beside()
         return 0
     if not a.project:
         ap.error('which project?')

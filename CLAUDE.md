@@ -160,8 +160,11 @@ editor's keys, a button for every place to look at, what was decided, the storyb
 EK-046 (29 Dec 2026, on `develop`): `morevideos.py`, `stream <stream> --more`, `"stream_videos"`: `docs/knowledge/gaming.md`, "From a stream to a video", and the edit-video skill. (Not explained here on purpose: the helpers read this file too.)
 EK-049 (29 Dec 2026, on `develop`): **the gaming library comes with the first gaming video**, never with the setup or another kind of video (`funfill.beside`, from `gamecam.py` and `stream.py`; a library that has something in it is left alone).
 `data/fun_starter.json` has 150 names, the words said in each and what to search for (never a file, an address or anybody's site); `funstart.py` (free of EditKaro, for ClipKaro too) finds each and keeps a meme only when its words are heard in it;
-one `editkaro-meme-scout` helper looks up what is popular now (two places, 60 days; `fun --popular`); `fun --fill` (`--status`, `--right`, `--wrong`: the one look), `library --memes --remove` (`--yes` only after his yes; the next gaming
+one helper looks up what is popular now (EK-045's trend scout; `fun --popular`); `fun --fill` (`--status`, `--right`, `--wrong`: the one look), `library --memes --remove` (`--yes` only after his yes; the next gaming
 video brings it back), `"fun_starter": false`. Everything in `~/.cache/editkaro/fun/start.json`.
+EK-045 (29 Dec 2026, on `develop`): **humour that stays current**, for a video made to entertain only. Phase 1: `fun --now` (`funnow.py`; `funlook.py` = code's weekly look: channels in `fun/sources.json`, viewers' words without names, Gemini's
+lists, sounds, searches; started by `final --look` and a stream); one `editkaro-trend-scout` helper before a stream (14 pages at most; its clips feed the library too), code opens every page and takes its own date; two places apart, 60 days =
+no longer rising, 30 days unseen = old. A trend only where the moment fits, never forced, none is fine: polish.json `"now": "N3"` with its `"why"`, told on the storyboard; `"fun_now": false` = the editor's input as before.
 **2.5.0 the eighth stable version** (28 Dec 2026, his ask: EK-044; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
