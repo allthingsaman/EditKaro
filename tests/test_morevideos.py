@@ -43,7 +43,7 @@ def make_stream(pdir, first=True, **project):
     save_json(pdir / 'project.json', p)
     words, events, first_n, begin = [], [], 0, 0.0
     d = pdir / 'stream'
-    parts = []
+    parts, everything = [], [x for q in DATA['parts'] for x in q['scenes']]
     for k, part in enumerate(DATA['parts'], 1):
         out = []
         for i, (a, b, kind, strength, what, why, needs, at, lines, skip) in enumerate(part['scenes'], 1):
@@ -57,7 +57,7 @@ def make_stream(pdir, first=True, **project):
                 events.append([s(a) + 1.0, s(b) - 1.5, 'explosion', 0.9])
             mine = [n - first_n for n in needs if n > first_n]
             out.append({'from': a, 'to': b, 'what': what, 'kind': kind, 'strength': strength, 'why': why, 'skip': skip,
-                        'needs': mine + [f'that this happened: {[x for q in DATA["parts"] for x in q["scenes"]][n - 1][4][:60]}' for n in needs if n <= first_n],
+                        'needs': mine + [everything[n - 1][4] for n in needs if n <= first_n],                      # (of another part: in words, as the helpers do)
                         **({'line': {'at': at, 'say': lines[0]}} if lines else {})})
         save_json(d / f'read-{k:02d}.json', {'game': DATA['game'], 'so_far': part['so_far'], 'open': part['open'], 'scenes': out})
         (d / f'read-{k:02d}.txt').write_text('JOB: SCENES\n', encoding='utf-8')

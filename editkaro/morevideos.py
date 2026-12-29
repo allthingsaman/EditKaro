@@ -28,7 +28,7 @@ import random
 import string
 from pathlib import Path
 
-from .common import OUTPUT, die, load_json, own_clock, save_json, settings
+from .common import OUTPUT, ROOT, die, load_json, own_clock, save_json, settings
 
 ANSWERS = ('yes', 'no', 'unsure')
 NEAR_S = 9.0                   # what he says this near a scene's strongest line goes to the judge with it
@@ -40,6 +40,12 @@ RANK = {'make': 0, 'offer': 1, 'no': 2, None: 1}
 
 def folder(pdir):
     return Path(pdir) / 'stream'
+
+
+def told(pdir, name):
+    """A file of the stream as a helper is told it: a trial with its own output folder (EDITKARO_OUTPUT) never writes into the real one."""
+    where = f'output/{Path(pdir).name}' if OUTPUT == ROOT / 'output' else Path(pdir).resolve().as_posix()
+    return f'{where}/stream/{name}'
 
 
 def _project(pdir):
@@ -123,7 +129,7 @@ def more_input(w, rows):
         '"plays" is how long a scene is in the video when its empty moments are cut (code measured it).',
         *scene_lines(w, rows), '',
         f"THE FIRST VIDEO (it is made and stays as it is): \"{doc['title']}\". {doc['story']}",
-        'Its scenes: ' + ', '.join(f"S{r['n']}" for r in doc['rows'] if r['take']), '', f'WRITE: output/{w.pdir.name}/stream/more.json']
+        'Its scenes: ' + ', '.join(f"S{r['n']}" for r in doc['rows'] if r['take']), '', f"WRITE: {told(w.pdir, 'more.json')}"]
     f = d / 'more-input.txt'
     f.write_text('\n'.join(L) + '\n', encoding='utf-8')
     save_json(d / 'more-about.json', {'about': _about(w.pdir), 'made': datetime.datetime.now().isoformat(timespec='seconds')})
@@ -199,7 +205,7 @@ def judge_input(w, rows):
     both = [' = '.join(x) for x in places.values() if len(x) > 1]
     if both:
         L += ['', 'THE SAME SCENE: ' + ', '.join(both)]
-    L += ['', f'WRITE: output/{w.pdir.name}/stream/judge.json']
+    L += ['', f"WRITE: {told(w.pdir, 'judge.json')}"]
     f = d / 'judge-input.txt'
     f.write_text('\n'.join(L) + '\n', encoding='utf-8')
     save_json(d / 'judge-key.json', {'letters': letters, 'about': _found(w.pdir)})
@@ -350,7 +356,7 @@ def look(pdir):
     if more is None:
         f, tokens = more_input(w, rows)
         print(f'-> is there another video in it? {f} (about {tokens} tokens)')
-        print(f'next: one fresh editkaro-more-videos helper ("Input: output/{name}/stream/more-input.txt"), then  python run.py stream {name} --more')
+        print(f'next: one fresh editkaro-more-videos helper ("Input: {told(pdir, "more-input.txt")}"), then  python run.py stream {name} --more')
         return None
     problems = check_more(more, rows, () if made_lists(pdir) else w.words)
     if problems:
@@ -366,7 +372,7 @@ def look(pdir):
             die('mend stream/judge.json (the helper that wrote it), then run this again')
         f, tokens = judge_input(w, rows)
         print(f"-> {len(more['videos'])} more idea(s). Now somebody who doesn't know which one is the first: {f} (about {tokens} tokens)")
-        print(f'next: one fresh editkaro-video-judge helper ("Input: output/{name}/stream/judge-input.txt", and not a word more), then  python run.py stream {name} --more')
+        print(f'next: one fresh editkaro-video-judge helper ("Input: {told(pdir, "judge-input.txt")}", and not a word more), then  python run.py stream {name} --more')
         return None
     print('\n'.join(answer_lines(w, rows)))
     got = {k: (verdicts(pdir).get(s) or {}).get('verdict') for k, s in numbered(pdir).items()}
