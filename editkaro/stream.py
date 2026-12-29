@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
-from . import autopilot
+from . import autopilot, gameplay
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -253,16 +253,25 @@ class Whole:
             self.breaks = joined_breaks(self.breaks, a, b)
         from .quickwords import heard
         self.unheard = [tuple(u) for u in heard(self.pdir).get('unheard') or []]
-        self.marks = ss.marks(self.pdir, self.arrays, self.look, load_json(self.pdir / 'sounds.json', {}), self.breaks, self.total)
+        sounds = load_json(self.pdir / 'sounds.json', {}) or {}
+        self.marks = ss.marks(self.pdir, self.arrays, self.look, sounds, self.breaks, self.total)
+        # EK-051: where he plays and says little: a mark, and closer pictures for the reader
+        self.play = gameplay.stretches(self.arrays, self.look, self.words, self.breaks, self.total, sounds.get('laughter') or [], self.unheard,
+                                       gameplay.bars(self.pdir, self.project)) if gameplay.on(self.project) else []
+        self.marks += gameplay.marks(self.play)
+        self.close = gameplay.closer(self.play, sum(b - a for a, b in live(self.total, self.breaks)), PIC_S)
         from . import chat                                  # EK-041: what viewers wrote and he answered, next to his lines
         self.marks = sorted([*self.marks, *chat.marks((load_json(chat.file_of(self.pdir), {}) or {}).get('messages') or [], self.words, 0.0, self.total)], key=lambda m: m[0])
 
-    def plays(self, a, b, skip=()):
+    def plays(self, a, b, skip=(), show=()):
         from .gamecut import TIGHT_S
         from .streamscan import plays
         skip = [(x[0], x[1]) for x in skip]
         most = plays(a, b, [{'s': a, 'e': b}], {}, TIGHT_S, skip) if skip else b - a
-        return round(min(most, CLOSER * plays(a, b, self.words, self.look, TIGHT_S, skip)), 1)
+        said = plays(a, b, self.words, self.look, TIGHT_S, skip)
+        # (EK-051: the best seconds of the gameplay are held as they are: nothing more is found in them)
+        more = plays(a, b, self.words, self.look, TIGHT_S, skip, show) - said if show else 0.0
+        return round(min(most, CLOSER * said + more), 1)
 
 
 def joined_breaks(rows, a, b):
@@ -316,6 +325,7 @@ def part_text(w, a, b):
     """The lines of a..b with the marks between them in time order."""
     # EK-034: somebody speaks and the quick listen heard no word: the helper looks at the picture there
     more = [(x, '(speech, unclear)') for x, y in getattr(w, 'unheard', ()) if a <= x < b and y - x >= 2.0]
+    more += gameplay.begun(getattr(w, 'play', ()), a)
     out, ms = [], sorted([m for m in w.marks if a <= m[0] < b] + more, key=lambda m: m[0])
     last = a
     for ln in (x for x in w.lines if x['e'] > a and x['s'] < b):
@@ -336,14 +346,20 @@ def part_text(w, a, b):
 
 
 def sheet_times(w, a, b):
-    """A second every PIC_S, moved to the strongest mark near it."""
+    """A second every PIC_S, moved to the strongest mark near it; closer where he plays and says little (EK-051)."""
     first = ('on the screen', 'shocked', 'smile', 'laughter', 'jumps', 'scream', 'explosion', 'crash', 'shots', 'loud')
+    close = getattr(w, 'close', ())
     out, t = [], a
     while t < b:
-        near = [m for m in w.marks if t <= m[0] < min(b, t + PIC_S)]
+        if any(x <= t < y for x, y in close):               # (every picture that is kept, one after the other)
+            out.append(min(b - 1, float(np.ceil(t / gameplay.CLOSE_S) * gameplay.CLOSE_S)))
+            t += gameplay.CLOSE_S
+            continue
+        step = min([PIC_S, *(max(gameplay.CLOSE_S, x - t) for x, _ in close if x > t)])
+        near = [m for m in w.marks if t <= m[0] < min(b, t + step)]
         rank = [(next((k for k, f in enumerate(first) if f in what), 99), at) for at, what in near]
-        out.append(min(rank)[1] if rank and min(rank)[0] < 99 else min(b - 1, t + PIC_S / 2))
-        t += PIC_S
+        out.append(min(rank)[1] if rank and min(rank)[0] < 99 else min(b - 1, t + step / 2))
+        t += step
     return out
 
 
@@ -367,7 +383,8 @@ def sheets(w, a, b, stem):
                 continue
             x, y = k % COLS * CW, k // COLS * (CH + BAR)
             cell = cv2.resize(img, (CW, CH), interpolation=cv2.INTER_AREA)
-            if cam:
+            whole = (s0 + k) % 3 and any(x <= t < y for x, y in getattr(w, 'close', ()))      # EK-051: of the closer pictures two of three show all of the game
+            if cam and not whole:
                 kx, ky = LW / w.project['width'], LH / w.project['height']
                 crop = img[int(cam['y'] * ky):int((cam['y'] + cam['h']) * ky), int(cam['x'] * kx):int((cam['x'] + cam['w']) * kx)]
                 ch = 100
@@ -410,9 +427,10 @@ def entertains(p):
 
 def read_inputs(w):
     """stream/read-NN.txt and its sheets, one for each part. -> [(name, tokens)]"""
+    from .morevideos import told
     from .quickwords import heard
     from .streamscan import seen
-    d, parts, out = folder(w.pdir), parts_of(w), []
+    d, parts, out, rate = folder(w.pdir), parts_of(w), [], gameplay.on(w.project)
     d.mkdir(exist_ok=True)
     for old in d.glob('read-*.txt'):
         old.unlink()
@@ -421,10 +439,12 @@ def read_inputs(w):
         pics = sheets(w, a, b, f'sheet-{k:02d}') if seen(w.project) else []
         L = _head(w, 'SCENES') + [f'YOUR PART: {k} of {len(parts)}: {own_clock(a)} to {own_clock(b)}. Every time is the stream\'s own.']
         if pics:
-            L.append('SHEETS (one picture about every 12 s, its time over it, his webcam larger): '
-                     + ', '.join(f'output/{w.pdir.name}/stream/{n}' for n in pics))
+            L.append(f"SHEETS (one picture about every 12 s, {'every 4 s where he plays and says little, ' if rate else ''}its time over it, his webcam larger{' in most of them' if rate else ''}): "
+                     + ', '.join(told(w.pdir, n) for n in pics))
         else:
             L.append('SHEETS: none (only the sound is here): judge by the words and the marks')
+        if rate:
+            L.append('GAMEPLAY: give every scene its second number too, "gameplay", and the best seconds, "show" (your job text says how)')
         if k > 1:
             L += ['', 'JUST BEFORE YOUR PART (to understand its start; not yours):', *part_text(w, max(a - BEFORE_S, parts[k - 2][0]), a)]
         quick = heard(w.pdir).get('quick')
@@ -432,11 +452,11 @@ def read_inputs(w):
               'characters; marks in [ ] are measured by code'
               + ('. These are QUICK words, wrong here and there; "(speech, unclear)" = somebody talks and no word was understood: look at the '
                  'picture. Quote a line as it stands here' if quick else '') + ')', *part_text(w, a, b), '',
-              f'WRITE: output/{w.pdir.name}/stream/{stem}.json']
+              f"WRITE: {told(w.pdir, f'{stem}.json')}"]
         text = '\n'.join(L)
         (d / f'{stem}.txt').write_text(text + '\n', encoding='utf-8')
         out.append((stem, len(text) // 4 + 1500 * len(pics)))
-    save_json(d / 'parts.json', [{'name': n, 'a': a, 'b': b} for (n, _), (a, b) in zip(out, parts)])
+    save_json(d / 'parts.json', [{'name': n, 'a': a, 'b': b, **({'gameplay': True} if rate else {})} for (n, _), (a, b) in zip(out, parts)])
     return out
 
 
@@ -452,8 +472,8 @@ def seconds_of(x):
         return None
 
 
-def check_scenes(doc, a, b):
-    """(scenes with their seconds, problems) of one helper's part."""
+def check_scenes(doc, a, b, rate=False):
+    """(scenes with their seconds, problems) of one helper's part. rate: it was asked for the gameplay too (EK-051)."""
     problems, out, last = [], [], None
     if not isinstance(doc, dict) or not isinstance(doc.get('scenes'), list) or not doc['scenes']:
         return [], ['it needs "scenes": a list']
@@ -495,7 +515,9 @@ def check_scenes(doc, a, b):
                 check.append([min(max(s, q), e), str(r[1]).strip().rstrip('.')])
         line = x.get('line') if isinstance(x.get('line'), dict) else {}
         at = seconds_of(line.get('at')) if line else None
-        out.append({'k': k, 'a': max(a, s), 'b': min(b, e), 'what': str(x.get('what') or '').strip().rstrip('.'), 'kind': x.get('kind'),
+        more, wrong = gameplay.rated(x, s, e, seconds_of) if rate else ({}, [])
+        problems += [f'{name}: {p}' for p in wrong]
+        out.append({**more, 'k': k, 'a': max(a, s), 'b': min(b, e), 'what': str(x.get('what') or '').strip().rstrip('.'), 'kind': x.get('kind'),
                     'strength': x.get('strength'), 'needs': needs, 'skip': skip, 'check': check, 'say': str(line.get('say') or '').strip(),
                     'at': at if at is not None and s - 2 <= at <= e + 2 else (s + e) / 2, 'why': str(x.get('why') or '').strip().rstrip('.')})
     return out, problems
@@ -519,7 +541,8 @@ def scenes(w):
         if doc is None:
             missing.append(p['name'])
             continue
-        got, wrong = check_scenes(doc, p['a'], p['b'])
+        rate = bool(p.get('gameplay')) and gameplay.on(w.project)
+        got, wrong = check_scenes(doc, p['a'], p['b'], rate)
         problems += [f"{p['name']}.json: {x}" for x in wrong]
         first = len(out)
         number = {x['k']: first + i + 1 for i, x in enumerate(got)}
@@ -529,9 +552,18 @@ def scenes(w):
             row = {'n': len(out) + 1, **{k: x[k] for k in ('what', 'kind', 'strength', 'say', 'at', 'why')}, 'a': round(a, 2), 'b': round(b, 2),
                    'needs': [number[n] for n in x['needs'] if isinstance(n, int) and n in number], 'know': [n for n in x['needs'] if isinstance(n, str)],
                    'skip': [r for r in x['skip'] if a <= r[0] < r[1] <= b], **({'check': c} if (c := [r for r in x['check'] if a <= r[0] <= b]) else {})}
-            row['secs'] = w.plays(a, b, row['skip'])
+            if x.get('gameplay'):                           # EK-051: the better of the two numbers counts, and the best seconds stay
+                row.update(by_words=x['strength'], gameplay=x['gameplay'], strength=max(x['strength'], x['gameplay']),
+                           show=[[max(a, r[0]), min(b, r[1]), r[2]] for r in x['show'] if min(b, r[1]) > max(a, r[0])])
+                row['skip'] = gameplay.without(row['skip'], row['show'])
+            row['secs'] = secs_of(w, {**row, 'a': a, 'b': b})
             out.append(row)
     return out, missing, problems
+
+
+def secs_of(w, r):
+    """How long a scene plays when it is cut tightly."""
+    return w.plays(r['a'], r['b'], r['skip'], *([r['show']] if r.get('show') else []))
 
 
 def choose_input(w, rows):
@@ -544,8 +576,9 @@ def choose_input(w, rows):
          f'LENGTH: {own_clock(lo)} to {own_clock(target)}, the scenes decide: a stream in which much happens gets the longer one, one with '
          f'little the shorter. A scene that only fills minutes stays out. ') +
         f'"plays" is how long a scene is in the video when its empty moments are cut (code measured it). Your '
-        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *scene_lines(w, rows)]
-    L += ['', f'WRITE: output/{w.pdir.name}/stream/choice.json']
+        f'"scenes" together: {together}; then "spare": what you would add next, the best first, about {own_clock(target / 2)}.', *([gameplay.CHOOSE] if any(r.get('gameplay') for r in rows) else []), *scene_lines(w, rows)]
+    from .morevideos import told
+    L += ['', f"WRITE: {told(w.pdir, 'choice.json')}"]
     f = folder(w.pdir) / 'choose-input.txt'
     f.write_text('\n'.join(L) + '\n', encoding='utf-8')
     return f, len('\n'.join(L)) // 4
@@ -555,13 +588,14 @@ def scene_lines(w, rows):
     """Every scene of the stream as a helper that chooses reads it, and the story of each part."""
     good = sum(r['secs'] for r in rows if r['strength'] >= 3)
     L = [f'ALL SCENES: {len(rows)}; those of strength 3 and more play {own_clock(good)} together.', '',
-         'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it']
+         'number, from-to in the stream, plays, kind, strength, what happens; needs: scenes that must be seen before it'
+         + ('; GAMEPLAY: how good it is to watch without a word, 1 to 5, and its best seconds (the strength is the better of the two)' if any(r.get('gameplay') for r in rows) else '')]
     for r in rows:
         if r['kind'] == 'nothing':
             L.append(f"S{r['n']} {own_clock(r['a'])}-{own_clock(r['b'])} nothing: {r['what'][:80]}")
             continue
         L.append(f"S{r['n']} {own_clock(r['a'])}-{own_clock(r['b'])} plays {own_clock(r['secs'])} {r['kind']} [{r['strength']}] {r['what']}."
-                 + (f" Why: {r['why']}." if r['why'] else '')
+                 + (f" Why: {r['why']}." if r['why'] else '') + gameplay.seen_line(r)
                  + (f" Needs: {', '.join('S' + str(n) for n in r['needs'])}." if r['needs'] else '')
                  + (f" To know: {'; '.join(r['know'])}." if r['know'] else '')
                  + (f" Line ({own_clock(r['at'])}): \"{r['say'][:140]}\"" if r['say'] else ''))
@@ -600,21 +634,25 @@ def shorter(w, choice, rows):
             out.append(r)
             continue
         a, b = max(a, r['a']), min(b, r['b'])
-        skip = []
+        skip, own = [], []
         for q in [*r['skip'], *(x.get('skip') or [])]:
             lo, hi = (seconds_of(v) for v in q[:2]) if isinstance(q, list) and len(q) >= 2 else (None, None)
             if lo is None or hi is None or hi <= lo:
                 problems.append(f'S{r["n"]}: "skip" {q} is not [from, to, "what happens there"]')
             elif min(b, hi) > max(a, lo):
                 skip.append([max(a, lo), min(b, hi), str(q[2]) if len(q) > 2 else ''])
+                own += [skip[-1]] if q not in r['skip'] else []
         row = {**r, 'a': round(a, 2), 'b': round(b, 2), 'skip': sorted(skip), **({'check': [c for c in r['check'] if a <= c[0] <= b]} if r.get('check') else {}), 'at': min(max(r['at'], a), b), 'hard': [bool(x.get('from')), bool(x.get('to'))]}
-        row['secs'] = w.plays(row['a'], row['b'], row['skip'])
+        if r.get('show'):                                   # (what the chooser takes out goes, best seconds or not)
+            row['show'] = gameplay.without([[max(a, q[0]), min(b, q[1]), q[2]] for q in r['show'] if min(b, q[1]) > max(a, q[0])], own)
+        row['secs'] = secs_of(w, row)
         out.append(row)
     return out, problems
 
 
-def check_choice(doc, rows, words=(), first=True):
-    """What is wrong with a choice. first: the stream's first video, which takes the strongest scenes or says why not (a further one, EK-046, only tells its own story)."""
+def check_choice(doc, rows, words=(), first=True, most=None):
+    """What is wrong with a choice. first: the stream's first video, which takes the strongest scenes or says why not (a further one, EK-046, only tells its own story).
+    most: the longest it may be, to say how much room there is."""
     from .common import norm_token
     problems, by = [], {r['n']: r for r in rows}
     if not isinstance(doc, dict) or not isinstance(doc.get('scenes'), list) or not doc['scenes']:
@@ -642,8 +680,11 @@ def check_choice(doc, rows, words=(), first=True):
     problems += [f'"spare": {x.get("id") if isinstance(x, dict) else x} is no scene of the list' for x, n in zip(doc.get('spare') or [], spare) if n not in by]
     out = {number_of(x.get('id')) for x in doc.get('left_out') or [] if isinstance(x, dict) and str(x.get('why') or '').strip()}
     for r in rows if first else ():
-        if r['strength'] == 5 and r['kind'] != 'nothing' and r['n'] not in ns and r['n'] not in spare and r['n'] not in out:
+        if gameplay.by_words(r) == 5 and r['kind'] != 'nothing' and r['n'] not in ns and r['n'] not in spare and r['n'] not in out:
             problems.append(f"S{r['n']} is one of the strongest scenes ({r['what'][:60]}) and is not in the video: take it, or say why in \"left_out\"")
+    if first:                                               # EK-051: what it does in the story, or why it stays out
+        room = most - front([x for x in doc.get('opening') or [] if isinstance(x, dict) and None not in (seconds_of(x.get('at')), seconds_of(x.get('to')))]) - sum(by[n]['secs'] for n in ns) if most else None
+        problems += gameplay.check(doc, by, ns, out, room)
     parts, total = doc.get('opening') or [], 0.0
     if len(parts) > OPENING_MOST:
         problems.append(f'"opening": at most {OPENING_MOST} moments')
@@ -682,8 +723,8 @@ def front(opening):
 
 
 def fit(rows, chosen, spare, target, must=(), free=(), before=0.0, most=None):
-    """The ticked scenes so that the video is as long as asked: the weakest ones that nothing needs leave, then what the helper
-    would add next comes in with what it needs. free: {n: the needs it works without}; before: seconds of the opening; most: a
+    """The ticked scenes so that the video is as long as asked: the weakest ones that nothing needs leave (what is said counts here, so good
+    gameplay never pushes a joke out, EK-051), then what the helper would add next comes in with what it needs. free: {n: the needs it works without}; before: seconds of the opening; most: a
     length it never goes over, even when a strong scene has to leave for it (the longer one of two).
     -> (ticked numbers, seconds)"""
     by, take = {r['n']: r for r in rows}, set(chosen)
@@ -701,8 +742,8 @@ def fit(rows, chosen, spare, target, must=(), free=(), before=0.0, most=None):
             break
         over = length(take) - target
         # the weakest first; of equals the one whose length fits what is too much
-        n = min(can, key=lambda n: (by[n]['strength'], abs(by[n]['secs'] - over)))
-        if length(take - {n}) < target * UNDER and by[n]['strength'] >= 4 and (most is None or length(take) <= most):
+        n = min(can, key=lambda n: (gameplay.by_words(by[n]), abs(by[n]['secs'] - over)))
+        if length(take - {n}) < target * UNDER and gameplay.by_words(by[n]) >= 4 and (most is None or length(take) <= most):
             break
         take.discard(n)
     for n in spare:
@@ -725,12 +766,14 @@ def make(w, rows, choice, target, span=None, short_ok=False):
         target = within(span, front(choice.get('opening')) + sum(by[n]['secs'] for n in asked))
     if short_ok:
         target = min(target, round(front(choice.get('opening')) + sum(by[n]['secs'] for n in asked), 1))
-    take, length = fit(rows, list(asked), [n for n in spare if n not in asked], target, [n for n, x in asked.items() if x.get('must')], free,
+    never = {n for n, r in by.items() if n not in asked and gameplay.for_it(r)}      # EK-051: code never adds a scene for its gameplay: the story decides
+    take, length = fit(rows, list(asked), [n for n in spare if n not in asked and not never & {n, *needs_of(n, by)}], target, [n for n, x in asked.items() if x.get('must')], free,
                        front(choice.get('opening')), span[1] if span and span[0] < span[1] else None)
     out = [{**r, 'take': r['n'] in take, 'picked': r['n'] in take, 'spare': r['n'] in spare or r['n'] in asked and r['n'] not in take,
-            'why': str((told.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ()))}
+            'why': str((told.get(r['n']) or {}).get('why') or r['why']).strip().rstrip('.'), 'alone': sorted(free.get(r['n'], ())),
+            **({'does': does} if (does := str((asked.get(r['n']) or {}).get('does') or '').strip().rstrip('.')) and r.get('gameplay') else {})}
            for r in rows if r['kind'] != 'nothing']
-    good = sum(r['secs'] for r in rows if r['n'] in asked or r['kind'] != 'nothing' and r['strength'] >= 4)
+    good = sum(r['secs'] for r in rows if r['n'] in asked or r['kind'] != 'nothing' and gameplay.by_words(r) >= 4)
     return {'version': 1, 'made': datetime.now().isoformat(timespec='seconds'), 'sig': sig(rows, choice, span if span and span[0] < span[1] else target), 'target': target,
             **({'span': list(span)} if span and span[0] < span[1] else {}),
             'title': str(choice['title']).strip(), 'story': str(choice['story']).strip(), 'length': length, 'good': round(good, 1),
@@ -791,7 +834,7 @@ def owner_lines(doc, total):
     out = [f"**{doc['title']}** (about {own_clock(now)} from your {own_clock(total)} stream; you asked for {asked(doc)}). {doc['story']}",
            'Nothing is cut until you say yes.', '', '| | What happens | Where in your stream | Why it is good | Plays |', '|---|---|---|---|---|']
     for r in rows:
-        out.append(f"| {r['n']} | {r['what']} | {own_clock(r['a'])} to {own_clock(r['b'])} | {r['why'] or KINDS[r['kind']]} | {own_clock(r['secs'])} |")
+        out.append(f"| {r['n']} | {r['what']} | {own_clock(r['a'])} to {own_clock(r['b'])} | {r['why'] or KINDS[r['kind']]}{'; in the story: ' + r['does'] if r.get('does') else ''} | {own_clock(r['secs'])} |")
     out.append('')
     if marked := [f"{r['n']}: {why} ({own_clock(t)})" for r in rows for t, why in r.get('check') or []]:
         out.append('**Look at these before you upload** (they stay in unless you say so): ' + '; '.join(marked) + '.')
@@ -807,6 +850,7 @@ def owner_lines(doc, total):
     left = sorted((r for r in doc['rows'] if not r['take'] and r['strength'] >= 3), key=lambda r: (not r['spare'], -r['strength'], r['n']))
     if left:
         out.append('Left out, the best first: ' + '; '.join(f"{r['n']}. {r['what']} ({own_clock(r['a'])}, {own_clock(r['secs'])})" for r in left[:LEFT_SHOWN]))
+    out += gameplay.lines(doc)
     if doc.get('other') and doc.get('number', 1) == 1:
         out.append('There is a second story in this stream: "make the other one too".')
     out.append('"Yes", or "without ' + str(rows[0]['n'] if rows else 1) + '", "take ' + str(left[0]['n'] if left else 1) + ' too".')
@@ -841,6 +885,10 @@ def write_page(pdir, doc, total):
             pic = f'<img src="pics/B{r["n"]:03d}.jpg" alt="">'
         stars = '●' * r['strength'] + '○' * (5 - r['strength'])
         say = f'<div class="why">"{e(r["say"])}"</div>' if r['say'] else ''
+        if r.get('gameplay', 0) >= gameplay.GOOD:           # EK-051
+            say += '<div class="why"><b>Good gameplay</b>' + (': ' + e('; '.join(s[2] for s in r['show'])) if r.get('show') else '') + '</div>'
+            say += (f'<div class="why"><b>In the story:</b> {e(r["does"])}</div>' if r['take'] and r.get('does') else
+                    f'<div class="why"><b>Stays out:</b> {e(why)}</div>' if not r['take'] and (why := gameplay.reason(doc, r)) else '')
         say += ''.join(f'<div class="why"><b>Look at it before you upload</b> ({own_clock(t)}): {e(why)}</div>' for t, why in r.get('check') or [])
         return (f'<article><input type="checkbox" id="r{r["n"]}" data-n="{r["n"]}" data-s="{-r["secs"]}"{" checked" if r["take"] else ""}>{pic}'
                 f'<div class="body"><label for="r{r["n"]}"><b>{r["n"]}. {e(r["what"])}</b></label>'
@@ -931,14 +979,16 @@ def stretches(rows, words, sources):
     return [tuple(x) for x in out]
 
 
-def whole_lines(a, b, lines):
-    """A middle that goes, a..b, never cuts a line in two: a line it holds the most of goes with it, another stays whole."""
+def whole_lines(a, b, lines, show=()):
+    """A middle that goes, a..b, never cuts a line in two: a line it holds the most of goes with it, another stays whole, and so does one
+    that reaches into the best seconds of the gameplay (show, EK-051)."""
     for ln in lines:
         s, e = ln['s'], ln['e']
+        stays = any(x < e and y > s for x, y, *_ in show)
         if s < a < e:
-            a = s - 0.05 if e - a >= a - s else e + 0.05
+            a = s - 0.05 if e - a >= a - s and not stays else e + 0.05
         if s < b < e:
-            b = e + 0.05 if b - s >= e - b else s - 0.05
+            b = e + 0.05 if b - s >= e - b and not stays else s - 0.05
     return round(a, 3), round(b, 3)
 
 
@@ -983,18 +1033,20 @@ def build(pdir, doc, name=None):
             [x, y, *ev[2:]] for ev in v if isinstance(ev, list) and len(ev) >= 2
             and (x := there(ev[0])) is not None and (y := there(ev[1])) is not None and y >= x] for k, v in sounds.items()})
     lines = load_json(pdir / 'transcript' / 'sentences.json') or []
-    skips = [(max(row['a'], a), min(row['b'], b), r[2]) for row in rows for r in row['skip'] for a, b in [whole_lines(r[0], r[1], lines)]]
+    skips = [(max(row['a'], a), min(row['b'], b), r[2]) for row in rows for r in row['skip'] for a, b in [whole_lines(r[0], r[1], lines, row.get('show') or ())]]
     middles = [[x, y, what] for a, b, what in skips if (x := there(a)) is not None and (y := there(b)) is not None and y > x]
+    show = [[x, y, what] for row in rows for a, b, what in row.get('show') or [] if (x := there(a)) is not None and (y := there(b)) is not None and y > x]
     project = {k: p[k] for k in ('title', 'fps', 'width', 'height', 'vfr', 'language', 'asr_model', 'asr_device', 'verbatim', 'genre', 'webcam',
                                  'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series', 'autopilot') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
-                   stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles,
+                   stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles, **({'show': show} if show else {}),
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
                                        for x in doc['opening'] if there(seconds_of(x['at'])) is not None and there(seconds_of(x['to'])) is not None],
                            'scenes': [{'n': r['n'], 'what': r['what'], 'why': r['why'], 'kind': r['kind'], 'strength': r['strength'],
                                        'needs': r['needs'], 'range': [there(r['a']), there(r['b'])], 'plays': r['secs'],
+                                       **{k: r[k] for k in ('gameplay', 'does') if r.get(k)},
                                        **({'check': [[there(t), why] for t, why in r['check']]} if r.get('check') else {})} for r in rows]})
     save_json(dst / 'project.json', project)
     write_transcript(dst, out, project)
@@ -1065,12 +1117,16 @@ def approve(pdir, note='', k=1):
         if gone:                                        # the first video was finished and the stream cleaned up: said before anything is heard again
             die('the recording of this stream is not there any more, so nothing more can be made from it yet: ' + ', '.join(gone)
                 + '. Put it back under this name (a stream from the internet: download it again, tell him how big it is first), then the same command.')
+    if not note and gameplay.waits(pdir, _project(pdir), doc):
+        die(f'first the look at the story: python run.py stream {pdir.name}   (scenes came in for their gameplay, and nobody has read yet whether it still flows)')
     doc, _ = listen(pdir, doc)
     rows = [r for r in doc['rows'] if r['take']]
     dst = build(pdir, doc)
     signed = autopilot.sign(pdir, note)
     if signed:                                          # EK-042: his rule for streams: no question, written down instead
         autopilot.decided(pdir, f"The scenes: {len(rows)} of {len([r for r in doc['rows'] if r['kind'] != 'nothing'])}, as \"{doc['title']}\"", doc['story'], 'show me the scenes you left out', 'scenes', alone=True, video=dst.name)
+        if said := gameplay.message(doc):                   # EK-051: what came in for its gameplay, what stayed out, and why
+            autopilot.decided(pdir, said, '', 'take the ... in too', 'gameplay', alone=True, video=dst.name)
     now = datetime.now().isoformat(timespec='seconds')
     save_json(path_of(pdir, k), {**{x: v for x, v in doc.items() if x != 'by'}, 'approved': now, 'video': dst.name, **signed, **({'said': note} if note else {})})
     p = _project(dst)
@@ -1166,7 +1222,7 @@ def step(pdir, quiet=False, k=1):
         gone = sum(b - a for a, b in w.breaks)
         print(f'-> {own_clock(w.total - gone)} of stream to read' + (f' ({own_clock(gone)} of break screens left out)' if gone else '') + f': {len(got)} part(s) in '
               f'output/{name}/stream/: ' + ', '.join(f'{n}.txt (about {t} tokens)' for n, t in got))
-        print(f'next: one editkaro-stream-reader helper a part ("Input: output/{name}/stream/read-01.txt"), then  python run.py stream {name}')
+        print(f'next: one editkaro-stream-reader helper a part ("Input: {morevideos.told(pdir, 'read-01.txt')}"), then  python run.py stream {name}')
         return None
     rows, missing, problems = scenes(w)
     if missing:
@@ -1184,7 +1240,7 @@ def step(pdir, quiet=False, k=1):
     if not choice:
         f, tokens = choose_input(w, rows)
         print(f'-> {len(rows)} scenes. The choice: {f} (about {tokens} tokens)')
-        print(f'next: one editkaro-stream-reader helper ("Input: output/{name}/stream/choose-input.txt"), then  python run.py stream {name}')
+        print(f'next: one editkaro-stream-reader helper ("Input: {morevideos.told(pdir, 'choose-input.txt')}"), then  python run.py stream {name}')
         return None
     if k > 1 and old.get('to'):                             # (its own length, when he names one: "make the second one 12 minutes")
         span = span_of(old['to'])
@@ -1196,7 +1252,7 @@ def step(pdir, quiet=False, k=1):
     if not doc:
         rows, problems = shorter(w, choice, rows)
         checked = old.get('opening') and old['opening'] == choice.get('opening')      # (its words were found once: the careful listen may write them another way)
-        problems += check_choice(choice, rows, () if checked else w.words, k == 1)
+        problems += check_choice(choice, rows, () if checked else w.words, k == 1, within(span, span[1]))
         if problems:
             for x in problems:
                 print(f'PROBLEM {x}')
@@ -1209,6 +1265,14 @@ def step(pdir, quiet=False, k=1):
             if not old.get('rows'):
                 doc = made_before(pdir, doc)
             save_json(path_of(pdir, k), doc)
+    if gameplay.waits(pdir, w.project, doc):                # EK-051: he isn't there: somebody fresh reads whether the story still flows
+        rows, _ = shorter(w, choice, scenes(w)[0])
+        new, lines, waiting = gameplay.flow(w, doc, rows, lambda gone: {**doc, **make(w, rows, {**choice, 'scenes': [x for x in choice['scenes'] if number_of(x['id']) not in gone]}, target, span)})
+        print('\n'.join(lines))
+        if waiting:
+            return None
+        doc = new
+        save_json(path_of(pdir, k), doc)
     if not quiet:
         report(pdir, w, doc)
     return w, doc

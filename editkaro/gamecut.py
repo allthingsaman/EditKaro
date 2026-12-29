@@ -160,8 +160,9 @@ def breaks(scan):
 
 # ---------------------------------------------------------------- the stretches
 
-def held(scan, words, reactions=(), tight=False):
-    """[(a, b, why)] of everything that stays: words, the story, tasks, bursts, fails, reactions (tight: a fight too)."""
+def held(scan, words, reactions=(), tight=False, show=()):
+    """[(a, b, why)] of everything that stays: words, the story, tasks, bursts, fails, reactions (tight: a fight too), and the best
+    seconds of the gameplay the one who watched the stream named (show, EK-051)."""
     before, after = (TIGHT_BEFORE, TIGHT_AFTER) if tight else (WORD_BEFORE, WORD_AFTER)
     out = [(w['s'] - before, w['e'] + after, 'words') for w in words]
     if tight:
@@ -174,6 +175,7 @@ def held(scan, words, reactions=(), tight=False):
             out.append((a - AROUND[kind][0], b + AROUND[kind][1], kind))
     out += [(a - FAIL_BEFORE, b + FAIL_AFTER, 'fail') for a, b, _ in fails(scan)]
     out += [(r['a'] - 1.0, r['b'] + 0.7, 'reaction') for r in reactions]
+    out += [(a, b, 'gameplay') for a, b, *_ in show]
     return sorted(out)
 
 
@@ -201,13 +203,13 @@ def runs_of(flags, a, step):
     return out
 
 
-def tight_gaps(scan, words, total, reactions=(), taken=()):
+def tight_gaps(scan, words, total, reactions=(), taken=(), show=()):
     """[[a, b]] of the short empty stretches of a tightly cut video, TIGHT_S and longer, off what the Q list takes."""
-    gaps = [(a, b) for a, b in empties(held(scan, words, reactions, True) + [(x, y, '') for x, y in taken], total) if b - a >= TIGHT_S]
+    gaps = [(a, b) for a, b in empties(held(scan, words, reactions, True, show) + [(x, y, '') for x, y in taken], total) if b - a >= TIGHT_S]
     return [r for r in (quiet_edges(scan, [a, b], (a, b)) for a, b in gaps) if r[1] - r[0] >= LEAST]
 
 
-def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S, tight=False, middles=()):
+def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S, tight=False, middles=(), show=()):
     """The Q list: [{'range': what goes, 'whole': the empty stretch, 'kind'}] in time order. middles (EK-030): [(a, b, what
     happens there)] the helper that read the stream would leave out."""
     fps = scan['fps']
@@ -229,7 +231,7 @@ def stretches(scan, words, total, reactions=(), quiet_s=QUIET_S, tight=False, mi
         if out and out[-1]['kind'] == 'middle' and out[-1]['whole'] == [round(a, 2), round(b, 2)]:
             out[-1]['what'] = what
     stay = TIGHT_STAY if tight else STAY
-    for a, b in empties(held(scan, words, reactions, tight) + [(x, y, '') for x, y in gone], total):
+    for a, b in empties(held(scan, words, reactions, tight, show) + [(x, y, '') for x, y in gone], total):
         if b - a < STILL_S:
             continue
         i0, i1 = int(np.ceil(a * fps)), int(b * fps)
@@ -316,7 +318,9 @@ def for_takes(pdir, project, words, cfg, quiet=False):
     from .gaming import reactions
     rs = reactions(pdir, project)
     tight = pace(project, cfg) == 'tight'
-    qs = stretches(scan, words, total, rs, quiet_s(cfg), tight, (project.get('stream') or {}).get('middles') or () if tight else ())
+    from . import gameplay
+    show = gameplay.held(project)
+    qs = stretches(scan, words, total, rs, quiet_s(cfg), tight, (project.get('stream') or {}).get('middles') or () if tight else (), show)
     for q in qs:
         a, b = q['range']
         q['sure'] = q['kind'] in ('loading', 'break screen', 'menu', 'middle')
@@ -328,7 +332,8 @@ def for_takes(pdir, project, words, cfg, quiet=False):
     return {'v': 1, 'list': qs, 'fails': [[round(a, 1), round(b, 1), t] for a, b, t in fails(scan)],
             'reactions': [[r['a'], r['b'], r['kind']] for r in rs],
             'story': len(story), 'tasks': [[round(t, 1), ln] for t, ln in tasks][:20],
-            **({'pace': 'tight', 'pauses': tight_gaps(scan, words, total, rs, [q['whole'] for q in qs])} if tight else {})}
+            **({'pace': 'tight', 'pauses': tight_gaps(scan, words, total, rs, [q['whole'] for q in qs], show)} if tight else {}),
+            **({'gameplay': [[round(a, 1), round(b, 1), what] for a, b, what in show]} if show else {})}
 
 
 def sheets(pdir, project, qs):
@@ -381,6 +386,9 @@ def text(data, name='PROJECT'):
                     + ', '.join(f'{t.upper()} {fmt_ts(a)}' for a, _, t in g['fails']))
     if g.get('reactions'):
         rows.append('# HIS REACTIONS (they stay): ' + ', '.join(f'{k} {fmt_ts(a)}' for a, _, k in g['reactions']))
+    if g.get('gameplay'):
+        rows.append('# GOOD GAMEPLAY (it stays, the one who watched the stream named it; let it be seen and heard): '
+                    + ', '.join(f'{fmt_ts(a)}-{fmt_ts(b)} {what}' for a, b, what in g['gameplay']))
     if g.get('story'):
         rows.append('# The game\'s characters talk where he is quiet (read from the subtitles): that stays too.')
     if g.get('pace') == 'tight':

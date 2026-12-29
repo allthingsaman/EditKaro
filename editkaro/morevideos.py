@@ -172,36 +172,42 @@ def lists(w, rows, sources=None):
 
 # ---------------------------------------------------------------- 2. the judge, who doesn't know which one is the first
 
-def judge_input(w, rows):
-    """stream/judge-input.txt: all of them, in mixed order, written the same way; stream/judge-key.json: which letter is which."""
-    from .stream import entertains, front, seconds_of
-    d, docs = folder(w.pdir), lists(w, rows)
-    docs = {s: x for s, x in docs.items() if s != 'other'}      # (an old second story that is made already is not asked about again)
+def idea_lines(w, doc, letter, rows, places):
+    """A video as a stranger reads it, scene by scene, in the reader's words (EK-046; a version of one video in gameplay.py, EK-051). places: {scene: its names}."""
+    from .stream import front, seconds_of
     reader = {r['n']: r for r in rows}
-    order = sorted(docs)
-    random.Random(hashlib.md5(json.dumps([[docs[s]['story'], [r['n'] for r in docs[s]['rows'] if r['take']]] for s in order], ensure_ascii=False).encode()).hexdigest()).shuffle(order)
-    letters = dict(zip(string.ascii_uppercase, order))
 
     def said(r):
         near = [ln for ln in w.lines if ln['e'] > max(r['a'], r['at'] - NEAR_S) and ln['s'] < min(r['b'], r['at'] + NEAR_S)]
         text = ' / '.join(str(ln.get('text') or '').strip() for ln in near) or r['say']
         return text if len(text) <= SAY_MOST else text[:SAY_MOST].rsplit(' ', 1)[0] + ' ...'
+    L, t = [], front(doc.get('opening'))
+    if doc.get('opening'):
+        L.append(f'0:00-{own_clock(t)} it opens with moments from later: ' + ', then '.join(f"\"{x['say']}\"" for x in sorted(doc['opening'], key=lambda x: seconds_of(x['at']))))
+    for i, r in enumerate((r for r in doc['rows'] if r['take']), 1):
+        own = reader.get(r['n'], r)
+        places.setdefault(r['n'], []).append(f'{letter}{i}')
+        L.append(f"{letter}{i} {own_clock(t)}-{own_clock(t + r['secs'])} {own['what']}." + (f" Noted: {own['why']}." if own['why'] else '')
+                 + (f" To see: {'; '.join(s[2] for s in own['show'])}." if own.get('show') else '') + (f' Said: "{x}"' if (x := said(r)) else ''))
+        t += r['secs']
+    return L
+
+
+def judge_input(w, rows):
+    """stream/judge-input.txt: all of them, in mixed order, written the same way; stream/judge-key.json: which letter is which."""
+    from .stream import entertains
+    d, docs = folder(w.pdir), lists(w, rows)
+    docs = {s: x for s, x in docs.items() if s != 'other'}      # (an old second story that is made already is not asked about again)
+    order = sorted(docs)
+    random.Random(hashlib.md5(json.dumps([[docs[s]['story'], [r['n'] for r in docs[s]['rows'] if r['take']]] for s in order], ensure_ascii=False).encode()).hexdigest()).shuffle(order)
+    letters = dict(zip(string.ascii_uppercase, order))
     L = ['JOB: JUDGE', f'{len(order)} ideas for videos from a gaming live stream, in no order. "You" is the player. '
          + ('People would watch them to laugh.' if entertains(w.project) else 'People would watch them to see how it is done.'),
          'Each line: when it plays in the video, what happens, what somebody who watched the stream noted about it, and what is said there (written down by a machine: single words can be '
          'wrong, and some are the game\'s own characters).']
     places = {}
     for a, s in letters.items():
-        doc = docs[s]
-        t = front(doc.get('opening'))
-        L += ['', f"IDEA {a}: {doc['story']}"]
-        if doc.get('opening'):
-            L.append(f'0:00-{own_clock(t)} it opens with moments from later: ' + ', then '.join(f"\"{x['say']}\"" for x in sorted(doc['opening'], key=lambda x: seconds_of(x['at']))))
-        for i, r in enumerate((r for r in doc['rows'] if r['take']), 1):
-            own = reader.get(r['n'], r)
-            places.setdefault(r['n'], []).append(f'{a}{i}')
-            L.append(f"{a}{i} {own_clock(t)}-{own_clock(t + r['secs'])} {own['what']}." + (f" Noted: {own['why']}." if own['why'] else '') + (f' Said: "{x}"' if (x := said(r)) else ''))
-            t += r['secs']
+        L += ['', f"IDEA {a}: {docs[s]['story']}", *idea_lines(w, docs[s], a, rows, places)]
     both = [' = '.join(x) for x in places.values() if len(x) > 1]
     if both:
         L += ['', 'THE SAME SCENE: ' + ', '.join(both)]

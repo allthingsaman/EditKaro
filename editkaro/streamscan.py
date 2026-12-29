@@ -412,13 +412,15 @@ def marks(pdir, arrays, look, sounds, gone, total):
 
 # ---------------------------------------------------------------- how long a stretch plays
 
-def spans_kept(a, b, words, look, tight):
+def spans_kept(a, b, words, look, tight, show=()):
     """[(from, to)] of a..b that stay when the stretch is cut tightly (gamecut.py's "tight" pace with what is known of the whole
-    stream): his words, the game's own lines, what is loud in it, his smiles; a gap shorter than `tight` stays too."""
+    stream): his words, the game's own lines, what is loud in it, his smiles, the best seconds of its gameplay (show, EK-051); a gap
+    shorter than `tight` stays too."""
     held = [(w['s'] - 0.2, w['e'] + 0.35) for w in words if w['e'] > a and w['s'] < b]
     held += [(x - 1.0, y + 1.5) for x, y, k, _ in look.get('sounds') or [] if k != 'music' and y > a and x < b]
     held += [(t - 1.2, t + 1.2) for t, x in look.get('text') or [] if (x.get('sub') or x.get('fail')) and a <= t <= b]
     held += [(x - 0.5, y + 0.5) for v, on in ((0, SMILE_ON), (1, SHOCK_ON)) for x, y in _held([r for r in look.get('face') or [] if a <= r[0] <= b], on, v)]
+    held += [(s[0], s[1]) for s in show]
     out = []
     for x, y in sorted((max(a, x), min(b, y)) for x, y in held):
         if y <= x:
@@ -430,11 +432,11 @@ def spans_kept(a, b, words, look, tight):
     return [(x, y) for x, y in out]
 
 
-def plays(a, b, words, look, tight, skip=()):
+def plays(a, b, words, look, tight, skip=(), show=()):
     """About how many seconds of a..b stay in the video."""
     at, total = a, 0.0
     for x, y in [*sorted(skip), (b, b)]:
         if x > at:
-            total += sum(q - p for p, q in spans_kept(at, min(x, b), words, look, tight))
+            total += sum(q - p for p, q in spans_kept(at, min(x, b), words, look, tight, show))
         at = max(at, y)
     return round(total, 1)

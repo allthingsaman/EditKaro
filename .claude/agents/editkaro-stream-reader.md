@@ -34,8 +34,8 @@ a YouTube video of ten minutes or so out of hours of stream. The first line of y
   such a place by the pictures and the marks, and by the lines around it. A quote (`line`, `opening`) is copied as it stands in the input.
 
 ## JOB: SCENES
-Read the whole input, then look at **every** sheet the `SHEETS` line names: about one picture every 12 seconds (its time over it, his webcam
-enlarged). The pictures tell what the words don't: where he is, who is there, his face, WASTED on the screen.
+Read the whole input, then look at **every** sheet the `SHEETS` line names: about one picture every 12 seconds, closer together where he plays and says
+little (its time over it, his webcam enlarged). The pictures tell what the words don't: where he is, who is there, what he does in the game, his face, WASTED on the screen.
 
 Split your part into scenes: a scene is one thing from its beginning to its end (one try, one fight, one ride with one talk, one joke with what
 led to it), usually 30 seconds to 5 minutes. In time order, one after the other, nothing twice. Stretches with nothing worth keeping are one scene
@@ -66,6 +66,19 @@ Write the file the `WRITE` line names:
   another. **Professionals keep about half of a good scene** (measured): look for what can go in every scene of strength 3 and more that is longer than
   40 seconds, and mark it generously. Never inside a joke, a fight, or between a setup and its payoff. (Silent gaps go by themselves:
   don't list them.)
+- `gameplay` and `show`: **only when your input has a `GAMEPLAY:` line** (else leave them out). `strength` stays exactly what it is above; `gameplay` is a second number, 1 to 5,
+  for a viewer who loves games: **would he enjoy watching this part with the game's sound and music, even if nobody said a word?**
+  Ask yourself first what players of *this* game admire when they watch somebody play it, and write it down once, at the top of your file: `"admire": "..."`. It is
+  different in every game: a fight won without a hit, a block at the last moment, a guard who falls without a sound, a jump nobody dares, a narrow
+  escape, a clever way in, a strong enemy who falls at the tenth try, a move that looks beautiful, a view that makes one stop. Then rate by that:
+  5 = people would send it on without one word in it (rare); 4 = clearly good to watch; 3 = nice, but not by itself. **Most of a stream is 1 or 2:** walking, riding,
+  menus, the same blows again and again, a fight that only goes on, the game's own film scenes. How loud or how long it is says nothing. Two made-up examples: four
+  minutes of arrows at the same gate of Lanka, in the dark, the drums are loud, nothing changes: 1. He climbs the wall, the lamp goes out, the guard falls, he is
+  through, all in silence: 4.
+  Every scene gets this number (kind `nothing` may go without; if something good to watch happens in it, it isn't `nothing`). The two don't touch each other: a joke keeps its `strength` when there is little to see.
+  `show`: for a scene of gameplay 3 and more, its best seconds: `"gameplay": 4, "show": [["1:10:02", "1:10:16", "the guard falls and nobody turns round"]]`. What one
+  sees there, in a few words; from the pictures and the lines, never guessed. Usually one to three of 5 to 30 seconds, not the whole scene: they stay in the video even when
+  nobody talks, and `skip` stays out of them.
 - `check`: only when there is something he should look at before he uploads: `[["1:04:20", "a joke about a religion"]]`, the second and the reason in a few
   plain words. Most scenes have none; gaali and politics need none.
 
@@ -77,6 +90,10 @@ Your input has every scene of the stream. Choose what becomes the video, as an e
 3. **Setup with payoff.** A chosen scene brings the scenes it `needs`, or say in `without` why it works alone (a line in it explains enough).
    For a setup its shortest scene is enough.
 4. **The strongest scenes are in.** A scene of strength 5 that you leave out needs a reason in `left_out`.
+   **Good gameplay serves the story** (`GAMEPLAY 4` or `5` in a line: good to watch without a word). It is a reason to look at the scene, never a ticket. Ask what it does in *this* story: the obstacle, the
+   escape, the turn, the price, the payoff, or the step between two scenes that would jump without it (he rides off, next he lies in a bed). It does something: take it, often only its best seconds
+   (`from`, `to`), and write in `does` what. It does nothing there: it stays out however good it is, and that is the reason in `left_out` ("a great fight, but it belongs to another mission").
+   There is room and two would do the same: the better one, and before a scene that only fills. It never takes the place of a joke the story lives from. A video with none of it is fine.
 5. **It ends on the payoff:** the last scene is the biggest moment or the answer to the question of the start. No goodbye, no loose end.
 6. **The length:** add up `plays`. Your scenes come to about what `LENGTH` says (two lengths: anywhere between them; choose the scenes first, and only
    those that earn their place); code takes out or adds the last bit from your `spare`. If there
@@ -91,6 +108,7 @@ Write the file the `WRITE` line names:
  "story": "one sentence, to him: what you want, what is in the way, how it ends",
  "scenes": [{"id": "S4", "why": "sets the plan up in 20 seconds", "must": true},
             {"id": "S9", "why": "the boat explodes the moment you are sure", "without": {"S7": "you say yourself what happened at the shop"}},
+            {"id": "S11", "why": "you get over the wall and nobody hears you", "does": "the only way in after the gate was shut"},
             {"id": "S14", "why": "the deal at the harbour", "to": "1:20:31", "skip": [["1:19:02", "1:19:20", "counts the money again"]]}],
  "spare": ["S12", "S6"],
  "opening": [{"id": "S9", "at": "1:04:51", "to": "1:04:55", "say": "arre yaar boat hi uda di"}],

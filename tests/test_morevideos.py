@@ -137,7 +137,7 @@ class MoreVideosFirst(Room):
             with mock.patch.object(morevideos, 'settings', return_value={'stream_videos': v}):
                 p = make_stream(self.tmp / v / 'lanka', first=False)
                 quiet(stream.step, p)
-                said[v] = self.text(p, 'choose-input.txt')
+                said[v] = self.text(p, 'choose-input.txt').replace(p.as_posix(), 'lanka')
         self.assertEqual(said['auto'], said['one'])
         job = (ROOT / '.claude' / 'agents' / 'editkaro-stream-reader.md').read_text(encoding='utf-8')
         for word in ('"other"', '`other`', 'second story', 'second video', 'another video', 'more videos', 'JOB: MORE', 'JOB: JUDGE'):

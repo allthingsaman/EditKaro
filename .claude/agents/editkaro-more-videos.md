@@ -32,7 +32,8 @@ missing: it is no video; say in `no_more` what it was and what is missing, in on
 - **Its length is its story's.** Six complete minutes are better than ten with filler. `spare`: scenes you would add when he wants it longer, the best first (may be empty).
 - **The opening:** two to four short moments (2 to 8 s each, 10 to 25 s together) from its own scenes that make a stranger stay, never the answer
   itself. Copy the words exactly as the input has them (`Line`), with their times.
-- The numbers in [ ] are how strong the one who watched it found a scene, 1 to 5: a hint, not a rule. The speech was written down by a machine: single words can be wrong.
+- The numbers in [ ] are how strong the one who watched it found a scene, 1 to 5: a hint, not a rule. `GAMEPLAY 4: ...` = good to watch without a word, with its best seconds: a hint too.
+  The speech was written down by a machine: single words can be wrong.
   Never make up an event.
 - Out: only private data (a phone number, an address, a password, a bank or account page). Rough words, politics, a joke about a religion: his stream, no reason for or against.
 
