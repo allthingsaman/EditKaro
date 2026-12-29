@@ -371,6 +371,20 @@ class Shelved(Begins):
         self.assertEqual((funfill.tell(), funfill.tell()), (line, None))
         self.assertTrue(funfill.mine())
 
+    def test_one_in_the_library_is_something_else(self):
+        self.set_()
+        funfill.answers(None, 'lanka', say=lambda s: None)
+        self.assertEqual({r['id'] for r in funlib.rows() if r.get('gone')}, {'lanka'})     # (never offered again; the others stay)
+        x = funfill.state()['things']['lanka']
+        self.assertEqual((x['is'], x['not']), ('missing', [hit()['url']]))
+        funfill.fill(say=lambda s: None)
+        self.assertEqual(funfill.state()['things']['lanka']['is'], 'missing')               # (the same one is not taken twice)
+        with mock.patch.object(funfill, 'search', lambda t, q: [hit(), hit('https://clips.example/9', s=6)]):
+            funfill.fill(say=lambda s: None)
+        x = funfill.state()['things']['lanka']
+        self.assertEqual((x['is'], x['url'], x['not']), ('there', 'https://clips.example/9', [hit()['url']]))
+        self.assertFalse([r for r in funlib.rows() if r.get('gone')])
+
     def test_no_black_card_at_its_end(self):
         f, night = self.dir / 'card.mp4', self.dir / 'night.mp4'
         ff('-f', 'lavfi', '-i', 'testsrc=s=160x90:r=25:d=2', '-f', 'lavfi', '-i', 'color=black:s=160x90:r=25:d=1', '-filter_complex', '[0][1]concat=n=2', f)

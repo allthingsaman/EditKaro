@@ -1359,7 +1359,7 @@ def main():
     ap.add_argument('--fill', action='store_true', help='EK-049: the first set of memes, sounds and music, for an empty shelf (by itself with the first gaming video)')
     ap.add_argument('--status', action='store_true', help='--fill: how far it is, and what waits for one look')
     ap.add_argument('--right', metavar='1,4,7', help='--fill: these of the sheet are what they should be ("4=0.5-3.2": only these seconds)')
-    ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else')
+    ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
     ap.add_argument('--popular', action='store_true', help='EK-049: takes what the helper found to be popular now')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')

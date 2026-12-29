@@ -313,7 +313,8 @@ def take(t, h, f, cut, facts, book, tools, why, marked=False):
     """One thing into the library."""
     try:
         row = tools.put({**t, 'marked': marked}, h, f, cut, facts)
-        book[t['id']] = {'is': 'there', 'row': row, 'url': h['url'], 'title': h.get('title'), 'why': why}
+        said_no = {'not': book[t['id']]['not']} if (book.get(t['id']) or {}).get('not') else {}
+        book[t['id']] = {'is': 'there', 'row': row, 'url': h['url'], 'title': h.get('title'), 'why': why, **said_no}
     except Exception as e:
         Path(f).unlink(missing_ok=True)
         book[t['id']] = {**book.get(t['id'], {}), 'why': f'{type(e).__name__}: {str(e)[:80]}'}
@@ -331,7 +332,8 @@ def answer(things, state, right, wrong, tools):
         x = book.get(tid) or {}
         if x.get('is') == 'look':
             Path(x['file']).unlink(missing_ok=True)
-            book[tid] = {'is': 'missing', 'tries': x.get('tries', 0) + 1, 'why': 'looked at: something else', 'not': [*x.get('not', []), x['url']]}
+        if x.get('is') in ('look', 'there') and x.get('url'):      # (one that is in the library already can be wrong too)
+            book[tid] = {'is': 'missing', 'tries': x.get('tries', 0) + (x['is'] == 'look'), 'why': 'looked at: something else', 'not': [*x.get('not', []), x['url']]}
     tools.keep(state)
     return n
 

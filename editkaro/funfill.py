@@ -3,6 +3,7 @@
     python run.py fun --fill                    the first set now, by hand (also: go on where it stopped)
     python run.py fun --fill --status           how far it is, and what waits for one look
     python run.py fun --fill --right 1,4,7 --wrong 2,3      your answers to that look (numbers of the sheet; "4=0.5-3.2": only these seconds)
+    python run.py fun --fill --wrong <its id>   one that is in the library already is something else
     python run.py fun --popular                 takes what the helper found to be popular now (output/meme-scout/found.json)
     python run.py library --memes --remove      the files of the gaming part away (it shows the size and asks; --yes: after his yes)
 
@@ -33,7 +34,7 @@ from .common import OUTPUT, ROOT, fmt_size, load_json, save_json, settings
 
 LIST = ROOT / 'data' / 'fun_starter.json'
 MOST_MB = 300                 # the first set is never larger
-ABOUT = (150, 30)             # MB and minutes, as measured (docs/research.md): said before it starts
+ABOUT = (100, 50)             # MB and minutes, as measured (docs/research.md): said before it starts
 WEEK = 7
 CARD_MB, BIG_CARD_MB = 1500, 2600     # what the quick and the careful speech model need on the card
 CARD_WAIT_S = 240             # the edit's own steps go first: so long the card is waited for, then the processor hears
@@ -716,8 +717,10 @@ def status():
 
 
 def answers(right, wrong, say=print):
-    """`--right 1,4=0.5-3.2 --wrong 2`. -> how many came in"""
+    """`--right 1,4=0.5-3.2 --wrong 2`; `--wrong <its name in library --memes>`: one that is in the library already is something else (it is never
+    offered again, and another one is looked for). -> how many came in"""
     order, doc = load_json(funfetch.home() / 'first-look.json', []) or [], state()
+    book = doc.get('things') or {}
 
     def ids(text):
         out = {}
@@ -726,8 +729,15 @@ def answers(right, wrong, say=print):
             if n.isdigit() and 1 <= int(n) <= len(order):
                 a, _, b = span.partition('-')
                 out[order[int(n) - 1]] = (fun.secs(a), fun.secs(b)) if a and b else None
+            elif part in book:
+                out[part] = None
         return out
-    n = fs.answer(things(), doc, ids(right), list(ids(wrong)), tools(doc, say))
+    no = list(ids(wrong))
+    off = [book[t].get('row') or t for t in no if book.get(t, {}).get('is') == 'there']
+    n = fs.answer(things(), doc, ids(right), no, tools(doc, say))
+    if off:
+        funlib.mark(off, state='gone')
+        say(f'-> {", ".join(off)}: never offered again; another one is looked for in the weekly look (now: python run.py fun --fill)')
     note(line=said(), told=False, mb=round(mb(), 1))
     return n
 
