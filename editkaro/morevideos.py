@@ -381,9 +381,12 @@ def look(pdir):
         print('next: nothing: one video, and no question to him')
     elif autopilot.on(pdir):
         makes = [k for k, v in got.items() if v == 'make']
-        print('AUTOPILOT: ' + (f"video {', '.join(map(str, makes))}: when the video before it is completely finished and its message is sent:  python run.py stream {name} --video {makes[0]} --approve"
-                               if makes else 'nothing more is made.')
-              + ' The first video\'s message says it to him (autopilot --report).')
+        if makes:
+            print(f"AUTOPILOT: video {', '.join(map(str, makes))}: only when the video before it is completely finished and its message is sent:  python run.py stream {name} --video {makes[0]} --approve")
+        elif 'offer' in got.values():
+            print('AUTOPILOT: nothing more is made by itself; the first video\'s message offers it in a line (autopilot --report writes it)')
+        else:
+            print('AUTOPILOT: nothing more is made, and no question to him')
     else:
         print(f'next: tell him in a line or two. Its list: python run.py stream {name} --video {min(got)}; his yes: --video {min(got)} --approve --note "<his words>"')
     return got

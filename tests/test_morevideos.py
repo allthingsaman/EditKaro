@@ -67,6 +67,7 @@ def make_stream(pdir, first=True, **project):
     write_transcript(pdir, sorted(words, key=lambda w: w['s']), p)
     with sf.SoundFile(str(pdir / 'audio16k.wav'), 'w', samplerate=SR, channels=1, subtype='PCM_16') as f:
         f.write(np.zeros(int(total) * SR, np.int16))
+    (pdir / 'whole.mp4').write_bytes(b'x')               # (never opened; a further video asks whether it is still there)
     save_json(pdir / 'sounds.json', {'v': 1, 'model': 'x'})
     flat = np.full(int(total * ss.FPS), np.nan, np.float32)
     np.savez_compressed(d / 'scan.npz', key=np.array(ss._key(p)), change=flat, cam=flat, bright=flat)
@@ -457,6 +458,28 @@ class MoreVideosAutopilot(Room):
             self.assertIn('"Make it too" makes it', '\n'.join(autopilot.report(first)))
         save_json(p / 'project.json', {**load_json(p / 'project.json'), 'stream_whole': {'to': '10-15', 'videos': 'one'}})
         self.assertEqual((morevideos.message(first), morevideos.to_do(first)), ([], []))
+
+    def test_a_further_video_needs_the_recording(self):
+        p, _ = self.ready('yes yes')
+        quiet(stream.step, p, k=2)
+        (p / 'whole.mp4').unlink()                       # (cleaned up after the first video)
+        out = io.StringIO()
+        with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            stream.approve(p, 'make it too', 2)
+        said = out.getvalue() + str(stopped.exception)
+        self.assertIn('is not there any more', said)
+        self.assertIn('whole.mp4', said)
+        self.assertFalse(load_json(stream.path_of(p, 2)).get('approved'))
+        (p / 'whole.mp4').write_bytes(b'x')
+        self.assertTrue(quiet(stream.approve, p, 'make it too', 2)[0].is_dir())
+
+    def test_the_look_says_what_happens_next(self):
+        for further, there, not_there in (('yes yes', '--video 2 --approve', 'offers it'), ('unsure yes', 'offers it in a line', '--approve'), ('yes no', 'no question to him', 'message')):
+            p = self.ready(further)[0] if not (self.tmp / 'lanka').exists() else self.tmp / 'lanka'
+            judge(p, further)
+            last = quiet(morevideos.look, p)[1].strip().splitlines()[-1]
+            self.assertIn(there, last)
+            self.assertNotIn(not_there, last)
 
     def test_nobody_looked_yet(self):
         p = self.stream()

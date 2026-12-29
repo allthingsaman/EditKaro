@@ -942,7 +942,9 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 
 ## Another video from the same stream (EK-046)
 - [x] ✅ **Your first videos stay the same:** for your eight streams, what the helper that chooses reads is letter for letter what it was, and every scene of your eight lists is still ticked.
-- [ ] 👀 **The table of your eight streams:** `D:/EditKaro/review-29-dec/`: how many videos each one holds, and why. Do you miss one?
+- [x] ✅ **Your eight streams, looked at again:** each of them holds one video. Five had no second idea at all, three had one that the judge turned down.
+- [x] ✅ **It can say yes:** a made-up stream with two stories got two videos, with one scene in both. Each became a project of its own; neither was edited, there is no recording behind it.
+- [ ] 👀 **The page about your eight streams:** `D:/EditKaro/review-29-dec/more-videos.html`: the next best idea of each one, and why it is no second video. Do you miss one?
 - [ ] 🧪 **A stream with two stories:** the first one that really gives you two videos. Would you have made the second one too?
 
 ## The fun in a gaming video (EK-040)

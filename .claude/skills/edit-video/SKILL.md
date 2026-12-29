@@ -131,7 +131,7 @@ Then it says what comes next, one step at a time:
      command again. Never write or change these answers yourself; a file it calls wrong goes back to the helper that wrote it.
    - `make`, on autopilot: the first video to its very end (saved, every check made, its message sent). Then the command `autopilot --report` prints, `stream <stream> --video 2 --approve`: a project of its own, a full edit of its
      own, its own message and title. Never two edits at once. His feedback on the first one goes first: finish the step that runs, then his change.
-   - `offer`: one line in the first video's message (`--report` writes it). Never made by itself. "Make it too": `stream <stream> --video 2 --approve --note "<his words>"`.
+   - `offer`: one line in the first video's message (`--report` writes it). Never made by itself. "Make it too": `stream <stream> --video 2 --approve --note "<his words>"`. It needs the stream's recording: before you offer to delete that, name the open offer.
    - Not on autopilot: tell him in a line or two what it found and why; `stream <stream> --video 2` is its list, with the same `--keep`, `--take`, `--to`, `--open`, `--undo`.
    - A scene may be in both, and a further video may be short: never fill it up, never take a scene away from it because the first one has it.
    - When both are finished, the message and the watch page compare them by what a stranger gave each. "Weaker than your first one: I would not upload it" is passed on as it is; nothing is deleted.

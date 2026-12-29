@@ -307,7 +307,7 @@ def kin(pdir):
     if not got:
         return ''
     low = morevideos.weaker(pdir)
-    return ('<div class="kin"><p>' + ('<b>' + e(low) + '</b> ' if low else '') + 'From the same stream, as a stranger who watched them would rate them:</p><ul>' + ''.join(
+    return ('<div class="kin">' + ('<p><b>' + e(low) + '</b></p>' if low else '') + '<p>From the same stream, as a stranger who watched them would rate them:</p><ul>' + ''.join(
         f'<li{" class=" + chr(34) + "me" + chr(34) if r["this"] else ""}><b>{r["score"]:g}</b> of 10 · {e(r["title"])}{" (this one)" if r["this"] else ""}</li>' for r in got) + '</ul></div>')
 
 

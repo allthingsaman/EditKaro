@@ -262,7 +262,7 @@ python run.py stream <stream> --open               the list as a page: a picture
 python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length (one number, or 10-15: between the two, the good scenes decide)
 python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
 python run.py stream <stream> --more               is there another video in this stream? (EK-046)
-python run.py stream <stream> --video 2            the second video's own list, with the same --keep, --take, --to, --approve, --undo
+python run.py stream <stream> --video 2            the second video's own list, with the same --keep, --take, --to, --approve, --undo (it needs the stream's recording: keep it until you have decided)
 python run.py stream <stream> --videos one         "only one video from this stream" (auto: look for more)
 python run.py stream "<your channel's link>" --list      all your streams: how long each is, and what of it can be used
 python run.py stream "<link>" --words "<folder>"   the words are there already, from another copy of the same stream

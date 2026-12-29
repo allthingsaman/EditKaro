@@ -1060,6 +1060,10 @@ def approve(pdir, note='', k=1):
     if k > 1:
         from . import morevideos
         morevideos.may_be_made(pdir, k, note)
+        gone = [s['path'] for s in _project(pdir).get('sources') or [] if not Path(s['path']).is_file()]
+        if gone:                                        # the first video was finished and the stream cleaned up: said before anything is heard again
+            die('the recording of this stream is not there any more, so nothing more can be made from it yet: ' + ', '.join(gone)
+                + '. Put it back under this name (a stream from the internet: download it again, tell him how big it is first), then the same command.')
     doc, _ = listen(pdir, doc)
     rows = [r for r in doc['rows'] if r['take']]
     dst = build(pdir, doc)
