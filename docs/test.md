@@ -972,6 +972,12 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 👀 **One video in the new way** beside its old version: is it funnier, or only louder?
 - [ ] 🧪 **Your chat:** the saved chat of your old streams is nearly empty. Switch "live chat replay" on in YouTube's stream settings, then comments can be shown from the next stream on.
 
+## The gaming library comes with the first gaming video (EK-049)
+- [x] ✅ **An empty library, a talking video:** nothing was fetched. **Then a gaming one:** the first set started by itself, after 53 minutes 140 of 150 were there (131 right), after two more goes with stricter checks 144 (143 right), and 10 that are popular now (105 MB).
+- [x] ✅ **Away and back:** "remove the gaming library" showed the size, deleted only after a yes, and the next gaming video brought the files back.
+- [x] ✅ **Your own library** has the same 644 things and the same files as before.
+- [ ] 🧪 **On another computer** (or in a fresh copy): is the first gaming video there as fast as before, and which meme of the first set is not funny to you?
+
 ## Two recordings at once (EK-029)
 - [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53
   seconds) and a podcast of 5:20 (a free talk cut into two cameras, one started 6.3 seconds later and ran 0.02 % fast; the video is 4:51). Both are

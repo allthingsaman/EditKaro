@@ -111,6 +111,23 @@ Not in the table, because it comes only after your yes: the better outline model
 You can leave out the moving graphics: `python install.py --no-graphics`. The AI models come one by one, the first time a step
 needs them.
 
+**What only some videos need** (measured 29 December 2026). None of it comes with the setup: each part waits for the first video that uses it.
+
+| Part | How big | Comes with |
+|---|---|---|
+| **The gaming library:** memes, sounds, music (EK-049) | about 105 MB | your first gaming video. Away again: "remove the gaming library" |
+| The quick speech model | 0.8 GB | your first whole live stream (NVIDIA cards) |
+| The careful speech model for Hindi and Hinglish | 1.5 GB | your first video in Hindi or Hinglish (NVIDIA cards) |
+| The maps | 88 MB to fetch, 45 MB on your disk | your first map (a documentary) |
+| The two voices of a podcast | 26 MB | your first two recordings of one talk |
+| The outline for the blurred room | 0.1 GB, and 0.1 GB more for the better one | your first yes to the blur (the better one: your yes to its licence too) |
+| Looking for B-roll: what is in a picture, whose face it is, scenes by their meaning | about 0.6 GB | your first video with B-roll |
+| Faces, hands and laughs | 25 MB | your first full edit |
+| The cleaned voice | 15 MB | the first time a voice needs it |
+
+Two things come with the setup, because nearly every video needs them: the moving graphics (they also draw the jokes of a gaming video and open the pages of proof cards; an edit should not stop in the middle for
+Node.js), and with an NVIDIA card the large speech model (1.6 GB: English videos, and the English places in a Hindi one).
+
 **What comes on top:**
 
 | What | How big |

@@ -89,6 +89,7 @@ two. Each has its row on the storyboard, with a button that takes it out; in Res
 **A video from your stream is made to laugh at (EK-041):** there the moment decides, not a number. Memes with a word on them ("Chat", "Me"), music that comes and goes with a chase,
 a wait or a sad fail, grey rain for a loss played large, a viewer's comment you answered (never the name), and a last card. The written jokes and titles move the way creators' texts do (EK-043): they spring in, swing, come
 letter by letter, in comic letters or with a glow; "calmer texts" or "only plain text" is enough to change it. Say "it's a walkthrough" when people should learn the mission from it.
+Your first gaming video brings a library of memes, sounds and free music with it, beside the edit (about 105 MB, once; whoever never edits a game never gets it). "Remove the gaming library" takes it away again (EK-049).
 Have memes you love? Put them in a folder, one folder inside per feeling (`fail`, `shock`, `win` ...), and tell Claude where it is: yours come first.
 
 **Two recordings at once (EK-029)?** A tutorial (your camera and your screen) or a podcast (a camera for each person): "these two belong
@@ -297,6 +298,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "treat it as a normal video" · "my webcam is at the top left" | a gaming video corrected |
 | "no memes in this one" · "only sounds and jokes, no meme clips" · "take U3 out" · "a meme at 4:12" | the fun of a gaming video |
 | "my memes are in (folder)" · "never use this meme again" | your own memes come first; one taken off the shelf for good |
+| "fill the gaming library now" · "remove the gaming library" | the first memes, sounds and music before your first gaming video; or all of them away (the size first, then your yes) |
 | "my face large at 3:24" · "my face stays small at 0:41" · "no attempt counter" | a gaming video: one large face more or less, no "Attempt 2" text |
 | "these two belong together: (camera), (screen)" | a tutorial or a podcast from two recordings, cut together |
 | "these belong together: (camera 1), (camera 2) and (screen 1), (screen 2)" | the same when a recording is in several files |

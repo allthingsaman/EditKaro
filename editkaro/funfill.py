@@ -296,7 +296,7 @@ def more(thing):
 
 def fetch(thing, hit):
     """One search result as a file in fun/new/."""
-    from . import assets, youtube
+    from . import youtube
     d = funfetch.home()
     d.mkdir(parents=True, exist_ok=True)
     stem = f"first-{thing['id']}"

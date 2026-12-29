@@ -2346,6 +2346,35 @@ Levels: guides say 18 to 24 dB under a voice. That is a quiet bed, and he asked 
 
 **The looks** are drawn over the finished picture, 60 frames a second in full HD: 8 seconds for a look of 4 seconds with OpenCV's 8-bit operations (40 seconds with plain number arrays).
 
+## The first set of memes, sounds and music (2026-12-29, EK-049)
+**What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
+famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.
+
+**A list of names, not a pack of files.** Files of films and songs can't be part of an open repo, and nobody gives a good pack away. So the list says what a thing is called, what is said in it and what to search for, and every
+computer finds its own copy. Looked at on 29 December: a video search finds nearly every Hindi meme under its own words; a clip service with a free key has English ones with their sound and few Hindi ones; an open sound library answers ten times
+a day without an account. The first is the way, the other two help out.
+
+**Is it the right clip?** Its title says so too often: remakes, talk about it, lists of a hundred memes. So the words said in it are compared with the words of the list, by their sound ("zyada", "jyaada" and the same word in Hindi letters are one).
+Tried with 220 clips whose words were known, each heard alone by the quick speech model, as Hindi and then as English (heard together, joined to one long sound, 66 came out empty):
+
+| At least this much alike | Right clips kept | Wrong clips let in |
+|---|---|---|
+| 56 % | 83 % | 3.1 % |
+| 65 % | 80 % | 0.5 % |
+| **74 %** | **78 %** | **0 %** |
+| 80 % | 73 % | 0 % |
+
+So 74 % is right, 56 % only when its name stands in the title too, and a line of fewer than eight letters must be clearer (22 of 100 wrong ones passed there at 56 %). Shouts ("get out!"), laughing and singing are not heard: these need one look,
+and so do memes without words. A sound without words is taken by its title and its length, when nobody talks over it (1 of 60 known ones was wrongly refused).
+
+**The music** comes from an open archive, by its exact title and length, with its maker's line and licence (free to use when he is named). The archive's search was "too busy" all day; its plain list of files by name answered every time. After some forty big files in an hour and a half it said "too
+many" and asked for ten minutes: so its files come last and a few seconds apart, and after one such answer it gets a quarter of an hour of rest.
+
+**What is popular now** is looked up by a helper with a web search. The end of a year is easy: every newspaper has its list. Two places with a date of the last 60 days sort out what one page alone calls "viral". 16 came through, and 10 of them were found as the right clip.
+
+**The real trial** (an empty library, 90 seconds of a gaming recording): 144 of 150 there, 14 of them after one look, 143 right when every clip was looked at in pictures (the sounds were only named by a sound model, not heard: one, a booing crowd, stays doubtful); 105 MB. The first go took
+53 minutes beside the edit, with a pause of three minutes that the video site asked for, and brought 140, 131 of them right. What was wrong showed where the checks were too soft; they were made stricter, and two more goes (22 minutes) brought the rest. The same trial with an ordinary talking video fetched nothing.
+
 ## The text animations creators use (2026-12-27, EK-043)
 **Twelve presets of a phone editing app, read as text.** XML, 1920 x 1080, 30 or 60 pictures a second, 1 to 2.5 seconds each. Every text is two copies on top of each other (a coloured one, one with a thick edge), moved by 2 to 5
 key moments with curves (`cubicBezier`, `elastic`), with motion blur, a glow and a long shadow. No official description of the format was found; an open project that plays such files explains the curves. The files can't be

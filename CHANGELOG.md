@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **The gaming library comes with your first gaming video** (EK-049), not with the setup: whoever never edits a game never gets it.
+  - **A first set of about 150 famous memes, sounds and free pieces of music,** collected beside the edit, once (about 105 MB, 50 minutes; the edit doesn't wait). EditKaro brings only their names and the words said in them; your
+    computer looks for each one, and a meme stays only when its words are really heard in it.
+  - **And what people laugh about this month:** a new helper looks it up, only things seen in two places in the last 60 days.
+  - **"Remove the gaming library"** (`python run.py library --memes --remove`): you see how big it is, only your yes deletes it, your own memes stay, and the next gaming video brings it back.
+  - By hand: `python run.py fun --fill`. A library that has something in it stays as it is.
+  - The weekly look for new memes works on every computer now, not only with a list of places of its own.
+  - What only some videos need, with sizes: [docs/requirements.md](docs/requirements.md).
+  - The way back: settings `"fun_starter": false`.
 
 ## 2.5.0 (2026-12-28): the watch page
 One task (EK-044), from the owner's first look at eight finished stream videos. To update: `git pull`. Nothing new to install.

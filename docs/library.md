@@ -42,6 +42,13 @@ time, what failed is not tried again).
 - **"Fresh footage"** in your message: everything is checked now.
 - The old clip always stays.
 
+## The gaming library: memes, sounds, music
+A part of its own, for gaming videos only (`~/.cache/editkaro/fun`).
+- **It comes with your first gaming video,** beside the edit: about 150 famous ones and what is popular this month, about 105 MB. Whoever never edits a game never gets it.
+- **Each one with its words, its source, and the videos that used it,** so two videos in a row don't get the same ones.
+- **"Remove the gaming library":** you see how big it is, and only your yes deletes the files. Your own folder of memes stays. The next gaming video brings them back.
+- How it is filled and checked: [usage.md](usage.md), "The first set".
+
 ## What you can say
 | Say | What happens |
 |---|---|
@@ -51,5 +58,6 @@ time, what failed is not tried again).
 | "sort my library" | the clips on no shelf are read and sorted; you get the count before and after |
 | "this clip belongs to Ramayan (1987)" | it moves to that shelf |
 | "what could be deleted to save space?" | a list; nothing goes before your yes |
+| "show me the memes you have" / "remove the gaming library" | a page to look and listen / its files away, after your yes |
 
 Every command and setting: [usage.md](usage.md). How it is built: [architecture.md](architecture.md).

@@ -215,7 +215,7 @@ scenes together as one story and gives you the finished video. Want to choose yo
 **A video from your stream is made to laugh at.** Not a walkthrough with a few jokes (say *"it's a walkthrough"* when it should be one). EditKaro learned from 32 edited gaming videos what editors put at a fail, a chase,
 a long wait or a loss played far too sad, and does it where the moment asks for it:
 - **Memes, sounds and music from a library of its own,** each with its source: a clip that answers your words, with *"Chat"* or *"Me"* written on it. Two videos in a row don't get the same ones, and once a week it looks for what is new.
-  *On a new computer this library is still empty: give EditKaro a folder with your own memes ("my memes are in ..."). Filling it by itself with your first gaming video comes next; installing never downloads memes you don't need.*
+  *On a new computer this library is empty, and it stays empty if you never edit a game. Your first gaming video fills it by itself, beside the edit: a first set of about 150 famous memes, sounds and free pieces of music (about 105 MB, once), and what people laugh about this month. The edit doesn't wait. Your own memes come first: "my memes are in ...". Done with games? "Remove the gaming library".*
 - **Music that belongs to the moment:** it comes with the chase, stops with it, and goes dead right before the joke.
 - **A written joke is drawn as the thing it talks about:** *"Blood group: Chai positive"* is a lab report that gets its stamp, the damage is a bill whose total comes last, the biker who did nothing gets his picture with a
   garland. 29 designs, with a face from the game itself where one belongs, and the sound falls with the stamp.

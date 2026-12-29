@@ -157,6 +157,10 @@ editor's keys, a button for every place to look at, what was decided, the storyb
 `watch <project> --open` in the background, changes only what he points at, then `--done "<time>" "<what>"` and `--open` again (the edit-video skill, 0b, 7). The program behind the link lives on its own (port 8700 to
 8709, a fixed key in the cache); after a restart `final --look` starts it again, and `output/watch.html` opens by a double click; nobody waits = Claude opens with his words in the box (`"claude_app"`);
 `"watch_page": false`. He likes things to check as links he can click.
+EK-049 (29 Dec 2026, on `develop`): **the gaming library comes with the first gaming video**, never with the setup or another kind of video (`funfill.beside`, from `gamecam.py` and `stream.py`; a library that has something in it is left alone).
+`data/fun_starter.json` has 150 names, the words said in each and what to search for (never a file, an address or anybody's site); `funstart.py` (free of EditKaro, for ClipKaro too) finds each and keeps a meme only when its words are heard in it;
+one `editkaro-meme-scout` helper looks up what is popular now (two places, 60 days; `fun --popular`); `fun --fill` (`--status`, `--right`, `--wrong`: the one look), `library --memes --remove` (`--yes` only after his yes; the next gaming
+video brings it back), `"fun_starter": false`. Everything in `~/.cache/editkaro/fun/start.json`.
 **2.5.0 the eighth stable version** (28 Dec 2026, his ask: EK-044; prepared on `develop`, the merge into `main`, the tag and the push are his part; new work on `develop` again).
 B-roll ("add B-roll", "show the films I talk about"): **use the `broll` skill**. Polish ("polish it", "add zooms and
 text", "finish the edit"): **use the `polish` skill**. Review ("let me review it", "I made changes in the studio", A/B tests,
