@@ -29,7 +29,7 @@ POPULAR_MOST = 25
 TRIES = 3                     # a thing nobody could find is looked for in so many first sets and weekly looks, then left
 KINDS = ('meme', 'sound', 'music')
 OTHERS = re.compile(r'\b(compilation|reaction|react|tutorial|how to|remix|mashup|cover|spam|\d+ ?hours?|1 ?hour|variations?|variants?|part ?\d|minecraft|roblox|animation|animated|parody|explained|'
-                    r'behind the scenes|full (?:movie|episode|video|song)|status|lyrics?|karaoke|every word|in different|recreated?|unboxing|gameplay|vlog|top \d+|best of|ringtone|\d+\+? (?:\w+ )?(?:sound effects|memes))\b', re.I)
+                    r'behind the scenes|full (?:movie|episode|video|song)|status|lyrics?|karaoke|every word|in different|recreated?|unboxing|gameplay|funny video|free ?fire|bgmi|pubg|gta ?(?:v|5|online|rp)|vlog|top \d+|best of|ringtone|\d+\+? (?:\w+ )?(?:sound effects|memes))\b', re.I)
 GOOD = re.compile(r'\b(template|meme|green ?screen|sound ?effect|sfx|clip|hd|no copyright|copyright free)\b', re.I)
 ONLY_SOUND = re.compile(r'\b(sound ?effects?|sfx|audio)\b', re.I)
 SCREEN = re.compile(r'\bgreen ?screen|\bchroma', re.I)

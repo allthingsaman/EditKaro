@@ -437,18 +437,18 @@ def sound_ends(f):
     return max(0.0, loud[0] / SR - 0.03), min(len(x) / SR, loud[-1] / SR + 0.12)
 
 
-def picture_ends(f, dur):
-    """The seconds of a clip without the black at its ends, and without a black card with words ("link in description"): (from, to)."""
+def picture_ends(f, start, end):
+    """These seconds of a clip without the black at their ends, and without a black card with words ("link in description"): (from, to)."""
     import numpy as np
-    pics = fun._pictures(f, 0, dur, 96, 54, fps=10)
+    pics = fun._pictures(f, start, end - start, 96, 54, fps=10)
     if len(pics) < 5:
-        return 0.0, dur
+        return start, end
     dark = (np.asarray(pics).max(axis=-1) < 40).mean(axis=(1, 2))
     if np.median(dark) > 0.85:                               # (a night scene: it is dark all the time)
-        return 0.0, dur
+        return start, end
     seen = np.nonzero(dark < 0.93)[0]
-    a, b = float(seen[0]) / 10, float(seen[-1] + 1) / 10
-    return (a if a > 0.15 else 0.0), (b if b < dur - 0.15 else dur)
+    a, b = start + float(seen[0]) / 10, start + float(seen[-1] + 1) / 10
+    return (a if a > start + 0.15 else start), (b if b < end - 0.15 else end)
 
 
 def made(kind, f, piece, out):
@@ -486,8 +486,7 @@ def put(thing, hit, f, cut, facts):
         b = funfetch.quiet_near(f, cut[1]) if cut[1] < facts['s'] - 0.3 and facts.get('sound') else cut[1]
         piece = (round(a, 2), round(b, 2))
     if kind == 'meme':
-        a, b = picture_ends(f, float(facts['s']))
-        a, b = max(a, piece[0] if piece else 0.0), min(b, piece[1] if piece else facts['s'])
+        a, b = picture_ends(f, *(piece or (0.0, float(facts['s']))))
         if b - a > 0.6 and (a, b) != (piece or (0.0, facts['s'])):
             piece = (round(a, 2), round(b, 2))
     new = f.with_name(f'{f.stem}-made' + {'music': '.mp3', 'sound': '.m4a'}.get(kind, '.mp4' if piece else f.suffix.lower()))

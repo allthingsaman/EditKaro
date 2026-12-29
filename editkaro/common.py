@@ -239,6 +239,8 @@ DEFAULT_SETTINGS = {
     'watch_page': True,           # EK-044: a video made on autopilot ends on a page: the video, a button for every place to look at, a box for your
     #                               feedback; false = only the message, as before
     'claude_app': 'auto',         # EK-044: where "Send my feedback" opens Claude when no window waits: auto, "vscode", "desktop" or "terminal"
+    'fun_starter': True,          # EK-049: the first gaming video fetches a first set of memes, sounds and music, once, beside the edit;
+    #                               false = only with `fun --fill`, or your own folder
     'fun_fresh': True,            # EK-041: the memes and sounds are looked at for new ones by themselves before a stream edit; false = only by hand
     'fun_fresh_days': 7,          # ... when the last look is this many days old
     'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)

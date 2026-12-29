@@ -355,8 +355,8 @@ class Shelved(Begins):
         f, night = self.dir / 'card.mp4', self.dir / 'night.mp4'
         ff('-f', 'lavfi', '-i', 'testsrc=s=160x90:r=25:d=2', '-f', 'lavfi', '-i', 'color=black:s=160x90:r=25:d=1', '-filter_complex', '[0][1]concat=n=2', f)
         ff('-f', 'lavfi', '-i', 'color=0x101010:s=160x90:r=25:d=2', night)
-        self.assertEqual(funfill.picture_ends(f, 3.0), (0.0, 2.0))
-        self.assertEqual(funfill.picture_ends(night, 2.0), (0.0, 2.0))
+        self.assertEqual(funfill.picture_ends(f, 0.0, 3.0), (0.0, 2.0))
+        self.assertEqual(funfill.picture_ends(night, 0.0, 2.0), (0.0, 2.0))
 
     def test_a_sound_on_a_white_card_is_no_meme(self):
         card, green = self.dir / 'w.mp4', self.dir / 'g.mp4'
