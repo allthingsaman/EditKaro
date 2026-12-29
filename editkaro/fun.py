@@ -8,6 +8,7 @@ edited gaming videos place them (measured: docs/knowledge/gaming.md, "The fun").
     python run.py fun --fresh                  what is new and what India plays now (EK-041; by itself every week, funfresh.py)
     python run.py fun --now                    what people in India laugh about now, how it is used, and what is old by now (EK-045, funnow.py)
     python run.py fun --fill [--status]        the first set, for an empty shelf (EK-049; by itself with the first gaming video, funfill.py)
+    python run.py fun --replays                which moments viewers of other gaming videos watch again (EK-045, funreplay.py)
     python run.py fun <project> --judge        three ideas for a written joke, a fresh judge picks one (EK-045, funjokes.py)
     python run.py fun --loved                  the written jokes the owner praised or refused, in his words (EK-045)
     python run.py fun --proof <folder>         old jokes beside new ones, and he doesn't know which is which (EK-045, jokeproof.py)
@@ -1229,6 +1230,8 @@ def _lines_free(pdir, timeline, want):
     m, name = max(1.0, float(timeline['duration']) / 60), Path(pdir).name
     rows = [r for r in shelf() if r.get('checked', True) and not (want == 'light' and r['kind'] in ('clip', 'full'))]
     count = {k: sum(r['kind'] == k for r in rows) for k in ('sound', 'music')}
+    from . import funreplay
+    again, things = funreplay.marks()                       # EK-045: what viewers of other videos watch again (nothing: not clear yet, or switched off)
     L = ['THE FUN (polish.json, "fun"; docs/knowledge/gaming.md, "Entertainment videos"). This video is made to entertain, it is no walkthrough. There is NO number to reach and none to '
          'stay under: the moment decides. Go through the video moment by moment: what kind of moment is it (the table below)? Is it funny by itself? Then his large face and '
          'nothing more, or one short sound. Does it need help? One of the three choices, never all three. Is nothing happening for 20 seconds? Then something belongs there, or the '
@@ -1249,11 +1252,12 @@ def _lines_free(pdir, timeline, want):
          'left/right/top/... or "fill", "sound": false, "running": true (the same joke again on purpose).',
          f'MUSIC belongs to a moment, never under the whole video: these {m:.0f} minutes usually have 5 to 12 pieces of 3 to 40 s (a chase, a wait, a sad fail, sneaking, a win), and it stops with the moment. Silence after music is a joke too. '
          'A film song: under 5 s, once or twice, where nothing else says it.',
+         *funreplay.lines(again, things),
          'WHAT KIND OF MOMENT -> three choices:']
     for r in moments():
         more = ', '.join(x for x in (f"find: {r['feeling']}" if r.get('feeling') else '', f"music: {r['music']}" if r.get('music') else '', f"look: {r['look']}" if r.get('look') else '',
                                      f"label: {r['label']}" if r.get('label') else '',
-                                     f"text: {r['text']}" if r.get('text') and not tm.simple() else '') if x)
+                                     f"text: {r['text']}" if r.get('text') and not tm.simple() else '', funreplay.SAY if r['moment'] in again else '') if x)
         L.append(f"  {r['moment']} ({r['means']}): " + ' | '.join(r['choices']) + (f' [{more}]' if more else ''))
     from . import funnow
     L += funnow.lines(pdir)                                 # EK-045: what people laugh about now ([] when it is switched off)
@@ -1389,8 +1393,9 @@ def main():
     ap.add_argument('--wrong', metavar='2,3', help='--fill: these are something else (numbers of the sheet, or the id of one in the library)')
     ap.add_argument('--popular', action='store_true', help='EK-049, EK-045: takes the answer of the helper that looked up what is popular now')
     ap.add_argument('--now', action='store_true', help='EK-045: what people laugh about now, how it is used, where it was seen, and what is old by now')
-    ap.add_argument('--look', action='store_true', help='--now: the weekly look at channels, comments and lists, now')
+    ap.add_argument('--look', action='store_true', help='--now: the weekly look at channels, comments and lists, now; --replays: more curves and videos now (--many 12)')
     ap.add_argument('--ask', action='store_true', help='--now: the packet for the helper, now (with a project: for its game)')
+    ap.add_argument('--replays', action='store_true', help='EK-045: which moments and things viewers of other gaming videos watch again; with --look: fetch more now')
     ap.add_argument('--designs', nargs='?', const='', metavar='SHEET.jpg', help='EK-043: every design of a written joke (with a file: a sheet of all of them)')
     ap.add_argument('--move', action='store_true', help='EK-041: ... and back into the library')
     ap.add_argument('--judge', action='store_true', help='EK-045: the written jokes with several ideas: the input for the judge, or (when it has answered) its choices')
@@ -1402,7 +1407,7 @@ def main():
     ap.add_argument('--by', help=argparse.SUPPRESS)
     ap.add_argument('--proof', metavar='FOLDER', help='EK-045: old jokes beside new ones on a page, unmarked: the next step (jokeproof.py says how it begins)')
     ap.add_argument('--videos', nargs='+', metavar='PROJECT', help='--proof: draw the moments from these finished videos')
-    ap.add_argument('--many', type=int, help='--proof: how many moments (15)')
+    ap.add_argument('--many', type=int, help='--proof: how many moments (15); --replays --look: how many more videos')
     ap.add_argument('--seed', type=int, help=argparse.SUPPRESS)
     ap.add_argument('--picks', metavar='TEXT', help='--proof: what he chose, as the page gives it (or a file with it)')
     x = ap.parse_args()
@@ -1419,6 +1424,10 @@ def main():
         if x.designs:
             out, wrong = jokes.sheet(x.designs)
             print(f'-> {out}' + ''.join(f'\n! {w}' for w in wrong))
+        return
+    if x.replays:
+        from . import funreplay
+        funreplay.command(x)
         return
     if x.now:
         from . import funnow

@@ -564,6 +564,9 @@ def command(a):
         print(x if x.startswith(('->', 'WHAT', ' ')) else '   ' + x, flush=True)
     if a.look:
         print('-> ' + funlook.look(a.again, say))
+        from . import funreplay
+        if funreplay.due():                                  # (phase 3: a few curves and videos more, once a week)
+            print('-> ' + funreplay.collect(say=say))
         return
     if a.ask:
         from .common import project_dir

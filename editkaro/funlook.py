@@ -82,13 +82,22 @@ def due():
 
 
 def beside():
-    """The look in a process of its own, behind everything else, when it is due. At most one try a day. -> started?"""
-    if os.environ.get('EDITKARO_LIBRARY') == 'off' or not due() or doc().get('begun') == today().isoformat():
+    """The look in a process of its own, behind everything else, when it is due. At most one try a day. -> started?
+    What viewers of other videos watch again (funreplay.py) is fetched by the same process, after it; or alone, when only that is due."""
+    from . import funreplay
+    if os.environ.get('EDITKARO_LIBRARY') == 'off':
         return False
-    save_json(file_(), {**doc(), 'begun': today().isoformat(), 'starting': time.time()})
+    what = '--now'
+    if due() and doc().get('begun') != today().isoformat():
+        save_json(file_(), {**doc(), 'begun': today().isoformat(), 'starting': time.time()})
+    elif funreplay.due() and not running():
+        funreplay.begin()
+        what = '--replays'
+    else:
+        return False
     log = open(fun.home() / 'now-look.log', 'w', encoding='utf-8')
     flags = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == 'win32' else {'start_new_session': True}
-    subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', '--now', '--look'], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **flags)
+    subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'editkaro.fun', what, '--look'], cwd=str(ROOT), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **flags)
     return True
 
 

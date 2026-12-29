@@ -19,7 +19,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from editkaro import fun, funfetch, funfill, funfresh, funlook, funnow, stream  # noqa: E402
+from editkaro import fun, funfetch, funfill, funfresh, funlook, funnow, funreplay, stream  # noqa: E402
 from editkaro.common import load_json, save_json  # noqa: E402
 from tests.test_fun import TheRules, Work  # noqa: E402
 
@@ -48,7 +48,7 @@ class Now(Work):
         (self.dir / 'fun').mkdir(exist_ok=True)
         (self.dir / 'output').mkdir()
         for p in (mock.patch.object(funnow, 'settings', lambda: self.cfg), mock.patch.object(funlook, 'settings', lambda: self.cfg), mock.patch.object(funfill, 'settings', lambda: self.cfg),
-                  mock.patch.object(funfresh, 'settings', lambda: self.cfg), mock.patch.object(funnow, 'OUTPUT', self.dir / 'output'), mock.patch.object(funfill, 'start_process', lambda *a: self.started.append(a)),
+                  mock.patch.object(funfresh, 'settings', lambda: self.cfg), mock.patch.object(funreplay, 'settings', lambda: {'fun_replays': False}), mock.patch.object(funnow, 'OUTPUT', self.dir / 'output'), mock.patch.object(funfill, 'start_process', lambda *a: self.started.append(a)),
                   mock.patch('editkaro.heardnames.rows', lambda about=None: []), mock.patch('sys.stdout', self.out)):
             p.start()
             self.addCleanup(p.stop)
