@@ -17,7 +17,9 @@
   - **Read once a week by itself:** the newest videos of about ten gaming channels, what several viewers write under them (never who), what their editors put in, which sounds climbed.
   - **Never forced in:** only where the moment fits, and the storyboard says why. A video without one is fine. Film reviews and all other videos are planned exactly as before.
   - One helper for this and for the clips of the month in the gaming library.
-  - The way back: settings `"fun_now": false`.
+  - **Three ideas for every written joke.** Claude writes three different ideas for a moment, and a fresh helper who never met the writer picks one, or none, before anything is drawn. A moment without a joke is better than a weak one. A rebuild never asks again.
+  - **It remembers which jokes you liked,** with your own words, from what you write on the watch page (`python run.py fun --loved`); the next jokes are written with that in mind.
+  - The way back: settings `"fun_now": false`, and `"joke_versions": 1` for one idea a joke.
 - **Good gameplay counts too, even when you say nothing** (EK-051), in a video made from a stream.
   - **It finds it by itself:** where you play and say little, the helper that reads the stream looks three times as closely. Every scene gets a second number: would somebody who loves games enjoy this without a word? What that is depends on the
     game: a fight without a hit, a silent kill, a narrow escape, a clever way in, a view.

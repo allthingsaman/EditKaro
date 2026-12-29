@@ -46,6 +46,7 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "sad music at 3:12" / "no music there" / "show that comment on screen" | EK-041: a piece of music for one moment, or none; a viewer's comment you read out, drawn without the name |
 | "fill the gaming library" / "remove the gaming library" | EK-049: the first set of memes, sounds and music now (`fun --fill`), instead of with your first gaming video; or all of it away again (`library --memes --remove`: the size first, then your yes) |
 | "what are people laughing about?" / "show me the trends" | EK-045: the list of jokes, phrases and sounds of these weeks: how each is used, where it was seen, since when, and which are old by now (`fun --now`) |
+| "I love that joke" / "not funny" (on the watch page or in the chat) / "which jokes did I like?" | EK-045: what you say about a written joke is remembered in your own words, and the next video's jokes learn from it (`fun --loved`) |
 | "are there new memes?" / "show me the memes you have" | EK-041: the weekly look at what is new now (`fun --fresh`), and the library's page with every meme, sound and piece of music (`library --memes --open`) |
 | "make that joke a bill" / "show it as breaking news" / "a wanted poster for him" | EK-043: a written joke drawn as the thing it talks about (`"design"`, `"data"`); `python run.py fun --designs` lists them |
 | "let that text swing in" / "comic letters for the jokes" / "a big title there" / "calmer texts" | EK-043: how a written text moves and looks (`"motion"`, `"style"`), a title in the middle of the picture, the bars of a cinema film |
@@ -212,6 +213,16 @@ video** starts it, once, beside the edit:
 - **Look at it yourself:** "show me the trends" (`python run.py fun --now`).
 - A new computer without a list of channels gets it too: the helper then looks on the web alone. Film reviews, tutorials and all other videos never see any of this.
 - **Not wanted:** settings `"fun_now": false`; how often: `"fun_now_days"`.
+
+**Three ideas for every written joke (EK-045).** A joke that is written on the picture (a caption, a stopped picture, a black card, the last card) is no longer the first idea that comes to mind:
+- **Claude writes three different ideas** for the moment, not one idea in three wordings.
+- **A judge picks one, or none.** It is a fresh helper that never met the writer: it sees the picture, the words before and after, and the ideas in mixed order. "None" is a good answer: then the moment stays without a joke, or gets
+  one more try. It happens before anything is drawn, once for a video, and a rebuild never asks again.
+- **It remembers what you like.** Write on the watch page what you think of a joke ("4:12 haha, very good", "not funny"): EditKaro keeps it with your own words and the moment, and the next jokes are written with that in mind. When it is not sure
+  whether you praise or refuse, Claude looks at it once.
+- **Look at it, or take one out:** `python run.py fun --loved`, `python run.py fun --loved --out J3`. The list is on this computer only.
+- It is a filter, not a proof: an AI judges humour only fairly well. You are the one who knows.
+- **One idea as before:** settings `"joke_versions": 1`.
 
 **Look at this before you upload.** Nothing you or a friend said is left out because it is rough or delicate (a religion, a caste, a double meaning): it is your stream, and you watch the video before you
 upload it. EditKaro names those places instead: on top of the storyboard and again after `final`, each with its time in the finished video and the reason. The list of scenes says it too. Only
@@ -1777,6 +1788,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 105 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
+| `joke_versions` | `3` | EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
 | `fun_fresh_days` | `7` | EK-041: ... when the last look is this many days old |
 | `auto_views` | `true` | EK-029: two recordings at once: EditKaro chooses which of the two is seen when. `false`: both are lined up and cut together, your camera is shown, the other one waits on its track in Resolve, switched off |

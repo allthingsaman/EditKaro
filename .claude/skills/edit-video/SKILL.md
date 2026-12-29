@@ -51,7 +51,7 @@ A raw video only with the word: `ingest ... --autopilot` (a project that is ther
    stored as EditKaro's own, never as his.
 3. **Write down what he would have wanted to know,** when you decide it: `python3 run.py autopilot <project> --decided "<what>" --why "<why, a few plain words>" [--change "<what he says to
    change it>"] --step <plan|scenes|storyboard|...>`. The opening, scenes or lines left out, the direction, the music, a meme that could have gone the other way: about 5 to 12 for a video, not every zoom.
-4. **No check is left out.** The plan, both storyboards, the critic with its rounds, the viewer of a gaming video, `together`: all as always; he only doesn't have to answer. You look at the storyboard's pictures
+4. **No check is left out.** The plan, both storyboards, the critic with its rounds, the judge of a gaming video's written jokes (EK-045, the polish skill, 2b: one helper, before the pictures are drawn), its viewer, `together`: all as always; he only doesn't have to answer. You look at the storyboard's pictures
    yourself before you approve it. `python3 run.py autopilot <project> --check` says what is missing, and `render` refuses until nothing is.
 5. **What you never decide alone,** also now: deleting something, posting or uploading, anything that costs money, a licence, a login (ask for that as CLAUDE.md says, and go on meanwhile), a rule for the next
    videos, the blur of his room (it stays as it is), the shape of the job (which file belongs to which when two recordings don't fit). Something that can't go on without him: go on with everything else, then one message.
@@ -64,6 +64,8 @@ A raw video only with the word: `ingest ... --autopilot` (a project that is ther
    - Change **only** what he points at; everything he didn't name stays as it was. Keep his words: `learn <project> --asked "<his words>" --at "Beat 13" --stage storyboard`. A line you don't understand: do the others, then ask him that one, with its time.
    - Build, check (`together`, the critic only for what changed), save the video again. For each point: `python3 run.py watch <project> --done "<time in the new video>" "<what was changed, a few words>"`. Then `watch
      <project> --open` in the background again: the page offers him the new video, with what was done from his feedback in green.
+   - What he says about a written joke is kept by code, in his own words, for the next video (EK-045): the command prints what it understood. "praise or refusal?": read his line and run the one command that is right; code wrong: the command it
+     names. The same when he praises or refuses one in the chat: `python3 run.py fun --loved --add "<the joke>" --why "<his words>" --moment "<what happened>"` (`--refused`). Only about a joke he named, never a guess.
    - "LOOKS GOOD": offer the posting texts (step 8), nothing else.
    - "FEEDBACK ... (about an older version of the video)": find the moment by its words, not only by its time.
    - His message in the chat counts the same as a note on the page. "My feedback on ... is ready. Read it with ..." comes from the page's button: run the command it names.

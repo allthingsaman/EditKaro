@@ -991,6 +991,9 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [x] ✅ **Switched off** (`"fun_now": false`), and for every video that isn't made to entertain, the editor's input is the one of before, letter by letter.
 - [ ] 👀 **The list with your own eyes:** "show me the trends" (`python run.py fun --now`). Is one in it that nobody says any more? Is one missing that everybody says?
 - [ ] 🧪 **Your next stream video:** the storyboard says at each trend why it fits there. Does it fit?
+- [x] ✅ **Three ideas and a judge,** with a copy of one of your finished videos: 18 moments, 54 ideas, the pictures drawn in 8 seconds, the order mixed evenly. Switched off, everything is as before, letter by letter.
+- [ ] 👀 **The jokes you praised so far:** `python run.py fun --loved`. There are two, both from 27 December. Is one missing?
+- [ ] 🧪 **On the watch page:** write "very good" or "not funny" at a written joke. Does Claude tell you that it was kept, and rightly?
 
 ## Two recordings at once (EK-029)
 - [x] ✅ **Lined up from start to end,** with recordings EditKaro made itself: a tutorial of 1:32 (the sample and a drawn screen; the video is 53

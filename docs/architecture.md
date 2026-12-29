@@ -232,6 +232,7 @@ Every removal in time order, numbered as in review.md: `[{"num", "range", "cut",
 | `funstart.py` | (EK-049) the first set of memes, sounds and music: from a name in `data/fun_starter.json` to a file that is really the thing (which result first, are the words said in it, which seconds); what a helper found popular, checked. Knows nothing of EditKaro (ClipKaro may carry a copy) | new |
 | `funfill.py` | (EK-049) EditKaro's side of it: when the first set starts (`beside()`, called by `gamecam.py` and `stream.py`), searching, fetching, hearing, putting on the shelf, the one look, the weekly look without `fun/sources.json`, `library --memes --remove` and back again; everything in `fun/start.json` | new |
 | `funnow.py` | (EK-045) `fun --now`: the list of what people laugh about now (`fun/now.json`, on this computer only): when the helper is asked and what it is given (`output/trend-scout/`), its answer checked (two places apart, every page opened, the page's own date), rising / everywhere / old by the day it was last seen, waiting when its use is only guessed, the block for the editor, the storyboard's "why here"; what is a clip or a sound goes on to `funfill.py` | new |
+| `funjokes.py` | (EK-045) three ideas for a written joke (polish.json `"versions"`): what is wrong with them, `settle()` (the chosen one takes the entry's place; called by `fun.resolve`, `check`, `lay`), `fun <project> --judge` (the input and the picture pages for the `editkaro-joke-judge` helper, its answer checked and taken), everything in `polish/jokes/`; the jokes he praised or refused: `fun/loved.json` on this computer only, filled from the watch page, `fun --loved` | new |
 | `funlook.py` | (EK-045) code's weekly look for it, beside other work: the newest videos of the channels in `fun/sources.json`, what several of their viewers write (counted, no name kept), what their editors put in (Gemini, each video once), the sounds that climbed, the day's searches about games; `fun/now-look.json` | new |
 | `funlearn.py` | (EK-041) a tool for learning: Gemini watches a public video and writes down every added thing by kind of moment | new |
 | `funwatch.py` | (EK-040) a tool for learning: one edited video packed for a helper (pictures, sudden changes, sounds, the most replayed seconds) | new |
@@ -337,7 +338,7 @@ cut.json decision may carry `"instruction"`, what to do; `broll.spoken_instructi
 lines around them for the B-roll and polish inputs), `output/<project>/mine/` (the owner's own files for B-roll), `tests/test_editkaro.py`,
 `tests/test_end_to_end.py`, `.claude/skills/edit-video/` (+ `references/deciding-takes.md`),
 `.claude/agents/editkaro-take-decider.md`, `data/fun_starter.json` (EK-049: the names of the first memes, sounds and pieces of music, what is said in each and what
-to search for: no file and no address; `.claude/agents/editkaro-trend-scout.md`, EK-045, looks up what people laugh about now, and its clips are fetched too).
+to search for: no file and no address; `.claude/agents/editkaro-trend-scout.md`, EK-045, looks up what people laugh about now, and its clips are fetched too), `.claude/agents/editkaro-joke-judge.md` (EK-045: picks one of three ideas for a written joke, or none).
 
 ## 6. Design rules
 1. **Never lose what was said.** Whole words decide removals; the "said once" check; unsure = keep

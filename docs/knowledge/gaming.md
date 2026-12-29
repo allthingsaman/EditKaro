@@ -161,6 +161,13 @@ gaming community, not a copy of one channel.
 - Lists of "the best memes of the year" show that something was big once, not that it is alive: a use of the last weeks counts more.
 - It counts when it was seen in two places that have nothing to do with each other. A video and the comments under it are one place.
 
+**Three ideas for a written joke, and a judge** (EK-045, 29 December 2026). The first idea for a joke is mostly the nearest one: it says once more what everybody sees. So every written joke is thought of three times before one is drawn.
+- Three **ideas**, not three wordings. Where another idea comes from: who else is in the picture and what he thinks; the thing the words talk about, drawn as itself; the best picture, stopped, with the dry line everybody has in his head; what
+  it cost; what was said before against what happens now; a line of these weeks, when it fits.
+- A helper who knows neither the writer nor what the owner likes reads them in mixed order, with two pictures and the words around the moment, and takes one, or none. A moment without a joke is better than a weak joke.
+- What the owner praised or refused is kept in his own words (`python run.py fun --loved`), and the writer reads it. The judge never does: it would only repeat it.
+- The judge is a filter, not a proof: what is measured about models and humour stands in `docs/research.md`.
+
 **What strangers said about EditKaro's own first ones** (27 December 2026, a fresh viewer for each video)
 - **They leave where the player has no goal:** a phone call, a menu, walking, a plan told in words. Cut that before you put a joke on it.
 - **Many stops one after the other can feel chopped.** No rule about it any more (the owner, 27 December 2026, below): the situation decides, and the viewer keeps the story.

@@ -2360,6 +2360,19 @@ thing and page (the others are Hindi pages that call it something else), and on 
 
 **The cost.** The helper before this one searched freely: 197 pages, 320,000 tokens. Now it gets what code saw, may open 14 pages, and stops when it has enough.
 
+## Can a model say which joke is funny? (2026-12-29, EK-045)
+**Only fairly well.** A study of 2026 gave five large models ten written jokes for the same moment and compared their choice with the one people had liked best: right in 13 to 18 of 100 cases, blind guessing gives 10 (arxiv.org/html/2604.08757v1). They
+agree with each other more than with people, and they like what stands early in the list. Other work says the same about the order: mix it, or show every order. Nobody was found who measured whether three ideas and a judge make a video funnier.
+
+**So what is it good for?** For what is easier than "the funniest of ten good ones": to throw out a joke that says the obvious once more, explains itself or doesn't belong to the moment. That is all the judge is used for:
+- each idea is judged by itself first, "none" is an answer like any other, and it isn't told how many should stay;
+- the order is mixed by code, and evenly: among every three moments each of the writer's ideas stands once in every place. One letter taken nearly every time is told as a habit;
+- it doesn't know the writer, nor which idea came first, nor what the owner likes. Two models of the same family share their taste, so a "yes" of the judge is weak; its "no" is worth more;
+- the owner and the real viewers decide. What he praises or refuses is kept in his words.
+
+**What it costs for a video.** The eight finished stream videos have 28 to 46 written jokes and titles, 37 on average. For 18 moments with 54 ideas the input is 15,000 letters (about 4,500 tokens) and four picture pages of 1008 x 1550 (about 2,100 tokens each).
+A whole video is about 9,000 tokens of text, 16,000 of pictures and 2,500 of answer, in one helper; writing two more ideas for each joke is about 3,000 to 5,000 more. Drawing the pictures takes 8 to 15 seconds.
+
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
 famous ones came again and again. So a small set of the right ones beats a big one: 150 names, every kind of moment covered at least twice.
