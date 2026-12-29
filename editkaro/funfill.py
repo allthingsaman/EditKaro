@@ -529,6 +529,7 @@ def fill(say=print):
     """The first set: everything that isn't there yet, what was removed first. -> the line for him"""
     t0, s = time.time(), state()
     if s.get('removed'):
+        note(pid=os.getpid(), beat=time.time(), starting=None)      # (first of all: a second gaming video never starts it twice)
         back(say)
     note(begun=s.get('begun') or datetime.date.today().isoformat(), pid=os.getpid(), beat=time.time(), starting=None, removed=None)
     while True:
@@ -697,6 +698,9 @@ def status():
     s, by = state(), {t['id']: t for t in things()}
     if not s:
         return ['nothing collected yet' + (': your library was filled another way, and stays as it is' if funlib.rows() else '; it comes with your first gaming video, or now: python run.py fun --fill')]
+    if s.get('removed') and running(s):
+        here = [r for r in funlib.rows() if not r.get('gone') and Path(r['path']).is_relative_to(fun.home())]
+        return [f"what was removed is coming back right now: {sum(Path(r['path']).exists() for r in here)} of {len(here)} are there"]
     if s.get('removed'):
         return ['the gaming library was removed: it comes back with the next gaming video, or now: python run.py fun --fill']
     L = ['-> ' + said(s) + (' (still collecting)' if running(s) else '')]
@@ -895,6 +899,8 @@ def remove(yes=False, say=print):
 def input_lines():
     """For the editor's input (fun.py): what is still coming, and what waits for one look."""
     s = state()
+    if s.get('removed') and running(s):
+        return [f'(THE SHELF: {status()[0]}. Use what is there.)']
     if not s or s.get('removed'):
         return []
     n = len(waits(s))

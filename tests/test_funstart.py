@@ -8,6 +8,7 @@ import argparse
 import contextlib
 import datetime
 import io
+import os
 import re
 import sys
 import time
@@ -422,7 +423,18 @@ class Shelved(Begins):
         self.begins(self.video('next-game', True))
         self.assertEqual(len(self.started), 1)
         self.assertIn('come back', self.out.getvalue())
-        funfill.fill(say=lambda s: None)
+        pids, lines, fetch = [], [], funfill.fetch
+
+        def watched(t, h):
+            pids.append(funfill.state().get('pid'))
+            with mock.patch.object(funfill, 'running', lambda s=None: True):               # (as another process sees it)
+                lines.extend(funfill.status() + funfill.input_lines())
+            return fetch(t, h)
+        with mock.patch.object(funfill, 'fetch', watched):
+            funfill.fill(say=lambda s: None)
+        self.assertEqual(set(pids), {os.getpid()})                                         # (a second video meanwhile never starts it twice)
+        self.assertIn('coming back right now: 1 of 4', lines[0])
+        self.assertIn('Use what is there', lines[1])
         self.assertTrue(all(Path(r['path']).exists() for r in funlib.rows()))
         self.assertEqual({r['id']: Path(r['path']).stat().st_size for r in rows}, {r['id']: Path(r['path']).stat().st_size for r in funlib.rows()})      # (the same files, made the same way)
         self.assertFalse(funfill.due())
