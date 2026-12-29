@@ -12,6 +12,7 @@
     python run.py fun [project]                a gaming video's memes, jokes and sounds, and the shelf they come from (EK-040)
     python run.py gamecam <project>            a gaming video: is it a game, where your webcam is (--box, --normal; EK-028)
     python run.py autopilot <project>          no questions: what EditKaro decided for you, and why (EK-042; --on, --off, --check, --report)
+    python run.py mode [project] [basic|standard|advanced]   how much work goes into a video (EK-048; alone: the three modes, switch by switch)
     python run.py watch <project>              the finished video on a page, a button for every place to look at, and your feedback box (EK-044; --open)
     python run.py sample                       no recording ready? the sample that comes with EditKaro (EK-026; --check, --pictures)
     python run.py transcribe <project>         words with times + sound events (ingest runs it)
@@ -90,6 +91,7 @@ COMMANDS = {
     'fun': 'editkaro.fun',  # EK-040: memes, stickers, jokes and stops of a gaming video, and their shelf
     'stream': 'editkaro.stream',  # EK-030
     'autopilot': 'editkaro.autopilot',  # EK-042
+    'mode': 'editkaro.modes',           # EK-048
     'watch': 'editkaro.watchpage',  # EK-044
     'pair': 'editkaro.alongside',  # EK-029
     'views': 'editkaro.twoviews',
@@ -146,7 +148,7 @@ COMMANDS = {
 }
 # commands that share one module get their own name as the first argument
 SUBCOMMAND = {'keep', 'remove'}
-NOT_TIMED = {'timing', 'gpu', 'test', 'questions', 'autopilot', 'watch', 'together'}       # they are no step of an edit (together's have their own)
+NOT_TIMED = {'timing', 'gpu', 'test', 'questions', 'autopilot', 'mode', 'watch', 'together'}       # they are no step of an edit (together's have their own)
 
 
 def with_nvidia_libs(env):

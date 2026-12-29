@@ -12,6 +12,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import modes
 from .card import name_of
 from .common import project_dir
 
@@ -141,7 +142,7 @@ def main():
         print(f'-> no times yet for {pdir.name}: every command run on it from now on is measured by itself '
               '(an edit made before the stopwatch has none)')
         return
-    print('\n'.join(report(pdir.name, runs, a.all)))
+    print('\n'.join([*report(pdir.name, runs, a.all), f'  {modes.history_line(pdir)}']))        # (EK-048: a time means something only with its mode)
 
 
 if __name__ == '__main__':

@@ -56,6 +56,9 @@ DEFAULT_SETTINGS = {
                                     # prores_proxy | prores_lt | prores_422
     'edit_copy_used_only': False,   # true: edit copies of the kept parts only (+ handles): smaller, but a
                                     # removed take can't be brought back in Resolve without the full copy
+    # EK-048: how much work goes into a video (modes.py: the table, and who wins)
+    'mode': 'standard',          # basic | standard | advanced for a new video; "off" = every switch below as it stands here; one for each kind
+                                 # too: {"default": "advanced", "gaming": "standard"}. Written into project.json when a project begins
     'card': 'auto',              # EK-038: which graphics card EditKaro uses: auto (NVIDIA, else AMD, else Intel, else the processor)
                                  # | nvidia (as before) | amd | intel | off (the processor does everything)
     'encoder': 'auto',           # clean.mp4: auto (the card's encoder where it helps, else the processor) | card (the card's, also
@@ -137,7 +140,9 @@ DEFAULT_SETTINGS = {
     # 1.5.0
     'research': 'deep',          # B-roll: researchers find where each person's or film's footage is (official, fan
                                  # edits, scene packs, GIFs) before the search, and each source gets a map kept for
-                                 # later videos; "quick" = the plain search (before 1.5.0). "quick B-roll" in a message
+                                 # later videos; "quick" = the plain search (before 1.5.0). "quick B-roll" in a message;
+                                 # EK-048: "library" = no researchers; the library, the search steps and newer footage stay
+    'broll_only': 'all',         # EK-048: "named" = B-roll only for the films, games and people you name (and what you ask for)
     'gemini': True,              # Gemini maps B-roll from the internet (never your recordings), once keys.json has a
                                  # "gemini" key; false = Claude's sheets alone. "no Gemini" in a message
     'gemini_model': 'gemini-4-hydrogen',   # the Gemini model that maps them (free on Google's free tier)
@@ -162,6 +167,7 @@ DEFAULT_SETTINGS = {
     # 2.0.0 (the score)
     'min_score': 9.5,            # the critic's score out of 10 an edit must reach; under it, Claude fixes the list and
                                  # the critic looks again (posting warns under it, never blocks)
+    'viewer_looks': 2,           # EK-048: how often a stranger may watch a gaming video before you do (0, 1 or 2)
     'max_fix_rounds': 3,         # at most this many rounds of fixes after the critic's first look; then it stops with
                                  # the honest score. 1.4.0's way: "min_score": 10, "max_fix_rounds": 1
     # 2.0.0 (learning from your edit in Resolve)
@@ -251,6 +257,8 @@ DEFAULT_SETTINGS = {
     'fun_now': True,              # EK-045: the list of what people in India laugh about now, looked up again before a stream is edited; false = none
     'fun_now_days': 7,            # ... when it is this many days old (code reads the channels and lists of fun/sources.json as often, beside your work)
     'joke_versions': 3,           # EK-045: so many different ideas for each written joke, and a fresh judge picks one or none; 1 = one idea, as before
+    'joke_designs': True,         # EK-048: written jokes drawn as real things (a poster, a warning light); false = as plain letters
+    'gaming_music_looks': True,   # EK-048: music at a moment and looks over the whole picture in a video made to entertain; false = none
     'fun_replays': True,          # EK-045: what viewers of other gaming videos watch again, a few videos a week; the editor sees only what is clear; false = none
     'fun_folder': None,           # EK-040: your own memes, stickers and sounds: a folder with one folder per feeling (fail, shock, win ...)
     'stream_words': 'auto',      # auto = "two-pass" on an NVIDIA card: a quick listen to the whole stream to choose the best parts,
@@ -403,12 +411,12 @@ def card_for(genre, cfg=None, pdir=None):
     return genre if stylekinds.in_use(genre, pdir, cfg) else niche
 
 
-def set_by_you(key):
+def set_by_you(key, shared=True):
     """Did you write this setting yourself (settings.json, settings.local.json), or is it EditKaro's default? (EK-037: what you wrote
-    is stronger than a style card.)"""
+    is stronger than a style card. shared=False, EK-048: only your private file counts: settings.json comes with EditKaro.)"""
     local = local_settings_file()
     more = os.environ.get('EDITKARO_SETTINGS')
-    for path in (ROOT / 'settings.json', local, Path(more) if more else None):
+    for path in (ROOT / 'settings.json' if shared else None, local, Path(more) if more else None):
         try:
             if path is not None and path.exists() and key in (load_json(path, {}) or {}):
                 return True

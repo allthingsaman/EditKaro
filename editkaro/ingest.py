@@ -34,6 +34,7 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
+from . import modes
 from .common import (OUTPUT, clock, die, fmt_ts, load_json, own_clock, own_video, probe, rate, rate_str, save_json, slugify)
 
 SR = 16000
@@ -327,7 +328,7 @@ def ingest(files, name=None, force=False, start=None, end=None, vertical=False):
         'name': pdir.name, 'title': Path(paths[0]).stem if len(paths) == 1 else pdir.name,
         'created': datetime.now().isoformat(timespec='seconds'), 'sources': sources,
         'duration': round(offset, 3), 'fps': first['fps'], 'width': first['width'], 'height': first['height'],
-        'vfr': any(s['vfr'] for s in sources), 'language': None,
+        'vfr': any(s['vfr'] for s in sources), 'language': None, 'mode': modes.first(),
         **({'voice_only': True, 'genre': 'documentary'} if only_voice else {}),
     }
     save_json(pdir / 'project.json', project)
@@ -349,13 +350,18 @@ def main():
     ap.add_argument('--no-transcribe', action='store_true', help="don't transcribe now")
     ap.add_argument('--force', action='store_true', help='start the project again with these files')
     ap.add_argument('--autopilot', action='store_true', help='he said "autopilot": no questions on the way (EK-042)')
+    ap.add_argument('--mode', default=None, help='his word for this video: basic, standard or advanced (EK-048; default: settings "mode")')
     a = ap.parse_args()
+    if a.mode and not modes.clean(a.mode):
+        die(f'"{a.mode}" is no mode: {", ".join(modes.NAMES)} (or off)')
     from .edits import parse_time
     pdir = ingest(a.files, a.name, a.force, *(parse_time(t) if t else None for t in (a.start, a.end)), vertical=a.vertical)
     clock(project=str(pdir.resolve()))
     if a.autopilot:
         from .common import update_project
         update_project(pdir, {'autopilot': True})
+    if a.mode:
+        modes.choose(pdir, a.mode)
     if not a.no_transcribe:
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)
@@ -363,6 +369,8 @@ def main():
         from .gamecam import after_ingest
         after_ingest(pdir)
     print(f'\nproject: {pdir.name}')
+    if said := modes.line(pdir):
+        print(f'tell him: {said}')
     print(f'next:    python run.py takes {pdir.name}')
 
 

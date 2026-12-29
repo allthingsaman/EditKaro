@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from .common import (OUTPUT, die, fmt_size, fmt_ts, imread, imwrite, load_json, own_clock, preferences_block, project_dir, save_json, settings)
-from . import autopilot, gameplay
+from . import autopilot, gameplay, modes
 from .shorten import numbers, parse_minutes
 
 PART_S = 1500.0               # a helper reads about this much of the stream (the breaks don't count)
@@ -1040,6 +1040,7 @@ def build(pdir, doc, name=None):
                                  'gaming', 'gamecam', 'wishes', 'brand', 'game', 'series', 'autopilot') if k in p}
     # (its own title: two videos of one stream are two projects in DaVinci Resolve, and the title is a file's name there)
     project.update(name=name, title=re.sub(r'\s+', ' ', re.sub(r'[<>:"/\\|?*]', ' ', doc['title'])).strip() or name, created=datetime.now().isoformat(timespec='seconds'), sources=sources, duration=round(t, 3), video_name=doc['title'],
+                   mode=p['mode'] if p.get('mode') is not None else modes.first(),      # EK-048: the stream's; a stream from before the modes: today's
                    **({'gaming_kind': kind} if (kind := (p.get('stream_whole') or {}).get('kind')) else {}),
                    stream={'from': pdir.name, **({'number': doc['number'], 'short_ok': not doc.get('to')} if doc.get('number', 1) > 1 else {}), 'to': doc['target'], **({'span': doc['span']} if doc.get('span') else {}), 'title': doc['title'], 'story': doc['story'], 'middles': middles, **({'show': show} if show else {}),
                            'opening': [{'say': x['say'], 'at': x['at'], 'range': [there(seconds_of(x['at'])), there(seconds_of(x['to']))]}
@@ -1133,6 +1134,8 @@ def approve(pdir, note='', k=1):
     print(f"-> {dst.name}: {len(rows)} scene(s), {own_clock(p['duration'])} of your {own_clock(_project(pdir)['duration'])} stream; cut tightly it "
           f"plays about {own_clock(length_of(doc))}")
     op = opening_lines(dst)
+    if said := modes.line(dst):
+        print(f'   {said}')
     if op:
         print('   the opening for cut.json: "opening": ' + json.dumps({'kind': 'cold_open', 'parts': op}, ensure_ascii=False))
     print(f'next: python run.py takes {dst.name}   (then the edit goes on as with every gaming video, on {dst.name})')
@@ -1323,6 +1326,7 @@ def main():
     ap.add_argument('--undo', action='store_true', help='back to the list')
     ap.add_argument('--autopilot', action='store_true', help='EK-042: no questions on the way (a stream does that by itself)')
     ap.add_argument('--ask', action='store_true', help='... "show me the list first": the list and the storyboard wait for his yes')
+    ap.add_argument('--mode', help='EK-048: his word for the video: basic, standard or advanced (default: settings "mode")')
     ap.add_argument('--what', action='store_true', help='is this link a live stream or a normal video?')
     ap.add_argument('--walkthrough', action='store_true', help='EK-041: he calls it a walkthrough: every step of the mission, few memes')
     ap.add_argument('--fun', action='store_true', help='... and back: made to entertain (what a stream\'s video is by itself)')
@@ -1330,6 +1334,8 @@ def main():
     a = ap.parse_args()
     if a.to and not span_of(a.to):
         die(f'{a.to!r} is not a length: 10 (minutes), 10:30, or 10-15 (between the two)')
+    if a.mode and not modes.clean(a.mode):
+        die(f'"{a.mode}" is no mode: {", ".join(modes.NAMES)} (or off)')
     if a.what:
         print(what_is(a.stream))
         return
@@ -1343,6 +1349,10 @@ def main():
     here = OUTPUT / a.stream
     if not (here / 'project.json').exists() and not Path(a.stream).is_dir():
         pdir = start(a.stream, a.to or LENGTH, a.name, a.lang, a.words)
+        if a.mode:
+            modes.choose(pdir, a.mode)
+        if said := modes.line(pdir):
+            print(f'tell him: {said}', flush=True)
     else:
         pdir = project_dir(a.stream)
         p = _project(pdir)
@@ -1354,6 +1364,9 @@ def main():
             for s in p['sources']:
                 s.setdefault('stream_s', round(float(s.get('file_duration') or s['duration']), 1))
             save_json(pdir / 'project.json', p)
+        if a.mode:                                          # (the videos made from it from now on; one that is there: python run.py mode <video>)
+            modes.choose(pdir, a.mode)
+            print('\n'.join(modes.told(pdir)[:2]))
     if a.walkthrough or a.fun:
         p = _project(pdir)
         p.setdefault('stream_whole', {})['kind'] = 'walkthrough' if a.walkthrough else 'entertainment'

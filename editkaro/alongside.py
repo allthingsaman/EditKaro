@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import modes
 from .common import die, ffmpeg, fmt_ts, load_json, own_clock, probe, project_dir, rate, rate_str, save_json, update_project
 
 SR = 16000
@@ -1055,6 +1056,8 @@ def go_on(pdir, a, listen):
         from . import transcribe
         transcribe.run(pdir, lang=a.lang)
     print(f'\nproject: {pdir.name}')
+    if said := modes.line(pdir):                                    # EK-048
+        print(f'tell him: {said}')
     print(f'next:    python run.py takes {pdir.name}   (then the cut, as with any video: both recordings are cut together)')
 
 
