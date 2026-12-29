@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Which joke is funnier?</title>
 <style>
-:root{--bg:#15171a;--card:#1e2125;--line:#31363c;--ink:#eceef0;--soft:#a3abb3;--go:#ffd21f;--ok:#4cc38a;--dark:#15171a}
+:root{color-scheme:dark light;--bg:#15171a;--card:#1e2125;--line:#31363c;--ink:#eceef0;--soft:#a3abb3;--go:#ffd21f;--on-go:#15171a;--link:#ffd21f;--ok:#4cc38a;--on-ok:#10261a}
+@media(prefers-color-scheme:light){:root{--bg:#f6f5f1;--card:#fff;--line:#d9d6cd;--ink:#1c1e21;--soft:#5a6068;--go:#ffd21f;--on-go:#1c1e21;--link:#7a5a00;--ok:#16794a;--on-ok:#fff}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
 main{max-width:1560px;margin:0 auto;padding:16px 24px 40px}
@@ -11,7 +12,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 button{font:600 15px/1 "Segoe UI",system-ui,sans-serif;border:0;border-radius:6px;background:var(--line);color:var(--ink);cursor:pointer;padding:11px 14px}
 button:hover,:focus-visible{outline:2px solid var(--go);outline-offset:1px}
 nav button{min-width:38px;padding:9px 8px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--card);color:var(--soft)}
-nav button.done{color:var(--ok)}nav button[aria-current]{background:var(--ink);color:var(--dark)}
+nav button.done{color:var(--ok)}nav button[aria-current]{background:var(--ink);color:var(--bg)}
 .what{margin:0 0 12px;font-size:17px}.what small{display:block;color:var(--soft);font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:8px;overflow:hidden}
@@ -20,13 +21,14 @@ figcaption{display:flex;gap:10px;align-items:baseline;padding:8px 14px;font-weig
 video{display:block;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
 .bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--go)}
 .picks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 10px}
-.picks button{padding:15px 10px;font-size:16px}.picks button[aria-pressed=true]{background:var(--ok);color:#10261a}
+.picks button{padding:15px 10px;font-size:16px}.picks button[aria-pressed=true]{background:var(--ok);color:var(--on-ok)}
 kbd{font:600 12px/1 "Segoe UI",system-ui,sans-serif;border:1px solid currentColor;border-radius:4px;padding:2px 6px;margin-left:8px;opacity:.7}
 textarea{width:100%;min-height:58px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:15px/1.45 "Segoe UI",system-ui,sans-serif;resize:vertical}
 textarea:focus{outline:2px solid var(--go)}
 .keys{color:var(--soft);font-size:13px;margin:10px 0 0}.keys kbd{margin:0 5px 0 12px}
 .end{margin-top:22px;padding:16px 18px;background:var(--card);border-radius:8px}.end h2{margin:0 0 4px;font-size:18px}.end p{margin:4px 0 12px;color:var(--soft);font-size:14px}
-.end .go{background:var(--go);color:var(--dark)}.end div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end code{color:var(--ink)}
+.end .go{background:var(--go);color:var(--on-go)}.end div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end a{color:var(--link)}
+@media(pointer:coarse){.keys,.picks kbd{display:none}}
 @media(max-width:760px){.two{grid-template-columns:1fr}.picks{grid-template-columns:1fr 1fr}main{padding:12px}}
 </style></head><body><main>
 <header><h1>Which joke is funnier?</h1><p><!--COUNT--> moments of your videos, each one twice, with two different jokes. Only the joke is different. Take the one you would keep.</p></header>
@@ -72,7 +74,7 @@ function show(k, play) {
   const r = row(), w = $(".what");
   w.textContent = r.happens;
   const s = document.createElement("small"); s.textContent = `${r.n} of ${D.rows.length} · ${r.video}`; w.prepend(s);
-  for (const side of ["left", "right"]) { VID[side].pause(); VID[side].src = `${D.clips}/${String(r.n).padStart(2, "0")}-${side}.mp4`; $("i", FIG[side]).style.width = 0; }
+  for (const side of ["left", "right"]) { VID[side].pause(); FIG[side].classList.remove("on"); VID[side].src = `${D.clips}/${String(r.n).padStart(2, "0")}-${side}.mp4`; $("i", FIG[side]).style.width = 0; }
   box.value = pick().words || "";
   last = "left"; paint(); told("");
   if (play) start("left");
@@ -112,6 +114,6 @@ $("#save").onclick = () => { if (!some()) return; const a = document.createEleme
 async function open(k) { if (!some()) return; const ok = await copy(), url = D.links[k][1] + encodeURIComponent(letter()); if (url.length > D.max) { told(ok ? "Your words are too long for a link, so they are copied: paste them into Claude." : "Save it as a file."); return; } location.href = url; told("Claude opens with your picks in its box: press Enter there. (They are copied too.)"); }
 $("#send").onclick = () => open(D.first);
 const o = $("#other"); o.append("It opens " + D.links[D.first][0] + ". Or: ");
-Object.keys(D.links).filter((k) => k !== D.first).forEach((k, i) => { const a = document.createElement("a"); a.href = "#"; a.style.color = "var(--go)"; a.textContent = D.links[k][0]; a.onclick = (e) => { e.preventDefault(); open(k); }; o.append(i ? ", " : "", a); });
+Object.keys(D.links).filter((k) => k !== D.first).forEach((k, i) => { const a = document.createElement("a"); a.href = "#"; a.textContent = D.links[k][0]; a.onclick = (e) => { e.preventDefault(); open(k); }; o.append(i ? ", " : "", a); });
 show(Math.max(0, D.rows.findIndex((r) => !(mine[r.n] || {}).pick)), false);
 </script></body></html>

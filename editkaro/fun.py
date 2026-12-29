@@ -1407,7 +1407,7 @@ def main():
     ap.add_argument('--by', help=argparse.SUPPRESS)
     ap.add_argument('--proof', metavar='FOLDER', help='EK-045: old jokes beside new ones on a page, unmarked: the next step (jokeproof.py says how it begins)')
     ap.add_argument('--videos', nargs='+', metavar='PROJECT', help='--proof: draw the moments from these finished videos')
-    ap.add_argument('--many', type=int, help='--proof: how many moments (15); --replays --look: how many more videos')
+    ap.add_argument('--many', type=int, help='--proof: how many moments (15), at a later step only so many for now; --replays --look: how many more videos')
     ap.add_argument('--seed', type=int, help=argparse.SUPPRESS)
     ap.add_argument('--picks', metavar='TEXT', help='--proof: what he chose, as the page gives it (or a file with it)')
     x = ap.parse_args()

@@ -33,6 +33,7 @@ class Proof(Jokes):
         q = mock.patch.object(jp, 'OUTPUT', self.trial)
         q.start()
         self.addCleanup(q.stop)
+        jp.video_of.cache_clear()
 
     def draw(self, *items, many=2, praised=(), seed=45):
         self.plan(*items)
@@ -67,6 +68,22 @@ class TheDraw(Proof):
         with self.judged(None, 'A'):
             self.assertEqual([m['name'] for m in jp.wanted_now(self.folder)], ['P1'])
 
+    def test_a_title_is_no_joke(self):
+        got, said = self.draw(old('U1', 'L1', 'sea', 'Agli subah: Lanka', kind='freeze', design='title'), old('U3', 'L3', 'bridge', 'Engineer kaun hai?'))
+        self.assertEqual([m['old'] for m in got], ['U3'])
+        self.assertIn('1 a title, no joke', said[0])
+
+    def test_the_same_joke_twice_is_no_pair(self):
+        self.draw(*OLD, many=1)
+        m = load_json(self.folder / 'moments.json')['moments'][0]
+        text = next(x['text'] for x in OLD if x['id'] == m['old'])
+        for new, name in ((text.replace(' ', '  ') + '!', 'P2'), ('Visa nahi laga', 'P1')):
+            save_json(self.folder / 'ideas.json', {'P1': {'happens': 'x', 'versions': []}})
+            with mock.patch.object(jp, 'chosen', lambda folder, m, ideas: {'text': new}):
+                inside, out = jp.race(self.folder)
+            self.assertEqual([m['name'] for m in inside], [name])
+            self.assertEqual(bool(out), name == 'P2')
+
 
 class TheWriter(Proof):
     def test_the_old_joke_is_never_told(self):
@@ -80,6 +97,7 @@ class TheWriter(Proof):
             self.assertIn(f"{m['name']}  0:", text)
             self.assertTrue((self.folder / f"{m['name']}.jpg").exists())
         self.assertIn('One monkey against an island.', text)
+        self.assertIn('the game runs on behind it', text)
 
     def test_a_new_joke_stands_where_the_old_one_stood(self):
         m = self.draw(*OLD, many=1)[0][0]
@@ -88,6 +106,25 @@ class TheWriter(Proof):
         self.assertEqual((e['anchor'], e['after'], e['kind'], e['text']), (x['anchor'], x['after'], 'freeze', 'Visa nahi laga.'))
         self.assertNotIn(x['text'], json.dumps(e))
         self.assertNotIn(x['why'], json.dumps(e))
+
+    def test_the_form_is_the_moments_and_not_the_jokes(self):
+        stops = old('U1', 'L1', 'sea', 'Samudra: 1', kind='freeze', grey=False, s=3.8)
+        m = self.draw(stops)[0][0]
+        e = jp.entry_of(m, {'item': 'dhol', 'versions': [{'text': 'a', 'design': 'thought'}, {'text': 'b', 'design': 'search', 's': 5.0}, {'text': 'c', 'kind': 'joke'}]})
+        self.assertEqual(e['kind'], 'freeze')
+        self.assertEqual([(v['kind'], v.get('grey'), v.get('s')) for v in e['versions']], [('freeze', False, 3.8), ('freeze', False, 5.0), ('joke', None, None)], 'an idea that says it itself keeps its own')
+        self.assertEqual(jp.form(stops, {'s': 1.0}, {'text': 'a', 'design': 'phone'})['s'], 3.0, 'long enough for the thing it is drawn as')
+        self.assertEqual(jp.form(OLD[0], {'s': 2.4}, {'text': 'a'}), {'kind': 'joke', 'text': 'a'})
+
+
+class TheClips(Proof):
+    def test_a_piece_of_the_game_that_a_joke_shows_is_in_the_clip(self):
+        self.draw(*OLD)
+        v = jp.video_of(self.p.as_posix())
+        job = {'t': 22.0, 's': 3.0, 'stop': True, 'kind': 'freeze'}
+        a, b = jp.window(v, [job])
+        self.assertTrue(3.0 < 22.0 - a < 7.0 and b > 22.0)
+        self.assertAlmostEqual(jp.window(v, [job, {**job, 'data': {'picture': {'box': [0, 0, 1, 1], 'at': -9.0}}}])[0], 12.7)
 
 
 class TheJudge(Proof):
@@ -142,9 +179,22 @@ class HisPicks(Proof):
             count = jp.result(self.folder, {1: ('left', 'ye sahi hai'), 2: ('right', ''), 3: ('right', ''), 4: ('both weak', ''), 5: ('both fine', '')}, out.append)
         self.assertEqual(count, {'new': 2, 'old': 1, 'both fine': 1, 'both weak': 1})
         self.assertIn('5 of 5 moments: the new joke was better 2 times, the old one 1 times', out[0])
-        self.assertIn('can be luck', out[1])
+        self.assertIn('The new way of writing jokes won: it stays.', out[1])
+        self.assertIn('it can still be luck', out[1])
         self.assertEqual([(t, l) for t, l, _ in kept], [('left 1', True), ('right 2', True), ('right 3', True), ('right 4', False), ('left 4', False)], 'the one he did not take is not refused; both fine keeps nothing')
         self.assertEqual(kept[0][2], 'ye sahi hai')
+
+    def test_no_verdict_from_a_few_and_a_changed_mind(self):
+        side = lambda what, text: {'what': what, 'text': text, 'kind': 'joke', 'design': None}
+        save_json(self.folder / 'key.json', {'day': '2026-12-29', 'moments': {str(n): {'video': 'Setu', 'project': 'p', 'happens': 'x', 'left': side('new', f'naya {n}'), 'right': side('old', f'purana {n}')} for n in range(1, 7)}})
+        fj.keep('Lanka lag gayi', True, 'mast', by='his notes')
+        out = []
+        jp.result(self.folder, {1: ('left', '')}, out.append)
+        self.assertIn('Too early to say who won: 5 moments', out[1])
+        self.assertEqual([r['text'] for r in fj.loved()], ['Lanka lag gayi', 'naya 1'])
+        jp.result(self.folder, {n: ('right', '') for n in range(1, 7)}, out.append)
+        self.assertEqual([r['text'] for r in fj.loved()], ['Lanka lag gayi'] + [f'purana {n}' for n in range(1, 7)], 'the first pick is gone, his own praise stays')
+        self.assertTrue(any('The old jokes won' in x and 'more than luck' in x for x in out))
 
     def test_how_much_is_luck(self):
         self.assertEqual(jp.by_chance(0, 5), 1.0)

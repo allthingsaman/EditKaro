@@ -223,6 +223,8 @@ video** starts it, once, beside the edit:
   whether you praise or refuse, Claude looks at it once.
 - **Look at it, or take one out:** `python run.py fun --loved`, `python run.py fun --loved --out J3`. The list is on this computer only.
 - It is a filter, not a proof: an AI judges humour only fairly well. You are the one who knows.
+- **Test it on yourself:** "make me a page with old and new jokes". Moments of your finished videos come up twice, with two different jokes, and nothing says which one is new. You choose with the arrow keys, and Claude tells you which way of writing won
+  (`python run.py fun --proof <folder> --videos <project> ...`; the same command again is always the next step).
 - **One idea as before:** settings `"joke_versions": 1`.
 
 **What real viewers watch again (EK-045).** Under a popular video YouTube shows a curve: which parts people watched a second time. And many viewers write the time of their favourite moment ("4:12"). EditKaro reads both for good gaming videos of other people:

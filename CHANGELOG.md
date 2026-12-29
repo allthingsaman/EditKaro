@@ -19,6 +19,7 @@
   - One helper for this and for the clips of the month in the gaming library.
   - **Three ideas for every written joke.** Claude writes three different ideas for a moment, and a fresh helper who never met the writer picks one, or none, before anything is drawn. A moment without a joke is better than a weak one. A rebuild never asks again.
   - **It remembers which jokes you liked,** with your own words, from what you write on the watch page (`python run.py fun --loved`); the next jokes are written with that in mind.
+  - **A page to test it on yourself:** old and new jokes side by side, nothing says which is which, and your picks decide whether the new way stays (`python run.py fun --proof`).
   - **What real viewers watch again** (`python run.py fun --replays`): EditKaro reads the public "most replayed" curve of good gaming videos of other people, and how many viewers name which second in a comment, and lays it over what their editors put in. Each kind of moment gets
     a number against the rest of the same video, with how far off it can be. The edit is told only what is clear ("viewers go back to this"): it says what comes first, it forbids nothing. Until something is clear, nothing changes. Four more videos a week, by itself.
   - The way back: settings `"fun_now": false`, `"joke_versions": 1` for one idea a joke, and `"fun_replays": false`.
