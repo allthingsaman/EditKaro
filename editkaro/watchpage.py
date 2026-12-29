@@ -401,12 +401,6 @@ def keep(pdir, text, good=False, cards=None):
                      for b in (beats(pdir) if cards else []) if str(b['n']) in cards], 'taken': None, 'handled': None}
     doc['feedback'] = (doc.get('feedback') or []) + [row]
     doc['good'] = now() if good else None
-    try:                                                     # EK-045: praise or refusal of a written joke is remembered, in his words
-        from . import funjokes
-        if jokes := funjokes.from_page(pdir, row):
-            row['jokes'] = jokes
-    except Exception as err:                                 # (his feedback is never lost for it; Claude is told, and keeps it by hand)
-        row['jokes_failed'] = f'{type(err).__name__}: {err}'[:200]
     save_json(path_of(pdir), doc)
     (Path(pdir) / 'watch' / 'draft.json').unlink(missing_ok=True)
     return row
@@ -455,9 +449,11 @@ def told(pdir):
             out.append(f'  {ln}' + (f'\n      [{at}]' if at else ''))
         for c in r.get('cards') or []:
             out.append(f"  storyboard card {c['n']}, {short(c['t'])}: " + c['text'].replace('\n', '\n    ') + f'\n      [{about(c)}]')
-        if r.get('jokes') or r.get('jokes_failed'):          # EK-045
+        try:                                                 # EK-045: praise or refusal of a written joke is remembered, in his words (here, not when he sends it: the page's program may be older than this file)
             from . import funjokes
-            out += funjokes.told_of(r.get('jokes'), r.get('jokes_failed'))
+            out += funjokes.told_of(funjokes.from_page(pdir, r))
+        except Exception as err:                             # (his feedback is never lost for it; Claude keeps it by hand)
+            out.append(f'  ! what he says about a written joke could not be kept by itself ({type(err).__name__}: {err}): python run.py fun --loved --add "<the joke>" --why "<his words>" [--refused]')
     save_json(path_of(pdir), doc)
     if changes:
         out += ['The times are those of the finished video. Change only what he points at, keep his words (learn --asked), build, check and save the video again; then for each point:',

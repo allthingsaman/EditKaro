@@ -278,30 +278,41 @@ class HisWords(Jokes):
 
     def send(self, text='', cards=None):
         with mock.patch.object(wp, 'stamp', lambda p: 'x'), mock.patch.object(wp, 'duration', lambda p: 60.0):
-            return wp.keep(self.p, text, cards=cards)
+            wp.keep(self.p, text, cards=cards)
+        return self.told()
+
+    def told(self):
+        return '\n'.join(wp.told(self.p))
 
     def liked(self):
         return {r['text']: r['liked'] for r in fj.loved()}
 
     def test_a_line_with_its_time(self):
-        row = self.send('0:15 haha this is very good\n0:26 not funny, remove it\n0:32 I love this duck')
+        said = self.send('0:15 haha this is very good\n0:26 not funny, remove it\n0:32 I love this duck')
         self.assertEqual(self.liked(), {'Toll: 40 rupaye': True, 'Lanka ka bijli bill': False})      # (the duck is no written joke)
         got = fj.loved()[0]
         self.assertEqual((got['why'], got['project'], got['at'], got['joke'], got['by']), ('haha this is very good', self.p.name, '0:14', 'U1', 'the watch page'))
         self.assertIn('Hanuman leaps over the sea; he said: "Hanuman jumps', got['moment'])
-        self.assertEqual([j['liked'] for j in row['jokes']], [True, False])
-        said = '\n'.join(wp.told(self.p))
         self.assertIn('kept as a joke he liked: J1 "Toll: 40 rupaye"', said)
         self.assertIn('kept as a joke he refused: J2', said)
 
     def test_what_code_cannot_tell_waits(self):
-        self.send('0:15 it is good but the font is bad\n0:26 add something funny about the monkey')
+        said = self.send('0:15 it is good but the font is bad\n0:26 add something funny about the monkey')
         self.assertEqual(self.liked(), {'Toll: 40 rupaye': None, 'Lanka ka bijli bill': None})
-        self.assertIn('praise or refusal? One of: python run.py fun --loved --set J1 liked', '\n'.join(wp.told(self.p)))
+        self.assertIn('praise or refusal? One of: python run.py fun --loved --set J1 liked', said)
         self.assertNotIn('Toll', '\n'.join(fj.lines()))                                       # (the writer never reads a guess)
         self.command('--loved', '--set', 'J1', 'liked')
         self.assertIs(self.liked()['Toll: 40 rupaye'], True)
         self.assertIn('liked: "Toll: 40 rupaye"', '\n'.join(fj.lines()))
+        self.command('--loved', '--set', 'J1', 'refused')
+        self.assertIn('kept as a joke he refused: J1', self.told())                           # (told again: as it stands now, never read a second time)
+        self.assertIs(self.liked()['Toll: 40 rupaye'], False)
+
+    def test_after_a_clean_up_a_note_still_finds_its_joke(self):
+        self.tl['stops'] = [{'id': 'U4', 'f': 500, 'len_f': 250, 'path': str(self.dir / 'deleted.mp4')}]      # (its file is gone, the finished video has its 10 seconds)
+        save_json(self.p / 'timeline.json', self.tl)
+        self.send('0:36 not funny')
+        self.assertEqual(self.liked(), {'Lanka ka bijli bill': False})
 
     def test_a_card_and_a_joke_by_its_words(self):
         self.send(cards={'1': 'mast hai'})
@@ -312,8 +323,9 @@ class HisWords(Jokes):
         self.assertEqual(self.liked(), {'Toll: 40 rupaye': True, 'Lanka ka bijli bill': True})
 
     def test_nothing_about_a_joke_keeps_nothing(self):
-        row = self.send('0:14 the music is too loud here\n0:45 this fight is great\nplease make it shorter')
-        self.assertEqual((fj.loved(), 'jokes' in row), ([], False))
+        said = self.send('0:14 the music is too loud here\n0:45 this fight is great\nplease make it shorter')
+        self.assertEqual(fj.loved(), [])
+        self.assertNotIn('joke', said)
 
     def test_out_never_comes_back(self):
         self.send('0:15 very good')
@@ -325,14 +337,16 @@ class HisWords(Jokes):
 
     def test_his_feedback_is_never_lost(self):
         with mock.patch.object(fj, 'from_page', side_effect=RuntimeError('no room')):
-            self.send('0:15 very good')
-        self.assertEqual(load_json(wp.path_of(self.p))['feedback'][0]['text'], '0:15 very good')
-        self.assertIn('could not be kept by itself (RuntimeError: no room)', '\n'.join(wp.told(self.p)))
+            said = self.send('0:15 very good')
+        self.assertIn('  0:15 very good', said)
+        self.assertIn('could not be kept by itself (RuntimeError: no room)', said)
+        self.assertIn('kept as a joke he liked: J1', self.told())                             # (the next look tries again)
 
     def test_switched_off_nothing_is_kept(self):
         self.cfg['joke_versions'] = 1
-        self.assertNotIn('jokes', self.send('0:15 very good'))
+        self.assertNotIn('joke', self.send('0:15 very good'))
         self.assertFalse(fj.loved_file().exists())
+        self.assertNotIn('jokes', load_json(wp.path_of(self.p))['feedback'][0])
 
     def test_by_hand(self):
         self.assertIn('kept: J1', self.command('--loved', '--add', 'Pushpak: fuel khatam', '--why', 'I laughed so much', '--moment', 'the chariot falls'))

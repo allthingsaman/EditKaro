@@ -17,7 +17,7 @@ a rebuild, another order or a new id never asks again.
 Models judge humour only modestly well (docs/research.md): this throws out weak jokes, it proves nothing. The owner's pick and real viewers do.
 
 The praise: loved.json beside the memes on this computer, never part of EditKaro. The writer reads it (lines()), the judge never does. What he writes on the watch page about a
-joke is added by code (from_page); what code can't tell for sure waits for one look (told_of).
+joke is added by code when Claude reads it (from_page); what code can't tell for sure waits for one look (told_of).
 Off: settings "joke_versions": 1 = one idea for a joke, written and built as before, letter by letter.
 """
 import datetime
@@ -522,18 +522,22 @@ def tone(text):
 
 def written(pdir):
     """The written jokes that are in the finished video: [{'id', 'text', 'kind', 'design', 'why', 'happens', 'a', 'b' (seconds of the finished video), 't' (clean)}]"""
-    from .timeline import later, stops_of
+    from .timeline import front_frames
     pdir = Path(pdir)
     plan, t = load_json(pdir / 'polish.json', {}) or {}, load_json(pdir / 'timeline.json', {}) or {}
     if not t.get('fps') or not isinstance(plan.get('fun'), list):
         return []
     fps, at = float(rate(t['fps'])), {}
-    for s in stops_of(t):
-        end = later(t, s['f'] / fps)
+    stops = [s for s in t.get('stops') or [] if int(s.get('len_f') or 0) > 0]      # (by their length alone: after a clean-up their files are gone, and the finished video still has them)
+
+    def later(f):
+        return (front_frames(t) + f + sum(int(s['len_f']) for s in stops if s['f'] <= f)) / fps
+    for s in stops:
+        end = later(s['f'])
         at[s['id']] = (end - int(s['len_f']) / fps, end, s['f'] / fps)
     for it in (t.get('tracks') or {}).get('V6') or []:
         if it.get('graphic') == 'fun':
-            a = later(t, it['rec_f'] / fps)
+            a = later(it['rec_f'])
             at[it['id']] = (a, a + it['len_f'] / fps, it['rec_f'] / fps)
     says = {str(x.get('id')): x.get('happens') for x in plan['fun'] if isinstance(x, dict)}
     return [{'id': str(x['id']), 'text': x['text'], 'kind': x['kind'], 'design': x.get('design'), 'why': x.get('why'), 'happens': says.get(str(x['id'])), 'a': at[str(x['id'])][0], 'b': at[str(x['id'])][1],
@@ -565,9 +569,12 @@ def notes_of(pdir, row, jokes):
 
 
 def from_page(pdir, row):
-    """Praise or refusal of a written joke in what he just sent from the watch page, kept with his own words. -> the rows (also kept in the feedback: "jokes")"""
+    """Praise or refusal of a written joke in what he sent from the watch page, kept with his own words, once (row["jokes"] says that it was read). -> the rows"""
     if wanted() == 1:
         return []
+    if 'jokes' in row:                                       # (read before: as it stands in the list now)
+        now = {r['id']: r for r in loved()}
+        return [{k: now[i][k] for k in ('id', 'liked', 'text')} for i in row['jokes'] if i in now]
     jokes, out = written(pdir), []
     words = load_json(Path(pdir) / 'transcript' / 'words.json') or []
     timeline = load_json(Path(pdir) / 'timeline.json', {}) or {}
@@ -581,12 +588,13 @@ def from_page(pdir, row):
                        project=Path(pdir).name, joke=j['id'], at=stamp(j['a']), by='the watch page')
             if got:
                 out.append({k: got[k] for k in ('id', 'liked', 'text')})
+    row['jokes'] = [r['id'] for r in out]
     return out
 
 
-def told_of(rows, failed=None):
+def told_of(rows):
     """What Claude is told of the jokes in his feedback."""
-    out = [f'  ! what he says about a joke could not be kept by itself ({failed}): python run.py fun --loved --add "<the joke>" --why "<his words>" [--refused]'] if failed else []
+    out = []
     for r in rows or []:
         out.append(f"  kept as a joke he {'liked' if r['liked'] else 'refused'}: {r['id']} \"{r['text']}\" (wrong: python run.py fun --loved --out {r['id']})" if r['liked'] is not None else
                    f"  about the joke \"{r['text']}\": praise or refusal? One of: python run.py fun --loved --set {r['id']} liked | --set {r['id']} refused | --out {r['id']}")
