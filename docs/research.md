@@ -2370,8 +2370,11 @@ agree with each other more than with people, and they like what stands early in 
 - it doesn't know the writer, nor which idea came first, nor what the owner likes. Two models of the same family share their taste, so a "yes" of the judge is weak; its "no" is worth more;
 - the owner and the real viewers decide. What he praises or refuses is kept in his words.
 
-**What it costs for a video.** The eight finished stream videos have 28 to 46 written jokes and titles, 37 on average. For 18 moments with 54 ideas the input is 15,000 letters (about 4,500 tokens) and four picture pages of 1008 x 1550 (about 2,100 tokens each).
-A whole video is about 9,000 tokens of text, 16,000 of pictures and 2,500 of answer, in one helper; writing two more ideas for each joke is about 3,000 to 5,000 more. Drawing the pictures takes 8 to 15 seconds.
+**What it costs, measured.** 18 moments with 54 ideas: 46,939 tokens in one helper, everything counted (its fixed start too), and 34 seconds. The input was 15,000 letters and four picture pages of 1008 x 1550, drawn in 8 seconds. The eight finished stream videos have
+28 to 46 written jokes and titles, 37 on average: about twice that input, but the fixed start only once, so about 60,000 tokens for a video (counted, not measured). Writing two more ideas for each joke is about 3,000 to 5,000 more.
+
+**The first check, with a copy of a finished video.** Nine moments had one idea of the finished video among two weak ones made up for the check, nine had only weak ones. The judge took the video's own joke nine times of nine (the two the owner had praised by name among them),
+and said "none" nine times of nine. That is less than it sounds: the weak ones were weak on purpose, and the same kind of model wrote the good ones, the weak ones and the judgement. It shows that the judge throws out what only says the obvious, not that it knows what people laugh at.
 
 ## The first set of memes, sounds and music (2026-12-29, EK-049)
 **What a gaming video really uses.** The owner's eight finished stream videos used 294 different things of his library, 628 times: 132 clips that fill the picture, 93 sounds, 59 pieces of music, a few cut-out clips and stickers. The
