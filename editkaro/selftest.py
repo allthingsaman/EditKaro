@@ -114,6 +114,7 @@ def main():
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_stream.py', top_level_dir=str(ROOT)))   # EK-030
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_quicklook.py', top_level_dir=str(ROOT)))   # EK-034
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_morevideos.py', top_level_dir=str(ROOT)))   # EK-046
+    suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_modes.py', top_level_dir=str(ROOT)))   # EK-048
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_old_python.py', top_level_dir=str(ROOT)))   # Python 3.10 and 3.11 can read every file
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_gameplay.py', top_level_dir=str(ROOT)))   # EK-051
     suite.addTests(loader.discover(str(ROOT / 'tests'), pattern='test_quickwords.py', top_level_dir=str(ROOT)))

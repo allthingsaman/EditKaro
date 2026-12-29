@@ -18,6 +18,8 @@ EditKaro folder. `<project>` is the project's name (the folder inside `output/`)
 | "edit the whole video: C:\\Videos\\my story.wav" (only your voice) | EK-032: a documentary: the same steps, but every second of it gets a picture: old paintings and photos from museums first, maps, dates and places on screen; a film scene only with its name |
 | "yes" / "yes, start" / "theek hai, start karo" | 1.3.0: your yes to the plan: the edit goes on (`brief --approve`) |
 | "change: open with the Hanuman line" / "1:35 is just a joke" / "Ram: only trailer clips" | 1.3.0: the plan changes there; a big change is shown again |
+| **"in basic mode"** / "quick" / "save my limit" · **"in advanced mode"** / "deep" / "best quality" (with the request, or later) | EK-048: how much work goes into this video (`mode`, below). Say nothing: standard, or the mode you set as yours |
+| "basic, but with the critic" / "B-roll only for the films and people I name" | EK-048: one thing more or less than the mode has: your wish is stronger |
 | "no plan, just edit" | 1.3.0: no plan for this video: 3 directions and 3 openings to pick, as before |
 | "no critic" | 1.4.0: no critic for this video: straight from polish to the storyboard |
 | "quick B-roll" · "research deeply" | 1.5.0: the plain B-roll search for this video, no researchers · the researchers (the default) |
@@ -251,6 +253,34 @@ video** starts it, once, beside the edit:
 **Look at this before you upload.** Nothing you or a friend said is left out because it is rough or delicate (a religion, a caste, a double meaning): it is your stream, and you watch the video before you
 upload it. EditKaro names those places instead: on top of the storyboard and again after `final`, each with its time in the finished video and the reason. The list of scenes says it too. Only
 private data goes out: a phone number, an address, a password, a bank or account page. A call with a friend stays when it is funny or about the game.
+
+### mode: basic, standard or advanced (EK-048)
+```
+python run.py mode                            the three modes, switch by switch, and which one your next video gets
+python run.py mode <project>                  this video: its mode, every switch, and who decided it
+python run.py mode <project> basic            your word for this video: basic, standard or advanced
+```
+One word decides how much work goes into a full edit or a stream's video, and so how much of your Claude limit it uses. Say it with your request ("edit the whole video in
+basic mode: (path)"). **Not sure? Say nothing: that is standard.** The first message tells you the mode, what it leaves out, and the word that brings it back.
+
+| | Basic | Standard | Advanced |
+|---|---|---|---|
+| Say | "basic mode", "quick", "save my limit" | nothing | "advanced mode", "deep", "best quality" |
+| B-roll | only the films, games and people you name | everything your words need | the same, and helpers look up the best footage of each person and each exact scene |
+| Where it looks | your library first, then the search | your library first, then the search | your library first, then what the helpers found, then the search |
+| Proof cards for facts | only for a link you give | yes | yes |
+| A gaming video | memes, sounds, your large face; written jokes as plain letters | also jokes drawn as real things, music, effects over the picture | also three ideas for each joke, and a judge picks |
+| Before you see it | the automatic checks | also a critic who looks at the finished edit, and one round of repairs; a gaming video: one stranger who watches it | up to three rounds of repairs, until 9.5 of 10; two strangers |
+
+**The same in every mode:** the clean cut, good sound, private things out, all automatic checks, the plan and the storyboard for your yes, DaVinci Resolve. Autopilot works with all three. "Just remove the
+mistakes" is no mode: it is the clean cut, and always the cheapest.
+
+- **One thing more or less:** "basic, but with the critic". Your wish for one video is the strongest; then what you set for all your videos (`settings.local.json`); then the mode; then EditKaro's default.
+- **For all your videos:** `"mode": "advanced"` in `settings.local.json`, or one for each kind: `{"default": "advanced", "gaming": "standard"}`. A new video writes its mode down when it begins, so a change later
+  doesn't touch a video that is half done.
+- **In the middle of an edit:** "go on in basic mode": only the steps still to come follow it. What is done stays.
+- `"mode": "off"`: every switch as the settings say, as before the modes. A video that began before them goes on like that.
+- How much you used: type `/usage` in Claude Code before and after a video. `python run.py timing <project>` shows the time, and says the mode.
 
 ### autopilot: no questions, the finished video (EK-042)
 *New: whole videos from live streams were made with it. For a talking-head recording it is built and tested in its parts, but not tried on a real one from start to end yet.*
@@ -1734,6 +1764,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `model` | `"auto"` | the speech model (auto: large-v3-turbo on the GPU for English) |
 | `hinglish_model` | `"auto"` | Hindi/Hinglish: the Hinglish model on an NVIDIA card, else large-v3-turbo |
 | `device` | `"auto"` | `auto` (NVIDIA if usable), `cuda` or `cpu` |
+| `mode` | `"standard"` | EK-048: how much work goes into a new video: `"basic"`, `"standard"` or `"advanced"` (the table in "mode", above); one for each kind: `{"default": "advanced", "gaming": "standard"}`; `"off"`: every switch as it stands here, as before. The switches it decides are marked "(mode)" below: to have one of them your way in every mode, put it into `settings.local.json` |
 | `max_pause` | `0.6` | pauses longer than this (seconds) are shortened (1.1.0: also around a removed clap or cough; a lone "to" / "so" / "aur" left between a removed take and a pause of 1 s or more goes with the take, numbered so `keep` brings it back) |
 | `pad` | `0.25` | seconds of quiet kept after a word where a pause is shortened (and 60 % of it before the next word) |
 | `cut_fillers` | `true` | "um" / "uh" inside a shortened pause go too (never real words). "aa" ("aa raha hai") is a word since EK-019; only a drawn-out "aaa" (half a second) is a sound |
@@ -1812,7 +1843,9 @@ never put on GitHub, and stays when you update EditKaro.
 | `fun_starter` | `true` | EK-049: your first gaming video fetches a first set of memes, sounds and music (about 125 MB), once, beside the edit. `false`: only with `fun --fill`, or your own folder |
 | `fun_now` | `true` | EK-045: before a stream is edited, what people in India laugh about now is looked up, and the editor gets the list. `false`: no list, the edit is planned as before |
 | `fun_now_days` | `7` | EK-045: ... again when it is this many days old |
-| `joke_versions` | `3` | EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |
+| `joke_versions` | `3` | (mode) EK-045: so many different ideas for each written joke in a video that is made to entertain; a fresh judge picks one, or none. `2` or `4` work too. `1`: one idea and no judge, as before |
+| `joke_designs` | `true` | EK-048 (mode): written jokes drawn as real things (a bill, breaking news). `false`: as plain letters. One you ask for is drawn anyway |
+| `gaming_music_looks` | `true` | EK-048 (mode): music at a moment, and effects over the picture (grey with rain, a red face), in a video that is made to entertain. `false`: none, except where you ask |
 | `fun_replays` | `true` | EK-045: what viewers of other gaming videos watch again is measured, four more videos a week; the edit sees only what is clear. `false`: nothing is fetched, the edit is planned as before |
 | `music_new_first` | `true` | EK-045: the music your videos had least often is offered first, and a new piece is checked (it plays, it isn't there already, nobody sings in it) before it goes on the shelf. `false`: the order of before, no check |
 | `fun_fresh` | `true` | EK-041: new memes and sounds are looked for by themselves, beside a stream's edit; `false`: only with `fun --fresh` |
@@ -1841,17 +1874,18 @@ never put on GitHub, and stays when you update EditKaro.
 | `search_memory` | `true` | 2.1.0: every B-roll search is remembered in the library (`~/.cache/editkaro/library.db`): what it was, how many results named the people, which clip it found, whether the clip was picked, used and is still in your finished edit. A search that found a used clip for the same people and the same kind of place is tried first next time (and the usual specific search still runs after it); a search that found nothing for them is not run again (it is tried again after a year); the researcher is told both, 4 lines a person at most. `false`: nothing remembered, nothing asked |
 | `vertical_broll` | `"band"` | 0.9.0: on a vertical video, a landscape B-roll clip as a band away from your face; `"full"`: the whole frame (the clip over a blurred copy of itself) |
 | `first_storyboard` | `true` | 2.1.0: a full edit shows you the whole plan as a storyboard before B-roll (purple cards where pictures go, everything else as it will be) after the plan and before any search; `false`: straight from the plan to the search (as before 2.1.0). "just find the clips": skipped once |
-| `proof_cards` | `true` | EK-025: a fact you state (a number, a date, a record, a law) gets a green proof card on the storyboard before B-roll, with a box for your link. `false`: no cards, no search for sources. "no proof cards" in a message: project.json `"proof_cards": false`, off for that video |
+| `proof_cards` | `true` | (mode) EK-025: a fact you state (a number, a date, a record, a law) gets a green proof card on the storyboard before B-roll, with a box for your link. `false`: no cards, no search for sources. "no proof cards" in a message: project.json `"proof_cards": false`, off for that video |
 | `voice_only` | `"auto"` | EK-032: a sound file without a picture (a wav, an mp3) is a voice alone: every second gets a picture, nothing looks for a face. `false`: a sound file is refused, as before |
 | `history_first` | `true` | EK-032: in a documentary, museums and Wikimedia Commons are searched before anything else (paintings, manuscripts, photos, coins; each with its year and its credit line), then stock, then YouTube. `false`: the same search as in every other video |
 | `maps` | `true` | EK-032: the maps in `output/<project>/maps.json` are drawn and put into the edit. `false`: no maps |
 | `plan_first` | `true` | 1.3.0: a full edit looks at you line by line (`read`) and shows you a short plan for your yes before the B-roll search; `false`: 3 directions and 3 openings to pick (as before 1.3.0). "no plan, just edit" in a message: off for that video |
-| `research` | `"deep"` | 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"quick"`: the plain search (as before 1.5.0). "quick B-roll" in a message: quick for that video |
+| `broll_only` | `"all"` | EK-048 (mode): `"named"`: B-roll only for the films, games and people you name, and for what you ask for. Never in a video that is only your voice |
+| `research` | `"deep"` | (mode) 1.5.0: researchers find where each person's and film's footage is before the B-roll search, and every source gets a map kept for later videos. `"library"` (EK-048, basic and standard mode): no researchers; your library first, then the search step by step, and newer official footage. `"quick"`: the plain search alone (as before 1.5.0). "quick B-roll" in a message: quick for that video |
 | `gemini` | `true` | 1.5.0: once keys.json has a `"gemini"` key, Gemini maps B-roll taken from the internet (never your recordings). `false`: the judges map them from their sheets. "no Gemini" in a message: off for that video. 2.1.0: one video's map waits at most 5 minutes, every try included (Google sometimes never answers); then the judges map it |
 | `gemini_model` | `"gemini-4-hydrogen"` | 1.5.0: the Gemini model that makes the maps (free on Google's free tier) |
 | `gemini_model_busy` | `"gemini-3.8-flash"` | 1.5.0: when Google says the first model is too busy (it waits and asks again 3 times first), this one makes the map; `""`: none (the judges map it) |
 | `gestures` | `true` | 1.6.0: a full edit's reader also gets what code saw your hands and face do (a heart with your hands, a hand on your chest, thumbs up, a laugh), each with its own picture; effects come out of your hands. `false`: the reader's pictures alone. "no gesture effects" in a message: off for that video |
-| `critic` | `true` | 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
+| `critic` | `true` | (mode) 1.4.0: a full edit gets a fresh critic before the storyboard (pictures of the finished edit, facts from code, rounds of fixes; what's left is on the storyboard as "I'm not sure about these"). `false`: straight to the storyboard. "no critic" in a message: off for that video |
 | `sound_onset` | `"moment"` | 1.3.0: a sound effect starts on its word, at most 0.1 s early (ClipKaro's timing), so a slow sound never gives a joke away; whooshes still peak just before their word. `"peak"`: every sound's loudest point just before its word (as before 1.3.0) |
 | `storyboard` | `true` | 0.7.0: an edit with B-roll or finishing touches goes to Resolve (0.11.0) or renders only after you approve its storyboard; `false`: straight away (as before 0.7.0) |
 | `save_video` | `"when_asked"` | 0.11.0: a video file (clean.mp4, preview.mp4) only when you ask ("save the video"); Resolve is where you finish and export. `"always"`: one for every edit (as before 0.11.0) |
@@ -1883,7 +1917,8 @@ never put on GitHub, and stays when you update EditKaro.
 | `vary_repeats` | `true` | 2.0.0: a sound heard again plays slightly higher or lower and a little quieter; `false`: exactly the same each time (as before) |
 | `still_note_s` | `45` | 2.0.0: `polish --check` notes a stretch this long with nothing new on screen; `0`: never |
 | `min_score` | `9.5` | 2.0.0: the critic's score out of 10 an edit must reach; under it, Claude fixes the list and the critic looks again (at most `max_fix_rounds` times). `post` warns under it, never stops. project.json `"min_score"`: this video only |
-| `max_fix_rounds` | `3` | 2.0.0: rounds of fixes after the critic's first look; then it stops with the honest score. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
+| `viewer_looks` | `2` | EK-048 (mode): how often a stranger (a fresh helper) may watch a gaming video that is made to entertain before you do: `2`, `1` or `0` |
+| `max_fix_rounds` | `3` | (mode) 2.0.0: rounds of fixes after the critic's first look; then it stops with the honest score. After each round the critic looks again, but only at the pictures that changed. `0`: the first look only (everything goes to your list). 1.4.0's way: `"min_score": 10, "max_fix_rounds": 1` |
 | `screen_text` | `""` | 2.0.0: the language of the words on screen: `"english"`, `"hinglish"` (Roman letters) or `"hindi"` (Devanagari). `""`: not asked yet (a full edit asks once and keeps your answer in `settings.local.json`); until then a guess from the recording |
 | `captions_respell` | `true` | 1.0.0: captions of a video the Hinglish model wrote down use the common spelling ("nahi", "accha", "kyunki"); `false`: the model's own ("nahin", "achchha", "kyonki") |
 
