@@ -29,7 +29,7 @@ POPULAR_MOST = 25
 TRIES = 3                     # a thing nobody could find is looked for in so many first sets and weekly looks, then left
 KINDS = ('meme', 'sound', 'music')
 OTHERS = re.compile(r'\b(compilation|reaction|react|tutorial|how to|remix|mashup|cover|spam|\d+ ?hours?|1 ?hour|variations?|variants?|part ?\d|minecraft|roblox|animation|animated|parody|explained|'
-                    r'behind the scenes|full (?:movie|episode|video|song)|status|lyrics?|karaoke|every word|in different|recreated?|unboxing|gameplay|funny video|free ?fire|bgmi|pubg|gta ?(?:v|5|online|rp)|vlog|top \d+|best of|ringtone|\d+\+? (?:\w+ )?(?:sound effects|memes))\b', re.I)
+                    r'behind the scenes|full (?:movie|episode|video|song)|status|lyrics?|karaoke|every word|in different|recreated?|unboxing|gameplay|(?:funny|comedy) video|free ?fire|bgmi|pubg|gta ?(?:v|5|online|rp)|vlog|top \d+|best of|ringtone|\d+\+? (?:\w+ )?(?:sound effects|memes))\b', re.I)
 GOOD = re.compile(r'\b(template|meme|green ?screen|sound ?effect|sfx|clip|hd|no copyright|copyright free)\b', re.I)
 ONLY_SOUND = re.compile(r'\b(sound ?effects?|sfx|audio)\b', re.I)
 SCREEN = re.compile(r'\bgreen ?screen|\bchroma', re.I)
@@ -164,7 +164,7 @@ def rival(thing, heard, things):
         return None
     mine, line = max(heard_in(thing['words'], h)[0] for h in heard), len(''.join(keys(thing['words'])))
     for t in things:
-        if t['id'] != thing['id'] and t.get('words') and len(''.join(keys(t['words']))) > line + 3 and max(heard_in(t['words'], h)[0] for h in heard) >= max(0.85, mine - 0.05):
+        if t['id'] != thing['id'] and t.get('words') and len(''.join(keys(t['words']))) > line + 3 and max(heard_in(t['words'], h)[0] for h in heard) >= max(SURE, mine - 0.06):
             return t['name']
     return None
 
@@ -201,9 +201,12 @@ def check(thing, hit, facts, heard):
 # ---------------------------------------------------------------- the whole list
 
 def wanted(things, state):
-    """The things that are still looked for."""
+    """The things that are still looked for (also one that waited for a look, and its file is gone)."""
     done = state.get('things') or {}
-    return [t for t in things if done.get(t['id'], {}).get('is') not in ('there', 'look', 'no') and done.get(t['id'], {}).get('tries', 0) < TRIES]
+
+    def open_(x):
+        return x.get('is') not in ('there', 'no') and not (x.get('is') == 'look' and Path(x.get('file') or '-').exists()) and x.get('tries', 0) < TRIES
+    return [t for t in things if open_(done.get(t['id'], {}))]
 
 
 def results(thing, tools, closed, not_=()):
@@ -261,6 +264,8 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
             for c in came:
                 t, h, f, facts = c
                 what, why, cut = check(t, h, facts, said.get(id(c), []))
+                if what == 'right' and t.get('now') and t['kind'] == 'meme':        # (what is popular now is played again by everybody: is it the real one?)
+                    what, why = 'look', f'popular now, one look: the real one? {why}'
                 if what != 'wrong' and (other := rival(t, said.get(id(c), []), things)):
                     what, why, cut = 'wrong', f'it is "{other}"', None
                 tall = t['kind'] == 'meme' and facts.get('h', 0) > facts.get('w', 1)
@@ -275,7 +280,9 @@ def run(things, state, tools, rounds=ROUNDS, batch=BATCH, stop=lambda: False):
                 elif (score := (what == 'right') * 2 + h['fit'] - 0.5 * tall - 0.3 * marked) > maybe.get(t['id'], (0.0,))[0]:
                     if old := maybe.get(t['id']):
                         Path(old[1]).unlink(missing_ok=True)
-                    maybe[t['id']] = (score, f, h, cut, facts, why, what, marked)
+                    kept = Path(f).with_name(f'{Path(f).stem}-kept{Path(f).suffix}')            # (the next result comes under the same name)
+                    Path(f).replace(kept)
+                    maybe[t['id']] = (score, kept, h, cut, facts, why, what, marked)
                 else:
                     Path(f).unlink(missing_ok=True)
             open_ = [t for t in open_ if book.get(t['id'], {}).get('is') != 'there' and plan[t['id']] and not (t['id'] in maybe and not t.get('words') and t['kind'] == 'meme')]

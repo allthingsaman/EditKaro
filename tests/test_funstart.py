@@ -147,9 +147,12 @@ class Core(unittest.TestCase):
         def fetch(t, h):
             if h['way'] in self.refuse:
                 raise fs.Refused(h['way'])
-            f = self.dir / f"{t['id']}-{h['url'].rsplit('/', 1)[-1]}.mp4"
-            f.write_bytes(b'x')
+            f = self.dir / f"{t['id']}.mp4"                      # (as the real one: every result of a thing under the same name)
+            f.write_bytes(h['url'].rsplit('/', 1)[-1].encode())
             return f
+
+        def key(f):
+            return f"{f.stem.removesuffix('-kept')}-{f.read_text()}.mp4"
 
         def keep(state):
             self.kept += 1
@@ -157,7 +160,7 @@ class Core(unittest.TestCase):
         def put(t, h, f, cut, facts):
             self.put.append((t['id'], h['url'], cut))
             return t['id']
-        return fs.Tools(search, fetch, lambda f: self.facts.get(f.name, FACTS), lambda pairs: [[said(self.words.get(f.name, ''))] for _, f in pairs], put, keep=keep, say=lambda s: None, **more)
+        return fs.Tools(search, fetch, lambda f: self.facts.get(key(f), FACTS), lambda pairs: [[said(self.words.get(key(f), ''))] for _, f in pairs], put, keep=keep, say=lambda s: None, **more)
 
     def test_the_second_result_when_the_first_is_something_else(self):
         self.hits['lanka'] = [hit('https://clips.example/1'), hit('https://clips.example/2')]
@@ -166,10 +169,21 @@ class Core(unittest.TestCase):
         state = {}
         n = fs.run([thing()], state, self.tools())
         self.assertEqual((n['there'], [x[1] for x in self.put]), (1, ['https://clips.example/2']))
-        self.assertFalse((self.dir / 'lanka-1.mp4').exists())
         self.assertGreaterEqual(self.kept, 1)
         fs.run([thing()], state, self.tools())                  # (what is there is never looked for again)
         self.assertEqual(len(self.put), 1)
+
+    def test_the_unclear_one_is_still_there_after_the_next_ones_were_wrong(self):
+        self.hits['lanka'] = [hit('https://clips.example/1'), hit('https://clips.example/2'), hit('https://clips.example/3', 'lanka lag gayi, one more')]
+        self.words = {'lanka-1.mp4': '', 'lanka-2.mp4': '', 'lanka-3.mp4': ''}
+        self.facts = {'lanka-2.mp4': {**FACTS, 's': 0.2}, 'lanka-3.mp4': {**FACTS, 's': 0.2}}
+        state = {}
+        self.assertEqual(fs.run([thing()], state, self.tools())['look'], 1)
+        self.assertEqual(Path(state['things']['lanka']['file']).read_text(), '1')
+
+    def test_what_is_popular_now_is_looked_at_once(self):
+        self.hits['lanka'], self.words = [hit()], {'lanka-1.mp4': 'arre lanka lag gayi'}
+        self.assertEqual(fs.run([thing(now=True)], {}, self.tools())['look'], 1)
 
     def test_a_site_that_refuses_gives_nothing_up(self):
         self.hits['lanka'], self.refuse = [hit()], {'clips'}
@@ -202,7 +216,7 @@ class Core(unittest.TestCase):
     def test_a_sign_over_it_only_when_nothing_else_is_there(self):
         self.hits['lanka'] = [hit('https://clips.example/1'), hit('https://clips.example/2')]
         self.words = {'lanka-1.mp4': 'arre lanka lag gayi', 'lanka-2.mp4': 'arre lanka lag gayi'}
-        fs.run([thing()], {}, self.tools(sign=lambda f: f.name == 'lanka-1.mp4'))
+        fs.run([thing()], {}, self.tools(sign=lambda f: f.read_text() == '1'))
         self.assertEqual([x[1] for x in self.put], ['https://clips.example/2'])
         self.put.clear()
         fs.run([thing()], {}, self.tools(sign=lambda f: True))
