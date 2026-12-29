@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
-from . import gameviews, oldsources, twoviews, voiceonly
+from . import gameviews, modes, oldsources, twoviews, voiceonly
 from .common import die, film_of, fmt_ts, load_json, named_by_content, project_dir, rate, save_json, within
 from .pictures import rule_lines, share_rule
 
@@ -1037,18 +1037,38 @@ def make(pdir, rnd=1, quiet=False):
         what = d / 'critic-input.txt' if 'review.json' in packets else d / 'parts'
         print(f'-> the critic\'s input: {what} ({len(packets)} part(s))')
         print(f'next: one editkaro-critic helper per part (fresh, all at once), then  python run.py critic {name} --check')
+        if said := stranger_line(pdir, timeline, len(watched)):
+            print(said)
     return len(packets)
+
+
+def looks(pdir):
+    """How often a stranger may watch this gaming video before he does (settings "viewer_looks", EK-048): 0, 1 or 2."""
+    n = modes.value(pdir, 'viewer_looks')
+    return max(0, min(2, n)) if isinstance(n, int) and not isinstance(n, bool) else 2
+
+
+def stranger_line(pdir, timeline, seen):
+    """Whether the editkaro-viewer helper is due, for a gaming video made to entertain; '' for every other video."""
+    from . import fun
+    if not (timeline.get('gaming') and fun.entertaining(pdir)):
+        return ''
+    most = looks(pdir)
+    if seen >= most:
+        return f'no editkaro-viewer helper: ' + (f'a stranger watched it {seen} time(s), at most {most}' if most else modes.why(pdir, 'viewer_looks'))
+    return f'and one editkaro-viewer helper (a stranger; look {seen + 1} of at most {most} in the whole edit; the polish skill, 2b)'
 
 
 # ---------------------------------------------------------------- 2.0.0: the score and the rounds
 
 def rounds_cfg(pdir=None):
-    """(min_score, max_fix_rounds) from the settings; project.json's own (this video only) come first."""
+    """(min_score, max_fix_rounds) from the settings; project.json's own (this video only) come first. The rounds follow the video's
+    mode (EK-048); the score to reach is the same in every mode."""
     from .common import settings
     cfg = settings()
     if pdir is not None:
         own = load_json(Path(pdir) / 'project.json', {}) or {}
-        cfg = {**cfg, **{k: own[k] for k in ('min_score', 'max_fix_rounds') if k in own}}
+        cfg = {**cfg, **{k: own[k] for k in ('min_score',) if k in own}, 'max_fix_rounds': modes.value(pdir, 'max_fix_rounds', cfg, own)}
     try:
         least = float(cfg.get('min_score', MIN_SCORE))
     except (TypeError, ValueError):
@@ -1521,7 +1541,6 @@ def owner_list(pdir):
 
 
 def main():
-    from .common import settings
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project')
     g = ap.add_mutually_exclusive_group()
@@ -1554,7 +1573,7 @@ def main():
     if a.status:
         doc = load_json(Path(pdir) / 'critic' / 'fixes.json', None)
         if not doc:
-            print('-> no critic review yet' + ('' if settings().get('critic', True) else ' (settings "critic": false)'))
+            print('-> no critic review yet' + ('' if modes.value(pdir, 'critic') else f' ({modes.why(pdir, "critic")})'))
             return
         report(pdir, doc)
         return
@@ -1581,8 +1600,8 @@ def main():
             return
         make(pdir, rnd=rnd)
         return
-    if not settings().get('critic', True):
-        print('note: settings "critic" is false; making the critic\'s input anyway (you asked for it).')
+    if not modes.value(pdir, 'critic'):
+        print(f'note: no critic in this video ({modes.why(pdir, "critic")}); making its input anyway (you asked for it).')
     make(pdir, rnd=1)
 
 

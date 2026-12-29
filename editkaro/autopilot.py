@@ -72,16 +72,17 @@ def sign(pdir, note):
 
 def missing(pdir, timeline=None):
     """What has to happen before the finished video may be saved ([] = ready)."""
-    from . import fun, storyboard
+    from . import critic, fun, modes, storyboard
     pdir = Path(pdir)
     timeline = timeline or load_json(pdir / 'timeline.json')
     if not timeline:
         return [f'there is no edit yet: python run.py cut {pdir.name}']
     out, name = [], pdir.name
     full = storyboard.full_edit(timeline)
-    if full and settings().get('critic', True) is not False and (load_json(pdir / 'project.json', {}) or {}).get('critic') is not False:
-        if not (load_json(pdir / 'critic' / 'fixes.json', {}) or {}).get('final'):
-            out.append(f'the critic has not finished: python run.py critic {name}')
+    looked = full and modes.value(pdir, 'critic', settings()) is not False      # EK-048: the wish, the setting, or the mode: basic has no critic
+    if looked and not (load_json(pdir / 'critic' / 'fixes.json', {}) or {}).get('final'):
+        out.append(f'the critic has not finished: python run.py critic {name}')
+    if full and critic.looks(pdir) and (looked or modes.decided(pdir, 'viewer_looks')[1] == 'video'):
         if fun.entertaining(pdir) and timeline.get('gaming') and not any(list((pdir / 'critic').glob(g)) for g in ('r*/viewer.json', 'viewer-*.json')):
             out.append('nobody watched it as a stranger: one editkaro-viewer helper (the polish skill, 2b)')
     qa = load_json(pdir / 'qa.json', {}) or {}
@@ -134,7 +135,7 @@ def unsure(pdir, timeline=None):
 
 def report(pdir, timeline=None):
     """The lines he gets with the finished video."""
-    from . import lookfirst, morevideos, storyboard
+    from . import lookfirst, modes, morevideos, storyboard
     from .timeline import later
     pdir = Path(pdir)
     p, timeline = load_json(pdir / 'project.json', {}) or {}, timeline or load_json(pdir / 'timeline.json') or {}
@@ -146,6 +147,8 @@ def report(pdir, timeline=None):
     f = video_file(pdir)
     out = [f"**{title}** is {'ready' if f else 'edited'}: {fmt_ts(later(timeline, float(timeline['duration'])))}{source}.",
            f'The video: {f.resolve()}' if f else 'The video file is not saved yet.']
+    if said := modes.line(pdir, p):                         # EK-048: how much work went in, and the word for more
+        out.append(said)
     left = missing(pdir, timeline)
     out += [f'Not checked: {x}' for x in left]
     if more := morevideos.message(pdir):                    # EK-046: another video in this stream, or how this one compares with the first
