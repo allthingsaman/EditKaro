@@ -48,6 +48,19 @@ limits above.
 stream with pictures and write down its scenes; one helper chooses a story from all of them, in order, no payoff without its setup, ending on
 the payoff. He ticks the list; nothing is cut before his yes.
 
+### After the first video: is there another one? (EK-046, 29 December 2026)
+What we know, and it isn't much: guides for creators say to split a stream **by story, not by length**, and that every video needs a premise and an ending of its own. How many a stream holds, nobody has measured. In the owner's eight
+finished streams strong scenes were hardly ever left over: 1.7 minutes in one, 0.9 in another, none in six. So one video is the normal case.
+
+*EditKaro (`morevideos.py`, `stream --more`):*
+1. The first one is chosen as always, from the whole stream. **The helper that chooses must not know that somebody looks for more,** or it holds something back. (That is also why CLAUDE.md, which helpers can read, only points here.)
+2. A fresh helper (`editkaro-more-videos`) reads the same scenes: a question of its own, a start, an ending, a reason to click? The normal answer is no.
+3. A second fresh helper (`editkaro-video-judge`) judges all of them, the first among them, as A, B, C in mixed order and written the same way: the reader's words and what is said. No titles, no strengths, no reasons of whoever chose the scenes.
+   Models that judge like what stands first and what is longer (measured by others in 2025 and 2026: turning A and B round changed 87 of 300 answers in one test). So it doesn't pick a winner: each idea gets its own yes, no or unsure, "unsure" is allowed, the order is
+   mixed, and the text says that length is no quality.
+4. Would click, would stay, would still want it after the first one: **made**. Anything unsure: **offered**. A no: **no**. No other rule: not how many scenes are shared, not how many are strong, not how long it is.
+5. After the edit the stranger's scores (`editkaro-viewer`) stand side by side. Two people who see the same video differ by about half a point (7.3, 7.3, 7.8 for one of his), so only half a point less than the first or more is called weaker.
+
 ## The cut
 - His silence is not dead air while something happens in the game (`gamecut.py`, EK-028).
 - In a video made from a stream the short gaps go too, from 1.5 s on, where nothing is said **and** nothing happens (settings `"gaming_pace"`).

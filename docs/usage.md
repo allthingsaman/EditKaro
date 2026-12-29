@@ -261,7 +261,9 @@ python run.py stream <stream>                      the next step, until the list
 python run.py stream <stream> --open               the list as a page: a picture, why it is good, how long it plays, a tick box a scene
 python run.py stream <stream> --keep 4 --take 9    your changes (4 stays out, 9 comes in); --to 15: another length (one number, or 10-15: between the two, the good scenes decide)
 python run.py stream <stream> --approve            your yes: the ticked scenes become a project of their own, <stream>-10min
-python run.py stream <stream> --other              the second story of the same stream, as its own list
+python run.py stream <stream> --more               is there another video in this stream? (EK-046)
+python run.py stream <stream> --video 2            the second video's own list, with the same --keep, --take, --to, --approve, --undo
+python run.py stream <stream> --videos one         "only one video from this stream" (auto: look for more)
 python run.py stream "<your channel's link>" --list      all your streams: how long each is, and what of it can be used
 python run.py stream "<link>" --words "<folder>"   the words are there already, from another copy of the same stream
 python run.py stream <stream> --listen             the careful words of the ticked scenes now, while you look at the list
@@ -288,6 +290,18 @@ python run.py stream <stream> --undo               back to the list; the project
 - **A tighter cut:** there, every gap from 1.5 s on where nothing is said **and** nothing happens goes (settings `"gaming_pace"`), and so do the dull
   middles of long scenes. Each is a numbered removal, so "keep #12" works. Where minutes of the stream are gone between two scenes, a small place card
   helps the viewer ("Thodi der baad: hospital").
+
+**More than one video from a stream (EK-046).** Your stream may hold a second one. Most don't, so EditKaro is strict with itself:
+1. **The first video gets the whole stream** to choose from, as always. The helper that chooses it isn't told that anybody looks for more, so nothing is held back.
+2. **Then a fresh look:** is there another video in it that somebody would click on by itself, with its own question, start and ending? The normal answer is no, and then you hear nothing of it.
+3. **Then a stranger's answer.** When there is an idea, another helper gets it together with your first video, mixed up, without knowing which is which, and says for each: would I click, would I watch to the end, would I still want the
+   other one? Three times yes: it is made. Not sure: it is **offered** in one line, with the reason. No: no.
+- **A scene may be in both** when both stories need it. You see which ones and why. How many are shared, how many are strong and how long it is are shown to you and decide nothing.
+- **It may be shorter** than your 10 to 15 minutes. Filling it up would make it weaker.
+- **On autopilot** the second one begins when the first is completely finished, with its own title, texts and message. The stream isn't read again: it costs only the edit.
+- **Afterwards they are compared,** by what a stranger who watched each finished video gave it. Clearly less than the first one: the message and the watch page say "I would not upload it", and why. You decide.
+- **Words:** "make the second one too" · "only one video from this stream" · "is there more in this stream?". Leave a few days between two videos of one stream; you pick the days.
+- **The way back:** settings `"stream_videos": "one"`.
 
 **The three views (`polish`):**
 - **The game with your webcam** is the normal picture. Calm moments get nothing.
@@ -1738,6 +1752,7 @@ never put on GitHub, and stays when you update EditKaro.
 | `gaming_fun` | `true` | EK-040: a gaming video gets memes, written jokes, frozen pictures, black cuts and sounds where they fit; `"light"`: no clips, only the rest; `false`: none. One video: "no memes in this one" |
 | `fun_folder` | nothing | EK-040: a folder with your own memes, stickers and sounds, one folder inside per feeling (`fail`, `shock`, `fear`, `win`, `funny`, `confused`, `angry`, `sad`, `awkward`, `sarcasm`, `hype`, `wait`). They come first |
 | `autopilot` | `"streams"` | EK-042: which videos are made without a question. `"streams"`: a video from a whole stream; `true`: every video; `false`: only when you say "autopilot" (one video: project.json `"autopilot"`) |
+| `stream_videos` | `"auto"` | EK-046: `"auto"`: after a stream's first video EditKaro looks whether there is another one in it, and makes it only when a stranger would click on it too; `"one"`: always one video from a stream. One stream: "only one video from this stream" |
 | `watch_page` | `true` | EK-044: a video made on autopilot ends on a page with the video, its storyboard and boxes for your feedback; `false`: only the message |
 | `claude_app` | `"auto"` | EK-044: where "Send all my feedback" opens Claude when no window waits for it: `"auto"` (where you used it last), `"vscode"`, `"desktop"` (the Claude app) or `"terminal"` |
 | `gaming_entertainment` | `true` | EK-041: a video from a stream is made to entertain: no number of memes, the moment decides. `false`: the numbers of before. One video: "it's a walkthrough" (project.json `"gaming_kind"`) |

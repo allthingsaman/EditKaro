@@ -79,6 +79,9 @@ start to end, puts its best scenes together as one story, in the order they happ
 the list first": every scene with a picture, where it is in your stream, why it is good and how long it plays, after about 40 to 60 minutes for a stream of 2.5 hours. Tick what you want
 ("without scene 4", "take 9 too"); nothing is cut before your yes. It is edited as every gaming video, only cut tighter. The video gets 10 to 15 minutes, by how much happens in the stream; "10 minutes" or "20 minutes" when you want another length.
 
+**Is there more than one video in a stream (EK-046)?** Mostly not, and then you hear nothing of it. After the first video a fresh look asks whether there is another one that strangers would click on by itself. If so, it is made too, after the first one is
+finished; if nobody is sure, you get one line: "make it too" makes it. "Only one video from this stream" stops it.
+
 **All your streams at once (EK-034)?** "list my streams: `<your channel's link>`". For each one: how long it is, which parts have no sound or show a break
 screen, and how much is left to choose from. Giveaways are left out.
 
@@ -290,6 +293,7 @@ delete?". On the Ramayana demo (a 6:28 4K recording) "keep the edit" would free 
 | "yes, start" / "theek hai, start karo" · "change: ..." | your answer to the plan |
 | "edit this stream: (link), from 1:02:00 to 1:07:00" | only that piece; the times are the stream's own |
 | "edit this stream: (link)" · "edit this stream, 10 minutes: (link or file)" | the whole stream is read and its best scenes become the finished video, without a question |
+| "is there more in this stream?" · "make the second one too" · "only one video from this stream" | another video from the same stream, only when it is really there |
 | "show me the list first" · "ask me" | you tick the scenes; the video waits for your yes |
 | "autopilot" · "edit this video on autopilot: (path)" | any video without a question: the finished video, and a list of what was decided for you |
 | "show me the finished video" | the watch page: the video, its storyboard, a box under every picture, one button that sends your notes to Claude |

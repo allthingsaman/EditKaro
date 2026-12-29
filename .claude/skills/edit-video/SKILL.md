@@ -119,12 +119,23 @@ Then it says what comes next, one step at a time:
 3. **On autopilot (what a stream does by itself):** `python run.py stream <stream>`, read the list as a viewer, change it if it is no story, then `--approve` without `--note`; go on with 5. Under ten usable
    minutes: the good ones decide, tell him; under five: no video from this stream, say so and why. **"Show me the list first"** (`--ask`): `python run.py stream <stream>`: the list. Show it as it is, or the page with pictures and tick boxes: `stream <stream> --open`
    (background). Pass on both ways: "there are 14 good minutes; you asked for 10", "only 7 are good enough".
-4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`; "make the other one too": `--other`. His yes: `--approve --note "<his words>"`.
+4. His change: `--keep 4` (scene 4 stays out), `--take 9`, `--to 15`. His yes: `--approve --note "<his words>"`.
    Nothing is cut before it. EK-034: the list is made from **quick** words; `--approve` first hears the ticked scenes carefully (it says how long, a
    few minutes; run it in the background). While he looks at the list, `stream <stream> --listen` does that ahead.
 5. The video is a project of its own (`<stream>-10min`): go on with step 2 on **that** project, or with the full edit. Its cut is tight (short gaps
    go by themselves), its opening for cut.json is printed by `--approve`, and `cut` says whether it is as long as he asked.
    "Another part of the stream instead": `stream <stream> --undo`, change the list, approve again (the old project is kept aside).
+6. **Another video in the same stream (EK-046)?** Only when it is really there, and the normal answer is no. After `--approve`, beside the edit: `python run.py stream <stream> --more`, and follow what it prints:
+   - ONE fresh `editkaro-more-videos` helper; run the command again. It found nothing: done, no question to him.
+   - It found something: ONE fresh `editkaro-video-judge` helper **with the `Input:` line it printed and not a word more** (it must not know that one of the ideas is the first video, or what you hope for); run the
+     command again. Never write or change these answers yourself; a file it calls wrong goes back to the helper that wrote it.
+   - `make`, on autopilot: the first video to its very end (saved, every check made, its message sent). Then the command `autopilot --report` prints, `stream <stream> --video 2 --approve`: a project of its own, a full edit of its
+     own, its own message and title. Never two edits at once. His feedback on the first one goes first: finish the step that runs, then his change.
+   - `offer`: one line in the first video's message (`--report` writes it). Never made by itself. "Make it too": `stream <stream> --video 2 --approve --note "<his words>"`.
+   - Not on autopilot: tell him in a line or two what it found and why; `stream <stream> --video 2` is its list, with the same `--keep`, `--take`, `--to`, `--open`, `--undo`.
+   - A scene may be in both, and a further video may be short: never fill it up, never take a scene away from it because the first one has it.
+   - When both are finished, the message and the watch page compare them by what a stranger gave each. "Weaker than your first one: I would not upload it" is passed on as it is; nothing is deleted.
+   - "Only one video from this stream": `stream <stream> --videos one`. "Is there more in it?": `--more`. Several streams: each stream's first video before anybody's second.
 
 **Two recordings at once (EK-029):** "these two belong together: <camera>, <screen>", "a podcast: <his camera>, <the guest's>" → instead of
 `ingest`: `python run.py pair "<camera>" "<screen>" [--kind tutorial|podcast] [--names "Ram, Sita"]` (the names: the first recording's person first;

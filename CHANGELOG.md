@@ -10,6 +10,15 @@
   - The weekly look for new memes works on every computer now, not only with a list of places of its own.
   - What only some videos need, with sizes: [docs/requirements.md](docs/requirements.md).
   - The way back: settings `"fun_starter": false`.
+- **A second video from the same stream, only when it is really there** (EK-046).
+  - **The first video stays as it was:** the whole stream to choose from, and the helper that chooses it isn't told that somebody looks for more.
+  - **Then a fresh look:** is there another video in it that somebody would click on by itself? The normal answer is no, and then you hear nothing of it.
+  - **An idea is judged by a stranger** who gets it together with your first video, mixed up, and doesn't know which is which. Would click, would stay, would still want the other one: it is made, after the first one is completely finished.
+    Not sure: you get one line, and "make it too" makes it.
+  - **No fixed rules:** a scene may be in both videos, and the second one may be short.
+  - **Compared at the end:** when the finished second one is clearly weaker, the message and the watch page say "I would not upload it".
+  - "Only one video from this stream", or settings `"stream_videos": "one"`.
+- Fixed: a stream's list that had become a video was made again when somebody opened it later, and forgot your yes. It stays now until `--undo`.
 
 ## 2.5.0 (2026-12-28): the watch page
 One task (EK-044), from the owner's first look at eight finished stream videos. To update: `git pull`. Nothing new to install.

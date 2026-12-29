@@ -940,6 +940,11 @@ on the Windows check (33 of 33); a YouTube search through the new sign-in handli
 - [ ] 🧪 **In Resolve:** a moved picture is one clip on V2 ("F01 your face large (glide)"). Delete it, and the normal picture is back. Not opened for this
   test.
 
+## Another video from the same stream (EK-046)
+- [x] ✅ **Your first videos stay the same:** for your eight streams, what the helper that chooses reads is letter for letter what it was, and every scene of your eight lists is still ticked.
+- [ ] 👀 **The table of your eight streams:** `D:/EditKaro/review-29-dec/`: how many videos each one holds, and why. Do you miss one?
+- [ ] 🧪 **A stream with two stories:** the first one that really gives you two videos. Would you have made the second one too?
+
 ## The fun in a gaming video (EK-040)
 - [x] ✅ **The rules,** on made-up videos: never over your words, 4 seconds between two, the same one once, the length and place of every freeze, meme and black
   cut, and the captions, the chapters and the Resolve file still on time after a stop.

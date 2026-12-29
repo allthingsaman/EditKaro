@@ -395,6 +395,7 @@ posted by [PostKaro](https://github.com/allthingsaman/PostKaro), with an Instagr
 
 **🎮 Gaming, tutorials, podcasts**
 - A whole live stream to a video of the length you name; silence judged with the game; your face large when you react; attempts counted
+- A second video from the same stream, only when a stranger would click on that one too
 - Memes, sounds, written jokes and music where the moment asks for them, from a library that stays fresh; your own memes first
 - Written jokes drawn as real things (29 designs), words that move, titles, film bars
 - Two recordings lined up by their sound and cut together; the right one on screen; private things on your screen blurred
